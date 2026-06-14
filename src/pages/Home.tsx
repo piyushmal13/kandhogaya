@@ -15,6 +15,7 @@ import { TerminalShowcase } from "../components/home/TerminalShowcase";
 import { EliteSocialProof } from "../components/institutional/EliteSocialProof";
 import { PaymentGateways } from "../components/home/PaymentGateways";
 import { WebinarHypeSection } from "../components/home/WebinarHypeSection";
+import { LatencyTelemetryGrid } from "../components/home/LatencyTelemetryGrid";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -62,6 +63,9 @@ const Home = () => {
 
         {/* L2.5: Interactive Workstation Proof & WhatsApp Telemetry */}
         <TerminalShowcase />
+
+        {/* L2.7: ECN Latency Telemetry Grid */}
+        <LatencyTelemetryGrid />
 
         {/* L3: Operational Scope Pillars (What we actually do clearly explained) */}
         <OperationalPillars 

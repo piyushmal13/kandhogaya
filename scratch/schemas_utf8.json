@@ -1247,6 +1247,42 @@
       "type": "jsonb",
       "nullable": true,
       "default": "'{}'::jsonb"
+    },
+    {
+      "name": "strategy_type",
+      "type": "text",
+      "nullable": true,
+      "default": null
+    },
+    {
+      "name": "type",
+      "type": "text",
+      "nullable": true,
+      "default": "'algorithm'::text"
+    },
+    {
+      "name": "risk_level",
+      "type": "text",
+      "nullable": true,
+      "default": null
+    },
+    {
+      "name": "win_rate",
+      "type": "numeric",
+      "nullable": true,
+      "default": null
+    },
+    {
+      "name": "features",
+      "type": "ARRAY",
+      "nullable": true,
+      "default": null
+    },
+    {
+      "name": "supported_assets",
+      "type": "ARRAY",
+      "nullable": true,
+      "default": null
     }
   ],
   "public.reviews": [

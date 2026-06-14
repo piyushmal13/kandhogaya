@@ -30,9 +30,11 @@ async function startServer() {
     contentSecurityPolicy: !config.isProduction ? false : {
       directives: {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-        "img-src": ["'self'", "data:", "https://*.supabase.co", "file:", "*"],
-        "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co"],
-        "connect-src": ["'self'", "https://*.supabase.co", "wss://*.supabase.co"],
+        "img-src": ["'self'", "data:", "https://*.supabase.co", "https://images.unsplash.com", "https://i.pravatar.cc", "https://*.google-analytics.com", "https://www.googletagmanager.com"],
+        "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com"],
+        "connect-src": ["'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://*.google-analytics.com", "https://www.google-analytics.com"],
+        "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
+        "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       },
     },
     crossOriginEmbedderPolicy: false,
@@ -112,7 +114,16 @@ async function startServer() {
   // --- FRONTEND INTEGRATION ---
   if (config.isProduction) {
     const distPath = path.join(__dirname, "dist");
-    app.use(express.static(distPath, { index: false }));
+    app.use(express.static(distPath, { 
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith(".html")) {
+          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        } else if (filePath.match(/\.(js|css|woff2?|png|jpg|jpeg|gif|svg)$/)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      }
+    }));
     app.get("*", (req, res) => {
       const indexPath = path.join(distPath, "index.html");
       if (fs.existsSync(indexPath)) {

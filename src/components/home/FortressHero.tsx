@@ -119,7 +119,7 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
            <div className="flex justify-between items-end font-mono text-[8px] sm:text-[10px] font-black uppercase tracking-[0.3em] text-white/30">
              <div className="flex gap-4 sm:gap-6">
                <span className="text-blue-500/60">EURUSD</span>
-               <span className="text-emerald-500/60">XAUUSD</span>
+               <span className="text-cyan-500/60">XAUUSD</span>
                <span className="hidden sm:inline">GBPUSD</span>
                <span className="hidden sm:inline">BTCUSD</span>
              </div>

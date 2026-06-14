@@ -13,14 +13,14 @@ async function checkMaintenanceStatus(): Promise<boolean> {
   try {
     const flag = await safeQuery<any>(
       () => supabaseAdmin
-        .from('platform_flags')
-        .select('value')
+        .from('feature_flags')
+        .select('enabled')
         .eq('key', 'maintenance_mode')
-        .single(),
+        .maybeSingle(),
       "MaintenanceMiddleware.checkStatus"
     );
     
-    isMaintenanceMode = flag?.value || false;
+    isMaintenanceMode = flag?.enabled || false;
     lastCheck = now;
   } catch (err: any) {
     logger.error({ err: err.message }, "Failed to fetch maintenance status");
