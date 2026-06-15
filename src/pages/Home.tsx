@@ -9,13 +9,10 @@ import { OperationalPillars } from "../components/home/OperationalPillars";
 import { BrandAuthority } from "../components/home/BrandAuthority";
 import { PerformanceHistory } from "../components/home/PerformanceHistory";
 import { JourneySection } from "../components/home/JourneySection";
-import { CustomAlgoTeam } from "../components/home/CustomAlgoTeam";
 import { ConsultationSection } from "../components/home/ConsultationSection";
 import { TerminalShowcase } from "../components/home/TerminalShowcase";
 import { EliteSocialProof } from "../components/institutional/EliteSocialProof";
 import { PaymentGateways } from "../components/home/PaymentGateways";
-import { WebinarHypeSection } from "../components/home/WebinarHypeSection";
-import { LatencyTelemetryGrid } from "../components/home/LatencyTelemetryGrid";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -61,11 +58,11 @@ const Home = () => {
         {/* L2: Partner Matrix & Authority (Dynamic integrations) */}
         <BrandAuthority />
 
+        {/* L2.2: Global Network Social Proof & WhatsApp Telemetry */}
+        <EliteSocialProof />
+
         {/* L2.5: Interactive Workstation Proof & WhatsApp Telemetry */}
         <TerminalShowcase />
-
-        {/* L2.7: ECN Latency Telemetry Grid */}
-        <LatencyTelemetryGrid />
 
         {/* L3: Operational Scope Pillars (What we actually do clearly explained) */}
         <OperationalPillars 
@@ -80,17 +77,6 @@ const Home = () => {
 
         {/* L4.5: Our Story (Journey Timeline for Trust & Authority) */}
         <JourneySection />
-
-        {/* L5: Custom Engineering Authority (Our story, team size, bespoke desk) */}
-        <section className="hidden sm:block">
-          <CustomAlgoTeam />
-        </section>
-
-        {/* L5.5: Global Network Social Proof & WhatsApp Telemetry */}
-        <EliteSocialProof />
-
-        {/* L5.7: Webinar Hype & Waitlist Capture */}
-        <WebinarHypeSection />
 
         {/* L6: Capital Inquiry / Onboarding Intake Form */}
         <ConsultationSection />

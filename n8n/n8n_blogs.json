@@ -51,10 +51,10 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
+        "url": "http://127.0.0.1:11434/api/generate",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { \"model\": \"llama3:latest\", \"prompt\": \"You are Agent Alpha, the SEO Director for an institutional quantitative trading firm. Analyze the following news article:\\n\\nTitle: \" + $node[\"Parse XML & Select Top 3\"].json.title + \"\\nContent: \" + $json.data + \"\\n\\nIdentify the top LSI keywords, search intent, and generate a highly professional, click-worthy headline (not clickbait). Also generate a clean, lowercase URL slug with hyphens.\\n\\nOutput Format MUST BE exactly JSON:\\n{\\n  \\\"headline\\\": \\\"...\\\",\\n  \\\"slug\\\": \\\"...\\\",\\n  \\\"keywords\\\": [\\\"...\\\", \\\"...\\\"]\\n}\", \"stream\": false, \"format\": \"json\", \"keep_alive\": 0 } }}",
+        "jsonBody": "={{ { \"model\": \"llama3:latest\", \"prompt\": \"You are Agent Alpha, the SEO Director for an institutional quantitative trading firm. Analyze the following news article:\\n\\nTitle: \" + $('Parse XML & Select Top 3').item.json.title + \"\\nContent: \" + $('Fetch Full Article [Huge Research]').item.json.data + \"\\n\\nIdentify the top LSI keywords, search intent, and generate a highly professional, click-worthy headline (not clickbait). Also generate a clean, lowercase URL slug with hyphens.\\n\\nOutput Format MUST BE exactly JSON:\\n{\\n  \\\"headline\\\": \\\"...\\\",\\n  \\\"slug\\\": \\\"...\\\",\\n  \\\"keywords\\\": [\\\"...\\\", \\\"...\\\"]\\n}\", \"stream\": false, \"format\": \"json\", \"keep_alive\": 0 } }}",
         "responseFormat": "json"
       },
       "id": "273a216d-318e-49b8-b1fc-e3e91129b0f4",
@@ -69,10 +69,10 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
+        "url": "http://127.0.0.1:11434/api/generate",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { \"model\": \"deepseek-r1:8b\", \"prompt\": \"You are Agent Beta, a Senior Quantitative Analyst at an institutional trading firm. Read the raw news article:\\n\\n\" + $node[\"Fetch Full Article [Huge Research]\"].json.data + \"\\n\\nExtract all hard data, key numbers, rates, central bank perspectives, quotes, and institutional facts. Do not write a summary. Write bullet points of pure data and facts. Strip all fluff and general commentary.\", \"stream\": false, \"keep_alive\": 0 } }}",
+        "jsonBody": "={{ { \"model\": \"deepseek-r1:8b\", \"prompt\": \"You are Agent Beta, a Senior Quantitative Analyst at an institutional trading firm. Read the raw news article:\\n\\n\" + $('Fetch Full Article [Huge Research]').item.json.data + \"\\n\\nExtract all hard data, key numbers, rates, central bank perspectives, quotes, and institutional facts. Do not write a summary. Write bullet points of pure data and facts. Strip all fluff and general commentary.\", \"stream\": false, \"keep_alive\": 0 } }}",
         "responseFormat": "json"
       },
       "id": "89ab1037-ea76-4700-be4c-70e63ed49de7",
@@ -87,10 +87,10 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
+        "url": "http://127.0.0.1:11434/api/generate",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { \"model\": \"llama3:latest\", \"prompt\": \"You are Agent Gamma, the elite Ghostwriter for IFX Trades. You must write an institutional market analysis blog post based on the facts provided.\\n\\nCRITICAL INSTRUCTIONS TO EVADE AI DETECTORS AND SOUND 100% HUMAN:\\n- NEVER use typical AI words: \\\"delve\\\", \\\"furthermore\\\", \\\"in conclusion\\\", \\\"testament\\\", \\\"landscape\\\", \\\"tapestry\\\", \\\"revolutionize\\\", \\\"underscores\\\".\\n- Use highly varied sentence lengths (burstiness). Some sentences must be extremely short. Others complex.\\n- Write with an authoritative, direct, and slightly cynical tone. Read like a seasoned human trader on Wall Street.\\n- Do not summarize. Analyze.\\n\\nHere are the facts from Agent Beta (ignore any <think>...</think> thinking logs and focus only on the facts):\\n\" + $node[\"Agent Beta [Quant Analyst]\"].json[\"response\"] + \"\\n\\nWrite the article now.\", \"stream\": false, \"keep_alive\": 0 } }}",
+        "jsonBody": "={{ { \"model\": \"llama3:latest\", \"prompt\": \"You are Agent Gamma, the elite Ghostwriter for IFX Trades. You must write an institutional market analysis blog post based on the facts provided.\\n\\nCRITICAL INSTRUCTIONS TO EVADE AI DETECTORS AND SOUND 100% HUMAN:\\n- NEVER use typical AI words: \\\"delve\\\", \\\"furthermore\\\", \\\"in conclusion\\\", \\\"testament\\\", \\\"landscape\\\", \\\"tapestry\\\", \\\"revolutionize\\\", \\\"underscores\\\".\\n- Use highly varied sentence lengths (burstiness). Some sentences must be extremely short. Others complex.\\n- Write with an authoritative, direct, and slightly cynical tone. Read like a seasoned human trader on Wall Street.\\n- Do not summarize. Analyze.\\n\\nHere are the facts from Agent Beta (ignore any <think>...</think> thinking logs and focus only on the facts):\\n\" + $('Agent Beta [Quant Analyst]').item.json.response + \"\\n\\nWrite the article now.\", \"stream\": false, \"keep_alive\": 0 } }}",
         "responseFormat": "json"
       },
       "id": "b3457cf6-3f1a-4d32-841f-827d532a819b",
@@ -105,10 +105,10 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:11434/api/generate",
+        "url": "http://127.0.0.1:11434/api/generate",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { \"model\": \"llama3:latest\", \"prompt\": \"You are Agent Delta, the Auditor and Editor. Review this drafted article:\\n\\n\" + $node[\"Agent Gamma [Anti-AI Ghostwriter]\"].json[\"response\"] + \"\\n\\nIf it sounds like an AI wrote it, rewrite the awkward parts to sound 100% human and professional. Output the final article formatted in pristine HTML, using <h2> for subtitles and <ul><li> for lists. Do not include <html> or <body> tags, just the raw inner HTML content. Do not output anything else but the HTML.\", \"stream\": false, \"keep_alive\": 0 } }}",
+        "jsonBody": "={{ { \"model\": \"llama3:latest\", \"prompt\": \"You are Agent Delta, the Auditor and Editor. Review this drafted article:\\n\\n\" + $('Agent Gamma [Anti-AI Ghostwriter]').item.json.response + \"\\n\\nIf it sounds like an AI wrote it, rewrite the awkward parts to sound 100% human and professional. Output the final article formatted in pristine HTML, using <h2> for subtitles and <ul><li> for lists. Do not include <html> or <body> tags, just the raw inner HTML content. Do not output anything else but the HTML.\", \"stream\": false, \"keep_alive\": 0 } }}",
         "responseFormat": "json"
       },
       "id": "dc9f1b4c-9f81-4b13-9c87-bb71a3c7c8c3",
@@ -122,7 +122,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const seoData = JSON.parse($node[\"Agent Alpha [SEO Director]\"].json.response);\nconst finalHtml = $node[\"Agent Delta [The Auditor]\"].json.response;\nconst rawData = $node[\"Parse XML & Select Top 3\"].json;\n\nreturn {\n  json: {\n    title: seoData.headline,\n    slug: seoData.slug,\n    content: finalHtml,\n    body: finalHtml,\n    image_url: rawData.image_url,\n    featured_image: rawData.image_url,\n    status: \"published\",\n    content_type: \"blog\",\n    category: \"Market Analysis\"\n  }\n};"
+        "jsCode": "const alphaItems = $items(\"Agent Alpha [SEO Director]\");\nconst rawItems = $items(\"Parse XML & Select Top 3\");\n\nreturn items.map((item, i) => {\n  let seoData = {};\n  try {\n    const rawResp = alphaItems[i].json.response;\n    seoData = JSON.parse(rawResp);\n  } catch(e) {\n    seoData = { headline: rawItems[i].json.title, slug: \"post-\" + Date.now(), keywords: [] };\n  }\n  const finalHtml = item.json.response;\n  const rawData = rawItems[i].json;\n\n  return {\n    json: {\n      title: seoData.headline || rawData.title,\n      slug: seoData.slug || \"post-\" + Date.now(),\n      content: finalHtml,\n      body: finalHtml,\n      image_url: rawData.image_url,\n      featured_image: rawData.image_url,\n      status: \"published\",\n      content_type: \"blog\",\n      category: \"Market Analysis\"\n    }\n  };\n});"
       },
       "id": "a9316715-db14-49c0-be39-819a55be62cb",
       "name": "Format Supabase Payload",
@@ -302,5 +302,6 @@
         ]
       ]
     }
-  }
+  },
+  "id": "v2-n8n-blogs-workflow-1781505264610"
 }
