@@ -109,6 +109,8 @@ export const Navbar = () => {
               <img
                 src={BRANDING.logoUrl}
                 alt="IFX Trades logo"
+                fetchPriority="high"
+                loading="eager"
                 className="h-full w-full object-contain p-1.5"
               />
             </div>

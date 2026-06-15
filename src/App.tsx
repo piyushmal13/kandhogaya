@@ -20,17 +20,19 @@ import { CartSlideover } from "./components/payments/CartSlideover";
 
 // ⚡ STATIC IMPORTS FOR EAGER PUBLIC PAGES (0ms chunk latency)
 import Home from "./pages/Home";
-import { Marketplace } from "./pages/Marketplace";
-import { Webinars } from "./pages/Webinars";
-import { Blog } from "./pages/Blog";
-import { Contact } from "./pages/Contact";
-import { About } from "./pages/About";
-import { Results } from "./pages/Results";
-import { Pricing } from "./pages/Pricing";
-import { Solutions } from "./pages/Solutions";
-import { QuantX } from "./pages/QuantX";
 import { NewsletterPopup } from "./components/ui/NewsletterPopup";
 import { BloombergCommandConsole } from "./components/site/BloombergCommandConsole";
+
+// 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
+const Marketplace = lazy(() => import("./pages/Marketplace").then(m => ({ default: m.Marketplace })));
+const Webinars = lazy(() => import("./pages/Webinars").then(m => ({ default: m.Webinars })));
+const Blog = lazy(() => import("./pages/Blog").then(m => ({ default: m.Blog })));
+const Contact = lazy(() => import("./pages/Contact").then(m => ({ default: m.Contact })));
+const About = lazy(() => import("./pages/About").then(m => ({ default: m.About })));
+const Results = lazy(() => import("./pages/Results").then(m => ({ default: m.Results })));
+const Pricing = lazy(() => import("./pages/Pricing").then(m => ({ default: m.Pricing })));
+const Solutions = lazy(() => import("./pages/Solutions").then(m => ({ default: m.Solutions })));
+const QuantX = lazy(() => import("./pages/QuantX").then(m => ({ default: m.QuantX })));
 
 // 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
 const WebinarDetail = lazy(() => import("./pages/WebinarDetail").then(m => ({ default: m.WebinarDetail })));

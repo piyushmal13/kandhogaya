@@ -3,16 +3,25 @@ import { useNavigate } from "react-router-dom";
 import { PageMeta } from "../components/site/PageMeta";
 import { educationalOrganizationSchema, websiteSchema } from "../utils/structuredData";
 
-// Institutional Components
+// Institutional Components (Eager - Above Fold)
 import { FortressHero } from "../components/home/FortressHero";
-import { OperationalPillars } from "../components/home/OperationalPillars";
 import { BrandAuthority } from "../components/home/BrandAuthority";
-import { PerformanceHistory } from "../components/home/PerformanceHistory";
-import { JourneySection } from "../components/home/JourneySection";
-import { ConsultationSection } from "../components/home/ConsultationSection";
-import { TerminalShowcase } from "../components/home/TerminalShowcase";
-import { EliteSocialProof } from "../components/institutional/EliteSocialProof";
-import { PaymentGateways } from "../components/home/PaymentGateways";
+
+// Institutional Components (Lazy - Below Fold)
+const OperationalPillars = React.lazy(() => import("../components/home/OperationalPillars").then(m => ({ default: m.OperationalPillars })));
+const PerformanceHistory = React.lazy(() => import("../components/home/PerformanceHistory").then(m => ({ default: m.PerformanceHistory })));
+const JourneySection = React.lazy(() => import("../components/home/JourneySection").then(m => ({ default: m.JourneySection })));
+const ConsultationSection = React.lazy(() => import("../components/home/ConsultationSection").then(m => ({ default: m.ConsultationSection })));
+const TerminalShowcase = React.lazy(() => import("../components/home/TerminalShowcase").then(m => ({ default: m.TerminalShowcase })));
+const EliteSocialProof = React.lazy(() => import("../components/institutional/EliteSocialProof").then(m => ({ default: m.EliteSocialProof })));
+const PaymentGateways = React.lazy(() => import("../components/home/PaymentGateways").then(m => ({ default: m.PaymentGateways })));
+
+// Minimal Skeleton Fallback for lazy boundaries
+const SectionSkeleton = () => (
+  <div className="w-full h-96 flex items-center justify-center bg-transparent">
+    <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+  </div>
+);
 
 const Home = () => {
   const navigate = useNavigate();
@@ -58,28 +67,30 @@ const Home = () => {
         {/* L2: Partner Matrix & Authority (Dynamic integrations) */}
         <BrandAuthority />
 
-        {/* L2.2: Global Network Social Proof & WhatsApp Telemetry */}
-        <EliteSocialProof />
+        <React.Suspense fallback={<SectionSkeleton />}>
+          {/* L2.2: Global Network Social Proof & WhatsApp Telemetry */}
+          <EliteSocialProof />
 
-        {/* L2.5: Interactive Workstation Proof & WhatsApp Telemetry */}
-        <TerminalShowcase />
+          {/* L2.5: Interactive Workstation Proof & WhatsApp Telemetry */}
+          <TerminalShowcase />
 
-        {/* L3: Operational Scope Pillars (What we actually do clearly explained) */}
-        <OperationalPillars 
-          onRequestBuild={triggerBespokeBuildRequest}
-        />
+          {/* L3: Operational Scope Pillars (What we actually do clearly explained) */}
+          <OperationalPillars 
+            onRequestBuild={triggerBespokeBuildRequest}
+          />
 
-        {/* L3.5: Secure Payment & Settlement Ingress */}
-        <PaymentGateways />
+          {/* L3.5: Secure Payment & Settlement Ingress */}
+          <PaymentGateways />
 
-        {/* L4: Institutional Performance Registry (Dynamic product cards loaded from Supabase) */}
-        <PerformanceHistory />
+          {/* L4: Institutional Performance Registry (Dynamic product cards loaded from Supabase) */}
+          <PerformanceHistory />
 
-        {/* L4.5: Our Story (Journey Timeline for Trust & Authority) */}
-        <JourneySection />
+          {/* L4.5: Our Story (Journey Timeline for Trust & Authority) */}
+          <JourneySection />
 
-        {/* L6: Capital Inquiry / Onboarding Intake Form */}
-        <ConsultationSection />
+          {/* L6: Capital Inquiry / Onboarding Intake Form */}
+          <ConsultationSection />
+        </React.Suspense>
       </main>
     </>
   );
