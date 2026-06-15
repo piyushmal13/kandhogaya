@@ -10,6 +10,7 @@ import { injectMetaTags } from "./src/utils/seoRoutes";
 
 // Modular Imports
 import { config, logger } from "./server-api/config";
+import { RedisService } from "./server-api/services/redisService";
 import { authenticate } from "./server-api/middleware/auth";
 import { errorHandler, globalLimiter, sensitiveLimiter } from "./server-api/middleware";
 import { maintenanceGuard } from "./server-api/middleware/maintenance";
@@ -18,6 +19,7 @@ import { LicenseController } from "./server-api/controllers/LicenseController";
 import { AdminController } from "./server-api/controllers/AdminController";
 import { SystemController } from "./server-api/controllers/SystemController";
 import { RequestController } from "./server-api/controllers/RequestController";
+import { PaymentController } from "./server-api/controllers/PaymentController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,10 +60,13 @@ async function startServer() {
   apiRouter.post("/webinars/register", authenticate, ContentController.registerWebinar);
   apiRouter.get("/products", ContentController.getProducts);
 
-  // Infrastructure Fulfillment
+  // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/license/validate", sensitiveLimiter, LicenseController.validateLicense);
   apiRouter.post("/custom-request", RequestController.submitDeepCoding);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
+  
+  // Zero-Touch Webhooks
+  apiRouter.post("/webhooks/payment", PaymentController.handleWebhook);
 
   // Administrative Command
   apiRouter.get("/admin/stats", authenticate, AdminController.getDashboardStats);
@@ -69,7 +74,7 @@ async function startServer() {
   apiRouter.post("/admin/licenses", authenticate, AdminController.createLicense);
   apiRouter.post("/admin/content", authenticate, AdminController.createContent);
 
-  // --- LOCAL SUPABASE PROXY (Mimics Vercel rewrites for local development) ---
+  // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   app.all("/supabase-proxy/*", async (req, res) => {
     try {
       const targetUrl = config.supabaseUrl;
@@ -77,8 +82,21 @@ async function startServer() {
         return res.status(500).json({ error: "Supabase URL is not configured in local environment." });
       }
 
-      const path = req.originalUrl.replace(/^\/supabase-proxy/, "");
-      const destination = `${targetUrl}${path}`;
+      const pathString = req.originalUrl.replace(/^\/supabase-proxy/, "");
+      const destination = `${targetUrl}${pathString}`;
+
+      // High-Frequency Redis Cache for Proxy GET Requests
+      const isGetRequest = req.method === "GET" || req.method === "HEAD";
+      const cacheKey = `proxy_cache:${destination}`;
+      
+      if (isGetRequest) {
+        const cachedData = await RedisService.get<string>(cacheKey);
+        if (cachedData) {
+          res.set('X-Proxy-Cache', 'HIT');
+          res.set('Content-Type', 'application/json');
+          return res.status(200).send(cachedData);
+        }
+      }
 
       const headers = { ...req.headers } as any;
       delete headers.host;
@@ -89,17 +107,23 @@ async function startServer() {
         headers,
       };
 
-      if (req.method !== "GET" && req.method !== "HEAD" && req.body && Object.keys(req.body).length > 0) {
+      if (!isGetRequest && req.body && Object.keys(req.body).length > 0) {
         fetchOptions.body = JSON.stringify(req.body);
       }
 
       const response = await fetch(destination, fetchOptions);
       const data = await response.text();
 
+      // Cache heavy proxy reads for 15 seconds to debounce massive traffic spikes
+      if (isGetRequest && response.ok) {
+        await RedisService.set(cacheKey, data, 15);
+      }
+
       response.headers.forEach((value, key) => {
         res.setHeader(key, value);
       });
 
+      res.set('X-Proxy-Cache', 'MISS');
       res.status(response.status).send(data);
     } catch (error: any) {
       logger.error(`[Local Supabase Proxy Error]: ${error.message}`);

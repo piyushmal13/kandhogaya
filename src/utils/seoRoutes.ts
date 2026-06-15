@@ -147,6 +147,8 @@ export const routeMetaMap: Record<string, RouteMeta> = {
   },
 };
 
+import { organizationSchema, websiteSchema, siteNavigationSchema } from "./structuredData";
+
 /**
  * Injects per-route meta tags into the HTML template for SSR.
  */
@@ -154,6 +156,18 @@ export function injectMetaTags(html: string, path: string): string {
   // Normalize path: strip query strings and trailing slashes
   const cleanPath = path.split("?")[0].replace(/\/$/, "") || "/";
   const meta = routeMetaMap[cleanPath];
+
+  // Inject Base Structured JSON-LD Data for Enterprise SEO
+  const jsonLd = [
+    organizationSchema(),
+    websiteSchema(),
+    siteNavigationSchema()
+  ];
+  
+  const scriptTag = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
+  if (!html.includes('application/ld+json')) {
+    html = html.replace("</head>", `  ${scriptTag}\n  </head>`);
+  }
 
   if (!meta) return html;
 

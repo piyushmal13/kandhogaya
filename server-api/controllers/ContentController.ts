@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { ContentService } from "../services/contentService";
 import { logger } from "../config";
+import { RedisService } from "../services/redisService";
 
 export const ContentController = {
   /**
@@ -9,12 +10,24 @@ export const ContentController = {
   getPosts: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { type, page, limit, search } = req.query;
-      const posts = await ContentService.getPosts(
-        type as string || 'blog',
-        Number(page || 1),
-        Number(limit || 9),
-        search as string || ""
-      );
+      const t = type as string || 'blog';
+      const p = Number(page || 1);
+      const l = Number(limit || 9);
+      const s = search as string || "";
+      
+      const cacheKey = `content_posts:${t}:page_${p}:limit_${l}:search_${encodeURIComponent(s)}`;
+      const cached = await RedisService.get(cacheKey);
+      if (cached) {
+        res.set('X-Cache', 'HIT');
+        return res.json(cached);
+      }
+
+      const posts = await ContentService.getPosts(t, p, l, s);
+      
+      // Cache for 60 seconds (high-traffic API)
+      await RedisService.set(cacheKey, posts, 60);
+      
+      res.set('X-Cache', 'MISS');
       res.json(posts);
     } catch (err: any) {
       logger.error({ err: err.message, query: req.query }, "ContentController.getPosts Failure");
@@ -28,8 +41,21 @@ export const ContentController = {
   getPostBySlug: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { slug } = req.params;
+      
+      const cacheKey = `content_slug:${slug}`;
+      const cached = await RedisService.get(cacheKey);
+      if (cached) {
+        res.set('X-Cache', 'HIT');
+        return res.json(cached);
+      }
+
       const post = await ContentService.getPostBySlug(slug);
       if (!post) return res.status(404).json({ error: "Intelligence post not found" });
+      
+      // Cache for 15 minutes as posts rarely change mid-read
+      await RedisService.set(cacheKey, post, 900);
+      
+      res.set('X-Cache', 'MISS');
       res.json(post);
     } catch (err: any) {
       logger.error({ err: err.message, slug: req.params.slug }, "ContentController.getPostBySlug Failure");

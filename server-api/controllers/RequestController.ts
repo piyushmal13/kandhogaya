@@ -8,10 +8,22 @@ export const RequestController = {
    */
   submitDeepCoding: async (req: any, res: Response, next: NextFunction) => {
     try {
-      const result = await RequestService.submitDeepCodingRequest({
+      const payload = {
         ...req.body,
         user_id: req.user?.id
-      });
+      };
+      const result = await RequestService.submitDeepCodingRequest(payload);
+      
+      // Phase 5: Trigger n8n Zero-Touch CRM Onboarding Workflow
+      try {
+        const N8N_WEBHOOK_URL = process.env.N8N_WEBHOOK_URL || "http://localhost:5678/webhook/ifx-consultation-webhook";
+        fetch(N8N_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).catch(e => logger.warn(`[N8N Async Webhook Failed]: ${e.message}`));
+        logger.info(`[Zero-Touch CRM]: Consultation payload securely pushed to n8n pipeline for ${payload.email || 'client'}`);
+      } catch (e) {}
       res.json(result);
     } catch (err: any) {
       logger.error({ err: err.message, body: req.body }, "RequestController.submitDeepCoding Failure");

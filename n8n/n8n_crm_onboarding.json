@@ -1,0 +1,54 @@
+{
+  "name": "Institutional Zero-Touch Onboarding CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ifx-consultation-webhook",
+        "options": {}
+      },
+      "name": "Webhook Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 250, 300 ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "resource": "contact",
+        "email": "={{$json.body.email}}",
+        "firstName": "={{$json.body.name}}",
+        "additionalFields": {
+          "companyName": "={{$json.body.company}}",
+          "industry": "Quantitative Finance",
+          "lifecyclestage": "lead"
+        }
+      },
+      "name": "HubSpot CRM",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 1,
+      "position": [ 500, 300 ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "onboarding@ifxtrades.com",
+        "toEmail": "={{$json.body.email}}",
+        "subject": "Institutional Trading Profile Under Review",
+        "text": "Your consultation request for bespoke algorithmic engineering has been received. Our quantitative team will review your requirements and reach out to schedule an infrastructure assessment shortly."
+      },
+      "name": "SendGrid Email Sequence",
+      "type": "n8n-nodes-base.sendGrid",
+      "typeVersion": 1,
+      "position": [ 750, 300 ]
+    }
+  ],
+  "connections": {
+    "Webhook Receiver": {
+      "main": [ [ { "node": "HubSpot CRM", "type": "main", "index": 0 } ] ]
+    },
+    "HubSpot CRM": {
+      "main": [ [ { "node": "SendGrid Email Sequence", "type": "main", "index": 0 } ] ]
+    }
+  },
+  "active": true
+}
