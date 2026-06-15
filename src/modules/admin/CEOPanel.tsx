@@ -211,11 +211,31 @@ export const CEOPanel = () => {
   useEffect(() => {
     fetchAllStats();
     fetchExtendedStats();
-    const interval = setInterval(() => {
-       fetchAllStats();
-       fetchExtendedStats();
-    }, 120000); 
-    return () => clearInterval(interval);
+
+    // ⚡ SOVEREIGN REAL-TIME WEBSOCKET LISTENERS (0ms latency sync on DB changes)
+    const tablesToSync = ["sales_tracking", "users", "leads", "manual_payment_receipts", "webinars", "reviews", "system_logs"];
+    const channels = tablesToSync.map(table => {
+      return supabase
+        .channel(`ceo_dashboard_sync_${table}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table },
+          (payload) => {
+            console.log(`[CEOPanel Realtime] Table '${table}' modified. Syncing stats...`);
+            fetchAllStats();
+            if (table === "reviews" || table === "sales_tracking") {
+              fetchExtendedStats();
+            }
+          }
+        )
+        .subscribe();
+    });
+
+    return () => {
+      channels.forEach(channel => {
+        supabase.removeChannel(channel);
+      });
+    };
   }, []);
 
   if (loading && !lastSync) {
