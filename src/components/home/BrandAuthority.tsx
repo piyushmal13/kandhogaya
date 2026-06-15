@@ -31,7 +31,7 @@ const PRESS = [
 ];
 
 export const BrandAuthority = () => {
-  const [partners, setPartners] = useState<any[]>([]);
+  const [partners, setPartners] = useState<any[]>(INTEGRATION_PARTNERS_BACKUP);
 
   useEffect(() => {
     const fetchPartners = async () => {
@@ -50,12 +50,9 @@ export const BrandAuthority = () => {
             logo_url: item.image_url
           }));
           setPartners(mapped);
-        } else {
-          setPartners(INTEGRATION_PARTNERS_BACKUP);
         }
       } catch (err) {
         console.error("Error fetching homepage partner logos:", err);
-        setPartners(INTEGRATION_PARTNERS_BACKUP);
       }
     };
     fetchPartners();

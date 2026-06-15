@@ -16,6 +16,7 @@ import { WebinarSponsorsManager } from "./customizer/WebinarSponsorsManager";
 import { BlogSponsorAllocator } from "./customizer/BlogSponsorAllocator";
 import { WebinarScheduler } from "./customizer/WebinarScheduler";
 import { BlogPublisher } from "./customizer/BlogPublisher";
+import { Skeleton } from "../../components/ui/Skeleton";
 
 interface LiveStats {
   revenueToday: number;
@@ -240,10 +241,71 @@ export const CEOPanel = () => {
 
   if (loading && !lastSync) {
     return (
-      <div className="flex items-center justify-center min-h-[500px]">
-        <div className="text-center space-y-4">
-          <div className="w-12 h-12 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-[10px] font-black uppercase tracking-widest text-gray-600">Loading Executive Intelligence...</p>
+      <div className="space-y-8 animate-in fade-in duration-500">
+        {/* Sync Header Skeleton */}
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton height="32px" width="280px" className="rounded-lg" />
+            <Skeleton height="10px" width="120px" className="rounded opacity-60" />
+          </div>
+          <Skeleton height="42px" width="100px" className="rounded-xl" />
+        </div>
+
+        {/* Revenue Hero Block Skeleton */}
+        <div className="bg-zinc-950 border border-white/5 p-10 lg:p-16 rounded-[56px] space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+            <div className="space-y-4">
+              <Skeleton height="10px" width="150px" className="rounded opacity-40" />
+              <Skeleton height="80px" width="80%" className="rounded-2xl" />
+              <Skeleton height="32px" width="220px" className="rounded-xl" />
+            </div>
+            <div className="flex flex-col justify-end lg:items-end gap-6 space-y-2">
+              <Skeleton height="10px" width="100px" className="rounded opacity-40" />
+              <Skeleton height="40px" width="160px" className="rounded-xl" />
+              <Skeleton height="10px" width="100px" className="rounded opacity-40" />
+              <Skeleton height="32px" width="120px" className="rounded-xl" />
+            </div>
+          </div>
+        </div>
+
+        {/* KPI Grid Skeleton */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          {[1, 2, 3, 4, 5, 6].map(i => (
+            <div key={i} className="p-6 rounded-[28px] border border-white/5 bg-white/[0.02] space-y-4">
+              <Skeleton height="20px" width="20px" className="rounded-lg" />
+              <Skeleton height="32px" width="80px" className="rounded-lg" />
+              <Skeleton height="10px" width="60px" className="rounded" />
+            </div>
+          ))}
+        </div>
+
+        {/* System Health + Performance Skeleton */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 bg-zinc-900/40 border border-white/5 p-10 rounded-[48px] space-y-6">
+            <div className="flex justify-between">
+              <Skeleton height="24px" width="200px" className="rounded-lg" />
+              <Skeleton height="20px" width="20px" className="rounded-full" />
+            </div>
+            <div className="space-y-4">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="space-y-2">
+                  <div className="flex justify-between">
+                    <Skeleton height="12px" width="120px" className="rounded" />
+                    <Skeleton height="12px" width="40px" className="rounded" />
+                  </div>
+                  <Skeleton height="6px" className="rounded-full w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="bg-zinc-900/40 border border-white/5 p-10 rounded-[48px] space-y-6">
+            <Skeleton height="24px" width="150px" className="rounded-lg" />
+            <div className="p-6 rounded-3xl bg-white/[0.01] border border-white/5 space-y-3">
+              <Skeleton height="10px" width="80px" className="rounded" />
+              <Skeleton height="28px" width="120px" className="rounded-xl" />
+              <Skeleton height="8px" width="60px" className="rounded" />
+            </div>
+          </div>
         </div>
       </div>
     );

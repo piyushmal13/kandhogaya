@@ -15,6 +15,7 @@ import { useRealtime } from "../../hooks/useRealtime";
 import { Lead } from "../../types";
 import { mapLead } from "../../utils/dataMapper";
 import { Dialog } from "../../components/ui/Dialog";
+import { TableRowSkeleton } from "../../components/ui/Skeleton";
 
 const ScoreBadge = ({ score }: { score: number }) => {
   let scoreColor = "text-gray-500";
@@ -128,11 +129,13 @@ export const LeadManager = () => {
   const renderLeadContent = () => {
     if (loading) {
       return (
-        <tr>
-          <td colSpan={7} className="px-8 py-20 text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div>
-          </td>
-        </tr>
+        <>
+          <TableRowSkeleton />
+          <TableRowSkeleton />
+          <TableRowSkeleton />
+          <TableRowSkeleton />
+          <TableRowSkeleton />
+        </>
       );
     }
 

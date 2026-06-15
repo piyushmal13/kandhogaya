@@ -98,3 +98,47 @@ export const MediaSkeleton = ({ aspect = "video" }: { aspect?: "video" | "square
   
   return <Skeleton className={cn(aspectClass, "rounded-2xl w-full")} />;
 };
+
+export const TableRowSkeleton = () => (
+  <tr className="border-b border-white/[0.02] animate-pulse">
+    <td className="px-8 py-6">
+      <div className="space-y-2">
+        <Skeleton height="12px" width="120px" className="rounded" />
+        <Skeleton height="8px" width="80px" className="rounded" />
+      </div>
+    </td>
+    <td className="px-8 py-6">
+      <div className="flex items-center gap-2">
+        <Skeleton height="8px" width="8px" className="rounded-full" />
+        <Skeleton height="10px" width="60px" className="rounded" />
+      </div>
+    </td>
+    <td className="px-8 py-6">
+      <div className="flex items-center gap-3">
+        <Skeleton height="4px" width="64px" className="rounded" />
+        <Skeleton height="10px" width="24px" className="rounded" />
+      </div>
+    </td>
+    <td className="px-8 py-6 text-center">
+      <Skeleton height="14px" width="20px" className="mx-auto rounded" />
+    </td>
+    <td className="px-8 py-6">
+      <div className="space-y-2">
+        <Skeleton height="10px" width="80px" className="rounded" />
+        <Skeleton height="8px" width="40px" className="rounded" />
+      </div>
+    </td>
+    <td className="px-8 py-6">
+      <div className="space-y-2">
+        <Skeleton height="10px" width="60px" className="rounded" />
+        <Skeleton height="8px" width="80px" className="rounded" />
+      </div>
+    </td>
+    <td className="px-8 py-6 text-right">
+      <div className="flex justify-end gap-2">
+        <Skeleton height="28px" width="28px" className="rounded-xl" />
+        <Skeleton height="28px" width="28px" className="rounded-xl" />
+      </div>
+    </td>
+  </tr>
+);

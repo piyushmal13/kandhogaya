@@ -150,8 +150,8 @@ const LogoPill: React.FC<LogoPillProps> = ({ name, category, logoUrl, index }) =
 };
 
 export const PartnerLogos = () => {
-  const [partners, setPartners] = useState<any[]>([]);
-  const [successStories, setSuccessStories] = useState<any[]>([]);
+  const [partners, setPartners] = useState<any[]>(BACKUP_PARTNERS);
+  const [successStories, setSuccessStories] = useState<any[]>(BACKUP_SUCCESS_STORIES);
   const SHOW_RETAIL = useFlag('show_retail_brokers');
 
   useEffect(() => {
@@ -174,12 +174,9 @@ export const PartnerLogos = () => {
             logoUrl: item.image_url,
           }));
           setPartners(mapped);
-        } else {
-          setPartners(BACKUP_PARTNERS);
         }
       } catch (err) {
         console.error("Error fetching partner logos:", err);
-        setPartners(BACKUP_PARTNERS);
       }
     };
 
@@ -205,11 +202,9 @@ export const PartnerLogos = () => {
             rating: item.rating || 5,
           }));
           setSuccessStories(mapped);
-        } else {
-          setSuccessStories(BACKUP_SUCCESS_STORIES);
         }
       } catch {
-        setSuccessStories(BACKUP_SUCCESS_STORIES);
+        // Fallback handled by initial state
       }
     };
 
@@ -249,8 +244,8 @@ export const PartnerLogos = () => {
           </p>
         </motion.div>
 
-        {/* === PARTNER LOGO GRID === */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-24">
+        {/* === PARTNER LOGO GRID (Desktop / Tablet) === */}
+        <div className="hidden sm:grid sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-24">
           {partners.map((partner, i) => (
             <LogoPill
               key={`${partner.name}-${i}`}
@@ -260,6 +255,31 @@ export const PartnerLogos = () => {
               index={i}
             />
           ))}
+        </div>
+
+        {/* === PARTNER LOGO INFINITE MARQUEE (Mobile) === */}
+        <div className="sm:hidden overflow-hidden relative w-full mb-16 select-none pointer-events-none">
+          <div className="absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-[#040507] to-transparent z-10 pointer-events-none" />
+          <div className="absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[#040507] to-transparent z-10 pointer-events-none" />
+          <div className="flex overflow-hidden whitespace-nowrap">
+            <div className="animate-ticker flex gap-3 pr-3">
+              {[...partners, ...partners, ...partners].map((partner, i) => (
+                <div key={`${partner.name}-mobile-${i}`} className="inline-block w-36 shrink-0">
+                  <div className="p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl flex items-center justify-center h-20 overflow-hidden">
+                    {partner.logoUrl ? (
+                      <img
+                        src={partner.logoUrl}
+                        alt={`${partner.name} logo`}
+                        className="w-12 h-12 object-contain opacity-65"
+                      />
+                    ) : (
+                      <span className="text-white font-bold text-xs">{partner.name}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* === VERIFIED SUCCESS STORIES === */}

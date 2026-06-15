@@ -1,7 +1,10 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useFlags, type FlagKey } from '@/hooks/useFlags';
-import { InstitutionalSkeleton } from '../institutional/InstitutionalSkeleton';
+
+const InstitutionalSkeleton = React.lazy(() => 
+  import('../institutional/InstitutionalSkeleton').then(m => ({ default: m.InstitutionalSkeleton }))
+);
 
 interface FeatureGuardProps {
   flag: FlagKey;
@@ -25,7 +28,11 @@ export const FeatureGuard: React.FC<FeatureGuardProps> = ({
   const { flags, loading } = useFlags();
 
   if (loading) {
-    return <InstitutionalSkeleton />;
+    return (
+      <React.Suspense fallback={<div className="min-h-screen bg-[#030406]" />}>
+        <InstitutionalSkeleton />
+      </React.Suspense>
+    );
   }
 
   const isEnabled = flags[flag as keyof typeof flags] !== false;
