@@ -10,6 +10,8 @@ import { LicenseVault } from '@/components/institutional/LicenseVault';
 import { PendingOrders } from '@/components/institutional/PendingOrders';
 import { PageMeta } from '@/components/site/PageMeta';
 import { tracker } from '@/core/tracker';
+import { BloombergTerminal } from '@/components/dashboard/BloombergTerminal';
+import { cn } from '@/utils/cn';
 
 /**
  * Dashboard (v2.0) - The Client Portal
@@ -18,6 +20,8 @@ import { tracker } from '@/core/tracker';
  * pending orders, and affiliate program statistics.
  */
 export const Dashboard = () => {
+  const [viewMode, setViewMode] = React.useState<"standard" | "terminal">("standard");
+
   React.useEffect(() => {
     tracker.track("page_view", { surface: "client_portal_dashboard" });
   }, []);
@@ -31,25 +35,55 @@ export const Dashboard = () => {
       />
       
       <DashboardLayout>
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-          
-          {/* PRIMARY SURFACE (2/3) */}
-          <div className="xl:col-span-2 space-y-8">
-            <PendingOrders />
-            <PortfolioValue />
-            <DashboardPromo />
+        {/* Terminal / Standard Toggle Selection Bar */}
+        <div className="flex justify-end mb-8">
+          <div className="inline-flex p-1 bg-white/[0.01] border border-white/5 rounded-2xl backdrop-blur-xl relative z-20">
+            <button
+              onClick={() => setViewMode("standard")}
+              className={cn(
+                "px-6 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-500",
+                viewMode === "standard"
+                  ? "bg-blue-500 text-black shadow-xl shadow-blue-500/10"
+                  : "text-gray-500 hover:text-white"
+              )}
+            >
+              Standard Grid
+            </button>
+            <button
+              onClick={() => setViewMode("terminal")}
+              className={cn(
+                "px-6 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all duration-500",
+                viewMode === "terminal"
+                  ? "bg-amber-500 text-black shadow-xl shadow-amber-500/10"
+                  : "text-gray-500 hover:text-white"
+              )}
+            >
+              Bloomberg Terminal
+            </button>
           </div>
-          
-          {/* RIGHT RAIL (1/3) */}
-          <div className="space-y-8">
-            <QuickActions />
-            <AffiliateSnapshot />
-            <WebinarAccessPanel />
-            <LicenseVault />
-            <RecentActivity />
-          </div>
-          
         </div>
+
+        {viewMode === "standard" ? (
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+            {/* PRIMARY SURFACE (2/3) */}
+            <div className="xl:col-span-2 space-y-8">
+              <PendingOrders />
+              <PortfolioValue />
+              <DashboardPromo />
+            </div>
+            
+            {/* RIGHT RAIL (1/3) */}
+            <div className="space-y-8">
+              <QuickActions />
+              <AffiliateSnapshot />
+              <WebinarAccessPanel />
+              <LicenseVault />
+              <RecentActivity />
+            </div>
+          </div>
+        ) : (
+          <BloombergTerminal />
+        )}
       </DashboardLayout>
     </>
   );

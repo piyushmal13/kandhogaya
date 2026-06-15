@@ -16,6 +16,7 @@ import { WebinarSponsorsManager } from "./customizer/WebinarSponsorsManager";
 import { BlogSponsorAllocator } from "./customizer/BlogSponsorAllocator";
 import { WebinarScheduler } from "./customizer/WebinarScheduler";
 import { BlogPublisher } from "./customizer/BlogPublisher";
+import { TelemetryMonitor } from "./customizer/TelemetryMonitor";
 import { Skeleton } from "../../components/ui/Skeleton";
 
 interface LiveStats {
@@ -56,7 +57,7 @@ export const CEOPanel = () => {
 
   // Web Customizer & Sponsorship Desk States
   const [customizerTab, setCustomizerTab] = useState<
-    "partners" | "brokers" | "webinar_sponsors" | "blog_allocator" | "webinar_scheduler" | "blog_manager"
+    "partners" | "brokers" | "webinar_sponsors" | "blog_allocator" | "webinar_scheduler" | "blog_manager" | "telemetry"
   >("partners");
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -726,7 +727,8 @@ export const CEOPanel = () => {
             { id: "webinar_sponsors", label: "Webinar Sponsors" },
             { id: "blog_allocator", label: "Blog Allocator" },
             { id: "webinar_scheduler", label: "Webinar Scheduler" },
-            { id: "blog_manager", label: "Blog Publisher" }
+            { id: "blog_manager", label: "Blog Publisher" },
+            { id: "telemetry", label: "Telemetry & Webhooks" }
           ].map(tab => (
             <button
               key={tab.id}
@@ -751,6 +753,7 @@ export const CEOPanel = () => {
           {customizerTab === "blog_allocator" && <BlogSponsorAllocator key={refreshKey} />}
           {customizerTab === "webinar_scheduler" && <WebinarScheduler key={refreshKey} />}
           {customizerTab === "blog_manager" && <BlogPublisher key={refreshKey} />}
+          {customizerTab === "telemetry" && <TelemetryMonitor key={refreshKey} />}
         </div>
       </div>
 

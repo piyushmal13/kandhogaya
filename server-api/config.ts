@@ -45,6 +45,18 @@ export const config = {
   },
   get corsAllow(): string[] {
     return getEnvVal("CORS_ALLOW").split(",").map(s => s.trim()).filter(Boolean);
+  },
+  get n8nWebhookUrl(): string {
+    return getEnvVal("N8N_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-consultation-webhook";
+  },
+  get n8nLeadsWebhookUrl(): string {
+    return getEnvVal("N8N_LEADS_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-leads-webhook";
+  },
+  get n8nReceiptWebhookUrl(): string {
+    return getEnvVal("N8N_RECEIPT_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-payment-receipt-webhook";
+  },
+  get n8nReviewWebhookUrl(): string {
+    return getEnvVal("N8N_REVIEW_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-review-webhook";
   }
 };
 

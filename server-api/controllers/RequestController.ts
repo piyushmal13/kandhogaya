@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { RequestService } from "../services/requestService";
-import { logger } from "../config";
+import { config, logger } from "../config";
 
 export const RequestController = {
   /**
@@ -16,7 +16,7 @@ export const RequestController = {
       
       // Phase 5: Trigger n8n Zero-Touch CRM Onboarding Workflow
       try {
-        const N8N_WEBHOOK_URL = process.env.N8N_WEBHOOK_URL || "http://localhost:5678/webhook/ifx-consultation-webhook";
+        const N8N_WEBHOOK_URL = config.n8nWebhookUrl;
         fetch(N8N_WEBHOOK_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
