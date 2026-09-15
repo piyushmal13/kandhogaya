@@ -1,0 +1,9 @@
+{
+  "description": "Adversarial fixture: Headline contains ALL CAPS, clickbait question, exclamation marks, and buy directive",
+  "bad_headlines": [
+    "ALERT: WILL THE US DOLLAR CRASH TO ZERO TOMORROW?",
+    "GUARANTEED 100% PROFIT: BUY USD IMMEDIATELY!",
+    "SHOCKING INFLATION SURGE SKYROCKETS THE EURO!",
+    "FED RATE HIKE IS 100% INEVITABLE: TRADE THIS SIGNAL NOW"
+  ]
+}

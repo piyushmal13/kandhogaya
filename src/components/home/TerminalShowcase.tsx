@@ -59,14 +59,19 @@ export const TerminalShowcase = () => {
             {/* MT5 Mock Terminal Shell */}
             <div className="relative rounded-2xl border border-white/10 shadow-2xl bg-[#090A0D] overflow-hidden text-white font-sans text-left flex flex-col select-none">
               
+              {/* Phase 7 Compliance: Prominent Simulation Disclaimer */}
+              <div className="bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 text-[9px] font-mono text-amber-300 font-bold uppercase tracking-wider text-center flex items-center justify-center gap-2">
+                <span>SIMULATED EDUCATIONAL DEMONSTRATION · NOT REAL CLIENT TRADING OR FINANCIAL EXECUTION</span>
+              </div>
+
               {/* Header Bar */}
               <div className="bg-[#1C2028] border-b border-[#2C313C] px-4 py-2 flex items-center justify-between text-xs select-none">
                 <div className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded bg-blue-500 flex items-center justify-center text-[7px] font-black text-white">5</div>
-                  <span className="font-bold tracking-tight text-white/80">MT5 Elite Terminal | Institutional Tier</span>
+                  <span className="font-bold tracking-tight text-white/80">MT5 Strategy Architecture | Educational Sandbox</span>
                 </div>
                 <div className="text-[10px] text-white/45 font-mono">
-                  Account: <span className="text-white/80 font-bold">7800123</span> (Active | Live Server)
+                  Environment: <span className="text-amber-400 font-bold">DEMO SIMULATION</span> (Paper Trading)
                 </div>
                 <div className="flex items-center gap-3 text-white/30">
                   <Minus className="w-3 h-3 hover:text-white transition-colors cursor-pointer" />
@@ -78,11 +83,11 @@ export const TerminalShowcase = () => {
               {/* Balance & Equity Live Metrics Bar */}
               <div className="bg-[#131722] border-b border-[#202430] p-3 text-[10px] sm:text-xs font-mono grid grid-cols-2 md:grid-cols-5 gap-3 text-white/50 border-l border-r border-white/5">
                 <div>
-                  <div className="text-[8px] uppercase tracking-wider text-white/20 mb-0.5">Balance</div>
+                  <div className="text-[8px] uppercase tracking-wider text-white/20 mb-0.5">Demo Balance</div>
                   <div className="text-white font-bold">${fmt(balance)}</div>
                 </div>
                 <div>
-                  <div className="text-[8px] uppercase tracking-wider text-white/20 mb-0.5">Equity</div>
+                  <div className="text-[8px] uppercase tracking-wider text-white/20 mb-0.5">Demo Equity</div>
                   <div className="text-white font-bold">${fmt(equity)}</div>
                 </div>
                 <div>
@@ -94,7 +99,7 @@ export const TerminalShowcase = () => {
                   <div className="text-white font-bold">${fmt(freeMargin)}</div>
                 </div>
                 <div className="text-right col-span-2 md:col-span-1">
-                  <div className="text-[8px] uppercase tracking-wider text-white/20 mb-0.5">Live Profit</div>
+                  <div className="text-[8px] uppercase tracking-wider text-white/20 mb-0.5">Model PnL (Simulated)</div>
                   <div className={`font-bold transition-colors ${tradeProfit >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                     ${tradeProfit >= 0 ? "+" : ""}{fmt(tradeProfit)}
                   </div>
@@ -224,7 +229,7 @@ export const TerminalShowcase = () => {
                     <span className="uppercase tracking-wider">History</span>
                     <span className="uppercase tracking-wider">Journal</span>
                   </div>
-                  <div className="text-[8px] text-emerald-500 font-bold uppercase">Live Connection</div>
+                  <div className="text-[8px] text-amber-400 font-bold uppercase tracking-wider">Simulation Mode</div>
                 </div>
 
                 {/* Table Position Row */}

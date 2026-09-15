@@ -30,7 +30,7 @@ export const AdminService = {
     const expires_at = new Date();
     expires_at.setDate(expires_at.getDate() + (duration_days || 30));
 
-    return safeQuery(
+    return safeQuery<any>(
       () => supabaseClient
         .from('bot_licenses')
         .insert({
@@ -50,7 +50,7 @@ export const AdminService = {
     const { title, content_type, body, author_id, metadata } = data;
     const slug = title.toLowerCase().replace(/ /g, "-") + "-" + Math.random().toString(36).substr(2, 5);
     
-    return safeQuery(
+    return safeQuery<any>(
       () => supabaseClient
         .from('content_posts')
         .insert({

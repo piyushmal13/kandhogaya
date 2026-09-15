@@ -117,7 +117,7 @@ export const Webinars = () => {
                     <p className="text-[8px] text-gray-500 font-bold">06:15 UTC - UPDATE</p>
                     <p className="text-white/80">Equinix SG1 cross-connect active. Signal latency averages &lt;1.2ms.</p>
                   </div>
-                  <div className="border-l-2 border-green-500/50 pl-2">
+                  <div className="border-l-2 border-emerald-500/50 pl-2">
                     <p className="text-[8px] text-gray-500 font-bold">04:30 UTC - SYNC</p>
                     <p className="text-white/80">Bespoke MT5 compiled indicator distributions successfully synchronized.</p>
                   </div>

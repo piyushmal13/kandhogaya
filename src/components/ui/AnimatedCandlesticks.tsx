@@ -9,18 +9,20 @@ interface Candle {
   volume: number;
 }
 
+const DETERMINISTIC_BASE = [
+  1940, 1945, 1942, 1948, 1952, 1950, 1955, 1958,
+  1954, 1960, 1965, 1962, 1968, 1970, 1967, 1972,
+  1975, 1971, 1978, 1982, 1980, 1985, 1989, 1987
+];
+
 const generateCandles = (count: number): Candle[] => {
   const candles: Candle[] = [];
-  let last = 1920 + Math.random() * 80;
   for (let i = 0; i < count; i++) {
-    const change = (Math.random() - 0.48) * 40;
-    const open = last;
-    const close = last + change;
-    const high = Math.max(open, close) + Math.random() * 15;
-    const low = Math.min(open, close) - Math.random() * 15;
-    const volume = 0.3 + Math.random() * 0.7;
-    candles.push({ open, close, high, low, volume });
-    last = close;
+    const open = DETERMINISTIC_BASE[i % DETERMINISTIC_BASE.length];
+    const close = DETERMINISTIC_BASE[(i + 1) % DETERMINISTIC_BASE.length];
+    const high = Math.max(open, close) + 4;
+    const low = Math.min(open, close) - 4;
+    candles.push({ open, close, high, low, volume: 1.0 });
   }
   return candles;
 };
@@ -29,36 +31,7 @@ const CHART_H = 160;
 const CANDLE_COUNT = 24;
 
 export const AnimatedCandlesticks: React.FC<{ className?: string }> = ({ className = "" }) => {
-  const [candles, setCandles] = useState<Candle[]>(() => generateCandles(CANDLE_COUNT));
-  const [tick, setTick] = useState(0);
-
-  // Live-update last candle every 1.5s
-  useEffect(() => {
-    const id = setInterval(() => {
-      setCandles((prev) => {
-        const next = [...prev];
-        const last = { ...next[next.length - 1] };
-        const move = (Math.random() - 0.48) * 8;
-        last.close = Math.max(last.low + 2, last.close + move);
-        last.high = Math.max(last.high, last.close);
-        last.low = Math.min(last.low, last.close);
-        next[next.length - 1] = last;
-        return next;
-      });
-      setTick((t) => t + 1);
-    }, 1500);
-    // Add new candle every 12s
-    const addCandle = setInterval(() => {
-      setCandles((prev) => {
-        const next = [...prev.slice(1), ...generateCandles(1)];
-        return next;
-      });
-    }, 12000);
-    return () => {
-      clearInterval(id);
-      clearInterval(addCandle);
-    };
-  }, []);
+  const [candles] = useState<Candle[]>(() => generateCandles(CANDLE_COUNT));
 
   const prices = candles.flatMap((c) => [c.high, c.low]);
   const minP = Math.min(...prices);

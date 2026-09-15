@@ -28,8 +28,11 @@ import { FeatureFlagManager } from "../modules/admin/FeatureFlagManager";
 import { BannerManager } from "../modules/admin/BannerManager";
 import { FAQManager } from "../modules/admin/FAQManager";
 import { HiringManager } from "../modules/admin/HiringManager";
+import { OperationsCommandCenter } from "../modules/admin/OperationsCommandCenter";
+import { Terminal } from "lucide-react";
 
 const tabs = [
+  { id: "ifx_ops",     name: "Operations Desk",     icon: Terminal,     group: "COMMAND" },
   { id: "ceo",         name: "Executive Overview",  icon: BarChart3,    group: "COMMAND" },
   { id: "revenue",     name: "Revenue Analytics",   icon: DollarSign,   group: "COMMAND" },
   { id: "leads",       name: "CRM Leads",           icon: Users,        group: "GROWTH" },
@@ -183,6 +186,7 @@ export const Admin = () => {
 
         {/* Page Content */}
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {activeTab === "ifx_ops"     && <OperationsCommandCenter />}
             {activeTab === "ceo"         && <CEOPanel />}
             {activeTab === "revenue"     && <RevenueAnalytics />}
             {activeTab === "retention"   && <RetentionHub />}

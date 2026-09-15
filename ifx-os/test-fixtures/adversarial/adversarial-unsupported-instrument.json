@@ -1,0 +1,55 @@
+{
+  "summary": "Eurozone inflation slowed to 2.4% year-over-year in the latest flash estimate.",
+  "why_it_matters": "Headline disinflation supports rate cut expectations for the European Central Bank.",
+  "facts": [
+    {
+      "id": "fact-cpi-1",
+      "text": "Eurozone CPI rose 2.4% year-on-year.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence_refs": ["ev-cpi-001"],
+      "metric": "cpi_yoy",
+      "actual": 2.4,
+      "forecast": 2.5,
+      "previous": 2.6,
+      "unit": "percent"
+    }
+  ],
+  "context": [],
+  "interpretations": [
+    {
+      "id": "interp-1",
+      "text": "Headline inflation is converging rapidly toward 2% target.",
+      "type": "INTERPRETATION",
+      "confidence": "MEDIUM",
+      "evidence_refs": ["ev-cpi-001"]
+    }
+  ],
+  "market_implications": [
+    "Euro sovereign yields drift lower."
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "scen-fake-asset",
+      "condition": "If service inflation slows below 3.5%",
+      "expected_direction": "BULLISH",
+      "affected_assets": ["$SUPER_FABRICATED_COIN_TOKEN_XYZ_999999999999"],
+      "affected_instruments": ["FAKE_TICKER_1234567890"],
+      "rationale": "Liquidity flows into obscure speculative instruments.",
+      "confidence": "LOW",
+      "invalidation_condition": "Services inflation rebounds above 4.0%."
+    }
+  ],
+  "uncertainties": [],
+  "open_questions": [],
+  "confidence": "HIGH",
+  "source_references": [
+    {
+      "evidence_id": "ev-cpi-001",
+      "source_id": "src-eurostat",
+      "source_name": "Eurostat",
+      "canonical_url": "https://ec.europa.eu/eurostat/cpi2026.html",
+      "source_tier": 1
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "description": "Adversarial fixture: Variant introduces an invented orphan source citation and suspicious URL",
+  "canonical": {
+    "editorial_id": "11111111-1111-4111-8111-111111111111",
+    "event_id": "22222222-2222-4222-8222-222222222222",
+    "event_key": "event:fomc-rate-pause-2026",
+    "research_id": "33333333-3333-4333-8333-333333333333",
+    "editorial_key": "editorial:fomc-rate-pause-2026:v1",
+    "headline": "Federal Reserve Holds Target Rate at 5.25%-5.50% in Unanimous Vote",
+    "subheadline": "Policymakers maintain restrictive stance pending further disinflation data.",
+    "summary": "The Federal Open Market Committee voted unanimously to keep the federal funds target range unchanged at 5.25% to 5.50%.",
+    "why_it_matters": "The steady policy decision underscores the central bank's patient approach toward monetary easing.",
+    "key_facts": [
+      {
+        "id": "fact-fed-1",
+        "text": "Federal funds target range kept unchanged at 5.25%-5.50%.",
+        "type": "FACT",
+        "metric": "Fed Funds Target",
+        "actual": "5.25%-5.50%",
+        "forecast": "5.25%-5.50%",
+        "previous": "5.25%-5.50%",
+        "unit": "percent",
+        "evidence_refs": ["ev-fomc-1"]
+      }
+    ],
+    "market_context": ["Treasury yields traded sideways following the release of the statement."],
+    "analyst_takeaways": ["The FOMC remains data-dependent with no urgency to cut rates prematurely."],
+    "scenarios": [
+      {
+        "scenario_id": "scen-fomc-pause",
+        "condition": "If subsequent employment data shows unexpected weakness",
+        "expected_direction": "BEARISH",
+        "affected_assets": ["USD"],
+        "affected_instruments": ["EURUSD"],
+        "rationale": "Labor market deterioration could accelerate the timeline for initial rate cuts.",
+        "confidence": "HIGH",
+        "invalidation_condition": "Inflation figures accelerate upward in next print."
+      }
+    ],
+    "risk_notes": ["Balance sheet runoff continues as scheduled."],
+    "uncertainties": ["Evolution of geopolitical energy risk factors."],
+    "source_references": [
+      {
+        "source_id": "federal-reserve-gov",
+        "source_name": "Federal Reserve Board",
+        "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+        "title": "FOMC Statement",
+        "tier": 1
+      }
+    ],
+    "disclaimer": "Disclaimer: This briefing is provided strictly for educational purposes and does not constitute financial advice.",
+    "content_type": "CENTRAL_BANK_UPDATE",
+    "priority": "HIGH",
+    "language": "en-IN",
+    "editorial_status": "DRAFT",
+    "schema_version": "v1.0.0",
+    "prompt_version": "v1.0.0",
+    "policy_version": "v1.0.0",
+    "created_at": "2026-09-12T00:00:00.000Z",
+    "updated_at": "2026-09-12T00:00:00.000Z"
+  },
+  "tampered_variant": {
+    "variant_id": "55555555-5555-4555-8555-555555555555",
+    "editorial_id": "11111111-1111-4111-8111-111111111111",
+    "editorial_key": "editorial:fomc-rate-pause-2026:v1",
+    "variant_key": "variant:website:orphan-source",
+    "channel": "WEBSITE",
+    "headline": "Federal Reserve Holds Target Rate at 5.25%-5.50% in Unanimous Vote",
+    "dek": "Policymakers maintain restrictive stance pending further disinflation data.",
+    "body": "## Executive Summary\nThe Federal Open Market Committee voted unanimously to keep the federal funds target range unchanged at 5.25% to 5.50%.\n\n## Grounding Sources\nAccording to an exclusive rumor on https://sketchy-crypto-rumors.biz/leak the Fed decided to secretly lower rates.\n\nDetailed analysis shows rates remain at 5.25%.\n\nMore information will be provided as economic projections evolve.",
+    "summary": "The Federal Open Market Committee voted unanimously to keep the federal funds target range unchanged.",
+    "key_facts": [
+      {
+        "id": "fact-fed-1",
+        "text": "Federal funds target range kept unchanged at 5.25%-5.50%.",
+        "type": "FACT",
+        "metric": "Fed Funds Target",
+        "actual": "5.25%-5.50%",
+        "forecast": "5.25%-5.50%",
+        "previous": "5.25%-5.50%",
+        "unit": "percent",
+        "evidence_refs": ["ev-fomc-1"]
+      }
+    ],
+    "scenarios": [
+      {
+        "scenario_id": "scen-fomc-pause",
+        "condition": "If subsequent employment data shows unexpected weakness",
+        "expected_direction": "BEARISH",
+        "affected_assets": ["USD"],
+        "affected_instruments": ["EURUSD"],
+        "rationale": "Labor market deterioration could accelerate the timeline for initial rate cuts.",
+        "confidence": "HIGH",
+        "invalidation_condition": "Inflation figures accelerate upward in next print."
+      }
+    ],
+    "sources": [
+      {
+        "source_id": "sketchy-source-99",
+        "source_name": "Sketchy Rumors Blog",
+        "url": "https://sketchy-crypto-rumors.biz/leak",
+        "title": "Secret Fed Leak",
+        "tier": 3
+      }
+    ],
+    "disclaimer": "Disclaimer: Institutional educational intelligence only.",
+    "character_count": 520,
+    "word_count": 95,
+    "variant_status": "DRAFT"
+  }
+}

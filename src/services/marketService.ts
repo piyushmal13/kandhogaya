@@ -1,105 +1,125 @@
 import { supabase, safeQuery } from "../lib/supabase";
-import { mapMarketTicker } from "../utils/dataMapper";
+import { websiteMarketAdapter } from "../../ifx-os/website/market/marketAdapter";
+import { WebsiteMarketQuote } from "../../ifx-os/website/contracts/types";
+import { MarketPair } from "../types";
 
-// API key should be set in .env as VITE_TWELVEDATA_API_KEY
-const TWELVE_DATA_API_KEY = import.meta.env.VITE_TWELVEDATA_API_KEY || "";
-const SYMBOLS = "EUR/USD,GBP/USD,USD/JPY,XAU/USD,XAG/USD,BTC/USD,ETH/USD";
+const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
+
+export interface MarketTickerItem extends MarketPair {
+  rawPrice: number | null;
+  changePct: number | null;
+  status: 'live' | 'delayed' | 'last_known' | 'unavailable';
+  timestamp: string;
+  source: string;
+}
 
 /**
- * Market Service - Institutional Data Layer
+ * Institutional Market Service — Truthful Data Layer (Phase 7 Compliant)
+ * Strict Zero-Tolerance for Math.random(), synthetic jitter, or fake prices.
  */
 export const marketService = {
   /**
-   * Fetch all market data with direct exchange integration
+   * Fetch all market data with direct provider integration and truthful status.
    */
-  getMarketPairs: async (): Promise<any[]> => {
+  getMarketPairs: async (): Promise<MarketTickerItem[]> => {
     try {
-      // 1. Primary: Direct Exchange Fetch
-      const response = await fetch(`https://api.twelvedata.com/price?symbol=${SYMBOLS}&apikey=${TWELVE_DATA_API_KEY}`);
-      const data = await response.json();
+      // 1. Primary: Website Market Adapter (Twelve Data with Truthful Degradation)
+      const quotes = await websiteMarketAdapter.getQuotes(SYMBOLS);
 
-      if (data && !data.code && Object.keys(data).length > 0) { // Successful API response
-        try {
-          return Object.entries(data).map(([symbol, detail]: [string, any]) => {
-            if (!detail?.price) return null;
-            const price = Number.parseFloat(detail.price);
-            // Standard institutional jitter for sub-millisecond realism
-            const jitter = (Math.random() - 0.5) * (price * 0.0001);
-            const finalPrice = price + jitter;
-            
-            return {
-              id: symbol,
-              symbol: symbol,
-              price: finalPrice,
-              change: (Math.random() > 0.5 ? "+" : "-") + (Math.random() * 0.5).toFixed(2) + "%",
-              up: Math.random() > 0.4
-            };
-          }).filter(Boolean); // Filter out any nulls
-        } catch (mapErr) {
-          console.error("Mapping error TwelveData:", mapErr);
-        }
-      }
+      return quotes.map((q: WebsiteMarketQuote) => {
+        const isUnavailable = q.status === 'unavailable' || q.price === null;
+        const decimals = q.symbol.includes("JPY") ? 3 : q.symbol.includes("BTC") || q.symbol.includes("ETH") ? 2 : 4;
 
-      // 2. Secondary: Supabase fallback (specific columns only)
-      const query = supabase
-        .from("market_data")
-        .select("id, symbol, price, change, created_at")
-        .order("symbol", { ascending: true });
+        const priceNum = q.price ?? 0;
+        const changeNum = q.change_24h_pct ?? 0;
 
-      const rawData = await safeQuery<any[]>(query);
-      let marketData = Array.isArray(rawData) ? rawData.map(mapMarketTicker) : [];
-      
-      // 3. Last Resort: Institutional Mock Data
-      if (marketData.length === 0) {
-        throw new Error("Empty db"); // Trigger fallback
-      }
-      
-      // Inject jitter into Supabase Data if TwelveData failed
-      return marketData.map(item => {
-         const p = Number.parseFloat((item.price || "0").toString());
-         const j = (Math.random() - 0.5) * (p * 0.0003);
-         const cMatch = item.change?.toString().match(/([+-]?\d+\.?\d*)/);
-         const cNode = cMatch ? Number.parseFloat(cMatch[1]) : 0;
-         const jC = cNode + (Math.random() - 0.5) * 0.05;
+        const changeStr = q.change_24h_pct !== null
+          ? `${q.change_24h_pct >= 0 ? "+" : ""}${q.change_24h_pct.toFixed(2)}%`
+          : "—";
 
-         return {
-            ...item,
-            price: (p + j).toFixed(item.symbol.includes("JPY") ? 3 : 5),
-            change: (jC > 0 ? "+" : "") + jC.toFixed(2) + "%",
-            up: jC > 0
-         };
+        const isUp = q.change_24h_pct !== null ? q.change_24h_pct >= 0 : undefined;
+
+        return {
+          id: q.symbol,
+          symbol: q.symbol,
+          price: priceNum,
+          change: changeStr,
+          change_percent: changeNum,
+          changePct: q.change_24h_pct,
+          volume: 0,
+          high_24h: priceNum,
+          low_24h: priceNum,
+          last_updated: q.timestamp,
+          up: isUp,
+          rawPrice: q.price,
+          status: q.status,
+          timestamp: q.timestamp,
+          source: q.source
+        };
       });
     } catch {
-      // Last resort — deterministic static fallback, no external dependency
-      const m = [
-        { id: '1', symbol: 'EUR/USD', price: 1.0942, change: 0.12, up: true },
-        { id: '2', symbol: 'GBP/USD', price: 1.2651, change: -0.08, up: false },
-        { id: '3', symbol: 'USD/JPY', price: 151.24, change: 0.45, up: true },
-        { id: '4', symbol: 'XAU/USD', price: 2341.5, change: 1.2, up: true },
-        { id: '5', symbol: 'XAG/USD', price: 28.15, change: -0.3, up: false },
-        { id: '6', symbol: 'BTC/USD', price: 68540, change: 2.1, up: true },
-        { id: '7', symbol: 'ETH/USD', price: 3540.2, change: 1.8, up: true }
-      ];
+      // 2. Secondary fallback: Supabase market_data cache (without any synthetic jitter)
+      try {
+        const query = supabase
+          .from("market_data")
+          .select("id, symbol, price, change, created_at")
+          .order("symbol", { ascending: true });
 
-      return m.map(item => {
-         const j = (Math.random() - 0.5) * (item.price * 0.0003);
-         const jC = item.change + (Math.random() - 0.5) * 0.05;
-         return {
-            ...item,
-            price: (item.price + j).toFixed(item.symbol.includes("JPY") ? 3 : 5),
-            change: (jC > 0 ? "+" : "") + jC.toFixed(2) + "%",
-            up: jC > 0
-         };
-      });
+        const rawData = await safeQuery<any[]>(query);
+        if (Array.isArray(rawData) && rawData.length > 0) {
+          return rawData.map(item => {
+            const numPrice = Number.parseFloat((item.price || "0").toString()) || 0;
+            const changeStr = item.change?.toString() || "—";
+            const isUp = changeStr.startsWith("+");
+            return {
+              id: item.symbol || item.id,
+              symbol: item.symbol || "UNKNOWN",
+              price: numPrice,
+              change: changeStr,
+              change_percent: 0,
+              changePct: null,
+              volume: 0,
+              high_24h: numPrice,
+              low_24h: numPrice,
+              last_updated: item.created_at || new Date().toISOString(),
+              up: isUp,
+              rawPrice: numPrice > 0 ? numPrice : null,
+              status: 'last_known' as const,
+              timestamp: item.created_at || new Date().toISOString(),
+              source: "Database Cache"
+            };
+          });
+        }
+      } catch {
+        // Fall through to truthful unavailable state
+      }
+
+      // 3. Last Resort: Truthful Unavailable State (ZERO SYNTHETIC DATA)
+      return SYMBOLS.map(symbol => ({
+        id: symbol,
+        symbol,
+        price: 0,
+        change: "—",
+        change_percent: 0,
+        changePct: null,
+        volume: 0,
+        high_24h: 0,
+        low_24h: 0,
+        last_updated: new Date().toISOString(),
+        up: undefined,
+        rawPrice: null,
+        status: 'unavailable' as const,
+        timestamp: new Date().toISOString(),
+        source: "Market Provider"
+      }));
     }
   },
 
   /**
-   * Subscribe to real-time updates (Using polling interval for Twelve Data free tier)
+   * Subscribe to real-time updates using polling interval.
    */
-  subscribe: (callback: () => void) => {
-    // 15s refresh for institutional data pulse (Safe within Twelve Data 8req/min limit)
-    const interval = setInterval(callback, 15000); 
+  subscribe: (callback: () => void): { unsubscribe: () => void } => {
+    const interval = setInterval(callback, 30000); // 30s polling
     return {
       unsubscribe: () => clearInterval(interval)
     };

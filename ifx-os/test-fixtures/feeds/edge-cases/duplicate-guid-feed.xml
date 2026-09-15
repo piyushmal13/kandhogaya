@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Duplicate GUID Test Feed</title>
+    <item>
+      <title>Initial Breaking Release on US Employment</title>
+      <link>https://example.com/item-1</link>
+      <guid>reused-external-guid-999</guid>
+      <pubDate>Thu, 10 Sep 2026 09:00:00 GMT</pubDate>
+      <description>First report of the release</description>
+    </item>
+    <item>
+      <title>Repeated Broadcast with Identical GUID</title>
+      <link>https://example.com/item-1-repeat</link>
+      <guid>reused-external-guid-999</guid>
+      <pubDate>Thu, 10 Sep 2026 09:02:00 GMT</pubDate>
+      <description>Identical GUID should be caught by intake deduplicator</description>
+    </item>
+  </channel>
+</rss>

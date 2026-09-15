@@ -20,6 +20,8 @@ import { AdminController } from "./server-api/controllers/AdminController";
 import { SystemController } from "./server-api/controllers/SystemController";
 import { RequestController } from "./server-api/controllers/RequestController";
 import { PaymentController } from "./server-api/controllers/PaymentController";
+import { IntelligenceController } from "./server-api/controllers/IntelligenceController";
+import { OperationsController } from "./server-api/controllers/OperationsController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,6 +62,13 @@ async function startServer() {
   apiRouter.post("/webinars/register", authenticate, ContentController.registerWebinar);
   apiRouter.get("/products", ContentController.getProducts);
 
+  // iFXTrades OS — Canonical Intelligence Read Boundary (Phase 7)
+  apiRouter.get("/intelligence/home", IntelligenceController.getHome);
+  apiRouter.get("/intelligence/events", IntelligenceController.getEvents);
+  apiRouter.get("/intelligence/calendar", IntelligenceController.getCalendar);
+  apiRouter.get("/intelligence/market", IntelligenceController.getMarketQuotes);
+  apiRouter.get("/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
+
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/license/validate", sensitiveLimiter, LicenseController.validateLicense);
   apiRouter.post("/custom-request", RequestController.submitDeepCoding);
@@ -73,6 +82,22 @@ async function startServer() {
   apiRouter.get("/admin/agents", authenticate, AdminController.getAgents);
   apiRouter.post("/admin/licenses", authenticate, AdminController.createLicense);
   apiRouter.post("/admin/content", authenticate, AdminController.createContent);
+
+  // iFXTrades OS — Operations Command Center & Human Approval Gate (Phase 9)
+  apiRouter.get("/ops/overview", OperationsController.getOverview);
+  apiRouter.get("/ops/sources", OperationsController.getSources);
+  apiRouter.get("/ops/events", OperationsController.getEvents);
+  apiRouter.get("/ops/events/:id/lineage", OperationsController.getEventLineage);
+  apiRouter.get("/ops/distribution", OperationsController.getDistribution);
+  apiRouter.get("/ops/approvals", OperationsController.getApprovals);
+  apiRouter.post("/ops/approvals/:id/review", OperationsController.reviewApproval);
+  apiRouter.get("/ops/cost", OperationsController.getCost);
+  apiRouter.get("/ops/health", OperationsController.getHealth);
+  apiRouter.get("/ops/alerts", OperationsController.getAlerts);
+  apiRouter.post("/ops/alerts/:id/ack", OperationsController.acknowledgeAlert);
+  apiRouter.get("/ops/audit", OperationsController.getAudit);
+  apiRouter.post("/ops/emergency/kill-switch", OperationsController.setKillSwitch);
+  apiRouter.post("/ops/pipeline/trigger", OperationsController.triggerPipeline);
 
   // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   app.all("/supabase-proxy/*", async (req, res) => {

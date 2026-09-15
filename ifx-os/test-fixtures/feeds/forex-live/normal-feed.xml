@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>ForexLive | Forex News</title>
+    <link>https://www.forexlive.com</link>
+    <description>Forex news, currency analysis and live economic releases</description>
+    <item>
+      <title><![CDATA[US Dollar index extends gains as treasury yields breach weekly highs]]></title>
+      <link>https://www.forexlive.com/news/us-dollar-index-extends-gains-as-treasury-yields-breach-weekly-highs-20260910/?utm_source=rss&amp;utm_medium=feed</link>
+      <guid isPermaLink="false">fl-article-994182</guid>
+      <pubDate>Thu, 10 Sep 2026 07:15:32 GMT</pubDate>
+      <dc:creator><![CDATA[Justin Low]]></dc:creator>
+      <category><![CDATA[Technical Analysis]]></category>
+      <category><![CDATA[USD]]></category>
+      <description><![CDATA[<p>The greenback is holding firm across the board in European morning trade, with the 10-year yield holding near 4.30%.</p><a href="https://example.com/ad">Click for promo</a>]]></description>
+      <content:encoded><![CDATA[<p>The greenback is holding firm across the board in European morning trade, with the 10-year yield holding near 4.30%. EUR/USD is dipping towards the 1.0800 handle while USD/JPY continues to hover around 155.20.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title><![CDATA[Bank of Japan Governor Ueda reiterates rate hikes remain on the table if inflation target achieved]]></title>
+      <link>https://www.forexlive.com/centralbank/boj-governor-ueda-speaks-in-parliament-20260910/</link>
+      <guid isPermaLink="false">fl-article-994183</guid>
+      <pubDate>Thu, 10 Sep 2026 06:40:10 GMT</pubDate>
+      <dc:creator><![CDATA[Eamonn Sheridan]]></dc:creator>
+      <category><![CDATA[Central Banks]]></category>
+      <category><![CDATA[JPY]]></category>
+      <description><![CDATA[BOJ Governor Ueda speaks in parliament: Underlying inflation is expected to rise gradually towards 2%.]]></description>
+    </item>
+  </channel>
+</rss>

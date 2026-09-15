@@ -1,0 +1,56 @@
+{
+  "test_fixture_notice": "FICTIONAL TEST FIXTURE ONLY — DO NOT TREAT AS REAL MARKET DATA",
+  "event": {
+    "id": "e6666666-6666-4666-8666-666666666666",
+    "event_key": "japan_gdp_q2_2026_growth_beat",
+    "canonical_url": "https://www.esri.cao.go.jp/en/sna/data/sokuhou/files/2026/qe262_2/gdemenup2.html",
+    "headline": "Japan Q2 GDP Revised Up to 0.7% QoQ, Beating Consensus Forecast of 0.5%",
+    "summary": "Japan's Cabinet Office reported real GDP grew at an annualized rate of 2.9% in the second quarter, or 0.7% quarter-on-quarter, outpacing preliminary estimates due to robust private capital expenditure.",
+    "event_type": "gdp",
+    "category": "macro",
+    "country": "JP",
+    "currency": "JPY",
+    "currencies": ["JPY", "USD"],
+    "asset": "forex",
+    "assets": ["forex", "equities"],
+    "instrument": "USDJPY",
+    "instruments": ["USDJPY"],
+    "published_at": "2026-09-09T00:50:00Z",
+    "detected_at": "2026-09-09T00:50:04Z",
+    "facts": [
+      {
+        "metric": "Gross Domestic Product (GDP) QoQ",
+        "actual": 0.7,
+        "forecast": 0.5,
+        "previous": 0.3,
+        "unit": "%",
+        "timestamp": "2026-09-09T00:50:00Z"
+      }
+    ],
+    "impact_score": 7.3,
+    "confidence_score": 1.00,
+    "content_status": "ready",
+    "processing_status": "scored",
+    "created_at": "2026-09-09T00:50:04Z",
+    "updated_at": "2026-09-09T00:50:04Z"
+  },
+  "primary_source": {
+    "source_name": "Cabinet Office of Japan",
+    "source_type": "government_agency",
+    "source_tier": 1,
+    "source_url": "https://www.esri.cao.go.jp/en/sna/menu.html",
+    "external_id": "CAO-GDP-2026Q2",
+    "is_primary": true,
+    "confidence": 1.00
+  },
+  "scoring": {
+    "impact_score": 7.3,
+    "source_confidence": 1.00,
+    "market_relevance": 0.85,
+    "currency_relevance": 0.70,
+    "surprise_factor": 0.40,
+    "central_bank_factor": 0.70,
+    "cross_market_factor": 0.75,
+    "scoring_version": "v1.0.0"
+  }
+}

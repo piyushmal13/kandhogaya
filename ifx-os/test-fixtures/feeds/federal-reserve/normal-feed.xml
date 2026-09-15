@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Board Press Releases</title>
+    <link>https://www.federalreserve.gov/newsevents/pressreleases.htm</link>
+    <description>All press releases from the Federal Reserve Board of Governors.</description>
+    <item>
+      <title>Federal Reserve issues FOMC statement on monetary policy stance</title>
+      <link><![CDATA[https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm]]></link>
+      <guid><![CDATA[https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm]]></guid>
+      <pubDate>Wed, 16 Sep 2026 18:00:00 GMT</pubDate>
+      <description><![CDATA[Recent indicators suggest that economic activity has continued to expand at a solid pace. Job gains have moderated, and the unemployment rate has moved up but remains low. Inflation has eased over the past year but remains somewhat elevated.]]></description>
+    </item>
+    <item>
+      <title>Federal Reserve announces termination of enforcement action against regional bank</title>
+      <link><![CDATA[https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260910a.htm]]></link>
+      <guid><![CDATA[https://www.federalreserve.gov/newsevents/pressreleases/enforcement20260910a.htm]]></guid>
+      <pubDate>Thu, 10 Sep 2026 15:30:00 GMT</pubDate>
+      <description><![CDATA[The Federal Reserve Board on Thursday announced the termination of the enforcement action listed below.]]></description>
+    </item>
+  </channel>
+</rss>

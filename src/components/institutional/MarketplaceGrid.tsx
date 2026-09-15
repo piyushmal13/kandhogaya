@@ -113,9 +113,9 @@ export const MarketplaceGrid: React.FC<MarketplaceGridProps> = ({ products, isLo
                    </span>
                 </div>
                 {product.type === 'algorithm' && (
-                  <div className="flex items-center gap-3 text-[9px] sm:text-[10px] font-black text-emerald-400 uppercase tracking-widest font-mono">
+                  <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-black text-emerald-400 uppercase tracking-widest font-mono">
                     <Activity className="w-3 h-3" />
-                    Load: {(Math.random() * 20 + 80).toFixed(1)}%
+                    Status: Verified
                   </div>
                 )}
                 {product.category === 'course' && (

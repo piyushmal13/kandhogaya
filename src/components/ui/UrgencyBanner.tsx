@@ -18,33 +18,9 @@ export const UrgencyBanner = ({ leadId }: { leadId?: string }) => {
     // Only run logic if enabled
     if (!bannerEnabled) return;
 
-    const generateContextualUrgency = async () => {
-      // 1. Audit active signal volatility
-      const { data: signal } = await publicSupabase
-        .from('signals')
-        .select('id, pair, created_at')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (signal) {
-         // Fake dynamic social proof or movement logic
-         const rando = Math.floor(Math.random() * 5) + 2;
-         const messages = [
-            `Institutional Allocation Alert: ${signal.pair} quantitative trigger verified.`,
-            `ECN Order Sweep: ${signal.pair} liquidity depth shifted.`,
-            `Telemetry Feed: ${rando} institutional nodes compiled ${signal.pair} parameters.`,
-            `Verification Logic: Active model limits achieved.`,
-            `Research Desk Alert: Live briefing session starting in 45 minutes.`
-         ];
-         setMessage(messages[Math.floor(Math.random() * messages.length)]);
-         setIsVisible(true);
-      }
-    };
-
-    generateContextualUrgency();
-    const timer = setTimeout(() => setIsVisible(false), 8000); // 8s visibility
-    return () => clearTimeout(timer);
+    // Phase 7 Compliance: Eliminate fabricated urgency, fake social proof, and Math.random
+    setIsVisible(false);
+    setMessage(null);
   }, [bannerEnabled]);
 
   if (!bannerEnabled) return null;

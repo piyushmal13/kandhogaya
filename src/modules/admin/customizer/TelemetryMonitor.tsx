@@ -164,7 +164,7 @@ export const TelemetryMonitor: React.FC = () => {
             {testStatus.includes("Failure") ? (
               <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
             ) : (
-              <CheckCircle className="w-4 h-4 text-green-400 shrink-0" />
+              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
             )}
             <div className={testStatus.includes("Failure") ? "text-red-400" : "text-emerald-400"}>
               {testStatus}

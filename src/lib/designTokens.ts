@@ -25,7 +25,7 @@ export const tokens = {
     borderDefault: 'rgba(255, 255, 255, 0.04)',
     borderEmphasis: 'rgba(255, 255, 255, 0.08)',
     borderHover: 'rgba(255, 255, 255, 0.12)',
-    borderBrand: 'rgba(16, 185, 129, 0.2)',
+    borderBrand: 'rgba(0, 163, 255, 0.2)',
     
     // Glassmorphism System
     glassBg: 'rgba(255, 255, 255, 0.015)',

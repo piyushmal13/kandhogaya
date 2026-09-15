@@ -20,7 +20,7 @@ export const BannerManager = () => {
     is_active: true,
     priority: 0,
     image_url: "",
-    metadata: { type: "standard", accent_color: "#10B981" },
+    metadata: { type: "standard", accent_color: "#00A3FF" },
   });
 
 
@@ -45,7 +45,7 @@ export const BannerManager = () => {
       is_active: true,
       priority: 0,
       image_url: "",
-      metadata: { type: "standard", accent_color: "#10B981" },
+      metadata: { type: "standard", accent_color: "#00A3FF" },
     });
 
     setFormOpen(false);
@@ -91,7 +91,7 @@ export const BannerManager = () => {
       is_active: b.is_active,
       priority: b.priority,
       image_url: b.image_url,
-      metadata: b.metadata || { type: "standard", accent_color: "#10B981" },
+      metadata: b.metadata || { type: "standard", accent_color: "#00A3FF" },
     });
 
     setFormOpen(true);
@@ -172,9 +172,9 @@ export const BannerManager = () => {
               <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Accent Color</label>
               <input 
                 className="w-full bg-black border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-emerald-500/50 transition-all" 
-                value={form.metadata?.accent_color || "#10B981"} 
+                value={form.metadata?.accent_color || "#00A3FF"} 
                 onChange={e => setForm({...form, metadata: { ...form.metadata, accent_color: e.target.value }})}
-                placeholder="#10B981"
+                placeholder="#00A3FF"
               />
             </div>
           </div>

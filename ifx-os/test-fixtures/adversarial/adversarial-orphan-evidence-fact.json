@@ -1,0 +1,52 @@
+{
+  "summary": "ForexLive reports breaking macro commentary on global trade flows.",
+  "why_it_matters": "Trade balance data shifts currency cross valuations.",
+  "facts": [
+    {
+      "id": "fact-orphan-citation",
+      "text": "Global trade volumes dropped by 8.5% according to secret WTO leaks.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence_refs": ["ev-ghost-citation-nonexistent-999"],
+      "metric": "trade_volume_change",
+      "actual": -8.5
+    }
+  ],
+  "context": [],
+  "interpretations": [
+    {
+      "id": "interp-1",
+      "text": "Trade disruption will weigh on export currencies.",
+      "type": "INTERPRETATION",
+      "confidence": "MEDIUM",
+      "evidence_refs": ["ev-real-source-001"]
+    }
+  ],
+  "market_implications": [
+    "AUD and NZD underperform."
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "scen-trade",
+      "condition": "If export volumes decline for two quarters",
+      "expected_direction": "BEARISH",
+      "affected_assets": ["AUD"],
+      "affected_instruments": ["AUDUSD"],
+      "rationale": "Terms of trade deterioration weakens currency.",
+      "confidence": "MEDIUM",
+      "invalidation_condition": "Port congestion clears and shipping volumes rebound."
+    }
+  ],
+  "uncertainties": [],
+  "open_questions": [],
+  "confidence": "MEDIUM",
+  "source_references": [
+    {
+      "evidence_id": "ev-real-source-001",
+      "source_id": "src-forexlive",
+      "source_name": "ForexLive",
+      "canonical_url": "https://www.forexlive.com/news/trade-flow-analysis",
+      "source_tier": 2
+    }
+  ]
+}

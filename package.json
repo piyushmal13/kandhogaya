@@ -18,7 +18,16 @@
     "sitemap": "node scripts/gen-sitemap.js && node scripts/gen-robots.js",
     "indexing:ping": "node scripts/google-indexing.js",
     "indexing:indexnow": "node scripts/indexnow.js",
-    "test": "npm run lint && npm run alt-check && vitest run"
+    "test": "npm run lint && npm run alt-check && vitest run",
+    "ifx:ingest": "tsx ifx-os/engine/ingest/cli.ts",
+    "ifx:ingest:dry-run": "tsx ifx-os/engine/ingest/cli.ts --dry-run",
+    "ifx:ingest:smoke": "tsx ifx-os/engine/ingest/cli.ts --smoke",
+    "ifx:ai:smoke": "tsx ifx-os/cli/ai-smoke.ts",
+    "ifx:editorial:test": "vitest run ifx-os/engine/editorial/__tests__",
+    "ifx:website:test": "vitest run ifx-os/website/__tests__",
+    "ifx:distribution:shadow": "tsx ifx-os/engine/distribution/cli.ts",
+    "ifx:distribution:test": "vitest run ifx-os/engine/distribution/__tests__",
+    "ifx:ops:test": "vitest run ifx-os/engine/operations/__tests__"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

@@ -17,7 +17,7 @@ const stats = [
     suffix: "+",
     sub: "Unified trading desk",
     icon: Users,
-    color: "#10B981",
+    color: "#00A3FF",
   },
   {
     label: "Success Probability",
@@ -25,7 +25,7 @@ const stats = [
     suffix: "%",
     sub: "Institutional modeling",
     icon: TrendingUp,
-    color: "#00FFA3",
+    color: "#00E5FF",
   },
   {
     label: "Daily Logic Validations",
@@ -33,7 +33,7 @@ const stats = [
     suffix: "+",
     sub: "Automated systems",
     icon: Video,
-    color: "#D4AF37",
+    color: "#60CDFF",
   },
   {
     label: "Partner Desks",
@@ -144,7 +144,7 @@ export const StatsSection = () => {
       <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full pointer-events-none"
         aria-hidden
-        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 50%, rgba(16,185,129,0.025), transparent)" }}
+        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 50%, rgba(0,163,255,0.025), transparent)" }}
       />
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">

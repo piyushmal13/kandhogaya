@@ -116,7 +116,32 @@ export const BlogDetail = () => {
       if (!slug) return;
       setLoading(true);
       try {
-        const postData = await getBlogPostBySlug(slug);
+        let postData = await getBlogPostBySlug(slug);
+        
+        // If not found in legacy content_posts, query Phase 6 canonical validated editorial articles
+        if (!postData) {
+          const { websiteIntelligenceAdapter } = await import("../../ifx-os/website/adapters/websiteAdapter");
+          const editorial = await websiteIntelligenceAdapter.getResearchArticleBySlug(slug);
+          if (editorial) {
+            postData = {
+              id: editorial.editorial_id,
+              title: editorial.headline,
+              bold_headline: editorial.subheadline,
+              slug: editorial.slug,
+              category: "Macro Research",
+              created_at: editorial.published_at,
+              body: `## Executive Summary\n\n${editorial.summary}\n\n## Why It Matters\n\n${editorial.why_it_matters}\n\n## Key Facts\n\n${editorial.key_facts.map(f => `- ${f.text}`).join('\n')}\n\n## Analyst Takeaways\n\n${editorial.analyst_takeaways.map(t => `- ${t}`).join('\n')}\n\n## Scenarios & Conditional Biases\n\n${editorial.scenarios.map(s => `### Condition: ${s.condition}\n- **Direction**: ${s.expected_direction}\n- **Rationale**: ${s.rationale}\n- **Confidence**: ${s.confidence}\n- **Invalidation Trigger**: ${s.invalidation_condition}`).join('\n\n')}\n\n## Source Provenance & References\n\n${editorial.source_references.map(s => `- [${s.source_name}: ${s.title}](${s.url})`).join('\n')}\n\n---\n*Disclaimer: ${editorial.disclaimer}*`,
+              content: editorial.summary,
+              author_name: "iFX Research Desk",
+              author_bio: "Independent institutional macro intelligence desk.",
+              metadata: {
+                key_insights: editorial.analyst_takeaways,
+                reading_time: `${editorial.reading_time_minutes} min read`,
+                tags: ["macro", "monetary policy", "quantitative research"]
+              }
+            } as unknown as Blog;
+          }
+        }
         setPost(postData);
 
         if (postData) {

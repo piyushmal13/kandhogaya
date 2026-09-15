@@ -89,7 +89,7 @@ export function MarketIntelligencePanel() {
           <div className="p-6 rounded-3xl bg-grad-primary/10 border border-emerald-500/20 relative overflow-hidden group hover:bg-grad-primary/15 transition-all">
             <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-emerald-500/10 blur-2xl group-hover:bg-emerald-500/20 transition-all duration-700" />
             <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-500 mb-3 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10B981]" />
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#00A3FF]" />
               Alpha Pulse
             </h4>
             <p className="text-[10px] text-emerald-100/60 leading-relaxed uppercase tracking-wider italic font-medium">

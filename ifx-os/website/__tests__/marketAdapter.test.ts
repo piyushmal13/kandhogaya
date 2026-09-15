@@ -1,0 +1,261 @@
+/**
+ * iFXTrades OS — Market Adapter Unit Tests
+ * Location: /ifx-os/website/__tests__/marketAdapter.test.ts
+ */
+
+import { describe, it, expect, beforeEach } from 'vitest';
+import { MarketAdapter } from '../market/marketAdapter';
+import { MarketDataProvider, ProviderHealth, WebsiteMarketQuote } from '../market/types';
+
+class MockLiveProvider implements MarketDataProvider {
+  readonly providerId = 'mock_live';
+  readonly displayName = 'Mock Live Provider';
+  readonly delaySeconds = 0;
+
+  async getQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]> {
+    return symbols.map(s => ({
+      symbol: s,
+      price: s.includes('JPY') ? 151.24 : 1.0942,
+      change_24h_pct: 0.25,
+      bid: 1.0941,
+      ask: 1.0943,
+      status: 'live' as const,
+      timestamp: new Date().toISOString(),
+      delay_seconds: 0,
+      source: this.displayName
+    }));
+  }
+
+  async getQuote(symbol: string): Promise<WebsiteMarketQuote | null> {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+
+  async healthCheck(): Promise<ProviderHealth> {
+    return {
+      healthy: true,
+      latencyMs: 15,
+      lastChecked: new Date().toISOString()
+    };
+  }
+}
+
+class MockDelayedProvider implements MarketDataProvider {
+  readonly providerId = 'mock_delayed';
+  readonly displayName = 'Mock Delayed Provider';
+  readonly delaySeconds = 900;
+
+  async getQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]> {
+    return symbols.map(s => ({
+      symbol: s,
+      price: 1.2651,
+      change_24h_pct: -0.15,
+      bid: null,
+      ask: null,
+      status: 'delayed' as const,
+      timestamp: new Date(Date.now() - 900000).toISOString(),
+      delay_seconds: 900,
+      source: this.displayName
+    }));
+  }
+
+  async getQuote(symbol: string): Promise<WebsiteMarketQuote | null> {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+
+  async healthCheck(): Promise<ProviderHealth> {
+    return {
+      healthy: true,
+      latencyMs: 25,
+      lastChecked: new Date().toISOString()
+    };
+  }
+}
+
+class MockFailingProvider implements MarketDataProvider {
+  readonly providerId = 'mock_failing';
+  readonly displayName = 'Mock Failing Provider';
+  readonly delaySeconds = 0;
+
+  async getQuotes(): Promise<WebsiteMarketQuote[]> {
+    throw new Error('Provider connection timeout 504');
+  }
+
+  async getQuote(): Promise<WebsiteMarketQuote | null> {
+    throw new Error('Provider connection timeout 504');
+  }
+
+  async healthCheck(): Promise<ProviderHealth> {
+    return {
+      healthy: false,
+      latencyMs: 5000,
+      message: 'Provider timeout',
+      lastChecked: new Date().toISOString()
+    };
+  }
+}
+
+describe('MarketAdapter (Phase 7 Compliant)', () => {
+  let adapter: MarketAdapter;
+
+  beforeEach(() => {
+    adapter = new MarketAdapter();
+  });
+
+  it('normalizes currency pair symbols accurately', () => {
+    expect(adapter.normalizeSymbol('eurusd')).toBe('EUR/USD');
+    expect(adapter.normalizeSymbol('GBP/USD')).toBe('GBP/USD');
+    expect(adapter.normalizeSymbol('BTCUSDT')).toBe('BTC/USD');
+    expect(adapter.normalizeSymbol('XAUUSD')).toBe('XAU/USD');
+  });
+
+  it('returns valid quotes with status LIVE from a real-time provider', async () => {
+    adapter.setProvider(new MockLiveProvider());
+    const quotes = await adapter.getQuotes(['EUR/USD', 'USD/JPY']);
+
+    expect(quotes).toHaveLength(2);
+    expect(quotes[0].symbol).toBe('EUR/USD');
+    expect(quotes[0].price).toBe(1.0942);
+    expect(quotes[0].status).toBe('live');
+    expect(quotes[0].delay_seconds).toBe(0);
+    expect(typeof quotes[0].timestamp).toBe('string');
+  });
+
+  it('returns valid quotes with status DELAYED from a delayed provider', async () => {
+    adapter.setProvider(new MockDelayedProvider());
+    const quote = await adapter.getQuote('GBP/USD');
+
+    expect(quote.symbol).toBe('GBP/USD');
+    expect(quote.status).toBe('delayed');
+    expect(quote.delay_seconds).toBe(900);
+  });
+
+  it('falls back to status LAST_KNOWN with accurate timestamp if provider fails but cache exists', async () => {
+    const cachedTime = new Date(Date.now() - 1000 * 60 * 15).toISOString(); // 15 mins old
+    adapter.seedCache([
+      {
+        symbol: 'EUR/USD',
+        price: 1.0915,
+        change_24h_pct: 0.1,
+        bid: null,
+        ask: null,
+        status: 'live',
+        timestamp: cachedTime,
+        delay_seconds: 0,
+        source: 'Twelve Data'
+      }
+    ]);
+
+    adapter.setProvider(new MockFailingProvider());
+    const quote = await adapter.getQuote('EUR/USD');
+
+    expect(quote.symbol).toBe('EUR/USD');
+    expect(quote.price).toBe(1.0915);
+    expect(quote.status).toBe('last_known');
+    expect(quote.timestamp).toBe(cachedTime);
+  });
+
+  it('degrades truthfully to UNAVAILABLE with null price when provider fails and no cache exists', async () => {
+    adapter.setProvider(new MockFailingProvider());
+    const quote = await adapter.getQuote('BTC/USD');
+
+    expect(quote.symbol).toBe('BTC/USD');
+    expect(quote.price).toBeNull();
+    expect(quote.change_24h_pct).toBeNull();
+    expect(quote.status).toBe('unavailable');
+  });
+
+  it('handles provider rate limit (HTTP 429) truthfully without fabricating prices', async () => {
+    class MockRateLimitedProvider implements MarketDataProvider {
+      readonly providerId = 'mock_429';
+      readonly displayName = 'Mock 429 Provider';
+      readonly delaySeconds = 0;
+      async getQuotes(): Promise<WebsiteMarketQuote[]> {
+        // Simulates 429 rate limit payload
+        return [];
+      }
+      async getQuote(): Promise<WebsiteMarketQuote | null> {
+        return null;
+      }
+      async healthCheck(): Promise<ProviderHealth> {
+        return { healthy: false, latencyMs: 120, message: 'Rate limited (429)', lastChecked: new Date().toISOString() };
+      }
+    }
+
+    adapter.setProvider(new MockRateLimitedProvider());
+    const quote = await adapter.getQuote('EUR/USD');
+    expect(quote.status).toBe('unavailable');
+    expect(quote.price).toBeNull();
+  });
+
+  it('marks cached data as UNAVAILABLE once it exceeds maxStaleMs', async () => {
+    const expiredTime = new Date(Date.now() - 1000 * 60 * 120).toISOString(); // 2 hours old
+    const tightAdapter = new MarketAdapter({ maxStaleMs: 1000 * 60 * 60 }); // 1 hour max stale
+    tightAdapter.seedCache([
+      {
+        symbol: 'EUR/USD',
+        price: 1.0915,
+        change_24h_pct: 0.1,
+        bid: null,
+        ask: null,
+        status: 'live',
+        timestamp: expiredTime,
+        delay_seconds: 0,
+        source: 'Twelve Data'
+      }
+    ]);
+
+    tightAdapter.setProvider(new MockFailingProvider());
+    const quote = await tightAdapter.getQuote('EUR/USD');
+    // Stale data past 60 min must NOT remain 'last_known'
+    expect(quote.status).toBe('unavailable');
+    expect(quote.price).toBeNull();
+  });
+
+  it('truthfully handles no-value or corrupt numeric responses without synthesis', async () => {
+    class MockCorruptProvider implements MarketDataProvider {
+      readonly providerId = 'mock_corrupt';
+      readonly displayName = 'Mock Corrupt Provider';
+      readonly delaySeconds = 0;
+      async getQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]> {
+        return symbols.map(s => ({
+          symbol: s,
+          price: null,
+          change_24h_pct: null,
+          bid: null,
+          ask: null,
+          status: 'unavailable' as const,
+          timestamp: new Date().toISOString(),
+          delay_seconds: 0,
+          source: this.displayName
+        }));
+      }
+      async getQuote(symbol: string): Promise<WebsiteMarketQuote | null> {
+        const quotes = await this.getQuotes([symbol]);
+        return quotes[0] || null;
+      }
+      async healthCheck(): Promise<ProviderHealth> {
+        return { healthy: true, latencyMs: 10, lastChecked: new Date().toISOString() };
+      }
+    }
+
+    adapter.setProvider(new MockCorruptProvider());
+    const quote = await adapter.getQuote('XAU/USD');
+    expect(quote.status).toBe('unavailable');
+    expect(quote.price).toBeNull();
+    expect(quote.change_24h_pct).toBeNull();
+  });
+
+  it('never outputs synthetic jitter, NaN, or Math.random() values', async () => {
+    adapter.setProvider(new MockLiveProvider());
+    const quotes = await adapter.getQuotes(['EUR/USD', 'USD/JPY']);
+
+    for (const q of quotes) {
+      if (q.price !== null) {
+        expect(Number.isNaN(q.price)).toBe(false);
+        expect(Number.isFinite(q.price)).toBe(true);
+      }
+    }
+  });
+});

@@ -26,8 +26,8 @@ const INTEGRATION_PARTNERS_BACKUP = [
   }
 ];
 
-const PRESS = [
-  "Bloomberg Terminal", "Reuters Finance", "Financial Times", "Nasdaq Institutional", "Business Insider"
+const DATA_SOURCES = [
+  "Federal Reserve System", "European Central Bank", "U.S. Bureau of Labor Statistics", "ForexLive Realtime Feed", "Office for National Statistics", "Statistics Bureau of Japan"
 ];
 
 export const BrandAuthority = () => {
@@ -114,12 +114,12 @@ export const BrandAuthority = () => {
             
             <div className="flex overflow-hidden whitespace-nowrap">
               <div className="animate-ticker flex gap-16 sm:gap-32 py-4">
-                {[...PRESS, ...PRESS, ...PRESS].map((press, i) => (
+                {[...DATA_SOURCES, ...DATA_SOURCES].map((source, i) => (
                   <span 
                     key={i} 
                     className="text-[10px] sm:text-xs font-black uppercase tracking-[0.4em] text-white/10 hover:text-white/30 transition-colors duration-500 cursor-default select-none"
                   >
-                    {press}
+                    {source}
                   </span>
                 ))}
               </div>

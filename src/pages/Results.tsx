@@ -22,9 +22,9 @@ export const Results = () => {
   const featured = results.find(r => r.is_featured) || results.at(-1) || {};
 
   const stats = [
-    { label: "Win Rate", value: featured.win_rate ? `${featured.win_rate}%` : "82.4%", icon: Target, color: "text-blue-500" },
-    { label: "Profit Factor", value: featured.profit_factor || "3.24", icon: TrendingUp, color: "text-white" },
-    { label: "Risk Management", value: featured.risk_reward || "1:3.5", icon: ShieldCheck, color: "text-blue-500" },
+    { label: "Model Framework", value: featured.framework || "Systematic Macro", icon: Target, color: "text-blue-500" },
+    { label: "Target Volatility", value: featured.volatility || "8-12% ATR", icon: TrendingUp, color: "text-white" },
+    { label: "Risk Constraint", value: featured.risk_reward || "Dynamic Limits", icon: ShieldCheck, color: "text-blue-500" },
   ];
 
   return (
@@ -36,8 +36,8 @@ export const Results = () => {
       </div>
 
       <PageMeta
-        title="Institutional Performance Analytics | IFX TRADES"
-        description="Access verified performance data across the IFX multi-strategy ecosystem: 82.4% win rate, 3.24 profit factor, consistent equity growth."
+        title="Quantitative Strategy Analytics & Backtest Models | IFX TRADES"
+        description="Transparent strategy architecture specifications, factor risk sensitivities, and backtest parameter models across the IFX quantitative ecosystem."
         path="/results"
       />
 
@@ -58,9 +58,9 @@ export const Results = () => {
           
           <div className="flex gap-12">
              <div className="flex flex-col items-end">
-                <span className="text-[10px] font-black text-white/20 uppercase tracking-[0.4em] mb-3">Pips Captured</span>
-                <span className="text-4xl font-black text-blue-500 font-mono tracking-tighter italic">
-                   +{results.reduce((acc, r) => acc + (r.pips || 0), 0).toLocaleString() || "48,240"}
+                <span className="text-[10px] font-black text-white/20 uppercase tracking-[0.4em] mb-3">Verification Architecture</span>
+                <span className="text-2xl sm:text-3xl font-black text-blue-500 font-mono tracking-tighter uppercase">
+                   Deterministic Logic
                 </span>
              </div>
           </div>

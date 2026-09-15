@@ -1,0 +1,47 @@
+{
+  "test_fixture_notice": "FICTIONAL TEST FIXTURE ONLY — DO NOT TREAT AS REAL MARKET DATA",
+  "event": {
+    "id": "e7777777-7777-4777-8777-777777777777",
+    "event_key": "usd_broad_strength_yield_support_2026_09_18",
+    "canonical_url": "https://www.forexlive.com/news/us-dollar-firms-across-the-board-as-yields-stabilize-20260918/",
+    "headline": "US Dollar Edges Higher Across G10 as Treasury Yields Stabilize",
+    "summary": "The greenback found renewed demand during London morning trade, underpinned by resilient 10-year Treasury yields and cautious position-squaring ahead of upcoming central bank decisions.",
+    "event_type": "general_macro",
+    "category": "forex",
+    "country": "US",
+    "currency": "USD",
+    "currencies": ["USD"],
+    "asset": "forex",
+    "assets": ["forex", "fixed_income"],
+    "instrument": "DXY",
+    "instruments": ["DXY"],
+    "published_at": "2026-09-18T08:30:00Z",
+    "detected_at": "2026-09-18T08:30:03Z",
+    "facts": [],
+    "impact_score": 4.8,
+    "confidence_score": 0.85,
+    "content_status": "draft",
+    "processing_status": "scored",
+    "created_at": "2026-09-18T08:30:03Z",
+    "updated_at": "2026-09-18T08:30:03Z"
+  },
+  "primary_source": {
+    "source_name": "ForexLive",
+    "source_type": "news_rss",
+    "source_tier": 2,
+    "source_url": "https://www.forexlive.com/feed/news",
+    "external_id": "FL-NEWS-988421",
+    "is_primary": true,
+    "confidence": 0.85
+  },
+  "scoring": {
+    "impact_score": 4.8,
+    "source_confidence": 0.85,
+    "market_relevance": 1.00,
+    "currency_relevance": 0.55,
+    "surprise_factor": 0.20,
+    "central_bank_factor": 0.20,
+    "cross_market_factor": 0.50,
+    "scoring_version": "v1.0.0"
+  }
+}

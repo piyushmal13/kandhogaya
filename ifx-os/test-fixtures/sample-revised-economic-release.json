@@ -1,0 +1,29 @@
+{
+  "test_fixture_notice": "FICTIONAL TEST FIXTURE ONLY — DO NOT TREAT AS REAL MARKET DATA",
+  "test_scenario": "economic_release_with_historical_revision",
+  "source_record": {
+    "source_id": "SRC-T2-FOREXLIVE",
+    "source_name": "ForexLive",
+    "source_tier": 2,
+    "external_id": "FL-NFP-20261004",
+    "canonical_url": "https://www.forexlive.com/economic-calendar/us-september-non-farm-payrolls-254k-vs-150k-expected-august-revised-to-159k-from-142k-20261004/",
+    "headline": "US September Non-Farm Payrolls 254k vs 150k expected; August revised to 159k from 142k",
+    "raw_excerpt": "The US Bureau of Labor Statistics reported that total nonfarm payroll employment rose by 254,000 in September. The change in total nonfarm payroll employment for August was revised up by 17,000, from +142,000 to +159,000.",
+    "published_at": "2026-10-04T12:30:00Z",
+    "discovered_at": "2026-10-04T12:30:04Z",
+    "raw_checksum": "e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4",
+    "currency_hints": ["USD"],
+    "country_hints": ["US"],
+    "asset_hints": ["forex", "fixed_income", "equities"],
+    "event_type_hint": "nfp"
+  },
+  "expected_extraction": {
+    "metric": "Non-Farm Payrolls (NFP)",
+    "actual": 254,
+    "forecast": 150,
+    "previous": 142,
+    "revised_previous": 159,
+    "unit": "k",
+    "status": "revised"
+  }
+}

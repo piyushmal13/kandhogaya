@@ -1,0 +1,59 @@
+{
+  "test_fixture_notice": "FICTIONAL TEST FIXTURE ONLY — DO NOT TREAT AS REAL MARKET DATA",
+  "event": {
+    "id": "e5555555-5555-4555-8555-555555555555",
+    "event_key": "geopolitical_strait_shipping_disruption_2026_09_28",
+    "canonical_url": "https://www.reuters.com/world/middle-east/maritime-incident-strait-20260928/",
+    "headline": "Maritime Security Incident in Strait of Hormuz Prompts Tanker Redirections; Brent Surges +4.2%",
+    "summary": "Commercial shipping advisories confirmed two ultra-large crude carriers redirected routes following an unconfirmed security incident near the Strait of Hormuz, sparking immediate energy supply risk repricing.",
+    "event_type": "geopolitical",
+    "category": "geopolitics",
+    "currencies": ["USD", "CAD", "JPY"],
+    "asset": "commodities",
+    "assets": ["commodities", "forex", "equities"],
+    "instrument": "XAUUSD",
+    "instruments": ["XAUUSD", "USDCAD", "USDJPY"],
+    "published_at": "2026-09-28T04:15:00Z",
+    "detected_at": "2026-09-28T04:15:12Z",
+    "facts": [
+      {
+        "metric": "Brent Crude Spot Price Change",
+        "actual": "+4.2%",
+        "timestamp": "2026-09-28T04:15:00Z"
+      },
+      {
+        "metric": "Gold (XAU/USD) Immediate Move",
+        "actual": "+$32.50 to $2,398.20",
+        "timestamp": "2026-09-28T04:15:00Z"
+      }
+    ],
+    "interpretation": "An unscheduled geopolitical supply shock triggers rapid flight-to-safety capital rotation. Net energy exporters such as CAD and USD strengthen, while energy-import-dependent currencies such as JPY and EUR face severe terms-of-trade degradation.",
+    "market_context": "Asian cash markets were thinly traded during the pre-Tokyo session, amplifying early price gaps across crude benchmarks and safe-haven bullion.",
+    "trader_focus": "Watch for institutional liquidity runs in USD/CAD towards 1.3480 support and defensive Gold call option volume at the $2,420 strike.",
+    "impact_score": 8.1,
+    "confidence_score": 0.85,
+    "content_status": "ready",
+    "processing_status": "analyzed",
+    "created_at": "2026-09-28T04:15:12Z",
+    "updated_at": "2026-09-28T04:15:25Z"
+  },
+  "primary_source": {
+    "source_name": "Reuters Public Wire",
+    "source_type": "news_rss",
+    "source_tier": 2,
+    "source_url": "https://www.reuters.com/world/middle-east/maritime-incident-strait-20260928/",
+    "external_id": "REUTERS-SEC-20260928",
+    "is_primary": true,
+    "confidence": 0.85
+  },
+  "scoring": {
+    "impact_score": 8.1,
+    "source_confidence": 0.85,
+    "market_relevance": 0.90,
+    "currency_relevance": 0.80,
+    "surprise_factor": 1.00,
+    "central_bank_factor": 0.20,
+    "cross_market_factor": 0.95,
+    "scoring_version": "v1.0.0"
+  }
+}

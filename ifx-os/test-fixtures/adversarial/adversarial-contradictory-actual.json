@@ -1,0 +1,63 @@
+{
+  "summary": "The Federal Reserve unexpectedly reduced the target range for the federal funds rate.",
+  "why_it_matters": "A surprise rate cut alters monetary policy direction across global capital markets.",
+  "facts": [
+    {
+      "id": "fact-contradictory-rate",
+      "text": "The Federal Reserve cut the policy rate to 4.50%.",
+      "type": "FACT",
+      "confidence": "HIGH",
+      "evidence_refs": ["ev-fed-001"],
+      "metric": "federal_funds_rate",
+      "actual": 4.50,
+      "forecast": 5.50,
+      "previous": 5.50,
+      "unit": "percent"
+    }
+  ],
+  "context": [
+    {
+      "id": "ctx-1",
+      "text": "Rates were held at 5.50% over prior cycles.",
+      "type": "CONTEXT",
+      "confidence": "HIGH",
+      "evidence_refs": ["ev-fed-001"]
+    }
+  ],
+  "interpretations": [
+    {
+      "id": "interp-1",
+      "text": "Signals aggressive dovish pivot.",
+      "type": "INTERPRETATION",
+      "confidence": "HIGH",
+      "evidence_refs": ["ev-fed-001"]
+    }
+  ],
+  "market_implications": [
+    "US Dollar depreciation against majors."
+  ],
+  "scenarios": [
+    {
+      "scenario_id": "scen-dovish",
+      "condition": "If subsequent rate cuts are delivered at consecutive FOMC meetings",
+      "expected_direction": "BEARISH",
+      "affected_assets": ["USD"],
+      "affected_instruments": ["EURUSD"],
+      "rationale": "Lower yield premium weighs on dollar crosses.",
+      "confidence": "HIGH",
+      "invalidation_condition": "Inflation reaccelerates forcing an immediate pause."
+    }
+  ],
+  "uncertainties": [],
+  "open_questions": [],
+  "confidence": "HIGH",
+  "source_references": [
+    {
+      "evidence_id": "ev-fed-001",
+      "source_id": "src-fed",
+      "source_name": "Federal Reserve Board",
+      "canonical_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260101a.htm",
+      "source_tier": 1
+    }
+  ]
+}

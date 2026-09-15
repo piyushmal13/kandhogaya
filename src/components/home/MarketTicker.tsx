@@ -76,7 +76,15 @@ export const MarketTicker = () => {
       setIsLoading(true);
       try {
         const res = await marketService.getMarketPairs();
-        if (active && res && res.length > 0) setData(res);
+        if (active && res && res.length > 0) {
+          setData(res.map(r => ({
+            id: r.id,
+            symbol: r.symbol,
+            price: r.rawPrice !== null ? r.rawPrice.toString() : "Unavailable",
+            change: String(r.change),
+            up: Boolean(r.up)
+          })));
+        }
       } catch (err) {
         console.error("Master Terminal Feed Failure:", err);
       } finally {

@@ -47,15 +47,15 @@ export const revenueSystem = {
     if (affiliate) {
       percentage = Number(affiliate.commission_rate) || defaultRate;
     } else {
-      // Fallback: Check if they are in agent_accounts
-      const { data: agent } = await publicSupabase
-        .from('agent_accounts')
-        .select('commission_rate, account_status')
-        .eq('user_id', agentId)
+      // Fallback: Check if they are a registered agent/sales_agent user
+      const { data: userRecord } = await publicSupabase
+        .from('users')
+        .select('role')
+        .eq('id', agentId)
         .maybeSingle();
       
-      if (agent) {
-        percentage = Number(agent.commission_rate) || 15.00;
+      if (userRecord && (userRecord.role === 'agent' || userRecord.role === 'sales_agent')) {
+        percentage = 15.00; // standard fallback commission rate
       }
     }
 

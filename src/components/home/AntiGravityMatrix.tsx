@@ -149,7 +149,7 @@ function CandlestickChart() {
     const low = Math.min(open, close) - 0.18 - (Math.cos(index * 2.1) * 0.06 + 0.06);
 
     return {
-      id: `candle-${index}-${Math.random()}`,
+      id: `candle-${index}-${index * 1000}`,
       open,
       close,
       high,
@@ -205,7 +205,7 @@ function CandlestickChart() {
       candles.shift(); // remove leftmost
 
       const open = lastPrice.current;
-      const change = Math.sin(t * 0.85) * 0.45 + (Math.random() - 0.5) * 0.15;
+      const change = Math.sin(t * 0.85) * 0.45 + Math.cos(t * 1.3) * 0.15;
       const close = open + change;
       lastPrice.current = close;
 

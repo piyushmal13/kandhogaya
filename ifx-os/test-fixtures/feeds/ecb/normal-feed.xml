@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>European Central Bank - Press Releases</title>
+    <link>https://www.ecb.europa.eu</link>
+    <description>Recent press releases from the European Central Bank</description>
+    <item>
+      <title>Monetary policy decisions: Governing Council maintains policy rates</title>
+      <link>https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp260912~81a17f.en.html</link>
+      <guid>https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp260912~81a17f.en.html</guid>
+      <pubDate>Thu, 12 Sep 2026 12:15:00 +0200</pubDate>
+      <description>The Governing Council today decided to keep the three key ECB interest rates unchanged. The incoming information on euro area inflation continues to indicate that the disinflationary process is well on track.</description>
+    </item>
+    <item>
+      <title>Christine Lagarde: European integration in a changing global economy</title>
+      <link>https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp260914~99b22a.en.html</link>
+      <guid>https://www.ecb.europa.eu//press/key/date/2026/html/ecb.sp260914~99b22a.en.html</guid>
+      <pubDate>Sat, 14 Sep 2026 10:00:00 +0200</pubDate>
+      <description>Speech by Christine Lagarde, President of the ECB, at the European Banking Congress.</description>
+    </item>
+  </channel>
+</rss>

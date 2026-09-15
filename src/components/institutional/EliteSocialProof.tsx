@@ -71,7 +71,8 @@ const VERIFIED_TESTIMONIALS = [
 ];
 
 export const EliteSocialProof = () => {
-  const { isEnabled: isReviewsLive } = useFeatureFlag('institutional_reviews_live', true);
+  // Phase 7 Compliance: Unverified testimonials quarantined by default
+  const { isEnabled: isReviewsLive } = useFeatureFlag('institutional_reviews_live', false);
 
   if (!isReviewsLive) return null;
 

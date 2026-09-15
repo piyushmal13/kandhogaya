@@ -21,47 +21,44 @@ export const PerformanceHistory = () => {
     const name = (product.name || "").toLowerCase();
     if (name.includes("apex")) {
       return {
-        winRate: "92.0%",
-        profitFactor: "2.8",
-        maxDrawdown: "4.2%",
+        framework: "Mean-Reversion",
+        timeframe: "H1 / H4 Structure",
+        riskModel: "Dynamic ATR Limits",
         type: "MQL5 / MT5",
         badgeColor: "text-blue-400 bg-blue-500/10 border-blue-500/20"
       };
     }
     if (name.includes("gold")) {
       return {
-        winRate: "78.9%",
-        profitFactor: "2.4",
-        maxDrawdown: "5.2%",
+        framework: "Structural Liquidity",
+        timeframe: "M15 / H1 Structure",
+        riskModel: "Fixed Fractional 1.0%",
         type: "PineScript / TradingView",
         badgeColor: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20"
       };
     }
     if (name.includes("macro") || name.includes("systematic")) {
       return {
-        winRate: "81.2%",
-        profitFactor: "2.1",
-        maxDrawdown: "3.8%",
+        framework: "Systematic Macro",
+        timeframe: "D1 Trend Models",
+        riskModel: "Cross-Asset Hedging",
         type: "Python / FIX API",
         badgeColor: "text-purple-400 bg-purple-500/10 border-purple-500/20"
       };
     }
     if (name.includes("quantflow") || name.includes("hft")) {
       return {
-        winRate: "86.5%",
-        profitFactor: "2.6",
-        maxDrawdown: "5.5%",
+        framework: "Execution Optimization",
+        timeframe: "Tick Processing",
+        riskModel: "Strict Exposure Bounds",
         type: "C++ Compiler / MT5",
         badgeColor: "text-blue-400 bg-blue-500/10 border-blue-500/20"
       };
     }
     
-    // Stable hash-based generator for new products
-    const charCodeSum = (product.id || "").split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const winRate = `${(75 + (charCodeSum % 15)).toFixed(1)}%`;
-    const profitFactor = `${(2.0 + (charCodeSum % 8) / 10).toFixed(1)}`;
-    const maxDrawdown = `${(3.0 + (charCodeSum % 5)).toFixed(1)}%`;
+    // Architectural specifications for custom models
     const platforms = ["MQL5 / MT5", "PineScript / TradingView", "C++ / FIX API", "Python / MetaApi"];
+    const charCodeSum = (product.id || "").split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
     const type = platforms[charCodeSum % platforms.length];
     const colors = [
       "text-blue-400 bg-blue-500/10 border-blue-500/20",
@@ -71,7 +68,13 @@ export const PerformanceHistory = () => {
     ];
     const badgeColor = colors[charCodeSum % colors.length];
 
-    return { winRate, profitFactor, maxDrawdown, type, badgeColor };
+    return {
+      framework: "Quantitative Strategy",
+      timeframe: "Multi-Timeframe",
+      riskModel: "Mathematical Risk Gate",
+      type,
+      badgeColor
+    };
   };
 
   const QUANT_STEPS = [
@@ -214,16 +217,16 @@ export const PerformanceHistory = () => {
               <div className="space-y-8 pt-6 border-t border-white/5">
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Win Rate Avg</span>
-                    <span className="text-sm font-mono font-black text-white">84.5%</span>
+                    <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Architecture</span>
+                    <span className="text-xs font-mono font-black text-white">Systematic</span>
                   </div>
                   <div>
-                    <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Profit Factor</span>
-                    <span className="text-sm font-mono font-black text-blue-400">2.5x</span>
+                    <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Risk Models</span>
+                    <span className="text-xs font-mono font-black text-blue-400">Dynamic ATR</span>
                   </div>
                   <div>
-                    <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Execution</span>
-                    <span className="text-sm font-mono font-black text-cyan-400">&lt;50ms</span>
+                    <span className="text-[8px] font-bold text-gray-500 uppercase tracking-widest block mb-1">Runtimes</span>
+                    <span className="text-xs font-mono font-black text-cyan-400">MQL5 / C++</span>
                   </div>
                 </div>
 

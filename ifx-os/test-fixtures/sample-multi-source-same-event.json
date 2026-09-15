@@ -1,0 +1,39 @@
+{
+  "test_fixture_notice": "FICTIONAL TEST FIXTURE ONLY — DO NOT TREAT AS REAL MARKET DATA",
+  "test_scenario": "multi_source_same_event_resolution",
+  "expected_outcome": "UPDATE_TO_EXISTING_EVENT",
+  "source_1_primary": {
+    "source_id": "SRC-T1-FED-PRESS",
+    "source_name": "Federal Reserve Board",
+    "source_type": "central_bank",
+    "source_tier": 1,
+    "external_id": "FOMC-STMT-20261104",
+    "canonical_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261104a.htm",
+    "headline": "Federal Reserve issues FOMC statement on monetary policy stance",
+    "raw_excerpt": "The Federal Open Market Committee decided today to maintain the target range for the federal funds rate at 5.25 to 5.50 percent.",
+    "published_at": "2026-11-04T18:00:00Z",
+    "discovered_at": "2026-11-04T18:00:02Z",
+    "raw_checksum": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "currency_hints": ["USD"],
+    "country_hints": ["US"],
+    "asset_hints": ["forex", "fixed_income"],
+    "event_type_hint": "interest_rate"
+  },
+  "source_2_secondary": {
+    "source_id": "SRC-T2-FOREXLIVE",
+    "source_name": "ForexLive",
+    "source_type": "news_rss",
+    "source_tier": 2,
+    "external_id": "FL-WIRE-20261104-FED",
+    "canonical_url": "https://www.forexlive.com/centralbank/fed-leaves-funds-rate-unchanged-at-525-550-20261104/",
+    "headline": "Federal Reserve leaves target policy rate unchanged at 5.25%-5.50%",
+    "raw_excerpt": "Breaking: FOMC maintains interest rate range at 5.25-5.50% in unanimous vote, noting solid economic expansion.",
+    "published_at": "2026-11-04T18:01:15Z",
+    "discovered_at": "2026-11-04T18:01:20Z",
+    "raw_checksum": "b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+    "currency_hints": ["USD"],
+    "country_hints": ["US"],
+    "asset_hints": ["forex"],
+    "event_type_hint": "interest_rate"
+  }
+}

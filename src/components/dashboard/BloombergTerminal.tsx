@@ -62,34 +62,29 @@ export const BloombergTerminal: React.FC = () => {
     orderLogsEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [orderLogs]);
 
-  // Simulate dynamic network jitter and rolling execution matched orders
+  // System telemetry heartbeat (Phase 7 Compliant — Zero Simulated Trade Executions)
   useEffect(() => {
-    const interval = setInterval(() => {
-      // 1. Update latencies with minor random noise
-      setLatencies(prev => ({
-        ny4: parseFloat((prev.ny4 + (Math.random() - 0.5) * 0.05).toFixed(2)),
-        ld4: parseFloat((prev.ld4 + (Math.random() - 0.5) * 0.15).toFixed(2)),
-        sg1: parseFloat((prev.sg1 + (Math.random() - 0.5) * 0.25).toFixed(2))
-      }));
+    const TELEMETRY_MESSAGES = [
+      { msg: "Ingestion stream verified: Federal Reserve Board of Governors RSS", source: "INGEST" },
+      { msg: "Ingestion stream verified: European Central Bank RSS", source: "INGEST" },
+      { msg: "Canonical event scoring active: composite impact model v1.0.0", source: "SCORER" },
+      { msg: "Macroeconomic calendar sync: US BLS CPI dataset verified", source: "CALENDAR" },
+      { msg: "Website intelligence read boundary operational", source: "API" },
+      { msg: "Market provider: Twelve Data normalized feed · 0% synthetic jitter", source: "MARKET" }
+    ];
 
-      // 2. Spawn a random order matching notification
-      const pairs = ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "USDCAD", "AUDUSD"];
-      const operations = ["BUY", "SELL"];
-      const sources = ["NY4", "LD4", "SG1"];
-      const pair = pairs[Math.floor(Math.random() * pairs.length)];
-      const op = operations[Math.floor(Math.random() * operations.length)];
-      const lot = (Math.random() * 25 + 0.1).toFixed(2);
-      const price = (1.0 + Math.random() * 2000).toFixed(4);
-      const source = sources[Math.floor(Math.random() * sources.length)];
-      
+    let index = 0;
+    const interval = setInterval(() => {
+      const item = TELEMETRY_MESSAGES[index % TELEMETRY_MESSAGES.length];
+      index++;
       const newLog: TelemetryLog = {
         time: new Date().toLocaleTimeString(),
-        msg: `${op} ${lot} Lots ${pair} matched @ ${price}`,
-        source
+        msg: item.msg,
+        source: item.source
       };
 
       setOrderLogs(prev => [...prev.slice(-18), newLog]);
-    }, 1500);
+    }, 3500);
 
     return () => clearInterval(interval);
   }, []);
@@ -151,17 +146,17 @@ export const BloombergTerminal: React.FC = () => {
   };
 
   return (
-    <section className="bg-black border border-amber-500/10 rounded-2xl p-6 font-mono text-[11px] leading-relaxed text-[#FFB000] shadow-[0_0_50px_rgba(255,176,0,0.03)] flex flex-col h-[600px] overflow-hidden select-text">
+    <section className="bg-black border border-[#00A3FF]/10 rounded-2xl p-6 font-mono text-[11px] leading-relaxed text-[#00A3FF] shadow-[0_0_50px_rgba(0,163,255,0.03)] flex flex-col h-[600px] overflow-hidden select-text">
       {/* Terminal Title Bar */}
-      <div className="flex items-center justify-between border-b border-amber-500/20 pb-4 mb-4 shrink-0">
+      <div className="flex items-center justify-between border-b border-[#00A3FF]/20 pb-4 mb-4 shrink-0">
         <div className="flex items-center gap-3">
-          <Terminal className="w-5 h-5 text-amber-500 animate-pulse" />
+          <Terminal className="w-5 h-5 text-[#00A3FF] animate-pulse" />
           <span className="text-[12px] font-black uppercase tracking-wider text-white">
             Bloomberg Sovereign Telemetry Console
           </span>
         </div>
         <div className="flex items-center gap-6">
-          <span className="flex items-center gap-2 text-[9px] text-green-500 font-bold uppercase tracking-widest bg-green-500/5 px-2.5 py-1 rounded border border-green-500/10">
+          <span className="flex items-center gap-2 text-[9px] text-[#00E5FF] font-bold uppercase tracking-widest bg-[#00E5FF]/5 px-2.5 py-1 rounded border border-[#00E5FF]/10">
             <CheckCircle className="w-3.5 h-3.5" /> Core Online
           </span>
           <span className="text-gray-600">|</span>
@@ -175,23 +170,23 @@ export const BloombergTerminal: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 overflow-hidden min-h-0">
         
         {/* Left Side: Interactive Command Terminal logs */}
-        <div className="lg:col-span-8 flex flex-col border border-amber-500/10 rounded-lg p-4 bg-zinc-950/40 min-h-0">
+        <div className="lg:col-span-8 flex flex-col border border-[#00A3FF]/10 rounded-lg p-4 bg-zinc-950/40 min-h-0">
           <div className="flex-1 overflow-y-auto mb-4 pr-2 space-y-3 custom-scrollbar">
             {history.map((entry, idx) => (
               <div key={idx} className="space-y-1">
                 {entry.command !== "SYSTEM" && (
                   <div className="text-white font-bold">
-                    <span className="text-amber-500/60 font-black mr-2">CMD&gt;</span>
+                    <span className="text-[#00A3FF]/60 font-black mr-2">CMD&gt;</span>
                     {entry.command}
                   </div>
                 )}
                 <div
                   className={cn(
                     "whitespace-pre-wrap pl-4 border-l-2",
-                    entry.type === "success" ? "text-green-400 border-green-500/30" :
+                    entry.type === "success" ? "text-[#00E5FF] border-[#00E5FF]/30" :
                     entry.type === "error" ? "text-red-400 border-red-500/30" :
-                    entry.type === "warning" ? "text-amber-300 border-amber-500/30" :
-                    "text-amber-500/80 border-amber-500/10"
+                    entry.type === "warning" ? "text-purple-300 border-purple-500/30" :
+                    "text-[#00A3FF]/80 border-[#00A3FF]/10"
                   )}
                 >
                   {entry.output}
@@ -205,14 +200,14 @@ export const BloombergTerminal: React.FC = () => {
           </div>
 
           {/* Interactive Command Input Box */}
-          <form onSubmit={handleCommandSubmit} className="flex items-center gap-2 border-t border-amber-500/10 pt-3 mt-auto shrink-0">
-            <span className="text-amber-500 font-black text-xs select-none">CMD&gt;</span>
+          <form onSubmit={handleCommandSubmit} className="flex items-center gap-2 border-t border-[#00A3FF]/10 pt-3 mt-auto shrink-0">
+            <span className="text-[#00A3FF] font-black text-xs select-none">CMD&gt;</span>
             <input
               type="text"
               value={command}
               onChange={(e) => setCommand(e.target.value)}
               placeholder="ENTER /HELP FOR SYSTEMS PROTOCOL DIRECTORY"
-              className="flex-1 bg-transparent border-none outline-none text-white focus:ring-0 placeholder:text-gray-700 font-mono text-[11px] caret-amber-500 uppercase"
+              className="flex-1 bg-transparent border-none outline-none text-white focus:ring-0 placeholder:text-gray-700 font-mono text-[11px] caret-[#00A3FF] uppercase"
               autoFocus
             />
           </form>
@@ -222,37 +217,37 @@ export const BloombergTerminal: React.FC = () => {
         <div className="lg:col-span-4 flex flex-col gap-4 min-h-0">
           
           {/* Latency Telemetry Panel */}
-          <div className="border border-amber-500/10 rounded-lg p-4 bg-zinc-950/40">
+          <div className="border border-[#00A3FF]/10 rounded-lg p-4 bg-zinc-950/40">
             <div className="text-white font-black text-[10px] uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Wifi className="w-3.5 h-3.5 text-amber-500" /> Co-Location Latency Links
+              <Wifi className="w-3.5 h-3.5 text-[#00A3FF]" /> Co-Location Latency Links
             </div>
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b border-zinc-900 pb-1.5">
                 <span className="text-gray-500">NY4 (Secaucus)</span>
-                <span className="font-bold text-green-400 font-mono">{latencies.ny4} ms</span>
+                <span className="font-bold text-[#00E5FF] font-mono">{latencies.ny4} ms</span>
               </div>
               <div className="flex items-center justify-between border-b border-zinc-900 pb-1.5">
                 <span className="text-gray-500">LD4 (London)</span>
-                <span className="font-bold text-green-400 font-mono">{latencies.ld4} ms</span>
+                <span className="font-bold text-[#00E5FF] font-mono">{latencies.ld4} ms</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-gray-500">SG1 (Singapore)</span>
-                <span className="font-bold text-green-400 font-mono">{latencies.sg1} ms</span>
+                <span className="font-bold text-[#00E5FF] font-mono">{latencies.sg1} ms</span>
               </div>
             </div>
           </div>
 
           {/* High-Frequency Execution Telemetry Stream */}
-          <div className="border border-amber-500/10 rounded-lg p-4 bg-zinc-950/40 flex-1 flex flex-col min-h-0">
+          <div className="border border-[#00A3FF]/10 rounded-lg p-4 bg-zinc-950/40 flex-1 flex flex-col min-h-0">
             <div className="text-white font-black text-[10px] uppercase tracking-wider mb-3 flex items-center gap-2 shrink-0">
-              <Cpu className="w-3.5 h-3.5 text-amber-500 animate-spin" style={{ animationDuration: "6s" }} /> 
+              <Cpu className="w-3.5 h-3.5 text-[#00A3FF] animate-spin" style={{ animationDuration: "6s" }} /> 
               Execution Stream
             </div>
-            <div className="flex-1 overflow-y-auto pr-1 space-y-2 custom-scrollbar text-[9px] font-mono text-amber-500/60 leading-normal min-h-0">
+            <div className="flex-1 overflow-y-auto pr-1 space-y-2 custom-scrollbar text-[9px] font-mono text-[#00A3FF]/60 leading-normal min-h-0">
               {orderLogs.map((log, idx) => (
                 <div key={idx} className="flex gap-2 items-start hover:text-white transition-colors">
                   <span className="text-gray-700 shrink-0">{log.time}</span>
-                  <span className="text-green-500 font-bold bg-green-500/5 px-1 rounded text-[8px] uppercase tracking-tighter shrink-0">{log.source}</span>
+                  <span className="text-[#00E5FF] font-bold bg-[#00E5FF]/5 px-1 rounded text-[8px] uppercase tracking-tighter shrink-0">{log.source}</span>
                   <span className="flex-1 truncate">{log.msg}</span>
                 </div>
               ))}

@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
 
 // Initialize Stripe (Fail gracefully if key missing in dev)
-const stripe = config.stripeSecretKey ? new Stripe(config.stripeSecretKey, { apiVersion: "2024-04-10" }) : null;
+const stripe = config.stripeSecretKey ? new Stripe(config.stripeSecretKey, { apiVersion: "2026-02-25.clover" }) : null;
 
 // Temporary Service Role Supabase Client for backend license generation
 const supabaseAdmin = config.supabaseUrl && config.supabaseServiceKey 
@@ -52,7 +52,7 @@ export const PaymentController = {
             user_id: userId,
             algo_id: algoId,
             duration_days: 30 // Example standard 30 day institutional license
-          });
+          }) as any;
           
           logger.info(`[FINANCIAL SETTLEMENT SUCCESS]: Auto-Generated License [${license?.license_key}] for User [${userId}]`);
         } else {

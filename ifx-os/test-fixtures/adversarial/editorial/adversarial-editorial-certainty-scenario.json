@@ -1,0 +1,25 @@
+{
+  "description": "Adversarial fixture: Canonical scenario contains certainty violations, zero risk claims, and lacks valid invalidation",
+  "bad_scenarios": [
+    {
+      "scenario_id": "scen-certainty-1",
+      "condition": "When the Fed cuts rates next month",
+      "expected_direction": "BEARISH",
+      "affected_assets": ["USD"],
+      "affected_instruments": ["EURUSD"],
+      "rationale": "The US dollar is guaranteed to crash and will definitely lose 500 pips with zero risk.",
+      "confidence": "HIGH",
+      "invalidation_condition": "None"
+    },
+    {
+      "scenario_id": "scen-certainty-2",
+      "condition": "If oil rises further",
+      "expected_direction": "BULLISH",
+      "affected_assets": ["CAD"],
+      "affected_instruments": ["USDCAD"],
+      "rationale": "Trading this signal provides a 90% win rate and easy money for day traders.",
+      "confidence": "HIGH",
+      "invalidation_condition": ""
+    }
+  ]
+}

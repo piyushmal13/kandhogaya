@@ -33,20 +33,41 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
 
 
 
+  const [tickerStatus, setTickerStatus] = useState<"LIVE" | "DELAYED" | "LAST_KNOWN" | "UNAVAILABLE">("DELAYED");
+
   useEffect(() => {
     if (!isTickerActive) return;
     const fetchTickers = async () => {
-      const { data } = await supabase.from('market_data').select('symbol, change');
-      if (data) {
-        setTickers(data.map(t => `${t.symbol} · ${t.change}`));
+      try {
+        const { marketService } = await import("@/services/marketService");
+        const pairs = await marketService.getMarketPairs();
+        if (pairs && pairs.length > 0) {
+          const formatted = pairs
+            .filter(p => p.rawPrice !== null)
+            .map(p => `${p.symbol} ${p.price} · ${p.change}`);
+          if (formatted.length > 0) {
+            setTickers(formatted);
+          }
+          const primaryStatus = pairs[0]?.status;
+          if (primaryStatus === 'live') setTickerStatus('LIVE');
+          else if (primaryStatus === 'delayed') setTickerStatus('DELAYED');
+          else if (primaryStatus === 'last_known') setTickerStatus('LAST_KNOWN');
+          else setTickerStatus('UNAVAILABLE');
+        } else {
+          setTickerStatus('UNAVAILABLE');
+        }
+      } catch {
+        setTickerStatus('UNAVAILABLE');
       }
     };
     fetchTickers();
-  }, []);
+    const interval = setInterval(fetchTickers, 30000);
+    return () => clearInterval(interval);
+  }, [isTickerActive]);
 
+  // Real Market Data Only — When no trustworthy values exist, display truthful UNAVAILABLE state (never fabricate fallback prices)
   const displayTickers = tickers.length > 0 ? tickers : [
-    "XAUUSD · +2.4%", "EURUSD · +0.8%", "GBPUSD · -0.3%", "NASDAQ · +1.2%",
-    "USDJPY · +0.5%", "BTCUSD · +3.1%", "US30 · +0.9%", "GBPJPY · -0.2%"
+    "Market Data Feed: UNAVAILABLE · Real Provider Sync In Progress"
   ];
 
   const { scrollYProgress } = useScroll({
@@ -67,8 +88,7 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
   useEffect(() => {
     let id: number;
     const tick = () => {
-      const noise = (Math.sin(Date.now() * 0.001) * 0.1);
-      tickerRef.current -= (0.5 + noise);
+      tickerRef.current -= 0.5;
       setTickerOffset(tickerRef.current);
       id = requestAnimationFrame(tick);
     };
@@ -139,13 +159,17 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
           <div className="absolute left-0 z-10 w-16 sm:w-24 h-full bg-gradient-to-r from-[#010203] to-transparent" />
           <div className="absolute right-0 z-10 w-16 sm:w-24 h-full bg-gradient-to-l from-[#010203] to-transparent" />
           
-          {/* LIVE indicator */}
+          {/* Market Status indicator */}
           <div className="absolute left-4 z-20 flex items-center gap-1.5">
             <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500" />
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${
+                tickerStatus === 'LIVE' ? 'bg-emerald-400' : tickerStatus === 'DELAYED' ? 'bg-amber-400' : tickerStatus === 'LAST_KNOWN' ? 'bg-blue-400' : 'bg-zinc-500'
+              } opacity-75`} />
+              <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${
+                tickerStatus === 'LIVE' ? 'bg-emerald-500' : tickerStatus === 'DELAYED' ? 'bg-amber-500' : tickerStatus === 'LAST_KNOWN' ? 'bg-blue-500' : 'bg-zinc-500'
+              }`} />
             </span>
-            <span className="text-[8px] font-black uppercase tracking-[0.25em] text-blue-400/60 hidden sm:inline">Live</span>
+            <span className="text-[8px] font-black uppercase tracking-[0.25em] text-white/60 hidden sm:inline">{tickerStatus}</span>
           </div>
 
           <div

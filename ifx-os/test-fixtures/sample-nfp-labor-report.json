@@ -1,0 +1,69 @@
+{
+  "test_fixture_notice": "FICTIONAL TEST FIXTURE ONLY — DO NOT TREAT AS REAL MARKET DATA",
+  "event": {
+    "id": "e3333333-3333-4333-8333-333333333333",
+    "event_key": "us_nfp_2026_10_02_payroll_expansion",
+    "canonical_url": "https://www.bls.gov/news.release/empsit.nr0.htm",
+    "headline": "US Non-Farm Payrolls Add 248K Jobs in September; Unemployment Rate Ticks Down to 4.0%",
+    "summary": "The US Department of Labor reported an expansion of 248,000 non-farm payrolls in September, substantially beating the consensus forecast of 175,000 while average hourly earnings held steady at +0.3% MoM.",
+    "event_type": "nfp",
+    "category": "macro",
+    "country": "US",
+    "currency": "USD",
+    "currencies": ["USD", "EUR", "JPY", "GBP", "CAD"],
+    "asset": "forex",
+    "assets": ["forex", "fixed_income", "equities", "commodities"],
+    "instrument": "USDJPY",
+    "instruments": ["USDJPY", "EURUSD", "US30", "XAUUSD"],
+    "published_at": "2026-10-02T12:30:00Z",
+    "detected_at": "2026-10-02T12:30:01Z",
+    "facts": [
+      {
+        "metric": "Non-Farm Payrolls",
+        "actual": 248000,
+        "forecast": 175000,
+        "previous": 159000,
+        "deviation": 73000,
+        "unit": "jobs",
+        "timestamp": "2026-10-02T12:30:00Z"
+      },
+      {
+        "metric": "Unemployment Rate",
+        "actual": 4.0,
+        "forecast": 4.2,
+        "previous": 4.2,
+        "unit": "%",
+        "deviation": -0.2,
+        "timestamp": "2026-10-02T12:30:00Z"
+      }
+    ],
+    "interpretation": "A resilient labor market significantly dampens recession narratives and diminishes market conviction for back-to-back 50bps emergency rate reductions.",
+    "market_context": "USD/JPY broke out above 154.50 within three minutes of the release, while Gold experienced swift institutional selling, dropping $24 to $2,356.",
+    "trader_focus": "Order flow indicates aggressive bids across short-dated USD cross pairs. Watch 155.00 level on USD/JPY for potential Bank of Japan verbal intervention warnings.",
+    "impact_score": 9.5,
+    "confidence_score": 1.00,
+    "content_status": "ready",
+    "processing_status": "analyzed",
+    "created_at": "2026-10-02T12:30:01Z",
+    "updated_at": "2026-10-02T12:30:10Z"
+  },
+  "primary_source": {
+    "source_name": "Bureau of Labor Statistics",
+    "source_type": "government_agency",
+    "source_tier": 1,
+    "source_url": "https://www.bls.gov/feed/bls_latest.rss",
+    "external_id": "BLS-NFP-202609",
+    "is_primary": true,
+    "confidence": 1.00
+  },
+  "scoring": {
+    "impact_score": 9.5,
+    "source_confidence": 1.00,
+    "market_relevance": 1.00,
+    "currency_relevance": 0.95,
+    "surprise_factor": 0.95,
+    "central_bank_factor": 0.90,
+    "cross_market_factor": 0.95,
+    "scoring_version": "v1.0.0"
+  }
+}

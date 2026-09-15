@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Malformed Sample Feed</title>
+    <!-- Item 1 has unclosed tag and corrupted markup -->
+    <item>
+      <title>Valid Item Preceding Corrupted Node</title>
+      <link>https://example.com/valid-1</link>
+      <guid>val-001</guid>
+      <pubDate>Thu, 10 Sep 2026 08:00:00 GMT</pubDate>
+      <description>Everything is clean here</description>
+    </item>
+    <item>
+      <title><![CDATA[Corrupted item with unclosed CDATA
+      <link>https://example.com/broken
+    </item>
+    <item>
+      <title>Valid Item Following Corrupted Node</title>
+      <link>https://example.com/valid-2</link>
+      <guid>val-002</guid>
+      <pubDate>Thu, 10 Sep 2026 08:30:00 GMT</pubDate>
+      <description>Recovered safely</description>
+    </item>
+  </channel>
+</rss>

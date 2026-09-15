@@ -1,0 +1,61 @@
+{
+  "test_fixture_notice": "FICTIONAL TEST FIXTURE ONLY — DO NOT TREAT AS REAL MARKET DATA",
+  "event": {
+    "id": "e4444444-4444-4444-8444-444444444444",
+    "event_key": "ecb_speech_lagarde_frankfurt_2026_09_22",
+    "canonical_url": "https://www.ecb.europa.eu/press/key/date/2026/html/sp20260922.en.html",
+    "headline": "ECB President Lagarde Highlights Disinflation Progress; Reaffirms Meeting-by-Meeting Approach",
+    "summary": "Speaking at the Frankfurt Financial Summit, European Central Bank President Christine Lagarde noted that wage growth in the Eurozone is gradually moderating toward target levels, allowing for cautious policy calibration.",
+    "event_type": "central_bank_speech",
+    "category": "central_bank",
+    "country": "EU",
+    "currency": "EUR",
+    "currencies": ["EUR", "USD", "GBP"],
+    "asset": "forex",
+    "assets": ["forex", "fixed_income"],
+    "instrument": "EURUSD",
+    "instruments": ["EURUSD", "EURGBP"],
+    "published_at": "2026-09-22T09:15:00Z",
+    "detected_at": "2026-09-22T09:15:05Z",
+    "facts": [
+      {
+        "metric": "Key Quote: Wage Growth",
+        "source_quote": "Negotiated wage indicators are confirming the expected moderation trajectory toward 3 percent.",
+        "timestamp": "2026-09-22T09:15:00Z"
+      },
+      {
+        "metric": "Key Quote: Guidance",
+        "source_quote": "We are not pre-committing to a specific rate path.",
+        "timestamp": "2026-09-22T09:15:00Z"
+      }
+    ],
+    "interpretation": "The tone strikes a neutral-to-dovish balance. Markets view this speech as cementing expectations for a 25 basis point reduction in the deposit facility rate at the upcoming Governing Council meeting.",
+    "market_context": "EUR/USD traded in a tight 20-pip range between 1.0845 and 1.0865, reflecting calm institutional sentiment and pre-positioned books.",
+    "trader_focus": "Near-term focus remains on upcoming German Flash PMI data to gauge whether economic contraction in manufacturing is stabilizing.",
+    "impact_score": 6.4,
+    "confidence_score": 1.00,
+    "content_status": "ready",
+    "processing_status": "analyzed",
+    "created_at": "2026-09-22T09:15:05Z",
+    "updated_at": "2026-09-22T09:15:18Z"
+  },
+  "primary_source": {
+    "source_name": "European Central Bank",
+    "source_type": "central_bank",
+    "source_tier": 1,
+    "source_url": "https://www.ecb.europa.eu/rss/press.html",
+    "external_id": "ECB-SP-20260922",
+    "is_primary": true,
+    "confidence": 1.00
+  },
+  "scoring": {
+    "impact_score": 6.4,
+    "source_confidence": 1.00,
+    "market_relevance": 0.85,
+    "currency_relevance": 0.80,
+    "surprise_factor": 0.20,
+    "central_bank_factor": 0.60,
+    "cross_market_factor": 0.50,
+    "scoring_version": "v1.0.0"
+  }
+}
