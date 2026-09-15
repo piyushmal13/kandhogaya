@@ -117,11 +117,11 @@ All new iFXTrades OS subsystems reside strictly under `/ifx-os/`:
 | **Phase 6** | Canonical Content, Editorial Intelligence & Channel Packaging | **COMPLETE** | None | 2026-09-12 |
 | **Phase 7** | Website Intelligence Integration, Real Data & Product Reconstruction | **COMPLETE** | None | 2026-09-15 |
 | **Phase 8** | Telegram + WhatsApp Distribution Engine (SHADOW MODE ONLY) | **COMPLETE** | None | 2026-09-15 |
-| **Phase 9** | Dedicated Institutional Feeds & Order Routing | **QUEUED** | Depends on Phase 8 review | — |
-| **Phase 10** | Institutional Product & UX Alignment | **QUEUED** | Depends on Phase 9 | — |
-| **Phase 11** | Internal Command Dashboard & Observability | **QUEUED** | Depends on Phase 10 | — |
-| **Phase 12** | End-to-End Testing & Hardening | **QUEUED** | Depends on Phase 11 | — |
-| **Phase 13** | Production Cutover & Runbook Activation | **QUEUED** | Depends on Phase 12 | — |
+| **Phase 9** | Operations Command Center + Human Approval Gate | **COMPLETE** | Phase 9 implementation active (Shadow only) | 2026-09-15 |
+| **Phase 10** | Controlled Live Activation | **PLANNED** | Depends on human review | — |
+| **Phase 11** | Autonomous Distribution + additional channels | **FUTURE** | Depends on Phase 10 | — |
+| **Phase 12** | Advanced automation / monitoring / optimization / growth | **FUTURE** | Depends on Phase 11 | — |
+| **Phase 13** | Production hardening / institutional operations | **FUTURE** | Depends on Phase 12 | — |
 
 ---
 
