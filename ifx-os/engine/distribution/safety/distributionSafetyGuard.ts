@@ -98,14 +98,13 @@ export class DistributionSafetyGuard {
   /**
    * Absolute Publication Lock:
    * Asserts that external dispatch is allowed.
-   * In Phase 8, this ALWAYS throws a DistributionSafetyViolationError.
-   * 
-   * This is called by every provider's sendMessage() before any network call.
+   * In Phase 10, LIVE dispatch is permitted ONLY if an exact-scope 
+   * DispatchAuthorizationToken is provided and all other safety checks pass.
    */
-  static assertDispatchAllowed(channel?: DistributionChannel): void {
+  static assertDispatchAllowed(channel: DistributionChannel, authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken): void {
     const mode = this.getExecutionMode();
 
-    // 1. Global Kill Switch Check
+    // 1. Global Kill Switch Check (Absolute Override)
     if (this.isGlobalKillSwitchActive()) {
       throw new DistributionSafetyViolationError(
         'Dispatch blocked: IFX_GLOBAL_KILL_SWITCH is ACTIVE. External communication prohibited.',
@@ -115,16 +114,7 @@ export class DistributionSafetyGuard {
       );
     }
 
-    // 2. Execution Mode Check
-    if (mode === 'SHADOW') {
-      throw new DistributionSafetyViolationError(
-        'Dispatch blocked: System is running in mandatory SHADOW MODE. Real dispatch is strictly forbidden.',
-        'SHADOW_MODE_HARD_BLOCK',
-        channel,
-        mode
-      );
-    }
-
+    // 2. Disabled Mode Check
     if (mode === 'DISABLED') {
       throw new DistributionSafetyViolationError(
         'Dispatch blocked: System execution mode is DISABLED.',
@@ -134,7 +124,7 @@ export class DistributionSafetyGuard {
       );
     }
 
-    // 3. Distribution Enabled Check
+    // 3. Distribution & Channel Flags Check
     if (!this.isDistributionEnabled()) {
       throw new DistributionSafetyViolationError(
         'Dispatch blocked: IFX_DISTRIBUTION_ENABLED is false.',
@@ -143,9 +133,7 @@ export class DistributionSafetyGuard {
         mode
       );
     }
-
-    // 4. Channel Enabled Check
-    if (channel && !this.isChannelEnabled(channel)) {
+    if (!this.isChannelEnabled(channel)) {
       throw new DistributionSafetyViolationError(
         `Dispatch blocked: Channel ${channel} is not enabled.`,
         'CHANNEL_NOT_ENABLED',
@@ -154,10 +142,58 @@ export class DistributionSafetyGuard {
       );
     }
 
-    // In Phase 8, even if someone attempts to configure LIVE, Phase 8 hard-lock blocks it:
+    // 4. Mode-Specific Dispatch Lock
+    if (mode === 'SHADOW' || mode === 'PREVIEW') {
+      if (authorization) {
+        throw new DistributionSafetyViolationError(
+          `Dispatch blocked: Cannot execute LIVE authorization token in ${mode} mode.`,
+          'AUTHORIZATION_IN_SHADOW_MODE',
+          channel,
+          mode
+        );
+      }
+      throw new DistributionSafetyViolationError(
+        `Dispatch blocked: System is running in mandatory ${mode} MODE. Real dispatch is strictly forbidden.`,
+        'SHADOW_MODE_HARD_BLOCK',
+        channel,
+        mode
+      );
+    }
+
+    // 5. LIVE Mode Authorization Check
+    if (mode === 'LIVE') {
+      if (!authorization) {
+        throw new DistributionSafetyViolationError(
+          'Dispatch blocked: LIVE mode requires explicit DispatchAuthorizationToken.',
+          'MISSING_AUTHORIZATION_TOKEN',
+          channel,
+          mode
+        );
+      }
+      if (authorization.channel !== channel) {
+        throw new DistributionSafetyViolationError(
+          `Dispatch blocked: Token channel mismatch. Expected ${authorization.channel}, got ${channel}.`,
+          'AUTHORIZATION_CHANNEL_MISMATCH',
+          channel,
+          mode
+        );
+      }
+      if (new Date(authorization.expires_at) < new Date()) {
+        throw new DistributionSafetyViolationError(
+          'Dispatch blocked: Authorization token has expired.',
+          'AUTHORIZATION_EXPIRED',
+          channel,
+          mode
+        );
+      }
+      // If we reach here, LIVE dispatch is authorized by the token and safety guard.
+      return;
+    }
+
+    // Fallback block
     throw new DistributionSafetyViolationError(
-      'Dispatch blocked: Phase 8 Absolute Publication Lock is in effect. No live sends permitted under any configuration.',
-      'PHASE_8_ABSOLUTE_LOCK',
+      'Dispatch blocked: Unknown execution mode or unhandled safety state.',
+      'UNKNOWN_SAFETY_STATE',
       channel,
       mode
     );

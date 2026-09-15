@@ -79,10 +79,10 @@ describe('TelegramProvider', () => {
     expect(attempt.error_message).toContain('exceeds 4096 character limit');
   });
 
-  it('reports healthy health check in shadow simulation', async () => {
+  it('reports unhealthy health check in test environment (missing creds)', async () => {
     const health = await provider.healthCheck();
-    expect(health.healthy).toBe(true);
+    expect(health.healthy).toBe(false);
     expect(health.channel).toBe('TELEGRAM');
-    expect(health.mode).toBe('SHADOW');
+    expect(health.error).toContain('Telegram Bot Token is missing');
   });
 });

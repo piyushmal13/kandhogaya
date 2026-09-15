@@ -83,10 +83,10 @@ describe('WhatsAppProvider', () => {
     expect(attempt.error_message).toContain('Invalid phone format');
   });
 
-  it('reports healthy health check in shadow simulation', async () => {
+  it('reports unhealthy health check in test environment (missing creds)', async () => {
     const health = await provider.healthCheck();
-    expect(health.healthy).toBe(true);
+    expect(health.healthy).toBe(false);
     expect(health.channel).toBe('WHATSAPP');
-    expect(health.mode).toBe('SHADOW');
+    expect(health.error).toContain('WhatsApp Access Token or Phone Number ID is missing');
   });
 });

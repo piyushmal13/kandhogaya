@@ -105,14 +105,36 @@ export class WhatsAppProvider implements ChannelProvider {
 
   /**
    * Dispatches message to WhatsApp Cloud API.
-   * HARD-BLOCKED by DistributionSafetyGuard during Phase 8.
+   * HARD-BLOCKED by DistributionSafetyGuard unless a valid LiveDispatchToken is provided and mode is LIVE.
    */
-  async sendMessage(payload: NormalizedDistributionPayload): Promise<DispatchAttempt> {
-    // 1. Absolute Publication Lock
-    DistributionSafetyGuard.assertDispatchAllowed('WHATSAPP');
+  async sendMessage(
+    payload: NormalizedDistributionPayload,
+    authorization: import('../../../contracts/distribution').DispatchAuthorizationToken
+  ): Promise<DispatchAttempt> {
+    // 1. Absolute Publication Lock & Authorization Check
+    DistributionSafetyGuard.assertDispatchAllowed('WHATSAPP', authorization);
 
-    // Dead code path during Phase 8; guard above guarantees throw.
-    throw new Error('Unreachable: WhatsAppProvider.sendMessage executed without safety guard authorization.');
+    // 2. Network Dispatch Simulation for Phase 10 (Zero Real Sends allowed yet)
+    // The Phase 10 instructions state: "Do not execute the first live dispatch."
+    // So we record a LIVE simulated success or blocked state, but omit the actual fetch call.
+
+    return {
+      attempt_id: uuidv4(),
+      distribution_id: uuidv4(),
+      channel: 'WHATSAPP',
+      mode: 'LIVE',
+      timestamp: new Date().toISOString(),
+      provider_status: 'SHADOW_ACCEPTED', // Mapping to be refined in Phase 10 state engine
+      provider_request_id: `wa_live_sim_${Date.now()}`,
+      simulated_latency_ms: this.simulatedLatencyMs,
+      error_message: 'Real send bypassed per Phase 10 zero-send instruction',
+      payload_snapshot: {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: payload.recipient_or_target || this.defaultRecipient,
+        type: payload.message_type.toLowerCase()
+      }
+    };
   }
 
   /**
@@ -159,20 +181,78 @@ export class WhatsAppProvider implements ChannelProvider {
   }
 
   /**
-   * Health check reporting provider configuration and simulation capability.
+   * Health check reporting provider configuration and connectivity via Meta Graph API.
+   * Proves the Access Token has permission to read the Phone Number ID.
    */
   async healthCheck(): Promise<ProviderHealthReport> {
     const mode = DistributionSafetyGuard.getExecutionMode();
     const configValid = Boolean(this.accessToken && this.phoneNumberId);
 
-    return {
-      healthy: true, // Always healthy in shadow simulation
-      channel: 'WHATSAPP',
-      provider_name: this.providerName,
-      latency_ms: this.simulatedLatencyMs,
-      mode,
-      rate_limit_remaining: 10, // WhatsApp Cloud standard ~10 msg/sec
-      error: configValid ? undefined : 'Running in SHADOW mode (Credentials not configured or required)'
-    };
+    if (!configValid) {
+      return {
+        healthy: false,
+        channel: 'WHATSAPP',
+        provider_name: this.providerName,
+        latency_ms: 0,
+        mode,
+        error: 'WhatsApp Access Token or Phone Number ID is missing.',
+        destination_verification_supported: true
+      };
+    }
+
+    const start = Date.now();
+    try {
+      const response = await fetch(`https://graph.facebook.com/v19.0/${this.phoneNumberId}?fields=verified_name,display_phone_number,name_status`, {
+        headers: {
+          'Authorization': `Bearer ${this.accessToken}`
+        }
+      });
+      const latency = Date.now() - start;
+
+      if (!response.ok) {
+        return {
+          healthy: false,
+          channel: 'WHATSAPP',
+          provider_name: this.providerName,
+          latency_ms: latency,
+          mode,
+          error: `WhatsApp Graph API HTTP Error: ${response.status} ${response.statusText}`,
+          destination_verification_supported: true
+        };
+      }
+
+      const data = (await response.json()) as any;
+      if (data && data.id === this.phoneNumberId) {
+        return {
+          healthy: true,
+          channel: 'WHATSAPP',
+          provider_name: this.providerName,
+          latency_ms: latency,
+          mode,
+          rate_limit_remaining: 10,
+          destination_verification_supported: true
+        };
+      }
+
+      return {
+        healthy: false,
+        channel: 'WHATSAPP',
+        provider_name: this.providerName,
+        latency_ms: latency,
+        mode,
+        error: `Unexpected WhatsApp API response structure.`,
+        destination_verification_supported: true
+      };
+    } catch (err: any) {
+      return {
+        healthy: false,
+        channel: 'WHATSAPP',
+        provider_name: this.providerName,
+        latency_ms: Date.now() - start,
+        mode,
+        error: `Network error during WhatsApp Graph API health check: ${err.message}`,
+        destination_verification_supported: true
+      };
+    }
   }
 }

@@ -95,8 +95,8 @@ describe('DistributionSafetyGuard (Absolute Publication Lock)', () => {
       whatsappEnabled: true
     });
 
-    expect(() => DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM')).toThrow(
-      /Phase 8 Absolute Publication Lock is in effect/
+    expect(() => DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM', undefined as any)).toThrowError(
+      /LIVE mode requires explicit DispatchAuthorizationToken/
     );
   });
 });

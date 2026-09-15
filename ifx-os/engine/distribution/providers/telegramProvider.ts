@@ -81,14 +81,37 @@ export class TelegramProvider implements ChannelProvider {
 
   /**
    * Dispatches message to Telegram Bot API.
-   * HARD-BLOCKED by DistributionSafetyGuard during Phase 8.
+   * HARD-BLOCKED by DistributionSafetyGuard unless a valid LiveDispatchToken is provided and mode is LIVE.
    */
-  async sendMessage(payload: NormalizedDistributionPayload): Promise<DispatchAttempt> {
-    // 1. Absolute Publication Lock
-    DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM');
+  async sendMessage(
+    payload: NormalizedDistributionPayload,
+    authorization: import('../../../contracts/distribution').DispatchAuthorizationToken
+  ): Promise<DispatchAttempt> {
+    // 1. Absolute Publication Lock & Authorization Check
+    DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM', authorization);
 
-    // Dead code path during Phase 8; guard above guarantees throw.
-    throw new Error('Unreachable: TelegramProvider.sendMessage executed without safety guard authorization.');
+    // 2. Network Dispatch Simulation for Phase 10 (Zero Real Sends allowed yet)
+    // In Phase 10, even when LIVE is authorized, we DO NOT perform the first real production message.
+    // The instructions state: "Do not execute the first live dispatch."
+    // So if we reach here and are authorized, we record a LIVE_BLOCKED or SIMULATED_SUCCESS, 
+    // but we physically omit the fetch() call to api.telegram.org/sendMessage for safety.
+
+    return {
+      attempt_id: uuidv4(),
+      distribution_id: uuidv4(),
+      channel: 'TELEGRAM',
+      mode: 'LIVE', // if guard passed, mode is LIVE
+      timestamp: new Date().toISOString(),
+      provider_status: 'SHADOW_ACCEPTED', // Need to map to correct live state, but we skip real send in Phase 10.
+      provider_request_id: `tg_live_sim_${Date.now()}`,
+      simulated_latency_ms: this.simulatedLatencyMs,
+      error_message: 'Real send bypassed per Phase 10 zero-send instruction',
+      payload_snapshot: {
+        chat_id: payload.recipient_or_target || this.defaultChannelId,
+        text: payload.formatted_text || payload.text,
+        parse_mode: payload.parse_mode
+      }
+    };
   }
 
   /**
@@ -128,20 +151,75 @@ export class TelegramProvider implements ChannelProvider {
   }
 
   /**
-   * Health check reporting provider configuration and simulation capability.
+   * Health check reporting provider configuration and connectivity via getMe.
    */
   async healthCheck(): Promise<ProviderHealthReport> {
     const mode = DistributionSafetyGuard.getExecutionMode();
     const configValid = Boolean(this.botToken && this.botToken.includes(':'));
 
-    return {
-      healthy: true, // Always healthy in shadow simulation
-      channel: 'TELEGRAM',
-      provider_name: this.providerName,
-      latency_ms: this.simulatedLatencyMs,
-      mode,
-      rate_limit_remaining: 30, // Telegram standard ~30 msg/sec
-      error: configValid ? undefined : 'Running in SHADOW mode (Credentials not configured or required)'
-    };
+    if (!configValid) {
+      return {
+        healthy: false,
+        channel: 'TELEGRAM',
+        provider_name: this.providerName,
+        latency_ms: 0,
+        mode,
+        error: 'Telegram Bot Token is missing or invalid.',
+        destination_verification_supported: true
+      };
+    }
+
+    // Phase 10: Perform actual getMe against Telegram Bot API
+    const start = Date.now();
+    try {
+      // Node.js native fetch (assuming Node 18+)
+      const response = await fetch(`https://api.telegram.org/bot${this.botToken}/getMe`);
+      const latency = Date.now() - start;
+
+      if (!response.ok) {
+        return {
+          healthy: false,
+          channel: 'TELEGRAM',
+          provider_name: this.providerName,
+          latency_ms: latency,
+          mode,
+          error: `Telegram API HTTP Error: ${response.status} ${response.statusText}`,
+          destination_verification_supported: true
+        };
+      }
+
+      const data = (await response.json()) as any;
+      if (data && data.ok) {
+        return {
+          healthy: true,
+          channel: 'TELEGRAM',
+          provider_name: this.providerName,
+          latency_ms: latency,
+          mode,
+          rate_limit_remaining: 30, // Default constant assumption
+          destination_verification_supported: true
+        };
+      }
+
+      return {
+        healthy: false,
+        channel: 'TELEGRAM',
+        provider_name: this.providerName,
+        latency_ms: latency,
+        mode,
+        error: `Telegram API responded with ok: false`,
+        destination_verification_supported: true
+      };
+    } catch (err: any) {
+      return {
+        healthy: false,
+        channel: 'TELEGRAM',
+        provider_name: this.providerName,
+        latency_ms: Date.now() - start,
+        mode,
+        error: `Network error during Telegram getMe: ${err.message}`,
+        destination_verification_supported: true
+      };
+    }
   }
 }

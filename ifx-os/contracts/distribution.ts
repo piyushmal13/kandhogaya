@@ -125,8 +125,11 @@ export type DistributionPriority = 'CRITICAL' | 'HIGH' | 'NORMAL' | 'LOW';
 export const zDistributionPriority = z.enum(['CRITICAL', 'HIGH', 'NORMAL', 'LOW']);
 
 // -----------------------------------------------------------------------------
-// 2. Audience Model
+// 2. Audience & Destination Model
 // -----------------------------------------------------------------------------
+
+export type DestinationVerificationState = 'UNKNOWN' | 'UNVERIFIED' | 'VERIFIED' | 'BLOCKED' | 'DISABLED';
+export const zDestinationVerificationState = z.enum(['UNKNOWN', 'UNVERIFIED', 'VERIFIED', 'BLOCKED', 'DISABLED']);
 
 export const zAudience = z.object({
   id: z.string().min(1, 'audience id is required'),
@@ -134,12 +137,57 @@ export const zAudience = z.object({
   name: z.string().min(1, 'audience name is required'),
   target_identifier: z.string().min(1, 'target identifier (chatId or group phone) is required'),
   consent_state: zConsentState.default('OPTED_IN'),
+  destination_verification: zDestinationVerificationState.default('UNVERIFIED'),
   is_active: z.boolean().default(true),
   quiet_hours_enabled: z.boolean().default(true),
   timezone: z.string().default('Asia/Kolkata')
 });
 
 export type Audience = z.infer<typeof zAudience>;
+
+// -----------------------------------------------------------------------------
+// 2.5 Phase 10 Live Authorization Token & States
+// -----------------------------------------------------------------------------
+
+export type Phase10DispatchState =
+  | 'SHADOW'
+  | 'DRY_RUN'
+  | 'LIVE_DISABLED'
+  | 'LIVE_READY'
+  | 'LIVE_AUTHORIZATION_ISSUED'
+  | 'LIVE_DISPATCHING'
+  | 'LIVE_SUCCESS'
+  | 'LIVE_FAILED'
+  | 'LIVE_BLOCKED'
+  | 'RECONCILIATION_REQUIRED';
+
+export const zPhase10DispatchState = z.enum([
+  'SHADOW',
+  'DRY_RUN',
+  'LIVE_DISABLED',
+  'LIVE_READY',
+  'LIVE_AUTHORIZATION_ISSUED',
+  'LIVE_DISPATCHING',
+  'LIVE_SUCCESS',
+  'LIVE_FAILED',
+  'LIVE_BLOCKED',
+  'RECONCILIATION_REQUIRED'
+]);
+
+export const zDispatchAuthorizationToken = z.object({
+  authorization_id: z.string().uuid(),
+  approval_id: z.string().uuid(),
+  event_id: z.string().uuid(),
+  editorial_version_id: z.string().min(1),
+  channel: zDistributionChannel,
+  destination: z.string().min(1),
+  operator_id: z.string().uuid(),
+  issued_at: z.string(),
+  expires_at: z.string(),
+  is_consumed: z.boolean().default(false)
+});
+
+export type DispatchAuthorizationToken = z.infer<typeof zDispatchAuthorizationToken>;
 
 // -----------------------------------------------------------------------------
 // 3. Normalized Payloads

@@ -12,7 +12,8 @@ import {
   DistributionChannel,
   ExecutionMode,
   MessagePreview,
-  NormalizedDistributionPayload
+  NormalizedDistributionPayload,
+  DispatchAuthorizationToken
 } from '../../../contracts/distribution';
 
 export interface ProviderHealthReport {
@@ -23,6 +24,7 @@ export interface ProviderHealthReport {
   mode: ExecutionMode;
   rate_limit_remaining?: number;
   error?: string;
+  destination_verification_supported?: boolean;
 }
 
 export interface ChannelProvider {
@@ -40,10 +42,10 @@ export interface ChannelProvider {
 
   /**
    * Dispatches a message to the external network.
-   * In Phase 8, this MUST call DistributionSafetyGuard.assertDispatchAllowed()
-   * and be hard-blocked.
+   * In Phase 10, this MUST call DistributionSafetyGuard.assertDispatchAllowed()
+   * and pass the required DispatchAuthorizationToken.
    */
-  sendMessage(payload: NormalizedDistributionPayload): Promise<DispatchAttempt>;
+  sendMessage(payload: NormalizedDistributionPayload, authorization: DispatchAuthorizationToken): Promise<DispatchAttempt>;
 
   /**
    * Simulates a message dispatch in SHADOW mode.
@@ -51,6 +53,6 @@ export interface ChannelProvider {
    */
   simulateSend(payload: NormalizedDistributionPayload): Promise<DispatchAttempt>;
 
-  /** Checks health and connectivity of provider */
+  /** Checks health and connectivity of provider (e.g. getMe for Telegram) */
   healthCheck(): Promise<ProviderHealthReport>;
 }
