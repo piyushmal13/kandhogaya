@@ -201,7 +201,7 @@ export const zNormalizedDistributionPayload = z.object({
   parse_mode: z.enum(['HTML', 'MarkdownV2', 'None']).default('HTML'),
   message_type: z.enum(['TEMPLATE', 'SESSIONAL', 'TEXT', 'MEDIA']).default('TEXT'),
   template_name: z.string().optional(),
-  template_params: z.record(z.string()).optional(),
+  template_params: z.record(z.string(), z.string()).optional(),
   media_url: z.string().url().optional(),
   source_links: z.array(z.string().url()).default([]),
   disclaimer: z.string().min(1, 'disclaimer is required'),
@@ -218,7 +218,7 @@ export const zMessagePreview = z.object({
   character_count: z.number(),
   source_links: z.array(z.string()),
   disclaimer: z.string(),
-  parse_mode: z.string().optional()
+  parse_mode: z.enum(['HTML', 'MarkdownV2', 'None']).default('HTML')
 });
 
 export type MessagePreview = z.infer<typeof zMessagePreview>;
@@ -262,7 +262,7 @@ export const zDispatchAttempt = z.object({
   provider_request_id: z.string(),
   simulated_latency_ms: z.number().int().min(0),
   error_message: z.string().nullable(),
-  payload_snapshot: z.record(z.any())
+  payload_snapshot: z.record(z.string(), z.any())
 });
 
 export type DispatchAttempt = z.infer<typeof zDispatchAttempt>;
@@ -316,7 +316,7 @@ export const zDistributionAuditRecord = z.object({
   message_hash: z.string(),
   timestamp: z.string(),
   shadow_status: z.string(),
-  metadata: z.record(z.any()).default({})
+  metadata: z.record(z.string(), z.any()).default({})
 });
 
 export type DistributionAuditRecord = z.infer<typeof zDistributionAuditRecord>;

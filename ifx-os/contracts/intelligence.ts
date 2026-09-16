@@ -52,7 +52,8 @@ export const zResearchAssertion = z.object({
   forecast: z.union([z.number(), z.string()]).optional(),
   previous: z.union([z.number(), z.string()]).optional(),
   revised_previous: z.union([z.number(), z.string()]).optional(),
-  unit: z.string().optional()
+  unit: z.string().optional(),
+  fact: z.string().optional()
 });
 
 export const zResearchScenario = z.object({
@@ -119,6 +120,16 @@ export interface StructuredIntelligence extends RawModelResearchPayload {
   validation_status: 'VALID' | 'INVALID';
   quality_status: QualityGateStatus;
   validation_report?: Record<string, any>;
+
+  // Legacy field compatibility
+  core_finding?: string;
+  executive_takeaway?: string;
+  mechanism_of_transmission?: string;
+  historical_precedents?: string[];
+  cross_market_effects?: string[];
+  risk_factors?: string[];
+  blind_spots?: string[];
+  sources_used?: string[];
 }
 
 /**
@@ -142,3 +153,5 @@ export interface IfxEventIntelligence {
 }
 
 export const CURRENT_INTELLIGENCE_SCHEMA_VERSION = 'v1.0.0';
+
+export type EventIntelligence = IfxEventIntelligence;

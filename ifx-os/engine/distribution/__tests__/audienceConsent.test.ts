@@ -19,7 +19,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
     event_key: 'evt_fed_statement',
     headline: 'Federal Reserve Leaves Policy Rate Unchanged at 5.25%-5.50%',
     summary: 'FOMC holds rates as inflation stabilizes toward target.',
-    event_type: 'rate_decision',
+    event_type: 'interest_rate_decision',
     category: 'central_bank',
     published_at: new Date().toISOString(),
     detected_at: new Date().toISOString(),
@@ -47,6 +47,8 @@ describe('Audience Consent & Opt-Out Suppression', () => {
     character_count: 140,
     word_count: 20,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-FED',
@@ -75,6 +77,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       name: 'Verified Desk Clients',
       target_identifier: '+919876543210',
       consent_state: 'OPTED_IN',
+      destination_verification: 'VERIFIED',
       is_active: true,
       quiet_hours_enabled: false,
       timezone: 'UTC'
@@ -99,6 +102,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       name: 'Unsubscribed Group',
       target_identifier: '+919876543211',
       consent_state: 'OPTED_OUT',
+      destination_verification: 'VERIFIED',
       is_active: true,
       quiet_hours_enabled: false,
       timezone: 'UTC'
@@ -123,6 +127,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       name: 'Spam Reported Target',
       target_identifier: '+919876543212',
       consent_state: 'BLOCKED',
+      destination_verification: 'VERIFIED',
       is_active: false,
       quiet_hours_enabled: false,
       timezone: 'UTC'
@@ -147,6 +152,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       name: 'Lead List Contact',
       target_identifier: '+919876543213',
       consent_state: 'UNVERIFIED',
+      destination_verification: 'VERIFIED',
       is_active: true,
       quiet_hours_enabled: false,
       timezone: 'UTC'

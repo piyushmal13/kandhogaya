@@ -58,9 +58,35 @@ describe('WhatsAppProvider', () => {
     expect(preview.preview_text).toContain('*Test WhatsApp Alert*');
   });
 
-  it('hard-fails sendMessage() via DistributionSafetyGuard', async () => {
+  it('hard-fails sendMessage() via DistributionSafetyGuard when authorization is missing', async () => {
+    // Missing authorization token must hard block and produce zero network calls
     await expect(provider.sendMessage(validPayload)).rejects.toThrow(
       /DISTRIBUTION SAFETY LOCK/
+    );
+  });
+
+  it('hard-fails sendMessage() when token is provided in default SHADOW mode', async () => {
+    DistributionSafetyGuard.setConfigOverride({
+      globalKillSwitch: false,
+      distributionEnabled: true,
+      whatsappEnabled: true,
+      mode: 'SHADOW'
+    });
+
+    const mockToken: import('../../../contracts/distribution').DispatchAuthorizationToken = {
+      authorization_id: 'a0000000-0000-0000-0000-000000000002',
+      approval_id: 'b0000000-0000-0000-0000-000000000002',
+      event_id: 'c0000000-0000-0000-0000-000000000002',
+      editorial_version_id: 'v1.0',
+      channel: 'WHATSAPP',
+      destination: '+919876543210',
+      operator_id: 'd0000000-0000-0000-0000-000000000002',
+      issued_at: new Date().toISOString(),
+      expires_at: new Date(Date.now() + 60000).toISOString(),
+      is_consumed: false
+    };
+    await expect(provider.sendMessage(validPayload, mockToken)).rejects.toThrow(
+      /Cannot execute LIVE authorization token in SHADOW mode/
     );
   });
 

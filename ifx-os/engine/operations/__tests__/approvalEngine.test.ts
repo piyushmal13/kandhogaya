@@ -36,7 +36,7 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
       published_at: new Date().toISOString(),
       detected_at: new Date().toISOString(),
       facts: [
-        { id: 'f1', type: 'FACT', metric: 'CPI MoM', actual: 0.4, forecast: 0.3, previous: 0.2, unit: '%' }
+        { metric: 'CPI MoM', actual: 0.4, forecast: 0.3, previous: 0.2, unit: '%', timestamp: new Date().toISOString() }
       ],
       impact_score: 9.0,
       confidence_score: 0.98,
@@ -61,6 +61,7 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
         name: 'iFXTrades Macro Desk',
         target_identifier: '@ifxtrades_desk',
         consent_state: 'OPTED_IN',
+        destination_verification: 'VERIFIED',
         is_active: true,
         quiet_hours_enabled: false,
         timezone: 'UTC'
@@ -101,6 +102,8 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
       character_count: 100,
       word_count: 15,
       variant_status: 'APPROVED',
+      key_facts: [],
+      scenarios: [],
       sources: []
     };
   });

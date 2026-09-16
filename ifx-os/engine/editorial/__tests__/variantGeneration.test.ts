@@ -49,7 +49,7 @@ function createSampleCanonical(): CanonicalEditorialObject {
       {
         scenario_id: 'scen-ecb-1',
         condition: 'If negotiated wage growth moderates faster than anticipated in Q1',
-        expected_direction: 'DOVISH',
+        expected_direction: 'BEARISH',
         affected_assets: ['EUR', 'Eurozone Bonds'],
         affected_instruments: ['EURUSD', 'GER10Y'],
         rationale: 'Faster labor cost easing could bring forward the timing of an initial policy rate reduction.',

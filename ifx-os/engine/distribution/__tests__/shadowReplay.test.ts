@@ -23,6 +23,7 @@ describe('Shadow Replay & Lineage Idempotency', () => {
     name: 'Replay Channel',
     target_identifier: '@replay_desk',
     consent_state: 'OPTED_IN',
+    destination_verification: 'VERIFIED',
     is_active: true,
     quiet_hours_enabled: false,
     timezone: 'UTC'
@@ -33,11 +34,11 @@ describe('Shadow Replay & Lineage Idempotency', () => {
     event_key: 'evt_ecb_decision',
     headline: 'ECB Cuts Deposit Rate by 25bps to 3.50%',
     summary: 'Central bank eases policy stance amid softening inflation projections.',
-    event_type: 'rate_decision',
+    event_type: 'interest_rate_decision',
     category: 'central_bank',
     published_at: new Date().toISOString(),
     detected_at: new Date().toISOString(),
-    facts: [{ id: 'f1', type: 'FACT', metric: 'Deposit Rate', actual: 3.50, forecast: 3.50, previous: 3.75, unit: '%' }],
+    facts: [{ metric: 'Deposit Rate', actual: 3.50, forecast: 3.50, previous: 3.75, unit: '%', timestamp: new Date().toISOString() }],
     impact_score: 8.9,
     confidence_score: 0.99,
     currencies: ['EUR', 'USD'],
@@ -61,6 +62,8 @@ describe('Shadow Replay & Lineage Idempotency', () => {
     character_count: 120,
     word_count: 18,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-ECB',

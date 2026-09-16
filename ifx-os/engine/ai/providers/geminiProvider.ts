@@ -274,8 +274,10 @@ export class GeminiProvider implements AiProvider {
     let rawText = '';
     if (interaction && interaction.outputs && Array.isArray(interaction.outputs)) {
       for (const output of interaction.outputs) {
-        if (output.parts && Array.isArray(output.parts)) {
-          for (const part of output.parts) {
+        if ('text' in output && typeof (output as any).text === 'string') {
+          rawText += (output as any).text;
+        } else if ('parts' in output && Array.isArray((output as any).parts)) {
+          for (const part of (output as any).parts) {
             if (typeof part.text === 'string') {
               rawText += part.text;
             }
@@ -290,10 +292,11 @@ export class GeminiProvider implements AiProvider {
 
     let tokenUsage: IfxAiTokenUsage | undefined;
     if (interaction && interaction.usage) {
+      const usage = interaction.usage as Record<string, number | undefined>;
       tokenUsage = {
-        promptTokens: interaction.usage.prompt_token_count || 0,
-        candidateTokens: interaction.usage.candidates_token_count || 0,
-        totalTokens: interaction.usage.total_token_count || 0
+        promptTokens: usage.prompt_token_count ?? usage.promptTokens ?? usage.promptTokenCount ?? 0,
+        candidateTokens: usage.candidates_token_count ?? usage.candidateTokens ?? usage.candidatesTokenCount ?? 0,
+        totalTokens: usage.total_token_count ?? usage.totalTokens ?? usage.totalTokenCount ?? 0
       };
     }
 

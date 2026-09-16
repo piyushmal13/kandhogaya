@@ -85,7 +85,7 @@ export class TelegramProvider implements ChannelProvider {
    */
   async sendMessage(
     payload: NormalizedDistributionPayload,
-    authorization: import('../../../contracts/distribution').DispatchAuthorizationToken
+    authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken
   ): Promise<DispatchAttempt> {
     // 1. Absolute Publication Lock & Authorization Check
     DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM', authorization);

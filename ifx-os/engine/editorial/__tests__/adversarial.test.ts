@@ -45,8 +45,8 @@ function createBaseEvent(): CanonicalEvent {
     canonical_url: 'https://www.bls.gov/cpi/news.htm',
     headline: 'US CPI Rises 3.1% YoY in January Meeting Market Forecasts',
     summary: 'The Bureau of Labor Statistics reported that consumer prices rose 3.1% on an annualized basis.',
-    event_type: 'ECONOMIC_RELEASE',
-    category: 'MACRO_DATA',
+    event_type: 'cpi',
+    category: 'macro',
     country: 'US',
     currency: 'USD',
     currencies: ['USD', 'EUR'],
@@ -56,15 +56,12 @@ function createBaseEvent(): CanonicalEvent {
     detected_at: new Date().toISOString(),
     facts: [
       {
-        id: 'fact-cpi-1',
-        text: 'Headline CPI rose 3.1% YoY in January.',
-        type: 'FACT',
         metric: 'CPI',
         actual: 3.1,
         forecast: 3.1,
         previous: 3.4,
         unit: 'percent',
-        evidence_refs: ['ev-cpi-1']
+        timestamp: new Date().toISOString()
       }
     ],
     economicFacts: [],
@@ -89,6 +86,7 @@ function createBaseEvent(): CanonicalEvent {
         confidence: 1.0
       }
     ],
+    impact_score: 8.2,
     impactScore: {
       score: 8.2,
       version: 'v1.0.0',
@@ -109,12 +107,13 @@ function createBaseEvent(): CanonicalEvent {
 }
 
 function createBaseIntelligence(eventId: string): EventIntelligence {
+  const id = randomUUID();
   return {
-    id: randomUUID(),
+    id,
     event_id: eventId,
-    research_key: `research:${eventId}:v1`,
-    model: 'mock-gemini',
-    model_version: 'v1',
+    research_key: `intel:${eventId}`,
+    model: 'gemini-2.5-pro',
+    model_version: 'v1.0.0',
     prompt_version: 'v1.0.0',
     schema_version: 'v1.0.0',
     input_hash: 'abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
@@ -123,11 +122,38 @@ function createBaseIntelligence(eventId: string): EventIntelligence {
     generated_at: new Date().toISOString(),
     created_at: new Date().toISOString(),
     intelligence: {
+      research_id: id,
+      event_id: eventId,
+      event_key: `evt_${eventId.slice(0, 8)}`,
+      model: 'gemini-2.5-pro',
+      model_version: 'v1.0.0',
+      prompt_version: 'v1.0.0',
+      schema_version: 'v1.0.0',
+      input_hash: 'abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
+      generated_at: new Date().toISOString(),
+      validation_status: 'VALID',
+      quality_status: 'PASS',
+      summary: 'US CPI Rises 3.1% YoY in January Meeting Market Forecasts',
+      why_it_matters: 'Influences Federal Reserve monetary policy trajectory.',
+      confidence: 'HIGH',
+      source_references: [
+        {
+          evidence_id: 'ev-cpi-1',
+          source_id: 'src-bls',
+          source_name: 'Bureau of Labor Statistics',
+          canonical_url: 'https://www.bls.gov/cpi',
+          source_tier: 1
+        }
+      ],
       core_finding: 'US Headline CPI Increases 3.1% YoY in January Matching Expectations',
       executive_takeaway: 'Disinflation trajectory remains consistent with gradual Federal Reserve policy easing.',
       mechanism_of_transmission: 'Lower energy commodities countered stubborn shelter prices across core components.',
       facts: [
         {
+          id: 'f1',
+          text: 'Headline CPI rose 3.1% YoY in January.',
+          type: 'FACT',
+          confidence: 'HIGH',
           fact: 'Headline CPI rose 3.1% YoY in January.',
           metric: 'CPI',
           actual: '3.1%',
@@ -139,11 +165,11 @@ function createBaseIntelligence(eventId: string): EventIntelligence {
       ],
       historical_precedents: [
         { period: '2023-Q4', similarity: 'Gradual disinflation with persistent services component' }
-      ],
+      ] as any,
       market_implications: [
-        { asset: 'USD', direction: 'NEUTRAL', rationale: 'Print aligned with consensus pricing' }
+        'USD: Print aligned with consensus pricing'
       ],
-      cross_market_effects: 'Treasury yields consolidated within narrow trading ranges.',
+      cross_market_effects: ['Treasury yields consolidated within narrow trading ranges.'],
       scenarios: [
         {
           scenario_id: 'scen-cpi-1',
@@ -192,8 +218,8 @@ async function seedEvent(repo: InMemoryEventRepository, event: CanonicalEvent) {
     facts: event.facts,
     impact_score: event.impactScore.score,
     confidence_score: 0.99,
-    processing_status: 'PERSISTED',
-    content_status: 'DRAFT',
+    processing_status: 'verified',
+    content_status: 'ready',
     created_at: event.created_at,
     updated_at: event.updated_at
   });

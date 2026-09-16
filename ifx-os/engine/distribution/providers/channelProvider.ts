@@ -45,7 +45,7 @@ export interface ChannelProvider {
    * In Phase 10, this MUST call DistributionSafetyGuard.assertDispatchAllowed()
    * and pass the required DispatchAuthorizationToken.
    */
-  sendMessage(payload: NormalizedDistributionPayload, authorization: DispatchAuthorizationToken): Promise<DispatchAttempt>;
+  sendMessage(payload: NormalizedDistributionPayload, authorization?: DispatchAuthorizationToken): Promise<DispatchAttempt>;
 
   /**
    * Simulates a message dispatch in SHADOW mode.

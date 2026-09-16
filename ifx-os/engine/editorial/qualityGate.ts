@@ -69,7 +69,8 @@ export class EditorialQualityGate {
       variant_channel_rules: false,
       variant_prohibited_terms: false,
       numeric_consistency: false,
-      source_consistency: false
+      source_consistency: false,
+      context_lineage: false
     };
 
     // 1. Validate Canonical Schema
@@ -228,9 +229,7 @@ export class EditorialQualityGate {
           const edDir = s.expected_direction;
           const isReversed =
             (intelDir === 'BULLISH' && edDir === 'BEARISH') ||
-            (intelDir === 'BEARISH' && edDir === 'BULLISH') ||
-            (intelDir === 'HAWKISH' && edDir === 'DOVISH') ||
-            (intelDir === 'DOVISH' && edDir === 'HAWKISH');
+            (intelDir === 'BEARISH' && edDir === 'BULLISH');
           if (isReversed) {
             canonicalValid = false;
             errors.push(

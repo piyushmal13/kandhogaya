@@ -9,8 +9,9 @@
 import { z } from 'zod';
 import { zApprovalRecord, zOperatorRole } from './approval';
 import { zAudience, zDistributionChannel, zDistributionPriority, zSuppressionReason } from './distribution';
-import { zIfxEventFact } from './events';
-import { zSourceTier } from './sources';
+import { SourceTier } from './sources';
+
+export const zSourceTier = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 
 // -----------------------------------------------------------------------------
 // 1. Subsystems & Health Scorecard
@@ -46,9 +47,9 @@ export const zSubsystemStatus = z.object({
   subsystem: zSubsystemId,
   status: zSubsystemHealthState,
   latency_ms: z.number().int().min(0).optional(),
-  last_activity_at: z.string().nullable().default(null),
+  last_activity_at: z.string().nullable().default(null).optional(),
   message: z.string().optional(),
-  details: z.record(z.any()).optional()
+  details: z.record(z.string(), z.any()).optional()
 });
 
 export type SubsystemStatus = z.infer<typeof zSubsystemStatus>;
@@ -78,7 +79,7 @@ export const zSystemAlert = z.object({
   subsystem: zSubsystemId,
   title: z.string().min(1),
   message: z.string().min(1),
-  details: z.record(z.any()).default({}),
+  details: z.record(z.string(), z.any()).default({}),
   correlation_id: z.string().optional(),
   timestamp: z.string(),
   acknowledged: z.boolean().default(false)
@@ -193,7 +194,7 @@ export const zEventLineageDetail = z.object({
     })),
     confidence: z.number(),
     quality_gate_passed: z.boolean(),
-    model_metadata: z.record(z.any()).optional()
+    model_metadata: z.record(z.string(), z.any()).optional()
   }).nullable(),
 
   // Editorial
@@ -272,8 +273,8 @@ export const zAuditLogEntry = z.object({
   action: z.string(),
   object_type: z.string(),
   object_id: z.string(),
-  before_state: z.record(z.any()).nullable().default(null),
-  after_state: z.record(z.any()).nullable().default(null),
+  before_state: z.record(z.string(), z.any()).nullable().default(null),
+  after_state: z.record(z.string(), z.any()).nullable().default(null),
   reason: z.string(),
   correlation_id: z.string(),
   timestamp: z.string()

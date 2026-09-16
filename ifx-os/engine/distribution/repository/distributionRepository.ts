@@ -64,6 +64,7 @@ export class InMemoryDistributionRepository implements DistributionRepository {
       name: 'iFXTrades Macro Desk (Telegram Channel)',
       target_identifier: '@ifxtrades_desk',
       consent_state: 'OPTED_IN',
+      destination_verification: 'VERIFIED',
       is_active: true,
       quiet_hours_enabled: false,
       timezone: 'UTC'
@@ -75,6 +76,7 @@ export class InMemoryDistributionRepository implements DistributionRepository {
       name: 'iFXTrades Institutional Broadcast (WhatsApp)',
       target_identifier: '+919876543210',
       consent_state: 'OPTED_IN',
+      destination_verification: 'VERIFIED',
       is_active: true,
       quiet_hours_enabled: true,
       timezone: 'Asia/Kolkata'

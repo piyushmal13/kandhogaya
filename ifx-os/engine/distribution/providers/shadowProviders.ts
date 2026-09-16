@@ -36,13 +36,14 @@ export class MockTelegramShadowProvider implements ChannelProvider {
       preview_text: payload.formatted_text,
       character_count: payload.formatted_text.length,
       source_links: payload.source_links,
-      disclaimer: payload.disclaimer
+      disclaimer: payload.disclaimer,
+      parse_mode: payload.parse_mode || 'HTML'
     };
   }
 
-  async sendMessage(payload: NormalizedDistributionPayload): Promise<DispatchAttempt> {
+  async sendMessage(payload: NormalizedDistributionPayload, authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken): Promise<DispatchAttempt> {
     // Must trigger the safety guard check
-    DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM');
+    DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM', authorization);
     throw new Error('Unreachable: MockTelegramShadowProvider.sendMessage executed without safety guard authorization.');
   }
 
@@ -92,13 +93,14 @@ export class MockWhatsAppShadowProvider implements ChannelProvider {
       preview_text: payload.formatted_text,
       character_count: payload.formatted_text.length,
       source_links: payload.source_links,
-      disclaimer: payload.disclaimer
+      disclaimer: payload.disclaimer,
+      parse_mode: payload.parse_mode || 'None'
     };
   }
 
-  async sendMessage(payload: NormalizedDistributionPayload): Promise<DispatchAttempt> {
+  async sendMessage(payload: NormalizedDistributionPayload, authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken): Promise<DispatchAttempt> {
     // Must trigger the safety guard check
-    DistributionSafetyGuard.assertDispatchAllowed('WHATSAPP');
+    DistributionSafetyGuard.assertDispatchAllowed('WHATSAPP', authorization);
     throw new Error('Unreachable: MockWhatsAppShadowProvider.sendMessage executed without safety guard authorization.');
   }
 

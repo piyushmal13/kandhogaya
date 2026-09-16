@@ -37,7 +37,7 @@ const SAMPLE_EVENTS: IfxEvent[] = [
     published_at: new Date().toISOString(),
     detected_at: new Date().toISOString(),
     facts: [
-      { id: 'f1', type: 'FACT', metric: 'CPI MoM', actual: 0.4, forecast: 0.3, previous: 0.2, unit: '%' }
+      { metric: 'CPI MoM', actual: 0.4, forecast: 0.3, previous: 0.2, unit: '%', timestamp: new Date().toISOString() }
     ],
     impact_score: 9.2, // CRITICAL
     confidence_score: 0.98,
@@ -51,7 +51,7 @@ const SAMPLE_EVENTS: IfxEvent[] = [
     event_key: 'evt_ecb_rate_202609',
     headline: 'ECB Holds Deposit Facility Rate at 3.75%, Reaffirms Data-Dependent Path',
     summary: 'Governing Council maintains borrowing costs while citing ongoing services disinflation across the Eurozone.',
-    event_type: 'rate_decision',
+    event_type: 'interest_rate_decision',
     category: 'central_bank',
     country: 'EU',
     currency: 'EUR',
@@ -63,7 +63,7 @@ const SAMPLE_EVENTS: IfxEvent[] = [
     published_at: new Date().toISOString(),
     detected_at: new Date().toISOString(),
     facts: [
-      { id: 'f2', type: 'FACT', metric: 'Deposit Rate', actual: 3.75, forecast: 3.75, previous: 3.75, unit: '%' }
+      { metric: 'Deposit Rate', actual: 3.75, forecast: 3.75, previous: 3.75, unit: '%', timestamp: new Date().toISOString() }
     ],
     impact_score: 7.8, // HIGH
     confidence_score: 0.96,
@@ -89,7 +89,7 @@ const SAMPLE_EVENTS: IfxEvent[] = [
     published_at: new Date().toISOString(),
     detected_at: new Date().toISOString(),
     facts: [
-      { id: 'f3', type: 'FACT', metric: 'House Price Index', actual: 0.1, forecast: 0.2, previous: 0.3, unit: '%' }
+      { metric: 'House Price Index', actual: 0.1, forecast: 0.2, previous: 0.3, unit: '%', timestamp: new Date().toISOString() }
     ],
     impact_score: 4.2, // LOW (Should be suppressed)
     confidence_score: 0.85,
@@ -117,6 +117,8 @@ function createSampleVariants(eventId: string, headline: string, impactScore: nu
     character_count: 240,
     word_count: 36,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-BLS',
@@ -140,6 +142,8 @@ function createSampleVariants(eventId: string, headline: string, impactScore: nu
     character_count: 220,
     word_count: 32,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-BLS',

@@ -22,6 +22,7 @@ describe('Cross-Channel Factual Consistency (Telegram vs WhatsApp)', () => {
     name: 'TG Channel',
     target_identifier: '@ifx_tg',
     consent_state: 'OPTED_IN',
+    destination_verification: 'VERIFIED',
     is_active: true,
     quiet_hours_enabled: false,
     timezone: 'UTC'
@@ -33,6 +34,7 @@ describe('Cross-Channel Factual Consistency (Telegram vs WhatsApp)', () => {
     name: 'WA Broadcast',
     target_identifier: '+919876543210',
     consent_state: 'OPTED_IN',
+    destination_verification: 'VERIFIED',
     is_active: true,
     quiet_hours_enabled: false,
     timezone: 'UTC'
@@ -43,12 +45,12 @@ describe('Cross-Channel Factual Consistency (Telegram vs WhatsApp)', () => {
     event_key: 'evt_boe_rate_decision',
     headline: 'Bank of England Lowers Bank Rate by 25bps to 5.00%',
     summary: 'MPC votes 5-4 in favor of easing borrowing benchmark.',
-    event_type: 'rate_decision',
+    event_type: 'interest_rate_decision',
     category: 'central_bank',
     published_at: new Date().toISOString(),
     detected_at: new Date().toISOString(),
     facts: [
-      { id: 'f1', type: 'FACT', metric: 'Bank Rate', actual: 5.00, forecast: 5.00, previous: 5.25, unit: '%' }
+      { metric: 'Bank Rate', actual: 5.00, forecast: 5.00, previous: 5.25, unit: '%', timestamp: new Date().toISOString() }
     ],
     impact_score: 9.1,
     confidence_score: 0.99,
@@ -77,6 +79,8 @@ describe('Cross-Channel Factual Consistency (Telegram vs WhatsApp)', () => {
     character_count: 160,
     word_count: 24,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-BOE',
@@ -100,6 +104,8 @@ describe('Cross-Channel Factual Consistency (Telegram vs WhatsApp)', () => {
     character_count: 180,
     word_count: 28,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-BOE',

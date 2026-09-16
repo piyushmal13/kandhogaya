@@ -235,7 +235,7 @@ export class OperationsService {
         source_count: (ev.facts?.length || 1) + 1,
         status: ev.processing_status,
         intelligence_status: intel ? 'VALIDATED' : 'PENDING',
-        editorial_status: editorial ? editorial.status : 'PENDING',
+        editorial_status: editorial ? editorial.editorial_status : 'PENDING',
         distribution_status: relatedJob ? relatedJob.status : 'QUEUED',
         published_at: ev.published_at,
         detected_at: ev.detected_at
@@ -267,9 +267,9 @@ export class OperationsService {
     // Strict separation: Extract canonical quantitative facts
     const canonicalFacts = (event.facts || []).map(f => ({
       metric: f.metric,
-      actual: f.actual ?? null,
-      forecast: f.forecast ?? null,
-      previous: f.previous ?? null,
+      actual: typeof f.actual === 'number' ? f.actual : (f.actual !== undefined && f.actual !== null ? parseFloat(String(f.actual)) : null),
+      forecast: typeof f.forecast === 'number' ? f.forecast : (f.forecast !== undefined && f.forecast !== null ? parseFloat(String(f.forecast)) : null),
+      previous: typeof f.previous === 'number' ? f.previous : (f.previous !== undefined && f.previous !== null ? parseFloat(String(f.previous)) : null),
       unit: f.unit || '%',
       period: (f as any).period || 'Latest',
       source_reference: (f as any).source_reference || 'Official Release'
@@ -444,6 +444,8 @@ export class OperationsService {
         character_count: job.rendered_payload.character_count,
         word_count: job.rendered_payload.text.split(/\s+/).length,
         variant_status: 'APPROVED',
+        key_facts: [],
+        scenarios: [],
         sources: []
       },
       approval.lineage_manifest.editorial_key
@@ -639,6 +641,8 @@ export class OperationsService {
       character_count: 220,
       word_count: 32,
       variant_status: 'APPROVED',
+      key_facts: [],
+      scenarios: [],
       sources: []
     };
 
@@ -654,6 +658,8 @@ export class OperationsService {
       character_count: 180,
       word_count: 24,
       variant_status: 'APPROVED',
+      key_facts: [],
+      scenarios: [],
       sources: []
     };
 
@@ -741,8 +747,8 @@ export class OperationsService {
       published_at: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
       detected_at: new Date(Date.now() - 36 * 60 * 1000).toISOString(),
       facts: [
-        { id: 'f1', type: 'FACT', metric: 'CPI MoM', actual: 0.4, forecast: 0.3, previous: 0.2, unit: '%' },
-        { id: 'f2', type: 'FACT', metric: 'Core CPI YoY', actual: 3.2, forecast: 3.2, previous: 3.2, unit: '%' }
+        { metric: 'CPI MoM', actual: 0.4, forecast: 0.3, previous: 0.2, unit: '%', timestamp: new Date().toISOString() },
+        { metric: 'Core CPI YoY', actual: 3.2, forecast: 3.2, previous: 3.2, unit: '%', timestamp: new Date().toISOString() }
       ],
       impact_score: 9.2, // CRITICAL
       confidence_score: 0.98,
@@ -757,7 +763,7 @@ export class OperationsService {
       event_key: 'evt_ecb_rate_202609',
       headline: 'ECB Holds Deposit Facility Rate at 3.75%, Reaffirms Data-Dependent Path',
       summary: 'Governing Council maintains borrowing costs while citing ongoing services disinflation across the Eurozone.',
-      event_type: 'rate_decision',
+      event_type: 'interest_rate_decision',
       category: 'central_bank',
       country: 'EU',
       currency: 'EUR',
@@ -769,7 +775,7 @@ export class OperationsService {
       published_at: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
       detected_at: new Date(Date.now() - 121 * 60 * 1000).toISOString(),
       facts: [
-        { id: 'f3', type: 'FACT', metric: 'Deposit Rate', actual: 3.75, forecast: 3.75, previous: 3.75, unit: '%' }
+        { metric: 'Deposit Rate', actual: 3.75, forecast: 3.75, previous: 3.75, unit: '%', timestamp: new Date().toISOString() }
       ],
       impact_score: 7.8, // HIGH
       confidence_score: 0.96,
@@ -851,6 +857,7 @@ export class OperationsService {
     const canonicalEditorial = {
       editorial_id: editorialId,
       event_id: cpiEvent.id,
+      event_key: cpiEvent.event_key,
       research_id: 'i1000000-0000-0000-0000-000000000001',
       editorial_key: `edt_${cpiEvent.event_key}`,
       headline: cpiEvent.headline,
@@ -858,7 +865,17 @@ export class OperationsService {
       summary: 'US Consumer Price Index rose 0.4% month-over-month in August, beating forecasts.',
       why_it_matters: 'Influences Federal Reserve interest rate policy and treasury market dynamics.',
       key_facts: [
-        { metric: 'CPI MoM', actual: 0.4, forecast: 0.3, previous: 0.2, unit: '%', source: 'Bureau of Labor Statistics' }
+        {
+          id: 'f1',
+          text: 'US Consumer Price Index rose 0.4% month-over-month in August.',
+          type: 'FACT' as const,
+          metric: 'CPI MoM',
+          actual: 0.4,
+          forecast: 0.3,
+          previous: 0.2,
+          unit: '%',
+          evidence_refs: ['SRC-BLS']
+        }
       ],
       market_context: ['Services inflation remained firm across transport and energy.'],
       analyst_takeaways: [
@@ -866,16 +883,25 @@ export class OperationsService {
         'Immediate yield curve steepening observed in post-release trading.'
       ],
       scenarios: [
-        { scenario_name: 'Hawkish Fed Stance', direction: 'BULLISH' as const, probability: 0.65, affected_instruments: ['EURUSD'] }
+        {
+          scenario_id: 'sc1',
+          condition: 'Hawkish Fed stance persists across upcoming meetings',
+          expected_direction: 'BULLISH' as const,
+          affected_assets: ['fx', 'rates'],
+          affected_instruments: ['EURUSD'],
+          rationale: 'Higher terminal rates support continued dollar carry dynamics.',
+          confidence: 'HIGH' as const,
+          invalidation_condition: 'Sharp reversal in core CPI print next month'
+        }
       ],
       risk_notes: ['Energy prices subject to geopolitical volatility.'],
       uncertainties: [],
       source_references: [
-        { source_name: 'Bureau of Labor Statistics', url: 'https://www.bls.gov/cpi/', tier: 1 as const }
+        { source_id: 'SRC-BLS', source_name: 'Bureau of Labor Statistics', url: 'https://www.bls.gov/cpi/', title: 'BLS CPI Release', tier: 1 }
       ],
       disclaimer: 'Institutional research broadcast. For informational purposes only. Not financial advice.',
-      content_type: 'FLASH_REPORT' as const,
-      priority: 'CRITICAL' as const,
+      content_type: 'BREAKING_NEWS' as const,
+      priority: 'BREAKING' as const,
       language: 'en-IN',
       editorial_status: 'PUBLISHED' as const,
       schema_version: 'v1.0.0',
@@ -892,8 +918,8 @@ export class OperationsService {
       editorial_key: `edt_${cpiEvent.event_key}`,
       editorial: canonicalEditorial,
       headline: cpiEvent.headline,
-      content_type: 'FLASH_REPORT',
-      priority: 'CRITICAL',
+      content_type: 'BREAKING_NEWS',
+      priority: 'BREAKING',
       editorial_status: 'PUBLISHED',
       schema_version: 'v1.0.0',
       prompt_version: 'v1.0.0',

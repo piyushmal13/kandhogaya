@@ -20,6 +20,7 @@ describe('DistributionPolicyEngine', () => {
     name: 'Test Telegram Desk',
     target_identifier: '@test_tg_desk',
     consent_state: 'OPTED_IN',
+    destination_verification: 'VERIFIED',
     is_active: true,
     quiet_hours_enabled: true,
     timezone: 'UTC'
@@ -58,6 +59,8 @@ describe('DistributionPolicyEngine', () => {
     character_count: 120,
     word_count: 18,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-BLS',

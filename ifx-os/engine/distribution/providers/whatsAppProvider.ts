@@ -99,7 +99,8 @@ export class WhatsAppProvider implements ChannelProvider {
       preview_text: payload.formatted_text || payload.text,
       character_count: (payload.formatted_text || payload.text).length,
       source_links: payload.source_links,
-      disclaimer: payload.disclaimer
+      disclaimer: payload.disclaimer,
+      parse_mode: payload.parse_mode
     };
   }
 
@@ -109,7 +110,7 @@ export class WhatsAppProvider implements ChannelProvider {
    */
   async sendMessage(
     payload: NormalizedDistributionPayload,
-    authorization: import('../../../contracts/distribution').DispatchAuthorizationToken
+    authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken
   ): Promise<DispatchAttempt> {
     // 1. Absolute Publication Lock & Authorization Check
     DistributionSafetyGuard.assertDispatchAllowed('WHATSAPP', authorization);

@@ -29,7 +29,7 @@ describe('CRITICAL ADVERSARIAL: Shadow-Mode Delivery Hard-Lock', () => {
     category: 'macro',
     published_at: new Date().toISOString(),
     detected_at: new Date().toISOString(),
-    facts: [{ id: 'f1', type: 'FACT', metric: 'NFP', actual: 350000, forecast: 180000, unit: 'jobs' }],
+    facts: [{ metric: 'NFP', actual: 350000, forecast: 180000, unit: 'jobs', timestamp: new Date().toISOString() }],
     impact_score: 9.5, // CRITICAL
     confidence_score: 0.99,
     currencies: ['USD'],
@@ -53,6 +53,8 @@ describe('CRITICAL ADVERSARIAL: Shadow-Mode Delivery Hard-Lock', () => {
     character_count: 140,
     word_count: 20,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-BLS',
@@ -76,6 +78,8 @@ describe('CRITICAL ADVERSARIAL: Shadow-Mode Delivery Hard-Lock', () => {
     character_count: 140,
     word_count: 20,
     variant_status: 'APPROVED',
+    key_facts: [],
+    scenarios: [],
     sources: [
       {
         source_id: 'SRC-BLS',
@@ -93,6 +97,7 @@ describe('CRITICAL ADVERSARIAL: Shadow-Mode Delivery Hard-Lock', () => {
     name: 'Real Channel Simulator',
     target_identifier: '@live_telegram_broadcast',
     consent_state: 'OPTED_IN',
+    destination_verification: 'VERIFIED',
     is_active: true,
     quiet_hours_enabled: false,
     timezone: 'UTC'
@@ -104,6 +109,7 @@ describe('CRITICAL ADVERSARIAL: Shadow-Mode Delivery Hard-Lock', () => {
     name: 'Real WhatsApp Simulator',
     target_identifier: '+919999999999',
     consent_state: 'OPTED_IN',
+    destination_verification: 'VERIFIED',
     is_active: true,
     quiet_hours_enabled: false,
     timezone: 'UTC'

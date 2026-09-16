@@ -40,14 +40,14 @@ export function determineEditorialContentType(
     return 'BREAKING_NEWS';
   }
 
-  const cat = event.classification.primaryCategory;
-  if (cat === 'CENTRAL_BANK' || cat === 'MONETARY_POLICY') {
+  const cat = (event as any).classification?.primaryCategory || event.category;
+  if (cat === 'central_bank' || cat === 'CENTRAL_BANK' || cat === 'MONETARY_POLICY') {
     return 'CENTRAL_BANK_UPDATE';
   }
-  if (cat === 'MACRO_DATA' || cat === 'ECONOMIC_INDICATOR' || event.economicFacts.length > 0) {
+  if (cat === 'macro' || cat === 'MACRO_DATA' || cat === 'ECONOMIC_INDICATOR' || ((event as any).economicFacts?.length || event.facts?.length || 0) > 0) {
     return 'ECONOMIC_RELEASE';
   }
-  if (cat === 'GEOPOLITICAL' || cat === 'COMMODITIES') {
+  if (cat === 'geopolitics' || cat === 'GEOPOLITICAL' || cat === 'commodities' || cat === 'COMMODITIES') {
     return 'MACRO_UPDATE';
   }
   if (priority === 'HIGH') {
@@ -60,7 +60,8 @@ export function buildEditorialContext(
   event: CanonicalEvent,
   intelligence: EventIntelligence
 ): EditorialContext {
-  const priority = determineEditorialPriority(event.impactScore.score);
+  const score = typeof (event as any).impactScore?.score === 'number' ? (event as any).impactScore.score : event.impact_score;
+  const priority = determineEditorialPriority(score);
   const contentType = determineEditorialContentType(event, priority);
 
   // Compute input hash combining event canonical hash and intelligence input hash

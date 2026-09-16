@@ -187,14 +187,16 @@ export class LiveDispatchEngine {
       actor_id: operatorId,
       actor_role: 'ADMIN',
       action: isDryRun ? 'DRY_RUN_AUTHORIZATION_ISSUED' : 'LIVE_AUTHORIZATION_ISSUED',
-      resource_type: 'APPROVAL',
-      resource_id: approvalId,
-      timestamp: new Date().toISOString(),
-      details: {
+      object_type: 'APPROVAL',
+      object_id: approvalId,
+      before_state: null,
+      after_state: {
         authorization_id: token.authorization_id,
         channel: token.channel,
         destination: token.destination
-      }
+      },
+      reason: `Authorization token issued for ${token.channel} destination ${token.destination}`,
+      timestamp: new Date().toISOString()
     });
 
     return token;
@@ -273,10 +275,15 @@ export class LiveDispatchEngine {
         actor_id: params.operatorId,
         actor_role: 'ADMIN',
         action: params.dryRun ? 'DRY_RUN_DISPATCH_SUCCESS' : 'LIVE_DISPATCH_SUCCESS',
-        resource_type: 'DISTRIBUTION_JOB',
-        resource_id: job.distribution_id,
-        timestamp: new Date().toISOString(),
-        details: { authorization_id: token.authorization_id, provider_request_id: attempt.provider_request_id }
+        object_type: 'DISTRIBUTION_JOB',
+        object_id: job.distribution_id,
+        before_state: null,
+        after_state: {
+          authorization_id: token.authorization_id,
+          provider_request_id: attempt.provider_request_id
+        },
+        reason: params.dryRun ? 'Dry-run dispatch simulation executed' : 'Live dispatch executed successfully',
+        timestamp: new Date().toISOString()
       });
 
       return { state: params.dryRun ? 'DRY_RUN' : 'LIVE_SUCCESS', attempt };
