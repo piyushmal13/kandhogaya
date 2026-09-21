@@ -1,26 +1,55 @@
-# Phase 10: Security Model
+# Phase 10: Security Model & Invariants
 
-## DispatchAuthorizationToken Architecture
+## 1. DispatchAuthorizationToken Specification
 
-The most critical addition to Phase 10 is the `DispatchAuthorizationToken`, an exact-scope primitive that prevents ambiguous execution.
+The `DispatchAuthorizationToken` is an exact-scope cryptographic primitive ensuring zero ambiguity in live dispatch execution.
 
-### Token Specification
+### Token Attributes
 - `authorization_id`: UUID strictly tracked by the `LiveDispatchEngine`.
-- `approval_id`: UUID binding the authorization to exactly one verified approval record.
-- `operator_id`: The ID of the authenticated user explicitly requesting the dispatch.
-- `expires_at`: 5-minute strict lease time.
-- `is_consumed`: Boolean preventing idempotency race conditions (enforced before TOCTOU checks).
+- `approval_id`: UUID binding the authorization to exactly one verified `APPROVED` approval record.
+- `operator_id`: Identity of the authenticated operator who explicitly issued the token.
+- `expires_at`: 5-minute strict lease time from generation.
+- `is_consumed`: Boolean preventing replay or duplicate execution.
+- `expected_channel`: The exact distribution channel (`TELEGRAM`, `WHATSAPP`).
+- `expected_destination`: The exact target chat/phone/channel ID.
+- `expected_content_version`: The exact `editorial_key` / content version hash.
+- `expected_event_id`: The exact underlying economic event ID.
 
-### The TOCTOU Defense
+## 2. Durable One-Time Latch (`FirstLiveDispatchLatch`)
 
-A common vulnerability in distribution systems is "Time of Check to Time of Use" (TOCTOU). To prevent a scenario where a token is issued on a valid candidate, but then the underlying event is secretly edited via API before dispatch, the `executeLiveDispatch` method does the following:
+To prevent accidental replay across multiple processes, worker crashes, or container spin-ups, the live execution path incorporates a durable server-side latch:
+- File path: `ifx-os/state/first_live_dispatch_latch.json`
+- State: `ARMED` &rarr; `CONSUMED`
+- Atomic transition: Utilizes spin-lock mutual exclusion (`.lock` file with `wx` flag) and atomic filesystem rename to ensure that even concurrent workers cannot simultaneously consume the latch.
+- Idempotency & Permanence: Once `CONSUMED`, the latch rejects all subsequent execution requests immediately with `LIVE_BLOCKED (LATCH_ALREADY_CONSUMED)`.
 
-1. Validates the Token's immediate properties (expiration, consumed status).
-2. Sets `is_consumed = true` immediately in memory to lock out simultaneous duplicate requests.
-3. Performs a **Full Re-evaluation** (`preflightCheck()`) to ensure no kill switches were armed, nor destination consents revoked in the milliseconds prior.
-4. Performs an **Exact Scope Check**, asserting:
-   - Token's `editorial_version_id` exactly matches the `lineage_manifest.editorial_key` stored in the Approval record.
-   - Token's `channel` matches the Job channel.
-   - Token's `destination` matches the Job destination.
+## 3. The TOCTOU Defense (Double Verification)
 
-This ensures that the exact cryptographic string that the operator saw and authorized is the exact string mathematically guaranteed to be sent to the network layer.
+To prevent Time-of-Check to Time-of-Use race conditions or out-of-band state changes:
+1. **At Preflight**: The system verifies approval status, event lineage, destination consent (`OPTED_IN`), destination verification (`VERIFIED`), provider health, latch state (`ARMED`), and kill switch status (`OFF`).
+2. **At Immediate Pre-Invocation (`executeLiveDispatch`)**:
+   - Re-evaluates token validity (not expired, not already consumed).
+   - Re-evaluates latch state (`ARMED`).
+   - Re-evaluates global kill switch and mode (`LIVE`).
+   - Re-validates approval status (`APPROVED`) and non-expired window.
+   - Re-validates destination consent and verified status.
+   - Asserts exact scope: Job channel, destination, editorial version, and event ID must match the token precisely.
+3. **Atomic Consumption**:
+   - `token.is_consumed = true` is marked immediately in memory.
+   - `FirstLiveDispatchLatch.consumeLatch(...)` is executed to persist the consumed state to disk before network transmission.
+
+## 4. Secret Sanitization Guarantees
+
+- Provider API credentials (`TELEGRAM_BOT_TOKEN`, `WHATSAPP_API_KEY`) are kept in secure environment variables.
+- All log outputs and error messages run through redacting sanitizers that purge token substrings matching `/bot[0-9]+:[A-Za-z0-9_-]+/`.
+- Raw authorization headers and bot tokens are excluded from audit records (`zDispatchAuditLog`).
+
+## 5. Finally-Safe Post-Dispatch Freeze
+
+Execution within `executeLiveDispatch` is wrapped in a `try...finally` block.
+- Regardless of whether the call results in `SENT`, `FAILED`, or `RECONCILIATION_REQUIRED`, the `finally` block invokes `DistributionSafetyGuard.freezeLiveDispatch()`.
+- `freezeLiveDispatch()` forces:
+  - `process.env.IFX_DISTRIBUTION_MODE = 'SHADOW'`
+  - `process.env.IFX_KILL_SWITCH_GLOBAL = 'true'`
+  - Runtime configuration overrides locking the safety guard.
+- Transition state becomes `FROZEN`, guaranteeing the system cannot execute subsequent messages without manual administrator unfreezing.

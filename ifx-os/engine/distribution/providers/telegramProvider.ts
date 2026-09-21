@@ -82,6 +82,7 @@ export class TelegramProvider implements ChannelProvider {
   /**
    * Dispatches message to Telegram Bot API.
    * HARD-BLOCKED by DistributionSafetyGuard unless a valid LiveDispatchToken is provided and mode is LIVE.
+   * Performs real HTTP POST to https://api.telegram.org/bot<token>/sendMessage under live authorization.
    */
   async sendMessage(
     payload: NormalizedDistributionPayload,
@@ -90,28 +91,162 @@ export class TelegramProvider implements ChannelProvider {
     // 1. Absolute Publication Lock & Authorization Check
     DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM', authorization);
 
-    // 2. Network Dispatch Simulation for Phase 10 (Zero Real Sends allowed yet)
-    // In Phase 10, even when LIVE is authorized, we DO NOT perform the first real production message.
-    // The instructions state: "Do not execute the first live dispatch."
-    // So if we reach here and are authorized, we record a LIVE_BLOCKED or SIMULATED_SUCCESS, 
-    // but we physically omit the fetch() call to api.telegram.org/sendMessage for safety.
+    const targetChatId = payload.recipient_or_target || this.defaultChannelId;
 
-    return {
-      attempt_id: uuidv4(),
-      distribution_id: uuidv4(),
-      channel: 'TELEGRAM',
-      mode: 'LIVE', // if guard passed, mode is LIVE
-      timestamp: new Date().toISOString(),
-      provider_status: 'SHADOW_ACCEPTED', // Need to map to correct live state, but we skip real send in Phase 10.
-      provider_request_id: `tg_live_sim_${Date.now()}`,
-      simulated_latency_ms: this.simulatedLatencyMs,
-      error_message: 'Real send bypassed per Phase 10 zero-send instruction',
-      payload_snapshot: {
-        chat_id: payload.recipient_or_target || this.defaultChannelId,
-        text: payload.formatted_text || payload.text,
-        parse_mode: payload.parse_mode
-      }
+    // 2. Exact Destination Scope Check
+    if (authorization && authorization.destination !== targetChatId) {
+      return {
+        attempt_id: uuidv4(),
+        distribution_id: uuidv4(),
+        channel: 'TELEGRAM',
+        mode: 'LIVE',
+        timestamp: new Date().toISOString(),
+        provider_status: 'FAILED',
+        provider_request_id: `tg_dest_mismatch_${Date.now()}`,
+        simulated_latency_ms: 0,
+        error_message: `Destination mismatch: token allows ${authorization.destination} but target is ${targetChatId}`,
+        error_category: 'DESTINATION',
+        payload_snapshot: {
+          chat_id: targetChatId
+        }
+      };
+    }
+
+    if (!this.botToken) {
+      return {
+        attempt_id: uuidv4(),
+        distribution_id: uuidv4(),
+        channel: 'TELEGRAM',
+        mode: 'LIVE',
+        timestamp: new Date().toISOString(),
+        provider_status: 'FAILED',
+        provider_request_id: `tg_auth_fail_${Date.now()}`,
+        simulated_latency_ms: 0,
+        error_message: 'TELEGRAM_BOT_TOKEN is not configured',
+        error_category: 'AUTHENTICATION',
+        payload_snapshot: {
+          chat_id: targetChatId
+        }
+      };
+    }
+
+    // 3. Official Telegram Bot API Payload
+    const text = payload.formatted_text || payload.text;
+    const body: Record<string, any> = {
+      chat_id: targetChatId,
+      text
     };
+    if (payload.parse_mode === 'HTML' || payload.parse_mode === 'MarkdownV2') {
+      body.parse_mode = payload.parse_mode;
+    }
+    if (payload.disable_notification) {
+      body.disable_notification = true;
+    }
+
+    // 4. AbortController with strict 5000ms timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const startTime = Date.now();
+
+    try {
+      const url = `https://api.telegram.org/bot${this.botToken}/sendMessage`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+      const latencyMs = Date.now() - startTime;
+      const data: any = await response.json().catch(() => null);
+
+      if (response.ok && data?.ok && data.result?.message_id) {
+        return {
+          attempt_id: uuidv4(),
+          distribution_id: uuidv4(),
+          channel: 'TELEGRAM',
+          mode: 'LIVE',
+          timestamp: new Date().toISOString(),
+          provider_status: 'SENT',
+          provider_request_id: String(data.result.message_id),
+          simulated_latency_ms: latencyMs,
+          error_message: null,
+          payload_snapshot: {
+            chat_id: targetChatId,
+            text_length: text.length,
+            parse_mode: body.parse_mode
+          }
+        };
+      }
+
+      // Map non-ok HTTP / Telegram API failure
+      let errorCategory: import('../../../contracts/distribution').DispatchFailureCategory = 'PROVIDER';
+      const status = response.status;
+      const desc = data?.description || response.statusText || 'Unknown Telegram API error';
+
+      if (status === 401 || status === 403) {
+        errorCategory = 'AUTHENTICATION';
+      } else if (status === 400) {
+        if (/chat.*not found|chat_id/i.test(desc)) {
+          errorCategory = 'DESTINATION';
+        } else {
+          errorCategory = 'PAYLOAD_VALIDATION';
+        }
+      } else if (status === 429) {
+        errorCategory = 'RATE_LIMIT';
+      } else if (status >= 500) {
+        errorCategory = 'PROVIDER';
+      }
+
+      return {
+        attempt_id: uuidv4(),
+        distribution_id: uuidv4(),
+        channel: 'TELEGRAM',
+        mode: 'LIVE',
+        timestamp: new Date().toISOString(),
+        provider_status: 'FAILED',
+        provider_request_id: `tg_fail_${Date.now()}`,
+        simulated_latency_ms: latencyMs,
+        error_message: `Telegram API Error (${status}): ${desc}`,
+        error_category: errorCategory,
+        payload_snapshot: {
+          chat_id: targetChatId,
+          text_length: text.length,
+          status_code: status
+        }
+      };
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      const latencyMs = Date.now() - startTime;
+
+      let errorCategory: import('../../../contracts/distribution').DispatchFailureCategory = 'NETWORK';
+      let providerStatus: import('../../../contracts/distribution').ProviderAttemptStatus = 'FAILED';
+
+      if (err.name === 'AbortError' || err.message?.includes('aborted') || err.message?.includes('timeout')) {
+        errorCategory = 'TIMEOUT';
+        providerStatus = 'RECONCILIATION_REQUIRED'; // NEVER RETRY AMBIGUOUS SENDS AUTOMATICALLY
+      }
+
+      return {
+        attempt_id: uuidv4(),
+        distribution_id: uuidv4(),
+        channel: 'TELEGRAM',
+        mode: 'LIVE',
+        timestamp: new Date().toISOString(),
+        provider_status: providerStatus,
+        provider_request_id: `tg_err_${Date.now()}`,
+        simulated_latency_ms: latencyMs,
+        error_message: err.name === 'AbortError' ? 'Telegram dispatch timed out after 5000ms' : `Network error: ${err.message}`,
+        error_category: errorCategory,
+        payload_snapshot: {
+          chat_id: targetChatId,
+          text_length: text.length
+        }
+      };
+    }
   }
 
   /**

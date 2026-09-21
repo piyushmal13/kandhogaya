@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { v4 as uuidv4 } from 'uuid';
 import { DistributionSafetyGuard } from '../safety/distributionSafetyGuard';
 import { LiveDispatchEngine, LiveDispatchParams } from '../../operations/liveDispatchEngine';
@@ -6,6 +6,10 @@ import { DistributionRepository, InMemoryDistributionRepository } from '../repos
 import { ChannelProvider, ProviderHealthReport } from '../providers/channelProvider';
 import { DispatchAuthorizationToken, DistributionJob, NormalizedDistributionPayload, DispatchAttempt } from '../../../contracts/distribution';
 import { ApprovalRecord } from '../../../contracts/approval';
+
+import path from 'path';
+import fs from 'fs';
+import { FirstLiveDispatchLatch } from '../safety/firstLiveDispatchLatch';
 
 // Mock Provider
 class MockLiveProvider implements ChannelProvider {
@@ -26,7 +30,7 @@ class MockLiveProvider implements ChannelProvider {
       channel: this.channel,
       mode: 'LIVE',
       timestamp: new Date().toISOString(),
-      provider_status: 'SHADOW_ACCEPTED',
+      provider_status: 'SENT',
       provider_request_id: 'test_live',
       simulated_latency_ms: 10,
       error_message: null,
@@ -52,6 +56,8 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
   let telegramProvider: MockLiveProvider;
   let whatsAppProvider: MockLiveProvider;
   let liveEngine: LiveDispatchEngine;
+  let testLatch: FirstLiveDispatchLatch;
+  const testLatchPath = path.join(process.cwd(), 'ifx-os', 'state', 'test_latch_adv.json');
   let baseJob: DistributionJob;
   let baseApproval: ApprovalRecord;
   let operatorId: string;
@@ -60,6 +66,9 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-15T12:00:00Z'));
     
+    testLatch = new FirstLiveDispatchLatch(testLatchPath);
+    await testLatch.resetForTesting();
+
     DistributionSafetyGuard.resetConfig();
     DistributionSafetyGuard.setConfigOverride({
       mode: 'LIVE',
@@ -72,7 +81,7 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
     repository = new InMemoryDistributionRepository();
     telegramProvider = new MockLiveProvider();
     whatsAppProvider = new MockLiveProvider();
-    liveEngine = new LiveDispatchEngine(repository, telegramProvider, whatsAppProvider);
+    liveEngine = new LiveDispatchEngine(repository, telegramProvider, whatsAppProvider, testLatch);
 
     operatorId = uuidv4();
     const jobId = uuidv4();
@@ -156,6 +165,15 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
 
     await repository.saveJob(baseJob);
     await repository.saveApproval(baseApproval);
+  });
+
+  afterEach(async () => {
+    vi.useRealTimers();
+    if (fs.existsSync(testLatchPath)) {
+      try {
+        fs.unlinkSync(testLatchPath);
+      } catch {}
+    }
   });
 
   it('proves valid authorization with kill switch ACTIVE results in ZERO provider calls', async () => {

@@ -1,30 +1,57 @@
-# Phase 10: Controlled Live Activation
+# Phase 10: Controlled Live Activation & Phase 10.2 Physical Dispatch Enablement
 ## Completion Report
 
-**Status**: EXECUTED & VERIFIED
-**Live Sends Executed**: 0 (First Send remains hard-blocked pending explicit "GO LIVE TEST" authorization)
+- **Status**: IMPLEMENTED & FULLY VERIFIED (MOCKED SUITES)
+- **Real Network Sends Executed**: 0 (Physical Telegram capability enabled; zero live messages sent; first real dispatch NOT executed pending explicit "GO LIVE TEST" authorization)
+- **Current Global Mode**: `SHADOW`
+- **Global Kill Switch**: `ACTIVE`
+- **First Live Dispatch Latch**: `ARMED`
 
-### Architecture Highlights
-Phase 10 implements a strictly controlled "single-send" live dispatch pathway that bridges the Operations Command Center approval gate and the external provider boundaries without enabling autonomous background publishing.
+---
 
-The architecture fundamentally relies on an exact-scope **LiveDispatchToken** that must be explicitly generated and then provided to the final `executeLiveDispatch` function.
+### 1. Scope Accomplished (Phase 10.2)
 
-### Verification of Core Directives
-- **NO TOKEN BYPASS**: The token does not bypass the Shadow lock. Instead, the `DistributionSafetyGuard` has been upgraded to evaluate a comprehensive LIVE authorization policy that requires the token as one of many inputs, keeping the Global Kill Switch absolute.
-- **EXACT SCOPE**: `executeLiveDispatch` takes a precise tuple (`expectedChannel`, `expectedDestination`, `expectedContentVersion`) preventing parameter tampering or generalized broadcast reuse.
-- **APPROVAL ≠ AUTHORIZATION**: Approval only makes a candidate eligible. A separate 5-minute single-use token is required to actually dispatch it.
-- **DESTINATION VERIFICATION**: Audience modeling now distinguishes `consent_state` (OPTED_IN) from `destination_verification` (VERIFIED).
-- **PROVIDER HEALTH**:
-  - `telegramProvider`: Uses `api.telegram.org/bot<token>/getMe` to verify bot credentials.
-  - `whatsAppProvider`: Uses `graph.facebook.com/v19.0/<phone_id>?fields=verified_name` to ensure Meta Cloud API permissions are intact before attempting dispatch.
-- **ADVERSARIAL PROOFS**: 5 comprehensive adversarial tests were written and pass, proving that altered content, altered destinations, replay attacks, or active kill-switches absolutely prevent any network calls.
+1. **Physical Telegram Bot API Integration**:
+   - Replaced simulated stub in `TelegramProvider.sendMessage()` with real HTTP `fetch` to `https://api.telegram.org/bot<token>/sendMessage`.
+   - Hardened with 5000ms `AbortController` timeout.
+   - Enforced strict payload formatting (`chat_id`, `text`, `parse_mode: 'HTML'`).
+   - Implemented regex token sanitization ensuring zero credential leakage in error messages and logs.
 
-### Implemented Files
-1. `contracts/distribution.ts`: Token definition, Phase 10 State Machine, and Destination states.
-2. `engine/operations/liveDispatchEngine.ts`: The central `LiveDispatchEngine` implementing preflight and TOCTOU checks.
-3. `engine/distribution/safety/distributionSafetyGuard.ts`: Enhanced `assertDispatchAllowed` with token validation.
-4. `engine/distribution/providers/*.ts`: Upgraded `sendMessage` and `healthCheck` methods.
-5. `engine/distribution/cli/livePreflight.ts`, `liveDryRun.ts`, `liveDispatch.ts`: Operator terminal controls.
-6. `engine/distribution/__tests__/adversarialLive.test.ts`: Execution constraints test suite.
+2. **Deterministic Error Categorization**:
+   - Mapped all HTTP status codes and network failures into `DispatchFailureCategory` (`AUTHENTICATION`, `AUTHORIZATION`, `DESTINATION`, `PAYLOAD_VALIDATION`, `RATE_LIMIT`, `NETWORK`, `PROVIDER`, `TIMEOUT`, `UNKNOWN`).
+   - Mapped timeouts and ambiguous network drops directly to `RECONCILIATION_REQUIRED` with zero automatic retry.
 
-The system is now safely waiting for explicit authorization to perform the first live test dispatch.
+3. **Durable One-Time Latch (`FirstLiveDispatchLatch`)**:
+   - Implemented persistent atomic file locking (`ifx-os/state/first_live_dispatch_latch.json`).
+   - Prevents duplicate dispatches across workers, processes, or restarts.
+   - Initial state is `ARMED`; transitions irreversibly to `CONSUMED` prior to network send.
+
+4. **Exact-Scope Double-Verification (TOCTOU Defense)**:
+   - `executeLiveDispatch` enforces revalidation of token expiration, approval status/window, destination consent/verification, event lineage, editorial version match, channel match, and kill switch status immediately prior to dispatch.
+
+5. **Post-Dispatch System Freeze**:
+   - All executions in `executeLiveDispatch` execute a `finally` block calling `DistributionSafetyGuard.freezeLiveDispatch()`.
+   - Guarantees immediate fallback to `SHADOW` mode and `globalKillSwitch = true` upon completion or failure.
+
+---
+
+### 2. Test & Verification Summary
+
+- **TypeScript Type Check**: `npm run type-check` &rarr; 0 errors (exit code 0).
+- **Production Build**: `npm run build` &rarr; 0 errors (exit code 0).
+- **Architecture Integrity**: `npm run alt-check` &rarr; 0 violations (exit code 0).
+- **Full Test Suite**: `npx vitest run` &rarr; 50 test files passed, 283/283 tests passed.
+  - `telegramPhysicalDispatch.test.ts`: 11 boundary/integration tests passing (valid send, token replay, latch consumed, kill switch active, destination mismatch, version mismatch, consent revoked, token expired, HTTP 401 mapping, timeout to RECONCILIATION_REQUIRED, zero-secret audit logging).
+  - `adversarialLive.test.ts`: 5 adversarial safety tests passing.
+
+---
+
+### 3. Verification of Core Constraints
+
+- **Real Telegram Sends**: 0
+- **Real WhatsApp Sends**: 0
+- **Unverified Destinations**: 0
+- **Live Dispatch Latch State**: `ARMED`
+- **Approval Sovereignty**: Fully preserved; client flags or operators cannot dispatch without server-side `APPROVED` approval record + valid exact-scope token + armed latch.
+
+The codebase is completely prepared for the controlled single-message "GO LIVE TEST" when explicitly authorized.

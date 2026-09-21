@@ -154,24 +154,28 @@ export type Phase10DispatchState =
   | 'DRY_RUN'
   | 'LIVE_DISABLED'
   | 'LIVE_READY'
+  | 'LIVE_AUTHORIZED'
   | 'LIVE_AUTHORIZATION_ISSUED'
   | 'LIVE_DISPATCHING'
   | 'LIVE_SUCCESS'
   | 'LIVE_FAILED'
   | 'LIVE_BLOCKED'
-  | 'RECONCILIATION_REQUIRED';
+  | 'RECONCILIATION_REQUIRED'
+  | 'FROZEN';
 
 export const zPhase10DispatchState = z.enum([
   'SHADOW',
   'DRY_RUN',
   'LIVE_DISABLED',
   'LIVE_READY',
+  'LIVE_AUTHORIZED',
   'LIVE_AUTHORIZATION_ISSUED',
   'LIVE_DISPATCHING',
   'LIVE_SUCCESS',
   'LIVE_FAILED',
   'LIVE_BLOCKED',
-  'RECONCILIATION_REQUIRED'
+  'RECONCILIATION_REQUIRED',
+  'FROZEN'
 ]);
 
 export const zDispatchAuthorizationToken = z.object({
@@ -188,6 +192,33 @@ export const zDispatchAuthorizationToken = z.object({
 });
 
 export type DispatchAuthorizationToken = z.infer<typeof zDispatchAuthorizationToken>;
+
+// -----------------------------------------------------------------------------
+// 2.6 Dispatch Failure Categories
+// -----------------------------------------------------------------------------
+
+export type DispatchFailureCategory =
+  | 'AUTHENTICATION'
+  | 'AUTHORIZATION'
+  | 'DESTINATION'
+  | 'PAYLOAD_VALIDATION'
+  | 'RATE_LIMIT'
+  | 'NETWORK'
+  | 'PROVIDER'
+  | 'TIMEOUT'
+  | 'UNKNOWN';
+
+export const zDispatchFailureCategory = z.enum([
+  'AUTHENTICATION',
+  'AUTHORIZATION',
+  'DESTINATION',
+  'PAYLOAD_VALIDATION',
+  'RATE_LIMIT',
+  'NETWORK',
+  'PROVIDER',
+  'TIMEOUT',
+  'UNKNOWN'
+]);
 
 // -----------------------------------------------------------------------------
 // 3. Normalized Payloads
@@ -237,14 +268,20 @@ export const zDispatchDecision = z.object({
 
 export type DispatchDecision = z.infer<typeof zDispatchDecision>;
 
-export type ProviderSimulationStatus =
+export type ProviderAttemptStatus =
+  | 'SENT'
+  | 'FAILED'
+  | 'RECONCILIATION_REQUIRED'
   | 'SHADOW_ACCEPTED'
   | 'SHADOW_SUPPRESSED'
   | 'SHADOW_RATE_LIMITED'
   | 'SHADOW_PROVIDER_ERROR'
   | 'REJECTED_BY_GUARD';
 
-export const zProviderSimulationStatus = z.enum([
+export const zProviderAttemptStatus = z.enum([
+  'SENT',
+  'FAILED',
+  'RECONCILIATION_REQUIRED',
   'SHADOW_ACCEPTED',
   'SHADOW_SUPPRESSED',
   'SHADOW_RATE_LIMITED',
@@ -252,16 +289,20 @@ export const zProviderSimulationStatus = z.enum([
   'REJECTED_BY_GUARD'
 ]);
 
+export type ProviderSimulationStatus = ProviderAttemptStatus;
+export const zProviderSimulationStatus = zProviderAttemptStatus;
+
 export const zDispatchAttempt = z.object({
   attempt_id: z.string().uuid(),
   distribution_id: z.string().uuid(),
   channel: zDistributionChannel,
   mode: zExecutionMode,
   timestamp: z.string(),
-  provider_status: zProviderSimulationStatus,
+  provider_status: zProviderAttemptStatus,
   provider_request_id: z.string(),
   simulated_latency_ms: z.number().int().min(0),
   error_message: z.string().nullable(),
+  error_category: zDispatchFailureCategory.optional(),
   payload_snapshot: z.record(z.string(), z.any())
 });
 

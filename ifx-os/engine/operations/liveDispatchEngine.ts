@@ -16,6 +16,7 @@ import {
   DispatchAttempt
 } from '../../contracts/distribution';
 import { DistributionSafetyGuard } from '../distribution/safety/distributionSafetyGuard';
+import { FirstLiveDispatchLatch, FirstLiveDispatchState } from '../distribution/safety/firstLiveDispatchLatch';
 
 export interface PreflightReport {
   state: Phase10DispatchState;
@@ -25,6 +26,7 @@ export interface PreflightReport {
   provider_healthy: boolean;
   kill_switch_active: boolean;
   live_mode_enabled: boolean;
+  latch_state: FirstLiveDispatchState;
   errors: string[];
 }
 
@@ -47,12 +49,16 @@ export interface LiveDispatchResult {
 export class LiveDispatchEngine {
   // In-memory token store for Phase 10 execution
   private issuedTokens = new Map<string, DispatchAuthorizationToken>();
+  private readonly latch: FirstLiveDispatchLatch;
 
   constructor(
     private readonly repository: DistributionRepository,
     private readonly telegramProvider: ChannelProvider,
-    private readonly whatsAppProvider: ChannelProvider
-  ) {}
+    private readonly whatsAppProvider: ChannelProvider,
+    latch?: FirstLiveDispatchLatch
+  ) {
+    this.latch = latch || new FirstLiveDispatchLatch();
+  }
 
   /**
    * Performs a comprehensive preflight check without issuing an authorization.
@@ -62,13 +68,16 @@ export class LiveDispatchEngine {
     const approval = await this.repository.getApprovalById(approvalId);
     
     const killSwitch = DistributionSafetyGuard.isGlobalKillSwitchActive();
-    // For a dry run, we don't strictly require liveMode to be ENABLED to test the logic,
-    // but the state returned will reflect DRY_RUN instead of LIVE_READY.
     const liveMode = DistributionSafetyGuard.getExecutionMode() === 'LIVE';
+    const latchState = await this.latch.getState();
+
+    if (!isDryRun && latchState === 'CONSUMED') {
+      errors.push('First live dispatch latch has already been CONSUMED. Secondary live dispatch is prohibited.');
+    }
 
     if (!approval) {
       errors.push('Approval record not found.');
-      return this.buildPreflightReport(false, false, false, false, killSwitch, liveMode, errors, isDryRun);
+      return this.buildPreflightReport(false, false, false, false, killSwitch, liveMode, latchState, errors, isDryRun);
     }
 
     if (approval.review_status !== 'APPROVED') {
@@ -82,7 +91,7 @@ export class LiveDispatchEngine {
     const job = await this.repository.getJobById(approval.distribution_id);
     if (!job) {
       errors.push('Associated distribution job not found.');
-      return this.buildPreflightReport(false, false, false, false, killSwitch, liveMode, errors, isDryRun);
+      return this.buildPreflightReport(false, false, false, false, killSwitch, liveMode, latchState, errors, isDryRun);
     }
 
     // Destination & Consent Check
@@ -108,9 +117,17 @@ export class LiveDispatchEngine {
     const approvalValid = errors.filter(e => e.includes('Approval') || e.includes('distribution')).length === 0;
 
     let state: Phase10DispatchState = isDryRun ? 'DRY_RUN' : 'LIVE_READY';
-    if (errors.length > 0) state = 'LIVE_BLOCKED';
-    if (!liveMode && !isDryRun) state = 'LIVE_DISABLED';
-    if (killSwitch) state = 'LIVE_BLOCKED';
+    if (!liveMode && !isDryRun) {
+      errors.push('System execution mode is not LIVE.');
+      state = 'LIVE_DISABLED';
+    }
+    if (killSwitch) {
+      errors.push('Kill switch is active.');
+      state = 'LIVE_BLOCKED';
+    }
+    if (errors.length > 0 && state !== 'LIVE_DISABLED') {
+      state = 'LIVE_BLOCKED';
+    }
 
     return {
       state,
@@ -120,6 +137,7 @@ export class LiveDispatchEngine {
       provider_healthy: health.healthy,
       kill_switch_active: killSwitch,
       live_mode_enabled: liveMode,
+      latch_state: latchState,
       errors
     };
   }
@@ -131,6 +149,7 @@ export class LiveDispatchEngine {
     provHealthy: boolean,
     killSwitch: boolean,
     liveMode: boolean,
+    latchState: FirstLiveDispatchState,
     errors: string[],
     isDryRun: boolean
   ): PreflightReport {
@@ -142,6 +161,7 @@ export class LiveDispatchEngine {
       provider_healthy: provHealthy,
       kill_switch_active: killSwitch,
       live_mode_enabled: liveMode,
+      latch_state: latchState,
       errors
     };
   }
@@ -153,7 +173,6 @@ export class LiveDispatchEngine {
     const preflight = await this.preflightCheck(approvalId, isDryRun);
     
     if (preflight.state !== 'LIVE_READY' && preflight.state !== 'LIVE_DISABLED' && preflight.state !== 'DRY_RUN') {
-      // Allow generation in LIVE_DISABLED or DRY_RUN (for testing the guard lock), but not BLOCKED
       if (preflight.state === 'LIVE_BLOCKED') {
         throw new Error(`Cannot generate Live Authorization: Preflight blocked. ${preflight.errors.join(' | ')}`);
       }
@@ -203,7 +222,7 @@ export class LiveDispatchEngine {
   }
 
   /**
-   * Final TOCTOU check and execution.
+   * Final TOCTOU check, exact-scope validation, and physical dispatch execution.
    */
   async executeLiveDispatch(params: LiveDispatchParams): Promise<LiveDispatchResult> {
     const token = this.issuedTokens.get(params.dispatchAuthorizationId);
@@ -224,7 +243,15 @@ export class LiveDispatchEngine {
       return { state: 'LIVE_BLOCKED', error: 'Approval ID mismatch.' };
     }
 
-    // Mark as consumed immediately to prevent race conditions
+    // Check First-Live-Dispatch Latch before real attempt
+    if (!params.dryRun) {
+      const latchState = await this.latch.getState();
+      if (latchState === 'CONSUMED') {
+        return { state: 'LIVE_BLOCKED', error: 'First physical live dispatch latch has already been CONSUMED.' };
+      }
+    }
+
+    // Mark token as consumed immediately to prevent race conditions
     token.is_consumed = true;
     this.issuedTokens.set(token.authorization_id, token);
 
@@ -237,63 +264,127 @@ export class LiveDispatchEngine {
     const approval = (await this.repository.getApprovalById(params.approvalId))!;
     const job = (await this.repository.getJobById(approval.distribution_id))!;
 
-    // Exact Scope Match verification
+    // Exact Scope Match verification immediately prior to execution
     if (token.channel !== params.expectedChannel || job.channel !== params.expectedChannel) {
       return { state: 'LIVE_BLOCKED', error: `Channel mismatch. Expected ${params.expectedChannel}.` };
     }
     if (token.destination !== params.expectedDestination || job.audience.target_identifier !== params.expectedDestination) {
       return { state: 'LIVE_BLOCKED', error: `Destination mismatch. Expected ${params.expectedDestination}.` };
     }
-    
     if (token.editorial_version_id !== params.expectedContentVersion || approval.lineage_manifest.editorial_key !== params.expectedContentVersion) {
       return { state: 'LIVE_BLOCKED', error: `Content version mismatch. Expected ${params.expectedContentVersion}.` };
+    }
+    if (job.audience.consent_state !== 'OPTED_IN') {
+      return { state: 'LIVE_BLOCKED', error: `Consent mismatch: ${job.audience.consent_state}` };
+    }
+    if (job.audience.destination_verification !== 'VERIFIED') {
+      return { state: 'LIVE_BLOCKED', error: `Destination unverified: ${job.audience.destination_verification}` };
+    }
+
+    // For non-dry-run, atomically consume the first-live latch before provider call
+    if (!params.dryRun) {
+      const consumed = await this.latch.consume({
+        approval_id: params.approvalId,
+        operator_id: params.operatorId,
+        channel: params.expectedChannel,
+        destination: params.expectedDestination,
+        correlation_id: approval.correlation_id
+      });
+      if (!consumed) {
+        return { state: 'LIVE_BLOCKED', error: 'First live dispatch latch was already consumed (concurrent invocation blocked).' };
+      }
     }
 
     const provider = job.channel === 'TELEGRAM' ? this.telegramProvider : this.whatsAppProvider;
 
     try {
       let attempt: DispatchAttempt;
+      let outcomeState: Phase10DispatchState;
       
       if (params.dryRun) {
         // DRY RUN: Same exact token path, but provider simulates
         attempt = await provider.simulateSend(job.rendered_payload);
+        outcomeState = 'DRY_RUN';
       } else {
-        // LIVE EXECUTION: The provider internally MUST call DistributionSafetyGuard.assertDispatchAllowed() 
-        // passing the token, which will again verify mode and kill switches.
+        // LIVE EXECUTION: The provider internally calls DistributionSafetyGuard.assertDispatchAllowed()
+        // and executes real HTTP dispatch
         attempt = await provider.sendMessage(job.rendered_payload, token);
+        if (attempt.provider_status === 'SENT') {
+          outcomeState = 'LIVE_SUCCESS';
+        } else if (attempt.provider_status === 'RECONCILIATION_REQUIRED') {
+          outcomeState = 'RECONCILIATION_REQUIRED';
+        } else {
+          outcomeState = 'LIVE_FAILED';
+        }
       }
       
       // Update Job status
-      job.status = params.dryRun ? 'SHADOWED' : 'SENT';
+      job.status = (outcomeState === 'LIVE_SUCCESS') ? 'SENT' : (outcomeState === 'DRY_RUN' ? 'SHADOWED' : 'FAILED');
       job.updated_at = new Date().toISOString();
       await this.repository.saveJob(job);
 
-      // Record System Audit
+      // Record System Audit with complete lineage, zero secrets
       await this.repository.recordOperationsAudit({
         audit_id: uuidv4(),
         correlation_id: approval.correlation_id,
         actor_id: params.operatorId,
         actor_role: 'ADMIN',
-        action: params.dryRun ? 'DRY_RUN_DISPATCH_SUCCESS' : 'LIVE_DISPATCH_SUCCESS',
+        action: params.dryRun ? 'DRY_RUN_DISPATCH_SUCCESS' : (outcomeState === 'LIVE_SUCCESS' ? 'LIVE_DISPATCH_SUCCESS' : 'LIVE_DISPATCH_FAILED'),
         object_type: 'DISTRIBUTION_JOB',
         object_id: job.distribution_id,
         before_state: null,
         after_state: {
           authorization_id: token.authorization_id,
-          provider_request_id: attempt.provider_request_id
+          channel: token.channel,
+          destination: token.destination,
+          editorial_version: token.editorial_version_id,
+          latch_state: 'CONSUMED',
+          provider_status: attempt.provider_status,
+          provider_request_id: attempt.provider_request_id,
+          error_category: attempt.error_category || null,
+          final_system_mode: 'SHADOW',
+          final_kill_switch_state: true
         },
-        reason: params.dryRun ? 'Dry-run dispatch simulation executed' : 'Live dispatch executed successfully',
+        reason: params.dryRun
+          ? 'Dry-run dispatch simulation executed'
+          : `Live dispatch attempt executed with outcome: ${attempt.provider_status}`,
         timestamp: new Date().toISOString()
       });
 
-      return { state: params.dryRun ? 'DRY_RUN' : 'LIVE_SUCCESS', attempt };
+      return { state: outcomeState, attempt, error: attempt.error_message || undefined };
     } catch (err: any) {
       // Update Job status
       job.status = 'FAILED';
       job.updated_at = new Date().toISOString();
       await this.repository.saveJob(job);
 
+      await this.repository.recordOperationsAudit({
+        audit_id: uuidv4(),
+        correlation_id: approval.correlation_id,
+        actor_id: params.operatorId,
+        actor_role: 'ADMIN',
+        action: 'LIVE_DISPATCH_EXCEPTION',
+        object_type: 'DISTRIBUTION_JOB',
+        object_id: job.distribution_id,
+        before_state: null,
+        after_state: {
+          authorization_id: token.authorization_id,
+          error: err.message,
+          final_system_mode: 'SHADOW',
+          final_kill_switch_state: true
+        },
+        reason: `Live dispatch threw exception: ${err.message}`,
+        timestamp: new Date().toISOString()
+      });
+
       return { state: 'LIVE_FAILED', error: err.message };
+    } finally {
+      // FINALLY-SAFE POST-ATTEMPT FREEZE:
+      // After any physical attempt (success, failure, timeout, or uncaught exception),
+      // lock distribution back to SHADOW and engage global kill switch immediately.
+      if (!params.dryRun) {
+        DistributionSafetyGuard.freezeLiveDispatch();
+      }
     }
   }
 }

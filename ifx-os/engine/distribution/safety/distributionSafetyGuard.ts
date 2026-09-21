@@ -207,6 +207,21 @@ export class DistributionSafetyGuard {
   }
 
   /**
+   * Freezes live dispatch immediately across the system.
+   * Forces execution mode back to SHADOW and activates the global kill switch.
+   * Ensures zero further network sends can occur.
+   */
+  static freezeLiveDispatch(): void {
+    this.configOverride = {
+      ...this.configOverride,
+      mode: 'SHADOW',
+      globalKillSwitch: true
+    };
+    process.env.IFX_DISTRIBUTION_MODE = 'SHADOW';
+    process.env.IFX_GLOBAL_KILL_SWITCH = 'true';
+  }
+
+  /**
    * Resets configuration overrides.
    */
   static resetConfig(): void {
