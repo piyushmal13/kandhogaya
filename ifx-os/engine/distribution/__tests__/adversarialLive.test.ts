@@ -10,6 +10,7 @@ import { ApprovalRecord } from '../../../contracts/approval';
 import path from 'path';
 import fs from 'fs';
 import { FirstLiveDispatchLatch } from '../safety/firstLiveDispatchLatch';
+import { DurableAuthorizationStore } from '../safety/durableAuthorizationStore';
 
 // Mock Provider
 class MockLiveProvider implements ChannelProvider {
@@ -57,7 +58,9 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
   let whatsAppProvider: MockLiveProvider;
   let liveEngine: LiveDispatchEngine;
   let testLatch: FirstLiveDispatchLatch;
+  let testAuthStore: DurableAuthorizationStore;
   const testLatchPath = path.join(process.cwd(), 'ifx-os', 'state', 'test_latch_adv.json');
+  const testAuthPath = path.join(process.cwd(), 'ifx-os', 'state', 'test_auth_adv.json');
   let baseJob: DistributionJob;
   let baseApproval: ApprovalRecord;
   let operatorId: string;
@@ -68,6 +71,9 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
     
     testLatch = new FirstLiveDispatchLatch(testLatchPath);
     await testLatch.resetForTesting();
+
+    testAuthStore = new DurableAuthorizationStore(testAuthPath);
+    await testAuthStore.resetForTesting();
 
     DistributionSafetyGuard.resetConfig();
     DistributionSafetyGuard.setConfigOverride({
@@ -81,7 +87,7 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
     repository = new InMemoryDistributionRepository();
     telegramProvider = new MockLiveProvider();
     whatsAppProvider = new MockLiveProvider();
-    liveEngine = new LiveDispatchEngine(repository, telegramProvider, whatsAppProvider, testLatch);
+    liveEngine = new LiveDispatchEngine(repository, telegramProvider, whatsAppProvider, testLatch, testAuthStore);
 
     operatorId = uuidv4();
     const jobId = uuidv4();
@@ -172,6 +178,16 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
     if (fs.existsSync(testLatchPath)) {
       try {
         fs.unlinkSync(testLatchPath);
+      } catch {}
+    }
+    if (fs.existsSync(testAuthPath)) {
+      try {
+        fs.unlinkSync(testAuthPath);
+      } catch {}
+    }
+    if (fs.existsSync(`${testAuthPath}.lock`)) {
+      try {
+        fs.unlinkSync(`${testAuthPath}.lock`);
       } catch {}
     }
   });

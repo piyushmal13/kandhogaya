@@ -1,2 +1,6 @@
 *.lock
+*.tmp
 test_latch*
+test_auth*
+dispatch_authorizations.json
+distribution_frozen.json

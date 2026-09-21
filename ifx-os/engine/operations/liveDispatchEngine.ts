@@ -17,6 +17,7 @@ import {
 } from '../../contracts/distribution';
 import { DistributionSafetyGuard } from '../distribution/safety/distributionSafetyGuard';
 import { FirstLiveDispatchLatch, FirstLiveDispatchState } from '../distribution/safety/firstLiveDispatchLatch';
+import { DurableAuthorizationStore, IDurableAuthorizationStore } from '../distribution/safety/durableAuthorizationStore';
 
 export interface PreflightReport {
   state: Phase10DispatchState;
@@ -47,17 +48,18 @@ export interface LiveDispatchResult {
 }
 
 export class LiveDispatchEngine {
-  // In-memory token store for Phase 10 execution
-  private issuedTokens = new Map<string, DispatchAuthorizationToken>();
+  private readonly authStore: IDurableAuthorizationStore;
   private readonly latch: FirstLiveDispatchLatch;
 
   constructor(
     private readonly repository: DistributionRepository,
     private readonly telegramProvider: ChannelProvider,
     private readonly whatsAppProvider: ChannelProvider,
-    latch?: FirstLiveDispatchLatch
+    latch?: FirstLiveDispatchLatch,
+    authStore?: IDurableAuthorizationStore
   ) {
     this.latch = latch || new FirstLiveDispatchLatch();
+    this.authStore = authStore || new DurableAuthorizationStore();
   }
 
   /**
@@ -197,7 +199,7 @@ export class LiveDispatchEngine {
       is_consumed: false
     };
 
-    this.issuedTokens.set(token.authorization_id, token);
+    await this.authStore.saveToken(token);
 
     // Record Operations Audit
     await this.repository.recordOperationsAudit({
@@ -225,7 +227,7 @@ export class LiveDispatchEngine {
    * Final TOCTOU check, exact-scope validation, and physical dispatch execution.
    */
   async executeLiveDispatch(params: LiveDispatchParams): Promise<LiveDispatchResult> {
-    const token = this.issuedTokens.get(params.dispatchAuthorizationId);
+    const token = await this.authStore.getToken(params.dispatchAuthorizationId);
     
     if (!token) {
       return { state: 'LIVE_BLOCKED', error: 'Authorization token not found.' };
@@ -251,10 +253,6 @@ export class LiveDispatchEngine {
       }
     }
 
-    // Mark token as consumed immediately to prevent race conditions
-    token.is_consumed = true;
-    this.issuedTokens.set(token.authorization_id, token);
-
     // Re-evaluate Preflight (Final TOCTOU check)
     const finalPreflight = await this.preflightCheck(params.approvalId, params.dryRun);
     if (finalPreflight.state === 'LIVE_BLOCKED') {
@@ -279,6 +277,15 @@ export class LiveDispatchEngine {
     }
     if (job.audience.destination_verification !== 'VERIFIED') {
       return { state: 'LIVE_BLOCKED', error: `Destination unverified: ${job.audience.destination_verification}` };
+    }
+
+    // ATOMIC TOKEN CONSUMPTION (Survives restarts and prevents concurrent double-sends)
+    const consumeRes = await this.authStore.atomicConsume(token.authorization_id, params.operatorId);
+    if (!consumeRes.success) {
+      return {
+        state: 'LIVE_BLOCKED',
+        error: `Authorization token consumption failed (${consumeRes.reason}): already consumed or expired.`
+      };
     }
 
     // For non-dry-run, atomically consume the first-live latch before provider call

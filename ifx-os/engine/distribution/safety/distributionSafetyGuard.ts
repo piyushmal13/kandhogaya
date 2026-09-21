@@ -6,6 +6,8 @@
  * Phase 8 Safety Rule: Zero network dispatch allowed under any circumstance.
  */
 
+import fs from 'fs';
+import path from 'path';
 import { DistributionChannel, ExecutionMode } from '../../../contracts/distribution';
 
 export class DistributionSafetyViolationError extends Error {
@@ -33,6 +35,7 @@ export interface DistributionGuardConfig {
 
 export class DistributionSafetyGuard {
   private static configOverride: Partial<DistributionGuardConfig> | null = null;
+  private static freezeFilePath = path.join(process.cwd(), 'ifx-os', 'state', 'distribution_frozen.json');
 
   /**
    * Resolves current active execution mode.
@@ -41,6 +44,10 @@ export class DistributionSafetyGuard {
   static getExecutionMode(): ExecutionMode {
     if (this.configOverride?.mode) {
       return this.configOverride.mode;
+    }
+    // Durable post-attempt freeze check
+    if (fs.existsSync(this.freezeFilePath)) {
+      return 'SHADOW';
     }
     const envMode = process.env.IFX_DISTRIBUTION_MODE?.toUpperCase();
     if (envMode === 'LIVE' || envMode === 'PREVIEW' || envMode === 'DISABLED') {
@@ -57,6 +64,10 @@ export class DistributionSafetyGuard {
   static isGlobalKillSwitchActive(): boolean {
     if (this.configOverride?.globalKillSwitch !== undefined) {
       return this.configOverride.globalKillSwitch;
+    }
+    // Durable post-attempt freeze check
+    if (fs.existsSync(this.freezeFilePath)) {
+      return true;
     }
     // Default to true (safe) unless explicitly 'false'
     const envVal = process.env.IFX_GLOBAL_KILL_SWITCH;
@@ -219,12 +230,37 @@ export class DistributionSafetyGuard {
     };
     process.env.IFX_DISTRIBUTION_MODE = 'SHADOW';
     process.env.IFX_GLOBAL_KILL_SWITCH = 'true';
+
+    try {
+      const dir = path.dirname(this.freezeFilePath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      fs.writeFileSync(
+        this.freezeFilePath,
+        JSON.stringify({
+          frozen: true,
+          timestamp: new Date().toISOString(),
+          reason: 'Physical live dispatch executed or failed — system permanently frozen to SHADOW'
+        }, null, 2),
+        'utf8'
+      );
+    } catch {
+      // Best effort filesystem persistence
+    }
   }
 
   /**
-   * Resets configuration overrides.
+   * Resets configuration overrides and removes test freeze state.
    */
   static resetConfig(): void {
     this.configOverride = null;
+    try {
+      if (fs.existsSync(this.freezeFilePath)) {
+        fs.unlinkSync(this.freezeFilePath);
+      }
+    } catch {
+      // Ignore cleanup error
+    }
   }
 }

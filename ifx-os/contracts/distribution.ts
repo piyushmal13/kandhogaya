@@ -188,7 +188,9 @@ export const zDispatchAuthorizationToken = z.object({
   operator_id: z.string().uuid(),
   issued_at: z.string(),
   expires_at: z.string(),
-  is_consumed: z.boolean().default(false)
+  is_consumed: z.boolean().default(false),
+  consumed_at: z.string().nullable().optional(),
+  consumed_by: z.string().nullable().optional()
 });
 
 export type DispatchAuthorizationToken = z.infer<typeof zDispatchAuthorizationToken>;

@@ -14,6 +14,7 @@ import path from 'path';
 import fs from 'fs';
 import { DistributionSafetyGuard } from '../safety/distributionSafetyGuard';
 import { FirstLiveDispatchLatch } from '../safety/firstLiveDispatchLatch';
+import { DurableAuthorizationStore } from '../safety/durableAuthorizationStore';
 import { TelegramProvider } from '../providers/telegramProvider';
 import { LiveDispatchEngine } from '../../operations/liveDispatchEngine';
 import { InMemoryDistributionRepository } from '../repository/distributionRepository';
@@ -22,7 +23,9 @@ import { DistributionJob } from '../../../contracts/distribution';
 
 describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
   const testLatchPath = path.join(process.cwd(), 'ifx-os', 'state', `test_latch_${Date.now()}.json`);
+  const testAuthPath = path.join(process.cwd(), 'ifx-os', 'state', `test_auth_phys_${Date.now()}.json`);
   let latch: FirstLiveDispatchLatch;
+  let authStore: DurableAuthorizationStore;
   let repository: InMemoryDistributionRepository;
   let telegramProvider: TelegramProvider;
   let liveEngine: LiveDispatchEngine;
@@ -35,6 +38,9 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
     // Reset test latch
     latch = new FirstLiveDispatchLatch(testLatchPath);
     await latch.resetForTesting();
+
+    authStore = new DurableAuthorizationStore(testAuthPath);
+    await authStore.resetForTesting();
 
     // Reset Safety Guard and configure LIVE test mode
     DistributionSafetyGuard.resetConfig();
@@ -51,7 +57,7 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
       botToken: '123456789:ABCdefGHIjklMNOpqrsTUVwxyz',
       defaultChannelId: '@test_desk'
     });
-    liveEngine = new LiveDispatchEngine(repository, telegramProvider, telegramProvider, latch);
+    liveEngine = new LiveDispatchEngine(repository, telegramProvider, telegramProvider, latch, authStore);
 
     operatorId = uuidv4();
     const jobId = uuidv4();
@@ -143,6 +149,8 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
     try {
       if (fs.existsSync(testLatchPath)) fs.unlinkSync(testLatchPath);
       if (fs.existsSync(`${testLatchPath}.lock`)) fs.unlinkSync(`${testLatchPath}.lock`);
+      if (fs.existsSync(testAuthPath)) fs.unlinkSync(testAuthPath);
+      if (fs.existsSync(`${testAuthPath}.lock`)) fs.unlinkSync(`${testAuthPath}.lock`);
     } catch {}
   });
 
@@ -423,6 +431,7 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
 
     const token = await liveEngine.generateAuthorization(baseApproval.approval_id, operatorId);
     token.expires_at = new Date(Date.now() - 1000).toISOString(); // Expired
+    await authStore.saveToken(token);
 
     const result = await liveEngine.executeLiveDispatch({
       approvalId: baseApproval.approval_id,
@@ -557,5 +566,132 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
     // Verify zero secrets logged
     const serializedAudit = JSON.stringify(liveAudit);
     expect(serializedAudit).not.toContain('123456789:ABCdefGHIjklMNOpqrsTUVwxyz');
+  });
+
+  it('proves durable authorization survives process restart by reloading from persistent store', async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (String(url).includes('/getMe')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, result: { id: 12345, is_bot: true } })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, result: { message_id: 112233 } })
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    // 1. Issue token on original engine
+    const token = await liveEngine.generateAuthorization(baseApproval.approval_id, operatorId);
+    expect(token).toBeDefined();
+
+    // 2. Simulate worker/process crash and restart: create fresh store and engine reading same persistent file
+    const restartedAuthStore = new DurableAuthorizationStore(testAuthPath);
+    const restartedEngine = new LiveDispatchEngine(repository, telegramProvider, telegramProvider, latch, restartedAuthStore);
+
+    // 3. Execute dispatch with the restarted engine
+    const result = await restartedEngine.executeLiveDispatch({
+      approvalId: baseApproval.approval_id,
+      dispatchAuthorizationId: token.authorization_id,
+      expectedChannel: 'TELEGRAM',
+      expectedDestination: '@test_desk',
+      expectedContentVersion: 'v1.0.0',
+      operatorId
+    });
+
+    expect(result.state).toBe('LIVE_SUCCESS');
+    expect(result.attempt?.provider_status).toBe('SENT');
+    expect(result.attempt?.provider_request_id).toBe('112233');
+  });
+
+  it('proves concurrent execution with same authorization results in exactly ONE winner and blocks second execution', async () => {
+    let sendCalls = 0;
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (String(url).includes('/getMe')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, result: { id: 12345, is_bot: true } })
+        });
+      }
+      sendCalls++;
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, result: { message_id: 445566 } })
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const token = await liveEngine.generateAuthorization(baseApproval.approval_id, operatorId);
+
+    // Two parallel workers attempting to consume the exact same authorization token
+    const worker1 = liveEngine.executeLiveDispatch({
+      approvalId: baseApproval.approval_id,
+      dispatchAuthorizationId: token.authorization_id,
+      expectedChannel: 'TELEGRAM',
+      expectedDestination: '@test_desk',
+      expectedContentVersion: 'v1.0.0',
+      operatorId
+    });
+
+    const worker2 = liveEngine.executeLiveDispatch({
+      approvalId: baseApproval.approval_id,
+      dispatchAuthorizationId: token.authorization_id,
+      expectedChannel: 'TELEGRAM',
+      expectedDestination: '@test_desk',
+      expectedContentVersion: 'v1.0.0',
+      operatorId
+    });
+
+    const [res1, res2] = await Promise.all([worker1, worker2]);
+
+    const states = [res1.state, res2.state];
+    expect(states).toContain('LIVE_SUCCESS');
+    expect(states).toContain('LIVE_BLOCKED');
+
+    // Exactly one physical HTTP send executed
+    expect(sendCalls).toBe(1);
+  });
+
+  it('proves post-dispatch freeze persists across processes and blocks subsequent live dispatch attempts', async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (String(url).includes('/getMe')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, result: { id: 12345, is_bot: true } })
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, result: { message_id: 778899 } })
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const token = await liveEngine.generateAuthorization(baseApproval.approval_id, operatorId);
+    const result = await liveEngine.executeLiveDispatch({
+      approvalId: baseApproval.approval_id,
+      dispatchAuthorizationId: token.authorization_id,
+      expectedChannel: 'TELEGRAM',
+      expectedDestination: '@test_desk',
+      expectedContentVersion: 'v1.0.0',
+      operatorId
+    });
+
+    expect(result.state).toBe('LIVE_SUCCESS');
+
+    // Clear runtime in-memory overrides to simulate a completely new process starting up
+    DistributionSafetyGuard.setConfigOverride(null);
+
+    // The persistent freeze state must report SHADOW and kill switch ACTIVE
+    expect(DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
+    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
   });
 });

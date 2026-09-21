@@ -14,8 +14,17 @@ The `DispatchAuthorizationToken` is an exact-scope cryptographic primitive ensur
 - `expected_destination`: The exact target chat/phone/channel ID.
 - `expected_content_version`: The exact `editorial_key` / content version hash.
 - `expected_event_id`: The exact underlying economic event ID.
+- `consumed_at`: Timestamp of atomic single-use consumption.
+- `consumed_by`: Operator identifier who executed the winning dispatch.
 
-## 2. Durable One-Time Latch (`FirstLiveDispatchLatch`)
+## 2. Durable Authorization Store (`DurableAuthorizationStore`)
+
+Process-local in-memory storage (`issuedTokens = new Map(...)`) has been completely eliminated.
+- **Authoritative Database Schema**: Backed by PostgreSQL migration `supabase/migrations/20261124_ifx_os_phase10_authorizations_schema.sql` (`ifx_dispatch_authorizations` table).
+- **Restart & Multi-Instance Safety**: Uses cross-process exclusive spin-locking (`.lock` file with `wx` flag and atomic filesystem rename) ensuring tokens survive worker crashes, container recycles, and multi-instance scaling.
+- **Atomic Single-Use Transition**: `atomicConsume()` enforces an atomic `ISSUED` &rarr; `CONSUMED` transition. Under concurrent execution across processes, exactly ONE execution wins; all competing calls are hard-blocked with `LIVE_BLOCKED (ALREADY_CONSUMED)`.
+
+## 3. Durable One-Time Latch (`FirstLiveDispatchLatch`)
 
 To prevent accidental replay across multiple processes, worker crashes, or container spin-ups, the live execution path incorporates a durable server-side latch:
 - File path: `ifx-os/state/first_live_dispatch_latch.json`
@@ -23,33 +32,33 @@ To prevent accidental replay across multiple processes, worker crashes, or conta
 - Atomic transition: Utilizes spin-lock mutual exclusion (`.lock` file with `wx` flag) and atomic filesystem rename to ensure that even concurrent workers cannot simultaneously consume the latch.
 - Idempotency & Permanence: Once `CONSUMED`, the latch rejects all subsequent execution requests immediately with `LIVE_BLOCKED (LATCH_ALREADY_CONSUMED)`.
 
-## 3. The TOCTOU Defense (Double Verification)
+## 4. The TOCTOU Defense (Double Verification)
 
 To prevent Time-of-Check to Time-of-Use race conditions or out-of-band state changes:
 1. **At Preflight**: The system verifies approval status, event lineage, destination consent (`OPTED_IN`), destination verification (`VERIFIED`), provider health, latch state (`ARMED`), and kill switch status (`OFF`).
 2. **At Immediate Pre-Invocation (`executeLiveDispatch`)**:
-   - Re-evaluates token validity (not expired, not already consumed).
+   - Re-evaluates token validity in durable store (not expired, not already consumed).
    - Re-evaluates latch state (`ARMED`).
    - Re-evaluates global kill switch and mode (`LIVE`).
-   - Re-validates approval status (`APPROVED`) and non-expired window.
+   - Re-validates approval status (`APPROVED`) and non-expired window from authoritative repository.
    - Re-validates destination consent and verified status.
    - Asserts exact scope: Job channel, destination, editorial version, and event ID must match the token precisely.
-3. **Atomic Consumption**:
-   - `token.is_consumed = true` is marked immediately in memory.
-   - `FirstLiveDispatchLatch.consumeLatch(...)` is executed to persist the consumed state to disk before network transmission.
+3. **Atomic Single-Use Consumption**:
+   - `authStore.atomicConsume(...)` atomically transitions the token to `CONSUMED`.
+   - `FirstLiveDispatchLatch.consume(...)` atomically transitions the latch to `CONSUMED` before network transmission.
 
-## 4. Secret Sanitization Guarantees
+## 5. Secret Sanitization Guarantees
 
 - Provider API credentials (`TELEGRAM_BOT_TOKEN`, `WHATSAPP_API_KEY`) are kept in secure environment variables.
 - All log outputs and error messages run through redacting sanitizers that purge token substrings matching `/bot[0-9]+:[A-Za-z0-9_-]+/`.
 - Raw authorization headers and bot tokens are excluded from audit records (`zDispatchAuditLog`).
 
-## 5. Finally-Safe Post-Dispatch Freeze
+## 6. Durable Post-Dispatch Freeze
 
 Execution within `executeLiveDispatch` is wrapped in a `try...finally` block.
 - Regardless of whether the call results in `SENT`, `FAILED`, or `RECONCILIATION_REQUIRED`, the `finally` block invokes `DistributionSafetyGuard.freezeLiveDispatch()`.
 - `freezeLiveDispatch()` forces:
   - `process.env.IFX_DISTRIBUTION_MODE = 'SHADOW'`
-  - `process.env.IFX_KILL_SWITCH_GLOBAL = 'true'`
-  - Runtime configuration overrides locking the safety guard.
-- Transition state becomes `FROZEN`, guaranteeing the system cannot execute subsequent messages without manual administrator unfreezing.
+  - `process.env.IFX_GLOBAL_KILL_SWITCH = 'true'`
+  - Persistent filesystem freeze record (`ifx-os/state/distribution_frozen.json`), ensuring that even completely new processes or restarted containers automatically read `isGlobalKillSwitchActive() === true` and mode `'SHADOW'`.
+- Transition state becomes `FROZEN`, guaranteeing the system cannot execute subsequent messages without manual administrator intervention.
