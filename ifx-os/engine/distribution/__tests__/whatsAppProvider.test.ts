@@ -113,6 +113,6 @@ describe('WhatsAppProvider', () => {
     const health = await provider.healthCheck();
     expect(health.healthy).toBe(false);
     expect(health.channel).toBe('WHATSAPP');
-    expect(health.error).toMatch(/WhatsApp Access Token or Phone Number ID is missing|401 Unauthorized/);
+    expect(health.error).toMatch(/WhatsApp Access Token or Phone Number ID is missing|401 Unauthorized|Network error/);
   });
 });

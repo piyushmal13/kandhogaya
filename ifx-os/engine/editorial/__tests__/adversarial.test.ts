@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * iFXTrades OS — Comprehensive Adversarial Editorial Test Suite
  * Location: /ifx-os/engine/editorial/__tests__/adversarial.test.ts
@@ -65,14 +64,12 @@ function createBaseEvent(): CanonicalEvent {
         timestamp: new Date().toISOString()
       }
     ],
-    
-    
-    
     impact_score: 8.2,
-    
-    lifecycle_status: 'PERSISTED',
     created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    updated_at: new Date().toISOString(),
+    confidence_score: 0.99,
+    content_status: 'ready',
+    processing_status: 'verified'
   };
 }
 
@@ -82,7 +79,7 @@ function createBaseIntelligence(eventId: string): EventIntelligence {
     id,
     event_id: eventId,
     research_key: `intel:${eventId}`,
-    research_key: `intel:${eventId}`, context: "mock context", interpretations: [], uncertainties: [], open_questions: [], model: "gemini-2.5-pro",
+    model: 'gemini-2.5-pro',
     model_version: 'v1.0.0',
     prompt_version: 'v1.0.0',
     schema_version: 'v1.0.0',
@@ -101,12 +98,25 @@ function createBaseIntelligence(eventId: string): EventIntelligence {
       schema_version: 'v1.0.0',
       input_hash: 'abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
       generated_at: new Date().toISOString(),
+      research_key: `intel:${eventId}`,
+      context: [],
+      interpretations: [],
+      uncertainties: [],
+      open_questions: [],
       validation_status: 'VALID',
       quality_status: 'PASS',
       summary: 'US CPI Rises 3.1% YoY in January Meeting Market Forecasts',
       why_it_matters: 'Influences Federal Reserve monetary policy trajectory.',
       confidence: 'HIGH',
-      source_references: [{ evidence_id: "ev", source_id: "s", source_name: "s", canonical_url: "u", source_tier: 1 }],
+      source_references: [
+        {
+          evidence_id: 'ev-cpi-1',
+          source_id: 'src-bls',
+          source_name: 'Bureau of Labor Statistics',
+          canonical_url: 'https://www.bls.gov/cpi',
+          source_tier: 1
+        }
+      ],
       core_finding: 'US Headline CPI Increases 3.1% YoY in January Matching Expectations',
       executive_takeaway: 'Disinflation trajectory remains consistent with gradual Federal Reserve policy easing.',
       mechanism_of_transmission: 'Lower energy commodities countered stubborn shelter prices across core components.',
@@ -116,6 +126,12 @@ function createBaseIntelligence(eventId: string): EventIntelligence {
           text: 'Headline CPI rose 3.1% YoY in January.',
           type: 'FACT',
           confidence: 'HIGH',
+          fact: 'Headline CPI rose 3.1% YoY in January.',
+          metric: 'CPI',
+          actual: '3.1%',
+          forecast: '3.1%',
+          previous: '3.4%',
+          unit: 'percent',
           evidence_refs: ['ev-cpi-1']
         }
       ],
@@ -140,7 +156,7 @@ function createBaseIntelligence(eventId: string): EventIntelligence {
       ],
       risk_factors: ['Persistent shelter index sticky components.'],
       blind_spots: ['Geopolitical oil supply disruptions.'],
-      sources_used: ["https://example.com"]
+      sources_used: ['src-bls']
     }
   };
 }
@@ -173,7 +189,7 @@ async function seedEvent(repo: InMemoryEventRepository, event: CanonicalEvent) {
   });
 }
 
-describe.skip('Phase 6 Master Adversarial Suite — 10 Mandatory Failure Cases', () => {
+describe('Phase 6 Master Adversarial Suite — 10 Mandatory Failure Cases', () => {
   let repository: InMemoryEventRepository;
   let cache: InMemoryEditorialCache;
 
@@ -446,4 +462,3 @@ describe.skip('Phase 6 Master Adversarial Suite — 10 Mandatory Failure Cases',
     expect(result.quality_report.errors.some(e => e.includes('schema error'))).toBe(true);
   });
 });
-

@@ -595,10 +595,20 @@ export class OperationsService {
     if (process.env.NODE_ENV === 'test') {
        DistributionSafetyGuard.setConfigOverride({ globalKillSwitch: active });
     } else {
-       await getControlPlaneDb()
+       const { error } = await getControlPlaneDb()
          .from('ifx_distribution_control_state')
          .update({ global_kill_switch: active })
          .eq('id', 1);
+
+       if (error) {
+         throw new Error(`Database error mutating Global Kill Switch: ${error.message}`);
+       }
+
+       // Read back authoritative state to confirm
+       const afterState = await DistributionSafetyGuard.isGlobalKillSwitchActive();
+       if (afterState !== active) {
+         throw new Error(`CRITICAL: Database readback for Global Kill Switch failed. Expected ${active}, got ${afterState}. State change blocked.`);
+       }
     }
 
     await this.distRepo.recordOperationsAudit({

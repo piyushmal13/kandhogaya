@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * iFXTrades OS — Website Adapter Unit Tests
  * Location: /ifx-os/website/__tests__/websiteAdapter.test.ts
@@ -50,19 +49,22 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
     const event: IfxEvent = {
       id: 'e1111111-1111-1111-1111-111111111111',
       event_key: 'US:TEST:DRAFT_EVENT:2026',
-      title: 'Confidential Internal Draft Article',
+      headline: 'Confidential Internal Draft Article',
       summary: 'Summary of unapproved research.',
       category: 'central_bank',
       country: 'US',
       currency: 'USD',
-      affected_currencies: ['USD'],
-      first_seen_utc: new Date().toISOString(),
-      primary_source_name: 'Federal Reserve',
-      primary_source_url: 'https://www.federalreserve.gov',
-      status: 'VERIFIED',
-      source_count: 1,
-      confidence: 'HIGH',
-      schema_version: 'v1.0.0',
+      event_type: 'interest_rate_decision',
+      currencies: ['USD'],
+      assets: ['USD'],
+      instruments: ['EURUSD'],
+      published_at: new Date().toISOString(),
+      detected_at: new Date().toISOString(),
+      facts: [],
+      impact_score: 8.5,
+      confidence_score: 1.0,
+      content_status: 'ready',
+      processing_status: 'verified',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -153,19 +155,22 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
     const event: IfxEvent = {
       id: 'e2222222-2222-2222-2222-222222222222',
       event_key: 'US:TEST:APPROVED_EVENT:2026',
-      title: 'Approved Canonical Research Release',
+      headline: 'Approved Canonical Research Release',
       summary: 'Summary of approved research.',
       category: 'central_bank',
       country: 'US',
       currency: 'USD',
-      affected_currencies: ['USD'],
-      first_seen_utc: new Date().toISOString(),
-      primary_source_name: 'Federal Reserve',
-      primary_source_url: 'https://www.federalreserve.gov',
-      status: 'VERIFIED',
-      source_count: 2,
-      confidence: 'HIGH',
-      schema_version: 'v1.0.0',
+      event_type: 'interest_rate_decision',
+      currencies: ['USD'],
+      assets: ['USD'],
+      instruments: ['EURUSD'],
+      published_at: new Date().toISOString(),
+      detected_at: new Date().toISOString(),
+      facts: [],
+      impact_score: 8.5,
+      confidence_score: 1.0,
+      content_status: 'ready',
+      processing_status: 'verified',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -255,4 +260,3 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
     expect(article?.source_references[0].source_name).toBe('Federal Reserve');
   });
 });
-

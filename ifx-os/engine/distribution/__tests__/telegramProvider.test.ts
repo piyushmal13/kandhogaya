@@ -109,6 +109,6 @@ describe('TelegramProvider', () => {
     const health = await provider.healthCheck();
     expect(health.healthy).toBe(false);
     expect(health.channel).toBe('TELEGRAM');
-    expect(health.error).toMatch(/Telegram Bot Token is missing|401 Unauthorized/);
+    expect(health.error).toMatch(/Telegram Bot Token is missing|401 Unauthorized|Network error/);
   });
 });

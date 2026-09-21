@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * iFXTrades OS — Master Editorial Coordinator End-to-End Tests
  * Location: /ifx-os/engine/editorial/__tests__/editorialCoordinator.test.ts
@@ -39,14 +38,12 @@ function buildMockEvent(): CanonicalEvent {
         timestamp: new Date().toISOString()
       }
     ],
-    
-    
-    
     impact_score: 8.5,
-    
-    lifecycle_status: 'PERSISTED',
     created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    updated_at: new Date().toISOString(),
+    confidence_score: 0.98,
+    content_status: 'ready',
+    processing_status: 'verified'
   };
 }
 
@@ -55,7 +52,7 @@ function buildMockIntelligence(eventId: string): EventIntelligence {
     id: randomUUID(),
     event_id: eventId,
     research_key: `research:${eventId}:test`,
-    research_key: `intel:${eventId}`, context: "mock context", interpretations: [], uncertainties: [], open_questions: [], model: "gemini-2.5-pro",
+    model: 'mock-model',
     model_version: 'v1',
     prompt_version: 'v1.0.0',
     schema_version: 'v1.0.0',
@@ -74,22 +71,41 @@ function buildMockIntelligence(eventId: string): EventIntelligence {
       schema_version: 'v1.0.0',
       input_hash: '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
       generated_at: new Date().toISOString(),
+      research_key: `intel:${eventId}`,
+      context: [],
+      interpretations: [],
+      uncertainties: [],
+      open_questions: [],
       validation_status: 'VALID',
       quality_status: 'PASS',
       summary: 'ECB Governing Council decided to keep key rates unchanged.',
       why_it_matters: 'Monetary policy stability influences European yield curves.',
       confidence: 'HIGH',
-      source_references: [{ evidence_id: "ev", source_id: "s", source_name: "s", canonical_url: "u", source_tier: 1 }],
+      source_references: [
+        {
+          evidence_id: 'ev-1',
+          source_id: 'src-ecb',
+          source_name: 'European Central Bank',
+          canonical_url: 'https://www.ecb.europa.eu',
+          source_tier: 1
+        }
+      ],
       core_finding: 'European Central Bank Holds Key Rates Unchanged at 4.00% Across Eurozone',
       executive_takeaway: 'Governing Council maintains steady policy posture as disinflation progresses slowly.',
       mechanism_of_transmission: 'Restrictive monetary conditions continue to dampen demand and help anchor inflation expectations.',
       facts: [
         {
-          id: 'f1',
-          text: 'ECB left rates unchanged at 4.0%',
+          id: 'fact-1',
+          text: 'Deposit facility rate was held at 4.00%.',
           type: 'FACT',
           confidence: 'HIGH',
-          evidence_refs: ['ev-ecb-1']
+          fact: 'Deposit facility rate was held at 4.00%.',
+          metric: 'Deposit Rate',
+          actual: '4.00%',
+          forecast: '4.00%',
+          previous: '4.00%',
+          unit: 'percent',
+          evidence_refs: ['ev-1']
         }
       ],
       historical_precedents: [
@@ -113,7 +129,7 @@ function buildMockIntelligence(eventId: string): EventIntelligence {
       ],
       risk_factors: ['Persistent services inflation.'],
       blind_spots: ['Geopolitical trade shifts.'],
-      sources_used: ["https://example.com"]
+      sources_used: ['src-ecb']
     }
   };
 }
@@ -222,4 +238,3 @@ describe('Editorial Coordinator End-to-End Orchestration', () => {
     expect(result.editorial.headline).toBe('Custom Provider Headline That Meets Requirements Perfectly');
   });
 });
-

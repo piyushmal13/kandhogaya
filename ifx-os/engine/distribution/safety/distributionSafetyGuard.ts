@@ -249,22 +249,24 @@ export class DistributionSafetyGuard {
     if (process.env.NODE_ENV === 'test' && this.configOverride) {
       this.configOverride.mode = 'SHADOW';
       this.configOverride.globalKillSwitch = true;
+      return;
     }
 
-    try {
-      await this.db
-        .from('ifx_distribution_control_state')
-        .update({
-          frozen: true,
-          frozen_at: new Date().toISOString(),
-          frozen_reason: 'Physical live dispatch executed or failed — system permanently frozen to SHADOW',
-          mode: 'SHADOW',
-          global_kill_switch: true
-        })
-        .eq('id', 1);
-    } catch {
-      // Fail-safe logic if db mutation fails.
-      // But typically we should rely on the DB.
+    const { error } = await this.db
+      .from('ifx_distribution_control_state')
+      .update({
+        frozen: true,
+        frozen_at: new Date().toISOString(),
+        frozen_reason: 'Physical live dispatch executed or failed — system permanently frozen to SHADOW',
+        mode: 'SHADOW',
+        global_kill_switch: true
+      })
+      .eq('id', 1);
+
+    if (error) {
+      // Mark local safety state as BLOCKED/UNKNOWN if db fails
+      this.configOverride = { mode: 'SHADOW', globalKillSwitch: true };
+      throw new Error(`CRITICAL: Database failure while attempting to freeze live dispatch: ${error.message}`);
     }
   }
 
