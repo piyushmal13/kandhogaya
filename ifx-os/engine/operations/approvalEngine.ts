@@ -168,7 +168,7 @@ export class ApprovalEngine {
   /**
    * Revalidates safety invariants prior to granting human approval.
    */
-  static preApprovalSafetyCheck(job: DistributionJob): { safe: boolean; errors: string[] } {
+  static async preApprovalSafetyCheck(job: DistributionJob): Promise<{ safe: boolean; errors: string[] }> {
     const errors: string[] = [];
 
     // Audience must be active and opted in
@@ -185,7 +185,7 @@ export class ApprovalEngine {
     }
 
     // Safety guard verification: In Phase 9, execution mode must remain strictly SHADOW
-    const mode = DistributionSafetyGuard.getExecutionMode();
+    const mode = await DistributionSafetyGuard.getExecutionMode();
     if (mode !== 'SHADOW') {
       errors.push(`System execution mode must be SHADOW in Phase 9, found: ${mode}`);
     }
@@ -199,12 +199,12 @@ export class ApprovalEngine {
   /**
    * Executes review state transition with strict role-based authorization.
    */
-  static processReview(
+  static async processReview(
     currentApproval: ApprovalRecord,
     currentManifest: LineageVersionManifest,
     job: DistributionJob,
     request: ReviewCandidateRequest
-  ): ApprovalRecord {
+  ): Promise<ApprovalRecord> {
     // 1. Role Authorization Check: Only EDITOR or ADMIN may approve/reject
     if (request.reviewer_role !== 'EDITOR' && request.reviewer_role !== 'ADMIN') {
       throw new ApprovalPolicyViolationError(
@@ -242,7 +242,7 @@ export class ApprovalEngine {
 
     // 5. Pre-Approval Safety Check (if approving)
     if (request.action === 'APPROVE') {
-      const safety = this.preApprovalSafetyCheck(job);
+      const safety = await this.preApprovalSafetyCheck(job);
       if (!safety.safe) {
         throw new ApprovalPolicyViolationError(
           `Pre-approval safety checks failed: ${safety.errors.join('; ')}`,

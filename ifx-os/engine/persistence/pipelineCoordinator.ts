@@ -189,7 +189,7 @@ export class CanonicalPipelineCoordinator {
           source: intake.source_name,
           source_id: intake.source_id,
           source_url: intake.canonical_url,
-          status: economics.status,
+          status: economics.status === 'unresolved' ? 'unknown' : economics.status,
           is_released: economics.status === 'released' || economics.status === 'revised',
           released_at: economics.status === 'released' ? (intake.published_at || intake.discovered_at) : undefined,
           created_at: new Date().toISOString(),

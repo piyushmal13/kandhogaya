@@ -133,7 +133,7 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
     expect(approval.expires_at).toBeDefined();
   });
 
-  it('authorizes approval transition when executed by an EDITOR or ADMIN', () => {
+  it('authorizes approval transition when executed by an EDITOR or ADMIN', async () => {
     const manifest = ApprovalEngine.buildManifest(sampleEvent, sampleJob, sampleVariant, 'edt_test_123');
     const approval = ApprovalEngine.createApprovalRecord({
       distributionJob: sampleJob,
@@ -141,7 +141,7 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
       correlationId: 'corr_test_002'
     });
 
-    const approved = ApprovalEngine.processReview(approval, manifest, sampleJob, {
+    const approved = await ApprovalEngine.processReview(approval, manifest, sampleJob, {
       action: 'APPROVE',
       reviewer_id: 'editor_user_1',
       reviewer_role: 'EDITOR',
@@ -153,7 +153,7 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
     expect(approved.reviewer_id).toBe('editor_user_1');
   });
 
-  it('rejects approval transition when attempted by a read-only VIEWER or ANALYST', () => {
+  it('rejects approval transition when attempted by a read-only VIEWER or ANALYST', async () => {
     const manifest = ApprovalEngine.buildManifest(sampleEvent, sampleJob, sampleVariant, 'edt_test_123');
     const approval = ApprovalEngine.createApprovalRecord({
       distributionJob: sampleJob,
@@ -161,24 +161,24 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
       correlationId: 'corr_test_003'
     });
 
-    expect(() => {
+    await expect(
       ApprovalEngine.processReview(approval, manifest, sampleJob, {
         action: 'APPROVE',
         reviewer_id: 'viewer_user_1',
         reviewer_role: 'VIEWER'
-      });
-    }).toThrow(ApprovalPolicyViolationError);
+      })
+    ).rejects.toThrow(ApprovalPolicyViolationError);
 
-    expect(() => {
+    await expect(
       ApprovalEngine.processReview(approval, manifest, sampleJob, {
         action: 'APPROVE',
         reviewer_id: 'analyst_user_1',
         reviewer_role: 'ANALYST'
-      });
-    }).toThrow(ApprovalPolicyViolationError);
+      })
+    ).rejects.toThrow(ApprovalPolicyViolationError);
   });
 
-  it('mandates a formal rejection reason when rejecting a candidate', () => {
+  it('mandates a formal rejection reason when rejecting a candidate', async () => {
     const manifest = ApprovalEngine.buildManifest(sampleEvent, sampleJob, sampleVariant, 'edt_test_123');
     const approval = ApprovalEngine.createApprovalRecord({
       distributionJob: sampleJob,
@@ -186,16 +186,16 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
       correlationId: 'corr_test_004'
     });
 
-    expect(() => {
+    await expect(
       ApprovalEngine.processReview(approval, manifest, sampleJob, {
         action: 'REJECT',
         reviewer_id: 'editor_1',
         reviewer_role: 'EDITOR',
         review_reason: '' // Empty reason
-      });
-    }).toThrow('A formal rejection reason is mandatory');
+      })
+    ).rejects.toThrow('A formal rejection reason is mandatory');
 
-    const rejected = ApprovalEngine.processReview(approval, manifest, sampleJob, {
+    const rejected = await ApprovalEngine.processReview(approval, manifest, sampleJob, {
       action: 'REJECT',
       reviewer_id: 'editor_1',
       reviewer_role: 'EDITOR',
@@ -206,7 +206,7 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
     expect(rejected.review_reason).toContain('Market narrative has shifted');
   });
 
-  it('invalidates approval when lineage or message hash has changed (immutability)', () => {
+  it('invalidates approval when lineage or message hash has changed (immutability)', async () => {
     const manifest = ApprovalEngine.buildManifest(sampleEvent, sampleJob, sampleVariant, 'edt_test_123');
     const approval = ApprovalEngine.createApprovalRecord({
       distributionJob: sampleJob,
@@ -217,16 +217,16 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
     // Tamper with message hash in current manifest
     const alteredManifest = { ...manifest, message_hash: 'altered_tampered_hash' };
 
-    expect(() => {
+    await expect(
       ApprovalEngine.processReview(approval, alteredManifest, sampleJob, {
         action: 'APPROVE',
         reviewer_id: 'admin_1',
         reviewer_role: 'ADMIN'
-      });
-    }).toThrow('Approval invalidated by lineage change');
+      })
+    ).rejects.toThrow('Approval invalidated by lineage change');
   });
 
-  it('detects expired approvals and prevents approval execution', () => {
+  it('detects expired approvals and prevents approval execution', async () => {
     const manifest = ApprovalEngine.buildManifest(sampleEvent, sampleJob, sampleVariant, 'edt_test_123');
     const approval = ApprovalEngine.createApprovalRecord({
       distributionJob: sampleJob,
@@ -237,12 +237,12 @@ describe('ApprovalEngine Suite (Phase 9)', () => {
 
     expect(ApprovalEngine.isExpired(approval)).toBe(true);
 
-    expect(() => {
+    await expect(
       ApprovalEngine.processReview(approval, manifest, sampleJob, {
         action: 'APPROVE',
         reviewer_id: 'editor_1',
         reviewer_role: 'EDITOR'
-      });
-    }).toThrow('Approval request has expired');
+      })
+    ).rejects.toThrow('Approval request has expired');
   });
 });

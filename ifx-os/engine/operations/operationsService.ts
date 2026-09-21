@@ -9,6 +9,7 @@
 
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
+import { getControlPlaneDb } from '../persistence/controlPlaneDb';
 import {
   ApprovalRecord,
   ApprovalStatus,
@@ -116,7 +117,7 @@ export class OperationsService {
       if (edit) editorialCount++;
     }
 
-    const scorecard = this.computeScorecard(sources, events, allJobs, alerts);
+    const scorecard = await this.computeScorecard(sources, events, allJobs, alerts);
 
     return {
       sources_healthy: healthySources,
@@ -131,8 +132,8 @@ export class OperationsService {
       pending_approvals: pendingApprovalsCount,
       failed_jobs: failedAlertsCount,
       scorecard,
-      distribution_mode: DistributionSafetyGuard.getExecutionMode() as any,
-      global_kill_switch_active: DistributionSafetyGuard.isGlobalKillSwitchActive(),
+      distribution_mode: (await DistributionSafetyGuard.getExecutionMode()) as any,
+      global_kill_switch_active: await DistributionSafetyGuard.isGlobalKillSwitchActive(),
       timestamp: new Date().toISOString()
     };
   }
@@ -454,7 +455,7 @@ export class OperationsService {
     const beforeState = { ...approval };
 
     // Execute state transition through ApprovalEngine
-    const updatedApproval = ApprovalEngine.processReview(approval, currentManifest, job, request);
+    const updatedApproval = await ApprovalEngine.processReview(approval, currentManifest, job, request);
     await this.distRepo.saveApproval(updatedApproval);
 
     // Update job status
@@ -545,7 +546,7 @@ export class OperationsService {
       { subsystem: 'DISTRIBUTION', status: 'HEALTHY', message: 'SHADOW_MODE_ACTIVE' }
     ];
 
-    const scorecard = this.computeScorecard(sources, events, jobs, alerts);
+    const scorecard = await this.computeScorecard(sources, events, jobs, alerts);
 
     return { subsystems, scorecard };
   }
@@ -588,8 +589,17 @@ export class OperationsService {
       throw new ApprovalPolicyViolationError('Reason is mandatory for kill switch state change.', 'REASON_REQUIRED');
     }
 
-    const before = DistributionSafetyGuard.isGlobalKillSwitchActive();
-    DistributionSafetyGuard.setConfigOverride({ globalKillSwitch: active });
+    const before = await DistributionSafetyGuard.isGlobalKillSwitchActive();
+    
+    // In Phase 10.2.1, we directly mutate the production control plane DB instead of an override
+    if (process.env.NODE_ENV === 'test') {
+       DistributionSafetyGuard.setConfigOverride({ globalKillSwitch: active });
+    } else {
+       await getControlPlaneDb()
+         .from('ifx_distribution_control_state')
+         .update({ global_kill_switch: active })
+         .eq('id', 1);
+    }
 
     await this.distRepo.recordOperationsAudit({
       audit_id: uuidv4(),
@@ -698,12 +708,12 @@ export class OperationsService {
   // Helper: System Scorecard Computation
   // ---------------------------------------------------------------------------
 
-  private computeScorecard(
+  private async computeScorecard(
     sources: SourceHealthDetail[],
     events: IfxEvent[],
     jobs: DistributionJob[],
     alerts: SystemAlert[]
-  ): SystemScorecard {
+  ): Promise<SystemScorecard> {
     const hasFailingSources = sources.some(s => s.state === 'FAILING');
     const hasDegradedSources = sources.some(s => s.state === 'DEGRADED');
 
@@ -711,8 +721,8 @@ export class OperationsService {
     const intelHealth = events.length > 0 ? 'HEALTHY' : 'UNKNOWN';
     const editorialHealth = events.length > 0 ? 'HEALTHY' : 'UNKNOWN';
     const websiteHealth = 'HEALTHY';
-    const distHealth = DistributionSafetyGuard.getExecutionMode() === 'SHADOW' ? 'HEALTHY' : 'DEGRADED';
-    const securityHealth = DistributionSafetyGuard.isGlobalKillSwitchActive() ? 'HEALTHY' : 'DEGRADED';
+    const distHealth = (await DistributionSafetyGuard.getExecutionMode()) === 'SHADOW' ? 'HEALTHY' : 'DEGRADED';
+    const securityHealth = (await DistributionSafetyGuard.isGlobalKillSwitchActive()) ? 'HEALTHY' : 'DEGRADED';
 
     return {
       data_health: dataHealth,

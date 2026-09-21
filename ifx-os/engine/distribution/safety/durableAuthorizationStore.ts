@@ -1,24 +1,23 @@
 /**
- * iFXTrades OS — Durable Authorization Token Store (Phase 10.2)
+ * iFXTrades OS — Durable Authorization Token Store (Phase 10.2.1)
  * Location: /ifx-os/engine/distribution/safety/durableAuthorizationStore.ts
  * 
  * Provides durable, atomic, process-restart-safe token issuance and consumption.
- * Eliminates process-local Map storage in favor of persistent, atomic-locking storage.
+ * Eliminates process-local Map and filesystem locks in favor of PostgreSQL-backed storage.
  * 
  * Guarantees:
  * - Exact scope authorization tokens survive process and worker restarts.
  * - Atomic single-use consumption: exactly one concurrent caller can successfully consume a token.
- * - Cross-process locking ensures mutual exclusion across multiple instances or duplicate CLI executions.
+ * - Concurrency is resolved via Postgres UPDATE ... WHERE ... RETURNING constraints.
  */
 
-import fs from 'fs';
-import path from 'path';
 import { DispatchAuthorizationToken } from '../../../contracts/distribution';
+import { getControlPlaneDb } from '../../persistence/controlPlaneDb';
 
 export interface ConsumeResult {
   success: boolean;
   token?: DispatchAuthorizationToken;
-  reason?: 'NOT_FOUND' | 'ALREADY_CONSUMED' | 'EXPIRED' | 'LOCK_ERROR';
+  reason?: 'NOT_FOUND' | 'ALREADY_CONSUMED' | 'EXPIRED' | 'DB_ERROR';
 }
 
 export interface IDurableAuthorizationStore {
@@ -28,173 +27,117 @@ export interface IDurableAuthorizationStore {
   resetForTesting?(): Promise<void>;
 }
 
-interface StoredTokensRecord {
-  [authorizationId: string]: DispatchAuthorizationToken;
-}
-
 export class DurableAuthorizationStore implements IDurableAuthorizationStore {
-  private static defaultFilePath = path.join(process.cwd(), 'ifx-os', 'state', 'dispatch_authorizations.json');
-  private filePath: string;
-  private lockPath: string;
+  private db = getControlPlaneDb();
 
-  constructor(customPath?: string) {
-    this.filePath = customPath || process.env.IFX_AUTH_STORE_PATH || DurableAuthorizationStore.defaultFilePath;
-    this.lockPath = `${this.filePath}.lock`;
-  }
+  // Test-only in-memory state
+  private static testTokens: Map<string, DispatchAuthorizationToken> = new Map();
 
   /**
-   * Acquire cross-process exclusive spin-lock with exponential backoff.
-   */
-  private async acquireLock(maxAttempts = 50, initialDelayMs = 20): Promise<boolean> {
-    const dir = path.dirname(this.lockPath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    let delay = initialDelayMs;
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        const fd = fs.openSync(this.lockPath, 'wx');
-        fs.writeSync(fd, `${process.pid}\n${Date.now()}`);
-        fs.closeSync(fd);
-        return true;
-      } catch (err: any) {
-        if (err.code !== 'EEXIST') {
-          return false;
-        }
-
-        // Stale lock detection (older than 10 seconds)
-        try {
-          const stat = fs.statSync(this.lockPath);
-          if (Date.now() - stat.mtimeMs > 10000) {
-            fs.unlinkSync(this.lockPath);
-            continue;
-          }
-        } catch {
-          // File might have been unlinked concurrently
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        delay = Math.min(delay * 1.5, 200);
-      }
-    }
-    return false;
-  }
-
-  /**
-   * Release exclusive lock.
-   */
-  private releaseLock(): void {
-    try {
-      if (fs.existsSync(this.lockPath)) {
-        fs.unlinkSync(this.lockPath);
-      }
-    } catch {
-      // Ignore cleanup error
-    }
-  }
-
-  /**
-   * Read all stored tokens safely.
-   */
-  private readStore(): StoredTokensRecord {
-    try {
-      if (!fs.existsSync(this.filePath)) {
-        return {};
-      }
-      const raw = fs.readFileSync(this.filePath, 'utf8');
-      return JSON.parse(raw) as StoredTokensRecord;
-    } catch {
-      return {};
-    }
-  }
-
-  /**
-   * Atomically write store to disk.
-   */
-  private writeStore(data: StoredTokensRecord): void {
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    const tempFile = `${this.filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf8');
-    fs.renameSync(tempFile, this.filePath);
-  }
-
-  /**
-   * Persists a newly issued authorization token.
+   * Persists a newly issued authorization token into Postgres.
    */
   async saveToken(token: DispatchAuthorizationToken): Promise<void> {
-    const locked = await this.acquireLock();
-    if (!locked) {
-      throw new Error('Failed to acquire storage lock for saveToken');
+    if (process.env.NODE_ENV === 'test') {
+      DurableAuthorizationStore.testTokens.set(token.authorization_id, { ...token });
+      return;
     }
-    try {
-      const store = this.readStore();
-      store[token.authorization_id] = { ...token };
-      this.writeStore(store);
-    } finally {
-      this.releaseLock();
+    const { error } = await this.db
+      .from('ifx_dispatch_authorizations')
+      .insert(token);
+
+    if (error) {
+      throw new Error(`Failed to save authorization token to control plane: ${error.message}`);
     }
   }
 
   /**
-   * Retrieves an authorization token by its ID.
+   * Retrieves an authorization token by its ID from Postgres.
    */
   async getToken(authorizationId: string): Promise<DispatchAuthorizationToken | null> {
-    const locked = await this.acquireLock();
-    if (!locked) {
-      throw new Error('Failed to acquire storage lock for getToken');
+    if (process.env.NODE_ENV === 'test') {
+      return DurableAuthorizationStore.testTokens.get(authorizationId) || null;
     }
     try {
-      const store = this.readStore();
-      return store[authorizationId] ? { ...store[authorizationId] } : null;
-    } finally {
-      this.releaseLock();
+      const { data, error } = await this.db
+        .from('ifx_dispatch_authorizations')
+        .select('*')
+        .eq('authorization_id', authorizationId)
+        .single();
+
+      if (error || !data) {
+        return null;
+      }
+      return data as DispatchAuthorizationToken;
+    } catch {
+      return null;
     }
   }
 
   /**
    * Atomically consumes an authorization token.
    * Only exactly ONE concurrent caller can successfully transition the token from ISSUED to CONSUMED.
+   * Leverages Supabase/Postgres UPDATE ... WHERE exact matching to guarantee atomic consumption.
    */
   async atomicConsume(authorizationId: string, operatorId?: string): Promise<ConsumeResult> {
-    const locked = await this.acquireLock();
-    if (!locked) {
-      return { success: false, reason: 'LOCK_ERROR' };
+    if (process.env.NODE_ENV === 'test') {
+      const token = DurableAuthorizationStore.testTokens.get(authorizationId);
+      if (!token) return { success: false, reason: 'NOT_FOUND' };
+      if (token.is_consumed) return { success: false, token, reason: 'ALREADY_CONSUMED' };
+      if (new Date(token.expires_at) < new Date()) return { success: false, token, reason: 'EXPIRED' };
+      token.is_consumed = true;
+      token.consumed_at = new Date().toISOString();
+      if (operatorId) token.consumed_by = operatorId;
+      return { success: true, token };
     }
-
     try {
-      const store = this.readStore();
-      const token = store[authorizationId];
-
+      // Pre-check for clear error messages (not strictly needed for safety, but helpful for debugging)
+      const token = await this.getToken(authorizationId);
       if (!token) {
         return { success: false, reason: 'NOT_FOUND' };
       }
-
       if (token.is_consumed) {
-        return { success: false, token: { ...token }, reason: 'ALREADY_CONSUMED' };
+        return { success: false, token, reason: 'ALREADY_CONSUMED' };
+      }
+      if (new Date(token.expires_at) < new Date()) {
+        return { success: false, token, reason: 'EXPIRED' };
       }
 
-      const now = new Date();
-      if (new Date(token.expires_at) < now) {
-        return { success: false, token: { ...token }, reason: 'EXPIRED' };
-      }
-
-      // Atomically mark as consumed
-      token.is_consumed = true;
-      token.consumed_at = now.toISOString();
+      // Atomic Consumption Update
+      // Postgres ensures this update succeeds for only ONE connection even if many try concurrently
+      const now = new Date().toISOString();
+      
+      const updateData: any = {
+        is_consumed: true,
+        consumed_at: now
+      };
       if (operatorId) {
-        token.consumed_by = operatorId;
+        updateData.consumed_by = operatorId;
       }
 
-      store[authorizationId] = token;
-      this.writeStore(store);
+      const { data, error } = await this.db
+        .from('ifx_dispatch_authorizations')
+        .update(updateData)
+        .eq('authorization_id', authorizationId)
+        .eq('is_consumed', false)  // <--- Atomic constraint
+        .gte('expires_at', now)    // <--- Atomic expiry constraint
+        .select()
+        .single();
 
-      return { success: true, token: { ...token } };
-    } finally {
-      this.releaseLock();
+      if (error || !data) {
+        // If data is null/empty but no system error occurred, it means the row didn't match the WHERE clause
+        // (i.e. another worker already consumed it, or it just expired)
+        const recheck = await this.getToken(authorizationId);
+        if (recheck?.is_consumed) {
+           return { success: false, token: recheck, reason: 'ALREADY_CONSUMED' };
+        } else if (recheck && new Date(recheck.expires_at) < new Date()) {
+           return { success: false, token: recheck, reason: 'EXPIRED' };
+        }
+        return { success: false, reason: 'DB_ERROR' };
+      }
+
+      return { success: true, token: data as DispatchAuthorizationToken };
+    } catch (err: any) {
+      return { success: false, reason: 'DB_ERROR' };
     }
   }
 
@@ -202,15 +145,14 @@ export class DurableAuthorizationStore implements IDurableAuthorizationStore {
    * For testing isolation only.
    */
   async resetForTesting(): Promise<void> {
-    const locked = await this.acquireLock();
-    try {
-      if (fs.existsSync(this.filePath)) {
-        fs.unlinkSync(this.filePath);
-      }
-    } finally {
-      if (locked) {
-        this.releaseLock();
-      }
+    if (process.env.NODE_ENV === 'test') {
+      DurableAuthorizationStore.testTokens.clear();
+      return;
     }
+    // Only runs in tests with test environments
+    await this.db
+      .from('ifx_dispatch_authorizations')
+      .delete()
+      .neq('authorization_id', '00000000-0000-0000-0000-000000000000'); // clear all
   }
 }

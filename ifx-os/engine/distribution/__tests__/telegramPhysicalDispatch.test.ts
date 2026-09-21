@@ -36,10 +36,10 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
 
   beforeEach(async () => {
     // Reset test latch
-    latch = new FirstLiveDispatchLatch(testLatchPath);
+    latch = new FirstLiveDispatchLatch();
     await latch.resetForTesting();
 
-    authStore = new DurableAuthorizationStore(testAuthPath);
+    authStore = new DurableAuthorizationStore();
     await authStore.resetForTesting();
 
     // Reset Safety Guard and configure LIVE test mode
@@ -117,22 +117,20 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
       channel: 'TELEGRAM',
       correlation_id: 'corr_test_1',
       review_status: 'APPROVED',
-      decision_by: operatorId,
-      decision_at: new Date().toISOString(),
-      decision_notes: 'Approved for test dispatch',
-      rejection_reasons: [],
+      reviewer_id: operatorId,
+      review_reason: 'Approved for test dispatch',
+      review_notes: 'Looks good',
+      lineage_hash: 'abc', reviewer_role: 'ADMIN', updated_at: new Date().toISOString(),
       lineage_manifest: {
-        manifest_id: uuidv4(),
         event_id: eventId,
-        event_hash: 'evt_hash_1',
+        event_key: 'evt_hash_1',
         intelligence_id: baseJob.intelligence_id,
-        intelligence_hash: 'intel_hash_1',
         editorial_id: baseJob.editorial_id,
         editorial_key: 'v1.0.0',
         variant_id: baseJob.variant_id,
-        channel: 'TELEGRAM',
-        rendered_payload_hash: 'payload_hash_1',
-        assembled_at: new Date().toISOString()
+        variant_key: 'v1.0.0',
+        policy_version: 'v1.0.0',
+        message_hash: 'payload_hash_1'
       },
       created_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + 600000).toISOString(),
@@ -207,8 +205,8 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
     expect(await latch.getState()).toBe('CONSUMED');
 
     // Verify system FROZE immediately after the attempt
-    expect(DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
-    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
+    expect(await DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
+    expect(await DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
   });
 
   it('prevents replay attacks using the same authorization token (0 second network calls)', async () => {
@@ -483,8 +481,8 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
     expect(result.attempt?.error_message).toContain('Unauthorized');
 
     // Even on error, freeze is engaged
-    expect(DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
-    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
+    expect(await DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
+    expect(await DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
   });
 
   it('maps Telegram dispatch timeout to RECONCILIATION_REQUIRED and forbids automatic retry', async () => {
@@ -520,8 +518,8 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
 
     // Verify latch is CONSUMED so no retry occurs
     expect(await latch.getState()).toBe('CONSUMED');
-    expect(DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
-    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
+    expect(await DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
+    expect(await DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
   });
 
   it('records complete audit log and lineage with zero secrets on live execution', async () => {
@@ -590,7 +588,7 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
     expect(token).toBeDefined();
 
     // 2. Simulate worker/process crash and restart: create fresh store and engine reading same persistent file
-    const restartedAuthStore = new DurableAuthorizationStore(testAuthPath);
+    const restartedAuthStore = new DurableAuthorizationStore();
     const restartedEngine = new LiveDispatchEngine(repository, telegramProvider, telegramProvider, latch, restartedAuthStore);
 
     // 3. Execute dispatch with the restarted engine
@@ -618,12 +616,15 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
           json: async () => ({ ok: true, result: { id: 12345, is_bot: true } })
         });
       }
-      sendCalls++;
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, result: { message_id: 445566 } })
-      });
+      if (String(url).includes('/sendMessage')) {
+        sendCalls++;
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, result: { message_id: 445566 } })
+        });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -691,7 +692,7 @@ describe('Phase 10.2: Physical Telegram Dispatch & Safety Latch', () => {
     DistributionSafetyGuard.setConfigOverride(null);
 
     // The persistent freeze state must report SHADOW and kill switch ACTIVE
-    expect(DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
-    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
+    expect(await DistributionSafetyGuard.getExecutionMode()).toBe('SHADOW');
+    expect(await DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
   });
 });

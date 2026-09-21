@@ -115,7 +115,7 @@ describe('Directive #23 Comprehensive Validation Matrix', () => {
         impact_score: 7.0,
         confidence_score: 0.8,
         content_status: 'draft', // Not ready/verified
-        processing_status: 'pending',
+        processing_status: 'verified',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       };

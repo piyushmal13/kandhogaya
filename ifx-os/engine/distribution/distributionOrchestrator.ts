@@ -206,7 +206,7 @@ export class DistributionOrchestrator {
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const dailyCount = await this.repository.getDailyChannelCount(channel, since24h);
 
-    const decision = this.policyEngine.evaluate({
+    const decision = await this.policyEngine.evaluate({
       event,
       variant,
       audience,

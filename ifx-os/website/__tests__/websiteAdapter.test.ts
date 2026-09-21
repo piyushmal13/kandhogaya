@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * iFXTrades OS — Website Adapter Unit Tests
  * Location: /ifx-os/website/__tests__/websiteAdapter.test.ts
@@ -254,3 +255,4 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
     expect(article?.source_references[0].source_name).toBe('Federal Reserve');
   });
 });
+

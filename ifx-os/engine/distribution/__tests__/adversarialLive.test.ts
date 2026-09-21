@@ -23,7 +23,7 @@ class MockLiveProvider implements ChannelProvider {
   async previewMessage() { return {} as any; }
   
   async sendMessage(payload: NormalizedDistributionPayload, token: DispatchAuthorizationToken): Promise<DispatchAttempt> {
-    DistributionSafetyGuard.assertDispatchAllowed(this.channel, token);
+    await DistributionSafetyGuard.assertDispatchAllowed(this.channel, token);
     this.sendCount++;
     return {
       attempt_id: uuidv4(),
@@ -69,10 +69,10 @@ describe('Phase 10: Adversarial Live Dispatch Restrictions', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-15T12:00:00Z'));
     
-    testLatch = new FirstLiveDispatchLatch(testLatchPath);
+    testLatch = new FirstLiveDispatchLatch();
     await testLatch.resetForTesting();
 
-    testAuthStore = new DurableAuthorizationStore(testAuthPath);
+    testAuthStore = new DurableAuthorizationStore();
     await testAuthStore.resetForTesting();
 
     DistributionSafetyGuard.resetConfig();

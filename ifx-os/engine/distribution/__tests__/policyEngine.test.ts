@@ -90,10 +90,10 @@ describe('DistributionPolicyEngine', () => {
     expect(policyEngine.calculatePriority(4.0)).toBe('LOW');
   });
 
-  it('approves eligible high-impact event when all gates pass', () => {
+  it('approves eligible high-impact event when all gates pass', async () => {
     // Evaluation during active hours (e.g. 12:00 UTC)
     const activeTime = new Date('2026-09-15T12:00:00Z');
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: sampleEvent,
       variant: sampleVariant,
       audience: sampleAudience,
@@ -108,9 +108,9 @@ describe('DistributionPolicyEngine', () => {
     expect(decision.suppression_reason).toBeNull();
   });
 
-  it('suppresses event when impact score is below threshold (LOW priority)', () => {
+  it('suppresses event when impact score is below threshold (LOW priority)', async () => {
     const lowEvent = { ...sampleEvent, impact_score: 3.5 };
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: lowEvent,
       variant: sampleVariant,
       audience: sampleAudience,
@@ -123,8 +123,8 @@ describe('DistributionPolicyEngine', () => {
     expect(decision.is_eligible).toBe(false);
   });
 
-  it('suppresses dispatch when daily frequency cap is exceeded', () => {
-    const decision = policyEngine.evaluate({
+  it('suppresses dispatch when daily frequency cap is exceeded', async () => {
+    const decision = await policyEngine.evaluate({
       event: sampleEvent,
       variant: sampleVariant,
       audience: sampleAudience,
@@ -136,9 +136,9 @@ describe('DistributionPolicyEngine', () => {
     expect(decision.suppression_reason).toBe('FREQUENCY_CAP_EXCEEDED');
   });
 
-  it('suppresses variant if not in APPROVED status', () => {
+  it('suppresses variant if not in APPROVED status', async () => {
     const draftVariant = { ...sampleVariant, variant_status: 'DRAFT' as const };
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: sampleEvent,
       variant: draftVariant,
       audience: sampleAudience,
@@ -150,12 +150,12 @@ describe('DistributionPolicyEngine', () => {
     expect(decision.suppression_reason).toBe('CONTENT_NOT_APPROVED');
   });
 
-  it('suppresses variant containing prohibited certainty language', () => {
+  it('suppresses variant containing prohibited certainty language', async () => {
     const dirtyVariant = {
       ...sampleVariant,
       body: 'This trade is guaranteed 100% win with zero risk profit.'
     };
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: sampleEvent,
       variant: dirtyVariant,
       audience: sampleAudience,
@@ -167,9 +167,9 @@ describe('DistributionPolicyEngine', () => {
     expect(decision.suppression_reason).toBe('PROHIBITED_CLAIM');
   });
 
-  it('suppresses variant lacking verified canonical sources', () => {
+  it('suppresses variant lacking verified canonical sources', async () => {
     const sourcelessVariant = { ...sampleVariant, sources: [] };
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: sampleEvent,
       variant: sourcelessVariant,
       audience: sampleAudience,
@@ -181,12 +181,12 @@ describe('DistributionPolicyEngine', () => {
     expect(decision.suppression_reason).toBe('MISSING_SOURCE');
   });
 
-  it('suppresses normal event during quiet hours but allows critical override', () => {
+  it('suppresses normal event during quiet hours but allows critical override', async () => {
     const quietTime = new Date('2026-09-15T23:00:00Z'); // 23 UTC is quiet hour (17 to 1)
 
     // Normal impact (7.2) -> suppressed
     const highEvent = { ...sampleEvent, impact_score: 7.2 };
-    const normalDecision = policyEngine.evaluate({
+    const normalDecision = await policyEngine.evaluate({
       event: highEvent,
       variant: sampleVariant,
       audience: sampleAudience,
@@ -199,7 +199,7 @@ describe('DistributionPolicyEngine', () => {
 
     // Critical impact (9.2) -> allowed by critical override
     const criticalEvent = { ...sampleEvent, impact_score: 9.2 };
-    const criticalDecision = policyEngine.evaluate({
+    const criticalDecision = await policyEngine.evaluate({
       event: criticalEvent,
       variant: sampleVariant,
       audience: sampleAudience,

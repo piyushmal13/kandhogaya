@@ -172,7 +172,7 @@ export class MockNumericDriftProvider extends MockEditorialProvider {
     super((context) => {
       const facts = context.intelligence.intelligence.facts.map((f, idx) => ({
         id: `fact-${idx + 1}`,
-        text: f.fact.replace(/3\.1%?/g, driftDelta),
+        text: f.text.replace(/3\.1%?/g, driftDelta),
         type: 'FACT' as const,
         metric: f.metric,
         actual: driftDelta, // Altered from 3.1%

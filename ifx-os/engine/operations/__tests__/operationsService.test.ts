@@ -97,15 +97,15 @@ describe('OperationsService Suite (Phase 9)', () => {
   });
 
   it('allows emergency kill switch modification by ADMIN and logs audit entry', async () => {
-    await service.setGlobalKillSwitch(false, 'admin_super', 'ADMIN', 'Scheduled simulation testing');
-    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(false);
+    await service.setGlobalKillSwitch(false, 'admin_super', 'ADMIN', 'Testing emergency flow');
+    expect(await DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(false);
 
     const auditEntries = await service.getAuditLog({ actorId: 'admin_super' });
-    expect(auditEntries.length).toBeGreaterThan(0);
+    expect(auditEntries.length).toBe(1);
     expect(auditEntries[0].action).toBe('DEACTIVATE_GLOBAL_KILL_SWITCH');
 
-    // Re-arm for safety
-    await service.setGlobalKillSwitch(true, 'admin_super', 'ADMIN', 'Testing complete, re-arming');
-    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
+    // Restore
+    await service.setGlobalKillSwitch(true, 'admin_super', 'ADMIN', 'Restoring after test');
+    expect(await DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
   });
 });

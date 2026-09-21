@@ -51,7 +51,7 @@ describe('Operations Adversarial Security Suite (Phase 9)', () => {
     ).rejects.toThrow('ADMIN clearance required');
 
     // Verify kill switch remained intact
-    expect(DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
+    expect(await DistributionSafetyGuard.isGlobalKillSwitchActive()).toBe(true);
   });
 
   it('invalidates an existing approval if the outbound message hash is altered post-review', async () => {

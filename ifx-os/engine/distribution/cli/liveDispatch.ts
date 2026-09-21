@@ -21,7 +21,7 @@ async function runLiveDispatch() {
     console.log('--- Phase 10 LIVE DISPATCH EXECUTION ---');
     console.log('⚠️  WARNING: You are initiating a LIVE dispatch sequence. ⚠️\n');
 
-    const mode = DistributionSafetyGuard.getExecutionMode();
+    const mode = await DistributionSafetyGuard.getExecutionMode();
     if (mode !== 'LIVE') {
       console.log(`❌ System is not in LIVE mode (Current: ${mode}). Dispatch will be blocked.`);
     }

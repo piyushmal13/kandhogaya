@@ -70,7 +70,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
     DistributionSafetyGuard.resetConfig();
   });
 
-  it('permits broadcast to audiences with explicit OPTED_IN status', () => {
+  it('permits broadcast to audiences with explicit OPTED_IN status', async () => {
     const optedInAudience: Audience = {
       id: 'AUD-WA-1',
       type: 'WHATSAPP_BROADCAST',
@@ -83,7 +83,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       timezone: 'UTC'
     };
 
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: validEvent,
       variant: validVariant,
       audience: optedInAudience,
@@ -95,7 +95,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
     expect(decision.is_eligible).toBe(true);
   });
 
-  it('suppresses dispatch to audiences with OPTED_OUT status', () => {
+  it('suppresses dispatch to audiences with OPTED_OUT status', async () => {
     const optedOutAudience: Audience = {
       id: 'AUD-WA-2',
       type: 'WHATSAPP_BROADCAST',
@@ -108,7 +108,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       timezone: 'UTC'
     };
 
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: validEvent,
       variant: validVariant,
       audience: optedOutAudience,
@@ -120,7 +120,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
     expect(decision.suppression_reason).toBe('OPT_OUT');
   });
 
-  it('suppresses dispatch to audiences with BLOCKED status', () => {
+  it('suppresses dispatch to audiences with BLOCKED status', async () => {
     const blockedAudience: Audience = {
       id: 'AUD-WA-3',
       type: 'WHATSAPP_BROADCAST',
@@ -133,7 +133,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       timezone: 'UTC'
     };
 
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: validEvent,
       variant: validVariant,
       audience: blockedAudience,
@@ -145,7 +145,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
     expect(decision.suppression_reason).toBe('BLOCKED');
   });
 
-  it('suppresses dispatch to UNVERIFIED or UNKNOWN consent states', () => {
+  it('suppresses dispatch to UNVERIFIED or UNKNOWN consent states', async () => {
     const unverifiedAudience: Audience = {
       id: 'AUD-WA-4',
       type: 'WHATSAPP_BROADCAST',
@@ -158,7 +158,7 @@ describe('Audience Consent & Opt-Out Suppression', () => {
       timezone: 'UTC'
     };
 
-    const decision = policyEngine.evaluate({
+    const decision = await policyEngine.evaluate({
       event: validEvent,
       variant: validVariant,
       audience: unverifiedAudience,

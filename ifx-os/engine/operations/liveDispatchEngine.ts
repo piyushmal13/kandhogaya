@@ -69,8 +69,8 @@ export class LiveDispatchEngine {
     const errors: string[] = [];
     const approval = await this.repository.getApprovalById(approvalId);
     
-    const killSwitch = DistributionSafetyGuard.isGlobalKillSwitchActive();
-    const liveMode = DistributionSafetyGuard.getExecutionMode() === 'LIVE';
+    const killSwitch = await DistributionSafetyGuard.isGlobalKillSwitchActive();
+    const liveMode = (await DistributionSafetyGuard.getExecutionMode()) === 'LIVE';
     const latchState = await this.latch.getState();
 
     if (!isDryRun && latchState === 'CONSUMED') {
@@ -390,7 +390,7 @@ export class LiveDispatchEngine {
       // After any physical attempt (success, failure, timeout, or uncaught exception),
       // lock distribution back to SHADOW and engage global kill switch immediately.
       if (!params.dryRun) {
-        DistributionSafetyGuard.freezeLiveDispatch();
+        await DistributionSafetyGuard.freezeLiveDispatch();
       }
     }
   }

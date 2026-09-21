@@ -89,7 +89,7 @@ export class TelegramProvider implements ChannelProvider {
     authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken
   ): Promise<DispatchAttempt> {
     // 1. Absolute Publication Lock & Authorization Check
-    DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM', authorization);
+    await DistributionSafetyGuard.assertDispatchAllowed('TELEGRAM', authorization);
 
     const targetChatId = payload.recipient_or_target || this.defaultChannelId;
 
@@ -268,7 +268,7 @@ export class TelegramProvider implements ChannelProvider {
       attempt_id: uuidv4(),
       distribution_id: uuidv4(),
       channel: 'TELEGRAM',
-      mode: DistributionSafetyGuard.getExecutionMode(),
+      mode: await DistributionSafetyGuard.getExecutionMode(),
       timestamp: new Date().toISOString(),
       provider_status: status,
       provider_request_id: `tg_sim_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
@@ -289,7 +289,7 @@ export class TelegramProvider implements ChannelProvider {
    * Health check reporting provider configuration and connectivity via getMe.
    */
   async healthCheck(): Promise<ProviderHealthReport> {
-    const mode = DistributionSafetyGuard.getExecutionMode();
+    const mode = await DistributionSafetyGuard.getExecutionMode();
     const configValid = Boolean(this.botToken && this.botToken.includes(':'));
 
     if (!configValid) {

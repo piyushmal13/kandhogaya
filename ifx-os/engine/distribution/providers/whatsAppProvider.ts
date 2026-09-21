@@ -113,7 +113,7 @@ export class WhatsAppProvider implements ChannelProvider {
     authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken
   ): Promise<DispatchAttempt> {
     // 1. Absolute Publication Lock & Authorization Check
-    DistributionSafetyGuard.assertDispatchAllowed('WHATSAPP', authorization);
+    await DistributionSafetyGuard.assertDispatchAllowed('WHATSAPP', authorization);
 
     // 2. Network Dispatch Simulation for Phase 10 (Zero Real Sends allowed yet)
     // The Phase 10 instructions state: "Do not execute the first live dispatch."
@@ -162,7 +162,7 @@ export class WhatsAppProvider implements ChannelProvider {
       attempt_id: uuidv4(),
       distribution_id: uuidv4(),
       channel: 'WHATSAPP',
-      mode: DistributionSafetyGuard.getExecutionMode(),
+      mode: await DistributionSafetyGuard.getExecutionMode(),
       timestamp: new Date().toISOString(),
       provider_status: status,
       provider_request_id: `wa_sim_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
@@ -186,7 +186,7 @@ export class WhatsAppProvider implements ChannelProvider {
    * Proves the Access Token has permission to read the Phone Number ID.
    */
   async healthCheck(): Promise<ProviderHealthReport> {
-    const mode = DistributionSafetyGuard.getExecutionMode();
+    const mode = await DistributionSafetyGuard.getExecutionMode();
     const configValid = Boolean(this.accessToken && this.phoneNumberId);
 
     if (!configValid) {

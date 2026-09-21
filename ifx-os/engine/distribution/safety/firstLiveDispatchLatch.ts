@@ -1,9 +1,10 @@
 /**
- * iFXTrades OS — First Live Dispatch Durable Latch (Phase 10.2)
+ * iFXTrades OS — First Live Dispatch Durable Latch (Phase 10.2.1)
  * Location: /ifx-os/engine/distribution/safety/firstLiveDispatchLatch.ts
  * 
  * Enforces a durable, atomic, one-time latch for the first physical live dispatch.
  * Survives process restarts, worker recycling, and duplicate invocations.
+ * Backed by PostgreSQL authoritative control plane.
  * 
  * Invariants:
  * - Default state is ARMED.
@@ -11,8 +12,7 @@
  * - Once CONSUMED, any subsequent physical dispatch attempt is hard-blocked.
  */
 
-import fs from 'fs';
-import path from 'path';
+import { getControlPlaneDb } from '../../persistence/controlPlaneDb';
 
 export type FirstLiveDispatchState = 'ARMED' | 'CONSUMED';
 
@@ -29,99 +29,71 @@ export interface LatchRecord {
 }
 
 export class FirstLiveDispatchLatch {
-  private static defaultFilePath = path.join(process.cwd(), 'ifx-os', 'state', 'first_live_dispatch_latch.json');
-  private filePath: string;
+  private db = getControlPlaneDb();
 
-  constructor(customPath?: string) {
-    this.filePath = customPath || process.env.IFX_FIRST_LIVE_LATCH_PATH || FirstLiveDispatchLatch.defaultFilePath;
-  }
+  // Test-only in-memory state
+  private static testState: FirstLiveDispatchState = 'ARMED';
 
   /**
-   * Resolves the current state of the latch from persistent storage.
+   * Resolves the current state of the latch from PostgreSQL.
    */
   async getState(): Promise<FirstLiveDispatchState> {
+    if (process.env.NODE_ENV === 'test') return FirstLiveDispatchLatch.testState;
+
     try {
-      if (!fs.existsSync(this.filePath)) {
-        return 'ARMED'; // Default unconsumed state
+      const { data, error } = await this.db
+        .from('ifx_distribution_control_state')
+        .select('first_live_latch_state')
+        .eq('id', 1)
+        .single();
+
+      if (error || !data) {
+        // Fail-closed behavior
+        return 'CONSUMED';
       }
-      const raw = fs.readFileSync(this.filePath, 'utf8');
-      const data: LatchRecord = JSON.parse(raw);
-      return data.state === 'CONSUMED' ? 'CONSUMED' : 'ARMED';
+
+      return data.first_live_latch_state as FirstLiveDispatchState;
     } catch {
-      // In case of read failure or corruption, fail-closed to CONSUMED for safety
+      // In case of read failure or DB unavailability, fail-closed to CONSUMED for safety
       return 'CONSUMED';
     }
   }
 
   /**
    * Atomically transitions the latch from ARMED to CONSUMED.
-   * Returns true if transition succeeded, false if already CONSUMED.
+   * Returns true if transition succeeded, false if already CONSUMED or DB failed.
    */
   async consume(metadata?: LatchRecord['consumed_by']): Promise<boolean> {
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    const lockPath = `${this.filePath}.lock`;
-    let lockFd: number | null = null;
-
-    // Spin-wait lock acquisition for cross-process mutual exclusion (max 2 seconds)
-    const start = Date.now();
-    while (lockFd === null) {
-      try {
-        lockFd = fs.openSync(lockPath, 'wx'); // Exclusive creation
-      } catch (err: any) {
-        if (err.code === 'EEXIST') {
-          if (Date.now() - start > 2000) {
-            // Lock timeout; break lock if stale
-            try { fs.unlinkSync(lockPath); } catch {}
-          }
-          await new Promise(resolve => setTimeout(resolve, 25));
-        } else {
-          throw err;
-        }
-      }
+    if (process.env.NODE_ENV === 'test') {
+      if (FirstLiveDispatchLatch.testState === 'CONSUMED') return false;
+      FirstLiveDispatchLatch.testState = 'CONSUMED';
+      return true;
     }
 
     try {
-      // Check existing state under lock
-      if (fs.existsSync(this.filePath)) {
-        const raw = fs.readFileSync(this.filePath, 'utf8');
-        try {
-          const current: LatchRecord = JSON.parse(raw);
-          if (current.state === 'CONSUMED') {
-            return false; // Already consumed
-          }
-        } catch {
-          return false; // Corrupted file, fail-closed
-        }
+      // Atomic claim: only succeeds if currently ARMED and not frozen
+      const { data, error } = await this.db
+        .from('ifx_distribution_control_state')
+        .update({
+          first_live_latch_state: 'CONSUMED',
+          latch_consumed_at: new Date().toISOString(),
+          latch_consumed_by: metadata || {}
+        })
+        .eq('id', 1)
+        .eq('first_live_latch_state', 'ARMED')
+        .eq('frozen', false)
+        .select()
+        .single();
+
+      if (error) {
+        // Update failed (e.g. race condition where no rows matched the WHERE clause)
+        return false;
       }
 
-      const newRecord: LatchRecord = {
-        state: 'CONSUMED',
-        updated_at: new Date().toISOString(),
-        consumed_by: metadata
-      };
-
-      // Atomic write via temp file rename
-      const tempPath = `${this.filePath}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(newRecord, null, 2), 'utf8');
-      
-      try {
-        fs.renameSync(tempPath, this.filePath);
-      } catch {
-        // Fallback for systems where renameSync cannot overwrite
-        fs.copyFileSync(tempPath, this.filePath);
-        try { fs.unlinkSync(tempPath); } catch {}
-      }
-
-      return true;
-    } finally {
-      if (lockFd !== null) {
-        try { fs.closeSync(lockFd); } catch {}
-        try { fs.unlinkSync(lockPath); } catch {}
-      }
+      return !!data;
+    } catch {
+      // In case of DB unavailability during write, fail-closed
+      return false;
     }
   }
 
@@ -129,15 +101,17 @@ export class FirstLiveDispatchLatch {
    * Resets the latch to ARMED (Strictly for unit and integration testing fixtures).
    */
   async resetForTesting(): Promise<void> {
-    const dir = path.dirname(this.filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    if (process.env.NODE_ENV === 'test') {
+      FirstLiveDispatchLatch.testState = 'ARMED';
+      return;
     }
-
-    const record: LatchRecord = {
-      state: 'ARMED',
-      updated_at: new Date().toISOString()
-    };
-    fs.writeFileSync(this.filePath, JSON.stringify(record, null, 2), 'utf8');
+    await this.db
+      .from('ifx_distribution_control_state')
+      .update({
+        first_live_latch_state: 'ARMED',
+        latch_consumed_at: null,
+        latch_consumed_by: null
+      })
+      .eq('id', 1);
   }
 }

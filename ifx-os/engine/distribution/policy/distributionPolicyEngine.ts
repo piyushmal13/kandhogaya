@@ -116,7 +116,7 @@ export class DistributionPolicyEngine {
   /**
    * Evaluates complete policy eligibility for a candidate message.
    */
-  evaluate(input: PolicyEvaluationInput): DispatchDecision {
+  async evaluate(input: PolicyEvaluationInput): Promise<DispatchDecision> {
     const { event, variant, audience, channel, dailyChannelSentCount } = input;
     const now = input.evaluationTimeUtc ?? new Date();
 
@@ -124,7 +124,7 @@ export class DistributionPolicyEngine {
     const priority = this.calculatePriority(event.impact_score);
 
     // 2. Global Kill Switch Check
-    if (DistributionSafetyGuard.isGlobalKillSwitchActive()) {
+    if (await DistributionSafetyGuard.isGlobalKillSwitchActive()) {
       return {
         decision: 'SHOULD_SUPPRESS',
         priority,

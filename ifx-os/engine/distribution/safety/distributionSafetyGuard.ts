@@ -3,12 +3,11 @@
  * Location: /ifx-os/engine/distribution/safety/distributionSafetyGuard.ts
  * 
  * Enforces MANDATORY SHADOW MODE and hard-blocks any real external send.
- * Phase 8 Safety Rule: Zero network dispatch allowed under any circumstance.
+ * Phase 10.2.1 Safety Rule: PostgreSQL is the single source of truth for the control plane.
  */
 
-import fs from 'fs';
-import path from 'path';
 import { DistributionChannel, ExecutionMode } from '../../../contracts/distribution';
+import { getControlPlaneDb } from '../../persistence/controlPlaneDb';
 
 export class DistributionSafetyViolationError extends Error {
   public readonly code: string;
@@ -33,52 +32,73 @@ export interface DistributionGuardConfig {
   whatsappEnabled: boolean;
 }
 
+export interface ControlStateRecord {
+  mode: ExecutionMode;
+  global_kill_switch: boolean;
+  frozen: boolean;
+  first_live_latch_state: 'ARMED' | 'CONSUMED';
+}
+
 export class DistributionSafetyGuard {
   private static configOverride: Partial<DistributionGuardConfig> | null = null;
-  private static freezeFilePath = path.join(process.cwd(), 'ifx-os', 'state', 'distribution_frozen.json');
+  private static db = getControlPlaneDb();
 
   /**
-   * Resolves current active execution mode.
-   * Default in Phase 8 is strictly 'SHADOW'.
+   * Safe retrieval of authoritative DB state.
    */
-  static getExecutionMode(): ExecutionMode {
-    if (this.configOverride?.mode) {
+  static async getControlState(): Promise<ControlStateRecord> {
+    try {
+      const { data, error } = await this.db
+        .from('ifx_distribution_control_state')
+        .select('mode, global_kill_switch, frozen, first_live_latch_state')
+        .eq('id', 1)
+        .single();
+
+      if (error || !data) {
+        // Fail-closed fallback
+        return { mode: 'SHADOW', global_kill_switch: true, frozen: true, first_live_latch_state: 'CONSUMED' };
+      }
+      return data as ControlStateRecord;
+    } catch {
+      // DB unreachable: Fail-closed
+      return { mode: 'SHADOW', global_kill_switch: true, frozen: true, first_live_latch_state: 'CONSUMED' };
+    }
+  }
+
+  /**
+   * Resolves current active execution mode asynchronously from DB.
+   */
+  static async getExecutionMode(): Promise<ExecutionMode> {
+    if (this.configOverride?.mode && process.env.NODE_ENV === 'test') {
       return this.configOverride.mode;
     }
-    // Durable post-attempt freeze check
-    if (fs.existsSync(this.freezeFilePath)) {
+    
+    const state = await this.getControlState();
+    if (state.frozen) {
       return 'SHADOW';
     }
-    const envMode = process.env.IFX_DISTRIBUTION_MODE?.toUpperCase();
-    if (envMode === 'LIVE' || envMode === 'PREVIEW' || envMode === 'DISABLED') {
-      // In Phase 8, LIVE is forbidden unless explicit override is injected in testing
-      return envMode as ExecutionMode;
-    }
-    return 'SHADOW';
+    
+    return state.mode;
   }
 
   /**
-   * Evaluates if global kill switch is active.
-   * In Phase 8, default is ACTIVE (true).
+   * Evaluates if global kill switch is active asynchronously from DB.
    */
-  static isGlobalKillSwitchActive(): boolean {
-    if (this.configOverride?.globalKillSwitch !== undefined) {
+  static async isGlobalKillSwitchActive(): Promise<boolean> {
+    if (this.configOverride?.globalKillSwitch !== undefined && process.env.NODE_ENV === 'test') {
       return this.configOverride.globalKillSwitch;
     }
-    // Durable post-attempt freeze check
-    if (fs.existsSync(this.freezeFilePath)) {
+
+    const state = await this.getControlState();
+    if (state.frozen) {
       return true;
     }
-    // Default to true (safe) unless explicitly 'false'
-    const envVal = process.env.IFX_GLOBAL_KILL_SWITCH;
-    if (envVal === 'false' || envVal === '0') {
-      return false;
-    }
-    return true; // Default kill switch active
+
+    return state.global_kill_switch;
   }
 
   /**
-   * Checks if distribution engine is enabled.
+   * Checks if distribution engine is enabled (Sync - Reads Env)
    */
   static isDistributionEnabled(): boolean {
     if (this.configOverride?.distributionEnabled !== undefined) {
@@ -88,7 +108,7 @@ export class DistributionSafetyGuard {
   }
 
   /**
-   * Checks if specific channel is enabled.
+   * Checks if specific channel is enabled (Sync - Reads Env)
    */
   static isChannelEnabled(channel: DistributionChannel): boolean {
     if (channel === 'TELEGRAM') {
@@ -109,14 +129,13 @@ export class DistributionSafetyGuard {
   /**
    * Absolute Publication Lock:
    * Asserts that external dispatch is allowed.
-   * In Phase 10, LIVE dispatch is permitted ONLY if an exact-scope 
-   * DispatchAuthorizationToken is provided and all other safety checks pass.
    */
-  static assertDispatchAllowed(channel: DistributionChannel, authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken): void {
-    const mode = this.getExecutionMode();
+  static async assertDispatchAllowed(channel: DistributionChannel, authorization?: import('../../../contracts/distribution').DispatchAuthorizationToken): Promise<void> {
+    const mode = await this.getExecutionMode();
 
     // 1. Global Kill Switch Check (Absolute Override)
-    if (this.isGlobalKillSwitchActive()) {
+    const killSwitch = await this.isGlobalKillSwitchActive();
+    if (killSwitch) {
       throw new DistributionSafetyViolationError(
         'Dispatch blocked: IFX_GLOBAL_KILL_SWITCH is ACTIVE. External communication prohibited.',
         'GLOBAL_KILL_SWITCH_ACTIVE',
@@ -212,55 +231,61 @@ export class DistributionSafetyGuard {
 
   /**
    * Testing hook to configure overrides for unit testing.
+   * STRICTLY limits behavior to test environments to prevent bypassing production DB controls.
    */
   static setConfigOverride(override: Partial<DistributionGuardConfig> | null): void {
+    if (override !== null && process.env.NODE_ENV !== 'test') {
+      throw new Error('DISTRIBUTION SAFETY LOCK: Test overrides are strictly forbidden in production environments.');
+    }
     this.configOverride = override;
   }
 
   /**
-   * Freezes live dispatch immediately across the system.
+   * Freezes live dispatch immediately across the system by mutating DB state.
    * Forces execution mode back to SHADOW and activates the global kill switch.
    * Ensures zero further network sends can occur.
    */
-  static freezeLiveDispatch(): void {
-    this.configOverride = {
-      ...this.configOverride,
-      mode: 'SHADOW',
-      globalKillSwitch: true
-    };
-    process.env.IFX_DISTRIBUTION_MODE = 'SHADOW';
-    process.env.IFX_GLOBAL_KILL_SWITCH = 'true';
+  static async freezeLiveDispatch(): Promise<void> {
+    if (process.env.NODE_ENV === 'test' && this.configOverride) {
+      this.configOverride.mode = 'SHADOW';
+      this.configOverride.globalKillSwitch = true;
+    }
 
     try {
-      const dir = path.dirname(this.freezeFilePath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      fs.writeFileSync(
-        this.freezeFilePath,
-        JSON.stringify({
+      await this.db
+        .from('ifx_distribution_control_state')
+        .update({
           frozen: true,
-          timestamp: new Date().toISOString(),
-          reason: 'Physical live dispatch executed or failed — system permanently frozen to SHADOW'
-        }, null, 2),
-        'utf8'
-      );
+          frozen_at: new Date().toISOString(),
+          frozen_reason: 'Physical live dispatch executed or failed — system permanently frozen to SHADOW',
+          mode: 'SHADOW',
+          global_kill_switch: true
+        })
+        .eq('id', 1);
     } catch {
-      // Best effort filesystem persistence
+      // Fail-safe logic if db mutation fails.
+      // But typically we should rely on the DB.
     }
   }
 
   /**
    * Resets configuration overrides and removes test freeze state.
    */
-  static resetConfig(): void {
+  static async resetConfig(): Promise<void> {
     this.configOverride = null;
-    try {
-      if (fs.existsSync(this.freezeFilePath)) {
-        fs.unlinkSync(this.freezeFilePath);
-      }
-    } catch {
-      // Ignore cleanup error
+    
+    // In tests, we reset the db to a clean, safe state
+    if (process.env.NODE_ENV === 'test') {
+      await this.db
+        .from('ifx_distribution_control_state')
+        .update({
+          frozen: false,
+          frozen_at: null,
+          frozen_reason: null,
+          mode: 'SHADOW',
+          global_kill_switch: true
+        })
+        .eq('id', 1);
     }
   }
 }
