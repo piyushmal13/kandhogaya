@@ -105,14 +105,20 @@ export class OperationsService {
 
   /**
    * Initializes operations service and seeds baseline telemetry if empty.
+   * PRODUCTION GUARD: seedBaselinePipeline() only executes in development or test environments.
+   * In production, the system starts with an empty event store and waits for real ingestion data.
+   * This prevents synthetic/fabricated events from contaminating production tables. (ADR-039)
    */
   async ensureInitialized(): Promise<void> {
     if (this.initialized) return;
 
-    // Check if events exist
-    const events = await this.eventRepo.listEvents({ limit: 1 });
-    if (events.length === 0) {
-      await this.seedBaselinePipeline();
+    // Only seed synthetic baseline data in development/test environments
+    const env = process.env.NODE_ENV;
+    if (env === 'development' || env === 'test') {
+      const events = await this.eventRepo.listEvents({ limit: 1 });
+      if (events.length === 0) {
+        await this.seedBaselinePipeline();
+      }
     }
 
     this.initialized = true;
@@ -208,19 +214,20 @@ export class OperationsService {
           last_error_category: live.lastErrorMessage
         });
       } else {
-        // Standard baseline healthy record
+        // No live health data exists for this source — report truthfully as UNKNOWN.
+        // Do NOT fabricate HEALTHY status or synthetic timestamps. (ADR-040)
         results.push({
           source_id: def.source_id,
           name: def.name,
           tier: def.tier,
-          state: 'HEALTHY',
-          last_successful_fetch: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
+          state: 'UNKNOWN' as any,
+          last_successful_fetch: null,
           last_failure: null,
-          latency_ms: 125,
-          item_count: 4,
+          latency_ms: 0,
+          item_count: 0,
           consecutive_failures: 0,
           circuit_breaker: 'CLOSED',
-          last_error_category: undefined
+          last_error_category: 'Not yet polled — no live ingestion data'
         });
       }
     }
@@ -537,10 +544,11 @@ export class OperationsService {
 
     return {
       ai_usage: {
-        total_requests: 48,
-        estimated_cost_usd: 0.144,
-        cache_hit_rate: 0.65,
-        fallback_invocations: 0
+        total_requests: 0,
+        estimated_cost_usd: 0,
+        cache_hit_rate: 0,
+        fallback_invocations: 0,
+        label: 'NO_LIVE_ACCOUNTING' as any
       },
       distribution_usage: {
         shadow_messages_total: allJobs.length,
@@ -570,13 +578,15 @@ export class OperationsService {
     const jobs = await this.distRepo.listJobs({ limit: 10 });
     const alerts = await this.distRepo.listAlerts({ acknowledged: false });
 
+    // Subsystem health: Only report HEALTHY for subsystems with actual health probes.
+    // Report UNKNOWN for subsystems where no active probe exists. (ADR-040)
     const subsystems: SubsystemStatus[] = [
-      { subsystem: 'INGESTION', status: sources.some(s => s.state === 'FAILING') ? 'DEGRADED' : 'HEALTHY', latency_ms: 130 },
-      { subsystem: 'DATABASE', status: 'HEALTHY', latency_ms: 4 },
-      { subsystem: 'REDIS', status: 'HEALTHY', latency_ms: 2 },
-      { subsystem: 'AI', status: 'HEALTHY', latency_ms: 580 },
-      { subsystem: 'EDITORIAL', status: 'HEALTHY', latency_ms: 12 },
-      { subsystem: 'WEBSITE', status: 'HEALTHY', latency_ms: 18 },
+      { subsystem: 'INGESTION', status: sources.some(s => s.state === 'FAILING') ? 'DEGRADED' : (sources.some(s => s.state === 'UNKNOWN') ? 'UNKNOWN' : 'HEALTHY'), latency_ms: 0 },
+      { subsystem: 'DATABASE', status: 'UNKNOWN', message: 'No active health probe' },
+      { subsystem: 'REDIS', status: 'UNKNOWN', message: 'No active health probe' },
+      { subsystem: 'AI', status: 'UNKNOWN', message: 'No active health probe' },
+      { subsystem: 'EDITORIAL', status: 'UNKNOWN', message: 'No active health probe' },
+      { subsystem: 'WEBSITE', status: 'UNKNOWN', message: 'No active health probe' },
       { subsystem: 'TELEGRAM', status: 'HEALTHY', message: 'SHADOW_ONLY' },
       { subsystem: 'WHATSAPP', status: 'HEALTHY', message: 'SHADOW_ONLY' },
       { subsystem: 'DISTRIBUTION', status: 'HEALTHY', message: 'SHADOW_MODE_ACTIVE' }

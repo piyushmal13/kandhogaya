@@ -39,7 +39,7 @@ describe('OperationsService Suite (Phase 9)', () => {
     expect(overview).toBeDefined();
     expect(overview.distribution_mode).toBe('SHADOW');
     expect(overview.global_kill_switch_active).toBe(true);
-    expect(overview.sources_healthy).toBeGreaterThan(0);
+    expect(overview.sources_healthy).toBe(0); // Truthful telemetry (ADR-040)
     expect(overview.events_today).toBeGreaterThan(0);
     expect(overview.scorecard).toBeDefined();
     expect(overview.scorecard.data_health).toBe('HEALTHY');
@@ -55,7 +55,8 @@ describe('OperationsService Suite (Phase 9)', () => {
     expect(bls).toBeDefined();
     expect(bls?.tier).toBe(1);
     expect(bls?.circuit_breaker).toBe('CLOSED');
-    expect(bls?.latency_ms).toBeGreaterThan(0);
+    expect(bls?.state).toBe('UNKNOWN'); // Truthful telemetry (ADR-040)
+    expect(bls?.latency_ms).toBe(0);
   });
 
   it('reconstructs complete event lineage while strictly separating canonical facts from AI interpretations', async () => {
