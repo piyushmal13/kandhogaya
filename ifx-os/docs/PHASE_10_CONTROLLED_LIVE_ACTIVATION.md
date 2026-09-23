@@ -36,9 +36,9 @@ graph TD
 
 2. **Durable One-Time Latch (`FirstLiveDispatchLatch`)**:
    - Enforces that exactly one live dispatch can occur during the initial rollout.
-   - Backed by persistent atomic filesystem locking (`ifx-os/state/first_live_dispatch_latch.json`).
-   - States: `ARMED` &rarr; `CONSUMED`.
-   - Survives process restarts, container recycles, and multi-worker race conditions via OS-level atomic file creation/renaming.
+   - Backed by PostgreSQL authoritative control plane (`ifx_distribution_control_state` table). Filesystem JSON state and filesystem locks are NOT authoritative production safety state.
+   - States: `ARMED` → `CONSUMED`.
+   - Survives process restarts, container recycles, and multi-worker race conditions via PostgreSQL atomic conditional update.
 
 3. **Deterministic Error Categorization**:
    All provider errors are mapped to explicit enum categories:
@@ -58,4 +58,4 @@ graph TD
 
 5. **Post-Dispatch System Freeze**:
    - Regardless of whether the dispatch succeeds (`LIVE_SUCCESS`), fails (`LIVE_FAILED`), or enters `RECONCILIATION_REQUIRED`, the engine executes a `finally` block calling `DistributionSafetyGuard.freezeLiveDispatch()`.
-   - Automatically drops `IFX_DISTRIBUTION_MODE` to `SHADOW` and engages `globalKillSwitch = true`.
+   - Automatically drops database mode in `ifx_distribution_control_state` to `SHADOW`, sets `global_kill_switch = true`, and sets `frozen = true` with authoritative readback. PostgreSQL/Supabase is the sole source of truth for control plane state.

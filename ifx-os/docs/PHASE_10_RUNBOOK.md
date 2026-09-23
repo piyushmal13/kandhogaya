@@ -31,8 +31,8 @@ npx ts-node ifx-os/engine/distribution/cli/livePreflight.ts <approval_id>
 Expected output: State: `LIVE_READY`.
 
 ### Step 2: Latch State Verification
-Ensure the durable one-time latch is armed:
-- Verify `ifx-os/state/first_live_dispatch_latch.json` contains `"status": "ARMED"`.
+Ensure the durable one-time latch is armed in PostgreSQL:
+- Verify `ifx_distribution_control_state` table in Supabase contains `first_live_latch_state = 'ARMED'` (PostgreSQL/Supabase control plane is authoritative; filesystem JSON state and filesystem locks are NOT authoritative).
 - If the latch is `CONSUMED`, no live dispatches can be executed without administrative re-arming.
 
 ### Step 3: Dry-Run Simulation
@@ -42,8 +42,9 @@ npx ts-node ifx-os/engine/distribution/cli/liveDryRun.ts <approval_id> <operator
 ```
 Verify that all TOCTOU checks, scope matching, and audit logging succeed.
 
-### Step 4: Environment Live Activation
-Arm the environment for live execution (only upon explicit human authorization):
+### Step 4: Environment & Database Live Activation
+Arm the database control state and environment for live execution (only upon explicit human authorization):
+- Ensure `ifx_distribution_control_state` in PostgreSQL contains `mode = 'LIVE'`, `global_kill_switch = false`, and `frozen = false`.
 ```bash
 export IFX_DISTRIBUTION_MODE=LIVE
 export IFX_KILL_SWITCH_GLOBAL=false

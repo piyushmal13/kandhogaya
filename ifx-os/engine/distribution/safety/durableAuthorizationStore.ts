@@ -24,7 +24,6 @@ export interface IDurableAuthorizationStore {
   saveToken(token: DispatchAuthorizationToken): Promise<void>;
   getToken(authorizationId: string): Promise<DispatchAuthorizationToken | null>;
   atomicConsume(authorizationId: string, operatorId?: string): Promise<ConsumeResult>;
-  resetForTesting?(): Promise<void>;
 }
 
 export class DurableAuthorizationStore implements IDurableAuthorizationStore {
@@ -143,16 +142,13 @@ export class DurableAuthorizationStore implements IDurableAuthorizationStore {
 
   /**
    * For testing isolation only.
+   * Strictly forbidden in production environments.
    */
   async resetForTesting(): Promise<void> {
     if (process.env.NODE_ENV === 'test') {
       DurableAuthorizationStore.testTokens.clear();
       return;
     }
-    // Only runs in tests with test environments
-    await this.db
-      .from('ifx_dispatch_authorizations')
-      .delete()
-      .neq('authorization_id', '00000000-0000-0000-0000-000000000000'); // clear all
+    throw new Error('resetForTesting is forbidden outside NODE_ENV=test');
   }
 }

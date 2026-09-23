@@ -240,19 +240,34 @@ export class DistributionSafetyGuard {
     this.configOverride = override;
   }
 
+  private static testDb: any = null;
+
+  /**
+   * For testing isolation only: injects mock DB client in test environment.
+   */
+  static setDbForTesting(client: any): void {
+    if (process.env.NODE_ENV !== 'test') {
+      throw new Error('DISTRIBUTION SAFETY LOCK: Test DB override is strictly forbidden in production.');
+    }
+    this.testDb = client;
+  }
+
   /**
    * Freezes live dispatch immediately across the system by mutating DB state.
    * Forces execution mode back to SHADOW and activates the global kill switch.
    * Ensures zero further network sends can occur.
    */
   static async freezeLiveDispatch(): Promise<void> {
-    if (process.env.NODE_ENV === 'test' && this.configOverride) {
+    const dbClient = (process.env.NODE_ENV === 'test' && this.testDb) ? this.testDb : this.db;
+
+    if (process.env.NODE_ENV === 'test' && this.configOverride && !this.testDb) {
       this.configOverride.mode = 'SHADOW';
       this.configOverride.globalKillSwitch = true;
       return;
     }
 
-    const { error } = await this.db
+    // 1. Execute DB UPDATE.
+    const { error: updateError } = await dbClient
       .from('ifx_distribution_control_state')
       .update({
         frozen: true,
@@ -263,10 +278,46 @@ export class DistributionSafetyGuard {
       })
       .eq('id', 1);
 
-    if (error) {
-      // Mark local safety state as BLOCKED/UNKNOWN if db fails
+    // 2. Check error.
+    if (updateError) {
       this.configOverride = { mode: 'SHADOW', globalKillSwitch: true };
-      throw new Error(`CRITICAL: Database failure while attempting to freeze live dispatch: ${error.message}`);
+      throw new Error(`CRITICAL: Database failure while attempting to freeze live dispatch: ${updateError.message}`);
+    }
+
+    // 3. Directly SELECT authoritative row.
+    let selectResult: any;
+    try {
+      selectResult = await dbClient
+        .from('ifx_distribution_control_state')
+        .select('frozen, mode, global_kill_switch')
+        .eq('id', 1)
+        .single();
+    } catch (err: any) {
+      this.configOverride = { mode: 'SHADOW', globalKillSwitch: true };
+      throw new Error(`CRITICAL: Failed to read authoritative control state after freeze: ${err.message}`);
+    }
+
+    const { data, error: selectError } = selectResult;
+
+    // 4. Require all of: frozen === true, mode === 'SHADOW', global_kill_switch === true
+    // 5. If SELECT fails: throw critical error, do not claim freeze succeeded.
+    if (selectError || !data) {
+      this.configOverride = { mode: 'SHADOW', globalKillSwitch: true };
+      throw new Error(`CRITICAL: Failed to read authoritative control state after freeze: ${selectError?.message || 'No record returned'}`);
+    }
+
+    // 6. If values mismatch: throw critical error.
+    if (data.frozen !== true || data.mode !== 'SHADOW' || data.global_kill_switch !== true) {
+      this.configOverride = { mode: 'SHADOW', globalKillSwitch: true };
+      throw new Error(
+        `CRITICAL: Database state mismatch after freeze. Expected frozen=true, mode='SHADOW', global_kill_switch=true. Got frozen=${data.frozen}, mode=${data.mode}, global_kill_switch=${data.global_kill_switch}`
+      );
+    }
+
+    // 7. Only return successfully when persistent state is confirmed.
+    if (this.configOverride) {
+      this.configOverride.mode = 'SHADOW';
+      this.configOverride.globalKillSwitch = true;
     }
   }
 
@@ -275,10 +326,11 @@ export class DistributionSafetyGuard {
    */
   static async resetConfig(): Promise<void> {
     this.configOverride = null;
+    this.testDb = null;
     
-    // In tests, we reset the db to a clean, safe state
-    if (process.env.NODE_ENV === 'test') {
-      await this.db
+    // In tests, we reset the db to a clean, safe state if testDb is provided
+    if (process.env.NODE_ENV === 'test' && this.testDb) {
+      await this.testDb
         .from('ifx_distribution_control_state')
         .update({
           frozen: false,

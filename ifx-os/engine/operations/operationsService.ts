@@ -46,7 +46,12 @@ export interface OperationsServiceConfig {
   distributionRepository?: DistributionRepository;
   healthTracker?: SourceHealthTracker;
   costGuard?: DistributionCostGuard;
+  controlPlaneDb?: any;
 }
+
+export type AuthoritativeKillSwitchResult =
+  | { success: true; value: boolean; error?: string }
+  | { success: false; error: string; value?: boolean };
 
 export class OperationsService {
   private eventRepo: IfxEventRepository;
@@ -54,6 +59,7 @@ export class OperationsService {
   private healthTracker: SourceHealthTracker;
   private costGuard: DistributionCostGuard;
   private orchestrator: DistributionOrchestrator;
+  private controlPlaneDb?: any;
   private initialized = false;
 
   constructor(config?: OperationsServiceConfig) {
@@ -61,10 +67,40 @@ export class OperationsService {
     this.distRepo = config?.distributionRepository ?? new InMemoryDistributionRepository();
     this.healthTracker = config?.healthTracker ?? defaultHealthTracker;
     this.costGuard = config?.costGuard ?? new DistributionCostGuard();
+    this.controlPlaneDb = config?.controlPlaneDb;
     this.orchestrator = new DistributionOrchestrator({
       repository: this.distRepo,
       costGuard: this.costGuard
     });
+  }
+
+  private getDb(): any {
+    return this.controlPlaneDb ?? getControlPlaneDb();
+  }
+
+  /**
+   * Authoritative read of Global Kill Switch state directly from database.
+   * Returns explicit success/failure instead of failing closed to a boolean.
+   */
+  async readAuthoritativeKillSwitch(): Promise<AuthoritativeKillSwitchResult> {
+    try {
+      const db = this.getDb();
+      const { data, error } = await db
+        .from('ifx_distribution_control_state')
+        .select('global_kill_switch')
+        .eq('id', 1)
+        .single();
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      if (!data) {
+        return { success: false, error: 'No control state record found' };
+      }
+      return { success: true, value: !!data.global_kill_switch };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Unknown database read error' };
+    }
   }
 
   /**
@@ -590,27 +626,40 @@ export class OperationsService {
     }
 
     const before = await DistributionSafetyGuard.isGlobalKillSwitchActive();
-    
-    // In Phase 10.2.1, we directly mutate the production control plane DB instead of an override
-    if (process.env.NODE_ENV === 'test') {
-       DistributionSafetyGuard.setConfigOverride({ globalKillSwitch: active });
-    } else {
-       const { error } = await getControlPlaneDb()
-         .from('ifx_distribution_control_state')
-         .update({ global_kill_switch: active })
-         .eq('id', 1);
 
-       if (error) {
-         throw new Error(`Database error mutating Global Kill Switch: ${error.message}`);
-       }
+    // 1. Execute DB UPDATE.
+    const db = this.getDb();
+    const { error: updateError } = await db
+      .from('ifx_distribution_control_state')
+      .update({ global_kill_switch: active })
+      .eq('id', 1);
 
-       // Read back authoritative state to confirm
-       const afterState = await DistributionSafetyGuard.isGlobalKillSwitchActive();
-       if (afterState !== active) {
-         throw new Error(`CRITICAL: Database readback for Global Kill Switch failed. Expected ${active}, got ${afterState}. State change blocked.`);
-       }
+    // 2. Check DB UPDATE error.
+    // 3. If error: throw, do not audit.
+    if (updateError) {
+      throw new Error(`Database error mutating Global Kill Switch: ${updateError.message}`);
     }
 
+    // 4. Perform direct authoritative SELECT against ifx_distribution_control_state
+    // 5. Check SELECT error.
+    // 6. If SELECT fails: throw, do not audit.
+    const readResult = await this.readAuthoritativeKillSwitch();
+    if (!readResult.success) {
+      throw new Error(`CRITICAL: Authoritative readback failed after Global Kill Switch update: ${readResult.error}`);
+    }
+
+    // 7. Compare actual DB value with requested value.
+    // 8. If mismatch: throw, do not audit.
+    if (readResult.value !== active) {
+      throw new Error(`CRITICAL: Database readback mismatch for Global Kill Switch. Expected ${active}, got ${readResult.value}. State change blocked.`);
+    }
+
+    // In test environment, also sync config override if present so test helper assertions stay consistent
+    if (process.env.NODE_ENV === 'test') {
+      DistributionSafetyGuard.setConfigOverride({ globalKillSwitch: active });
+    }
+
+    // 9. Only after exact successful DB readback: write success audit.
     await this.distRepo.recordOperationsAudit({
       audit_id: uuidv4(),
       actor_id: operatorId,

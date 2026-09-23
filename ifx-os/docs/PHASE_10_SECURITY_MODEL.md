@@ -20,16 +20,16 @@ The `DispatchAuthorizationToken` is an exact-scope cryptographic primitive ensur
 ## 2. Durable Authorization Store (`DurableAuthorizationStore`)
 
 Process-local in-memory storage (`issuedTokens = new Map(...)`) has been completely eliminated.
-- **Authoritative Database Schema**: Backed by PostgreSQL migration `supabase/migrations/20261124_ifx_os_phase10_authorizations_schema.sql` (`ifx_dispatch_authorizations` table).
-- **Restart & Multi-Instance Safety**: Uses cross-process exclusive spin-locking (`.lock` file with `wx` flag and atomic filesystem rename) ensuring tokens survive worker crashes, container recycles, and multi-instance scaling.
-- **Atomic Single-Use Transition**: `atomicConsume()` enforces an atomic `ISSUED` &rarr; `CONSUMED` transition. Under concurrent execution across processes, exactly ONE execution wins; all competing calls are hard-blocked with `LIVE_BLOCKED (ALREADY_CONSUMED)`.
+- **Authoritative Database Schema**: Backed by PostgreSQL migration `supabase/migrations/20261124_ifx_os_phase10_authorizations_schema.sql` (`ifx_dispatch_authorizations` table) and hardened by `20261126_ifx_os_phase10_authorization_rls_hardening.sql`.
+- **Authoritative Control Plane**: PostgreSQL/Supabase control plane is authoritative. Filesystem JSON state and filesystem locks are NOT authoritative production safety state.
+- **Atomic Single-Use Transition**: `atomicConsume()` enforces an atomic `ISSUED` → `CONSUMED` transition via Postgres `UPDATE ... WHERE ... RETURNING` constraints. Under concurrent execution across processes/workers, exactly ONE execution wins; all competing calls are hard-blocked with `LIVE_BLOCKED (ALREADY_CONSUMED)`.
 
 ## 3. Durable One-Time Latch (`FirstLiveDispatchLatch`)
 
 To prevent accidental replay across multiple processes, worker crashes, or container spin-ups, the live execution path incorporates a durable server-side latch:
-- File path: `ifx-os/state/first_live_dispatch_latch.json`
-- State: `ARMED` &rarr; `CONSUMED`
-- Atomic transition: Utilizes spin-lock mutual exclusion (`.lock` file with `wx` flag) and atomic filesystem rename to ensure that even concurrent workers cannot simultaneously consume the latch.
+- **Authoritative Authority**: PostgreSQL `ifx_distribution_control_state` table (`first_live_latch_state` column). Filesystem JSON state and filesystem locks are NOT authoritative production safety state.
+- State: `ARMED` → `CONSUMED`
+- Atomic transition: Utilizes PostgreSQL conditional update (`UPDATE ifx_distribution_control_state SET first_live_latch_state = 'CONSUMED' WHERE id = 1 AND first_live_latch_state = 'ARMED' AND frozen = false`) to ensure atomic single consumption.
 - Idempotency & Permanence: Once `CONSUMED`, the latch rejects all subsequent execution requests immediately with `LIVE_BLOCKED (LATCH_ALREADY_CONSUMED)`.
 
 ## 4. The TOCTOU Defense (Double Verification)
@@ -57,8 +57,9 @@ To prevent Time-of-Check to Time-of-Use race conditions or out-of-band state cha
 
 Execution within `executeLiveDispatch` is wrapped in a `try...finally` block.
 - Regardless of whether the call results in `SENT`, `FAILED`, or `RECONCILIATION_REQUIRED`, the `finally` block invokes `DistributionSafetyGuard.freezeLiveDispatch()`.
-- `freezeLiveDispatch()` forces:
-  - `process.env.IFX_DISTRIBUTION_MODE = 'SHADOW'`
-  - `process.env.IFX_GLOBAL_KILL_SWITCH = 'true'`
-  - Persistent filesystem freeze record (`ifx-os/state/distribution_frozen.json`), ensuring that even completely new processes or restarted containers automatically read `isGlobalKillSwitchActive() === true` and mode `'SHADOW'`.
+- `freezeLiveDispatch()` directly updates and authoritatively verifies persistent database state in `ifx_distribution_control_state`:
+  - `mode = 'SHADOW'`
+  - `global_kill_switch = true`
+  - `frozen = true`
+- **PostgreSQL/Supabase Authoritative Control Plane**: PostgreSQL/Supabase is the sole source of truth for control plane state. Filesystem JSON state and filesystem locks are NOT authoritative production safety state.
 - Transition state becomes `FROZEN`, guaranteeing the system cannot execute subsequent messages without manual administrator intervention.

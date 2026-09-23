@@ -99,19 +99,13 @@ export class FirstLiveDispatchLatch {
 
   /**
    * Resets the latch to ARMED (Strictly for unit and integration testing fixtures).
+   * Strictly forbidden in production environments.
    */
   async resetForTesting(): Promise<void> {
     if (process.env.NODE_ENV === 'test') {
       FirstLiveDispatchLatch.testState = 'ARMED';
       return;
     }
-    await this.db
-      .from('ifx_distribution_control_state')
-      .update({
-        first_live_latch_state: 'ARMED',
-        latch_consumed_at: null,
-        latch_consumed_by: null
-      })
-      .eq('id', 1);
+    throw new Error('resetForTesting is forbidden outside NODE_ENV=test');
   }
 }

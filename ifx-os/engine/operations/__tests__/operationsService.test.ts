@@ -9,10 +9,28 @@ import { DistributionSafetyGuard } from '../../distribution/safety/distributionS
 
 describe('OperationsService Suite (Phase 9)', () => {
   let service: OperationsService;
+  let mockState = { global_kill_switch: true };
+
+  const mockDb = {
+    from: (_table: string) => ({
+      update: (data: any) => ({
+        eq: (_col: string, _val: any) => {
+          Object.assign(mockState, data);
+          return Promise.resolve({ data: mockState, error: null });
+        }
+      }),
+      select: (_cols: string) => ({
+        eq: (_col: string, _val: any) => ({
+          single: () => Promise.resolve({ data: { ...mockState }, error: null })
+        })
+      })
+    })
+  };
 
   beforeEach(() => {
     DistributionSafetyGuard.resetConfig();
-    service = new OperationsService();
+    mockState = { global_kill_switch: true };
+    service = new OperationsService({ controlPlaneDb: mockDb });
   });
 
   it('aggregates operational overview metrics truthfully from actual records', async () => {
