@@ -34,7 +34,7 @@ import { IfxEditorialContent, ChannelVariant } from '../../contracts/editorial';
 import { defaultHealthTracker, SourceHealthTracker } from '../ingest/health';
 import { IfxEventRepository } from '../repository/types';
 import { InMemoryEventRepository } from '../repository/inMemoryRepository';
-import { DistributionRepository, InMemoryDistributionRepository } from '../distribution/repository/distributionRepository';
+import { DistributionRepository, InMemoryDistributionRepository, getDefaultDistributionRepository } from '../distribution/repository/distributionRepository';
 import { DistributionOrchestrator } from '../distribution/distributionOrchestrator';
 import { DistributionCostGuard } from '../distribution/policy/costGuard';
 import { DistributionSafetyGuard } from '../distribution/safety/distributionSafetyGuard';
@@ -64,7 +64,7 @@ export class OperationsService {
 
   constructor(config?: OperationsServiceConfig) {
     this.eventRepo = config?.eventRepository ?? new InMemoryEventRepository();
-    this.distRepo = config?.distributionRepository ?? new InMemoryDistributionRepository();
+    this.distRepo = config?.distributionRepository ?? getDefaultDistributionRepository();
     this.healthTracker = config?.healthTracker ?? defaultHealthTracker;
     this.costGuard = config?.costGuard ?? new DistributionCostGuard();
     this.controlPlaneDb = config?.controlPlaneDb;
@@ -547,8 +547,7 @@ export class OperationsService {
         total_requests: 0,
         estimated_cost_usd: 0,
         cache_hit_rate: 0,
-        fallback_invocations: 0,
-        label: 'NO_LIVE_ACCOUNTING' as any
+        fallback_invocations: 0
       },
       distribution_usage: {
         shadow_messages_total: allJobs.length,
@@ -686,10 +685,35 @@ export class OperationsService {
   }
 
   // ---------------------------------------------------------------------------
-  // 12. Pipeline Trigger Simulation (Testing / Demonstration)
+  // 12. Pipeline Trigger — Durable Execution (Phase 11)
   // ---------------------------------------------------------------------------
 
-  async triggerPipelineRun(sampleEventId?: string): Promise<{ event_id: string; candidates: any[] }> {
+  /**
+   * Enqueues DISTRIBUTION_JOB records into the durable job queue (ifx_jobs).
+   *
+   * This is the ONLY production distribution execution path.
+   * No production caller may invoke processVariant() directly.
+   *
+   * Execution flow:
+   *   triggerPipelineRun()
+   *     → JobRepository.enqueue(DISTRIBUTION_JOB) × N channels
+   *     → JobWorker claims and processes via handleDistributionJob()
+   *       → DistributionOrchestrator.processVariant()
+   *       → ApprovalEngine.createApprovalRecord()
+   *         → full Phase 10 safety chain
+   *
+   * Queue-level idempotency:
+   *   key = DISTRIBUTION_JOB + event_id + variant_key + audience_id
+   *   Database-enforced via UNIQUE(job_type, idempotency_key).
+   *
+   * Distribution-level idempotency:
+   *   distribution_key + message_hash — enforced downstream by the orchestrator.
+   *
+   * Approval:
+   *   Created inside distributionJobHandler after processVariant() completes.
+   *   Approval does NOT trigger dispatch (Phase 9 rule preserved).
+   */
+  async triggerPipelineRun(sampleEventId?: string): Promise<{ event_id: string; enqueued: string[] }> {
     await this.ensureInitialized();
     let event: IfxEvent | null = null;
     if (sampleEventId) {
@@ -701,12 +725,15 @@ export class OperationsService {
     }
 
     if (!event) {
-      throw new Error('No events available to trigger pipeline simulation.');
+      throw new Error('No events available to trigger pipeline.');
     }
 
-    // Process Telegram & WhatsApp through orchestrator in shadow mode
+    const { JobRepository } = await import('../jobs/jobRepository');
+
     const tgAudience = (await this.distRepo.listAudiences()).find(a => a.type === 'TELEGRAM_CHANNEL')!;
     const waAudience = (await this.distRepo.listAudiences()).find(a => a.type === 'WHATSAPP_BROADCAST')!;
+
+    const correlationId = `pipe_run_${Date.now()}`;
 
     const tgVariant: ChannelVariant = {
       variant_id: uuidv4(),
@@ -742,34 +769,31 @@ export class OperationsService {
       sources: []
     };
 
-    const tgJob = await this.orchestrator.processVariant(event, tgVariant, tgAudience);
-    const waJob = await this.orchestrator.processVariant(event, waVariant, waAudience);
+    const enqueued: string[] = [];
 
-    // Create approval records if approval required
-    const correlationId = `pipe_run_${Date.now()}`;
-    const manifestTg = ApprovalEngine.buildManifest(event, tgJob, tgVariant, tgVariant.editorial_key);
-    const manifestWa = ApprovalEngine.buildManifest(event, waJob, waVariant, waVariant.editorial_key);
-
-    const tgApproval = ApprovalEngine.createApprovalRecord({
-      distributionJob: tgJob,
-      manifest: manifestTg,
-      correlationId,
-      expiresInHours: 24
+    // Enqueue Telegram distribution job
+    const tgIdempotencyKey = `dist_${event.id}_${tgVariant.variant_key}_${tgAudience.id}`;
+    const tgJobRecord = await JobRepository.enqueue({
+      job_type: 'DISTRIBUTION_JOB',
+      idempotency_key: tgIdempotencyKey,
+      entity_id: event.id,
+      payload: { event, variant: tgVariant, audience: tgAudience, correlationId }
     });
+    if (tgJobRecord) enqueued.push(tgJobRecord.job_id);
 
-    const waApproval = ApprovalEngine.createApprovalRecord({
-      distributionJob: waJob,
-      manifest: manifestWa,
-      correlationId,
-      expiresInHours: 24
+    // Enqueue WhatsApp distribution job
+    const waIdempotencyKey = `dist_${event.id}_${waVariant.variant_key}_${waAudience.id}`;
+    const waJobRecord = await JobRepository.enqueue({
+      job_type: 'DISTRIBUTION_JOB',
+      idempotency_key: waIdempotencyKey,
+      entity_id: event.id,
+      payload: { event, variant: waVariant, audience: waAudience, correlationId }
     });
-
-    await this.distRepo.saveApproval(tgApproval);
-    await this.distRepo.saveApproval(waApproval);
+    if (waJobRecord) enqueued.push(waJobRecord.job_id);
 
     return {
       event_id: event.id,
-      candidates: [tgJob, waJob]
+      enqueued
     };
   }
 
@@ -809,9 +833,11 @@ export class OperationsService {
   // ---------------------------------------------------------------------------
 
   private async seedBaselinePipeline(): Promise<void> {
+    const cpiEventId = uuidv4();
+    const cpiEventKey = `evt_us_cpi_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const cpiEvent: IfxEvent = {
-      id: 'e1000000-0000-0000-0000-000000000001',
-      event_key: 'evt_us_cpi_202609',
+      id: cpiEventId,
+      event_key: cpiEventKey,
       headline: 'US Headline CPI Rises 0.4% MoM in August, Exceeding 0.3% Consensus',
       summary: 'Consumer price index accelerates driven by shelter and transportation costs, putting upward pressure on yields.',
       event_type: 'cpi',
@@ -837,9 +863,11 @@ export class OperationsService {
       updated_at: new Date().toISOString()
     };
 
+    const ecbEventId = uuidv4();
+    const ecbEventKey = `evt_ecb_rate_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const ecbEvent: IfxEvent = {
-      id: 'e2000000-0000-0000-0000-000000000002',
-      event_key: 'evt_ecb_rate_202609',
+      id: ecbEventId,
+      event_key: ecbEventKey,
       headline: 'ECB Holds Deposit Facility Rate at 3.75%, Reaffirms Data-Dependent Path',
       summary: 'Governing Council maintains borrowing costs while citing ongoing services disinflation across the Eurozone.',
       event_type: 'interest_rate_decision',
@@ -1009,8 +1037,16 @@ export class OperationsService {
       updated_at: new Date().toISOString()
     });
 
-    // Process Telegram & WhatsApp shadow dispatches
-    await this.triggerPipelineRun(cpiEvent.id);
+    // Process Telegram & WhatsApp shadow dispatches via durable queue
+    const result = await this.triggerPipelineRun(cpiEvent.id);
+
+    // In dev/test seed mode, immediately process the enqueued baseline jobs so that
+    // the approval queue and baseline operational telemetry are populated.
+    const { JobWorker } = await import('../jobs/jobWorker');
+    const worker = new JobWorker({ orchestrator: this.orchestrator });
+    for (const jobId of result.enqueued) {
+      await worker.processJobById(jobId);
+    }
 
     // Seed sample informational alert
     await this.distRepo.saveAlert({
@@ -1032,6 +1068,10 @@ export class OperationsService {
 
   getEventRepository(): IfxEventRepository {
     return this.eventRepo;
+  }
+
+  getOrchestrator(): DistributionOrchestrator {
+    return this.orchestrator;
   }
 }
 

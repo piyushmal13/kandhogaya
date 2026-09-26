@@ -38,17 +38,28 @@ async function main() {
   console.log('---------------------------------------------------------------\n');
 
   try {
-    const summary = await ingestAll({
-      sources: targetSources,
-      dryRun: isDryRun,
-      forceFetch
-    });
+    let successfulSources = 0;
+    let notModifiedSources = 0;
+    let failedSources = 0;
+    let totalAccepted = 0;
+    let totalDuplicates = 0;
+    const startTime = Date.now();
 
     console.log('\n===============================================================');
     console.log('                       INGESTION RESULTS                       ');
     console.log('===============================================================');
 
-    for (const r of summary.results) {
+    for (const config of targetSources) {
+      const singleOpts = { config, dryRun: isDryRun, forceFetch };
+      const r = await ingestSource(singleOpts);
+      
+      if (r.status === 'success') successfulSources++;
+      else if (r.status === 'not_modified') notModifiedSources++;
+      else failedSources++;
+
+      totalAccepted += r.acceptedCount;
+      totalDuplicates += r.duplicateCount;
+
       const statusSymbol = r.status === 'success' ? '✔' : r.status === 'not_modified' ? '⏺' : '✖';
       console.log(`${statusSymbol} [${r.status.toUpperCase().padEnd(12)}] ${r.sourceId.padEnd(20)} HTTP: ${r.httpStatus || 'N/A'} | Items: ${r.acceptedCount} accepted, ${r.duplicateCount} dups | Latency: ${r.durationMs}ms`);
 
@@ -65,18 +76,20 @@ async function main() {
       }
     }
 
+    const durationMs = Date.now() - startTime;
+
     console.log('---------------------------------------------------------------');
-    console.log(`Total Sources:   ${summary.totalSources}`);
-    console.log(`Success / 304:   ${summary.successfulSources} / ${summary.notModifiedSources}`);
-    console.log(`Failed:          ${summary.failedSources}`);
-    console.log(`Total Accepted:  ${summary.totalAccepted}`);
-    console.log(`Total Duplicates:${summary.totalDuplicates}`);
-    console.log(`Elapsed Time:    ${summary.durationMs}ms`);
+    console.log(`Total Sources:   ${targetSources.length}`);
+    console.log(`Success / 304:   ${successfulSources} / ${notModifiedSources}`);
+    console.log(`Failed:          ${failedSources}`);
+    console.log(`Total Accepted:  ${totalAccepted}`);
+    console.log(`Total Duplicates:${totalDuplicates}`);
+    console.log(`Elapsed Time:    ${durationMs}ms`);
     console.log('===============================================================\n');
 
     console.log(defaultHealthTracker.formatSummaryReport());
 
-    if (summary.failedSources > 0) {
+    if (failedSources > 0) {
       console.warn('\n⚠ One or more sources encountered failures.');
       process.exit(1);
     } else {

@@ -69,6 +69,21 @@ export class ApprovalEngine {
   }
 
   /**
+   * Deterministically stringifies an object by recursively sorting its keys.
+   * Prevents false-positive lineage mismatches caused by PostgreSQL jsonb key reordering.
+   */
+  private static canonicalStringify(obj: any): string {
+    if (obj === null || typeof obj !== 'object') {
+      return JSON.stringify(obj);
+    }
+    if (Array.isArray(obj)) {
+      return '[' + obj.map(item => this.canonicalStringify(item)).join(',') + ']';
+    }
+    const keys = Object.keys(obj).sort();
+    return '{' + keys.map(k => JSON.stringify(k) + ':' + this.canonicalStringify(obj[k])).join(',') + '}';
+  }
+
+  /**
    * Assembles a LineageVersionManifest from canonical artifacts.
    */
   static buildManifest(
@@ -77,7 +92,7 @@ export class ApprovalEngine {
     variant: ChannelVariant,
     editorialKey: string
   ): LineageVersionManifest {
-    const factsString = JSON.stringify(event.facts || []);
+    const factsString = this.canonicalStringify(event.facts || []);
     const factsHash = crypto.createHash('sha256').update(factsString).digest('hex');
 
     return {

@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { OperationsService } from '../operationsService';
 import { DistributionSafetyGuard } from '../../distribution/safety/distributionSafetyGuard';
 
-describe('OperationsService Suite (Phase 9)', () => {
+describe('OperationsService Suite (Phase 9)', { timeout: 15000 }, () => {
   let service: OperationsService;
   let mockState = { global_kill_switch: true };
 

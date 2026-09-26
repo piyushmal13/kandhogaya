@@ -265,3 +265,25 @@ export class InMemoryDistributionRepository implements DistributionRepository {
     this.seedDefaultAudiences();
   }
 }
+
+let _defaultDistributionRepository: InMemoryDistributionRepository | null = null;
+
+export function getDefaultDistributionRepository(): InMemoryDistributionRepository {
+  if (!_defaultDistributionRepository) {
+    _defaultDistributionRepository = new InMemoryDistributionRepository();
+  }
+  return _defaultDistributionRepository;
+}
+
+export function resetDefaultDistributionRepository(): void {
+  if (_defaultDistributionRepository) {
+    _defaultDistributionRepository.reset();
+  } else {
+    _defaultDistributionRepository = new InMemoryDistributionRepository();
+  }
+}
+
+export function setDefaultDistributionRepository(repo: InMemoryDistributionRepository | null): void {
+  _defaultDistributionRepository = repo;
+}
+

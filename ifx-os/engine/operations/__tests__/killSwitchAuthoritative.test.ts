@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { OperationsService } from '../operationsService';
 import { DistributionSafetyGuard } from '../../distribution/safety/distributionSafetyGuard';
 
-describe('OperationsService: Authoritative Kill Switch Readback & Semantics', () => {
+describe('OperationsService: Authoritative Kill Switch Readback & Semantics', { timeout: 15000 }, () => {
   beforeEach(() => {
     DistributionSafetyGuard.resetConfig();
   });

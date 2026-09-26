@@ -8,6 +8,7 @@
 
 import { DistributionChannel, ExecutionMode } from '../../../contracts/distribution';
 import { getControlPlaneDb } from '../../persistence/controlPlaneDb';
+import { resetDefaultDistributionRepository } from '../repository/distributionRepository';
 
 export class DistributionSafetyViolationError extends Error {
   public readonly code: string;
@@ -327,6 +328,7 @@ export class DistributionSafetyGuard {
   static async resetConfig(): Promise<void> {
     this.configOverride = null;
     this.testDb = null;
+    resetDefaultDistributionRepository();
     
     // In tests, we reset the db to a clean, safe state if testDb is provided
     if (process.env.NODE_ENV === 'test' && this.testDb) {

@@ -294,7 +294,8 @@ export class OperationsController {
 
   /**
    * POST /api/ops/pipeline/trigger
-   * Trigger on-demand pipeline shadow simulation run.
+   * Enqueues distribution jobs into the durable queue (Phase 11).
+   * Returns enqueued job IDs — actual processing happens asynchronously via JobWorker.
    */
   static async triggerPipeline(req: Request, res: Response): Promise<void> {
     try {
@@ -302,9 +303,10 @@ export class OperationsController {
       const result = await operationsService.triggerPipelineRun(sampleEventId);
       res.status(200).json({
         success: true,
-        message: 'Pipeline run simulated in SHADOW mode (Zero external sends).',
+        message: 'Distribution jobs enqueued for durable execution (SHADOW mode). Zero external sends.',
         event_id: result.event_id,
-        candidates_count: result.candidates.length
+        enqueued_job_ids: result.enqueued,
+        enqueued_count: result.enqueued.length
       });
     } catch (err: any) {
       res.status(500).json({ error: 'Failed to trigger pipeline', message: err.message });

@@ -25,7 +25,7 @@ import { DistributionRateLimiter } from './policy/rateLimiter';
 import { ChannelProvider } from './providers/channelProvider';
 import { TelegramProvider } from './providers/telegramProvider';
 import { WhatsAppProvider } from './providers/whatsAppProvider';
-import { DistributionRepository, InMemoryDistributionRepository } from './repository/distributionRepository';
+import { DistributionRepository, InMemoryDistributionRepository, getDefaultDistributionRepository } from './repository/distributionRepository';
 import { DistributionSafetyGuard } from './safety/distributionSafetyGuard';
 
 export interface DistributionOrchestratorConfig {
@@ -46,7 +46,7 @@ export class DistributionOrchestrator {
   private costGuard: DistributionCostGuard;
 
   constructor(config?: DistributionOrchestratorConfig) {
-    this.repository = config?.repository ?? new InMemoryDistributionRepository();
+    this.repository = config?.repository ?? getDefaultDistributionRepository();
     this.policyEngine = config?.policyEngine ?? new DistributionPolicyEngine();
     this.telegramProvider = config?.telegramProvider ?? new TelegramProvider();
     this.whatsAppProvider = config?.whatsAppProvider ?? new WhatsAppProvider();

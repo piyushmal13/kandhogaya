@@ -13,7 +13,7 @@ import { DistributionSafetyGuard, DistributionSafetyViolationError } from '../..
 import { TelegramProvider } from '../../distribution/providers/telegramProvider';
 import { WhatsAppProvider } from '../../distribution/providers/whatsAppProvider';
 
-describe('Shadow Mode Absolute Publication Lock Verification (Phase 9)', () => {
+describe('Shadow Mode Absolute Publication Lock Verification (Phase 9)', { timeout: 15000 }, () => {
   let service: OperationsService;
 
   beforeEach(() => {

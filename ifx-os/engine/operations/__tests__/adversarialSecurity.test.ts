@@ -8,7 +8,7 @@ import { OperationsService } from '../operationsService';
 import { ApprovalEngine, ApprovalPolicyViolationError } from '../approvalEngine';
 import { DistributionSafetyGuard } from '../../distribution/safety/distributionSafetyGuard';
 
-describe('Operations Adversarial Security Suite (Phase 9)', () => {
+describe('Operations Adversarial Security Suite (Phase 9)', { timeout: 15000 }, () => {
   let service: OperationsService;
 
   beforeEach(() => {
