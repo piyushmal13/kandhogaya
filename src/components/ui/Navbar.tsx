@@ -3,16 +3,15 @@ import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
   BarChart3,
-  BookOpen,
+  BriefcaseBusiness,
   Home,
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
+  Radar,
   Settings,
   Terminal,
   X,
-  Zap,
   FileText,
   ShoppingBag
 } from "lucide-react";
@@ -58,23 +57,50 @@ export const Navbar = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [handleScroll]);
 
-  const navLinks = [
-    { name: t("nav_home"), path: "/", icon: Home },
-    { name: t("nav_ecosystem"), path: "/quantx", icon: Zap },
-    { name: t("nav_webinars"), path: "/webinars", icon: BookOpen, badge: "Soon" },
-    { name: t("nav_market"), path: "/marketplace", icon: BarChart3 },
-    { name: t("nav_research"), path: "/blog", icon: FileText },
-    { name: t("nav_about"), path: "/about", icon: Zap },
+  const navGroups = [
+    {
+      label: "Intelligence",
+      links: [
+        { name: "Research Desk", path: "/blog", icon: FileText },
+        { name: "Webinars", path: "/webinars", icon: Radar },
+        { name: "QuantX", path: "/quantx", icon: BarChart3 },
+      ],
+    },
+    {
+      label: "Technology",
+      links: [
+        { name: "Solutions", path: "/solutions", icon: BriefcaseBusiness },
+        { name: "Bridge", path: "/solutions/bridge", icon: Terminal },
+        { name: "Custom Build", path: "/solutions/custom", icon: Settings },
+      ],
+    },
+    {
+      label: "Learn",
+      links: [
+        { name: "Results", path: "/results", icon: BarChart3 },
+        { name: "Blog", path: "/blog", icon: FileText },
+        { name: "Webinars", path: "/webinars", icon: Radar },
+      ],
+    },
+    {
+      label: "Partners",
+      links: [
+        { name: "Marketplace", path: "/marketplace", icon: ShoppingBag },
+        { name: "Pricing", path: "/pricing", icon: BriefcaseBusiness },
+        { name: "Affiliate", path: "/affiliate", icon: Home },
+      ],
+    },
+    {
+      label: "Institutional",
+      links: [
+        { name: "About", path: "/about", icon: Home },
+        { name: "Contact", path: "/contact", icon: Terminal },
+        { name: "Risk", path: "/risk", icon: BarChart3 },
+      ],
+    },
   ];
 
-  const bottomLinks = [
-    { name: t("nav_home"), path: "/", icon: Home },
-    { name: t("nav_ecosystem"), path: "/quantx", icon: Zap },
-    { name: t("nav_webinars"), path: "/webinars", icon: BookOpen, badge: "Soon" },
-    { name: t("nav_market"), path: "/marketplace", icon: BarChart3 },
-    { name: t("portal"), path: "/solutions/custom", icon: Terminal },
-  ];
-
+  const allNavLinks = navGroups.flatMap((group) => group.links);
   const isAdmin = userProfile?.role === "admin";
 
   return (
@@ -86,24 +112,23 @@ export const Navbar = () => {
       >
         <div
           className={cn(
-            "mt-4 mx-auto w-[95%] md:w-[85%] max-w-7xl flex items-center justify-between rounded-full px-4 sm:px-6 transition-all duration-500 will-change-transform",
+            "mx-auto mt-4 flex w-[95%] max-w-7xl items-center justify-between rounded-full border px-4 transition-all duration-500 will-change-transform md:w-[88%] sm:px-5",
             scrolled
-              ? "h-14 sm:h-16 bg-[#040608]/85 border border-white/10 shadow-[0_20px_40px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
-              : "h-16 sm:h-20 bg-white/[0.02] border border-white/[0.05] backdrop-blur-xl"
+              ? "h-14 border-[var(--ifx-border)] bg-[rgba(5,11,18,0.82)] shadow-[var(--ifx-shadow-card)] backdrop-blur-2xl sm:h-16"
+              : "h-16 border-[var(--ifx-border)] bg-[rgba(9,14,20,0.52)] shadow-[0_10px_30px_rgba(2,8,18,0.18)] backdrop-blur-xl sm:h-20"
           )}
         >
-          {/* Logo */}
           <Link
             to="/"
-            className="flex items-center gap-2 group shrink-0"
+            className="group shrink-0"
             aria-label="IFX Trades — Institutional Master Terminal"
           >
             <div
               className={cn(
-                "flex items-center justify-center transition-all duration-500 overflow-hidden rounded-full border bg-[#010203] group-hover:shadow-[0_0_30px_rgba(59,130,246,0.3)] group-hover:border-blue-500/30 border-white/10",
-                scrolled 
-                  ? "h-11 w-11 sm:h-12 sm:w-12" 
-                  : "h-12 w-12 sm:h-14 sm:w-14"
+                "flex items-center justify-center overflow-hidden rounded-full border bg-[var(--ifx-bg-strong)] transition-all duration-500",
+                scrolled
+                  ? "h-10 w-10 border-[var(--ifx-border)] sm:h-11 sm:w-11"
+                  : "h-12 w-12 border-[var(--ifx-border)] sm:h-14 sm:w-14"
               )}
             >
               <img
@@ -116,41 +141,56 @@ export const Navbar = () => {
             </div>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav 
-            className="hidden md:flex items-center gap-1"
+          <nav
+            className="hidden items-center gap-1 md:flex"
             aria-label="Main Navigation"
             itemScope
             itemType="https://schema.org/SiteNavigationElement"
           >
-            {navLinks.map((link) => {
-              const isActive = location.pathname === link.path || (link.path === '/' && location.pathname === '');
+            {navGroups.map((group) => {
+              const matchingPath = group.links[0]?.path;
+              const isActive = group.links.some((link) => location.pathname === link.path || (link.path === "/" && location.pathname === ""));
+
               return (
-                <Link
-                  key={link.path}
-                  to={link.path}
-                  itemProp="url"
-                  className={cn(
-                    "relative px-3.5 py-1.5 text-[9px] font-black uppercase tracking-[0.2em] transition-all duration-300 rounded-full group/link flex items-center gap-1.5",
-                    isActive
-                      ? "text-blue-400 bg-blue-500/[0.05] border border-blue-500/10"
-                      : "text-white/40 hover:text-white hover:bg-white/[0.04] border border-transparent"
-                  )}
-                >
-                  <span itemProp="name">{link.name}</span>
-                  {link.badge && (
-                    <span className="text-[7px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 scale-90 origin-left">
-                      {link.badge}
-                    </span>
-                  )}
-                  {isActive && (
-                    <motion.div
-                      layoutId="navbar-indicator"
-                      className="absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 w-6 bg-blue-400 rounded-t-full shadow-[0_-2px_10px_rgba(59,130,246,0.5)]"
-                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    />
-                  )}
-                </Link>
+                <div key={group.label} className="group relative">
+                  <button
+                    type="button"
+                    className={cn(
+                      "relative flex items-center gap-2 rounded-full border px-3 py-2 text-[9px] font-black uppercase tracking-[0.2em] transition-all duration-300",
+                      isActive
+                        ? "border-[var(--ifx-border-strong)] bg-[rgba(0,163,255,0.08)] text-[var(--ifx-brand-strong)]"
+                        : "border-transparent text-[var(--ifx-text-muted)] hover:border-[var(--ifx-border)] hover:bg-white/[0.02] hover:text-[var(--ifx-text-soft)]"
+                    )}
+                  >
+                    <span>{group.label}</span>
+                  </button>
+
+                  <div className="pointer-events-none absolute left-1/2 top-full z-50 mt-3 w-[520px] -translate-x-1/2 rounded-[1.5rem] border border-[var(--ifx-border)] bg-[rgba(6,12,18,0.96)] p-4 opacity-0 shadow-[var(--ifx-shadow-card)] backdrop-blur-2xl transition-all duration-300 group-hover:pointer-events-auto group-hover:opacity-100">
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {group.links.map((link) => {
+                        const active = location.pathname === link.path;
+                        return (
+                          <Link
+                            key={`${group.label}-${link.path}`}
+                            to={link.path}
+                            itemProp="url"
+                            className={cn(
+                              "rounded-2xl border p-3 transition-all duration-200",
+                              active
+                                ? "border-[var(--ifx-border-strong)] bg-[rgba(0,163,255,0.08)] text-[var(--ifx-brand-strong)]"
+                                : "border-[var(--ifx-border)] bg-[rgba(255,255,255,0.015)] text-[var(--ifx-text-soft)] hover:border-[var(--ifx-border-strong)] hover:bg-white/[0.03]"
+                            )}
+                          >
+                            <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ifx-border)] bg-[rgba(0,163,255,0.04)] text-[var(--ifx-brand-strong)]">
+                              <link.icon className="h-4 w-4" />
+                            </div>
+                            <div className="text-xs font-black uppercase tracking-[0.18em]">{link.name}</div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               );
             })}
           </nav>
@@ -314,36 +354,36 @@ export const Navbar = () => {
 
             <div className="flex flex-col gap-10 flex-1 mt-6">
               <div>
-                <div className="text-[10px] font-black uppercase tracking-[0.4em] text-blue-400/50 mb-5">Navigation</div>
-                <div className="flex flex-col gap-3">
-                  {navLinks.map((link, index) => (
-                    <motion.div
-                      key={link.path}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.05, duration: 0.4 }}
-                    >
-                      <Link
-                        to={link.path}
-                        onClick={() => setIsOpen(false)}
-                        className={cn(
-                          "flex items-center gap-4 rounded-[1.25rem] border px-5 py-3.5 transition-all duration-300",
-                          location.pathname === link.path
-                            ? "border-blue-500/30 bg-blue-500/[0.08] text-blue-400 shadow-[0_10px_30px_rgba(59,130,246,0.1)]"
-                            : "border-white/[0.05] bg-white/[0.02] text-white/60 hover:border-white/15 hover:text-white hover:bg-white/[0.05]"
-                        )}
-                      >
-                        <link.icon className="h-5 w-5 shrink-0" aria-hidden />
-                        <span className="text-base font-bold tracking-tight flex items-center gap-2">
-                          {link.name}
-                          {link.badge && (
-                            <span className="text-[8px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
-                              {link.badge}
-                            </span>
-                          )}
-                        </span>
-                      </Link>
-                    </motion.div>
+                <div className="mb-5 text-[10px] font-black uppercase tracking-[0.4em] text-[var(--ifx-brand-strong)]">Navigation</div>
+                <div className="flex flex-col gap-5">
+                  {navGroups.map((group, groupIndex) => (
+                    <div key={group.label} className="space-y-2">
+                      <div className="px-1 text-[9px] font-black uppercase tracking-[0.28em] text-[var(--ifx-text-muted)]">{group.label}</div>
+                      <div className="space-y-2">
+                        {group.links.map((link, index) => (
+                          <motion.div
+                            key={`${group.label}-${link.path}`}
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: (groupIndex + index) * 0.04, duration: 0.35 }}
+                          >
+                            <Link
+                              to={link.path}
+                              onClick={() => setIsOpen(false)}
+                              className={cn(
+                                "flex items-center gap-4 rounded-[1.125rem] border px-4 py-3.5 transition-all duration-300",
+                                location.pathname === link.path
+                                  ? "border-[var(--ifx-border-strong)] bg-[rgba(0,163,255,0.08)] text-[var(--ifx-brand-strong)]"
+                                  : "border-[var(--ifx-border)] bg-[rgba(255,255,255,0.02)] text-[var(--ifx-text-soft)] hover:border-[var(--ifx-border-strong)] hover:text-white"
+                              )}
+                            >
+                              <link.icon className="h-4 w-4 shrink-0" aria-hidden />
+                              <span className="text-sm font-bold tracking-tight">{link.name}</span>
+                            </Link>
+                          </motion.div>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>

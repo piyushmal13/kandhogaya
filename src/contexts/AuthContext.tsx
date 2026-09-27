@@ -277,7 +277,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const login = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return error ? { success: false, error: error.message } : { success: true };
+    return error ? { success: false, error: error.message || "Login failed. Please check your credentials." } : { success: true };
   }, []);
 
   const signup = useCallback(async (email: string, password: string, fullName: string, phone: string) => {
@@ -330,7 +330,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         console.warn("Direct users profile upsert failed, relying on trigger:", dbErr);
       }
     }
-    return error ? { success: false, error: error.message } : { success: true, needsEmailConfirmation: !data.session };
+    return error
+      ? { success: false, error: error.message }
+      : { success: true, needsEmailConfirmation: !data.session };
   }, []);
 
   const signInWithOtp = useCallback(async (email: string) => {

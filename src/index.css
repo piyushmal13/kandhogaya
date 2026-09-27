@@ -25,31 +25,78 @@ input:focus, textarea:focus, select:focus {
   --font-mono:  "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --font-serif: "DM Serif Display", serif;
 
-  /* Spatial */
-  --nav-h:        5rem;
+  --nav-h: 5rem;
   --nav-h-mobile: 4rem;
 
-  /* Brand palette overrides (Luxury Ice-Blue Diamond Scheme) */
-  --color-primary-400: #60CDFF;
-  --color-teal-300: #C4B5FD;
-  --color-teal-400: #A78BFA;
-  --color-teal-500: #8B5CF6;
-  --color-teal-600: #7C3AED;
-  --color-teal-700: #6D28D9;
-  --color-cyan-500: #06B6D4;
-  --color-cyan-400: #22D3EE;
-  --color-cyan-600: #0891B2;
-  --color-gold: #00E5FF;
-  --color-gold-light: #80F3FF;
-  --color-amber-500: #00D2FF;
+  --color-primary-400: #60cdff;
+  --color-primary-500: #00a3ff;
+  --color-primary-600: #008bff;
+  --color-cyan-400: #63e6ff;
+  --color-cyan-500: #00d2ff;
+  --color-emerald-400: #60cdff;
+  --color-emerald-500: #00a3ff;
+  --color-emerald-600: #008bff;
+  --color-emerald-700: #0076d9;
+}
 
-  /* Institutional Ice-Blue Diamond overrides (maps green utility classes to ice-blue) */
-  --color-emerald-400: #60CDFF;
-  --color-emerald-500: #00A3FF;
-  --color-emerald-600: #008BFF;
-  --color-emerald-700: #0076D9;
-  --color-emerald-800: #005FB3;
-  --color-emerald-900: #004B8C;
+:root {
+  color-scheme: dark;
+
+  --ifx-bg: #050b12;
+  --ifx-bg-strong: #04070d;
+  --ifx-surface: #0c1621;
+  --ifx-surface-elevated: #111d2b;
+  --ifx-card: #0f1725;
+  --ifx-text: #edf6ff;
+  --ifx-text-soft: #d7e5f6;
+  --ifx-text-muted: #8aa0b7;
+  --ifx-border: rgba(148, 163, 184, 0.14);
+  --ifx-border-strong: rgba(96, 205, 255, 0.28);
+  --ifx-brand: #00a3ff;
+  --ifx-brand-strong: #69d4ff;
+  --ifx-accent: #63e6ff;
+  --ifx-warning: #fbbf24;
+  --ifx-danger: #f87171;
+  --ifx-shadow-card: 0 24px 60px rgba(2, 8, 18, 0.55);
+  --ifx-shadow-panel: 0 18px 36px rgba(2, 8, 18, 0.48);
+  --ifx-shadow-glow: 0 0 0 1px rgba(96, 205, 255, 0.2), 0 20px 40px rgba(0, 163, 255, 0.12);
+
+  --foreground-rgb: 237, 246, 255;
+  --color-gold: #00d2ff;
+  --color-gold-light: #63e6ff;
+  --color-cyan: #1dd3ff;
+  --color-violet: #7dd3fc;
+  --color-imperial: linear-gradient(135deg, #00a3ff 0%, #63e6ff 100%);
+  --grad-royale: linear-gradient(135deg, #00a3ff 0%, #63e6ff 100%);
+
+  --bg-base: var(--ifx-bg);
+  --bg-raised: var(--ifx-surface);
+  --bg-panel: var(--ifx-surface-elevated);
+  --bg-card: var(--ifx-card);
+
+  --brand-primary: var(--ifx-brand);
+  --brand-secondary: var(--ifx-accent);
+  --brand-accent: #a78bfa;
+  --brand-gold: var(--ifx-warning);
+
+  --text-primary: var(--ifx-text);
+  --text-secondary: var(--ifx-text-soft);
+  --text-muted: var(--ifx-text-muted);
+
+  --border-subtle: rgba(148, 163, 184, 0.08);
+  --border-default: var(--ifx-border);
+  --border-emphasis: var(--ifx-border-strong);
+  --border-glow: rgba(0, 163, 255, 0.4);
+
+  --radius-card: 1.25rem;
+  --radius-panel: 1rem;
+  --radius-button: 999px;
+  --radius-pill: 999px;
+  --glass-blur: 36px;
+
+  --shadow-card: 0 24px 60px rgba(2, 8, 18, 0.5);
+  --shadow-float: 0 20px 40px rgba(1, 7, 14, 0.42);
+  --shadow-glow-emerald: 0 0 0 1px rgba(96, 205, 255, 0.25), 0 25px 60px rgba(0, 163, 255, 0.16);
 }
 
 /* ── INSTITUTIONAL BASELINE ── */
@@ -60,41 +107,24 @@ html {
   overflow-x: hidden;
 }
 body {
-  background-color: #000000;
   margin: 0;
   padding: 0;
-  font-family: "Outfit", "Inter", system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(circle at top, rgba(0, 163, 255, 0.16), transparent 40%),
+    radial-gradient(circle at bottom right, rgba(99, 230, 255, 0.12), transparent 32%),
+    var(--ifx-bg);
+  color: var(--ifx-text);
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  color: white;
 }
-#root { 
-  min-height: 100vh; 
-  isolation: isolate; 
+#root {
+  min-height: 100vh;
+  isolation: isolate;
   overflow-x: hidden;
   width: 100%;
   position: relative;
-}
-
-:root {
-  --foreground-rgb: 255, 255, 255;
-  --color-gold:        #EC4899;
-  --color-gold-light:  #F472B6;
-  --color-cyan:        #06B6D4;
-  --color-violet:      #8B5CF6;
-  --color-imperial:    linear-gradient(135deg, #3B82F6 0%, #8B5CF6 50%, #EC4899 100%);
-  --grad-royale:       linear-gradient(135deg, #3B82F6 0%, #8B5CF6 50%, #EC4899 100%);
-
-  /* Surfaces */
-  --color-background: #03050C;
-  --color-surface:    #0A0F2B;
-  --color-card:       #0E143C;
-  --color-obsidian:   #05081E;
-
-  /* Perspective */
-  --perspective-deep: 1000px;
-  --perspective-elite: 2000px;
 }
 
 /* ─────────────────────────────────────────────────────────────────────── */

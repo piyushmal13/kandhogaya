@@ -18,27 +18,27 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     <>
       <ScrollToTop />
       <ReferralHandler />
-      <div className="relative min-h-screen overflow-x-hidden font-sans">
+      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[var(--ifx-bg)] text-[var(--ifx-text)]">
         <div className="noise-overlay" />
         <SiteBackdrop />
-        
+
         <Navbar />
-        
-        <main id="main-content" className="relative">
+
+        <main id="main-content" className="relative z-10 pt-24 md:pt-28">
           {children}
         </main>
-        
+
         <Footer />
-        
+
         <WhatsAppButton />
         <CorporateIntakeWidget />
-        
-        <div 
+
+        <div
           id="regulatory-notice"
-          className="relative w-full bg-[#020304] text-[#4F5A69] text-center p-3 text-[8px] font-black uppercase tracking-[0.2em] z-50 border-t border-white/5"
+          className="relative z-50 w-full border-t border-[var(--ifx-border)] bg-[var(--ifx-bg-strong)] px-4 py-3 text-center text-[8px] font-black uppercase tracking-[0.2em] text-[var(--ifx-text-muted)]"
         >
-          <div className="max-w-7xl mx-auto px-4 leading-relaxed">
-            <span className="opacity-50 italic">Legal Notice:</span> IFX Trades is strictly an education & research platform. We license algorithmic modules, deliver quantitative courses, and provide macro analysis. <strong className="text-white/40">WE ARE NOT A BROKER.</strong> We do not accept deposits, execute trades, or handle client funds.
+          <div className="mx-auto max-w-7xl leading-relaxed">
+            <span className="italic opacity-60">Legal Notice:</span> IFX Trades is strictly an education & research platform. We license algorithmic modules, deliver quantitative courses, and provide macro analysis. <strong className="text-[var(--ifx-text-soft)]">WE ARE NOT A BROKER.</strong> We do not accept deposits, execute trades, or handle client funds.
           </div>
         </div>
         <SpeedInsights />
