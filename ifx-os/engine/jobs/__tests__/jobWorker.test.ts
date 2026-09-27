@@ -18,7 +18,8 @@ describe('JobWorker', () => {
       job_type: 'INGEST_SOURCE',
       payload: { sourceId: 'unknown-source' },
       attempt_count: 0,
-      max_attempts: 3
+      max_attempts: 3,
+      lease_token: 'fake-lease-token'
     };
     
     vi.spyOn(JobRepository, 'claimNextJob')
@@ -33,6 +34,7 @@ describe('JobWorker', () => {
 
     expect(JobRepository.markFailed).toHaveBeenCalledWith(
       'j1',
+      'fake-lease-token',
       expect.stringContaining('not found'),
       false, // validation errors are terminal
       0,
@@ -51,7 +53,8 @@ describe('JobWorker', () => {
         correlationId: 'c1'
       },
       attempt_count: 0,
-      max_attempts: 3
+      max_attempts: 3,
+      lease_token: 'fake-lease-token'
     };
     
     vi.spyOn(JobRepository, 'claimNextJob')
@@ -70,6 +73,7 @@ describe('JobWorker', () => {
 
     expect(JobRepository.markReconciliationRequired).toHaveBeenCalledWith(
       'j2',
+      'fake-lease-token',
       expect.stringContaining('ambiguous')
     );
   });
@@ -85,7 +89,8 @@ describe('JobWorker', () => {
         correlationId: 'c1'
       },
       attempt_count: 0,
-      max_attempts: 3
+      max_attempts: 3,
+      lease_token: 'fake-lease-token'
     };
 
     vi.spyOn(JobRepository, 'claimNextJob')
@@ -104,7 +109,7 @@ describe('JobWorker', () => {
     worker.stop();
 
     expect(distributionJobHandler.handleDistributionJob).toHaveBeenCalledWith(job, undefined);
-    expect(JobRepository.markSucceeded).toHaveBeenCalledWith('j3');
+    expect(JobRepository.markSucceeded).toHaveBeenCalledWith('j3', 'fake-lease-token');
   });
 
   it('passes custom orchestrator to handleDistributionJob when provided', async () => {
@@ -118,7 +123,8 @@ describe('JobWorker', () => {
         correlationId: 'c1'
       },
       attempt_count: 0,
-      max_attempts: 3
+      max_attempts: 3,
+      lease_token: 'fake-lease-token'
     };
 
     const mockOrchestrator = { name: 'CustomOrchestrator' };
@@ -139,7 +145,7 @@ describe('JobWorker', () => {
     worker.stop();
 
     expect(distributionJobHandler.handleDistributionJob).toHaveBeenCalledWith(job, mockOrchestrator);
-    expect(JobRepository.markSucceeded).toHaveBeenCalledWith('j3b');
+    expect(JobRepository.markSucceeded).toHaveBeenCalledWith('j3b', 'fake-lease-token');
   });
 
   it('marks retryable errors with RETRYING when network timeout occurs', async () => {
@@ -153,7 +159,8 @@ describe('JobWorker', () => {
         correlationId: 'c1'
       },
       attempt_count: 1,
-      max_attempts: 3
+      max_attempts: 3,
+      lease_token: 'fake-lease-token'
     };
 
     vi.spyOn(JobRepository, 'claimNextJob')
@@ -172,6 +179,7 @@ describe('JobWorker', () => {
 
     expect(JobRepository.markFailed).toHaveBeenCalledWith(
       'j4',
+      'fake-lease-token',
       expect.stringContaining('timeout'),
       true, // retryable
       1,

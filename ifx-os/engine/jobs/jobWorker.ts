@@ -89,7 +89,7 @@ export class JobWorker {
         throw new Error(`Unknown job_type: ${job.job_type}`);
       }
 
-      await JobRepository.markSucceeded(job.job_id);
+      await JobRepository.markSucceeded(job.job_id, job.lease_token!);
       logger.info(`Job ${job.job_id} succeeded.`);
     } catch (err: any) {
       logger.error(`Job ${job.job_id} failed:`, err);
@@ -102,9 +102,9 @@ export class JobWorker {
       const isAmbiguous = msg.includes('ambiguous network state') || msg.includes('READ_TIMEOUT_AFTER_WRITE');
 
       if (isAmbiguous) {
-        await JobRepository.markReconciliationRequired(job.job_id, msg);
+        await JobRepository.markReconciliationRequired(job.job_id, job.lease_token!, msg);
       } else {
-        await JobRepository.markFailed(job.job_id, msg, isRetryable, job.attempt_count, job.max_attempts);
+        await JobRepository.markFailed(job.job_id, job.lease_token!, msg, isRetryable, job.attempt_count, job.max_attempts);
       }
     }
   }

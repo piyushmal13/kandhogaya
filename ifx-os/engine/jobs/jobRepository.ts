@@ -16,6 +16,7 @@ export interface JobRecord {
   available_at: string;
   claimed_at: string | null;
   lease_expires_at: string | null;
+  lease_token: string | null;
   attempt_count: number;
   max_attempts: number;
   last_error: string | null;
@@ -100,6 +101,7 @@ export class JobRepository {
         status: 'CLAIMED',
         claimed_at: new Date().toISOString(),
         lease_expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+        lease_token: crypto.randomUUID(),
         updated_at: new Date().toISOString()
       })
       .eq('job_id', jobId)
@@ -115,20 +117,24 @@ export class JobRepository {
     return (data as JobRecord) || null;
   }
 
-  static async markSucceeded(jobId: string): Promise<void> {
+  static async markSucceeded(jobId: string, leaseToken: string): Promise<void> {
     const supabase = getControlPlaneDb();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('ifx_jobs')
       .update({
         status: 'SUCCEEDED',
-        completed_at: new Date().toISOString()
+        completed_at: new Date().toISOString(),
+        lease_token: null
       })
-      .eq('job_id', jobId);
+      .eq('job_id', jobId)
+      .eq('lease_token', leaseToken)
+      .select();
 
     if (error) throw new Error(`Failed to mark job succeeded: ${error.message}`);
+    if (!data || data.length === 0) throw new Error(`JobClaimError: Lease expired or invalid for job ${jobId}`);
   }
 
-  static async markFailed(jobId: string, errMessage: string, retryable: boolean, attemptCount: number, maxAttempts: number): Promise<void> {
+  static async markFailed(jobId: string, leaseToken: string, errMessage: string, retryable: boolean, attemptCount: number, maxAttempts: number): Promise<void> {
     const supabase = getControlPlaneDb();
     
     let newStatus: JobStatus;
@@ -145,29 +151,37 @@ export class JobRepository {
 
     const updateData: any = {
       status: newStatus,
-      last_error: errMessage
+      last_error: errMessage,
+      lease_token: null
     };
     if (nextAvailable) updateData.available_at = nextAvailable;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('ifx_jobs')
       .update(updateData)
-      .eq('job_id', jobId);
+      .eq('job_id', jobId)
+      .eq('lease_token', leaseToken)
+      .select();
 
     if (error) throw new Error(`Failed to update failed job: ${error.message}`);
+    if (!data || data.length === 0) throw new Error(`JobClaimError: Lease expired or invalid for job ${jobId}`);
   }
 
-  static async markReconciliationRequired(jobId: string, errMessage: string): Promise<void> {
+  static async markReconciliationRequired(jobId: string, leaseToken: string, errMessage: string): Promise<void> {
     const supabase = getControlPlaneDb();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('ifx_jobs')
       .update({
         status: 'RECONCILIATION_REQUIRED',
-        last_error: errMessage
+        last_error: errMessage,
+        lease_token: null
       })
-      .eq('job_id', jobId);
+      .eq('job_id', jobId)
+      .eq('lease_token', leaseToken)
+      .select();
 
     if (error) throw new Error(`Failed to mark job for reconciliation: ${error.message}`);
+    if (!data || data.length === 0) throw new Error(`JobClaimError: Lease expired or invalid for job ${jobId}`);
   }
 
   /**
@@ -180,7 +194,8 @@ export class JobRepository {
       .from('ifx_jobs')
       .update({
         status: 'RETRYING',
-        available_at: new Date().toISOString()
+        available_at: new Date().toISOString(),
+        lease_token: null
       })
       .eq('status', 'CLAIMED')
       .lt('lease_expires_at', new Date().toISOString())

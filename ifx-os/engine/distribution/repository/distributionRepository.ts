@@ -266,24 +266,34 @@ export class InMemoryDistributionRepository implements DistributionRepository {
   }
 }
 
-let _defaultDistributionRepository: InMemoryDistributionRepository | null = null;
+let _defaultDistributionRepository: DistributionRepository | null = null;
 
-export function getDefaultDistributionRepository(): InMemoryDistributionRepository {
+import { PostgresDistributionRepository } from './postgresDistributionRepository';
+
+export function getDefaultDistributionRepository(): DistributionRepository {
   if (!_defaultDistributionRepository) {
-    _defaultDistributionRepository = new InMemoryDistributionRepository();
+    // Determine environment. If NODE_ENV is test, maybe use in-memory.
+    // Actually, prompt says: Production default must NOT be InMemoryDistributionRepository.
+    if (process.env.NODE_ENV === 'test') {
+      _defaultDistributionRepository = new InMemoryDistributionRepository();
+    } else {
+      _defaultDistributionRepository = new PostgresDistributionRepository();
+    }
   }
   return _defaultDistributionRepository;
 }
 
 export function resetDefaultDistributionRepository(): void {
-  if (_defaultDistributionRepository) {
+  if (_defaultDistributionRepository && _defaultDistributionRepository instanceof InMemoryDistributionRepository) {
     _defaultDistributionRepository.reset();
   } else {
-    _defaultDistributionRepository = new InMemoryDistributionRepository();
+    _defaultDistributionRepository = process.env.NODE_ENV === 'test'
+      ? new InMemoryDistributionRepository()
+      : new PostgresDistributionRepository();
   }
 }
 
-export function setDefaultDistributionRepository(repo: InMemoryDistributionRepository | null): void {
+export function setDefaultDistributionRepository(repo: DistributionRepository | null): void {
   _defaultDistributionRepository = repo;
 }
 
