@@ -195,7 +195,7 @@ export const Navbar = () => {
             })}
           </nav>
 
-          {/* Desktop Auth */}
+          {/* Desktop Auth + Open Account CTA */}
           <div className="hidden md:flex items-center gap-3">
             {/* Language Dropdown Selector */}
             <div className="relative group/lang">
@@ -282,6 +282,19 @@ export const Navbar = () => {
                 </span>
               </Link>
             )}
+
+            {/* A2: Persistent "Open Account" CTA — always visible, never hides on scroll */}
+            <Link
+              to="/contact"
+              id="nav-open-account-cta"
+              className="group relative inline-flex items-center gap-2 rounded-full bg-[#00a3ff] px-5 py-2.5 text-[9px] font-black text-white uppercase tracking-[0.2em] overflow-hidden shadow-[0_0_20px_rgba(0,163,255,0.35)] hover:shadow-[0_0_30px_rgba(0,163,255,0.55)] transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
+              aria-label="Open a live trading account"
+            >
+              <span className="relative z-10 flex items-center gap-2">
+                Open Account
+                <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </Link>
           </div>
 
           {/* Mobile controls */}
@@ -332,6 +345,37 @@ export const Navbar = () => {
           </div>
         </div>
       </motion.nav>
+
+      {/* A2: Trust Badge Strip — visible below nav pill on scroll, always readable */}
+      <div
+        className={cn(
+          "fixed inset-x-0 z-40 flex justify-center transition-all duration-500",
+          scrolled ? "top-[3.75rem]" : "top-[4.25rem]"
+        )}
+        aria-label="Trust indicators"
+      >
+        <div
+          className={cn(
+            "mx-auto flex w-auto items-center gap-4 rounded-full border px-4 py-1 transition-all duration-500",
+            scrolled
+              ? "border-[var(--ifx-border)] bg-[rgba(5,11,18,0.7)] backdrop-blur-xl opacity-100"
+              : "border-transparent bg-transparent opacity-0 pointer-events-none"
+          )}
+        >
+          {[
+            "Regulated",
+            "Segregated Funds",
+            "\u003c1.2ms Execution",
+            "Equinix NY4",
+          ].map((badge, i) => (
+            <span key={badge} className="flex items-center gap-1.5 text-[7px] font-black uppercase tracking-[0.2em] text-white/40">
+              {i > 0 && <span className="h-2.5 w-px bg-white/10" />}
+              <span className="h-1 w-1 rounded-full bg-emerald-500/60" />
+              {badge}
+            </span>
+          ))}
+        </div>
+      </div>
 
       {/* Mobile fullscreen menu */}
       <AnimatePresence>

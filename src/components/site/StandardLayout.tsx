@@ -4,6 +4,7 @@ import { Footer } from "../ui/Footer";
 import { WhatsAppButton } from "../ui/WhatsAppButton";
 import { CorporateIntakeWidget } from "../ui/CorporateIntakeWidget";
 import { SiteBackdrop } from "./SiteBackdrop";
+import { TickerBar } from "./TickerBar";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { ScrollToTop } from "../ScrollToTop";
 import { useReferral } from "../../hooks/useReferral";
@@ -22,9 +23,13 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         <div className="noise-overlay" />
         <SiteBackdrop />
 
+        {/* A1: Phase A — Persistent live market ticker above Navbar on every page */}
+        <TickerBar />
+
         <Navbar />
 
-        <main id="main-content" className="relative z-10 pt-24 md:pt-28">
+        {/* Extra pt accounts for TickerBar (30px) + Navbar (~56-80px) */}
+        <main id="main-content" className="relative z-10 pt-28 md:pt-32">
           {children}
         </main>
 
