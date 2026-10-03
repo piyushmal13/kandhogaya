@@ -83,7 +83,7 @@ const FLAG_DEFAULTS: Flags = {
 /**
  * useFlags()
  *
- * Reads feature flags from the `feature_flags` Supabase table.
+ * Reads feature flags from the `platform_flags` Supabase table.
  * Falls back to safe defaults if the table doesn't exist yet or if the
  * network is unavailable — the UI never crashes because of a missing flag.
  *
