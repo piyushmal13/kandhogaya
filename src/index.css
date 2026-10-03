@@ -553,7 +553,7 @@ body {
     @apply inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-lg bg-cyan-500 text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-cyan-400 transition-all shadow-xl shadow-cyan-500/10 active:scale-[0.98] disabled:opacity-50 border-b-2 border-cyan-600;
   }
   .btn-premium {
-    @apply inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-lg bg-gradient-to-r from-[#00A3FF] to-[#60CDFF] text-black font-black text-[10px] uppercase tracking-[0.2em] hover:opacity-95 transition-all shadow-xl shadow-gold/10 active:scale-[0.98] border-b-2 border-blue-600;
+    @apply inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-lg bg-gradient-to-r from-[#00A3FF] to-[#60CDFF] text-black font-black text-[10px] uppercase tracking-[0.2em] hover:opacity-95 transition-all shadow-xl shadow-cyan-500/10 active:scale-[0.98] border-b-2 border-blue-600;
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-lg bg-white/[0.03] border border-white/10 text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-white/[0.08] hover:border-white/20 transition-all active:scale-[0.98];
