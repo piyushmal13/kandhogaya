@@ -13,7 +13,9 @@ import {
   Terminal,
   X,
   FileText,
-  ShoppingBag
+  ShoppingBag,
+  Monitor,
+  ShieldCheck
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { BRANDING } from "../../constants/branding";
@@ -59,43 +61,51 @@ export const Navbar = () => {
 
   const navGroups = [
     {
+      label: "Markets",
+      links: [
+        { name: "Live Spreads", path: "/markets", icon: BarChart3 },
+        { name: "Account Types", path: "/accounts", icon: ShieldCheck },
+        { name: "Platforms", path: "/platforms", icon: Monitor },
+      ],
+    },
+    {
       label: "Intelligence",
       links: [
-        { name: "Research Desk", path: "/blog", icon: FileText },
-        { name: "Webinars", path: "/webinars", icon: Radar },
+        { name: "Research Desk", path: "/research", icon: FileText },
         { name: "QuantX", path: "/quantx", icon: BarChart3 },
+        { name: "Macro Feed", path: "/blog", icon: Radar },
       ],
     },
     {
       label: "Technology",
       links: [
         { name: "Solutions", path: "/solutions", icon: BriefcaseBusiness },
-        { name: "Bridge", path: "/solutions/bridge", icon: Terminal },
+        { name: "Execution Bridge", path: "/solutions/bridge", icon: Terminal },
         { name: "Custom Build", path: "/solutions/custom", icon: Settings },
       ],
     },
     {
       label: "Learn",
       links: [
-        { name: "Results", path: "/results", icon: BarChart3 },
-        { name: "Blog", path: "/blog", icon: FileText },
-        { name: "Webinars", path: "/webinars", icon: Radar },
+        { name: "Academy", path: "/academy", icon: BriefcaseBusiness },
+        { name: "Verified Results", path: "/results", icon: BarChart3 },
+        { name: "Desk Sessions", path: "/webinars", icon: Radar },
       ],
     },
     {
       label: "Partners",
       links: [
         { name: "Marketplace", path: "/marketplace", icon: ShoppingBag },
+        { name: "Affiliate Desk", path: "/affiliate", icon: Home },
         { name: "Pricing", path: "/pricing", icon: BriefcaseBusiness },
-        { name: "Affiliate", path: "/affiliate", icon: Home },
       ],
     },
     {
       label: "Institutional",
       links: [
-        { name: "About", path: "/about", icon: Home },
+        { name: "About Desk", path: "/about", icon: Home },
         { name: "Contact", path: "/contact", icon: Terminal },
-        { name: "Risk", path: "/risk", icon: BarChart3 },
+        { name: "Risk Disclosure", path: "/risk", icon: BarChart3 },
       ],
     },
   ];

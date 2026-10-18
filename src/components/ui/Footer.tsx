@@ -108,53 +108,56 @@ export const Footer = () => (
         {/* --- Navigation Grid --- */}
         <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-8">
 
-          {/* Column 1: Core Protocol */}
+          {/* Column 1: Trading & Markets */}
           <div>
             <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
-              <TerminalSquare className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Core System
+              <TerminalSquare className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Markets & Trade
             </h4>
             <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
-              <li><Link to="/marketplace" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Algorithms <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/solutions/custom" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Custom Strategy <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/results" className="hover:text-[#00a3ff] transition-colors">Verified Audit Logs</Link></li>
-              <li><Link to="/webinars" className="hover:text-[#00a3ff] transition-colors">Desk Sessions</Link></li>
-              <li><Link to="/blog" className="hover:text-[#00a3ff] transition-colors">Intelligence Feed</Link></li>
+              <li><Link to="/markets" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Live Spreads <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/accounts" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Account Types <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/platforms" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Platforms <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/marketplace" className="hover:text-[#00a3ff] transition-colors">Algorithms</Link></li>
+              <li><Link to="/solutions/custom" className="hover:text-[#00a3ff] transition-colors">Custom Strategy</Link></li>
             </ul>
           </div>
 
-          {/* Column 2: B2B Broker Services */}
+          {/* Column 2: Intelligence & Research */}
           <div>
             <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
-              <Building className="w-3.5 h-3.5 text-[#00a3ff]/50" /> B2B Services
+              <Building className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Intelligence
             </h4>
             <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
-              <li><Link to="/solutions/bridge" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">MT4/MT5 Execution Bridging <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/b2b/liquidity" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Liquidity Integration <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/b2b/white-label" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">White Label Partnering <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/broker-talent" className="hover:text-[#00a3ff] transition-colors">Broker Talent Recruitment</Link></li>
+              <li><Link to="/research" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Research Desk <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/quantx" className="hover:text-[#00a3ff] transition-colors">QuantX Models</Link></li>
+              <li><Link to="/academy" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Academy <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/results" className="hover:text-[#00a3ff] transition-colors">Verified Results</Link></li>
+              <li><Link to="/blog" className="hover:text-[#00a3ff] transition-colors">Macro Memos</Link></li>
             </ul>
           </div>
 
-          {/* Column 3: Partner Program */}
+          {/* Column 3: B2B & Partners */}
           <div>
             <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
-              <Users className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Partners
+              <Users className="w-3.5 h-3.5 text-[#00a3ff]/50" /> B2B & Partners
             </h4>
             <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
-              <li><Link to="/affiliate" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Elite Affiliate Desk <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/solutions/bridge" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">MT4/MT5 Bridge <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/b2b/liquidity" className="hover:text-[#00a3ff] transition-colors">Liquidity Integration</Link></li>
               <li><Link to="/b2b/white-label" className="hover:text-[#00a3ff] transition-colors">White Label</Link></li>
-              <li><Link to="/pricing" className="hover:text-[#00a3ff] transition-colors">Partnership Pricing</Link></li>
+              <li><Link to="/affiliate" className="hover:text-[#00a3ff] transition-colors">Affiliate Desk</Link></li>
+              <li><Link to="/pricing" className="hover:text-[#00a3ff] transition-colors">Pricing</Link></li>
             </ul>
           </div>
 
-          {/* Column 4: Corporate Hub */}
+          {/* Column 4: Institutional Hub */}
           <div>
             <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
-              <Globe className="w-3.5 h-3.5 text-[#00a3ff]/50" /> About Us
+              <Globe className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Institutional
             </h4>
             <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
               <li><Link to="/about" className="hover:text-[#00a3ff] transition-colors">About Operations</Link></li>
-              <li><Link to="/careers" className="hover:text-[#00a3ff] transition-colors">Careers (We're Hiring)</Link></li>
+              <li><Link to="/careers" className="hover:text-[#00a3ff] transition-colors">Careers</Link></li>
               <li><Link to="/contact" className="hover:text-[#00a3ff] transition-colors">Support Portal</Link></li>
               <li><Link to="/risk" className="hover:text-[#00a3ff] transition-colors">Risk Protocol</Link></li>
             </ul>

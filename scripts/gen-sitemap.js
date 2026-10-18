@@ -43,6 +43,11 @@ const escapeXml = (value) => String(value)
 // ─── Static Routes ────────────────────────────────────────────────────────────
 const STATIC_URLS = [
   { loc: '/',            changefreq: 'daily',   priority: '1.0' },
+  { loc: '/markets',     changefreq: 'daily',   priority: '0.98' },
+  { loc: '/accounts',    changefreq: 'weekly',  priority: '0.95' },
+  { loc: '/platforms',   changefreq: 'weekly',  priority: '0.95' },
+  { loc: '/research',    changefreq: 'daily',   priority: '0.95' },
+  { loc: '/academy',     changefreq: 'weekly',  priority: '0.90' },
   { loc: '/solutions',   changefreq: 'weekly',  priority: '0.95' },
   { loc: '/solutions/custom', changefreq: 'weekly',  priority: '0.90' },
   { loc: '/solutions/seo-agent', changefreq: 'weekly',  priority: '0.90' },

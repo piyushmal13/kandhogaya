@@ -7,6 +7,31 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://ifxtrades.com/markets</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.98</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/accounts</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/platforms</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/research</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/academy</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
     <loc>https://ifxtrades.com/solutions</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
