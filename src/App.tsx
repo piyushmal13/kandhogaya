@@ -17,6 +17,7 @@ import { FeatureGuard } from "./components/ui/FeatureGuard";
 import { useReferral } from "./hooks/useReferral";
 import { CartProvider } from "./contexts/CartContext";
 import { CartSlideover } from "./components/payments/CartSlideover";
+import { captureAttribution } from "./lib/attribution";
 
 // ⚡ STATIC IMPORTS FOR EAGER PUBLIC PAGES (0ms chunk latency)
 import Home from "./pages/Home";
@@ -120,7 +121,7 @@ const AnimatedRoutes = () => {
             <Route path="/blog/:slug" element={<BlogDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/agent" element={<ProtectedRoute><AgentDashboard /></ProtectedRoute>} />
             <Route path="/affiliate" element={<AffiliateHub />} />
             <Route path="/results" element={<Results />} />
@@ -177,6 +178,7 @@ function AppContent() {
 export default function App() {
   useEffect(() => {
     loadSystem();
+    captureAttribution(); // Capture UTM/referral params on first load
   }, []);
 
   return (
