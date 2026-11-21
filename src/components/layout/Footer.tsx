@@ -135,7 +135,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5">
               <li>
                 <Link to="/auditor" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1 font-bold text-[#F8FAFC]">
-                  Free AI Script Auditor <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
+                  Free Script Auditor <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
                 </Link>
               </li>
               <li>
