@@ -280,7 +280,7 @@ export const Academy: React.FC = () => {
                 title: "MQL5 & Named-Pipe Execution",
                 desc: "Deploy automated trading robots using MT5 local IPC pipes. Connect strategy logic to institutional brokers with zero master password exposure.",
                 hours: "18 Hours",
-                topics: ["MQL5 Trade Functions", "CHIMERA EA Deployment", "Zero-Password Architecture"]
+                topics: ["MQL5 Execution Functions", "White-Box Algo Deployment", "Zero-Password Architecture"]
               }
             ].map((m, idx) => (
               <div key={idx} className="bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-2xl p-6 transition-all">

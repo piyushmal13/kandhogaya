@@ -174,7 +174,7 @@ export const Brokers: React.FC = () => {
                 <span className="text-2xl font-mono font-black text-emerald-400">03</span>
                 <h3 className="text-base font-bold text-white mt-2">White-Label Algo Moat</h3>
                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  Provide your depositors with our proprietary MT5 Gateway and CHIMERA algorithms, extending average account survival from 21 days to over 7 months.
+                  Provide your depositors with our proprietary MT5 Gateway and algorithmic risk controls, extending average account survival from 21 days to over 7 months.
                 </p>
                 <div className="mt-4 text-[11px] text-[#D4AF37] font-semibold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" /> 3.4x Depositor Retention

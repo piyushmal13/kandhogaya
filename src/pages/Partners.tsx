@@ -98,7 +98,7 @@ export const Partners: React.FC = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              Stop pitching low-converting signal groups. Provide your community with institutional quantitative research, prop-safe CHIMERA algorithms, and earn up to $8/lot in automated monthly partner rebates.
+              Stop pitching low-converting signal groups. Provide your community with institutional quantitative research, prop-safe algorithmic systems, and earn up to $8/lot in automated monthly partner rebates.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
@@ -127,7 +127,7 @@ export const Partners: React.FC = () => {
                 Sub-IB & Creator Earnings Calculator
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-2">
-                Estimate your monthly and annual income based on active referred traders trading with CHIMERA EA or manual desk execution.
+                Estimate your monthly and annual income based on active referred traders trading with automated algorithms or manual desk execution.
               </p>
             </div>
 
@@ -262,7 +262,7 @@ export const Partners: React.FC = () => {
               </div>
               <h3 className="text-base font-bold text-white">Co-Branded Algorithmic Tools</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Offer your followers co-branded versions of the Strategy Auditor and CHIMERA EA. Traders open accounts through your partner link to unlock access.
+                Offer your followers co-branded versions of the Strategy Auditor and White-Box Algo Suite. Traders open accounts through your partner link to unlock access.
               </p>
             </div>
 
@@ -272,7 +272,7 @@ export const Partners: React.FC = () => {
               </div>
               <h3 className="text-base font-bold text-white">3.4x Higher Retention</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Because CHIMERA EA incorporates a strict &lt;4.2% drawdown ceiling and news kill-switches, traders don't blow accounts in their first 30 days, generating lifetime lot commissions.
+                Because our execution engines incorporate a strict &lt;4.2% drawdown ceiling and news kill-switches, traders don't blow accounts in their first 30 days, generating lifetime lot commissions.
               </p>
             </div>
 

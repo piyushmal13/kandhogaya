@@ -27,11 +27,11 @@ export const Algorithms: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="CHIMERA EA v2.0 & Named-Pipe MT5 Gateway | IFXTrades"
+        title="White-Box Algo Suite & Named-Pipe MT5 Gateway | IFXTrades"
         description="Institutional MQL5 algorithmic execution engine with <4.2% maximum drawdown prop-firm mode and zero master-password sharing via local named-pipe token architecture."
         path="/algorithms"
         keywords={[
-          "CHIMERA EA",
+          "White-Box Algo Engine",
           "MQL5 expert advisor",
           "prop firm safe EA",
           "MT5 named pipe gateway",
@@ -52,7 +52,7 @@ export const Algorithms: React.FC = () => {
             </div>
 
             <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
-              CHIMERA EA v2.0 <br />
+              White-Box Algo Engine <br />
               <span className="text-[#D4AF37]">& Named-Pipe Token Bridge</span>
             </h1>
 
@@ -223,7 +223,7 @@ export const Algorithms: React.FC = () => {
               3-Step Algo Activation Flow
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              Start trading with CHIMERA EA in under 5 minutes without subscription lock-ins.
+              Start trading with the IFX Execution Engine in under 5 minutes without subscription lock-ins.
             </p>
           </div>
 
@@ -263,7 +263,7 @@ export const Algorithms: React.FC = () => {
               </div>
               <h3 className="text-lg font-bold text-white">Attach to MT5 Chart</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Drag `CHIMERA_EA_v2.0.ex5` onto XAUUSD or EURUSD chart on M15 timeframe. The EA immediately validates token and arms the news kill-switch.
+                Drag `IFX_ExecutionGateway.ex5` onto XAUUSD or EURUSD chart on M15 timeframe. The engine immediately validates token and arms the news kill-switch.
               </p>
               <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-bold mt-4">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Ready for Live Execution

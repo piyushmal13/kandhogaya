@@ -45,3 +45,17 @@ Tracking autonomous execution of Stages 1 through 7 for **IFXTrades (`www.ifxtra
   - Verify all 7 routes (`/`, `/intelligence`, `/algorithms`, `/auditor`, `/academy`, `/partners`, `/brokers`) return HTTP 200 without exceptions.
   - Create `DEPLOYMENT_NOTES.md` with environment keys and image paths.
   - Final git commit and push to `origin feat/v2-institutional-hub`.
+
+- [x] **Stage 8: Strict Anonymity Lock, Dynamic Sponsor Engine & Admin Control Plane**
+  - Removed founder portrait references; replaced right hero column with Institutional Operations & Telemetry Matrix.
+  - Built single-control-plane admin dashboard (`/admin`) for live sponsor, partner, campaign, and lead management.
+  - Implemented `/api/config/public` and `/go/:slug` attribution redirect engine.
+  - Verification & commit.
+
+- [x] **Stage 11: Codebase Standardization, JSDoc Documentation, Vercel Serverless Parity & Rule Consolidation**
+  - Consolidated multi-IDE rules into single source of truth (`AGENTS.md` & synced `.antigravity/rules.md`).
+  - Purged all references to black-box proprietary bots (`CHIMERA`, `ifxBTCBOT`) across all components, pages, and metadata.
+  - Standardized `api/index.ts` with 100% serverless parity for all endpoints (`/api/news`, `/api/audit-strategy`, `/api/leads`, `/api/config/public`, `/api/admin/manage/*`, `/go/:slug`, `/api/tradebook/analyze`, `/api/custom-orders`).
+  - Created `database/migrations_v2_control_plane.sql` covering all 7 v2 tables with RLS policies, indexes, and RPC function.
+  - Updated `DEPLOYMENT_NOTES.md` with instructions for running with free Groq models, Supabase, and self-hosted n8n.
+  - Verification with `npx tsc --noEmit` and `npm run build`.

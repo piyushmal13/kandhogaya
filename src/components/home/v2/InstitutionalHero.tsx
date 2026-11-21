@@ -150,13 +150,13 @@ export const InstitutionalHero: React.FC = () => {
                 </div>
               </div>
 
-              {/* CHIMERA EA v2.0 Telemetry */}
+              {/* Execution Engine Telemetry */}
               <div className="p-3 rounded-2xl bg-[#06080D] border border-[#10B981]/20 mb-3">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <Activity className="w-3.5 h-3.5 text-[#10B981]" />
                     <span className="font-mono text-[9px] font-bold text-[#10B981] uppercase tracking-widest">
-                      CHIMERA EA v2.0 · Prop Safe Mode
+                      Automated Execution Engine · Prop-Safe Mode
                     </span>
                   </div>
                   <span className="font-mono text-[8px] text-white/40">NY4 MATCHING</span>
