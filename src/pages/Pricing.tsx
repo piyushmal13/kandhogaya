@@ -1,302 +1,401 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { productService } from "@/services/productService";
-import { webinarService } from "@/services/webinarService";
-import { Check, X, Zap, Clock, ArrowRight, Monitor } from "lucide-react";
-import { cn } from "@/utils/cn";
-import { PurchaseModal } from "@/components/payments/PurchaseModal";
-import { tracker } from "@/core/tracker";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  Check,
+  X,
+  Zap,
+  ArrowRight,
+  ShieldCheck,
+  Terminal,
+  Cpu,
+  Layers,
+  Sparkles,
+  HelpCircle,
+  Building,
+  CreditCard,
+  Lock,
+  Gift
+} from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { USDT_NETWORKS } from "@/config/cryptoAddresses";
+import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../contexts/ToastContext";
+import { USDT_NETWORKS } from "../config/cryptoAddresses";
+import { PurchaseModal } from "../components/payments/PurchaseModal";
 
-const SIGNAL_PLANS = [
-  {
-    id: "basic",
-    name: "Basic",
-    price: 49,
-    description: "Core access for emerging traders.",
-    features: ["Daily Crypto Signals", "Market Analysis", "Telegram Access", "Email Support"],
-    notIncluded: ["Academy Access", "Algo Access", "Webinar Access"],
-    popular: false
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    price: 99,
-    description: "Institutional features for active traders.",
-    features: ["Everything in Basic", "IFX Trade Academy", "Strategy Workshops", "Priority Support"],
-    notIncluded: ["Algo Access", "Webinar Access"],
-    popular: true
-  },
-  {
-    id: "elite",
-    name: "Elite",
-    price: 249,
-    description: "Full IFX suite for master traders.",
-    features: ["Everything in Pro", "Algo Suite Access", "Private Webinars", "1-on-1 Mentorship"],
-    notIncluded: [],
-    popular: false
-  }
-];
+export const Pricing: React.FC = () => {
+  const [activeCommercialTrack, setActiveCommercialTrack] = useState<"research" | "licensing">("research");
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("annual");
+  const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
+  const [checkoutProduct, setCheckoutProduct] = useState<{ id: string; name: string; price: number } | null>(null);
 
-export const Pricing = () => {
-  // 🚀 [CTO] Intelligence Data Rails
-  const { data: algos = [], isLoading: algosLoading } = useQuery({
-    queryKey: ['pricing_algos'],
-    queryFn: () => productService.getAlgoBots(3),
-    staleTime: 600000,
-  });
+  const { user } = useAuth();
+  const { info, success } = useToast();
 
-  const { data: webinarsResult = [], isLoading: webinarsLoading } = useQuery({
-    queryKey: ['pricing_webinars'],
-    queryFn: () => webinarService.getWebinars(),
-    staleTime: 600000,
-  });
-
-  const webinars = useMemo(() => webinarsResult.slice(0, 3), [webinarsResult]);
-  const loading = algosLoading || webinarsLoading;
-
-  const [selectedPlan, setSelectedPlan] = useState<{ plan: string, amount: number } | null>(null);
-  const [pricingViews, setPricingViews] = useState(0);
-
-  useEffect(() => {
-    tracker.track("page_view", { surface: "pricing" });
-    
-    // Smart Pricing Intelligence
-    const views = Number.parseInt(localStorage.getItem("ifx_pricing_views") || "0") + 1;
-    localStorage.setItem("ifx_pricing_views", views.toString());
-    setPricingViews(views);
-  }, []);
+  const handleStartCheckout = (name: string, price: number) => {
+    setCheckoutProduct({ id: `IFX-${name.replace(/\s+/g, "-").toUpperCase()}`, name, price });
+    setPurchaseModalOpen(true);
+  };
 
   return (
-    <div className="relative min-h-screen bg-[#020202] pt-32 md:pt-48 pb-20 md:pb-32 px-4 sm:px-6 overflow-hidden">
+    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
-        title="Institutional Pricing & EA Licensing Plans"
-        description="Unlock elite systematic trading access. Compare our professional multi-asset quantitative licensing tiers and NY4 low-latency co-location setups."
+        title="Institutional Pricing & Commercial Tracks | IFXTrades"
+        description="Transparent institutional pricing for IFX Pro Desk Research and QuantX MQL5 algorithmic bridge licensing. Compare commercial licenses and sponsored broker allocations."
         path="/pricing"
-        keywords={["IFX Trades pricing", "MT5 EA licensing cost", "algorithmic trading plans", "custom forex bot subscription"]}
+        keywords={[
+          "IFXTrades pricing",
+          "institutional forex research cost",
+          "MQL5 algo licensing plans",
+          "MT5 liquidity bridge cost",
+          "sponsored broker algo allocation"
+        ]}
       />
 
-      {/* Background Decor */}
+      {/* Atmospheric Radial Lights */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.06)_0%,transparent_70%)]" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-[0.02]" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1400px] h-[550px] bg-[radial-gradient(ellipse_at_top,rgba(198,168,90,0.06)_0%,transparent_70%)]" />
+        <div className="absolute bottom-0 right-0 w-[500px] h-[400px] bg-[radial-gradient(ellipse_at_bottom_right,rgba(15,20,29,0.8),transparent_70%)]" />
       </div>
 
-      <div className="max-w-7xl mx-auto relative z-10">
-        <div className="text-center mb-32 relative">
-          {pricingViews >= 3 && (
-            <motion.div 
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="absolute -top-16 left-1/2 -translate-x-1/2 bg-blue-500 text-black px-8 py-3 rounded-full font-black text-[10px] uppercase tracking-[0.3em] shadow-[0_20px_40px_rgba(59,130,246,0.3)] z-50 italic"
-            >
-               Growth Incentive Activated: 10% Discount at Auth
-            </motion.div>
-          )}
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-shimmer mb-10 text-center"
-          >
-            Elite <br />
-            <span className="italic font-serif text-gradient-emerald">Access.</span>
-          </motion.h1>
-          <p className="text-[11px] font-black uppercase tracking-[0.4em] text-white/30 max-w-2xl mx-auto italic">
-            Choose your execution tier and unlock professional trading workflows.
-          </p>
-        </div>
-
-        {/* --- Signal Plans --- */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12 mb-48">
-          {SIGNAL_PLANS.map((plan, idx) => (
-            <motion.div 
-              key={plan.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: idx * 0.1 }}
-              className={cn(
-                "relative p-8 md:p-12 rounded-[2.5rem] md:rounded-[3.5rem] border transition-all duration-700 group flex flex-col",
-                plan.popular 
-                  ? "bg-blue-500/[0.03] border-blue-500/30 shadow-[0_40px_80px_rgba(59,130,246,0.1)] scale-100 md:scale-[1.05] z-10" 
-                  : "bg-white/[0.01] border-white/[0.06] hover:bg-white/[0.02] hover:border-white/[0.15]"
-              )}
-            >
-              {plan.popular && (
-                <div className="absolute -top-5 left-1/2 -translate-x-1/2 px-6 py-2 bg-blue-500 text-black text-[9px] font-black uppercase tracking-[0.3em] rounded-full shadow-[0_10px_30px_rgba(59,130,246,0.4)] italic">
-                  Most Popular
-                </div>
-              )}
-              
-              <div className="mb-12 text-center">
-                <h3 className="text-2xl font-black text-white mb-6 uppercase tracking-widest italic">{plan.name}</h3>
-                <div className="flex items-baseline justify-center gap-2">
-                  <span className="text-sm font-black text-blue-500/40 uppercase tracking-widest">$</span>
-                  <span className="text-6xl font-black text-white tracking-tighter tabular-nums italic">{plan.price}</span>
-                  <span className="text-white/20 text-[10px] font-black uppercase tracking-[0.3em] ml-2">/mo</span>
-                </div>
-              </div>
-
-              <div className="space-y-6 mb-12 flex-grow">
-                {plan.features.map((feature) => (
-                  <div key={feature} className="flex items-start gap-4">
-                    <div className={cn(
-                      "w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border transition-all duration-700",
-                      plan.popular ? "bg-blue-500/10 text-blue-500 border-blue-500/20" : "bg-white/5 text-white/20 border-white/10"
-                    )}>
-                      <Check className="w-3 h-3" />
-                    </div>
-                    <span className="text-[11px] font-black uppercase tracking-widest text-white/50">{feature}</span>
-                  </div>
-                ))}
-                {plan.notIncluded.map((feature) => (
-                  <div key={feature} className="flex items-start gap-4 opacity-15">
-                    <div className="w-5 h-5 flex items-center justify-center text-white/20 shrink-0 mt-0.5">
-                      <X className="w-3 h-3" />
-                    </div>
-                    <span className="text-[11px] font-black uppercase tracking-widest text-white/40">{feature}</span>
-                  </div>
-                ))}
-              </div>
-
-              <button 
-                onClick={() => {
-                  tracker.track("pricing_click", { plan: plan.id, amount: plan.price });
-                  setSelectedPlan({ plan: plan.id, amount: plan.price });
-                }}
-                className={cn(
-                  "w-full py-6 rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] transition-all duration-500 italic",
-                  plan.popular 
-                    ? "bg-white text-black hover:scale-[1.02] shadow-[0_20px_40px_rgba(255,255,255,0.1)]" 
-                    : "bg-white/5 text-white hover:bg-white/10 hover:scale-[1.02]"
-                )}
-              >
-                Execute Access
-              </button>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Accepted Settlement Systems Visual Badging */}
-        <div className="mb-24 p-6 sm:p-8 rounded-[2rem] bg-white/[0.01] border border-white/5 flex flex-col md:flex-row items-center justify-between gap-6 max-w-4xl mx-auto">
-          <div className="space-y-1 text-center md:text-left">
-            <h4 className="text-sm font-black text-white uppercase tracking-wider italic">Elite Settlement Gateways</h4>
-            <p className="text-[10px] text-white/35 font-bold uppercase tracking-widest leading-relaxed">
-              We fully support global settlement methods for secure, co-located algorithmic activations.
-            </p>
+      <div className="max-w-7xl mx-auto relative z-10 space-y-16">
+        
+        {/* Header Block */}
+        <div className="text-center space-y-5 max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
+            <Layers className="w-3.5 h-3.5" />
+            Transparent Commercial Tracks
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <span className="px-3.5 py-1.5 bg-white/[0.02] border border-white/10 rounded-lg text-[9px] font-mono text-white/50 uppercase tracking-widest">Mastercard</span>
-            <span className="px-3.5 py-1.5 bg-blue-500/10 border border-blue-500/20 rounded-lg text-[9px] font-mono text-blue-400 uppercase tracking-widest font-black">UPI (PhonePe, GPay)</span>
-            <span className="px-3.5 py-1.5 bg-white/[0.02] border border-white/10 rounded-lg text-[9px] font-mono text-white/50 uppercase tracking-widest">Credit/Debit Cards</span>
+
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F2EB] uppercase tracking-tight leading-[1.05]">
+            Institutional <br />
+            <span className="italic font-serif text-[#C6A85A]">Commercial Structure.</span>
+          </h1>
+
+          <p className="text-xs sm:text-sm text-[#8A9AAB] leading-relaxed max-w-2xl mx-auto font-normal">
+            No retail hidden fees or forced upsells. Clear, deterministic commercial terms for quantitative macroeconomic intelligence and production-grade MQL5 algorithmic software.
+          </p>
+
+          {/* Track Switcher */}
+          <div className="flex items-center justify-center gap-3 pt-6">
+            <button
+              onClick={() => setActiveCommercialTrack("research")}
+              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
+                activeCommercialTrack === "research"
+                  ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
+                  : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
+              }`}
+            >
+              <Building className="w-4 h-4" /> Track A: Pro Desk Research
+            </button>
+
+            <button
+              onClick={() => setActiveCommercialTrack("licensing")}
+              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
+                activeCommercialTrack === "licensing"
+                  ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
+                  : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
+              }`}
+            >
+              <Cpu className="w-4 h-4" /> Track B: Algo &amp; Bridge Licensing
+            </button>
+          </div>
+        </div>
+
+        {/* ── TRACK A: IFX PRO DESK RESEARCH ── */}
+        {activeCommercialTrack === "research" && (
+          <div className="space-y-12">
+            {/* Billing period toggle */}
+            <div className="flex items-center justify-center gap-3">
+              <span className={`text-xs font-bold uppercase tracking-wider ${billingPeriod === "monthly" ? "text-white" : "text-white/40"}`}>
+                Monthly Billing
+              </span>
+              <button
+                type="button"
+                onClick={() => setBillingPeriod(billingPeriod === "monthly" ? "annual" : "monthly")}
+                className="w-14 h-8 rounded-full bg-[#0F141D] border border-white/15 p-1 relative transition-colors cursor-pointer"
+                aria-label="Toggle annual or monthly billing"
+              >
+                <div
+                  className={`w-6 h-6 rounded-full bg-[#C6A85A] transition-transform ${
+                    billingPeriod === "annual" ? "translate-x-6" : "translate-x-0"
+                  }`}
+                />
+              </button>
+              <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${billingPeriod === "annual" ? "text-white" : "text-white/40"}`}>
+                Annual Billing <span className="px-2 py-0.5 rounded bg-[#C6A85A]/20 text-[#C6A85A] text-[9px] font-black uppercase">Save 25%</span>
+              </span>
+            </div>
+
+            {/* Plans Comparison Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+              
+              {/* Free Wire Tier */}
+              <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+                <div className="space-y-6">
+                  <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
+                    Open Community
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                      Free Intelligence Wire
+                    </h3>
+                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
+                      Essential daily macro calendar events and central bank summaries for active FX and commodity traders.
+                    </p>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-black text-[#F5F2EB]">$0</span>
+                    <span className="text-xs text-white/40 uppercase font-mono">/ Forever</span>
+                  </div>
+
+                  {/* Feature checklist */}
+                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
+                    {[
+                      "Daily macro calendar event notifications",
+                      "FOMC, ECB & BOJ policy meeting summaries",
+                      "Weekly institutional market wrap memos",
+                      "Public Telegram community access",
+                      "Standard economic impact scoring"
+                    ].map((feature, i) => (
+                      <div key={i} className="flex items-center gap-3 text-xs text-[#8A9AAB]">
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                    {[
+                      "Real-time institutional order flow telemetry",
+                      "CFTC COT positioning models & spreadsheets",
+                      "Direct desk analyst Q&A channel",
+                      "The IFX Traders Manual full PDF release"
+                    ].map((feature, i) => (
+                      <div key={i} className="flex items-center gap-3 text-xs text-white/20">
+                        <X className="w-4 h-4 text-white/20 shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Link
+                  to="/research"
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+                >
+                  Access Live Research Wire <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* Pro Desk Tier */}
+              <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
+                <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
+                  Flagship Institutional Desk
+                </div>
+
+                <div className="space-y-6">
+                  <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
+                    Proprietary Alpha Desk
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                      IFX Pro Desk Tier
+                    </h3>
+                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
+                      Complete institutional intelligence wire. Real-time liquidity telemetry, proprietary positioning models, and direct desk interaction.
+                    </p>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-black text-[#C6A85A]">
+                      {billingPeriod === "annual" ? "$150" : "$199"}
+                    </span>
+                    <span className="text-xs text-white/40 uppercase font-mono">
+                      / month {billingPeriod === "annual" && "(Billed $1,800 annually)"}
+                    </span>
+                  </div>
+
+                  {/* Feature checklist */}
+                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
+                    {[
+                      "Everything in Free Wire Tier included",
+                      "Real-time institutional order flow telemetry (NY4 / LD4)",
+                      "Proprietary CFTC COT positioning models & raw spreadsheets",
+                      "Daily morning audio brief & institutional desk memos",
+                      "Direct desk analyst Q&A & macro scenario briefings",
+                      "The IFX Traders Manual (Vol. 1) + quarterly updates",
+                      "VIP Institutional Telegram desk channel access",
+                      "Priority desk support & customized event alert triggers"
+                    ].map((feature, i) => (
+                      <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
+                        <Check className="w-4 h-4 text-[#C6A85A] shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleStartCheckout(
+                      "IFX Pro Desk Research Access",
+                      billingPeriod === "annual" ? 1800 : 199
+                    )
+                  }
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
+                >
+                  Activate Pro Desk Access <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* ── TRACK B: QUANTX ALGO & BRIDGE LICENSING ── */}
+        {activeCommercialTrack === "licensing" && (
+          <div className="space-y-12">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+              
+              {/* Option 1: Direct Commercial License */}
+              <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+                <div className="space-y-6">
+                  <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
+                    Direct Ownership
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                      Direct Software License
+                    </h3>
+                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
+                      Deploy on any broker of your choice without account restrictions. Direct compiled binaries, source configuration sets, and private updates.
+                    </p>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-black text-[#F5F2EB]">$990</span>
+                    <span className="text-xs text-white/40 uppercase font-mono">/ One-Time Perpetual</span>
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
+                    {[
+                      "Compiled MT4/MT5 EX5 & EX4 algorithmic binaries",
+                      "Uncapped live trading accounts under licensee name",
+                      "Sub-millisecond socket bridge connectors",
+                      "Full parameter optimization sets (.set files)",
+                      "Lifetime algorithmic updates & bug fixes",
+                      "Private GitHub release repo & developer documentation"
+                    ].map((feature, i) => (
+                      <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleStartCheckout("QuantX Direct Software License", 990)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+                >
+                  Purchase Direct License <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Option 2: Sponsored Partner Broker Allocation */}
+              <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
+                <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
+                  Subsidized Institutional Path
+                </div>
+
+                <div className="space-y-6">
+                  <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
+                    Partner Broker Sponsored
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                      Partner Broker Allocation
+                    </h3>
+                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
+                      Zero software license fee. Receive fully licensed QuantX algorithms sponsored by our vetted Tier-1 partner brokers upon account funding and active trading.
+                    </p>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-black text-[#C6A85A]">$0</span>
+                    <span className="text-xs text-white/40 uppercase font-mono">
+                      Direct Fee (Fund &amp; Trade Active Volume)
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
+                    {[
+                      "Zero upfront software charge for QuantX algorithms",
+                      "Subsidized deployment on Vantage, IC Markets, or Markets4you",
+                      "Automated weekly IB rebate cashback on all traded lots",
+                      "Pre-configured NY4 co-located latency routing",
+                      "Continuous algorithmic maintenance & desk monitoring",
+                      "Complimentary IFX Pro Desk Research access while active"
+                    ].map((feature, i) => (
+                      <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
+                        <Check className="w-4 h-4 text-[#C6A85A] shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Link
+                  to="/marketplace"
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
+                >
+                  Deploy via Partner Broker <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+            </div>
+          </div>
+        )}
+
+        {/* Accepted Settlement Rails */}
+        <div className="p-8 rounded-3xl border border-white/[0.06] bg-[#0F141D] max-w-4xl mx-auto space-y-4 text-center">
+          <div className="text-xs font-black uppercase tracking-widest text-[#C6A85A]">
+            Institutional Settlement Infrastructure
+          </div>
+          <p className="text-xs text-[#8A9AAB] max-w-xl mx-auto font-normal">
+            We accept global institutional payment methods with instant automated license key generation upon confirmation.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Bank Wire / SWIFT</span>
+            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Visa / Mastercard</span>
+            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-blue-500/30 text-blue-400 rounded-lg text-[9px] font-mono uppercase font-bold">UPI (PhonePe, GPay)</span>
             {USDT_NETWORKS.map((n) => (
-              <span key={n.id} className={`px-3.5 py-1.5 ${n.bgColor} ${n.borderColor} border rounded-lg text-[9px] font-mono ${n.color} uppercase tracking-widest font-black`}>{n.name}</span>
+              <span key={n.id} className={`px-3.5 py-1.5 bg-[#0B0D10] ${n.borderColor} border rounded-lg text-[9px] font-mono ${n.color} uppercase font-bold`}>
+                {n.name}
+              </span>
             ))}
           </div>
         </div>
 
-        {/* --- Performance Algos --- */}
-        <div className="mb-48">
-          <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
-            <div>
-              <h2 className="text-4xl font-black text-white uppercase tracking-tighter italic mb-4">Algorithmic Execution</h2>
-              <p className="text-white/20 text-[10px] font-black uppercase tracking-[0.4em] italic">Professional quantitative trading engines</p>
-            </div>
-            <Link to="/marketplace" className="text-[10px] font-black uppercase tracking-[0.3em] text-blue-500 hover:text-white transition-colors flex items-center gap-2 italic group">
-              View All Engines <ArrowRight className="w-4 h-4 group-hover:translate-x-2 transition-transform" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {loading ? (
-              [1, 2, 3].map(i => <div key={i} className="h-80 bg-white/5 rounded-[3.5rem] animate-pulse" />)
-            ) : (
-              algos.map((algo) => (
-                <div key={algo.id} className="p-12 rounded-[3.5rem] bg-[#080B12] border border-white/[0.06] hover:border-blue-500/30 transition-all duration-700 flex flex-col justify-between group hover:shadow-2xl">
-                  <div>
-                    <div className="w-16 h-16 rounded-2xl bg-blue-500/[0.03] border border-blue-500/10 flex items-center justify-center text-blue-500/60 mb-10 group-hover:bg-blue-500 group-hover:text-black transition-all duration-700">
-                      <Zap className="w-7 h-7" />
-                    </div>
-                    <h3 className="text-2xl font-black text-white mb-4 uppercase tracking-tighter italic">{algo.name}</h3>
-                    <p className="text-[11px] text-white/30 mb-10 line-clamp-2 leading-relaxed font-light">{algo.description}</p>
-                  </div>
-                  <div className="flex items-center justify-between pt-10 border-t border-white/[0.06]">
-                    <div className="flex flex-col">
-                      <span className="text-white/20 text-[9px] font-black uppercase tracking-[0.4em] mb-1">Entry Value</span>
-                      <span className="text-white font-black text-2xl tabular-nums italic">${algo.price}</span>
-                    </div>
-                    <Link 
-                      to="/marketplace" 
-                      onClick={() => tracker.track("algo_click", { product: algo.name, price: algo.price })}
-                      className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center hover:bg-blue-500 hover:text-black transition-all duration-700"
-                    >
-                      <ArrowRight className="w-6 h-6" />
-                    </Link>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+        {/* Legal Disclaimer */}
+        <div className="text-center text-[10px] text-[#8A9AAB]/60 max-w-2xl mx-auto space-y-1">
+          <p>IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p>
+          <p>All sales of downloadable software and digital research services are governed by our Terms of Service.</p>
         </div>
 
-        {/* --- Upcoming Webinars --- */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div 
-            whileHover={{ scale: 1.01 }}
-            className="p-[1px] rounded-[4rem] bg-gradient-to-br from-blue-500/40 via-white/10 to-transparent transition-all duration-700"
-          >
-            <div className="p-16 rounded-[4rem] bg-[#080B12] relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-[300px] h-[300px] bg-blue-500/10 blur-[100px] rounded-full opacity-20 -z-10" />
-              <h2 className="text-5xl font-black text-white mb-8 uppercase tracking-tighter italic">Live Training</h2>
-              <p className="text-white/40 text-[13px] font-light leading-relaxed mb-12 max-w-lg">
-                Join our elite analysts for sessions on market structure, institutional order flow, and quantitative risk management.
-              </p>
-              <Link to="/webinars" className="inline-flex items-center gap-4 px-12 py-6 bg-white text-black font-black text-[11px] uppercase tracking-[0.3em] rounded-2xl hover:scale-[1.05] transition-all duration-500 shadow-[0_20px_40px_rgba(255,255,255,0.1)] italic">
-                View Calendar <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </motion.div>
-
-          <div className="space-y-8">
-            {loading ? (
-              [1, 2].map(i => <div key={i} className="h-40 bg-white/5 rounded-[3.5rem] animate-pulse" />)
-            ) : (
-              webinars.map((webinar) => (
-                <div key={webinar.id} className="p-10 rounded-[3.5rem] bg-[#080B12] border border-white/[0.06] hover:bg-white/[0.02] hover:border-blue-500/30 transition-all duration-700 flex items-center justify-between group">
-                  <div className="flex items-center gap-8">
-                    <div className="w-20 h-20 rounded-[2rem] bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-white/20 group-hover:text-blue-500 group-hover:bg-blue-500/10 transition-all duration-700">
-                      <Monitor className="w-8 h-8" />
-                    </div>
-                    <div>
-                      <h4 className="text-2xl font-black text-white uppercase tracking-tighter italic line-clamp-1 mb-3">{webinar.title}</h4>
-                      <div className="flex items-center gap-6">
-                        <span className="flex items-center gap-2 text-white/20 text-[10px] font-black uppercase tracking-[0.3em]">
-                          <Clock className="w-3.5 h-3.5 text-blue-500/40" />
-                          {new Date(webinar.date_time).toLocaleDateString()}
-                        </span>
-                        <span className="px-3 py-1 bg-blue-500/10 text-blue-500 text-[9px] font-black uppercase tracking-widest rounded-lg italic border border-blue-500/20">Live Session</span>
-                      </div>
-                    </div>
-                  </div>
-                  <Link to="/webinars" className="w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/[0.06] flex items-center justify-center hover:bg-blue-500 hover:text-black transition-all duration-700">
-                    <ArrowRight className="w-6 h-6" />
-                  </Link>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
       </div>
 
-      {selectedPlan && (
-        <PurchaseModal 
-          plan={selectedPlan.plan}
-          amount={selectedPlan.amount}
-          onClose={() => setSelectedPlan(null)}
-        />
-      )}
-    </div>
+      {/* Checkout Modal */}
+      <AnimatePresence>
+        {purchaseModalOpen && checkoutProduct && (
+          <PurchaseModal
+            plan={checkoutProduct.name}
+            amount={checkoutProduct.price}
+            productId={checkoutProduct.id}
+            onClose={() => {
+              setPurchaseModalOpen(false);
+              setCheckoutProduct(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </main>
   );
 };

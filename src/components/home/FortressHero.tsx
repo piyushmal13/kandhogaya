@@ -159,7 +159,7 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
             {/* Top Sovereign Badge */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#00a3ff]/30 bg-[#00a3ff]/10 text-[#63e6ff] text-[10px] font-black uppercase tracking-[0.25em]">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Equinix NY4 Multi-Asset Execution Desk
+              Est. 2018 · Institutional Research, Algo Tech &amp; Broker Growth
             </div>
 
             {/* Headline */}
@@ -179,15 +179,15 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
               </span>
             </motion.h1>
 
-            {/* Subheading (Dry B2B Content) */}
+            {/* Subheading (Authoritative Institutional Positioning) */}
             <motion.p
               style={{ opacity, y: subTextY }}
-              className="text-white/40 leading-relaxed font-medium text-[clamp(0.85rem,1.8vw,1.1rem)] max-w-2xl"
+              className="text-white/50 leading-relaxed font-medium text-[clamp(0.85rem,1.8vw,1.1rem)] max-w-2xl"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35, duration: 0.7, ease: ENTRY }}
             >
-              We compile, audit, and deploy high-performance systematic Expert Advisors (EAs) and quantitative execution models. Trade 150+ multi-asset instruments on raw spreads from 0.0 pips with sub-millisecond Equinix NY4 cross-connect.
+              Established in 2018. IFXTrades delivers sovereign macro research, proprietary MQL5 algorithmic execution systems, and B2B broker acquisition funnels for brokers and quantitative traders. We do not hold client funds or execute retail orders.
             </motion.p>
 
             {/* CTAs — Dual Action System */}
@@ -199,18 +199,24 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
             >
               <button
                 id="hero-cta-primary"
-                onClick={() => navigate('/accounts')}
+                onClick={() => navigate('/research')}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#00a3ff] hover:bg-[#008bff] text-white text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#00a3ff]/30 hover:scale-105 cursor-pointer"
               >
-                Open Institutional Account <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                Access Live Intelligence Wire <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.5} />
               </button>
 
               <button
                 id="hero-cta-secondary"
-                onClick={() => navigate('/markets')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-white text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+                onClick={() => {
+                  navigate('/solutions#inquire');
+                  setTimeout(() => {
+                    const el = document.getElementById('inquire');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }, 100);
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full border border-[#C6A85A]/40 bg-[#C6A85A]/10 hover:bg-[#C6A85A]/20 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer shadow-lg shadow-[#C6A85A]/10"
               >
-                Explore Live Markets & Spreads
+                Partner as a Broker
               </button>
             </motion.div>
 
@@ -253,7 +259,7 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
                 ].map((item) => (
                   <div
                     key={item.sym}
-                    onClick={() => navigate('/markets')}
+                    onClick={() => navigate('/marketplace')}
                     className="p-3 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-[#00a3ff]/10 hover:border-[#00a3ff]/30 transition-all cursor-pointer group"
                   >
                     <div className="flex items-center justify-between text-xs mb-1">
@@ -278,9 +284,9 @@ export const FortressHero: React.FC<FortressHeroProps> = ({ onRequestSession, on
                 <span>•</span>
                 <span>Equinix NY4 Cross-Connect</span>
                 <span>•</span>
-                <span>100% Segregated Accounts</span>
+                <span>100% Non-Custodial Architecture</span>
                 <span>•</span>
-                <span>Zero Requotes DMA</span>
+                <span>Sub-ms Execution Bridge</span>
               </div>
             </motion.div>
           </div>

@@ -7,14 +7,9 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://ifxtrades.com/markets</loc>
+    <loc>https://ifxtrades.com/research</loc>
     <changefreq>daily</changefreq>
     <priority>0.98</priority>
-  </url>
-  <url>
-    <loc>https://ifxtrades.com/accounts</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
   </url>
   <url>
     <loc>https://ifxtrades.com/platforms</loc>
@@ -22,19 +17,29 @@
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://ifxtrades.com/research</loc>
-    <changefreq>daily</changefreq>
+    <loc>https://ifxtrades.com/solutions</loc>
+    <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://ifxtrades.com/academy</loc>
+    <loc>https://ifxtrades.com/marketplace</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/courses</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/pricing</loc>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://ifxtrades.com/solutions</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.95</priority>
+    <loc>https://ifxtrades.com/webinars</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
   </url>
   <url>
     <loc>https://ifxtrades.com/solutions/custom</loc>

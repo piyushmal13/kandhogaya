@@ -36,10 +36,10 @@ interface TrustStat {
 }
 
 const TRUST_STATS: TrustStat[] = [
-  { value: 150, suffix: "+", label: "Global Markets" },
-  { prefix: "<", value: 1, suffix: ".2ms", label: "Avg Latency" },
-  { value: 12, suffix: " Yrs", label: "Track Record" },
-  { value: 100, suffix: "%", label: "Segregated Funds" },
+  { value: 150, suffix: "+", label: "Macro Datasets" },
+  { prefix: "<", value: 1, suffix: ".2ms", label: "Bridge Latency" },
+  { value: 8, suffix: "+ Yrs", label: "Est. 2018 Desk" },
+  { value: 100, suffix: "%", label: "Non-Custodial" },
 ];
 
 const StatCounter: React.FC<{ stat: TrustStat; inView: boolean }> = ({ stat, inView }) => {

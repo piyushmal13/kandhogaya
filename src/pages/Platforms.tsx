@@ -454,14 +454,14 @@ print("Order Filled:", order.id)`}
               Deploy Your Trading Strategy Now
             </h3>
             <p className="text-xs sm:text-sm text-[var(--ifx-text-muted)] max-w-xl mx-auto mb-6">
-              Connect your MT5 account, configure webhooks, or open your institutional account today.
+              Deploy our compiled MQL5 algorithms on your preferred broker, or connect via our low-latency execution bridge.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link
-                to="/accounts"
+                to="/marketplace"
                 className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#00a3ff] hover:bg-[#008bff] text-white text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#00a3ff]/30 hover:scale-105"
               >
-                Open Institutional Account
+                Explore Execution Partners
               </Link>
               <Link
                 to="/solutions/custom"

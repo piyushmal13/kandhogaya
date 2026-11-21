@@ -18,6 +18,7 @@ const InstitutionalMethodology = React.lazy(() => import("../components/intellig
 
 // Preserved Core Components
 const OperationalPillars = React.lazy(() => import("../components/home/OperationalPillars").then(m => ({ default: m.OperationalPillars })));
+const TradersManualSection = React.lazy(() => import("../components/home/TradersManualSection").then(m => ({ default: m.TradersManualSection })));
 const PaymentGateways = React.lazy(() => import("../components/home/PaymentGateways").then(m => ({ default: m.PaymentGateways })));
 const JourneySection = React.lazy(() => import("../components/home/JourneySection").then(m => ({ default: m.JourneySection })));
 const ConsultationSection = React.lazy(() => import("../components/home/ConsultationSection").then(m => ({ default: m.ConsultationSection })));
@@ -50,19 +51,19 @@ const Home = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Quantitative Intelligence & Macro Analysis Desk"
-        description="Independent institutional quantitative macro intelligence platform. Access verified real-source event telemetry, deterministic impact scoring, and robust algorithmic execution models."
+        title="Institutional FX Research, Algorithmic Technology & Broker Growth"
+        description="Established in 2018. IFXTrades delivers quantitative macroeconomic research, MQL5 execution architecture, and B2B broker client acquisition solutions. We do not hold client funds or act as a broker-dealer."
         path="/"
         keywords={[
           "IFX Trades",
-          "institutional macro intelligence",
-          "quantitative analysis desk",
-          "economic calendar telemetry",
-          "verified central bank analysis",
-          "MT5 execution models",
-          "quantitative software desk",
+          "institutional forex research",
+          "quantitative macro intelligence",
+          "MQL5 algorithmic trading",
+          "broker growth agency",
+          "IB acquisition network",
+          "liquidity bridge technology",
           "macro research desk",
-          "institutional quantitative research"
+          "institutional quantitative technology"
         ]}
         structuredData={[educationalOrganizationSchema(), websiteSchema()]}
       />
@@ -117,13 +118,16 @@ const Home = () => {
               {/* L7: Provenance Graph & Research Methodology (Replaces fake reviews) */}
               <InstitutionalMethodology />
 
-              {/* L8: Secure Payment Rails & Transparent Settlement */}
+              {/* L8: The IFX Traders Manual (Vol. 1) Lead Capture */}
+              <TradersManualSection />
+
+              {/* L9: Secure Payment Rails & Transparent Settlement */}
               <PaymentGateways />
 
-              {/* L9: Desk History & Timeline */}
+              {/* L10: Desk History & Timeline */}
               <JourneySection />
 
-              {/* L10: Institutional Lead Intake & Consultation */}
+              {/* L11: Institutional Lead Intake & Consultation */}
               <ConsultationSection />
             </>
           ) : (

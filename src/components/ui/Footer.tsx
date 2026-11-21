@@ -105,80 +105,78 @@ export const Footer = () => (
           </div>
         </div>
 
-        {/* --- Navigation Grid --- */}
+        {/* --- Navigation Grid: The 5 Institutional Pillars --- */}
         <div className="lg:col-span-8 grid grid-cols-2 md:grid-cols-4 gap-8">
 
-          {/* Column 1: Trading & Markets */}
-          <div>
-            <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
-              <TerminalSquare className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Markets & Trade
-            </h4>
-            <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
-              <li><Link to="/markets" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Live Spreads <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/accounts" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Account Types <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/platforms" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Platforms <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/marketplace" className="hover:text-[#00a3ff] transition-colors">Algorithms</Link></li>
-              <li><Link to="/solutions/custom" className="hover:text-[#00a3ff] transition-colors">Custom Strategy</Link></li>
-            </ul>
-          </div>
-
-          {/* Column 2: Intelligence & Research */}
+          {/* Pillar 1: Intelligence */}
           <div>
             <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
               <Building className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Intelligence
             </h4>
             <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
               <li><Link to="/research" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Research Desk <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/quantx" className="hover:text-[#00a3ff] transition-colors">QuantX Models</Link></li>
-              <li><Link to="/academy" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Academy <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/results" className="hover:text-[#00a3ff] transition-colors">Verified Results</Link></li>
-              <li><Link to="/blog" className="hover:text-[#00a3ff] transition-colors">Macro Memos</Link></li>
+              <li><Link to="/blog" className="hover:text-[#00a3ff] transition-colors">Live Macro Wire</Link></li>
+              <li><a href="/#manual" className="hover:text-[#00a3ff] transition-colors">The Traders Manual</a></li>
+              <li><Link to="/results" className="hover:text-[#00a3ff] transition-colors">Desk Track Records</Link></li>
             </ul>
           </div>
 
-          {/* Column 3: B2B & Partners */}
+          {/* Pillar 2: Technology */}
           <div>
             <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
-              <Users className="w-3.5 h-3.5 text-[#00a3ff]/50" /> B2B & Partners
+              <TerminalSquare className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Technology
             </h4>
             <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
+              <li><Link to="/platforms" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Platform Suite <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
               <li><Link to="/solutions/bridge" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">MT4/MT5 Bridge <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
-              <li><Link to="/b2b/liquidity" className="hover:text-[#00a3ff] transition-colors">Liquidity Integration</Link></li>
-              <li><Link to="/b2b/white-label" className="hover:text-[#00a3ff] transition-colors">White Label</Link></li>
-              <li><Link to="/affiliate" className="hover:text-[#00a3ff] transition-colors">Affiliate Desk</Link></li>
-              <li><Link to="/pricing" className="hover:text-[#00a3ff] transition-colors">Pricing</Link></li>
+              <li><Link to="/quantx" className="hover:text-[#00a3ff] transition-colors">QuantX Models</Link></li>
+              <li><Link to="/solutions/custom" className="hover:text-[#00a3ff] transition-colors">Custom Algo Build</Link></li>
             </ul>
           </div>
 
-          {/* Column 4: Institutional Hub */}
+          {/* Pillar 3: Broker Solutions */}
           <div>
             <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
-              <Globe className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Institutional
+              <Users className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Broker Solutions
             </h4>
             <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
-              <li><Link to="/about" className="hover:text-[#00a3ff] transition-colors">About Operations</Link></li>
-              <li><Link to="/careers" className="hover:text-[#00a3ff] transition-colors">Careers</Link></li>
-              <li><Link to="/contact" className="hover:text-[#00a3ff] transition-colors">Support Portal</Link></li>
-              <li><Link to="/risk" className="hover:text-[#00a3ff] transition-colors">Risk Protocol</Link></li>
+              <li><Link to="/solutions" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Broker Growth Agency <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/b2b/liquidity" className="hover:text-[#00a3ff] transition-colors">Liquidity Integration</Link></li>
+              <li><Link to="/b2b/white-label" className="hover:text-[#00a3ff] transition-colors">White Label Systems</Link></li>
+              <li><Link to="/solutions#inquire" className="hover:text-[#C6A85A] text-[#C6A85A]/90 transition-colors">Executive Inquiry</Link></li>
+            </ul>
+          </div>
+
+          {/* Pillar 4 & 5: Execution Partners & Academy */}
+          <div>
+            <h4 className="mb-6 text-[10px] font-black uppercase tracking-[0.3em] text-white flex items-center gap-2">
+              <Globe className="w-3.5 h-3.5 text-[#00a3ff]/50" /> Partners &amp; Academy
+            </h4>
+            <ul className="space-y-4 text-xs text-[#8A9AAB] font-medium">
+              <li><Link to="/marketplace" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Vetted Brokers <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/courses" className="hover:text-[#00a3ff] transition-colors flex items-center gap-1.5 group">Institutional Courses <ArrowUpRight className="w-3 h-3 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#00a3ff]" /></Link></li>
+              <li><Link to="/webinars" className="hover:text-[#00a3ff] transition-colors">Desk Masterclasses</Link></li>
+              <li><Link to="/pricing" className="hover:text-[#00a3ff] transition-colors">Licensing &amp; Pricing</Link></li>
             </ul>
           </div>
 
         </div>
       </div>
 
-      {/* --- A6: FCA-Style Risk Disclaimer --- */}
+      {/* --- A6: Exact Institutional Compliance Disclaimer --- */}
       <div className="border-t border-white/[0.04] py-6">
-        <div className="flex items-start gap-3 rounded-2xl border border-red-500/10 bg-red-500/[0.03] px-5 py-4">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-red-400/60" aria-hidden />
-          <p className="text-[9px] leading-relaxed text-[#4F5A69] font-medium">
-            <strong className="text-red-400/80 font-black uppercase tracking-widest">Risk Warning:</strong>{" "}
-            Trading CFDs, FX pairs, and other leveraged instruments carries a high level of risk and may not be suitable for all investors. You may lose more than your initial deposit. Leverage can work against you as well as for you. Past performance is not indicative of future results. Ensure you fully understand the risks involved before trading and seek independent financial advice if necessary.{" "}
-            <strong className="text-white/30">IFX Trades is an education and research platform and does not accept client deposits or execute trades on behalf of clients.</strong>{" "}
-            Please read our full{" "}
-            <Link to="/risk" className="text-red-400/60 hover:text-red-400 underline transition-colors">Risk Disclosure</Link>{" "}
-            and{" "}
-            <Link to="/terms" className="text-red-400/60 hover:text-red-400 underline transition-colors">Terms of Service</Link>.
-          </p>
+        <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.015] px-5 py-4">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#C6A85A]" aria-hidden />
+          <div className="space-y-2">
+            <p className="text-[10px] leading-relaxed text-[#F5F2EB]/90 font-medium">
+              <strong className="text-[#C6A85A] font-black uppercase tracking-widest mr-1">Institutional Status:</strong>
+              IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+            </p>
+            <p className="text-[9px] leading-relaxed text-[#8A9AAB]">
+              <strong className="text-white/40 uppercase font-bold tracking-wider mr-1">Risk Warning:</strong>
+              Trading foreign exchange, CFDs, and digital assets on margin involves substantial risk of loss and is not suitable for all investors. All software, algorithms, and research materials are provided strictly for educational and informational purposes. Past simulated or actual performance does not guarantee future results.
+            </p>
+          </div>
         </div>
       </div>
 

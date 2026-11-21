@@ -15,7 +15,8 @@ import {
   FileText,
   ShoppingBag,
   Monitor,
-  ShieldCheck
+  ShieldCheck,
+  BookOpen
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { BRANDING } from "../../constants/branding";
@@ -61,51 +62,43 @@ export const Navbar = () => {
 
   const navGroups = [
     {
-      label: "Markets",
-      links: [
-        { name: "Live Spreads", path: "/markets", icon: BarChart3 },
-        { name: "Account Types", path: "/accounts", icon: ShieldCheck },
-        { name: "Platforms", path: "/platforms", icon: Monitor },
-      ],
-    },
-    {
       label: "Intelligence",
       links: [
         { name: "Research Desk", path: "/research", icon: FileText },
-        { name: "QuantX", path: "/quantx", icon: BarChart3 },
-        { name: "Macro Feed", path: "/blog", icon: Radar },
+        { name: "Live Macro Wire", path: "/blog", icon: Radar },
+        { name: "The Traders Manual", path: "/#manual", icon: BookOpen },
       ],
     },
     {
       label: "Technology",
       links: [
-        { name: "Solutions", path: "/solutions", icon: BriefcaseBusiness },
-        { name: "Execution Bridge", path: "/solutions/bridge", icon: Terminal },
-        { name: "Custom Build", path: "/solutions/custom", icon: Settings },
+        { name: "Platform Suite", path: "/platforms", icon: Monitor },
+        { name: "QuantX Models", path: "/quantx", icon: BarChart3 },
+        { name: "Liquidity Bridge", path: "/solutions/bridge", icon: Terminal },
       ],
     },
     {
-      label: "Learn",
+      label: "Broker Solutions",
       links: [
-        { name: "Academy", path: "/academy", icon: BriefcaseBusiness },
-        { name: "Verified Results", path: "/results", icon: BarChart3 },
-        { name: "Desk Sessions", path: "/webinars", icon: Radar },
+        { name: "Broker Growth Agency", path: "/solutions", icon: BriefcaseBusiness },
+        { name: "Liquidity Integration", path: "/b2b/liquidity", icon: Terminal },
+        { name: "White Label Systems", path: "/b2b/white-label", icon: ShieldCheck },
       ],
     },
     {
-      label: "Partners",
+      label: "Execution Partners",
       links: [
-        { name: "Marketplace", path: "/marketplace", icon: ShoppingBag },
-        { name: "Affiliate Desk", path: "/affiliate", icon: Home },
-        { name: "Pricing", path: "/pricing", icon: BriefcaseBusiness },
+        { name: "Vetted Brokers", path: "/marketplace", icon: ShoppingBag },
+        { name: "IB Rebate Desk", path: "/affiliate", icon: Home },
+        { name: "Software Licensing", path: "/pricing", icon: BriefcaseBusiness },
       ],
     },
     {
-      label: "Institutional",
+      label: "Academy",
       links: [
-        { name: "About Desk", path: "/about", icon: Home },
-        { name: "Contact", path: "/contact", icon: Terminal },
-        { name: "Risk Disclosure", path: "/risk", icon: BarChart3 },
+        { name: "Institutional Courses", path: "/courses", icon: BookOpen },
+        { name: "Desk Masterclasses", path: "/webinars", icon: Radar },
+        { name: "Verified Track Records", path: "/results", icon: BarChart3 },
       ],
     },
   ];
@@ -293,16 +286,22 @@ export const Navbar = () => {
               </Link>
             )}
 
-            {/* A2: Persistent "Open Account" CTA — always visible, never hides on scroll */}
+            {/* Persistent "Partner as a Broker" CTA */}
             <Link
-              to="/contact"
-              id="nav-open-account-cta"
-              className="group relative inline-flex items-center gap-2 rounded-full bg-[#00a3ff] px-5 py-2.5 text-[9px] font-black text-white uppercase tracking-[0.2em] overflow-hidden shadow-[0_0_20px_rgba(0,163,255,0.35)] hover:shadow-[0_0_30px_rgba(0,163,255,0.55)] transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
-              aria-label="Open a live trading account"
+              to="/solutions#inquire"
+              id="nav-partner-cta"
+              onClick={() => {
+                setTimeout(() => {
+                  const el = document.getElementById('inquire');
+                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }, 100);
+              }}
+              className="group relative inline-flex items-center gap-2 rounded-full border border-[#C6A85A]/50 bg-[#C6A85A]/15 hover:bg-[#C6A85A]/25 text-[#F5F2EB] px-5 py-2.5 text-[9px] font-black uppercase tracking-[0.2em] overflow-hidden shadow-[0_0_20px_rgba(198,168,90,0.25)] hover:shadow-[0_0_30px_rgba(198,168,90,0.45)] transition-all duration-300 hover:scale-[1.03] active:scale-[0.97]"
+              aria-label="Partner as an institutional broker"
             >
               <span className="relative z-10 flex items-center gap-2">
-                Open Account
-                <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                Partner as a Broker
+                <ArrowRight className="h-3 w-3 text-[#C6A85A] group-hover:translate-x-0.5 transition-transform" />
               </span>
             </Link>
           </div>
@@ -356,7 +355,7 @@ export const Navbar = () => {
         </div>
       </motion.nav>
 
-      {/* A2: Trust Badge Strip — visible below nav pill on scroll, always readable */}
+      {/* Trust Badge Strip — visible below nav pill on scroll, always readable */}
       <div
         className={cn(
           "fixed inset-x-0 z-40 flex justify-center transition-all duration-500",
@@ -373,9 +372,9 @@ export const Navbar = () => {
           )}
         >
           {[
-            "Regulated",
-            "Segregated Funds",
-            "\u003c1.2ms Execution",
+            "Est. 2018",
+            "Non-Custodial",
+            "\u003c1.2ms Bridge",
             "Equinix NY4",
           ].map((badge, i) => (
             <span key={badge} className="flex items-center gap-1.5 text-[7px] font-black uppercase tracking-[0.2em] text-white/40">
