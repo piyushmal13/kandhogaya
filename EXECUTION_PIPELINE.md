@@ -12,7 +12,7 @@ Tracking autonomous execution of Stages 1 through 7 for **IFXTrades (`www.ifxtra
   - Update `layout.tsx` (or `index.html` & standard layout/meta) with institutional metadata (`IFXTrades | Institutional Forex Intelligence & Algorithmic Infrastructure Since 2018`), OpenGraph tags, and structured `Organization` + `SoftwareApplication` JSON-LD schema for SEO/GEO.
   - Verification & commit.
 
-- [ ] **Stage 3: Shared Institutional Shell (`Ticker`, `Navbar`, `Footer`)**
+- [x] **Stage 3: Shared Institutional Shell (`Ticker`, `Navbar`, `Footer`)**
   - Build `LiveMacroTicker.tsx` with live/simulated market telemetry and Macro Event Shield countdown.
   - Build institutional `Navbar.tsx` (`IFXTRADES EST. 2018`, 6 core links, `$10 Pass` CTA, responsive drawer).
   - Build institutional `Footer.tsx` with 5-pillar navigation, global presence (`Dubai • Bangkok • London • Mumbai`), and non-broker compliance disclosures.
