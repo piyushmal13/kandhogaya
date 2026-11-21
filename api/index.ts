@@ -292,6 +292,81 @@ app.get("/api/news", async (req: Request, res: Response) => {
 // QUANTITATIVE STRATEGY RISK AUDITOR (`/api/audit-strategy`)
 // ============================================================================
 
+// Server-side market quote proxy. Provider credentials never enter the browser bundle.
+const marketQuoteCache = new Map<string, { quote: any; cachedAt: number }>();
+const DEFAULT_MARKET_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
+
+app.get("/api/intelligence/market", async (req: Request, res: Response) => {
+  const requested = typeof req.query.symbols === "string"
+    ? req.query.symbols.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean)
+    : DEFAULT_MARKET_SYMBOLS;
+  const symbols = [...new Set(requested)].filter((value) => /^[A-Z0-9]{3,5}\/[A-Z0-9]{3,5}$/.test(value)).slice(0, 20);
+  if (!symbols.length) return res.status(400).json({ success: false, error: "No valid symbols supplied" });
+
+  const apiKey = getEnv("TWELVEDATA_API_KEY") || getEnv("VITE_TWELVEDATA_API_KEY");
+  const delayValue = Number(getEnv("TWELVEDATA_DELAY_SECONDS", "900"));
+  const providerDelay = Number.isFinite(delayValue) ? Math.max(0, delayValue) : 900;
+  const fresh = new Map<string, any>();
+
+  if (apiKey) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 7000);
+    try {
+      const url = new URL("https://api.twelvedata.com/quote");
+      url.searchParams.set("symbol", symbols.join(","));
+      url.searchParams.set("apikey", apiKey);
+      const response = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
+      if (response.ok) {
+        const payload: any = await response.json();
+        if (payload && typeof payload === "object" && payload.status !== "error" && Number(payload.code) !== 429) {
+          const entries: Array<[string, any]> = typeof payload.symbol === "string" && symbols.length === 1
+            ? [[payload.symbol, payload]]
+            : Object.entries(payload);
+          for (const [key, raw] of entries) {
+            if (!raw || typeof raw !== "object") continue;
+            const symbol = String(raw.symbol || key).trim().toUpperCase();
+            const price = Number(raw.close ?? raw.price);
+            const sourceDate = raw.timestamp ? new Date(Number(raw.timestamp) * 1000) : raw.datetime ? new Date(raw.datetime) : null;
+            if (!symbols.includes(symbol) || !Number.isFinite(price) || price <= 0 || !sourceDate || !Number.isFinite(sourceDate.getTime())) continue;
+            const age = Math.max(0, Math.floor((Date.now() - sourceDate.getTime()) / 1000));
+            const delay = Math.max(providerDelay, age);
+            const quote = {
+              symbol, price,
+              change_24h_pct: raw.percent_change !== undefined && raw.percent_change !== "" && Number.isFinite(Number(raw.percent_change)) ? Number(raw.percent_change) : null,
+              bid: Number.isFinite(Number(raw.bid)) && Number(raw.bid) > 0 ? Number(raw.bid) : null,
+              ask: Number.isFinite(Number(raw.ask)) && Number(raw.ask) > 0 ? Number(raw.ask) : null,
+              status: delay === 0 ? "live" : "delayed",
+              timestamp: sourceDate.toISOString(),
+              delay_seconds: delay,
+              source: "Twelve Data"
+            };
+            fresh.set(symbol, quote);
+            marketQuoteCache.set(symbol, { quote, cachedAt: Date.now() });
+          }
+        }
+      }
+    } catch {
+      // Provider outage: only authentic cached quotes may be returned.
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  const quotes = symbols.map((symbol) => {
+    const quote = fresh.get(symbol);
+    if (quote) return quote;
+    const cached = marketQuoteCache.get(symbol);
+    if (cached && Date.now() - cached.cachedAt <= 60 * 60 * 1000) return { ...cached.quote, status: "last_known" };
+    return {
+      symbol, price: null, change_24h_pct: null, bid: null, ask: null,
+      status: "unavailable", timestamp: null, delay_seconds: null,
+      source: apiKey ? "Twelve Data" : "Provider not configured"
+    };
+  });
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  return res.status(200).json(quotes);
+});
+
 app.post("/api/audit-strategy", async (req: Request, res: Response) => {
   try {
     const { code, strategyType = "mql5", targetAccount = "prop_firm" } = req.body;
