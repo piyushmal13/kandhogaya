@@ -19,44 +19,64 @@ import {
   ArrowRight
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { FALLBACK_MACRO_NEWS, MacroNewsItem } from "../../server-api/controllers/MacroNewsController";
+interface MacroNewsItem {
+  id: string;
+  headline: string;
+  summary: string;
+  category: "gold" | "majors" | "crypto" | "macro";
+  impact: "HIGH" | "MEDIUM" | "LOW";
+  source: string;
+  timestamp: string;
+  relatedSymbols: string[];
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+}
 
 type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "high_impact";
 
 export const Intelligence: React.FC = () => {
-  const [news, setNews] = useState<MacroNewsItem[]>(FALLBACK_MACRO_NEWS);
+  const [news, setNews] = useState<MacroNewsItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
-  const [isLoading, setIsLoading] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<string>("Just now");
+  const [isLoading, setIsLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<string>("Awaiting source feed");
 
   const fetchNews = async (cat: CategoryFilter) => {
     setIsLoading(true);
     try {
-      const param = cat === "all" ? "" : `?category=${cat}`;
-      const res = await fetch(`/api/news${param}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.news && Array.isArray(json.news)) {
-          setNews(json.news);
-          setLastUpdated(new Date().toLocaleTimeString());
-          setIsLoading(false);
-          return;
-        }
-      }
-    } catch (e) {
-      // Fallback
+      const param = cat === "all" ? "" : `?category=${encodeURIComponent(cat)}`;
+      const res = await fetch(`/api/news${param}`, {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) throw new Error(`News endpoint returned ${res.status}`);
+      const json = await res.json();
+      const rows = Array.isArray(json.news) ? json.news : Array.isArray(json.data) ? json.data : [];
+      const normalized: MacroNewsItem[] = rows.map((item: any, index: number) => {
+        const rawCategory = String(item.category || "macro").toLowerCase();
+        const rawImpact = String(item.impact || "LOW").toUpperCase();
+        const rawBias = String(item.bias || item.sentiment || "NEUTRAL").toUpperCase();
+        return {
+          id: String(item.id || item.external_id || item.headline || `feed-item-${index}`),
+          headline: String(item.headline || item.title || "Untitled source item"),
+          summary: String(item.summary || item.description || item.content || ""),
+          category: rawCategory.includes("gold") ? "gold"
+            : rawCategory.includes("crypto") ? "crypto"
+            : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
+          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
+          source: String(item.source || item.source_name || "Source not identified"),
+          timestamp: String(item.timestamp || item.published_at || item.created_at || ""),
+          relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
+            : Array.isArray(item.related_symbols) ? item.related_symbols
+            : Array.isArray(item.affected_pairs) ? item.affected_pairs : [],
+          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "NEUTRAL") as MacroNewsItem["bias"]
+        };
+      });
+      setNews(normalized);
+      setLastUpdated(new Date().toLocaleTimeString());
+    } catch {
+      setNews([]);
+      setLastUpdated("Feed unavailable");
+    } finally {
+      setIsLoading(false);
     }
-
-    // Client-side fallback filter
-    let filtered = [...FALLBACK_MACRO_NEWS];
-    if (cat === "high_impact") {
-      filtered = filtered.filter(n => n.impact === "HIGH");
-    } else if (cat !== "all") {
-      filtered = filtered.filter(n => n.category === cat);
-    }
-    setNews(filtered);
-    setLastUpdated(new Date().toLocaleTimeString());
-    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -225,7 +245,7 @@ export const Intelligence: React.FC = () => {
               {news.length === 0 && (
                 <div className="text-center py-16 bg-[#0D121D] border border-white/5 rounded-2xl">
                   <Radar className="w-8 h-8 text-slate-500 mx-auto mb-3" />
-                  <p className="text-slate-400 text-sm">No items matching the selected filter currently.</p>
+                  <p className="text-slate-400 text-sm">No recent source-verified news is available. The wire will populate when the feed collector has fresh records.</p>
                 </div>
               )}
             </div>
