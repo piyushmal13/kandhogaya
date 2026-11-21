@@ -29,7 +29,7 @@ export interface LatchRecord {
 }
 
 export class FirstLiveDispatchLatch {
-  private db = getControlPlaneDb();
+  // Resolve the service-role client only when a production database operation is needed.\n  private get db() {\n    return getControlPlaneDb();\n  }
 
   // Test-only in-memory state
   private static testState: FirstLiveDispatchState = 'ARMED';

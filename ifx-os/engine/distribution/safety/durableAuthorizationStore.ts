@@ -27,7 +27,7 @@ export interface IDurableAuthorizationStore {
 }
 
 export class DurableAuthorizationStore implements IDurableAuthorizationStore {
-  private db = getControlPlaneDb();
+  // Resolve the service-role client only when a production database operation is needed.\n  private get db() {\n    return getControlPlaneDb();\n  }
 
   // Test-only in-memory state
   private static testTokens: Map<string, DispatchAuthorizationToken> = new Map();
