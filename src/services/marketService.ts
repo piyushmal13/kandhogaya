@@ -97,7 +97,8 @@ export const marketService = {
             if (!missing.includes(symbol) || bySymbol.has(symbol)) continue;
             const price = Number(row.price);
             const timestamp = typeof row.created_at === "string" ? row.created_at : "";
-            if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp))) continue;
+            const ageMs = Date.now() - Date.parse(timestamp);
+            if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
             const changeText = String(row.change ?? "");
             const parsedChange = Number.parseFloat(changeText.replace("%", ""));
             bySymbol.set(symbol, {
