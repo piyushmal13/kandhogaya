@@ -1,11 +1,11 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { createClient } from "@supabase/supabase-js";
-import { MacroNewsController } from "../server-api/controllers/MacroNewsController";
-import { StrategyAuditorController } from "../server-api/controllers/StrategyAuditorController";
-import { LeadController } from "../server-api/controllers/LeadController";
-import { PublicConfigController } from "../server-api/controllers/PublicConfigController";
-import { AdminManageController } from "../server-api/controllers/AdminManageController";
+import { MacroNewsController } from "../server-api/controllers/MacroNewsController.js";
+import { StrategyAuditorController } from "../server-api/controllers/StrategyAuditorController.js";
+import { LeadController } from "../server-api/controllers/LeadController.js";
+import { PublicConfigController } from "../server-api/controllers/PublicConfigController.js";
+import { AdminManageController } from "../server-api/controllers/AdminManageController.js";
 
 const CEO_SEO_SYSTEM_PROMPT = `You are the IFXTrades CEO & SEO Strategic Advisor Agent. You have world-class expertise in digital marketing, SEO, SaaS growth, business strategy, and web optimization.
 
