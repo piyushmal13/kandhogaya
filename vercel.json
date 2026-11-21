@@ -23,7 +23,8 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/go/(.*)", "destination": "/api" },
     { "source": "/supabase-proxy/:path*", "destination": "https://fjvuzgkctuwmkhajmgeo.supabase.co/:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|go/).*)", "destination": "/index.html" }
   ]
 }
