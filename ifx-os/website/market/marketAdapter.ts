@@ -34,7 +34,7 @@ export class MarketAdapter {
   private nextBatchOffset = 0;
 
   constructor(options: MarketAdapterOptions = {}) {
-    const env = typeof process !== 'undefined' && process.env ? process.env : {};
+    const env: Record<string, string | undefined> = typeof process !== 'undefined' && process.env ? process.env : {};
     const apiKey = env.TWELVEDATA_API_KEY || env.VITE_TWELVEDATA_API_KEY || '';
     const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
     const configuredRefresh = Number(env.TWELVEDATA_REFRESH_INTERVAL_SECONDS ?? 900);

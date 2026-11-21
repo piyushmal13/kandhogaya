@@ -215,7 +215,9 @@ app.get("/api/news", async (req: Request, res: Response) => {
         headline: String(item.headline || item.title),
         summary: String(item.summary || item.content || item.description || ""),
         category: item.category || "macro",
-        impact: Number(item.impact_score ?? 1) >= 3 ? "HIGH" : Number(item.impact_score ?? 1) >= 2 ? "MEDIUM" : "LOW",
+        impact: ["HIGH", "MEDIUM", "LOW"].includes(String(item.impact || "").toUpperCase())
+          ? String(item.impact).toUpperCase()
+          : Number(item.impact_score ?? 1) >= 3 ? "HIGH" : Number(item.impact_score ?? 1) >= 2 ? "MEDIUM" : "LOW",
         source: item.source_name || item.source || "Source not identified",
         timestamp: item.published_at,
         relatedSymbols: item.affected_pairs || item.related_symbols || item.symbols || [],
