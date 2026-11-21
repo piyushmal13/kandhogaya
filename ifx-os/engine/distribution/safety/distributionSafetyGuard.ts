@@ -42,7 +42,11 @@ export interface ControlStateRecord {
 
 export class DistributionSafetyGuard {
   private static configOverride: Partial<DistributionGuardConfig> | null = null;
-  // Resolve the service-role client only when authoritative state is read.\n  // Importing this safety module must not initialize network credentials at module load.\n  private static get db() {\n    return getControlPlaneDb();\n  }
+  // Resolve the service-role client only when authoritative state is read.
+  // Importing this safety module must not initialize network credentials at module load.
+  private static get db() {
+    return getControlPlaneDb();
+  }
 
   /**
    * Safe retrieval of authoritative DB state.
