@@ -395,7 +395,7 @@ export const Auditor: React.FC = () => {
                       to="/algorithms"
                       className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
                     >
-                      Explore CHIMERA EA v2.0 <ArrowRight className="w-3 h-3" />
+                      Explore Algo Engineering <ArrowRight className="w-3 h-3" />
                     </Link>
                   </div>
                 </div>

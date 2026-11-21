@@ -23,7 +23,7 @@ interface NavItem {
 
 const NAV_LINKS: NavItem[] = [
   { name: "Intelligence", path: "/intelligence" },
-  { name: "Algorithms", path: "/algorithms", badge: "CHIMERA v2" },
+  { name: "Algorithms", path: "/algorithms", badge: "Algo v2" },
   { name: "Risk Auditor", path: "/auditor", badge: "Free AI" },
   { name: "Partners", path: "/partners" },
   { name: "Brokers", path: "/brokers" },

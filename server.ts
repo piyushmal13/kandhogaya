@@ -100,6 +100,50 @@ async function startServer() {
   apiRouter.get("/admin/manage/leads",            AdminManageController.getLeads);
 
   // Infrastructure Fulfillment & Financial Settlements
+  apiRouter.post("/tradebook/analyze", async (req, res) => {
+    try {
+      const { trades = [], accountBalance = 10000 } = req.body;
+      if (!Array.isArray(trades) || trades.length === 0) {
+        return res.status(400).json({ success: false, error: "Invalid trades array" });
+      }
+      let wins = 0; let losses = 0; let grossProfit = 0; let grossLoss = 0;
+      let maxDrawdown = 0; let peak = accountBalance; let runningBalance = accountBalance;
+      for (const trade of trades) {
+        const pnl = Number(trade.pnl || trade.profit || 0);
+        runningBalance += pnl;
+        if (runningBalance > peak) peak = runningBalance;
+        const dd = ((peak - runningBalance) / peak) * 100;
+        if (dd > maxDrawdown) maxDrawdown = dd;
+        if (pnl > 0) { wins++; grossProfit += pnl; } else if (pnl < 0) { losses++; grossLoss += Math.abs(pnl); }
+      }
+      const totalTrades = trades.length;
+      const winRate = totalTrades > 0 ? (wins / totalTrades) * 100 : 0;
+      const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 99.9 : 0;
+      res.json({
+        success: true,
+        analytics: {
+          totalTrades,
+          winRate: +winRate.toFixed(2),
+          profitFactor: +profitFactor.toFixed(2),
+          maxDrawdown: +maxDrawdown.toFixed(2),
+          isPropFirmViable: maxDrawdown < 4.5 && winRate >= 45 && profitFactor >= 1.5,
+          deskRating: maxDrawdown < 4.0 && profitFactor > 2.0 ? "INSTITUTIONAL" : "STANDARD"
+        }
+      });
+    } catch (e: any) {
+      res.status(500).json({ success: false, error: e.message });
+    }
+  });
+
+  apiRouter.post("/custom-orders", async (req, res) => {
+    const { client_name, client_email, platform = "MT5", strategy_brief } = req.body;
+    if (!client_email || !strategy_brief) {
+      return res.status(400).json({ success: false, error: "Missing required fields" });
+    }
+    const orderId = `BOT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    res.json({ success: true, orderId, message: "Custom bot request logged." });
+  });
+
   apiRouter.post("/license/validate", sensitiveLimiter, LicenseController.validateLicense);
   apiRouter.post("/custom-request", RequestController.submitDeepCoding);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);

@@ -105,7 +105,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5">
               <li>
                 <Link to="/algorithms" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1">
-                  CHIMERA EA v2.0 <ArrowUpRight className="w-3 h-3 text-white/30" />
+                  White-Box Algo Engine <ArrowUpRight className="w-3 h-3 text-white/30" />
                 </Link>
               </li>
               <li>

@@ -1,0 +1,57 @@
+# IFXTrades Architectural & Brand Guardrails (AGENTS.md)
+*Universal Source of Truth for Autonomous AI Agents & Developers*
+
+## 1. Core Corporate Identity
+IFXTrades (Est. 2018) is an **Institutional Forex Intelligence, Algorithmic Technology & B2B Broker Growth Infrastructure** firm.
+- Corporate Footprint: **Dubai • Bangkok • London • Singapore | Est. 2018**
+- Non-Broker Status: We do **NOT** act as a retail broker, financial advisor, fund manager, or signal seller.
+- Permanent Compliance Disclaimer (Must appear on all layouts & footers):
+  > *"IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer."*
+
+---
+
+## 2. Strict Public Anonymity (Zero Founder Identity)
+- **Zero Personal Names or Individual Bios:** Never name any founder, CEO, or individual team member on public pages, metadata, or JSON-LD schema.
+- **Zero Founder Photos:** Never include `founder-expo.jpg` or any personal portrait photo.
+- **Identity Representation:** All visual authority is conveyed via the **Institutional Operations & Telemetry Matrix** (showing live execution metrics, global desk nodes, and zero-custody IPC architecture).
+
+---
+
+## 3. Zero Proprietary Black-Box Bots Rule
+Never market or mention "get-rich-quick" black-box proprietary trading bots:
+- **FORBIDDEN TERMS:** `CHIMERA`, `CHIMERA EA`, `ifxBTCBOT`, or any claim of "guaranteed returns".
+- **AUTHORIZED COMMERCIAL OFFERINGS ONLY:**
+  1. **Automated Tradebook & Execution Diary** (`/tradebook`, `$10 Starter Pass`): Systematic risk logging, non-Gaussian position sizing formulas, and economic calendar web app access.
+  2. **Bespoke White-Box Algo Engineering** (`/algorithms`): Custom client-specified MQL5/MT5, MT4, and Python execution algorithms built to transparent client specifications.
+  3. **Free AI Strategy Risk Auditor** (`/auditor`): Automated code analysis auditing algorithms for prop firm survival (<4.5% drawdown), slippage tolerance, and macro event filters.
+  4. **Institutional Macro Wire & Desk Briefings** (`/intelligence`): Autonomous RSS + AI macro analysis and central bank policy sentiment.
+  5. **Sponsored Sunday Live Webinars** (`/academy`): Institutional market breakdowns co-branded with vetted session sponsors.
+  6. **Vetted Master-IB Execution Partners** (`/partners`, `/marketplace`): Tier-1 regulated broker counterparties with raw ECN spreads and volume rebate tiers.
+  7. **B2B Broker Growth & Liquidity Pilots** (`/brokers`, `/solutions`): High-volume corridor acquisition and IB network infrastructure.
+
+---
+
+## 4. Visual Design System (Quiet Luxury Obsidian & Champagne Gold)
+- **Primary Background:** `#06080D` (Deep Obsidian Black)
+- **Elevated Surfaces / Bento Cards:** `#0D121D` (Deep Navy Slate) with `1px solid rgba(212, 175, 55, 0.25)` borders and subtle champagne gold glow.
+- **Primary Accent / CTAs:** `#D4AF37` (Metallic Champagne Gold) with `#06080D` high-contrast dark text on primary buttons.
+- **Telemetry / Data Accents:** `#38BDF8` (Crisp Ice Blue) & `#10B981` (Emerald for verified/safe telemetry).
+- **Typography:** `#F8FAFC` (Pure Alabaster White) for headings, `#CBD5E1` (Crisp Silver) for body text. Zero low-contrast gray text.
+
+---
+
+## 5. Technical Architecture & Vercel Serverless Parity
+- **100% Serverless Parity:** Every API endpoint in `server.ts` MUST also be identically registered and handled in `api/index.ts`.
+- **Zero Unhandled Errors:** All external I/O (Supabase, Groq AI, n8n webhooks) must be wrapped in `try/catch` with deterministic fallbacks so missing environment variables never cause 500 runtime crashes.
+- **Standard JSON API Response Envelope:**
+  ```json
+  {
+    "success": true,
+    "data": {},
+    "error": null,
+    "meta": {}
+  }
+  ```
+- **Attribution Engine:** `src/lib/attribution.ts` captures `?ref=`, `?campaign=`, `?channel=`, `?sponsor=` on initial landing and attaches it to every lead submission.
+- **Admin Control Plane (`/admin`):** Protected by `x-admin-key` matching `process.env.ADMIN_SECRET_KEY`. Never exposed in public navigation menus or sitemaps.
+- **Secret Hygiene:** `.env` and `.env.local` are strictly `.gitignore`'d and must never be committed.

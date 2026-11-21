@@ -21,7 +21,7 @@ const Home: React.FC = () => {
           "IFXTrades",
           "institutional forex research",
           "quantitative macro intelligence",
-          "CHIMERA EA",
+          "Algo Engineering",
           "MQL5 algorithmic trading",
           "IFXTradesGateway mq5",
           "broker growth agency",
