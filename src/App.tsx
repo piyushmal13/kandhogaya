@@ -35,6 +35,9 @@ const Solutions = lazy(() => import("./pages/Solutions").then(m => ({ default: m
 const QuantX = lazy(() => import("./pages/QuantX").then(m => ({ default: m.QuantX })));
 const Platforms = lazy(() => import("./pages/Platforms").then(m => ({ default: m.Platforms })));
 const Research = lazy(() => import("./pages/Research").then(m => ({ default: m.Research })));
+const Intelligence = lazy(() => import("./pages/Intelligence").then(m => ({ default: m.Intelligence })));
+const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default: m.Algorithms })));
+const Auditor = lazy(() => import("./pages/Auditor").then(m => ({ default: m.Auditor })));
 const Courses = lazy(() => import("./pages/Courses").then(m => ({ default: m.Courses })));
 const CourseDetail = lazy(() => import("./pages/CourseDetail").then(m => ({ default: m.CourseDetail })));
 const Academy = lazy(() => import("./pages/Courses").then(m => ({ default: m.Courses })));
@@ -92,7 +95,10 @@ const AnimatedRoutes = () => {
             <Route path="/accounts" element={<Navigate to="/marketplace" replace />} />
             <Route path="/payments" element={<Navigate to="/pricing" replace />} />
             <Route path="/platforms" element={<Platforms />} />
+            <Route path="/algorithms" element={<Algorithms />} />
             <Route path="/research" element={<Research />} />
+            <Route path="/intelligence" element={<Intelligence />} />
+            <Route path="/auditor" element={<Auditor />} />
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:courseId" element={<CourseDetail />} />
             <Route path="/academy" element={<Courses />} />

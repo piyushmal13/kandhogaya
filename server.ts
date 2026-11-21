@@ -22,6 +22,8 @@ import { RequestController } from "./server-api/controllers/RequestController";
 import { PaymentController } from "./server-api/controllers/PaymentController";
 import { IntelligenceController } from "./server-api/controllers/IntelligenceController";
 import { OperationsController } from "./server-api/controllers/OperationsController";
+import { MacroNewsController } from "./server-api/controllers/MacroNewsController";
+import { StrategyAuditorController } from "./server-api/controllers/StrategyAuditorController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,11 +65,15 @@ async function startServer() {
   apiRouter.get("/products", ContentController.getProducts);
 
   // iFXTrades OS — Canonical Intelligence Read Boundary (Phase 7)
+  apiRouter.get("/news", MacroNewsController.getNews);
   apiRouter.get("/intelligence/home", IntelligenceController.getHome);
   apiRouter.get("/intelligence/events", IntelligenceController.getEvents);
   apiRouter.get("/intelligence/calendar", IntelligenceController.getCalendar);
   apiRouter.get("/intelligence/market", IntelligenceController.getMarketQuotes);
   apiRouter.get("/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
+
+  // Strategy Risk Auditor & Code Telemetry
+  apiRouter.post("/audit-strategy", sensitiveLimiter, StrategyAuditorController.auditStrategy);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/license/validate", sensitiveLimiter, LicenseController.validateLicense);

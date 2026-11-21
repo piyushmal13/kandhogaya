@@ -26,7 +26,7 @@ Tracking autonomous execution of Stages 1 through 7 for **IFXTrades (`www.ifxtra
   - Conversion Split Banner with webinar countdown & $10 Survival Manual showcase.
   - Verification & commit.
 
-- [ ] **Stage 5: Core Product & Viral Lead-Magnet Routes (`/intelligence`, `/algorithms`, `/auditor`)**
+- [x] **Stage 5: Core Product & Viral Lead-Magnet Routes (`/intelligence`, `/algorithms`, `/auditor`)**
   - `/intelligence`: Live Macro & News Terminal + `/api/news` handler (Supabase + fallback).
   - `/algorithms`: CHIMERA EA v2.0, Prop Challenge Mode vs Institutional Compounding, Zero-Password Named-Pipe Gateway.
   - `/auditor`: Free AI Pine Script & MQL5 Strategy Risk Auditor + `/api/audit-strategy` Groq AI integration with deterministic fallback.
