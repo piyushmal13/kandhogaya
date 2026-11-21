@@ -2,11 +2,18 @@ import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 dotenv.config();
 const getSupabaseConfig = () => {
-  // Load environment variables from .env for Node environment
-  
+  const isNode = typeof process !== 'undefined' && process.env;
+  const envObj = isNode ? process.env : ((import.meta as any)?.env || {});
 
-  const injectedUrl = (globalThis as any)._SUPABASE_URL || process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  const injectedKey = (globalThis as any)._SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+  const injectedUrl = 
+    (globalThis as any)._SUPABASE_URL || 
+    envObj.VITE_SUPABASE_URL || 
+    envObj.SUPABASE_URL;
+
+  const injectedKey = 
+    (globalThis as any)._SUPABASE_ANON_KEY || 
+    envObj.VITE_SUPABASE_ANON_KEY || 
+    envObj.SUPABASE_ANON_KEY;
 
   if (typeof window !== "undefined") {
     // Client-side: Connect directly to Supabase
