@@ -10,7 +10,6 @@ import {
   Users,
   Building2,
   BookOpen,
-  Sparkles,
   Zap
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -26,7 +25,7 @@ const NAV_LINKS: NavItem[] = [
   { name: "Intelligence", path: "/intelligence" },
   { name: "Journal", path: "/journal" },
   { name: "Calculators", path: "/calculators", badge: "Math" },
-  { name: "Risk Auditor", path: "/auditor", badge: "Free AI" },
+  { name: "Risk Auditor", path: "/auditor", badge: "Free" },
   { name: "Academy", path: "/academy" },
   { name: "Community", path: "/community" },
 ];
