@@ -105,14 +105,14 @@ export const CompetitiveMatrix: React.FC = () => {
                 Ready to eliminate recurring bot subscriptions?
               </div>
               <div className="text-[10px] text-white/40 font-mono">
-                Deploy CHIMERA EA v2.0 at $0/mo through our vetted partner broker corridor.
+                Deploy Institutional Algo Suites at $0/mo through our vetted partner broker corridor.
               </div>
             </div>
             <Link
               to="/algorithms"
               className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
             >
-              Deploy CHIMERA EA Now
+              Explore Algo Suites Now
             </Link>
           </div>
         </div>

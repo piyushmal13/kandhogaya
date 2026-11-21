@@ -56,7 +56,7 @@ export const ConversionSplitBanner: React.FC = () => {
                   <span className="italic font-serif text-[#D4AF37]">Breakdown &amp; Setup Review.</span>
                 </h3>
                 <p className="text-xs sm:text-sm text-[#CBD5E1] mt-2 leading-relaxed font-normal">
-                  Join our head quantitative analysts live as we map institutional order flow, preview high-impact central bank releases, and configure CHIMERA EA risk parameters for the upcoming trading week.
+                  Join our head quantitative analysts live as we map institutional order flow, preview high-impact central bank releases, and configure systematic risk parameters for the upcoming trading week.
                 </p>
               </div>
 
