@@ -39,7 +39,7 @@ export function MarketIntelligencePanel() {
               <Activity className="w-3 h-3" />
               Market Pairs
             </h4>
-            <span className="text-[9px] font-mono text-white/20 uppercase">Live Prices</span>
+            <span className="text-[9px] font-mono text-white/20 uppercase">Provider status</span>
           </div>
           
           <div className="space-y-3">
@@ -66,11 +66,11 @@ export function MarketIntelligencePanel() {
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="text-[11px] font-black uppercase text-white group-hover:text-emerald-400 transition-colors">{pair.symbol}</span>
-                        <span className="text-[9px] font-mono text-white/40">Forex Pair</span>
+                        <span className="text-[9px] font-mono text-white/40">{String(pair.status || "unavailable").replace("_", " ").toUpperCase()} · {pair.source || "Source unavailable"}</span>
                       </div>
                     </div>
                     <div className="flex flex-col items-end">
-                       <span className="text-xs font-black text-white font-mono tabular-nums">{pair.price}</span>
+                       <span className="text-xs font-black text-white font-mono tabular-nums">{pair.rawPrice === null ? "Unavailable" : pair.rawPrice.toLocaleString("en-US", { maximumFractionDigits: pair.symbol.includes("JPY") ? 3 : pair.symbol.includes("XAU") || pair.symbol.includes("BTC") || pair.symbol.includes("ETH") ? 2 : 5 })}</span>
                        <div className="flex items-center gap-1">
                           <span className={cn("text-[8px] font-black uppercase tracking-tighter", pair.up ? "text-emerald-400" : "text-red-400")}>
                             {pair.change}
