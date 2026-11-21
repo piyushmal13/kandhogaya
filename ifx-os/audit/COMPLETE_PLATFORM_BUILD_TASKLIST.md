@@ -1,73 +1,57 @@
-# IFXTrades Master Implementation Blueprint: Forex Trader Operating System
-*Exact File Structure, Component Specifications & Departmental Dependencies*
+# IFXTrades Master Implementation Tasklist: Forex Trader Operating System
+*Revised Strictly from Direct Production Audit of `https://www.ifxtrades.com`*
 
 ---
 
-## 1. Unified Information Architecture (`src/App.tsx` & `Navbar.tsx`)
+## 1. Primary Navigation Restructuring (`src/components/layout/Navbar.tsx`)
 
-### The 5 Primary Core Pillars in Navbar
-```
-[ IFXTRADES ]   1. Calendar   •   2. Intelligence   •   3. Journal   •   4. Calculators   •   5. Academy   [ Sign In / Dashboard ]
-```
-
-### Route Registration Plan (`src/App.tsx`)
-```tsx
-<Route path="/calendar" element={<EconomicCalendarPage />} />
-<Route path="/intelligence" element={<Intelligence />} />
-<Route path="/journal" element={<TradingJournalPage />} />
-<Route path="/tradebook" element={<Navigate to="/journal" replace />} />
-<Route path="/calculators" element={<CalculatorsHubPage />} />
-<Route path="/auditor" element={<Auditor />} />
-<Route path="/academy" element={<Academy />} />
-<Route path="/community" element={<CommunityPage />} />
-```
+Replace the legacy B2B navbar (`Algorithms`, `Partners`, `Brokers`) with the 5 core trader pillars:
+1. **Economic Calendar** (`/calendar`) — High/Medium/Low macro catalysts with live countdown.
+2. **Intelligence Wire** (`/intelligence`) — Live central bank policy wire & currency regime matrix.
+3. **Trading Journal** (`/journal`) — Statement import, equity curves, and performance metrics.
+4. **Calculators & Auditor** (`/calculators`) — Pip, lot size, margin, and prop firm risk tools.
+5. **Academy & Webinars** (`/academy`) — Sunday live market desk & trading playbooks.
+*(Note: `/partners`, `/brokers`, and `/algorithms` remain accessible via secondary footer links).*
 
 ---
 
-## 2. Phase-by-Phase Technical Implementation Tasks
+## 2. Phase-by-Phase Implementation Specifications
 
-### PHASE 1: Economic Calendar & Market Intelligence
-- **Target Route:** `/calendar` & `/intelligence`
-- **Files to Build / Wire:**
-  - `src/pages/EconomicCalendar.tsx`: Dedicated calendar page with High/Med/Low impact filters, currency toggles, and official TradingView live embed engine.
-  - `src/components/calendar/CalendarHeader.tsx`: Event countdown to next high-impact release, timezone selector (UTC / Local), and impact toggles.
-  - `src/components/intelligence/MacroWireFeed.tsx`: Live central bank headline stream connected to Supabase `macro_news`.
-- **Dependencies:** React, Lucide-react, Supabase client. (Zero new npm packages).
+### PHASE 1: Complete Forex Economic Calendar (`/calendar`)
+- **Objective:** Give retail traders an institutional-grade macroeconomic event calendar directly on `www.ifxtrades.com/calendar`.
+- **Files to Create / Modify:**
+  - `src/pages/EconomicCalendar.tsx`: Dedicated calendar page with event impact filter buttons (High/Med/Low), currency toggles (USD, EUR, GBP, JPY, AUD, CAD, CHF), and localized timezone selector.
+  - `src/components/calendar/CalendarWidget.tsx`: Clean, dark-mode TradingView embed engine rendering real-time global consensus, previous, and actual numbers with zero licensing liability.
+  - `src/App.tsx`: Register `<Route path="/calendar" element={<EconomicCalendar />} />`.
+  - `src/components/layout/Navbar.tsx`: Mount `Economic Calendar` in top header.
 
-### PHASE 2: Advanced Trading Journal & Financial Calculation Engine
-- **Target Route:** `/journal`
-- **Files to Build:**
-  - `src/lib/forexMath.ts`: Deterministic calculation engine (Win Rate, Profit Factor, Expectancy, Peak-to-Valley Max Drawdown, Kelly Criterion). Zero AI hallucination.
-  - `src/lib/parsers/mt4StatementParser.ts`: Client-side DOMParser for MT4 `.htm` detailed reports. Extracts closed trades, commissions, swaps, open/close prices.
-  - `src/lib/parsers/mt5StatementParser.ts`: Parser for MT5 HTML/CSV reports (Deals and Positions).
-  - `src/lib/parsers/csvStatementParser.ts`: Universal CSV importer for cTrader/manual logs.
-  - `src/pages/TradingJournal.tsx`: Master journal dashboard with 3 tabs:
-    - Tab A: `Trade Log & Importer` (Drag-and-drop file upload, duplicate check, execution table).
-    - Tab B: `Performance Analytics` (Equity curve chart, drawdown histogram, monthly calendar heatmap).
-    - Tab C: `AI Trade Review` (Discipline scoring, session review critique).
-- **Dependencies:** Native browser DOMParser, Canvas/SVG chart or existing Recharts.
+### PHASE 2: Advanced Trading Journal, Statement Importer & Deterministic Math Engine (`/journal`)
+- **Objective:** Allow traders to upload MT4/MT5 statements or CSVs to track win-rate, profit factor, expectancy, and peak-to-valley drawdown without AI hallucination.
+- **Files to Create / Modify:**
+  - `src/lib/forexMath.ts`: Deterministic calculation library implementing mathematical formulas verified in `FINANCIAL_CALCULATION_TEST_SPEC.md`.
+  - `src/lib/parsers/mt4StatementParser.ts`: Browser DOMParser for `.htm` detailed statements.
+  - `src/lib/parsers/mt5StatementParser.ts`: Parser for MT5 HTML/CSV reports.
+  - `src/lib/parsers/csvStatementParser.ts`: Universal CSV importer.
+  - `src/pages/TradingJournal.tsx`: Master journal dashboard with:
+    - Tab 1: Statement Importer & Trade Log Table.
+    - Tab 2: Performance Analytics (Equity curve, monthly calendar heatmap, drawdown chart).
+    - Tab 3: AI Trade Review (Behavioral leakage analysis, discipline scoring).
+  - `src/App.tsx`: Register `/journal` and redirect `/tradebook` $\rightarrow$ `/journal`.
 
-### PHASE 3: Forex Calculators & Strategy Risk Auditor
-- **Target Route:** `/calculators`
-- **Files to Build:**
-  - `src/pages/CalculatorsHub.tsx`: Unified calculator suite with tabs:
-    - Tab 1: `Lot Size & Risk Calculator` (Account balance, % risk, pair, stop loss $\rightarrow$ exact lots).
-    - Tab 2: `Pip Value Converter` (Instant conversion across majors, crosses, and XAUUSD).
-    - Tab 3: `Margin & Leverage Calculator` (Required margin per lot at 1:30, 1:100, 1:500).
-    - Tab 4: `Prop Firm Survival Simulator` (Monte Carlo risk simulator for 4.5% daily drawdown).
-- **Dependencies:** `src/lib/forexMath.ts` and Frankfurter API reference rates.
+### PHASE 3: Dedicated Forex Calculators Hub & Risk Tools (`/calculators`)
+- **Objective:** Standalone trader utility suite for position sizing and prop-firm challenge risk analysis.
+- **Files to Create / Modify:**
+  - `src/pages/CalculatorsHub.tsx`: Unified tabbed calculator suite:
+    - `Lot Size & Risk Calculator`: Balance + % Risk + Stop Pips $\rightarrow$ Exact Lot Size.
+    - `Pip Value Calculator`: Converts tick sizes for EURUSD, GBPUSD, USDJPY, XAUUSD.
+    - `Margin & Leverage Calculator`: Calculates required margin per lot across leverage tiers.
+    - `Risk-Reward & Expectancy Calculator`: Visual R:R projection before entering trades.
+    - `Prop Firm Survival Simulator`: Monte Carlo simulation checking if strategy survives 4.5% daily drawdown.
+  - `src/App.tsx`: Register `<Route path="/calculators" element={<CalculatorsHub />} />`.
 
 ### PHASE 4: Academy, YouTube Live Webinars & Community
-- **Target Route:** `/academy`, `/webinars`, `/community`
-- **Files to Build:**
-  - `src/components/academy/YouTubeWebinarEmbed.tsx`: Responsive 16:9 YouTube live player with fallback replay archive and sponsor disclosure badge.
-  - `src/pages/Community.tsx`: Trader discussion board with category filters (`Trade Ideas`, `Prop Firms`, `Macro Discussion`) connected to Supabase.
-- **Dependencies:** Existing Supabase `webinars`, `webinar_sponsors`, and new `community_topics` table.
-
----
-
-## 3. Strict Quality & Verification Protocols
-- **Automated Tests:** For every phase, write Vitest unit tests in `src/__tests__/`:
-  - `src/__tests__/forexMath.test.ts`: Tests deterministic financial formulas against known hand-calculated test cases.
-  - `src/__tests__/statementParsers.test.ts`: Tests MT4/MT5 HTML string fixtures for correct extraction and edge cases.
-- **Visual E2E Verification:** Playwright headless smoke tests verifying HTTP 200, zero console errors, and correct visual rendering before committing.
+- **Objective:** Convert Sunday webinars into an interactive, high-retention live event with community discussions.
+- **Files to Create / Modify:**
+  - `src/components/academy/YouTubeWebinarEmbed.tsx`: Responsive 16:9 YouTube live stream player with chat embed and sponsor disclosures.
+  - `src/pages/Community.tsx`: Trader discussion board with category tags (`Trade Ideas`, `Prop Firms`, `Macro Discussion`) and upvoting.
+  - `src/App.tsx`: Register `<Route path="/community" element={<Community />} />`.
