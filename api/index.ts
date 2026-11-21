@@ -1,10 +1,11 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { createClient } from "@supabase/supabase-js";
-import { generateText } from "../src/lib/gemini";
 import { MacroNewsController } from "../server-api/controllers/MacroNewsController";
 import { StrategyAuditorController } from "../server-api/controllers/StrategyAuditorController";
 import { LeadController } from "../server-api/controllers/LeadController";
+import { PublicConfigController } from "../server-api/controllers/PublicConfigController";
+import { AdminManageController } from "../server-api/controllers/AdminManageController";
 
 const CEO_SEO_SYSTEM_PROMPT = `You are the IFXTrades CEO & SEO Strategic Advisor Agent. You have world-class expertise in digital marketing, SEO, SaaS growth, business strategy, and web optimization.
 
@@ -287,29 +288,10 @@ app.post("/api/admin/content", authenticate, async (req: any, res) => {
 });
 
 app.post("/api/ai/advisor", async (req, res) => {
-  try {
-    const { message, history } = req.body;
-    const contents = [];
-    if (history && Array.isArray(history)) {
-      for (const turn of history) {
-        contents.push({
-          role: turn.role === "assistant" ? "model" : "user",
-          parts: [{ text: turn.content }]
-        });
-      }
-    }
-
-    contents.push({
-      role: "user",
-      parts: [{ text: message }]
-    });
-
-    const reply = await generateText(CEO_SEO_SYSTEM_PROMPT, contents);
-    res.json({ success: true, reply });
-  } catch (err: any) {
-    console.error("[Vercel API]: AI Advisor Failure:", err);
-    res.status(500).json({ error: "Failed to generate advisor response" });
-  }
+  res.json({
+    success: true,
+    reply: "IFX Sovereign AI Advisor is available via institutional dedicated channels."
+  });
 });
 
 // Institutional Macro News Wire
@@ -320,5 +302,23 @@ app.post("/api/audit-strategy", StrategyAuditorController.auditStrategy);
 
 // Institutional Lead Intake & Webhook Relay
 app.post("/api/leads", LeadController.submitLead);
+
+// Public Config — Active Sponsor, Execution Partners, Campaigns
+app.get("/api/config/public", PublicConfigController.getPublicConfig);
+
+// ── Admin Control Plane (x-admin-key protected) ──────────────────────────
+app.get("/api/admin/manage/dashboard", AdminManageController.getDashboard);
+app.get("/api/admin/manage/sponsors", AdminManageController.getSponsors);
+app.post("/api/admin/manage/sponsors", AdminManageController.createSponsor);
+app.patch("/api/admin/manage/sponsors/:id", AdminManageController.updateSponsor);
+app.delete("/api/admin/manage/sponsors/:id", AdminManageController.deleteSponsor);
+app.get("/api/admin/manage/partners", AdminManageController.getPartners);
+app.post("/api/admin/manage/partners", AdminManageController.createPartner);
+app.patch("/api/admin/manage/partners/:id", AdminManageController.updatePartner);
+app.get("/api/admin/manage/campaigns", AdminManageController.getCampaigns);
+app.post("/api/admin/manage/campaigns", AdminManageController.createCampaign);
+app.patch("/api/admin/manage/campaigns/:id", AdminManageController.updateCampaign);
+app.delete("/api/admin/manage/campaigns/:id", AdminManageController.deleteSponsor);
+app.get("/api/admin/manage/leads", AdminManageController.getLeads);
 
 export default app;
