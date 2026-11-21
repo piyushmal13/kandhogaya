@@ -13,20 +13,15 @@ export const LegacyRedirect = () => {
   useEffect(() => {
     const path = location.pathname.toLowerCase();
     
-    // Redirect mappings for old legacy indexed paths directly to Home page (/)
+    // Redirect legacy indexed paths that are permanently retired to appropriate canonical targets
     if (
-      path === "/courses" || 
-      path === "/course" || 
-      path === "/academy" || 
-      path === "/forex-academy" || 
-      path === "/forex-course" ||
       path === "/signals" || 
       path === "/live-signals" ||
-      path.startsWith("/courses/") ||
-      path.startsWith("/academy/") ||
-      path.startsWith("/signals/")
+      path.startsWith("/signals/") ||
+      path === "/forex-academy" || 
+      path === "/forex-course"
     ) {
-      navigate("/", { replace: true });
+      navigate("/research", { replace: true });
     }
   }, [location, navigate]);
 

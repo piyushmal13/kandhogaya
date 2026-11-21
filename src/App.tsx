@@ -17,6 +17,7 @@ import { FeatureGuard } from "./components/ui/FeatureGuard";
 import { useReferral } from "./hooks/useReferral";
 import { CartProvider } from "./contexts/CartContext";
 import { CartSlideover } from "./components/payments/CartSlideover";
+import { captureAttribution } from "./lib/attribution";
 
 // ⚡ STATIC IMPORTS FOR EAGER PUBLIC PAGES (0ms chunk latency)
 import Home from "./pages/Home";
@@ -33,11 +34,16 @@ const Results = lazy(() => import("./pages/Results").then(m => ({ default: m.Res
 const Pricing = lazy(() => import("./pages/Pricing").then(m => ({ default: m.Pricing })));
 const Solutions = lazy(() => import("./pages/Solutions").then(m => ({ default: m.Solutions })));
 const QuantX = lazy(() => import("./pages/QuantX").then(m => ({ default: m.QuantX })));
-const Markets = lazy(() => import("./pages/Markets").then(m => ({ default: m.Markets })));
-const Accounts = lazy(() => import("./pages/Accounts").then(m => ({ default: m.Accounts })));
 const Platforms = lazy(() => import("./pages/Platforms").then(m => ({ default: m.Platforms })));
 const Research = lazy(() => import("./pages/Research").then(m => ({ default: m.Research })));
+const Intelligence = lazy(() => import("./pages/Intelligence").then(m => ({ default: m.Intelligence })));
+const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default: m.Algorithms })));
+const Auditor = lazy(() => import("./pages/Auditor").then(m => ({ default: m.Auditor })));
+const Courses = lazy(() => import("./pages/Courses").then(m => ({ default: m.Courses })));
+const CourseDetail = lazy(() => import("./pages/CourseDetail").then(m => ({ default: m.CourseDetail })));
 const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
+const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
+const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 
 // 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
 const WebinarDetail = lazy(() => import("./pages/WebinarDetail").then(m => ({ default: m.WebinarDetail })));
@@ -88,11 +94,19 @@ const AnimatedRoutes = () => {
         <Suspense fallback={<InstitutionalSkeleton />}>
           <Routes location={location}>
             <Route path="/" element={<Home />} />
-            <Route path="/markets" element={<Markets />} />
-            <Route path="/accounts" element={<Accounts />} />
+            <Route path="/markets" element={<Navigate to="/marketplace" replace />} />
+            <Route path="/accounts" element={<Navigate to="/marketplace" replace />} />
+            <Route path="/payments" element={<Navigate to="/pricing" replace />} />
             <Route path="/platforms" element={<Platforms />} />
+            <Route path="/algorithms" element={<Algorithms />} />
             <Route path="/research" element={<Research />} />
+            <Route path="/intelligence" element={<Intelligence />} />
+            <Route path="/auditor" element={<Auditor />} />
+            <Route path="/courses" element={<Courses />} />
+            <Route path="/courses/:courseId" element={<CourseDetail />} />
             <Route path="/academy" element={<Academy />} />
+            <Route path="/partners" element={<Partners />} />
+            <Route path="/brokers" element={<Brokers />} />
             <Route path="/solutions" element={<Solutions />} />
             <Route path="/solutions/bridge" element={<MT4MT5Bridge />} />
             <Route path="/solutions/custom" element={<CustomRequestTerminal />} />
@@ -107,7 +121,7 @@ const AnimatedRoutes = () => {
             <Route path="/blog/:slug" element={<BlogDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/agent" element={<ProtectedRoute><AgentDashboard /></ProtectedRoute>} />
             <Route path="/affiliate" element={<AffiliateHub />} />
             <Route path="/results" element={<Results />} />
@@ -164,6 +178,7 @@ function AppContent() {
 export default function App() {
   useEffect(() => {
     loadSystem();
+    captureAttribution(); // Capture UTM/referral params on first load
   }, []);
 
   return (

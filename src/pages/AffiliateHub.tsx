@@ -399,7 +399,7 @@ export const AffiliateHub = () => {
                </button>
                <button className="px-8 py-4 bg-emerald-500 text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all flex items-center gap-2 shadow-xl shadow-emerald-500/20">
                   <Wallet className="w-4 h-4" />
-                  Withdraw Funds
+                  Request Commission Payout
                   <ArrowUpRight className="w-4 h-4" />
                </button>
             </div>

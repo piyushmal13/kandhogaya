@@ -22,6 +22,11 @@ import { RequestController } from "./server-api/controllers/RequestController";
 import { PaymentController } from "./server-api/controllers/PaymentController";
 import { IntelligenceController } from "./server-api/controllers/IntelligenceController";
 import { OperationsController } from "./server-api/controllers/OperationsController";
+import { MacroNewsController } from "./server-api/controllers/MacroNewsController";
+import { StrategyAuditorController } from "./server-api/controllers/StrategyAuditorController";
+import { LeadController } from "./server-api/controllers/LeadController";
+import { PublicConfigController } from "./server-api/controllers/PublicConfigController";
+import { AdminManageController } from "./server-api/controllers/AdminManageController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,11 +68,36 @@ async function startServer() {
   apiRouter.get("/products", ContentController.getProducts);
 
   // iFXTrades OS — Canonical Intelligence Read Boundary (Phase 7)
+  apiRouter.get("/news", MacroNewsController.getNews);
   apiRouter.get("/intelligence/home", IntelligenceController.getHome);
   apiRouter.get("/intelligence/events", IntelligenceController.getEvents);
   apiRouter.get("/intelligence/calendar", IntelligenceController.getCalendar);
   apiRouter.get("/intelligence/market", IntelligenceController.getMarketQuotes);
   apiRouter.get("/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
+
+  // Strategy Risk Auditor & Code Telemetry
+  apiRouter.post("/audit-strategy", sensitiveLimiter, StrategyAuditorController.auditStrategy);
+
+  // Institutional Lead Intake & Webhook Relay
+  apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);
+
+  // Public Config — Active Sponsor, Execution Partners, Campaigns
+  apiRouter.get("/config/public", PublicConfigController.getPublicConfig);
+
+  // ── Admin Control Plane (x-admin-key protected) ──────────────────────────
+  apiRouter.get("/admin/manage/dashboard",        AdminManageController.getDashboard);
+  apiRouter.get("/admin/manage/sponsors",         AdminManageController.getSponsors);
+  apiRouter.post("/admin/manage/sponsors",        AdminManageController.createSponsor);
+  apiRouter.patch("/admin/manage/sponsors/:id",   AdminManageController.updateSponsor);
+  apiRouter.delete("/admin/manage/sponsors/:id",  AdminManageController.deleteSponsor);
+  apiRouter.get("/admin/manage/partners",         AdminManageController.getPartners);
+  apiRouter.post("/admin/manage/partners",        AdminManageController.createPartner);
+  apiRouter.patch("/admin/manage/partners/:id",   AdminManageController.updatePartner);
+  apiRouter.get("/admin/manage/campaigns",        AdminManageController.getCampaigns);
+  apiRouter.post("/admin/manage/campaigns",       AdminManageController.createCampaign);
+  apiRouter.patch("/admin/manage/campaigns/:id",  AdminManageController.updateCampaign);
+  apiRouter.delete("/admin/manage/campaigns/:id", AdminManageController.deleteSponsor);
+  apiRouter.get("/admin/manage/leads",            AdminManageController.getLeads);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/license/validate", sensitiveLimiter, LicenseController.validateLicense);
@@ -98,6 +128,46 @@ async function startServer() {
   apiRouter.get("/ops/audit", OperationsController.getAudit);
   apiRouter.post("/ops/emergency/kill-switch", OperationsController.setKillSwitch);
   apiRouter.post("/ops/pipeline/trigger", OperationsController.triggerPipeline);
+
+  // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
+  // ── /go/:slug — Smart Campaign Attribution Redirect ──────────────────────
+  app.get("/go/:slug", async (req, res) => {
+    const { slug } = req.params;
+    const ref = req.query.ref || "";
+    const channel = req.query.channel || "";
+    try {
+      // Increment click counter in background (non-blocking)
+      import("./src/lib/supabase").then(({ supabase }) => {
+        supabase.rpc("increment_campaign_clicks" as any, { p_slug: slug }).catch(() => {
+          // Fallback: manual update if RPC not available
+          supabase.from("campaigns")
+            .select("id, clicks")
+            .eq("slug", slug)
+            .maybeSingle()
+            .then(({ data }) => {
+              if (data) supabase.from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
+            });
+        });
+      }).catch(() => {});
+
+      // Fetch destination
+      const { supabase } = await import("./src/lib/supabase");
+      const { data } = await supabase
+        .from("campaigns")
+        .select("destination_path, is_active")
+        .eq("slug", slug)
+        .maybeSingle();
+
+      const destination = data?.destination_path || "/academy";
+      const qs = new URLSearchParams();
+      if (ref) qs.set("ref", String(ref));
+      if (channel) qs.set("channel", String(channel));
+      qs.set("campaign", slug);
+      res.redirect(302, `${destination}?${qs.toString()}`);
+    } catch {
+      res.redirect(302, "/academy");
+    }
+  });
 
   // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   app.all("/supabase-proxy/*", async (req, res) => {

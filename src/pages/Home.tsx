@@ -1,144 +1,54 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
 import { PageMeta } from "../components/site/PageMeta";
 import { educationalOrganizationSchema, websiteSchema } from "../utils/structuredData";
-import { useIfxFlags } from "../hooks/useIfxFlags";
-import { useHomepageIntelligence } from "../hooks/useHomepageIntelligence";
 
-// Institutional Components (Eager - Above Fold)
-import { FortressHero } from "../components/home/FortressHero";
-import { BrandAuthority } from "../components/home/BrandAuthority";
+// v2 Institutional Core Sections
+import { InstitutionalHero } from "../components/home/v2/InstitutionalHero";
+import { FivePillarsGrid } from "../components/home/v2/FivePillarsGrid";
+import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
+import { ExecutionPartnersTable } from "../components/home/v2/ExecutionPartnersTable";
+import { ConversionSplitBanner } from "../components/home/v2/ConversionSplitBanner";
+import { ConsultationSection } from "../components/home/ConsultationSection";
 
-// Phase 7 Reconstructed Institutional Intelligence Components (Lazy)
-const TopMacroDriver = React.lazy(() => import("../components/intelligence/TopMacroDriver").then(m => ({ default: m.TopMacroDriver })));
-const IntelligencePulse = React.lazy(() => import("../components/intelligence/IntelligencePulse").then(m => ({ default: m.IntelligencePulse })));
-const EconomicCalendarWidget = React.lazy(() => import("../components/intelligence/EconomicCalendarWidget").then(m => ({ default: m.EconomicCalendarWidget })));
-const MacroStrategyMatrix = React.lazy(() => import("../components/intelligence/MacroStrategyMatrix").then(m => ({ default: m.MacroStrategyMatrix })));
-const InstitutionalMethodology = React.lazy(() => import("../components/intelligence/InstitutionalMethodology").then(m => ({ default: m.InstitutionalMethodology })));
-
-// Preserved Core Components
-const OperationalPillars = React.lazy(() => import("../components/home/OperationalPillars").then(m => ({ default: m.OperationalPillars })));
-const PaymentGateways = React.lazy(() => import("../components/home/PaymentGateways").then(m => ({ default: m.PaymentGateways })));
-const JourneySection = React.lazy(() => import("../components/home/JourneySection").then(m => ({ default: m.JourneySection })));
-const ConsultationSection = React.lazy(() => import("../components/home/ConsultationSection").then(m => ({ default: m.ConsultationSection })));
-
-// Legacy Fallback Components (Quarantined for Instant Rollback via Flag)
-const PerformanceHistory = React.lazy(() => import("../components/home/PerformanceHistory").then(m => ({ default: m.PerformanceHistory })));
-const TerminalShowcase = React.lazy(() => import("../components/home/TerminalShowcase").then(m => ({ default: m.TerminalShowcase })));
-const EliteSocialProof = React.lazy(() => import("../components/institutional/EliteSocialProof").then(m => ({ default: m.EliteSocialProof })));
-
-// Minimal Skeleton Fallback for lazy boundaries
-const SectionSkeleton = () => (
-  <div className="w-full h-80 flex items-center justify-center bg-transparent">
-    <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
-  </div>
-);
-
-const Home = () => {
-  const navigate = useNavigate();
-  const { isWebsiteEnabled, isHomeIntelligenceEnabled } = useIfxFlags();
-  const { data: intelData, isLoading: isIntelLoading } = useHomepageIntelligence();
-
-  const triggerSessionRequest = () => {
-    navigate("/contact");
-  };
-
-  const triggerBespokeBuildRequest = () => {
-    navigate("/solutions/custom");
-  };
-
+const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Quantitative Intelligence & Macro Analysis Desk"
-        description="Independent institutional quantitative macro intelligence platform. Access verified real-source event telemetry, deterministic impact scoring, and robust algorithmic execution models."
+        title="Institutional Forex Intelligence & Algorithmic Infrastructure"
+        description="Established in 2018. IFXTrades delivers quantitative macroeconomic research, MQL5 execution architecture, and B2B broker client acquisition solutions. We do not hold client funds or act as a broker-dealer."
         path="/"
         keywords={[
-          "IFX Trades",
-          "institutional macro intelligence",
-          "quantitative analysis desk",
-          "economic calendar telemetry",
-          "verified central bank analysis",
-          "MT5 execution models",
-          "quantitative software desk",
-          "macro research desk",
-          "institutional quantitative research"
+          "IFXTrades",
+          "institutional forex research",
+          "quantitative macro intelligence",
+          "CHIMERA EA",
+          "MQL5 algorithmic trading",
+          "IFXTradesGateway mq5",
+          "broker growth agency",
+          "IB acquisition network",
+          "liquidity bridge technology"
         ]}
         structuredData={[educationalOrganizationSchema(), websiteSchema()]}
       />
 
-      <main>
-        {/* L1: Elite Execution Hero (Connected to Truthful Market Ticker) */}
-        <FortressHero 
-          onRequestSession={triggerSessionRequest}
-          onRequestBuild={triggerBespokeBuildRequest}
-        />
+      <main className="bg-[#06080D] text-[#F8FAFC] min-h-screen">
+        {/* Stage 4 Hero: Split Authority Hero with Live Telemetry & Founder Card */}
+        <InstitutionalHero />
 
-        {/* L2: Integration Partners & Verified Data Sources */}
-        <BrandAuthority />
+        {/* Stage 4 Five Pillars Architecture */}
+        <FivePillarsGrid />
 
-        <React.Suspense fallback={<SectionSkeleton />}>
-          {isWebsiteEnabled ? (
-            /* ── PHASE 7 RECONSTRUCTED INSTITUTIONAL EXPERIENCE ── */
-            <>
-              {/* L3: Primary Volatility Driver & Conditional Scenario Matrix */}
-              {isHomeIntelligenceEnabled && (
-                <TopMacroDriver
-                  driver={intelData?.top_driver ?? null}
-                  isLoading={isIntelLoading}
-                />
-              )}
+        {/* Stage 4 Competitive Moat: Why Elite Traders Leave $500/mo SaaS Bots */}
+        <CompetitiveMatrix />
 
-              {/* L4: Live Intelligence Pulse & Canonical Economic Calendar */}
-              {isHomeIntelligenceEnabled && (
-                <section className="py-16 bg-[#020306] relative border-t border-white/5">
-                  <div className="max-w-[1440px] mx-auto px-6 sm:px-12 space-y-12">
-                    <IntelligencePulse
-                      events={intelData?.live_pulse ?? []}
-                      isLoading={isIntelLoading}
-                    />
+        {/* Stage 4 Execution Partners: Raw spreads & sub-12ms execution */}
+        <ExecutionPartnersTable />
 
-                    <EconomicCalendarWidget
-                      releases={intelData?.upcoming_releases ?? []}
-                      isLoading={isIntelLoading}
-                    />
-                  </div>
-                </section>
-              )}
+        {/* Stage 4 Conversion Split: Sunday Live Webinar + $10 Survival Manual & App Pass */}
+        <ConversionSplitBanner />
 
-              {/* L5: Operational Scope Pillars (What We Actually Do) */}
-              <OperationalPillars 
-                onRequestBuild={triggerBespokeBuildRequest}
-              />
-
-              {/* L6: Quantitative Strategy Frameworks (Replaces fake win-rate badges) */}
-              <MacroStrategyMatrix />
-
-              {/* L7: Provenance Graph & Research Methodology (Replaces fake reviews) */}
-              <InstitutionalMethodology />
-
-              {/* L8: Secure Payment Rails & Transparent Settlement */}
-              <PaymentGateways />
-
-              {/* L9: Desk History & Timeline */}
-              <JourneySection />
-
-              {/* L10: Institutional Lead Intake & Consultation */}
-              <ConsultationSection />
-            </>
-          ) : (
-            /* ── LEGACY ROLLBACK PATH (Quarantined) ── */
-            <>
-              <EliteSocialProof />
-              <TerminalShowcase />
-              <OperationalPillars onRequestBuild={triggerBespokeBuildRequest} />
-              <PaymentGateways />
-              <PerformanceHistory />
-              <JourneySection />
-              <ConsultationSection />
-            </>
-          )}
-        </React.Suspense>
+        {/* Institutional Desk Consultation Inquiry */}
+        <ConsultationSection />
       </main>
     </>
   );
