@@ -36,8 +36,8 @@ const PILLARS: Pillar[] = [
   {
     number: "02",
     title: "Algorithmic Technology",
-    subtitle: "CHIMERA EA v2.0 & Token Gateway",
-    description: "High-frequency MQL5 algorithmic systems with prop-firm safe drawdown ceilings (<4.5%) and our proprietary named-pipe gateway eliminating master-password sharing.",
+    subtitle: "White-Box Algo Suite & Token Gateway",
+    description: "Systematic MQL5 execution algorithms with prop-firm safe drawdown ceilings (<4.5%) and encrypted license gateway eliminating master-password sharing.",
     highlights: ["Encrypted MT5 Gateway Bridge", "<4.5% Prop Firm Drawdown Ceiling", "Automated Macro News Kill-Switch"],
     link: "/algorithms",
     badge: "MQL5 / C++"
