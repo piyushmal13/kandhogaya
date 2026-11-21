@@ -22,7 +22,6 @@ import { captureAttribution } from "./lib/attribution";
 // ⚡ STATIC IMPORTS FOR EAGER PUBLIC PAGES (0ms chunk latency)
 import Home from "./pages/Home";
 import { NewsletterPopup } from "./components/ui/NewsletterPopup";
-import { BloombergCommandConsole } from "./components/site/BloombergCommandConsole";
 
 // 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
 const Marketplace = lazy(() => import("./pages/Marketplace").then(m => ({ default: m.Marketplace })));
@@ -164,7 +163,6 @@ function AppContent() {
   if (isPlainLayout) {
     return (
       <>
-        <BloombergCommandConsole />
         <LegacyRedirect />
         <AnimatedRoutes />
         <CartSlideover />
@@ -174,7 +172,6 @@ function AppContent() {
 
   return (
     <StandardLayout>
-      <BloombergCommandConsole />
       <LegacyRedirect />
       {/* <GlobalPromotionBanner /> - Deactivated per CEO's 'zero pop-up' directive */}
       <AnimatedRoutes />
