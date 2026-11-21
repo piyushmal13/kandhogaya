@@ -69,10 +69,10 @@ export const LiveMacroTicker: React.FC = () => {
       <div className="flex items-center gap-2.5 shrink-0">
         <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#10B981]/10 text-[#10B981] font-black uppercase tracking-widest text-[8px] border border-[#10B981]/30">
           <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-          NY4 Match Engine
+          Network Status
         </span>
-        <span className="hidden lg:inline text-white/30 text-[9px] uppercase tracking-wider">
-          Direct Latency: <strong className="text-[#38BDF8]">0.84ms</strong>
+        <span className="hidden lg:inline text-white/40 text-[9px] uppercase tracking-wider">
+          Edge Telemetry: <strong className="text-[#38BDF8]">Operational</strong>
         </span>
       </div>
 
@@ -93,19 +93,24 @@ export const LiveMacroTicker: React.FC = () => {
       </div>
 
       {/* Right: Macro Event Shield Countdown */}
-      <Link
-        to="/intelligence"
-        className="flex items-center gap-2 hover:opacity-90 transition-opacity shrink-0"
-        title="View Economic Calendar & Event Shield Rules"
-      >
-        <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-bold text-[8.5px] uppercase tracking-wider">
-          <ShieldAlert className="w-3 h-3 text-[#D4AF37]" />
-          <span>US CPI / NFP Shield:</span>
-          <span className="text-[#F8FAFC] font-black tabular-nums">
-            {format2(countdown.hours)}h {format2(countdown.minutes)}m {format2(countdown.seconds)}s
-          </span>
+      <div className="flex items-center gap-3 shrink-0">
+        <span className="hidden xl:inline text-white/30 text-[8.5px] uppercase tracking-wider">
+          Indicative Reference Rates
         </span>
-      </Link>
+        <Link
+          to="/calendar"
+          className="flex items-center gap-2 hover:opacity-90 transition-opacity"
+          title="View Economic Calendar & Event Shield Rules"
+        >
+          <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-bold text-[8.5px] uppercase tracking-wider">
+            <ShieldAlert className="w-3 h-3 text-[#D4AF37]" />
+            <span>US CPI / NFP Shield:</span>
+            <span className="text-[#F8FAFC] font-black tabular-nums">
+              {format2(countdown.hours)}h {format2(countdown.minutes)}m {format2(countdown.seconds)}s
+            </span>
+          </span>
+        </Link>
+      </div>
     </div>
   );
 };
