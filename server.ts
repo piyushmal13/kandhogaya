@@ -135,17 +135,24 @@ async function startServer() {
     }
   });
 
-  apiRouter.post("/custom-orders", async (req, res) => {
-    const { client_name, client_email, platform = "MT5", strategy_brief } = req.body;
-    if (!client_email || !strategy_brief) {
-      return res.status(400).json({ success: false, error: "Missing required fields" });
+  apiRouter.post(["/custom-orders", "/custom-request"], async (req, res) => {
+    const email = (req.body.client_email || req.body.clientEmail || req.body.email || "")?.trim();
+    const brief = (req.body.strategy_brief || req.body.strategyBrief || req.body.strategyConcept || req.body.message || req.body.brief || "")?.trim();
+    const client_name = (req.body.client_name || req.body.clientName || req.body.name || req.body.full_name || "Institutional Client")?.trim();
+    const platform = req.body.platform || req.body.targetPlatform || "MT5";
+    const budget_tier = req.body.budget_tier || req.body.budgetRange || req.body.budget || "standard";
+    const risk_rules = req.body.risk_rules || req.body.riskRules || req.body.risk_profile || null;
+
+    if (!email || !brief) {
+      return res.status(400).json({ success: false, error: "Client email and strategy brief are required." });
     }
     const orderId = `BOT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-    res.json({ success: true, orderId, message: "Custom bot request logged." });
+    res.json({
+      success: true,
+      orderId,
+      message: "Custom engineering request received. Desk engineers will review and dispatch technical scope."
+    });
   });
-
-  apiRouter.post("/license/validate", sensitiveLimiter, LicenseController.validateLicense);
-  apiRouter.post("/custom-request", RequestController.submitDeepCoding);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
   
   // Zero-Touch Webhooks

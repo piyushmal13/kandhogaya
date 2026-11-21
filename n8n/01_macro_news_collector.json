@@ -1,0 +1,86 @@
+{
+  "name": "01 - IFX Institutional Macro News Wire Collector",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "name": "Schedule Every 30m",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.forexlive.com/feed/news",
+        "options": {}
+      },
+      "name": "Fetch ForexLive RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [ 460, 300 ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Institutional Filter & Bias Parser\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  const title = item.json.title || \"\";\n  const desc = (item.json.contentSnippet || item.json.content || \"\").slice(0, 300);\n  const lower = (title + \" \" + desc).toLowerCase();\n\n  // Check if macroeconomic Tier-1 item\n  const isTier1 = /fomc|fed|ecb|cpi|inflation|rate cut|powell|lagarde|nfp|payrolls|yield|gold|xauusd|dxy/i.test(lower);\n  if (!isTier1) continue;\n\n  let category = 'majors';\n  if (/gold|xauusd|bullion/i.test(lower)) category = 'gold';\n  else if (/fed|fomc|powell|cpi/i.test(lower)) category = 'central_banks';\n  else if (/yield|treasury|bond/i.test(lower)) category = 'yields';\n\n  let bias = 'NEUTRAL';\n  if (/hawkish|rate hike|sticky inflation|dollar rallies|surge/i.test(lower)) bias = 'BULLISH';\n  else if (/dovish|rate cut|slowdown|cooling|slumps/i.test(lower)) bias = 'BEARISH';\n\n  results.push({\n    json: {\n      headline: title,\n      summary: desc,\n      category,\n      impact: isTier1 ? 'HIGH' : 'MEDIUM',\n      source: 'ForexLive / Institutional Feed',\n      related_symbols: category === 'gold' ? ['XAUUSD', 'GLD'] : ['EURUSD', 'USDJPY', 'DXY'],\n      bias,\n      published_at: item.json.isoDate || new Date().toISOString()\n    }\n  });\n}\n\nreturn results.slice(0, 5);"
+      },
+      "name": "Sanitize & Classify Macro Wire",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [ 680, 300 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.VITE_SUPABASE_URL || $env.SUPABASE_URL}}/rest/v1/macro_news",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{$env.SUPABASE_SERVICE_ROLE_KEY || $env.VITE_SUPABASE_ANON_KEY}}"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.SUPABASE_SERVICE_ROLE_KEY || $env.VITE_SUPABASE_ANON_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify($json)}}",
+        "options": {}
+      },
+      "name": "Upsert into Supabase macro_news",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 900, 300 ]
+    }
+  ],
+  "connections": {
+    "Schedule Every 30m": {
+      "main": [ [ { "node": "Fetch ForexLive RSS", "type": "main", "index": 0 } ] ]
+    },
+    "Fetch ForexLive RSS": {
+      "main": [ [ { "node": "Sanitize & Classify Macro Wire", "type": "main", "index": 0 } ] ]
+    },
+    "Sanitize & Classify Macro Wire": {
+      "main": [ [ { "node": "Upsert into Supabase macro_news", "type": "main", "index": 0 } ] ]
+    }
+  }
+}

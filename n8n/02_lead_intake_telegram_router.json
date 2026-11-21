@@ -1,0 +1,74 @@
+{
+  "name": "02 - Universal Lead Intake & Telegram Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ifx-leads",
+        "options": {}
+      },
+      "name": "Webhook Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_OPS_CHAT_ID}}",
+        "text": "=🏛️ *NEW INSTITUTIONAL LEAD INTAKE*\n\n👤 *Contact:* {{$json.body.full_name || 'Anonymous'}}\n📧 *Email:* `{{$json.body.email}}`\n📱 *Telegram/Phone:* `{{$json.body.telegram_or_phone || 'N/A'}}`\n📊 *Lead Type:* `{{$json.body.lead_type}}`\n🌐 *Source Channel:* `{{$json.body.source_channel || 'direct'}}`\n🎯 *Campaign Slug:* `{{$json.body.campaign_slug || 'organic'}}`\n\n🕒 *Submitted:* {{new Date().toUTCString()}}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [ 500, 200 ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.webhook_forward_url}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "name": "Check Partner Forwarding",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [ 500, 420 ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$json.body.webhook_forward_url}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify($json.body)}}",
+        "options": {}
+      },
+      "name": "Forward to Partner CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [ 750, 420 ]
+    }
+  ],
+  "connections": {
+    "Webhook Receiver": {
+      "main": [
+        [
+          { "node": "Send Telegram Alert", "type": "main", "index": 0 },
+          { "node": "Check Partner Forwarding", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Check Partner Forwarding": {
+      "main": [
+        [ { "node": "Forward to Partner CRM", "type": "main", "index": 0 } ]
+      ]
+    }
+  }
+}
