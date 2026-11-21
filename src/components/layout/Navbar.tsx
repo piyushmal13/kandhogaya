@@ -27,8 +27,8 @@ const NAV_LINKS: NavItem[] = [
   { name: "Journal", path: "/journal" },
   { name: "Calculators", path: "/calculators", badge: "Math" },
   { name: "Risk Auditor", path: "/auditor", badge: "Free AI" },
-  { name: "Algorithms", path: "/algorithms" },
   { name: "Academy", path: "/academy" },
+  { name: "Community", path: "/community" },
 ];
 
 export const Navbar: React.FC = () => {
