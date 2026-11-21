@@ -75,7 +75,7 @@ export const LiveMacroTicker: React.FC = () => {
       </div>
 
       <div className="hidden xl:flex items-center gap-3 pl-4 border-l border-white/10 shrink-0">
-        <span className="text-white/40">SOURCE-TIMESTAMPED QUOTES</span>
+        <span className="text-white/40">TWELVE DATA · DELAYED WHERE REQUIRED</span>
         <Link to="/calendar" className="text-[#d6bd78] hover:text-white transition-colors">ECONOMIC CALENDAR ↗</Link>
       </div>
       <span className="sr-only">Last checked: {lastChecked || "not yet checked"}</span>

@@ -103,6 +103,33 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
     adapter = new MarketAdapter();
   });
 
+  it('limits each provider refresh to eight symbols and reuses cached quotes', async () => {
+    class CountingProvider extends MockLiveProvider {
+      calls: string[][] = [];
+      async getQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]> {
+        this.calls.push([...symbols]);
+        return super.getQuotes(symbols);
+      }
+    }
+    const provider = new CountingProvider();
+    const quotaAdapter = new MarketAdapter({
+      refreshIntervalMs: 15 * 60 * 1000,
+      maxSymbolsPerRefresh: 10
+    });
+    quotaAdapter.setProvider(provider);
+
+    const symbols = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'XAU/USD', 'XAG/USD', 'BTC/USD', 'ETH/USD'];
+    const first = await quotaAdapter.getQuotes(symbols);
+    const second = await quotaAdapter.getQuotes(symbols);
+
+    expect(provider.calls).toHaveLength(1);
+    expect(provider.calls[0]).toHaveLength(8);
+    expect(first).toHaveLength(10);
+    expect(second).toHaveLength(10);
+    expect(second.filter(q => q.price !== null)).toHaveLength(8);
+    expect(second.filter(q => q.status === 'unavailable')).toHaveLength(2);
+  });
+
   it('normalizes currency pair symbols accurately', () => {
     expect(adapter.normalizeSymbol('eurusd')).toBe('EUR/USD');
     expect(adapter.normalizeSymbol('GBP/USD')).toBe('GBP/USD');

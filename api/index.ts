@@ -20,6 +20,7 @@
 import express, { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { websiteMarketAdapter } from "../ifx-os/website/market/marketAdapter";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -83,54 +84,6 @@ const createAuthedSupabaseClient = (token: string): SupabaseClient => createClie
 // ============================================================================
 // INSTITUTIONAL FALLBACK DATASETS
 // ============================================================================
-
-export interface MacroNewsItem {
-  id: string;
-  headline: string;
-  summary: string;
-  category: "gold" | "majors" | "crypto" | "macro";
-  impact: "HIGH" | "MEDIUM" | "LOW";
-  source: string;
-  timestamp: string;
-  relatedSymbols: string[];
-  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
-}
-
-const FALLBACK_MACRO_NEWS: MacroNewsItem[] = [
-  {
-    id: "macro-001",
-    headline: "FOMC Rate Cut Horizon: Dot Plot Implies Prolonged Divergence with ECB",
-    summary: "Federal Reserve chair comments signal sustained restrictive policy until Core PCE sustainably approaches 2.0%. Real yields remain supported, compressing EURUSD upside momentum.",
-    category: "majors",
-    impact: "HIGH",
-    source: "Federal Reserve / IFX Research Desk",
-    timestamp: "12 mins ago",
-    relatedSymbols: ["EURUSD", "USDJPY", "DXY"],
-    bias: "BEARISH"
-  },
-  {
-    id: "macro-002",
-    headline: "Central Bank Gold Reserves Reach All-Time High Amid De-Dollarization",
-    summary: "Sovereign reserves continue strategic rotation into physical bullion. Institutional desks observe aggressive dip-buying on XAUUSD whenever London fix tests 50-day EMA support.",
-    category: "gold",
-    impact: "HIGH",
-    source: "World Gold Council / IFX Macro Wire",
-    timestamp: "34 mins ago",
-    relatedSymbols: ["XAUUSD", "US10Y", "GLD"],
-    bias: "BULLISH"
-  },
-  {
-    id: "macro-003",
-    headline: "Bank of Japan Liquidity Desk Signals Yield Curve Tolerance Tweaks",
-    summary: "Governor Ueda hints at potential rate normalization pacing if spring wage negotiations meet target. USDJPY tests critical 152.00 psychological defense zone with intervention risks.",
-    category: "majors",
-    impact: "HIGH",
-    source: "BoJ Quarterly Briefing",
-    timestamp: "1 hour ago",
-    relatedSymbols: ["USDJPY", "GBPJPY", "NIKKEI"],
-    bias: "BEARISH"
-  }
-];
 
 const FALLBACK_EXECUTION_PARTNERS = [
   {
@@ -241,49 +194,45 @@ app.get("/api/news", async (req: Request, res: Response) => {
   try {
     const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
     const category = req.query.category as string | undefined;
-
-    if (!getSupabaseUrl().includes("placeholder")) {
-      let query = getSupabase()
-        .from("macro_news")
-        .select("*")
-        .order("published_at", { ascending: false })
-        .limit(limit);
-
-      if (category && category !== "all") {
-        query = query.eq("category", category);
-      }
-
-      const { data, error } = await query;
-      if (!error && data && data.length > 0) {
-        return res.json({
-          success: true,
-          count: data.length,
-          data: data.map(item => ({
-            id: item.id,
-            headline: item.headline,
-            summary: item.summary,
-            category: item.category,
-            impact: item.impact_score === 3 ? "HIGH" : item.impact_score === 2 ? "MEDIUM" : "LOW",
-            source: item.source_name || "IFX Macro Desk",
-            timestamp: item.published_at,
-            relatedSymbols: item.affected_pairs || ["XAUUSD"],
-            bias: (item.sentiment || "NEUTRAL").toUpperCase()
-          }))
-        });
-      }
+    if (getSupabaseUrl().includes("placeholder")) {
+      return res.status(200).json({ success: true, count: 0, data: [], meta: { status: "feed_unavailable" } });
     }
 
-    res.json({
+    let query = getSupabase()
+      .from("macro_news")
+      .select("*")
+      .gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
+      .order("published_at", { ascending: false })
+      .limit(limit);
+    if (category && category !== "all") query = query.eq("category", category);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    const items = (data || [])
+      .filter((item: any) => typeof (item.headline || item.title) === "string" && (item.headline || item.title).trim())
+      .map((item: any) => ({
+        id: String(item.id || item.external_id || `${item.source_name || "feed"}-${item.published_at}`),
+        headline: String(item.headline || item.title),
+        summary: String(item.summary || item.content || item.description || ""),
+        category: item.category || "macro",
+        impact: Number(item.impact_score ?? 1) >= 3 ? "HIGH" : Number(item.impact_score ?? 1) >= 2 ? "MEDIUM" : "LOW",
+        source: item.source_name || item.source || "Source not identified",
+        timestamp: item.published_at,
+        relatedSymbols: item.affected_pairs || item.related_symbols || item.symbols || [],
+        bias: String(item.sentiment || item.bias || "NEUTRAL").toUpperCase()
+      }));
+    return res.status(200).json({
       success: true,
-      count: FALLBACK_MACRO_NEWS.length,
-      data: FALLBACK_MACRO_NEWS
+      count: items.length,
+      data: items,
+      meta: { status: items.length ? "available" : "no_recent_source_items", source: "Supabase macro_news" }
     });
-  } catch (err: any) {
-    res.json({
+  } catch {
+    return res.status(200).json({
       success: true,
-      count: FALLBACK_MACRO_NEWS.length,
-      data: FALLBACK_MACRO_NEWS,
-      meta: { fallbackReason: err.message }
+      count: 0,
+      data: [],
+      meta: { status: "feed_unavailable", warning: "No verified recent news could be retrieved." }
     });
   }
 });
@@ -293,78 +242,30 @@ app.get("/api/news", async (req: Request, res: Response) => {
 // ============================================================================
 
 // Server-side market quote proxy. Provider credentials never enter the browser bundle.
-const marketQuoteCache = new Map<string, { quote: any; cachedAt: number }>();
+// The adapter enforces the free-tier refresh budget and rotates bounded symbol batches.
 const DEFAULT_MARKET_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
 
 app.get("/api/intelligence/market", async (req: Request, res: Response) => {
   const requested = typeof req.query.symbols === "string"
     ? req.query.symbols.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean)
     : DEFAULT_MARKET_SYMBOLS;
-  const symbols = [...new Set(requested)].filter((value) => /^[A-Z0-9]{3,5}\/[A-Z0-9]{3,5}$/.test(value)).slice(0, 20);
+  const symbols = [...new Set(requested)]
+    .filter((value) => /^[A-Z0-9]{3,5}\/[A-Z0-9]{3,5}$/.test(value))
+    .slice(0, 20);
   if (!symbols.length) return res.status(400).json({ success: false, error: "No valid symbols supplied" });
 
-  const apiKey = getEnv("TWELVEDATA_API_KEY") || getEnv("VITE_TWELVEDATA_API_KEY");
-  const delayValue = Number(getEnv("TWELVEDATA_DELAY_SECONDS", "900"));
-  const providerDelay = Number.isFinite(delayValue) ? Math.max(0, delayValue) : 900;
-  const fresh = new Map<string, any>();
-
-  if (apiKey) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
-    try {
-      const url = new URL("https://api.twelvedata.com/quote");
-      url.searchParams.set("symbol", symbols.join(","));
-      url.searchParams.set("apikey", apiKey);
-      const response = await fetch(url.toString(), { signal: controller.signal, headers: { Accept: "application/json" } });
-      if (response.ok) {
-        const payload: any = await response.json();
-        if (payload && typeof payload === "object" && payload.status !== "error" && Number(payload.code) !== 429) {
-          const entries: Array<[string, any]> = typeof payload.symbol === "string" && symbols.length === 1
-            ? [[payload.symbol, payload]]
-            : Object.entries(payload);
-          for (const [key, raw] of entries) {
-            if (!raw || typeof raw !== "object") continue;
-            const symbol = String(raw.symbol || key).trim().toUpperCase();
-            const price = Number(raw.close ?? raw.price);
-            const sourceDate = raw.timestamp ? new Date(Number(raw.timestamp) * 1000) : raw.datetime ? new Date(raw.datetime) : null;
-            if (!symbols.includes(symbol) || !Number.isFinite(price) || price <= 0 || !sourceDate || !Number.isFinite(sourceDate.getTime())) continue;
-            const age = Math.max(0, Math.floor((Date.now() - sourceDate.getTime()) / 1000));
-            const delay = Math.max(providerDelay, age);
-            const quote = {
-              symbol, price,
-              change_24h_pct: raw.percent_change !== undefined && raw.percent_change !== "" && Number.isFinite(Number(raw.percent_change)) ? Number(raw.percent_change) : null,
-              bid: Number.isFinite(Number(raw.bid)) && Number(raw.bid) > 0 ? Number(raw.bid) : null,
-              ask: Number.isFinite(Number(raw.ask)) && Number(raw.ask) > 0 ? Number(raw.ask) : null,
-              status: delay === 0 ? "live" : "delayed",
-              timestamp: sourceDate.toISOString(),
-              delay_seconds: delay,
-              source: "Twelve Data"
-            };
-            fresh.set(symbol, quote);
-            marketQuoteCache.set(symbol, { quote, cachedAt: Date.now() });
-          }
-        }
-      }
-    } catch {
-      // Provider outage: only authentic cached quotes may be returned.
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-
-  const quotes = symbols.map((symbol) => {
-    const quote = fresh.get(symbol);
-    if (quote) return quote;
-    const cached = marketQuoteCache.get(symbol);
-    if (cached && Date.now() - cached.cachedAt <= 60 * 60 * 1000) return { ...cached.quote, status: "last_known" };
-    return {
+  try {
+    const quotes = await websiteMarketAdapter.getQuotes(symbols);
+    res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=60");
+    return res.status(200).json(quotes);
+  } catch {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json(symbols.map((symbol) => ({
       symbol, price: null, change_24h_pct: null, bid: null, ask: null,
-      status: "unavailable", timestamp: null, delay_seconds: null,
-      source: apiKey ? "Twelve Data" : "Provider not configured"
-    };
-  });
-  res.setHeader("Cache-Control", "no-store, max-age=0");
-  return res.status(200).json(quotes);
+      status: "unavailable", timestamp: "", delay_seconds: 0,
+      source: "Market provider unavailable"
+    })));
+  }
 });
 
 app.post("/api/audit-strategy", async (req: Request, res: Response) => {
