@@ -18,7 +18,7 @@ Tracking autonomous execution of Stages 1 through 7 for **IFXTrades (`www.ifxtra
   - Build institutional `Footer.tsx` with 5-pillar navigation, global presence (`Dubai • Bangkok • London • Mumbai`), and non-broker compliance disclosures.
   - Verification & commit.
 
-- [ ] **Stage 4: High-Converting Homepage (`/`)**
+- [x] **Stage 4: High-Converting Homepage (`/`)**
   - Split Authority Hero: Bold headline, dual CTAs (`Sunday Live Webinar` + `$10 Survival Manual & App`), trust bar, Founder & Expo Authority Card (`/images/founder-expo.jpg` placeholder/fallback), Live CHIMERA EA v2.0 Telemetry Widget.
   - 5 Institutional Pillars Grid with gold borders.
   - Competitive Comparison Matrix ("Why Elite Traders Leave $500/mo SaaS Bots").
