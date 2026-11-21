@@ -45,6 +45,7 @@ const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Aca
 const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
 const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m => ({ default: m.EconomicCalendar })));
+const TradingJournal = lazy(() => import("./pages/TradingJournal").then(m => ({ default: m.TradingJournal })));
 
 // 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
 const WebinarDetail = lazy(() => import("./pages/WebinarDetail").then(m => ({ default: m.WebinarDetail })));
@@ -103,6 +104,8 @@ const AnimatedRoutes = () => {
             <Route path="/research" element={<Research />} />
             <Route path="/intelligence" element={<Intelligence />} />
             <Route path="/calendar" element={<EconomicCalendar />} />
+            <Route path="/journal" element={<TradingJournal />} />
+            <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
             <Route path="/auditor" element={<Auditor />} />
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:courseId" element={<CourseDetail />} />
