@@ -10,7 +10,6 @@ import {
   Users,
   Building2,
   BookOpen,
-  Sparkles,
   Zap
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -22,12 +21,13 @@ interface NavItem {
 }
 
 const NAV_LINKS: NavItem[] = [
+  { name: "Calendar", path: "/calendar", badge: "Live" },
   { name: "Intelligence", path: "/intelligence" },
-  { name: "Algorithms", path: "/algorithms", badge: "Algo v2" },
-  { name: "Risk Auditor", path: "/auditor", badge: "Free AI" },
-  { name: "Partners", path: "/partners" },
-  { name: "Brokers", path: "/brokers" },
+  { name: "Journal", path: "/journal" },
+  { name: "Calculators", path: "/calculators", badge: "Math" },
+  { name: "Risk Auditor", path: "/auditor", badge: "Free" },
   { name: "Academy", path: "/academy" },
+  { name: "Community", path: "/community" },
 ];
 
 export const Navbar: React.FC = () => {

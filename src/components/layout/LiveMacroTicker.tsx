@@ -1,111 +1,84 @@
-import React, { useState, useEffect } from "react";
-import { ShieldAlert, Zap, TrendingUp, TrendingDown, Radio } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { marketService, MarketTickerItem } from "../../services/marketService";
 
-interface TickerPair {
-  symbol: string;
-  bid: string;
-  ask: string;
-  spread: string;
-  change: string;
-  isUp: boolean;
-}
+const formatPrice = (symbol: string, value: number | null) => {
+  if (value === null || !Number.isFinite(value)) return "—";
+  const digits = symbol.includes("JPY") ? 3 : symbol.includes("XAU") || symbol.includes("XAG") ? 2 : symbol.includes("BTC") || symbol.includes("ETH") ? 2 : 5;
+  return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
 
-const INITIAL_PAIRS: TickerPair[] = [
-  { symbol: "XAUUSD", bid: "2738.40", ask: "2738.52", spread: "0.12", change: "+1.24%", isUp: true },
-  { symbol: "EURUSD", bid: "1.08420", ask: "1.08428", spread: "0.08", change: "+0.18%", isUp: true },
-  { symbol: "GBPUSD", bid: "1.29815", ask: "1.29828", spread: "0.13", change: "-0.22%", isUp: false },
-  { symbol: "USDJPY", bid: "154.620", ask: "154.632", spread: "0.12", change: "+0.45%", isUp: true },
-  { symbol: "BTCUSD", bid: "91480.0", ask: "91492.0", spread: "12.0", change: "+3.85%", isUp: true }
-];
+const statusLabel: Record<MarketTickerItem["status"], string> = {
+  live: "LIVE",
+  delayed: "DELAYED",
+  last_known: "LAST KNOWN",
+  unavailable: "UNAVAILABLE"
+};
 
 export const LiveMacroTicker: React.FC = () => {
-  const [pairs, setPairs] = useState<TickerPair[]>(INITIAL_PAIRS);
-  const [countdown, setCountdown] = useState({ hours: 14, minutes: 22, seconds: 48 });
+  const [pairs, setPairs] = useState<MarketTickerItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [lastChecked, setLastChecked] = useState<string | null>(null);
 
-  // Real-time ticking simulation
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev.seconds > 0) return { ...prev, seconds: prev.seconds - 1 };
-        if (prev.minutes > 0) return { ...prev, minutes: 59, seconds: 59 };
-        if (prev.hours > 0) return { hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        return { hours: 24, minutes: 0, seconds: 0 };
-      });
-    }, 1000);
-    return () => clearInterval(timer);
+    let active = true;
+    const refresh = async () => {
+      const next = await marketService.getMarketPairs();
+      if (!active) return;
+      setPairs(next);
+      setLastChecked(new Date().toISOString());
+      setLoading(false);
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
-  // Micro jitter for live execution feeling
-  useEffect(() => {
-    const jitter = setInterval(() => {
-      setPairs((current) =>
-        current.map((p) => {
-          if (Math.random() > 0.4) {
-            const delta = (Math.random() - 0.48) * (p.symbol === "BTCUSD" ? 5 : 0.0004);
-            const newBid = (parseFloat(p.bid) + delta).toFixed(p.symbol === "BTCUSD" ? 1 : p.symbol.includes("JPY") ? 3 : 5);
-            const spreadVal = parseFloat(p.spread);
-            const newAsk = (parseFloat(newBid) + (spreadVal * (p.symbol === "BTCUSD" ? 1 : 0.0001))).toFixed(p.symbol === "BTCUSD" ? 1 : p.symbol.includes("JPY") ? 3 : 5);
-            return {
-              ...p,
-              bid: newBid,
-              ask: newAsk,
-              isUp: delta >= 0
-            };
-          }
-          return p;
-        })
-      );
-    }, 2500);
-    return () => clearInterval(jitter);
-  }, []);
-
-  const format2 = (n: number) => n.toString().padStart(2, "0");
+  const availableCount = pairs.filter((pair) => pair.rawPrice !== null).length;
+  const overallStatus = pairs.some((pair) => pair.status === "live")
+    ? "LIVE"
+    : pairs.some((pair) => pair.status === "delayed")
+      ? "DELAYED"
+      : pairs.some((pair) => pair.status === "last_known")
+        ? "LAST KNOWN"
+        : "UNAVAILABLE";
 
   return (
-    <div className="fixed top-0 inset-x-0 z-50 h-9 bg-[#06080D]/95 border-b border-white/[0.08] backdrop-blur-md flex items-center justify-between px-3 sm:px-6 font-mono text-[10px] select-none">
-      
-      {/* Left: Telemetry Status */}
-      <div className="flex items-center gap-2.5 shrink-0">
-        <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#10B981]/10 text-[#10B981] font-black uppercase tracking-widest text-[8px] border border-[#10B981]/30">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
-          NY4 Match Engine
-        </span>
-        <span className="hidden lg:inline text-white/30 text-[9px] uppercase tracking-wider">
-          Direct Latency: <strong className="text-[#38BDF8]">0.84ms</strong>
-        </span>
+    <div className="fixed top-0 inset-x-0 z-50 min-h-9 bg-[#080a0d] border-b border-white/10 flex items-center px-3 sm:px-6 font-mono text-[10px] select-none">
+      <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10">
+        <span className={`w-1.5 h-1.5 rounded-full ${overallStatus === "LIVE" ? "bg-emerald-400" : overallStatus === "UNAVAILABLE" ? "bg-rose-400" : "bg-amber-400"}`} />
+        <span className="text-white/75 font-bold tracking-wider">MARKETS</span>
+        <span className="text-white/40 hidden sm:inline">{loading ? "SYNCING" : `${availableCount}/${pairs.length} SOURCED`}</span>
       </div>
 
-      {/* Center: Live Spreads Strip */}
-      <div className="hidden sm:flex items-center gap-5 overflow-hidden whitespace-nowrap">
-        {pairs.map((p) => (
-          <div key={p.symbol} className="flex items-center gap-1.5">
-            <span className="text-[#F8FAFC] font-bold">{p.symbol}</span>
-            <span className="text-white/40">{p.bid}</span>
-            <span className="text-[8px] px-1 rounded bg-white/[0.04] text-[#D4AF37] border border-[#D4AF37]/20">
-              {p.spread}p
-            </span>
-            <span className={`text-[9px] font-bold ${p.isUp ? "text-[#10B981]" : "text-rose-400"}`}>
-              {p.change}
-            </span>
-          </div>
-        ))}
+      <div className="flex-1 min-w-0 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-5 px-4 w-max">
+          {pairs.map((pair) => (
+            <div key={pair.symbol} className="flex items-center gap-2 whitespace-nowrap">
+              <span className="text-white font-semibold">{pair.symbol}</span>
+              <span className={`tabular-nums ${pair.rawPrice === null ? "text-white/35" : "text-white/80"}`}>
+                {formatPrice(pair.symbol, pair.rawPrice)}
+              </span>
+              <span className={`text-[8px] tracking-wide ${pair.status === "live" ? "text-emerald-400" : pair.status === "delayed" ? "text-amber-400" : pair.status === "last_known" ? "text-sky-300" : "text-rose-400"}`}>
+                {statusLabel[pair.status]}
+              </span>
+            </div>
+          ))}
+          {!loading && pairs.length === 0 && <span className="text-white/40">Market data unavailable</span>}
+        </div>
       </div>
 
-      {/* Right: Macro Event Shield Countdown */}
-      <Link
-        to="/intelligence"
-        className="flex items-center gap-2 hover:opacity-90 transition-opacity shrink-0"
-        title="View Economic Calendar & Event Shield Rules"
-      >
-        <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-bold text-[8.5px] uppercase tracking-wider">
-          <ShieldAlert className="w-3 h-3 text-[#D4AF37]" />
-          <span>US CPI / NFP Shield:</span>
-          <span className="text-[#F8FAFC] font-black tabular-nums">
-            {format2(countdown.hours)}h {format2(countdown.minutes)}m {format2(countdown.seconds)}s
-          </span>
-        </span>
-      </Link>
+      <div className="hidden xl:flex items-center gap-3 pl-4 border-l border-white/10 shrink-0">
+        <span className="text-white/40">SOURCE-TIMESTAMPED QUOTES</span>
+        <Link to="/calendar" className="text-[#d6bd78] hover:text-white transition-colors">ECONOMIC CALENDAR ↗</Link>
+      </div>
+      <span className="sr-only">Last checked: {lastChecked || "not yet checked"}</span>
     </div>
   );
 };

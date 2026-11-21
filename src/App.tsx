@@ -22,7 +22,6 @@ import { captureAttribution } from "./lib/attribution";
 // ⚡ STATIC IMPORTS FOR EAGER PUBLIC PAGES (0ms chunk latency)
 import Home from "./pages/Home";
 import { NewsletterPopup } from "./components/ui/NewsletterPopup";
-import { BloombergCommandConsole } from "./components/site/BloombergCommandConsole";
 
 // 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
 const Marketplace = lazy(() => import("./pages/Marketplace").then(m => ({ default: m.Marketplace })));
@@ -44,6 +43,10 @@ const CourseDetail = lazy(() => import("./pages/CourseDetail").then(m => ({ defa
 const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
 const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
 const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
+const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m => ({ default: m.EconomicCalendar })));
+const TradingJournal = lazy(() => import("./pages/TradingJournal").then(m => ({ default: m.TradingJournal })));
+const CalculatorsHub = lazy(() => import("./pages/CalculatorsHub").then(m => ({ default: m.CalculatorsHub })));
+const Community = lazy(() => import("./pages/Community").then(m => ({ default: m.Community })));
 
 // 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
 const WebinarDetail = lazy(() => import("./pages/WebinarDetail").then(m => ({ default: m.WebinarDetail })));
@@ -101,6 +104,11 @@ const AnimatedRoutes = () => {
             <Route path="/algorithms" element={<Algorithms />} />
             <Route path="/research" element={<Research />} />
             <Route path="/intelligence" element={<Intelligence />} />
+            <Route path="/calendar" element={<EconomicCalendar />} />
+            <Route path="/journal" element={<TradingJournal />} />
+            <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
+            <Route path="/calculators" element={<CalculatorsHub />} />
+            <Route path="/community" element={<Community />} />
             <Route path="/auditor" element={<Auditor />} />
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:courseId" element={<CourseDetail />} />
@@ -155,7 +163,6 @@ function AppContent() {
   if (isPlainLayout) {
     return (
       <>
-        <BloombergCommandConsole />
         <LegacyRedirect />
         <AnimatedRoutes />
         <CartSlideover />
@@ -165,7 +172,6 @@ function AppContent() {
 
   return (
     <StandardLayout>
-      <BloombergCommandConsole />
       <LegacyRedirect />
       {/* <GlobalPromotionBanner /> - Deactivated per CEO's 'zero pop-up' directive */}
       <AnimatedRoutes />

@@ -1,127 +1,144 @@
 import { supabase, safeQuery } from "../lib/supabase";
-import { websiteMarketAdapter } from "../../ifx-os/website/market/marketAdapter";
 import { WebsiteMarketQuote } from "../../ifx-os/website/contracts/types";
 import { MarketPair } from "../types";
 
-const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
+const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
 
 export interface MarketTickerItem extends MarketPair {
   rawPrice: number | null;
+  bid: number | null;
+  ask: number | null;
   changePct: number | null;
-  status: 'live' | 'delayed' | 'last_known' | 'unavailable';
-  timestamp: string;
+  status: "live" | "delayed" | "last_known" | "unavailable";
+  timestamp: string | null;
   source: string;
 }
 
-/**
- * Institutional Market Service — Truthful Data Layer (Phase 7 Compliant)
- * Strict Zero-Tolerance for Math.random(), synthetic jitter, or fake prices.
- */
+function normalizeQuote(value: any): WebsiteMarketQuote | null {
+  if (!value || typeof value.symbol !== "string") return null;
+  const price = value.price === null ? null : Number(value.price);
+  const timestamp = typeof value.timestamp === "string" && Number.isFinite(Date.parse(value.timestamp))
+    ? value.timestamp
+    : null;
+  const status = ["live", "delayed", "last_known", "unavailable"].includes(value.status)
+    ? value.status
+    : "unavailable";
+  return {
+    symbol: value.symbol,
+    price: price !== null && Number.isFinite(price) && price > 0 ? price : null,
+    change_24h_pct: value.change_24h_pct === null || value.change_24h_pct === undefined || !Number.isFinite(Number(value.change_24h_pct))
+      ? null : Number(value.change_24h_pct),
+    bid: value.bid === null || value.bid === undefined || !Number.isFinite(Number(value.bid)) ? null : Number(value.bid),
+    ask: value.ask === null || value.ask === undefined || !Number.isFinite(Number(value.ask)) ? null : Number(value.ask),
+    status: status as WebsiteMarketQuote["status"],
+    timestamp: timestamp || "",
+    delay_seconds: Number.isFinite(Number(value.delay_seconds)) ? Number(value.delay_seconds) : 0,
+    source: typeof value.source === "string" ? value.source : "Unknown provider"
+  };
+}
+
+function toTickerItem(quote: WebsiteMarketQuote): MarketTickerItem {
+  const available = quote.price !== null && Number.isFinite(quote.price) && quote.price > 0;
+  const change = quote.change_24h_pct;
+  return {
+    id: quote.symbol,
+    symbol: quote.symbol,
+    price: available ? quote.price! : 0, // legacy UI contract; renderers must use rawPrice for availability
+    change: change === null ? "—" : `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`,
+    change_percent: change ?? 0,
+    volume: 0,
+    last_updated: quote.timestamp || "",
+    high_24h: available ? quote.price! : 0,
+    low_24h: available ? quote.price! : 0,
+    up: change === null ? undefined : change >= 0,
+    rawPrice: available ? quote.price : null,
+    bid: quote.bid,
+    ask: quote.ask,
+    changePct: change,
+    status: quote.status,
+    timestamp: quote.timestamp || null,
+    source: quote.source
+  };
+}
+
 export const marketService = {
-  /**
-   * Fetch all market data with direct provider integration and truthful status.
-   */
   getMarketPairs: async (): Promise<MarketTickerItem[]> => {
+    let quotes: WebsiteMarketQuote[] = [];
     try {
-      // 1. Primary: Website Market Adapter (Twelve Data with Truthful Degradation)
-      const quotes = await websiteMarketAdapter.getQuotes(SYMBOLS);
-
-      return quotes.map((q: WebsiteMarketQuote) => {
-        const isUnavailable = q.status === 'unavailable' || q.price === null;
-        const decimals = q.symbol.includes("JPY") ? 3 : q.symbol.includes("BTC") || q.symbol.includes("ETH") ? 2 : 4;
-
-        const priceNum = q.price ?? 0;
-        const changeNum = q.change_24h_pct ?? 0;
-
-        const changeStr = q.change_24h_pct !== null
-          ? `${q.change_24h_pct >= 0 ? "+" : ""}${q.change_24h_pct.toFixed(2)}%`
-          : "—";
-
-        const isUp = q.change_24h_pct !== null ? q.change_24h_pct >= 0 : undefined;
-
-        return {
-          id: q.symbol,
-          symbol: q.symbol,
-          price: priceNum,
-          change: changeStr,
-          change_percent: changeNum,
-          changePct: q.change_24h_pct,
-          volume: 0,
-          high_24h: priceNum,
-          low_24h: priceNum,
-          last_updated: q.timestamp,
-          up: isUp,
-          rawPrice: q.price,
-          status: q.status,
-          timestamp: q.timestamp,
-          source: q.source
-        };
+      const response = await fetch(`/api/intelligence/market?symbols=${encodeURIComponent(SYMBOLS.join(","))}`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store"
       });
+      if (response.ok) {
+        const payload: unknown = await response.json();
+        if (Array.isArray(payload)) quotes = payload.map(normalizeQuote).filter((quote): quote is WebsiteMarketQuote => quote !== null);
+      }
     } catch {
-      // 2. Secondary fallback: Supabase market_data cache (without any synthetic jitter)
+      // Database cache is the only fallback; never synthesize a market quote.
+    }
+
+    const bySymbol = new Map(quotes.map((quote) => [quote.symbol.toUpperCase(), quote]));
+    const missing = SYMBOLS.filter((symbol) => {
+      const quote = bySymbol.get(symbol.toUpperCase());
+      return !quote || quote.price === null;
+    });
+
+    if (missing.length > 0) {
       try {
         const query = supabase
           .from("market_data")
           .select("id, symbol, price, change, created_at")
-          .order("symbol", { ascending: true });
-
-        const rawData = await safeQuery<any[]>(query);
-        if (Array.isArray(rawData) && rawData.length > 0) {
-          return rawData.map(item => {
-            const numPrice = Number.parseFloat((item.price || "0").toString()) || 0;
-            const changeStr = item.change?.toString() || "—";
-            const isUp = changeStr.startsWith("+");
-            return {
-              id: item.symbol || item.id,
-              symbol: item.symbol || "UNKNOWN",
-              price: numPrice,
-              change: changeStr,
-              change_percent: 0,
-              changePct: null,
-              volume: 0,
-              high_24h: numPrice,
-              low_24h: numPrice,
-              last_updated: item.created_at || new Date().toISOString(),
-              up: isUp,
-              rawPrice: numPrice > 0 ? numPrice : null,
-              status: 'last_known' as const,
-              timestamp: item.created_at || new Date().toISOString(),
-              source: "Database Cache"
-            };
-          });
+          .in("symbol", missing)
+          .order("created_at", { ascending: false });
+        const rows = await safeQuery<any[]>(query);
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            const rawSymbol = String(row.symbol || "").trim().toUpperCase();
+            const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
+            const existing = bySymbol.get(symbol);
+            if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
+            const price = Number(row.price);
+            const timestamp = typeof row.created_at === "string" ? row.created_at : "";
+            const ageMs = Date.now() - Date.parse(timestamp);
+            if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
+            const changeText = String(row.change ?? "");
+            const parsedChange = Number.parseFloat(changeText.replace("%", ""));
+            bySymbol.set(symbol, {
+              symbol,
+              price,
+              change_24h_pct: Number.isFinite(parsedChange) ? parsedChange : null,
+              bid: null,
+              ask: null,
+              status: "last_known",
+              timestamp,
+              delay_seconds: Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1000)),
+              source: "Supabase market cache"
+            });
+          }
         }
       } catch {
-        // Fall through to truthful unavailable state
+        // Keep unavailable states for missing pairs.
       }
-
-      // 3. Last Resort: Truthful Unavailable State (ZERO SYNTHETIC DATA)
-      return SYMBOLS.map(symbol => ({
-        id: symbol,
-        symbol,
-        price: 0,
-        change: "—",
-        change_percent: 0,
-        changePct: null,
-        volume: 0,
-        high_24h: 0,
-        low_24h: 0,
-        last_updated: new Date().toISOString(),
-        up: undefined,
-        rawPrice: null,
-        status: 'unavailable' as const,
-        timestamp: new Date().toISOString(),
-        source: "Market Provider"
-      }));
     }
+
+    return SYMBOLS.map((symbol) => {
+      const quote = bySymbol.get(symbol.toUpperCase()) || {
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unavailable" as const,
+        timestamp: "",
+        delay_seconds: 0,
+        source: "Market feed"
+      };
+      return toTickerItem(quote);
+    });
   },
 
-  /**
-   * Subscribe to real-time updates using polling interval.
-   */
   subscribe: (callback: () => void): { unsubscribe: () => void } => {
-    const interval = setInterval(callback, 30000); // 30s polling
-    return {
-      unsubscribe: () => clearInterval(interval)
-    };
+    const interval = setInterval(callback, 60_000);
+    return { unsubscribe: () => clearInterval(interval) };
   }
 };

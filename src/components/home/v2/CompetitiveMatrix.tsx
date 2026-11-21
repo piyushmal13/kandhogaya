@@ -36,7 +36,7 @@ export const CompetitiveMatrix: React.FC = () => {
     },
     {
       feature: "Strategy Verification & Backtesting",
-      ifx: "Free AI Risk Auditor for Pine Script & MQL5 code",
+      ifx: "Script Risk Review for Pine Script & MQL5 code",
       legacy: "Closed-box black box with zero independent verification",
       advantage: true
     }

@@ -685,3 +685,52 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* IFXTrades editorial visual system — flat surfaces, precise rules, no AI-style effects. */
+:root {
+  --ifx-bg: #080a0d;
+  --ifx-surface: #101318;
+  --ifx-surface-elevated: #15191f;
+  --ifx-brand: #c6ad70;
+  --ifx-accent: #c6ad70;
+  --glass-blur: 0px;
+  --radius-card: 2px;
+  --radius-panel: 2px;
+  --shadow-card: none;
+  --shadow-float: none;
+  --shadow-glow-emerald: none;
+}
+html, body {
+  background: #080a0d !important;
+}
+body {
+  background-image: none !important;
+}
+.glass-panel, .glass-card, .site-panel {
+  background: #101318 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255,255,255,0.11) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+.glass-card:hover {
+  background: #15191f !important;
+  border-color: rgba(198,173,112,0.55) !important;
+  box-shadow: none !important;
+}
+.gemini-shading, .gemini-text, .gemini-border::after,
+.text-gradient-hero, .text-gradient-emerald, .text-gradient-gold,
+.neon-glow-emerald, .card-shine::before, .magnetic-btn::after {
+  background: none !important;
+  background-image: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.site-shell .backdrop-blur-md, .site-shell .backdrop-blur-xl,
+.site-shell .backdrop-blur-2xl {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

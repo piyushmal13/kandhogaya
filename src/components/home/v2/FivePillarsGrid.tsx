@@ -27,7 +27,7 @@ const PILLARS: Pillar[] = [
   {
     number: "01",
     title: "Market Intelligence",
-    subtitle: "AI-Filtered Macro & Volatility Terminal",
+    subtitle: "Macro Research & Volatility Monitor",
     description: "Real-time economic event telemetry, central bank policy reaction scoring, and pre-news volatility shield algorithms that protect accounts from toxic liquidity spikes.",
     highlights: ["FOMC, ECB & BOJ Policy Telemetry", "Event Volatility Countdown Shield", "Disaggregated CFTC COT Positioning"],
     link: "/intelligence",
