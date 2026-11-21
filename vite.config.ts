@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
     define: {
       'process.env.VITE_SUPABASE_URL':      JSON.stringify(supabaseUrl),
       'process.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
+      'process.env.NODE_ENV':               JSON.stringify(mode),
+      'process.env':                        JSON.stringify({}),
+      global:                               'globalThis',
     },
 
     resolve: {
