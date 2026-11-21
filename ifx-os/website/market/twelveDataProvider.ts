@@ -1,11 +1,8 @@
 /**
- * iFXTrades OS — Twelve Data Market Data Provider
- * Location: /ifx-os/website/market/twelveDataProvider.ts
- * 
- * Compliant Twelve Data integration for institutional currency and asset pricing.
- * Enforces truthful timestamps, status labeling, and zero synthetic jitter.
+ * iFXTrades OS — Server-side Twelve Data market feed.
+ * Provider credentials are injected by the server-only MarketAdapter.
+ * The browser must never call this provider or receive its API key.
  */
-
 import { MarketDataProvider, ProviderHealth, WebsiteMarketQuote, MarketDataStatus } from './types';
 
 export interface TwelveDataConfig {
@@ -13,6 +10,28 @@ export interface TwelveDataConfig {
   baseUrl?: string;
   timeoutMs?: number;
   isRealtimeTier?: boolean;
+  delaySeconds?: number;
+}
+
+function finiteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const number = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function sourceTimestamp(detail: Record<string, unknown>): string | null {
+  const unixSeconds = finiteNumber(detail.timestamp);
+  if (unixSeconds !== null && unixSeconds > 0) {
+    const date = new Date(unixSeconds * 1000);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+
+  if (typeof detail.datetime === 'string' && detail.datetime.trim()) {
+    const date = new Date(detail.datetime);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+
+  return null;
 }
 
 export class TwelveDataProvider implements MarketDataProvider {
@@ -26,89 +45,81 @@ export class TwelveDataProvider implements MarketDataProvider {
 
   constructor(config: TwelveDataConfig) {
     this.apiKey = config.apiKey || '';
-    this.baseUrl = config.baseUrl || 'https://api.twelvedata.com';
-    this.timeoutMs = config.timeoutMs || 5000;
-    this.delaySeconds = config.isRealtimeTier ? 0 : 900; // 0 for pro realtime, 15m (900s) for standard
+    this.baseUrl = (config.baseUrl || 'https://api.twelvedata.com').replace(/\/$/, '');
+    this.timeoutMs = config.timeoutMs || 7000;
+    this.delaySeconds = Math.max(0, config.delaySeconds ?? (config.isRealtimeTier ? 0 : 900));
   }
 
   async getQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]> {
-    if (!this.apiKey || symbols.length === 0) {
-      return [];
-    }
+    if (!this.apiKey || symbols.length === 0) return [];
+
+    const requested = [...new Set(symbols.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))];
+    if (requested.length === 0) return [];
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
-      const formattedSymbols = symbols.join(',');
-      const url = `${this.baseUrl}/quote?symbol=${encodeURIComponent(formattedSymbols)}&apikey=${this.apiKey}`;
-      
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+      const url = new URL(`${this.baseUrl}/quote`);
+      url.searchParams.set('symbol', requested.join(','));
+      url.searchParams.set('apikey', this.apiKey);
 
-      const response = await fetch(url, {
+      const response = await fetch(url.toString(), {
         signal: controller.signal,
-        headers: { 'Accept': 'application/json' }
+        headers: { Accept: 'application/json' }
       });
-      clearTimeout(timer);
+      if (!response.ok) return [];
 
-      if (!response.ok) {
-        return [];
-      }
+      const data: unknown = await response.json();
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return [];
+      const root = data as Record<string, unknown>;
+      if (root.status === 'error' || finiteNumber(root.code) === 429) return [];
 
-      const data = await response.json();
+      const entries: Array<[string, unknown]> =
+        typeof root.symbol === 'string' && requested.length === 1
+          ? [[root.symbol, root]]
+          : Object.entries(root);
 
-      // Check for TwelveData rate limit or error payload
-      if (data && (data.code === 429 || data.status === 'error')) {
-        return [];
-      }
-
+      const requestedSet = new Set(requested);
       const quotes: WebsiteMarketQuote[] = [];
 
-      // TwelveData returns either an object with symbol keys (batch) or single object
-      const entries: [string, any][] = symbols.length === 1 && data.symbol
-        ? [[data.symbol, data]]
-        : Object.entries(data);
+      for (const [symbolKey, value] of entries) {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+        const detail = value as Record<string, unknown>;
+        const symbol = String(detail.symbol || symbolKey).trim().toUpperCase();
+        if (!requestedSet.has(symbol)) continue;
 
-      for (const [symbolKey, detail] of entries) {
-        if (!detail || typeof detail !== 'object' || !detail.close) {
-          continue;
-        }
+        const price = finiteNumber(detail.close ?? detail.price);
+        const timestamp = sourceTimestamp(detail);
+        // Never invent a quote timestamp or turn an empty/invalid response into a price.
+        if (price === null || price <= 0 || !timestamp) continue;
 
-        const rawPrice = Number.parseFloat(detail.close);
-        if (Number.isNaN(rawPrice)) {
-          continue;
-        }
-
-        const rawChange = detail.percent_change ? Number.parseFloat(detail.percent_change) : null;
-        const changePct = rawChange !== null && !Number.isNaN(rawChange) ? rawChange : null;
-
-        // Extract ISO UTC timestamp
-        let isoTimestamp: string;
-        if (detail.timestamp) {
-          isoTimestamp = new Date(detail.timestamp * 1000).toISOString();
-        } else if (detail.datetime) {
-          isoTimestamp = new Date(detail.datetime).toISOString();
-        } else {
-          isoTimestamp = new Date().toISOString();
-        }
-
-        const status: MarketDataStatus = this.delaySeconds === 0 ? 'live' : 'delayed';
+        const change = finiteNumber(detail.percent_change);
+        const bid = finiteNumber(detail.bid);
+        const ask = finiteNumber(detail.ask);
+        const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000));
+        const effectiveDelay = Math.max(this.delaySeconds, ageSeconds);
+        const status: MarketDataStatus =
+          effectiveDelay === 0 ? 'live' : 'delayed';
 
         quotes.push({
-          symbol: detail.symbol || symbolKey,
-          price: rawPrice,
-          change_24h_pct: changePct,
-          bid: detail.bid ? Number.parseFloat(detail.bid) : null,
-          ask: detail.ask ? Number.parseFloat(detail.ask) : null,
+          symbol,
+          price,
+          change_24h_pct: change,
+          bid: bid !== null && bid > 0 ? bid : null,
+          ask: ask !== null && ask > 0 ? ask : null,
           status,
-          timestamp: isoTimestamp,
-          delay_seconds: this.delaySeconds,
+          timestamp,
+          delay_seconds: effectiveDelay,
           source: this.displayName
         });
       }
 
       return quotes;
     } catch {
-      // Network error, abort timeout, or invalid JSON — return empty to trigger fallback
       return [];
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -123,35 +134,17 @@ export class TwelveDataProvider implements MarketDataProvider {
       return {
         healthy: false,
         latencyMs: 0,
-        message: 'No API key configured for Twelve Data',
+        message: 'No server-side Twelve Data API key configured',
         lastChecked: new Date().toISOString()
       };
     }
 
-    try {
-      const quote = await this.getQuote('EUR/USD');
-      const latencyMs = Date.now() - start;
-      if (quote) {
-        return {
-          healthy: true,
-          latencyMs,
-          message: 'Twelve Data quote response verified',
-          lastChecked: new Date().toISOString()
-        };
-      }
-      return {
-        healthy: false,
-        latencyMs,
-        message: 'Empty response or rate limit hit',
-        lastChecked: new Date().toISOString()
-      };
-    } catch (err: any) {
-      return {
-        healthy: false,
-        latencyMs: Date.now() - start,
-        message: err.message || 'Twelve Data health check failed',
-        lastChecked: new Date().toISOString()
-      };
-    }
+    const quote = await this.getQuote('EUR/USD');
+    return {
+      healthy: Boolean(quote),
+      latencyMs: Date.now() - start,
+      message: quote ? 'Twelve Data source timestamp verified' : 'Empty response, timeout, or provider limit',
+      lastChecked: new Date().toISOString()
+    };
   }
 }
