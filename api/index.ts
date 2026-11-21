@@ -576,28 +576,30 @@ app.post("/api/leads", async (req: Request, res: Response) => {
 
     // 3. Sponsor Webhook Forwarding
     if (leadRecord.sponsor_id && !getSupabaseUrl().includes("placeholder")) {
-      getSupabase()
-        .from("webinar_sponsors")
-        .select("webhook_forward_url")
-        .eq("id", leadRecord.sponsor_id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data?.webhook_forward_url) {
-            fetch(data.webhook_forward_url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                email: leadRecord.email,
-                full_name: leadRecord.full_name,
-                lead_type: leadRecord.lead_type,
-                source_channel: leadRecord.source_channel,
-                sponsor_id: leadRecord.sponsor_id,
-                _ifx_event: "sponsor.lead.attributed"
-              })
-            }).catch(e => console.warn("[Lead] Sponsor forward failed:", e));
-          }
-        })
-        .catch(() => {});
+      try {
+        const { data } = await getSupabase()
+          .from("webinar_sponsors")
+          .select("webhook_forward_url")
+          .eq("id", leadRecord.sponsor_id)
+          .maybeSingle();
+
+        if (data?.webhook_forward_url) {
+          fetch(data.webhook_forward_url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: leadRecord.email,
+              full_name: leadRecord.full_name,
+              lead_type: leadRecord.lead_type,
+              source_channel: leadRecord.source_channel,
+              sponsor_id: leadRecord.sponsor_id,
+              _ifx_event: "sponsor.lead.attributed"
+            })
+          }).catch(e => console.warn("[Lead] Sponsor forward failed:", e));
+        }
+      } catch (sponsorErr) {
+        console.warn("[Lead] Sponsor lookup skipped:", sponsorErr);
+      }
     }
 
     const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -663,12 +665,14 @@ app.get("/go/:slug", async (req: Request, res: Response) => {
   try {
     if (!getSupabaseUrl().includes("placeholder")) {
       // Non-blocking click increment
-      getSupabase().rpc("increment_campaign_clicks" as any, { p_slug: slug }).catch(() => {
-        getSupabase().from("campaigns").select("id, clicks").eq("slug", slug).maybeSingle()
-          .then(({ data }) => {
-            if (data) getSupabase().from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
-          });
-      });
+      try {
+        await getSupabase().rpc("increment_campaign_clicks" as any, { p_slug: slug });
+      } catch {
+        try {
+          const { data } = await getSupabase().from("campaigns").select("id, clicks").eq("slug", slug).maybeSingle();
+          if (data) await getSupabase().from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
+        } catch {}
+      }
 
       const { data } = await getSupabase()
         .from("campaigns")
@@ -793,7 +797,11 @@ const handleCustomOrderSubmission = async (req: Request, res: Response) => {
     };
 
     if (!getSupabaseUrl().includes("placeholder")) {
-      await getSupabase().from("custom_bot_orders").insert([orderRecord]).catch(() => {});
+      try {
+        await getSupabase().from("custom_bot_orders").insert([orderRecord]);
+      } catch (dbErr) {
+        console.warn("[CustomOrders] Supabase insert skipped:", dbErr);
+      }
     }
 
     const n8nWebhookUrl = getEnv("N8N_WEBHOOK_URL");
