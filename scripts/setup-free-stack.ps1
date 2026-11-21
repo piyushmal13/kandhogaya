@@ -1,4 +1,4 @@
-﻿# ==============================================================================
+# ==============================================================================
 # IFXTrades — 100% Free AI & Autonomous Tooling Setup Script (Windows PowerShell)
 # ==============================================================================
 # Sets up local free LLM (Ollama), free cloud APIs (Groq + Google AI Studio),
@@ -30,7 +30,7 @@ if ($groqKey) {
     Write-Host "  [TIP] Get a 100% Free Groq Key at https://console.groq.com/keys" -ForegroundColor Yellow
 }
 
-$geminiKey = $env:GEMINI_API_KEY ?? $env:GOOGLE_AI_KEY
+$geminiKey = if ($env:GEMINI_API_KEY) { $env:GEMINI_API_KEY } else { $env:GOOGLE_AI_KEY }
 if ($geminiKey) {
     Write-Host "  [OK] Google AI Studio Key detected. (Free tier: 15 RPM, Gemini 2.5 Flash)" -ForegroundColor Green
 } else {
