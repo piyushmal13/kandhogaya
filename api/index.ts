@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { generateText } from "../src/lib/gemini";
 import { MacroNewsController } from "../server-api/controllers/MacroNewsController";
 import { StrategyAuditorController } from "../server-api/controllers/StrategyAuditorController";
+import { LeadController } from "../server-api/controllers/LeadController";
 
 const CEO_SEO_SYSTEM_PROMPT = `You are the IFXTrades CEO & SEO Strategic Advisor Agent. You have world-class expertise in digital marketing, SEO, SaaS growth, business strategy, and web optimization.
 
@@ -316,5 +317,8 @@ app.get("/api/news", MacroNewsController.getNews);
 
 // Quantitative Strategy Risk Auditor (Groq AI + Static Analysis)
 app.post("/api/audit-strategy", StrategyAuditorController.auditStrategy);
+
+// Institutional Lead Intake & Webhook Relay
+app.post("/api/leads", LeadController.submitLead);
 
 export default app;

@@ -32,7 +32,7 @@ Tracking autonomous execution of Stages 1 through 7 for **IFXTrades (`www.ifxtra
   - `/auditor`: Free AI Pine Script & MQL5 Strategy Risk Auditor + `/api/audit-strategy` Groq AI integration with deterministic fallback.
   - Verification & commit.
 
-- [ ] **Stage 6: Monetization & B2B Ecosystem Routes (`/academy`, `/partners`, `/brokers`)**
+- [x] **Stage 6: Monetization & B2B Ecosystem Routes (`/academy`, `/partners`, `/brokers`)**
   - `/academy`: Sunday Live Webinars 1-click registration + $10 Survival Manual & App Pass checkout drawer (USDT / Webhook).
   - `/partners`: Global Influencer & Master-IB Portal with interactive Sub-IB & Creator Revenue Calculator.
   - `/brokers`: B2B Enterprise & Liquidity Desk (Zero-Upfront Pilot model, B2B pilot request form).

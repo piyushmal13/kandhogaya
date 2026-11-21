@@ -24,6 +24,7 @@ import { IntelligenceController } from "./server-api/controllers/IntelligenceCon
 import { OperationsController } from "./server-api/controllers/OperationsController";
 import { MacroNewsController } from "./server-api/controllers/MacroNewsController";
 import { StrategyAuditorController } from "./server-api/controllers/StrategyAuditorController";
+import { LeadController } from "./server-api/controllers/LeadController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,6 +75,9 @@ async function startServer() {
 
   // Strategy Risk Auditor & Code Telemetry
   apiRouter.post("/audit-strategy", sensitiveLimiter, StrategyAuditorController.auditStrategy);
+
+  // Institutional Lead Intake & Webhook Relay
+  apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/license/validate", sensitiveLimiter, LicenseController.validateLicense);

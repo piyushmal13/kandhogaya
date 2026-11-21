@@ -40,7 +40,9 @@ const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default:
 const Auditor = lazy(() => import("./pages/Auditor").then(m => ({ default: m.Auditor })));
 const Courses = lazy(() => import("./pages/Courses").then(m => ({ default: m.Courses })));
 const CourseDetail = lazy(() => import("./pages/CourseDetail").then(m => ({ default: m.CourseDetail })));
-const Academy = lazy(() => import("./pages/Courses").then(m => ({ default: m.Courses })));
+const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
+const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
+const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 
 // 🦥 LAZY IMPORTS FOR PRIVATE & ADMIN SECTIONS (Maintains clean bundle sizes)
 const WebinarDetail = lazy(() => import("./pages/WebinarDetail").then(m => ({ default: m.WebinarDetail })));
@@ -101,7 +103,9 @@ const AnimatedRoutes = () => {
             <Route path="/auditor" element={<Auditor />} />
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:courseId" element={<CourseDetail />} />
-            <Route path="/academy" element={<Courses />} />
+            <Route path="/academy" element={<Academy />} />
+            <Route path="/partners" element={<Partners />} />
+            <Route path="/brokers" element={<Brokers />} />
             <Route path="/solutions" element={<Solutions />} />
             <Route path="/solutions/bridge" element={<MT4MT5Bridge />} />
             <Route path="/solutions/custom" element={<CustomRequestTerminal />} />
