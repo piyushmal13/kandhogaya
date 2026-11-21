@@ -7,9 +7,9 @@ Tracking autonomous execution of Stages 1 through 7 for **IFXTrades (`www.ifxtra
   - Purge any legacy broker-clone artifacts, routes, and dead boilerplate.
   - Verification & commit.
 
-- [ ] **Stage 2: Global Design System, Typography & SEO/GEO Foundation**
-  - Implement Quiet Luxury tokens (`#06080D` Deep Obsidian, `#0D121D` Deep Navy Slate, `#D4AF37` Metallic Champagne Gold, `#38BDF8` Ice Blue, `#10B981` Emerald).
-  - Update `index.html` and metadata with institutional SEO/GEO and `Organization` + `SoftwareApplication` JSON-LD schema.
+- [x] **Stage 2: Global Design System, Typography & SEO/GEO Foundation**
+  - Configure `tailwind.config.ts` (or CSS variables in `globals.css` / `index.css`) with the exact Obsidian (`#06080D`), Navy Slate (`#0D121D`), Champagne Gold (`#D4AF37`), and Ice Blue (`#38BDF8`) tokens.
+  - Update `layout.tsx` (or `index.html` & standard layout/meta) with institutional metadata (`IFXTrades | Institutional Forex Intelligence & Algorithmic Infrastructure Since 2018`), OpenGraph tags, and structured `Organization` + `SoftwareApplication` JSON-LD schema for SEO/GEO.
   - Verification & commit.
 
 - [ ] **Stage 3: Shared Institutional Shell (`Ticker`, `Navbar`, `Footer`)**
