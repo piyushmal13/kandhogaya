@@ -1,9 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
-import dotenv from 'dotenv';
-dotenv.config();
+
 const getSupabaseConfig = () => {
-  const isNode = typeof process !== 'undefined' && process.env;
-  const envObj = isNode ? process.env : ((import.meta as any)?.env || {});
+  const isNode = typeof globalThis.process !== 'undefined' && globalThis.process.env;
+  const envObj = isNode ? globalThis.process.env : ((import.meta as any)?.env || {});
 
   const injectedUrl = 
     (globalThis as any)._SUPABASE_URL || 
