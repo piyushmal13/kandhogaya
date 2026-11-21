@@ -22,6 +22,7 @@ interface NavItem {
 }
 
 const NAV_LINKS: NavItem[] = [
+  { name: "Calendar", path: "/calendar", badge: "Live" },
   { name: "Intelligence", path: "/intelligence" },
   { name: "Algorithms", path: "/algorithms", badge: "Algo v2" },
   { name: "Risk Auditor", path: "/auditor", badge: "Free AI" },
