@@ -32,9 +32,21 @@ const getEnv = (key: string, fallback = ""): string => {
 
 const getIsProduction = (): boolean => getEnv("NODE_ENV") === "production";
 const getJwtSecret = (): string => getEnv("JWT_SECRET") || (getIsProduction() ? "" : "dev-only-jwt-secret");
-const getSupabaseUrl = (): string => getEnv("VITE_SUPABASE_URL", "https://placeholder.supabase.co");
-const getSupabaseAnonKey = (): string => getEnv("VITE_SUPABASE_ANON_KEY", "placeholder");
-const getSupabaseServiceKey = (): string | undefined => getEnv("SUPABASE_SERVICE_ROLE_KEY") || undefined;
+const getSupabaseUrl = (): string => 
+  getEnv("VITE_SUPABASE_URL") || 
+  getEnv("SUPABASE_URL") || 
+  getEnv("NEXT_PUBLIC_SUPABASE_URL") || 
+  "https://placeholder.supabase.co";
+const getSupabaseAnonKey = (): string => 
+  getEnv("VITE_SUPABASE_ANON_KEY") || 
+  getEnv("SUPABASE_ANON_KEY") || 
+  getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || 
+  getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || 
+  "placeholder";
+const getSupabaseServiceKey = (): string | undefined => 
+  getEnv("SUPABASE_SERVICE_ROLE_KEY") || 
+  getEnv("SUPABASE_SERVICE_KEY") || 
+  undefined;
 const getAdminSecretKey = (): string => getEnv("ADMIN_SECRET_KEY", "ifx-admin-change-me-in-vercel");
 
 let supabaseInstance: SupabaseClient | null = null;
@@ -205,7 +217,9 @@ app.get("/api/health", (_req: Request, res: Response) => {
     env: {
       hasSupabaseUrl: !getSupabaseUrl().includes("placeholder"),
       hasAdminKey: !!process.env.ADMIN_SECRET_KEY,
-      hasGroqKey: !!process.env.GROQ_API_KEY
+      hasGroqKey: !!process.env.GROQ_API_KEY,
+      hasGeminiKey: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || process.env.VITE_GEMINI_API_KEY),
+      hasN8nWebhook: !!process.env.N8N_WEBHOOK_URL
     },
     timestamp: new Date().toISOString()
   });
@@ -349,11 +363,76 @@ Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, n
           }
         }
       } catch (groqErr) {
-        console.warn("[StrategyAuditor] Groq API call failed, falling back to deterministic static engine");
+        console.warn("[StrategyAuditor] Groq API call failed, falling back to Google Gemini / deterministic engine");
       }
     }
 
-    // 2. Deterministic Institutional Static Analysis Engine
+    // 2. Google AI Studio (Gemini 2.5 Flash - 100% Free Frontier Model)
+    const geminiApiKey = getEnv("GEMINI_API_KEY") || getEnv("GOOGLE_AI_KEY") || getEnv("VITE_GEMINI_API_KEY");
+    if (geminiApiKey) {
+      try {
+        const geminiPrompt = `You are a Quantitative Risk Architect and Institutional Systems Auditor at IFXTrades.
+Audit the following algorithmic trading code for prop firm survival (<4.5% max drawdown), spread/slippage fragility, and news risk.
+
+CODE LANGUAGE: ${strategyType}
+TARGET ACCOUNT TYPE: ${targetAccount}
+
+SOURCE CODE:
+\`\`\`
+${code.slice(0, 4000)}
+\`\`\`
+
+Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, no preamble):
+{
+  "success": true,
+  "modelUsed": "Google Gemini 2.5 Flash Quantitative Risk Engine",
+  "scorecard": {
+    "propFirmSurvivalScore": number,
+    "isPropFirmSafe": boolean,
+    "spreadSlippageSensitivity": "LOW" | "MODERATE" | "HIGH" | "CRITICAL",
+    "newsSpikeExposure": "MINIMAL" | "GUARDED" | "MODERATE" | "SEVERE",
+    "estimatedMaxDrawdown": string,
+    "detectedType": string
+  },
+  "vulnerabilities": [{ "severity": "CRITICAL"|"WARNING"|"NOTICE", "title": string, "description": string }],
+  "institutionalFixes": [{ "title": string, "recommendation": string, "codeSnippet": string }],
+  "executiveSummary": string
+}`;
+
+        const geminiRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: geminiPrompt }] }],
+              generationConfig: {
+                temperature: 0.1,
+                maxOutputTokens: 1500,
+                responseMimeType: "application/json"
+              }
+            })
+          }
+        );
+
+        if (geminiRes.ok) {
+          const geminiData: any = await geminiRes.json();
+          const raw = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            const cleanJson = raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+            const parsed = JSON.parse(cleanJson);
+            return res.json({
+              ...parsed,
+              modelUsed: parsed.modelUsed || "Google Gemini 2.5 Flash Free Tier"
+            });
+          }
+        }
+      } catch (geminiErr) {
+        console.warn("[StrategyAuditor] Gemini API call failed, falling back to deterministic static engine");
+      }
+    }
+
+    // 3. Deterministic Institutional Static Analysis Engine
     const lower = code.toLowerCase();
     const vulnerabilities: any[] = [];
     const fixes: any[] = [];
@@ -677,14 +756,19 @@ app.post("/api/tradebook/analyze", async (req: Request, res: Response) => {
 });
 
 // ============================================================================
-// BESPOKE ALGO ENGINEERING ORDERS (`/api/custom-orders`)
+// BESPOKE ALGO ENGINEERING ORDERS (`/api/custom-orders` & `/api/custom-request`)
 // ============================================================================
 
-app.post("/api/custom-orders", async (req: Request, res: Response) => {
+const handleCustomOrderSubmission = async (req: Request, res: Response) => {
   try {
-    const { client_name, client_email, platform, strategy_brief, risk_rules, budget_tier } = req.body;
+    const email = (req.body.client_email || req.body.clientEmail || req.body.email || "")?.trim();
+    const brief = (req.body.strategy_brief || req.body.strategyBrief || req.body.strategyConcept || req.body.message || req.body.brief || "")?.trim();
+    const client_name = (req.body.client_name || req.body.clientName || req.body.name || req.body.full_name || "Institutional Client")?.trim();
+    const platform = req.body.platform || req.body.targetPlatform || "MT5";
+    const budget_tier = req.body.budget_tier || req.body.budgetRange || req.body.budget || "standard";
+    const risk_rules = req.body.risk_rules || req.body.riskRules || req.body.risk_profile || null;
 
-    if (!client_email || !strategy_brief) {
+    if (!email || !brief) {
       return res.status(400).json({
         success: false,
         error: "Client email and strategy brief are required."
@@ -692,14 +776,16 @@ app.post("/api/custom-orders", async (req: Request, res: Response) => {
     }
 
     const orderRecord = {
-      client_name: client_name || "Institutional Client",
-      client_email,
-      platform: platform || "MT5",
-      strategy_brief,
-      risk_rules: risk_rules || null,
-      budget_tier: budget_tier || "standard",
+      client_name,
+      client_email: email,
+      platform,
+      strategy_brief: brief,
+      risk_rules,
+      budget_tier,
       status: "pending_scoping",
       metadata: {
+        ...(req.body.metadata || {}),
+        telegram_handle: req.body.telegramHandle || req.body.telegram_handle || null,
         userAgent: req.headers["user-agent"],
         ip: req.ip,
         submittedAt: new Date().toISOString()
@@ -728,7 +814,10 @@ app.post("/api/custom-orders", async (req: Request, res: Response) => {
   } catch (err: any) {
     res.status(500).json({ success: false, error: "Failed to submit custom bot order", message: err.message });
   }
-});
+};
+
+app.post("/api/custom-orders", handleCustomOrderSubmission);
+app.post("/api/custom-request", handleCustomOrderSubmission);
 
 // ============================================================================
 // ADMIN CONTROL PLANE (`/api/admin/manage/*`)
@@ -769,73 +858,122 @@ app.get("/api/admin/manage/dashboard", requireAdminKey, async (_req: Request, re
 });
 
 app.get("/api/admin/manage/sponsors", requireAdminKey, async (_req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("webinar_sponsors").select("*").order("created_at", { ascending: false });
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("webinar_sponsors").select("*").order("created_at", { ascending: false });
+    if (error) return res.json({ success: true, data: [], warning: error.message });
+    res.json({ success: true, data: data || [] });
+  } catch (err: any) {
+    res.json({ success: true, data: [], warning: err.message });
+  }
 });
 
 app.post("/api/admin/manage/sponsors", requireAdminKey, async (req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("webinar_sponsors").insert([req.body]).select().single();
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("webinar_sponsors").insert([req.body]).select().single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.patch("/api/admin/manage/sponsors/:id", requireAdminKey, async (req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("webinar_sponsors").update(req.body).eq("id", req.params.id).select().single();
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("webinar_sponsors").update(req.body).eq("id", req.params.id).select().single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.delete("/api/admin/manage/sponsors/:id", requireAdminKey, async (req: Request, res: Response) => {
-  const { error } = await getSupabase().from("webinar_sponsors").delete().eq("id", req.params.id);
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true });
+  try {
+    const { error } = await getSupabase().from("webinar_sponsors").delete().eq("id", req.params.id);
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.get("/api/admin/manage/partners", requireAdminKey, async (_req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("execution_partners").select("*").order("display_order", { ascending: true });
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("execution_partners").select("*").order("display_order", { ascending: true });
+    if (error || !data || data.length === 0) {
+      return res.json({ success: true, data: FALLBACK_EXECUTION_PARTNERS, note: "Using vetted fallback partners" });
+    }
+    res.json({ success: true, data });
+  } catch {
+    res.json({ success: true, data: FALLBACK_EXECUTION_PARTNERS });
+  }
 });
 
 app.post("/api/admin/manage/partners", requireAdminKey, async (req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("execution_partners").insert([req.body]).select().single();
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("execution_partners").insert([req.body]).select().single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.patch("/api/admin/manage/partners/:id", requireAdminKey, async (req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("execution_partners").update(req.body).eq("id", req.params.id).select().single();
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("execution_partners").update(req.body).eq("id", req.params.id).select().single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.get("/api/admin/manage/campaigns", requireAdminKey, async (_req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("campaigns").select("*").order("created_at", { ascending: false });
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("campaigns").select("*").order("created_at", { ascending: false });
+    if (error) return res.json({ success: true, data: [], warning: error.message });
+    res.json({ success: true, data: data || [] });
+  } catch (err: any) {
+    res.json({ success: true, data: [], warning: err.message });
+  }
 });
 
 app.post("/api/admin/manage/campaigns", requireAdminKey, async (req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("campaigns").insert([req.body]).select().single();
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("campaigns").insert([req.body]).select().single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.patch("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Request, res: Response) => {
-  const { data, error } = await getSupabase().from("campaigns").update(req.body).eq("id", req.params.id).select().single();
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+  try {
+    const { data, error } = await getSupabase().from("campaigns").update(req.body).eq("id", req.params.id).select().single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    res.json({ success: true, data });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.get("/api/admin/manage/leads", requireAdminKey, async (req: Request, res: Response) => {
-  let q = getSupabase().from("leads").select("*").order("created_at", { ascending: false }).limit(200);
-  if (req.query.lead_type) q = q.eq("lead_type", req.query.lead_type as string);
-  if (req.query.source_channel) q = q.eq("source_channel", req.query.source_channel as string);
+  try {
+    let q = getSupabase().from("leads").select("*").order("created_at", { ascending: false }).limit(200);
+    if (req.query.lead_type) q = q.eq("lead_type", req.query.lead_type as string);
+    if (req.query.source_channel) q = q.eq("source_channel", req.query.source_channel as string);
 
-  const { data, error } = await q;
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data });
+    const { data, error } = await q;
+    if (error) {
+      const { data: legacyData } = await getSupabase().from("consultations").select("*").order("created_at", { ascending: false }).limit(200);
+      return res.json({ success: true, data: legacyData || [], warning: error.message });
+    }
+    res.json({ success: true, data: data || [] });
+  } catch (err: any) {
+    res.json({ success: true, data: [], warning: err.message });
+  }
 });
 
 // ============================================================================

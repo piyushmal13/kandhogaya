@@ -1,0 +1,34 @@
+{
+  "name": "03 - Custom Algo Order Scoping & Desk Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ifx-custom-orders",
+        "options": {}
+      },
+      "name": "Webhook Receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 240, 300 ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{$env.TELEGRAM_OPS_CHAT_ID}}",
+        "text": "=⚡ *NEW BESPOKE ALGO ENGINEERING ORDER*\n\n👤 *Client:* {{$json.body.client_name || 'Desk Client'}}\n📧 *Email:* `{{$json.body.client_email}}`\n💻 *Target Platform:* `{{$json.body.platform}}`\n💰 *Budget Tier:* `{{$json.body.budget_tier}}`\n\n📝 *Strategy Concept & Brief:*\n```\n{{$json.body.strategy_brief}}\n```\n\n🛡️ *Risk Rules:* {{$json.body.risk_rules || 'Default institutional (<4.5% DD)'}}\n\n⚡ *Action:* Open scoping ticket in workspace.",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "name": "Send Desk Scoping Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [ 500, 300 ]
+    }
+  ],
+  "connections": {
+    "Webhook Receiver": {
+      "main": [ [ { "node": "Send Desk Scoping Alert", "type": "main", "index": 0 } ] ]
+    }
+  }
+}
