@@ -93,8 +93,10 @@ export const marketService = {
         const rows = await safeQuery<any[]>(query);
         if (Array.isArray(rows)) {
           for (const row of rows) {
-            const symbol = String(row.symbol || "").toUpperCase();
-            if (!missing.includes(symbol) || bySymbol.has(symbol)) continue;
+            const rawSymbol = String(row.symbol || "").trim().toUpperCase();
+            const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
+            const existing = bySymbol.get(symbol);
+            if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
             const price = Number(row.price);
             const timestamp = typeof row.created_at === "string" ? row.created_at : "";
             const ageMs = Date.now() - Date.parse(timestamp);
