@@ -108,8 +108,8 @@ export const Intelligence: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Live Macro Intelligence Terminal & Institutional FX Wire | IFXTrades"
-        description="Verified institutional macro wire and real-time quantitative volatility analysis. Filter real-time central bank drivers, Gold XAUUSD flows, and currency regime shifts."
+        title="Macro Intelligence Terminal & Institutional FX Wire | IFXTrades"
+        description="Source-attributed macro headlines and institutional market analysis. Source availability, provenance, and timestamps are shown explicitly."
         path="/intelligence"
         keywords={[
           "institutional macro intelligence",
@@ -130,18 +130,18 @@ export const Intelligence: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <span className="px-2.5 py-1 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-1.5">
-                    <Radar className="w-3.5 h-3.5" /> Live Quantitative Intelligence Wire
+                    <Radar className="w-3.5 h-3.5" /> Macro Intelligence Wire
                   </span>
-                  <span className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                    DESK FEED ONLINE
+                  <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${news.length > 0 ? "bg-emerald-400" : "bg-amber-400"}`} />
+                    {news.length > 0 ? "SOURCE FEED ACTIVE" : "AWAITING SOURCE ITEMS"}
                   </span>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
                   Macro Wire & Regime Telemetry
                 </h1>
                 <p className="text-sm text-slate-400 max-w-2xl mt-1.5 leading-relaxed">
-                  Direct primary-source monitoring from the Federal Reserve, ECB, Bank of Japan, and Tier-1 liquidity networks. Built for disciplined institutional traders and algorithmic risk desks.
+                  Source-attributed market headlines and original institutional analysis from the feeds currently connected to the research desk.
                 </p>
               </div>
 

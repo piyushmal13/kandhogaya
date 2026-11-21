@@ -204,11 +204,11 @@ app.get("/api/news", async (req: Request, res: Response) => {
       .gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
       .order("published_at", { ascending: false })
       .limit(limit);
-    if (category && category !== "all") query = query.eq("category", category);
+    if (category && category !== "all" && category !== "high_impact" && category !== "high") query = query.eq("category", category);
 
     const { data, error } = await query;
     if (error) throw error;
-    const items = (data || [])
+    let items = (data || [])
       .filter((item: any) => typeof (item.headline || item.title) === "string" && (item.headline || item.title).trim())
       .map((item: any) => ({
         id: String(item.id || item.external_id || `${item.source_name || "feed"}-${item.published_at}`),
@@ -223,6 +223,9 @@ app.get("/api/news", async (req: Request, res: Response) => {
         relatedSymbols: item.affected_pairs || item.related_symbols || item.symbols || [],
         bias: String(item.sentiment || item.bias || "NEUTRAL").toUpperCase()
       }));
+    if (category === "high_impact" || category === "high") {
+      items = items.filter((item: any) => item.impact === "HIGH");
+    }
     return res.status(200).json({
       success: true,
       count: items.length,
