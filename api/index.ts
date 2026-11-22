@@ -316,7 +316,7 @@ app.get("/api/intelligence/market", async (req: Request, res: Response) => {
           return [{
             symbol, price,
             change_24h_pct: change !== null && Number.isFinite(change) ? change : null,
-            bid: null, ask: null, status: "last_known" as const,
+            bid: null, ask: null, status: "stale_cache" as const,
             timestamp, delay_seconds: Math.floor(age / 1000),
             source: "Supabase shared market cache"
           }];
