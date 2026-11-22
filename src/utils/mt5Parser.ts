@@ -6,25 +6,27 @@ export interface Mt5ParseResult {
 }
 
 const aliases: Record<string, string[]> = {
-  ticket: ["position id", "position", "ticket", "deal", "order", "id"],
-  symbol: ["symbol", "item", "instrument"],
-  direction: ["type", "direction", "side"],
-  lots: ["volume", "lots", "size"],
-  openTime: ["open time", "time", "entry time", "open"],
-  closeTime: ["close time", "exit time", "close"],
-  openPrice: ["open price", "entry price", "price open"],
-  closePrice: ["close price", "exit price", "price close"],
-  stopLoss: ["s/l", "sl", "stop loss"],
-  takeProfit: ["t/p", "tp", "take profit"],
-  commission: ["commission"],
-  swap: ["swap"],
-  profit: ["profit", "p/l", "pnl", "net profit"]
+  ticket: ["position id","position","ticket","deal","order","id","ticketnummer","position nummer","numero de ticket","номер","тикет","идентификатор позиции","позиция"],
+  symbol: ["symbol","item","instrument","symbole","símbolo","simbolo","instrumento","инструмент","символ"],
+  direction: ["type","direction","side","typ","art","tipo","type d ordre","тип","направление"],
+  lots: ["volume","lots","size","volumen","объем","объём","лот"],
+  openTime: ["open time","entry time","open","eröffnungszeit","eroeffnungszeit","hora de apertura","heure d'ouverture","время открытия"],
+  closeTime: ["close time","time","exit time","close","schlusszeit","schließzeit","schliesszeit","hora de cierre","heure de clôture","heure de cloture","время закрытия","время"],
+  openPrice: ["open price","entry price","price open","eröffnungskurs","eroeffnungskurs","precio de apertura","prix d'ouverture","цена открытия"],
+  closePrice: ["close price","exit price","price close","price","schlusskurs","schlußkurs","precio de cierre","prix de clôture","prix de cloture","цена закрытия","цена"],
+  stopLoss: ["s/l","sl","stop loss","стоп лосс"],
+  takeProfit: ["t/p","tp","take profit","тейк профит"],
+  commission: ["commission","kommission","comisión","comision","commissions","комиссия"],
+  swap: ["swap","swaps","своп"],
+  profit: ["profit","p/l","pnl","net profit","gewinn","beneficio","bénéfice","benefice","прибыль","результат"]
 };
 
 const clean = (value: string) => value.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
-const key = (value: string) => clean(value).toLowerCase().replace(/[_-]+/g, " ");
+const key = (value: string) => clean(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[_-]+/g, " ").replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
 const numeric = (value: string): number => {
-  const normalized = clean(value).replace(/[,$€£¥\s]/g, "").replace(/\(([^)]+)\)/, "-$1");
+  let normalized = clean(value).replace(/[€£¥$\s]/g, "").replace(/\(([^)]+)\)/, "-$1");
+  if (normalized.includes(",") && !normalized.includes(".")) normalized = normalized.replace(",", ".");
+  else normalized = normalized.replace(/,(?=\d{3}(?:\D|$))/g, "");
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : NaN;
 };
@@ -72,7 +74,7 @@ function findHeader(rows: string[][]): { index: number; columns: Record<string, 
     for (const [field, candidates] of Object.entries(aliases)) {
       columns[field] = headers.findIndex(header => candidates.includes(header));
     }
-    if (columns.symbol >= 0 && columns.direction >= 0 && columns.lots >= 0 &&
+    if (columns.ticket >= 0 && columns.symbol >= 0 && columns.direction >= 0 && columns.lots >= 0 &&
         columns.closeTime >= 0 && columns.profit >= 0) return { index, columns };
   }
   throw new Error("Could not identify MT5 trade-history columns. Expected Symbol, Type, Volume, Close Time and Profit.");
@@ -105,23 +107,25 @@ export function parseMt5Report(source: string): Mt5ParseResult {
       const column = columns[field];
       return column >= 0 ? row[column] ?? "" : "";
     };
-    const rawDirection = value("direction").toLowerCase();
-    if (!rawDirection || !/(buy|sell)/.test(rawDirection)) continue;
+    const rawDirection = key(value("direction"));
+    const isSell = /^(sell|short|verkauf|venta|vendre|vente|продажа|продать)$/.test(rawDirection);
+    const isBuy = /^(buy|long|kauf|compra|acheter|achat|покупка|купить)$/.test(rawDirection);
+    if (!isBuy && !isSell) continue;
     const ticket = value("ticket");
     if (!ticket) continue;
     const symbol = value("symbol").toUpperCase().replace(/\s+/g, "");
     const lots = numeric(value("lots"));
-    const openPrice = numeric(value("openPrice"));
     const closePrice = numeric(value("closePrice"));
-    const openTime = parseDate(value("openTime"));
+    const openPrice = columns.openPrice >= 0 ? numeric(value("openPrice")) : closePrice;
     const closeTime = parseDate(value("closeTime"));
+    const openTime = columns.openTime >= 0 ? parseDate(value("openTime")) : closeTime;
     const pnl = numeric(value("profit"));
     const commission = columns.commission >= 0 ? numeric(value("commission")) : 0;
     const swap = columns.swap >= 0 ? numeric(value("swap")) : 0;
     if (!symbol || !Number.isFinite(lots) || lots <= 0 || !openTime || !closeTime ||
         !Number.isFinite(openPrice) || !Number.isFinite(closePrice) || !Number.isFinite(pnl)) continue;
     legs.push({
-      ticket, symbol, direction: rawDirection.includes("sell") ? "SELL" : "BUY",
+      ticket, symbol, direction: isSell ? "SELL" : "BUY",
       lots, openTime, closeTime, openPrice, closePrice,
       stopLoss: columns.stopLoss >= 0 && Number.isFinite(numeric(value("stopLoss"))) ? numeric(value("stopLoss")) : undefined,
       takeProfit: columns.takeProfit >= 0 && Number.isFinite(numeric(value("takeProfit"))) ? numeric(value("takeProfit")) : undefined,
