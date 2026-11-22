@@ -29,9 +29,16 @@ export interface LatchRecord {
 }
 
 export class FirstLiveDispatchLatch {
-  // Resolve the service-role client only when a production database operation is needed.
+  private injectedDb: any = null;
+
+  // Keep the client lazy in production. The writable accessor preserves the
+  // existing test-fixture seam without constructing a service-role client at import time.
   private get db() {
-    return getControlPlaneDb();
+    return this.injectedDb ?? getControlPlaneDb();
+  }
+
+  private set db(client: any) {
+    this.injectedDb = client;
   }
 
   // Test-only in-memory state

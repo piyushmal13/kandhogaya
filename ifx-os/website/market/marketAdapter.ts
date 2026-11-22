@@ -75,7 +75,7 @@ export class MarketAdapter {
       const symbol = this.normalizeSymbol(quote.symbol);
       const timestamp = new Date(quote.timestamp).getTime();
       if (!Number.isFinite(timestamp) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0) continue;
-      this.cache.set(symbol, { quote: { ...quote, symbol }, fetchedAt: timestamp });
+      this.cache.set(symbol, { quote: { ...quote, symbol }, fetchedAt: 0 });
     }
   }
 
