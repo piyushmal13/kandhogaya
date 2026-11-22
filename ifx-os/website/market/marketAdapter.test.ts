@@ -8,8 +8,9 @@ const quote: WebsiteMarketQuote = {
 };
 
 const provider = (): MarketDataProvider => ({
-  providerId: 'fixture', displayName: 'Fixture',
+  providerId: 'fixture', displayName: 'Fixture', delaySeconds: 0,
   getQuotes: vi.fn(async (symbols: string[]) => symbols.includes('EUR/USD') ? [quote] : []),
+  getQuote: vi.fn(async (symbol: string) => symbol === 'EUR/USD' ? quote : null),
   healthCheck: vi.fn(async () => ({ healthy: true, latencyMs: 1, message: 'fixture', lastChecked: quote.timestamp }))
 });
 
