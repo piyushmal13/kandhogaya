@@ -28,6 +28,7 @@ interface MacroNewsItem {
   impact: "HIGH" | "MEDIUM" | "LOW";
   source: string;
   sourceUrl?: string;
+  imageUrl?: string;
   timestamp: string;
   relatedSymbols: string[];
   bias: "BULLISH" | "BEARISH" | "NEUTRAL";
@@ -72,6 +73,7 @@ export const Intelligence: React.FC = () => {
           impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
           source: String(item.source || item.source_name || "Source not identified"),
           sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
+          imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : "",
           timestamp: String(item.timestamp || item.published_at || item.created_at || ""),
           relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
             : Array.isArray(item.related_symbols) ? item.related_symbols
@@ -227,6 +229,7 @@ export const Intelligence: React.FC = () => {
                     </div>
                   </div>
 
+                  {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" className="mb-4 mt-2 max-h-64 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />}
                   <h3 className="text-lg font-bold text-white group-hover:text-[#D4AF37] transition-colors leading-snug">
                     {item.headline}
                   </h3>

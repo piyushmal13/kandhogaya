@@ -220,6 +220,7 @@ app.get("/api/news", async (req: Request, res: Response) => {
           : Number(item.impact_score ?? 1) >= 3 ? "HIGH" : Number(item.impact_score ?? 1) >= 2 ? "MEDIUM" : "LOW",
         source: item.source_name || item.source || "Source not identified",
         sourceUrl: item.source_url || item.url || item.link || "",
+        imageUrl: item.image_rights_status === "verified" ? (item.image_candidate_url || "") : "",
         timestamp: item.published_at,
         relatedSymbols: item.affected_pairs || item.related_symbols || item.symbols || [],
         bias: String(item.sentiment || item.bias || "NEUTRAL").toUpperCase()
