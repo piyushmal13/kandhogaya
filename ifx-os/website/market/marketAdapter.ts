@@ -34,6 +34,7 @@ export class MarketAdapter {
   private nextBatchOffset = 0;
   private providerConfigured = false;
   private publicDisplayAuthorized = false;
+  private lastProviderRefreshFailed = false;
 
   constructor(options: MarketAdapterOptions = {}) {
     const env: Record<string, string | undefined> = typeof process !== 'undefined' && process.env ? process.env : {};
@@ -65,6 +66,7 @@ export class MarketAdapter {
     this.publicDisplayAuthorized = true;
     this.lastProviderRefreshAt = 0;
     this.nextBatchOffset = 0;
+    this.lastProviderRefreshFailed = false;
   }
 
   normalizeSymbol(symbol: string): string {
@@ -114,6 +116,7 @@ export class MarketAdapter {
 
       try {
         const providerQuotes = await this.primaryProvider.getQuotes(providerSymbols);
+        this.lastProviderRefreshFailed = providerQuotes.length === 0;
         for (const quote of providerQuotes) {
           const symbol = this.normalizeSymbol(quote.symbol);
           const timestamp = new Date(quote.timestamp).getTime();
@@ -136,7 +139,8 @@ export class MarketAdapter {
           this.cache.set(symbol, { quote: valid, fetchedAt: now });
         }
       } catch {
-        // Provider outage: only authentic cached quotes may be returned.
+        // Provider outage: only authentic cached quotes may be returned as stale.
+        this.lastProviderRefreshFailed = true;
       }
     }
 
@@ -154,7 +158,7 @@ export class MarketAdapter {
         sourceAge <= this.maxStaleMs
       ) {
         const cacheAge = checkedAt - cached.fetchedAt;
-        return cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs
+        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs
           ? cached.quote
           : { ...cached.quote, status: 'stale_cache' as const };
       }
