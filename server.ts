@@ -28,6 +28,9 @@ import { LeadController } from "./server-api/controllers/LeadController";
 import { PublicConfigController } from "./server-api/controllers/PublicConfigController";
 import { AdminManageController } from "./server-api/controllers/AdminManageController";
 import { CrmController } from "./server-api/controllers/CrmController";
+import { CommunityController } from "./server-api/controllers/CommunityController";
+import { WebinarController } from "./server-api/controllers/WebinarController";
+import { PromotionsController } from "./server-api/controllers/PromotionsController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -211,6 +214,21 @@ async function startServer() {
   apiRouter.post("/crm/activities", authenticate, CrmController.createActivity);
   apiRouter.get("/crm/metrics", authenticate, CrmController.getMetrics);
   apiRouter.post("/crm/events/dispatch", authenticate, CrmController.dispatchManualEvent);
+
+  // IFXTrades Community Chat — Multi-Room Trader Network
+  apiRouter.get("/community/messages", CommunityController.getMessages);
+  apiRouter.post("/community/messages", authenticate, CommunityController.postMessage);
+
+  // Broker-Sponsored Webinars (Public with CRM Attribution)
+  apiRouter.post("/webinars/:id/register", WebinarController.registerWebinar);
+
+  // CRM Public Identity Capture & Promotions
+  apiRouter.post("/crm/identify", CrmController.identifyContact);
+  apiRouter.get("/promotions/active", PromotionsController.getActivePromotions);
+  apiRouter.post("/promotions/:id/click", PromotionsController.recordClick);
+  apiRouter.post("/crm/promotions", authenticate, PromotionsController.createPromotion);
+  apiRouter.patch("/crm/promotions/:id", authenticate, PromotionsController.updatePromotion);
+  apiRouter.delete("/crm/promotions/:id", authenticate, PromotionsController.deletePromotion);
 
   // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   // ── /go/:slug — Smart Campaign Attribution Redirect ──────────────────────

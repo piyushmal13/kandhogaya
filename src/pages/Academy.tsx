@@ -22,6 +22,7 @@ import {
   Copy
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { WebinarHub } from "../components/events/WebinarHub";
 
 export const Academy: React.FC = () => {
   // Webinar registration state
@@ -149,8 +150,10 @@ export const Academy: React.FC = () => {
           </div>
         </section>
 
-        {/* Section 1: Sunday Live Webinar Registration */}
-        <section id="webinar-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        {/* Section 1: Broker-Sponsored Webinars Hub */}
+        <section id="webinar-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
+          <WebinarHub />
+
           <div className="bg-gradient-to-br from-[#0D121D] via-[#090D15] to-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-3xl p-8 sm:p-12 relative overflow-hidden transition-all">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7">

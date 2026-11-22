@@ -1,55 +1,488 @@
-import React from "react";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { 
+  ArrowRight, 
+  ShieldCheck, 
+  Lock, 
+  Globe2, 
+  Activity, 
+  BookOpen, 
+  Cpu, 
+  Building2, 
+  Video, 
+  CheckCircle2, 
+  AlertTriangle, 
+  TrendingUp, 
+  Sparkles, 
+  FileText, 
+  PieChart,
+  Users
+} from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { educationalOrganizationSchema, websiteSchema } from "../utils/structuredData";
+import { WebinarHub } from "../components/events/WebinarHub";
+import { AlgoStudioModal } from "../components/home/AlgoStudioModal";
 
-// v2 Institutional Core Sections
-import { InstitutionalHero } from "../components/home/v2/InstitutionalHero";
-import { FivePillarsGrid } from "../components/home/v2/FivePillarsGrid";
-import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
-import { ExecutionPartnersTable } from "../components/home/v2/ExecutionPartnersTable";
-import { ConversionSplitBanner } from "../components/home/v2/ConversionSplitBanner";
-import { ConsultationSection } from "../components/home/ConsultationSection";
+export const Home: React.FC = () => {
+  const [algoModalOpen, setAlgoModalOpen] = useState(false);
 
-const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Forex Intelligence & Algorithmic Infrastructure"
-        description="Established in 2018. IFXTrades delivers quantitative macroeconomic research, MQL5 execution architecture, and B2B broker client acquisition solutions. We do not hold client funds or act as a broker-dealer."
+        title="Institutional Forex Intelligence, Bespoke Algo Engineering & Broker Growth | IFXTrades"
+        description="Established in 2018 in Dubai, London, Singapore, and Bangkok. Quantitative macroeconomic research, bespoke MQL5 algorithmic engineering, free trader tradebook with No-SL risk guard, and broker growth infrastructure."
         path="/"
         keywords={[
           "IFXTrades",
           "institutional forex research",
-          "quantitative macro intelligence",
-          "Algo Engineering",
-          "MQL5 algorithmic trading",
-          "IFXTradesGateway mq5",
-          "broker growth agency",
-          "IB acquisition network",
-          "liquidity bridge technology"
+          "macro wire telemetry",
+          "bespoke MQL5 algo engineering",
+          "free trading tradebook",
+          "no-SL risk guard",
+          "broker sponsored webinars",
+          "broker growth infrastructure",
+          "IB acquisition network"
         ]}
         structuredData={[educationalOrganizationSchema(), websiteSchema()]}
       />
 
-      <main className="bg-[#06080D] text-[#F8FAFC] min-h-screen">
-        {/* Stage 4 Hero: Split Authority Hero with Live Telemetry & Founder Card */}
-        <InstitutionalHero />
+      <main className="bg-[#06080D] text-[#F8FAFC] min-h-screen selection:bg-[#D4AF37]/30 selection:text-white">
+        
+        {/* ==================================================================== */}
+        {/* HERO SECTION: Quiet Luxury Institutional Authority & 4-Track Funnel */}
+        {/* ==================================================================== */}
+        <section className="relative pt-12 pb-20 md:pt-20 md:pb-28 overflow-hidden">
+          {/* Subtle Champagne Gold Ambient Gradient */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-[#D4AF37]/5 via-transparent to-transparent pointer-events-none blur-3xl" />
 
-        {/* Stage 4 Five Pillars Architecture */}
-        <FivePillarsGrid />
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 relative z-10 space-y-12">
+            {/* Top Corporate Footprint Badge */}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#D4AF37] animate-pulse" />
+              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] font-bold">
+                Dubai • Bangkok • London • Singapore | Est. 2018
+              </span>
+              <span className="hidden sm:inline-block w-8 h-px bg-[#D4AF37]/40" />
+              <span className="text-[11px] font-mono text-slate-400">
+                Non-Custodial Financial Intelligence &amp; Technology Firm
+              </span>
+            </div>
 
-        {/* Stage 4 Competitive Moat: Why Elite Traders Leave $500/mo SaaS Bots */}
-        <CompetitiveMatrix />
+            {/* Split Grid: Main Copy + 4 Quick Track Launchers */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              <div className="lg:col-span-7 space-y-6">
+                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black uppercase tracking-tight text-white leading-[0.96]">
+                  Clarity for <br />
+                  <span className="text-[#D4AF37] font-serif italic font-normal">the Markets.</span> <br />
+                  Discipline for Every Trade.
+                </h1>
 
-        {/* Stage 4 Execution Partners: Raw spreads & sub-12ms execution */}
-        <ExecutionPartnersTable />
+                <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl font-sans">
+                  IFXTrades unites quantitative macroeconomic telemetry, client-specified MQL5 strategy engineering, 100% free risk-audited journaling, and vetted broker growth counterparties into one high-conviction workspace.
+                </p>
 
-        {/* Stage 4 Conversion Split: Sunday Live Webinar + $10 Survival Manual & App Pass */}
-        <ConversionSplitBanner />
+                {/* Primary Action Buttons */}
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <Link
+                    to="/tradebook"
+                    className="inline-flex items-center justify-center gap-2.5 bg-[#D4AF37] text-[#06080D] px-7 py-4 rounded-xl text-xs font-black tracking-widest uppercase hover:bg-[#e6c86e] transition-all shadow-xl shadow-[#D4AF37]/20 cursor-pointer"
+                  >
+                    <BookOpen className="w-4 h-4" />
+                    Launch Free Tradebook
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setAlgoModalOpen(true)}
+                    className="inline-flex items-center justify-center gap-2.5 border border-[#D4AF37]/40 px-7 py-4 rounded-xl text-xs font-black tracking-widest uppercase text-white hover:border-[#D4AF37] hover:bg-[#D4AF37]/10 transition-all cursor-pointer"
+                  >
+                    <Cpu className="w-4 h-4 text-[#D4AF37]" />
+                    Commission Bespoke Algo
+                  </button>
+                </div>
+              </div>
 
-        {/* Institutional Desk Consultation Inquiry */}
-        <ConsultationSection />
+              {/* 4-Track Growth Matrix Card */}
+              <div className="lg:col-span-5 rounded-3xl border border-white/[0.08] bg-[#0D121D] p-6 sm:p-8 shadow-2xl space-y-4">
+                <div className="border-b border-white/[0.06] pb-3 flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-bold tracking-widest uppercase text-[#D4AF37]">
+                    Unified Growth Ecosystem
+                  </span>
+                  <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> All Tracks Operational
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  <a
+                    href="#track-traders"
+                    className="group block p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#D4AF37]/40 hover:bg-white/[0.04] transition-all"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/10 flex items-center justify-center text-[#D4AF37]">
+                          <BookOpen className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-white group-hover:text-[#D4AF37] transition-colors">
+                            1. Forex &amp; Crypto Traders (Free)
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            MT5 statement audit &bull; No-SL Risk Guard
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#D4AF37] transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </a>
+
+                  <a
+                    href="#track-webinars"
+                    className="group block p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#D4AF37]/40 hover:bg-white/[0.04] transition-all"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center text-sky-400">
+                          <Video className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-white group-hover:text-[#D4AF37] transition-colors">
+                            2. Broker-Sponsored Live Webinars
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            1-Click free registrations &bull; ECN partner perks
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#D4AF37] transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => setAlgoModalOpen(true)}
+                    className="w-full text-left group block p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#D4AF37]/40 hover:bg-white/[0.04] transition-all cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                          <Cpu className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-white group-hover:text-[#D4AF37] transition-colors">
+                            3. Custom Algo Engineering Studio
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            Bespoke MQL5/Python &bull; &lt;4.5% drawdown rules
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#D4AF37] transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </button>
+
+                  <a
+                    href="#track-brokers"
+                    className="group block p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.05] hover:border-[#D4AF37]/40 hover:bg-white/[0.04] transition-all"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-bold text-white group-hover:text-[#D4AF37] transition-colors">
+                            4. Introducing Brokers &amp; Desks
+                          </div>
+                          <div className="text-[11px] text-slate-400">
+                            Sponsored event slots &bull; IB rebate scaling
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#D4AF37] transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Stats Banner */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-8 border-t border-white/[0.08]">
+              <div className="space-y-1">
+                <div className="text-2xl sm:text-3xl font-black font-mono text-[#D4AF37]">100%</div>
+                <div className="text-xs text-slate-400 font-mono uppercase">Free Forever Tradebook</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-2xl sm:text-3xl font-black font-mono text-white">&lt;4.5%</div>
+                <div className="text-xs text-slate-400 font-mono uppercase">Drawdown Compliance</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-400">0.0 Pip</div>
+                <div className="text-xs text-slate-400 font-mono uppercase">Raw ECN Counterparties</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-2xl sm:text-3xl font-black font-mono text-sky-400">Zero</div>
+                <div className="text-xs text-slate-400 font-mono uppercase">Fund Custody / VPS Free</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================================================================== */}
+        {/* TRACK 1: Forex & Crypto Traders (100% Free Forever) */}
+        {/* ==================================================================== */}
+        <section id="track-traders" className="py-20 border-t border-white/[0.06] bg-[#080B12]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest">
+                  <BookOpen className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  Track 1 &bull; Active Trader Infrastructure
+                </div>
+                <h2 className="text-3xl sm:text-5xl font-black uppercase text-white tracking-tight">
+                  Instant MT5 Audit &amp; <br />
+                  <span className="text-[#D4AF37] font-serif italic font-normal">No-SL Risk Guard.</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl font-sans">
+                  Never risk account liquidation from unhedged exposure. Drop your MT4/MT5 statement (HTML, XML, CSV) or log executions manually. The No-SL Risk Guard immediately inspects every position with zero master-password sharing.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to="/tradebook"
+                  className="px-6 py-3 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-widest hover:bg-[#e6c86e] transition-colors"
+                >
+                  Open Tradebook
+                </Link>
+                <Link
+                  to="/auditor"
+                  className="px-6 py-3 rounded-xl border border-white/20 text-white font-black text-xs uppercase tracking-widest hover:border-[#D4AF37] hover:text-[#D4AF37] transition-colors"
+                >
+                  Audit Strategy
+                </Link>
+              </div>
+            </div>
+
+            {/* Feature Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] hover:border-[#D4AF37]/30 transition-all space-y-4">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-white uppercase">Automatic No-SL Guard</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Real-time client-side warning flags any position opened without a protective stop-loss, displaying critical uncapped downside warnings before slippage escalates.
+                </p>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] hover:border-[#D4AF37]/30 transition-all space-y-4">
+                <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center text-[#D4AF37]">
+                  <PieChart className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-white uppercase">Deterministic Equity Curves</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Mathematical expectancy, peak-to-valley drawdown percentages, profit factors, and Kelly criterion position sizing computed strictly from your closed trades.
+                </p>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] hover:border-[#D4AF37]/30 transition-all space-y-4">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-white uppercase">100% Zero-VPS Architecture</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  No remote VPS servers, no third-party bridge daemons, and zero investor password custody. Every calculation executes in your browser with Supabase RLS security.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================================================================== */}
+        {/* TRACK 2: Broker-Sponsored Webinars & Live Events */}
+        {/* ==================================================================== */}
+        <section id="track-webinars" className="py-20 border-t border-white/[0.06] bg-[#06080D]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+            <WebinarHub />
+          </div>
+        </section>
+
+        {/* ==================================================================== */}
+        {/* TRACK 3: Custom Algo Development Studio */}
+        {/* ==================================================================== */}
+        <section id="track-algo" className="py-20 border-t border-white/[0.06] bg-[#080B12]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest">
+                  <Cpu className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  Track 3 &bull; Bespoke Quantitative Engineering
+                </div>
+                <h2 className="text-3xl sm:text-5xl font-black uppercase text-white tracking-tight">
+                  White-Box Strategy Studio &amp; <br />
+                  <span className="text-[#D4AF37] font-serif italic font-normal">Custom MQL5 Engineering.</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl font-sans">
+                  We engineer bespoke, client-specified execution algorithms for individual traders, proprietary desks, and multi-asset funds. Zero off-the-shelf black-box bots sold. Full source code and encrypted keys delivered to your desk.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAlgoModalOpen(true)}
+                className="px-6 py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-widest hover:bg-[#e6c86e] transition-colors cursor-pointer shadow-xl shadow-[#D4AF37]/20 flex items-center gap-2"
+              >
+                <Cpu className="w-4 h-4" />
+                Submit Build Brief
+              </button>
+            </div>
+
+            {/* 3-Step Protocol Bento */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] hover:border-[#D4AF37]/40 transition-all space-y-3">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#D4AF37]">
+                  Phase 01 &bull; Blueprint
+                </span>
+                <h3 className="text-base font-bold text-white uppercase">Client Specification &amp; Risk Envelope</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  You define entry/exit criteria, session filters, and hard drawdown ceilings (&lt;4.5% prop firm compliance). We formalize deterministic pseudocode under NDA.
+                </p>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] hover:border-[#D4AF37]/40 transition-all space-y-3">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-sky-400">
+                  Phase 02 &bull; Stress Testing
+                </span>
+                <h3 className="text-base font-bold text-white uppercase">Tick-Level Slippage &amp; News Filters</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Real tick modeling against high-volatility Tier-1 releases (NFP, CPI, FOMC). Automatic spread-spike kill-switches protect your equity from execution slippage.
+                </p>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] hover:border-[#D4AF37]/40 transition-all space-y-3">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-emerald-400">
+                  Phase 03 &bull; Deployment
+                </span>
+                <h3 className="text-base font-bold text-white uppercase">Zero-Custody Handover &amp; Source Code</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Complete white-box delivery: clean MQL5/Python source code, backtest logbook, and direct MT5 deployment guide. You retain 100% intellectual property.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================================================================== */}
+        {/* TRACK 4: Introducing Brokers (IBs) & Partner Brokers */}
+        {/* ==================================================================== */}
+        <section id="track-brokers" className="py-20 border-t border-white/[0.06] bg-[#06080D]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest">
+                  <Building2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  Track 4 &bull; Institutional Broker Growth
+                </div>
+                <h2 className="text-3xl sm:text-5xl font-black uppercase text-white tracking-tight">
+                  Vetted Partner Brokers &amp; <br />
+                  <span className="text-[#D4AF37] font-serif italic font-normal">Master-IB Scaling.</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl font-sans">
+                  We audit Tier-1 regulated counterparties offering true 0.0 pip raw ECN spreads, sub-12ms Equinix NY4/LD4 cross-connects, and automated weekly volume rebate cashback.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to="/partners"
+                  className="px-6 py-3 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-widest hover:bg-[#e6c86e] transition-colors"
+                >
+                  View Partner Desks
+                </Link>
+                <Link
+                  to="/brokers"
+                  className="px-6 py-3 rounded-xl border border-white/20 text-white font-black text-xs uppercase tracking-widest hover:border-[#D4AF37] hover:text-[#D4AF37] transition-colors"
+                >
+                  B2B Broker Pilots
+                </Link>
+              </div>
+            </div>
+
+            {/* Vetted Broker Perks Bento */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-3">
+                <Building2 className="w-6 h-6 text-[#D4AF37]" />
+                <h3 className="text-base font-bold text-white uppercase">Raw ECN Liquidity</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Direct market access with spreads from 0.0 pips on EURUSD, USDJPY, and XAUUSD. Uncapped fill velocity through London and New York financial hubs.
+                </p>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-3">
+                <Users className="w-6 h-6 text-sky-400" />
+                <h3 className="text-base font-bold text-white uppercase">Automated IB Cash Rebates</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Systematic weekly rebates credited back to trader wallets for every lot transacted, reducing the net breakeven spread on systematic algorithmic strategies.
+                </p>
+              </div>
+
+              <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-3">
+                <Globe2 className="w-6 h-6 text-emerald-400" />
+                <h3 className="text-base font-bold text-white uppercase">Sponsored Webinar Slots</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Vetted partner brokers sponsor our Sunday Live Institutional Macro Briefings, gaining verified high-intent trader registrations directly via the CRM pipeline.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ==================================================================== */}
+        {/* COMPLIANCE & GLOBAL TELEMETRY MATRIX */}
+        {/* ==================================================================== */}
+        <section className="py-16 border-t border-white/[0.08] bg-[#06080D]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center font-mono">
+              <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
+                <div className="text-xs font-bold text-[#D4AF37]">DUBAI</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">DIFC Gate Precinct</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
+                <div className="text-xs font-bold text-[#D4AF37]">LONDON</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">Bishopsgate EC2N</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
+                <div className="text-xs font-bold text-[#D4AF37]">SINGAPORE</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">Marina Bay Financial</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
+                <div className="text-xs font-bold text-[#D4AF37]">BANGKOK</div>
+                <div className="text-[10px] text-slate-400 mt-0.5">Sathorn Square Tower</div>
+              </div>
+            </div>
+
+            {/* Permanent Compliance Disclaimer */}
+            <div className="p-6 rounded-2xl bg-[#0D121D] border border-[#D4AF37]/30 text-center space-y-2">
+              <p className="text-xs font-mono font-semibold text-[#D4AF37] uppercase tracking-wider">
+                Permanent Compliance &amp; Institutional Governance Disclaimer
+              </p>
+              <p className="text-xs text-slate-300 leading-relaxed max-w-4xl mx-auto font-sans">
+                &ldquo;IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.&rdquo;
+              </p>
+              <p className="text-[10px] text-slate-500 font-mono">
+                Trading foreign exchange and financial contracts on margin carries high risk and may not be suitable for all investors.
+              </p>
+            </div>
+          </div>
+        </section>
+
       </main>
+
+      {/* Bespoke Algo Build Brief Modal */}
+      <AlgoStudioModal
+        isOpen={algoModalOpen}
+        onClose={() => setAlgoModalOpen(false)}
+      />
     </>
   );
 };

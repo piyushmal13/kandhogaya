@@ -19,6 +19,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
 import { parseMt5Report } from "../utils/mt5Parser";
 import { calculateJournalAnalytics } from "../utils/journalAnalytics";
+import { evaluateTradeRisks, type TradeRiskAlert } from "../utils/tradeRiskGuard";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
 
 interface TradeDraft {
@@ -71,6 +72,7 @@ export const TradingJournal: React.FC = () => {
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
   const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'logbook' | 'import'>('log');
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [dismissedAlerts, setDismissedAlerts] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let active = true;
@@ -280,6 +282,8 @@ export const TradingJournal: React.FC = () => {
   // Compute deterministic metrics only from persisted journal rows.
   const metrics: PerformanceMetrics = calculatePerformanceMetrics(startingBalance, trades);
   const analytics = calculateJournalAnalytics(startingBalance, trades);
+  const riskEvaluation = evaluateTradeRisks(trades, startingBalance);
+  const activeAlerts = riskEvaluation.alerts.filter(a => !dismissedAlerts[a.id]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -298,8 +302,16 @@ export const TradingJournal: React.FC = () => {
         }
         if (!imported.length) throw new Error("No valid closed trades were found in this statement.");
         const result = await bulkUpsertTrades(imported);
-        setTrades(await fetchTrades());
-        setImportNotice("Imported " + result.inserted + " new trades; skipped " + result.skipped + " duplicate ticket(s).");
+        const refreshed = await fetchTrades();
+        setTrades(refreshed);
+        const riskCheck = evaluateTradeRisks(imported, startingBalance);
+        if (riskCheck.tradesWithoutStopLoss > 0) {
+          setImportNotice(
+            `Imported ${result.inserted} trades. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss — Uncapped Exposure!`
+          );
+        } else {
+          setImportNotice("Imported " + result.inserted + " new trades; skipped " + result.skipped + " duplicate ticket(s).");
+        }
         setJournalError(null);
         setActiveTab("log");
       } catch (error) {
@@ -352,6 +364,59 @@ export const TradingJournal: React.FC = () => {
               <span>{importNotice}</span>
             </div>
             <button onClick={() => setImportNotice(null)} className="text-white/40 hover:text-white cursor-pointer">Dismiss</button>
+          </div>
+        )}
+
+        {/* No-SL Risk Guard & Tilt Telemetry Banner */}
+        {activeAlerts.length > 0 && (
+          <div role="region" aria-label="Risk Guard Telemetry" className="p-4 sm:p-5 rounded-2xl bg-[#0D121D] border border-rose-500/40 shadow-xl shadow-rose-950/20 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-rose-500/20 pb-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="flex h-2.5 w-2.5 relative">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                </span>
+                <span className="text-xs font-mono font-bold tracking-widest uppercase text-rose-400">
+                  REAL-TIME RISK GUARD: {riskEvaluation.tradesWithoutStopLoss > 0 ? "NO-SL EXPOSURE DETECTED" : "ELEVATED RISK LEVEL"}
+                </span>
+                {riskEvaluation.tradesWithoutStopLoss > 0 && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 font-mono border border-rose-500/30">
+                    {riskEvaluation.tradesWithoutStopLoss} No-SL Position{riskEvaluation.tradesWithoutStopLoss > 1 ? "s" : ""}
+                  </span>
+                )}
+                {riskEvaluation.hasTiltAlert && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 font-mono border border-amber-500/30">
+                    Tilt Guard Active ({riskEvaluation.consecutiveLosses} Losses)
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] font-mono text-slate-400">
+                Non-Custodial Client Evaluation • Zero VPS
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {activeAlerts.slice(0, 4).map(alert => (
+                <div key={alert.id} className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-rose-500/5 border border-rose-500/20 text-xs">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className={`w-4 h-4 mt-0.5 shrink-0 ${alert.severity === "CRITICAL" ? "text-rose-400" : "text-amber-400"}`} />
+                    <div>
+                      <p className="font-semibold text-rose-200">{alert.message}</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                        {alert.symbol ? `Symbol: ${alert.symbol} • ` : ""}{alert.ticket ? `Ticket: ${alert.ticket} • ` : ""}Severity: {alert.severity}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedAlerts(prev => ({ ...prev, [alert.id]: true }))}
+                    className="text-[10px] font-mono text-slate-500 hover:text-white shrink-0 px-2 py-1 rounded hover:bg-white/5 cursor-pointer"
+                  >
+                    Acknowledge
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
