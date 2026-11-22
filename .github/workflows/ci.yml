@@ -30,6 +30,27 @@ jobs:
     - name: 📦 Install Dependencies
       run: npm ci
 
+    - name: 🔐 Capture npm audit advisory inventory
+      run: |
+        npm audit --json > /tmp/npm-audit.json || true
+        node --input-type=module -e '
+          import fs from "node:fs";
+          const report = JSON.parse(fs.readFileSync("/tmp/npm-audit.json", "utf8"));
+          const advisories = Object.entries(report.vulnerabilities || {}).map(([name, item]) => ({
+            package: name,
+            severity: item.severity,
+            direct: item.isDirect,
+            range: item.range,
+            fixAvailable: item.fixAvailable,
+            advisories: (item.via || []).filter(v => typeof v === "object").map(v => ({
+              title: v.title, url: v.url, range: v.range, cwe: v.cwe, cvss: v.cvss
+            }))
+          }));
+          console.log(JSON.stringify({
+            totals: report.metadata?.vulnerabilities || {},
+            packages: advisories
+          }, null, 2));
+        '
     - name: 🧹 Run Strict Linter
       run: npm run lint
       
