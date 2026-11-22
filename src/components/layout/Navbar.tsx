@@ -60,14 +60,14 @@ export const Navbar: React.FC = () => {
           
           {/* Left: Brand Identity + Est 2018 Badge */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-[#0D121D] border border-[#D4AF37]/30 flex items-center justify-center shadow-lg group-hover:border-[#D4AF37] transition-all duration-300">
+            <div className="flex h-11 w-auto max-w-[148px] shrink-0 items-center justify-center overflow-visible bg-transparent transition-transform duration-300 group-hover:scale-[1.02] sm:h-12 sm:max-w-[168px]">
               <img
                 src="/logo.png"
-                alt="IFXTrades"
-                className="w-7 h-7 object-contain"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = "none";
-                }}
+                alt="IFX Trades"
+                width={168}
+                height={48}
+                fetchPriority="high"
+                className="block h-full w-auto max-h-full max-w-full rounded-none border-0 object-contain object-center"
               />
             </div>
             <div className="flex flex-col">

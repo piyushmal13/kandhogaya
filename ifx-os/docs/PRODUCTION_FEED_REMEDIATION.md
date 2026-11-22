@@ -12,7 +12,7 @@ The existing provider evaluation records a 15-minute delay for non-realtime acce
 ## Implemented market guardrails
 
 - Default provider refresh interval is 15 minutes; it can be increased with `TWELVEDATA_REFRESH_INTERVAL_SECONDS`.
-- A refresh is capped at eight symbols; requested symbols rotate between refreshes.
+- The public ticker is limited to eight supported symbols so one provider refresh covers every displayed instrument. Extra symbols are intentionally omitted on the free tier rather than leaving part of the ticker permanently blank.
 - Cached source quotes retain their original source timestamps. Provider failure never creates a replacement price; valid cache is marked `LAST_KNOWN`, otherwise `UNAVAILABLE`.
 - Public API/CDN cache headers now align with the provider refresh interval.
 - The ticker displays Twelve Data attribution and a delayed-data notice.
@@ -43,3 +43,11 @@ The existing n8n macro collector reads the ForexLive RSS feed and stores feed me
 - Activate/configure the RSS collector in the deployed n8n instance. A JSON file in GitHub does not import or activate a workflow in n8n.
 - Replace the unsafe blog workflow in the n8n instance with a draft-only pipeline using licensed media and the existing approval queue. The current repo does not prove that the job worker, AI editorial provider, image licensing step, and website publication bridge are all running in production.
 - For a strict global market-data quota, deploy one scheduled refresh worker with a durable shared lock/snapshot store; CDN caching and per-process memory alone are best-effort controls.
+
+
+## Website comments and brand display
+
+- The standard site shell uses `src/components/layout/Navbar.tsx` and `src/components/layout/Footer.tsx`. Their logo containers now preserve the existing source image's intrinsic proportions, remove circular clipping, and do not apply image filters or crop the mark.
+- Blog detail pages now provide a public client discussion form. New comments are stored as `pending`, are not visible to other visitors until approved, and can be approved/rejected from the admin Blog Publisher queue.
+- Apply `supabase/migrations/20261122_blog_comments.sql` to the connected Supabase project before enabling the comments UI in production. The migration restricts public writes to pending comments and public reads to approved comments; editor moderation requires an authenticated profile whose `public.users.role` is `admin`.
+- A browser-side 30-second cooldown and honeypot reduce casual spam. They are not a substitute for server-side IP-based rate limiting or CAPTCHA if the public comment volume attracts abuse.
