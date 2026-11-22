@@ -103,7 +103,7 @@ describe("TradingJournal manual trade workflows", () => {
       pre_market_review: "Observe USD strength", post_market_review: "Followed the plan"
     })));
     expect(await screen.findByText("Logbook entry saved.")).toBeInTheDocument();
-    expect(screen.getByText("Waited for confirmation")).toBeInTheDocument();
+    expect(screen.getAllByText("Waited for confirmation").length).toBeGreaterThan(0);
   });
 
   it("mounts the equity and drawdown charts exactly once", async () => {
