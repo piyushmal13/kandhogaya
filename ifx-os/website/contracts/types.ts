@@ -9,9 +9,9 @@
 
 import { z } from 'zod';
 
-export type MarketDataStatus = 'live' | 'delayed' | 'last_known' | 'unavailable';
+export type MarketDataStatus = 'live' | 'delayed' | 'stale_cache' | 'unconfigured' | 'last_known' | 'unavailable';
 
-export const zMarketDataStatus = z.enum(['live', 'delayed', 'last_known', 'unavailable']);
+export const zMarketDataStatus = z.enum(['live', 'delayed', 'stale_cache', 'unconfigured', 'last_known', 'unavailable']);
 
 export interface WebsiteMarketQuote {
   symbol: string; // e.g. "EUR/USD", "XAU/USD"
