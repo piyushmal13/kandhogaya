@@ -167,7 +167,7 @@ export class MarketAdapter {
         change_24h_pct: null,
         bid: null,
         ask: null,
-        status: 'stale_cache' as const,
+        status: 'unavailable' as const,
         timestamp: '',
         delay_seconds: 0,
         source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
