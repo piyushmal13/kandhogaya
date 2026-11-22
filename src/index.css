@@ -734,3 +734,29 @@ body {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+/* IFXTrades institutional design-system consistency layer */
+:root {
+  color-scheme: dark; --bg-base:#06080d; --bg-raised:#0d121d; --bg-panel:#111827; --bg-card:#0d121d;
+  --brand-primary:#d4af37; --brand-secondary:#38bdf8; --brand-accent:#10b981; --brand-gold:#d4af37;
+  --grad-royale:linear-gradient(120deg,#f8fafc 0%,#d4af37 58%,#f1d98a 100%);
+  --text-primary:#f8fafc; --text-secondary:#cbd5e1; --text-muted:#94a3b8;
+  --border-subtle:rgba(255,255,255,.08); --border-default:rgba(212,175,55,.22); --border-emphasis:rgba(212,175,55,.42); --border-glow:rgba(212,175,55,.3);
+  --shadow-card:0 24px 60px rgba(0,0,0,.5); --shadow-float:0 20px 40px rgba(0,0,0,.42);
+  --shadow-glow-emerald:0 0 0 1px rgba(212,175,55,.16),0 25px 60px rgba(212,175,55,.08);
+  --ifx-bg:#06080d; --ifx-surface:#0d121d; --ifx-surface-elevated:#111827; --ifx-text:#f8fafc; --ifx-text-soft:#cbd5e1; --ifx-text-muted:#94a3b8; --ifx-brand:#d4af37; --ifx-brand-strong:#e6c86e;
+}
+html{background:#06080d}
+body{background:radial-gradient(circle at 12% 0%,rgba(212,175,55,.075),transparent 34%),radial-gradient(circle at 88% 38%,rgba(56,189,248,.04),transparent 38%),#06080d;color:#f8fafc}
+:focus-visible{outline:2px solid rgba(212,175,55,.9);outline-offset:3px}
+button,a{-webkit-tap-highlight-color:transparent}
+.glass-panel,.glass-card,.site-panel{border-color:rgba(255,255,255,.08)}
+.glass-card{background:rgba(13,18,29,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),var(--shadow-card);transition:border-color 240ms ease,background-color 240ms ease,box-shadow 240ms ease,transform 240ms ease}
+.glass-card:hover{border-color:rgba(212,175,55,.32);background:rgba(17,24,39,.88);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),var(--shadow-card),0 0 28px rgba(212,175,55,.08)}
+.text-gradient-emerald,.text-gradient-gold,.text-gradient-hero,.site-title-gradient{background:linear-gradient(110deg,#f8fafc 0%,#d4af37 58%,#f1d98a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.neon-glow-emerald{box-shadow:0 0 20px rgba(212,175,55,.18),0 0 40px rgba(212,175,55,.08),inset 0 1px 0 rgba(255,255,255,.15)}
+.neon-glow-emerald:hover{box-shadow:0 0 32px rgba(212,175,55,.28),0 0 64px rgba(212,175,55,.12),inset 0 1px 0 rgba(255,255,255,.2)}
+.site-pill{color:#d4af37}
+.site-pill:hover{border-color:rgba(212,175,55,.55);background:rgba(212,175,55,.08);box-shadow:0 15px 35px -5px rgba(212,175,55,.16),inset 0 1px 0 rgba(255,255,255,.1)}
+@media(max-width:640px){h1{line-height:1.02}h2{line-height:1.04}.container{padding-inline:1rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

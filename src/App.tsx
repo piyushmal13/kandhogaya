@@ -86,7 +86,8 @@ const SearchRedirect = () => {
 const AnimatedRoutes = () => {
   const location = useLocation();
   return (
-    <AnimatePresence>
+    <ErrorBoundary key={location.pathname}>
+      <AnimatePresence>
       <motion.div
         key={location.pathname}
         initial={{ opacity: 0, y: 10 }}
@@ -105,7 +106,7 @@ const AnimatedRoutes = () => {
             <Route path="/research" element={<Research />} />
             <Route path="/intelligence" element={<Intelligence />} />
             <Route path="/calendar" element={<EconomicCalendar />} />
-            <Route path="/journal" element={<TradingJournal />} />
+            <Route path="/journal" element={<ProtectedRoute><TradingJournal /></ProtectedRoute>} />
             <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
             <Route path="/calculators" element={<CalculatorsHub />} />
             <Route path="/community" element={<Community />} />
@@ -150,7 +151,8 @@ const AnimatedRoutes = () => {
           </Routes>
         </Suspense>
       </motion.div>
-    </AnimatePresence>
+      </AnimatePresence>
+    </ErrorBoundary>
   );
 };
 

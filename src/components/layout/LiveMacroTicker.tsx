@@ -11,6 +11,8 @@ const formatPrice = (symbol: string, value: number | null) => {
 const statusLabel: Record<MarketTickerItem["status"], string> = {
   live: "LIVE",
   delayed: "DELAYED",
+  stale_cache: "STALE CACHE",
+  unconfigured: "UNCONFIGURED",
   last_known: "LAST KNOWN",
   unavailable: "UNAVAILABLE"
 };
@@ -43,19 +45,21 @@ export const LiveMacroTicker: React.FC = () => {
   const availableCount = pairs.filter((pair) => pair.rawPrice !== null).length;
   const providerSetupRequired = pairs.length > 0 &&
     pairs.every((pair) => pair.rawPrice === null &&
-      (pair.source === "Provider key not configured" || pair.source === "Public redistribution authorization required"));
+      (pair.status === "unconfigured" || pair.source === "Provider key not configured" || pair.source === "Public redistribution authorization required"));
   const overallStatus = pairs.some((pair) => pair.status === "live")
     ? "LIVE"
     : pairs.some((pair) => pair.status === "delayed")
       ? "DELAYED"
-      : pairs.some((pair) => pair.status === "last_known")
-        ? "LAST KNOWN"
-        : "UNAVAILABLE";
+      : pairs.some((pair) => pair.status === "stale_cache" || pair.status === "last_known")
+        ? "STALE CACHE"
+        : pairs.some((pair) => pair.status === "unconfigured")
+          ? "UNCONFIGURED"
+          : "UNAVAILABLE";
 
   return (
     <div className="fixed top-0 inset-x-0 z-50 min-h-9 bg-[#080a0d] border-b border-white/10 flex items-center px-3 sm:px-6 font-mono text-[10px] select-none">
       <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10">
-        <span className={`w-1.5 h-1.5 rounded-full ${overallStatus === "LIVE" ? "bg-emerald-400" : overallStatus === "UNAVAILABLE" ? "bg-rose-400" : "bg-amber-400"}`} />
+        <span className={`w-1.5 h-1.5 rounded-full ${overallStatus === "LIVE" ? "bg-emerald-400" : overallStatus === "UNAVAILABLE" ? "bg-rose-400" : overallStatus === "UNCONFIGURED" ? "bg-slate-400" : "bg-amber-400"}`} />
         <span className="text-white/75 font-bold tracking-wider">MARKETS</span>
         <span className="text-white/40 hidden sm:inline">{loading ? "SYNCING" : providerSetupRequired ? "PROVIDER SETUP REQUIRED" : `${availableCount}/${pairs.length} SOURCED`}</span>
       </div>
@@ -68,7 +72,7 @@ export const LiveMacroTicker: React.FC = () => {
               <span className={`tabular-nums ${pair.rawPrice === null ? "text-white/35" : "text-white/80"}`}>
                 {formatPrice(pair.symbol, pair.rawPrice)}
               </span>
-              <span className={`text-[8px] tracking-wide ${pair.status === "live" ? "text-emerald-400" : pair.status === "delayed" ? "text-amber-400" : pair.status === "last_known" ? "text-sky-300" : "text-rose-400"}`}>
+              <span className={`text-[8px] tracking-wide ${pair.status === "live" ? "text-emerald-400" : pair.status === "delayed" ? "text-amber-400" : pair.status === "stale_cache" || pair.status === "last_known" ? "text-sky-300" : pair.status === "unconfigured" ? "text-slate-400" : "text-rose-400"}`}>
                 {statusLabel[pair.status]}
               </span>
             </div>

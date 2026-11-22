@@ -15,6 +15,9 @@ import { resolveBlogImage, stripHtml } from "../utils/blogUtils";
 export const Blog = () => {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const [activeSearchQuery, setActiveSearchQuery] = useState("");
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -40,31 +43,44 @@ export const Blog = () => {
     const query = urlParams.get("q") || urlParams.get("search");
     if (query) {
       setSearchQuery(query);
+      setActiveSearchQuery(query);
     }
   }, []);
 
+  useEffect(() => () => observer.current?.disconnect(), []);
+
   useEffect(() => {
+    let cancelled = false;
     const fetchPosts = async () => {
       setLoading(true);
-      const data = await getBlogPosts(page, PAGE_SIZE, searchQuery);
-      
-      if (Array.isArray(data)) {
-        if (page === 0) {
-          setPosts(data);
+      setLoadError(null);
+      try {
+        const data = await getBlogPosts(page, PAGE_SIZE, activeSearchQuery);
+        if (cancelled) return;
+        if (Array.isArray(data)) {
+          if (page === 0) setPosts(data);
+          else setPosts(prev => [...prev, ...data]);
+          setHasMore(data.length === PAGE_SIZE);
         } else {
-          setPosts(prev => [...prev, ...data]);
+          setLoadError("The research feed returned an unexpected response. Please retry.");
         }
-        setHasMore(data.length === PAGE_SIZE);
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError("The research feed is temporarily unavailable. Please try again.");
+          if (import.meta.env.DEV) console.warn("Research feed request failed:", error);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     };
-
-    fetchPosts();
-  }, [page, searchQuery]);
+    void fetchPosts();
+    return () => { cancelled = true; };
+  }, [page, activeSearchQuery, retryKey]);
 
   const handleSearch = (e: React.SyntheticEvent) => {
     e.preventDefault();
     setPage(0);
+    setActiveSearchQuery(searchQuery.trim());
   };
 
   // Dynamic Intel Filter Logic
@@ -160,7 +176,18 @@ export const Blog = () => {
       />
 
       <PageSection className="pt-0">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {loadError && (
+          <div role="alert" className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-[#D4AF37]/20 bg-[#0D121D]/75 px-5 py-4">
+            <div>
+              <p className="text-sm font-semibold text-white">Research feed unavailable</p>
+              <p className="mt-1 text-xs text-slate-400">{loadError}</p>
+            </div>
+            <button type="button" onClick={() => setRetryKey(value => value + 1)} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/30 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] transition-colors hover:bg-[#D4AF37]/10">
+              Retry feed
+            </button>
+          </div>
+        )}
+        <div className="grid grid-cols-1 gap-5 sm:gap-6 xl:gap-8 md:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence mode="popLayout">
             {filteredPosts.map((post: BlogPost, index: number) => (
               <motion.div
@@ -173,7 +200,7 @@ export const Blog = () => {
                 className="group"
               >
                 <Link to={`/blog/${post.slug}`} className="block h-full">
-                  <div className="relative h-full flex flex-col bg-[#040507]/40 backdrop-blur-xl border border-white/5 rounded-[2.5rem] overflow-hidden hover:border-blue-500/30 transition-all duration-500 hover:shadow-[0_0_50px_rgba(0,163,255,0.06)]">
+                  <div className="relative h-full flex flex-col bg-[#040507]/40 backdrop-blur-xl border border-white/5 rounded-[2.5rem] overflow-hidden hover:border-[#D4AF37]/30 transition-all duration-500 hover:shadow-[0_0_50px_rgba(212,175,55,0.07)]">
                     {/* Image Section */}
                     <div className="relative aspect-[16/10] overflow-hidden">
                       <img
@@ -181,6 +208,11 @@ export const Blog = () => {
                         alt={post.title}
                         className="h-full w-full object-cover transition-transform duration-[1.5s] ease-out group-hover:scale-105 opacity-60 group-hover:opacity-100"
                         referrerPolicy="no-referrer"
+                        onError={(event) => {
+                          const image = event.currentTarget;
+                          image.onerror = null;
+                          image.src = "/noise.png";
+                        }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#010203] via-transparent to-transparent opacity-85" />
                       
@@ -207,7 +239,7 @@ export const Blog = () => {
                       </div>
 
                       {/* Title */}
-                      <h3 className="mb-4 text-xl md:text-2xl font-black leading-[1.1] text-white group-hover:text-blue-400 transition-colors tracking-tighter uppercase italic">
+                      <h3 className="mb-4 text-xl md:text-2xl font-black leading-[1.1] text-white group-hover:text-[#D4AF37] transition-colors tracking-tighter uppercase italic">
                         {post.title}
                       </h3>
 
@@ -248,11 +280,11 @@ export const Blog = () => {
 
         {loading && posts.length > 0 && (
           <div className="mt-12 flex justify-center">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#D4AF37] border-t-transparent" />
           </div>
         )}
 
-        {!loading && posts.length === 0 && (
+        {!loading && posts.length === 0 && !loadError && (
           <div className="py-20 text-center">
             <p className="text-slate-500 font-mono text-xs uppercase tracking-widest">No analysis found matching your search.</p>
           </div>

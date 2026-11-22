@@ -4,6 +4,9 @@ import path from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => {
+  if (mode === 'production') {
+    process.env.NODE_ENV = 'production';
+  }
   const env = loadEnv(mode, '.', '');
 
   const supabaseUrl    = env.VITE_SUPABASE_URL    || process.env.VITE_SUPABASE_URL    || "";
@@ -12,6 +15,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+
+    esbuild: {
+      jsxDev: mode !== 'production',
+    },
 
     define: {
       'process.env.VITE_SUPABASE_URL':      JSON.stringify(supabaseUrl),

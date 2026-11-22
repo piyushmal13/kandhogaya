@@ -1,0 +1,557 @@
+/**
+ * IFXTrades Business OS — CRM Controller
+ * Handles authenticated API routes for CRM contacts, deals, activities, and pipeline metrics.
+ * Integrates with IntegrationsService for webhook dispatching and enforces strict RLS & standard envelopes.
+ */
+
+import { Request, Response } from "express";
+import { CrmService, CrmSegment, CrmContactStage, CrmContactStatus, CrmPipelineStage, CrmDealStatus, CrmActivityType } from "../../src/services/crmService";
+import {
+  createLeadCreatedEvent,
+  createDealStageChangedEvent,
+  dispatchWebhookEvent,
+} from "../../src/services/integrationsService";
+import { logger } from "../config";
+
+function getAuthenticatedUserId(req: Request): string | null {
+  const user = (req as any).user;
+  return user?.id || user?.sub || null;
+}
+
+function getCrmService(req: Request): CrmService {
+  const authedClient = (req as any).supabase;
+  return new CrmService(authedClient);
+}
+
+export class CrmController {
+  // ── Contacts ─────────────────────────────────────────────────────────────
+
+  static async getContacts(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const segment = req.query.segment as CrmSegment | undefined;
+      const stage = req.query.stage as CrmContactStage | undefined;
+      const status = req.query.status as CrmContactStatus | undefined;
+      const search = req.query.search as string | undefined;
+
+      const crmService = getCrmService(req);
+      const contacts = await crmService.getContacts(ownerId, { segment, stage, status, search });
+
+      res.status(200).json({
+        success: true,
+        data: contacts,
+        error: null,
+        meta: { count: contacts.length },
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getContacts] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch contacts", meta: {} });
+    }
+  }
+
+  static async createContact(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { name, email, phone_or_telegram, source, segment, stage, status, notes, metadata_json } = req.body || {};
+      if (!name || typeof name !== "string" || !name.trim()) {
+        res.status(400).json({ success: false, data: null, error: "Contact 'name' is required", meta: {} });
+        return;
+      }
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        res.status(400).json({ success: false, data: null, error: "A valid 'email' is required", meta: {} });
+        return;
+      }
+
+      const crmService = getCrmService(req);
+      const contact = await crmService.createContact(ownerId, {
+        name: name.trim(),
+        email: email.trim(),
+        phone_or_telegram,
+        source: source || "crm_direct",
+        segment: segment || "trader",
+        stage: stage || "new",
+        status: status || "active",
+        notes,
+        metadata_json,
+      });
+
+      // Asynchronous event dispatch for outbound integrations (n8n/Slack/Zapier)
+      const event = createLeadCreatedEvent({
+        contact_id: contact.id,
+        name: contact.name,
+        email: contact.email,
+        segment: contact.segment,
+        source: contact.source,
+        owner_id: contact.owner_id,
+        phone_or_telegram: contact.phone_or_telegram,
+        notes: contact.notes,
+        metadata: contact.metadata_json,
+      });
+
+      dispatchWebhookEvent(event).catch((dispatchErr) => {
+        logger.warn(`[CrmController.createContact] Webhook dispatch warning: ${dispatchErr?.message}`);
+      });
+
+      res.status(201).json({
+        success: true,
+        data: contact,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.createContact] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to create contact", meta: {} });
+    }
+  }
+
+  static async getContactById(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+      const contact = await crmService.getContactById(id, ownerId);
+
+      if (!contact) {
+        res.status(404).json({ success: false, data: null, error: "Contact not found", meta: {} });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: contact,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getContactById] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch contact", meta: {} });
+    }
+  }
+
+  static async updateContact(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+      const updated = await crmService.updateContact(id, ownerId, req.body || {});
+
+      res.status(200).json({
+        success: true,
+        data: updated,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.updateContact] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to update contact", meta: {} });
+    }
+  }
+
+  static async deleteContact(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+      await crmService.deleteContact(id, ownerId);
+
+      res.status(200).json({
+        success: true,
+        data: { id, deleted: true },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.deleteContact] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete contact", meta: {} });
+    }
+  }
+
+  // ── Deals & Partner Pipelines ────────────────────────────────────────────
+
+  static async getDeals(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const stage = req.query.stage as CrmPipelineStage | undefined;
+      const status = req.query.status as CrmDealStatus | undefined;
+      const contact_id = req.query.contact_id as string | undefined;
+
+      const crmService = getCrmService(req);
+      const deals = await crmService.getDeals(ownerId, { stage, status, contact_id });
+
+      res.status(200).json({
+        success: true,
+        data: deals,
+        error: null,
+        meta: { count: deals.length },
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getDeals] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch deals", meta: {} });
+    }
+  }
+
+  static async createDeal(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { contact_id, title, pipeline_stage, deal_value, commission_model, status, notes, metadata_json } = req.body || {};
+      if (!contact_id || typeof contact_id !== "string") {
+        res.status(400).json({ success: false, data: null, error: "Field 'contact_id' is required", meta: {} });
+        return;
+      }
+      if (!title || typeof title !== "string" || !title.trim()) {
+        res.status(400).json({ success: false, data: null, error: "Deal 'title' is required", meta: {} });
+        return;
+      }
+
+      const crmService = getCrmService(req);
+      const deal = await crmService.createDeal(ownerId, {
+        contact_id,
+        title: title.trim(),
+        pipeline_stage: pipeline_stage || "lead",
+        deal_value: typeof deal_value === "number" ? deal_value : Number(deal_value) || 0,
+        commission_model: commission_model || "cpa",
+        status: status || "open",
+        notes,
+        metadata_json,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: deal,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.createDeal] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to create deal", meta: {} });
+    }
+  }
+
+  static async getDealById(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+      const deal = await crmService.getDealById(id, ownerId);
+
+      if (!deal) {
+        res.status(404).json({ success: false, data: null, error: "Deal not found", meta: {} });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: deal,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getDealById] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch deal", meta: {} });
+    }
+  }
+
+  static async updateDeal(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+
+      const existing = await crmService.getDealById(id, ownerId);
+      const updated = await crmService.updateDeal(id, ownerId, req.body || {});
+
+      // If pipeline stage transitioned, emit `deal.stage_changed` event
+      if (existing && req.body?.pipeline_stage && req.body.pipeline_stage !== existing.pipeline_stage) {
+        const event = createDealStageChangedEvent({
+          deal_id: updated.id,
+          contact_id: updated.contact_id,
+          title: updated.title,
+          previous_stage: existing.pipeline_stage,
+          new_stage: updated.pipeline_stage,
+          deal_value: updated.deal_value,
+          status: updated.status,
+          owner_id: updated.owner_id,
+          metadata: updated.metadata_json,
+        });
+
+        dispatchWebhookEvent(event).catch((dispatchErr) => {
+          logger.warn(`[CrmController.updateDeal] Webhook dispatch warning: ${dispatchErr?.message}`);
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        data: updated,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.updateDeal] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to update deal", meta: {} });
+    }
+  }
+
+  static async deleteDeal(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+      await crmService.deleteDeal(id, ownerId);
+
+      res.status(200).json({
+        success: true,
+        data: { id, deleted: true },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.deleteDeal] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete deal", meta: {} });
+    }
+  }
+
+  // ── Activities & Audit Trail ─────────────────────────────────────────────
+
+  static async getActivities(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const contact_id = req.query.contact_id as string | undefined;
+      const deal_id = req.query.deal_id as string | undefined;
+      const activity_type = req.query.activity_type as CrmActivityType | undefined;
+      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : undefined;
+
+      const crmService = getCrmService(req);
+      const activities = await crmService.getActivities(ownerId, { contact_id, deal_id, activity_type, limit });
+
+      res.status(200).json({
+        success: true,
+        data: activities,
+        error: null,
+        meta: { count: activities.length },
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getActivities] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to fetch activities", meta: {} });
+    }
+  }
+
+  static async createActivity(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { contact_id, deal_id, activity_type, summary, metadata_json } = req.body || {};
+      if (!summary || typeof summary !== "string" || !summary.trim()) {
+        res.status(400).json({ success: false, data: null, error: "Activity 'summary' is required", meta: {} });
+        return;
+      }
+
+      const crmService = getCrmService(req);
+      const activity = await crmService.logActivity(ownerId, {
+        contact_id,
+        deal_id,
+        activity_type: activity_type || "note",
+        summary: summary.trim(),
+        metadata_json,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: activity,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.createActivity] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to log activity", meta: {} });
+    }
+  }
+
+  // ── Contact Conversion & Lifecycle ──────────────────────────────────────
+
+  static async convertContactToDeal(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+      const result = await crmService.convertLeadToDeal(id, ownerId, req.body || {});
+
+      // Asynchronous event dispatch for outbound integrations
+      const event = createDealStageChangedEvent({
+        deal_id: result.deal.id,
+        contact_id: result.contact.id,
+        title: result.deal.title,
+        previous_stage: "lead",
+        new_stage: result.deal.pipeline_stage,
+        deal_value: result.deal.deal_value,
+        status: result.deal.status,
+        owner_id: result.deal.owner_id,
+        metadata: { converted_from_contact: true, ...result.deal.metadata_json },
+      });
+
+      dispatchWebhookEvent(event, {
+        ownerId,
+        supabase: (req as any).supabase,
+      }).catch((dispatchErr) => {
+        logger.warn(`[CrmController.convertContactToDeal] Webhook warning: ${dispatchErr?.message}`);
+      });
+
+      res.status(201).json({
+        success: true,
+        data: result,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.convertContactToDeal] Error");
+      res.status(400).json({ success: false, data: null, error: err.message || "Failed to convert contact to deal", meta: {} });
+    }
+  }
+
+  // ── Outbound Webhook Test & Manual Dispatch ──────────────────────────────
+
+  static async dispatchManualEvent(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { eventType = "lead.created", payload = {}, webhookUrl } = req.body || {};
+
+      let event: any;
+      if (eventType === "deal.stage_changed") {
+        event = createDealStageChangedEvent({
+          deal_id: payload.deal_id || `manual-${Date.now()}`,
+          contact_id: payload.contact_id || `manual-c-${Date.now()}`,
+          title: payload.title || "Manual Test Deal",
+          previous_stage: payload.previous_stage || "lead",
+          new_stage: payload.new_stage || "discovery",
+          deal_value: Number(payload.deal_value) || 10000,
+          status: payload.status || "open",
+          owner_id: ownerId,
+          metadata: payload.metadata || {},
+        });
+      } else {
+        event = createLeadCreatedEvent({
+          contact_id: payload.contact_id || `manual-${Date.now()}`,
+          name: payload.name || "Test Trader Contact",
+          email: payload.email || "test.trader@ifxtrades.com",
+          segment: payload.segment || "trader",
+          source: payload.source || "manual_test",
+          owner_id: ownerId,
+          notes: payload.notes || "Manual webhook test dispatch",
+          metadata: payload.metadata || {},
+        });
+      }
+
+      const dispatchResult = await dispatchWebhookEvent(event, {
+        webhookUrl,
+        ownerId,
+        supabase: (req as any).supabase,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: dispatchResult,
+        error: null,
+        meta: {
+          idempotency_key: dispatchResult.idempotency_key,
+          is_retryable: dispatchResult.isRetryable,
+        },
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.dispatchManualEvent] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Manual webhook dispatch failed", meta: {} });
+    }
+  }
+
+  // ── Pipeline Summary Metrics ─────────────────────────────────────────────
+
+  static async getMetrics(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const crmService = getCrmService(req);
+      const metrics = await crmService.getPipelineMetrics(ownerId);
+
+      res.status(200).json({
+        success: true,
+        data: metrics,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getMetrics] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to compute CRM metrics", meta: {} });
+    }
+  }
+}

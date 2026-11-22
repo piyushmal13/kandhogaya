@@ -1,89 +1,131 @@
 import { chromium } from 'playwright';
 
-const BASE_URL = 'https://www.ifxtrades.com';
+const BASE_URL = (process.env.QA_BASE_URL || 'https://www.ifxtrades.com').replace(/\/$/, '');
+const BASE_ORIGIN = new URL(BASE_URL).origin;
 const ROUTES = [
-  '/',
-  '/intelligence',
-  '/tradebook',
-  '/auditor',
-  '/algorithms',
-  '/academy',
-  '/partners',
-  '/brokers',
-  '/admin'
+  '/', '/intelligence', '/tradebook', '/auditor', '/algorithms',
+  '/academy', '/partners', '/brokers', '/admin', '/blog', '/dashboard'
+];
+const VIEWPORTS = [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'tablet', width: 834, height: 1112 },
+  { name: 'desktop', width: 1440, height: 900 }
 ];
 
 async function runQA() {
-  console.log(`Starting Headless Browser QA across ${ROUTES.length} routes on ${BASE_URL}...`);
+  console.log('Starting responsive browser QA across ' + ROUTES.length + ' routes and ' + VIEWPORTS.length + ' viewports on ' + BASE_URL + '...');
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
   const results = [];
 
-  for (const route of ROUTES) {
-    const url = `${BASE_URL}${route}`;
-    const errors = [];
-    const logs = [];
+  try {
+    for (const viewport of VIEWPORTS) {
+      for (const route of ROUTES) {
+        const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+        const consoleErrors = [];
+        const pageErrors = [];
 
-    page.on('console', msg => {
-      if (msg.type() === 'error') errors.push(msg.text());
-    });
-    page.on('pageerror', err => {
-      errors.push(err.message);
-    });
+        // The production CSP now permits the three Google Analytics collector hosts.
+        // Fulfill telemetry requests locally so smoke tests never emit test page views.
+        await page.route("https://analytics.google.com/**", route => route.fulfill({ status: 204, body: "" }));
+        await page.route("https://stats.g.doubleclick.net/**", route => route.fulfill({ status: 204, body: "" }));
+        await page.route("https://www.google.com/g/collect**", route => route.fulfill({ status: 204, body: "" }));
 
-    try {
-      const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      const status = response ? response.status() : 'no-response';
-      const bodyText = await page.textContent('body');
+        // The CI preview intentionally has no live Supabase credentials. Return empty,
+        // successful read responses for the external project host so UI resilience can
+        // be tested deterministically without reaching or mutating a real workspace.
+        await page.route("https://**.supabase.co/**", async route => {
+          const request = route.request();
+          const isRead = request.method() === "GET" || request.method() === "HEAD";
+          await route.fulfill({
+            status: isRead ? 200 : 201,
+            contentType: "application/json",
+            headers: { "content-range": "0-0/*", "access-control-allow-origin": "*" },
+            body: "[]"
+          });
+        });
+        page.routeWebSocket("wss://**.supabase.co/**", () => {
+          // Realtime transport is external; this smoke suite verifies the UI without a live socket.
+        });
 
-      // Check for forbidden terms
-      const forbiddenHits = [];
-      const forbiddenRegex = /\b(CHIMERA|CHIMERA EA|ifxBTCBOT)\b/gi;
-      const matches = bodyText.match(forbiddenRegex);
-      if (matches) {
-        forbiddenHits.push(...new Set(matches));
+        // When running against a local preview server (e.g. vite preview), mock /api/**
+        // endpoints with standard envelopes so client-side queries do not 404 in static mode.
+        if (BASE_URL.includes("127.0.0.1") || BASE_URL.includes("localhost")) {
+          await page.route("**/api/**", async route => {
+            await route.fulfill({
+              status: 200,
+              contentType: "application/json",
+              headers: { "access-control-allow-origin": "*" },
+              body: JSON.stringify({ success: true, data: [] })
+            });
+          });
+        }
+        const missingResources = [];
+        const failedAssets = [];
+
+        page.on('console', message => {
+          if (message.type() === 'error' && !/Failed to load resource/i.test(message.text())) consoleErrors.push(message.text());
+        });
+        page.on('pageerror', error => pageErrors.push(error.message));
+        page.on('response', response => {
+          if (response.status() === 404) {
+            missingResources.push({ url: response.url(), status: response.status(), resourceType: response.request().resourceType() });
+          }
+        });
+        page.on('requestfailed', request => {
+          let sameOrigin = false;
+          try { sameOrigin = new URL(request.url()).origin === BASE_ORIGIN; } catch { sameOrigin = false; }
+          const type = request.resourceType();
+          if (sameOrigin && ['document','image','script','stylesheet','font'].includes(type)) {
+            failedAssets.push({ url: request.url(), resourceType: type, reason: request.failure()?.errorText || 'request failed' });
+          }
+        });
+
+        try {
+          const response = await page.goto(BASE_URL + route, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          await page.waitForTimeout(300);
+          const status = response?.status() ?? 'no-response';
+          const bodyText = (await page.locator('body').innerText().catch(() => '')).slice(0, 200000);
+          const forbiddenHits = [...new Set(bodyText.match(/\b(CHIMERA|CHIMERA EA|ifxBTCBOT)\b/gi) || [])];
+          const title = await page.title();
+          const layout = await page.evaluate(() => ({
+            viewportWidth: window.innerWidth,
+            documentWidth: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0)
+          }));
+          const horizontalOverflow = layout.documentWidth > layout.viewportWidth + 2;
+          const result = {
+            route, viewport: viewport.name, status, title, consoleErrors, pageErrors,
+            missingResources, failedAssets,
+            horizontalOverflow: horizontalOverflow ? layout : null,
+            forbiddenHits,
+            passed: status === 200 && consoleErrors.length === 0 && pageErrors.length === 0 &&
+              missingResources.length === 0 && failedAssets.length === 0 &&
+              !horizontalOverflow && forbiddenHits.length === 0
+          };
+          results.push(result);
+          console.log('[' + (result.passed ? 'PASS' : 'FAIL') + '] ' + viewport.name + ' ' + route +
+            ' -> ' + status + '; console: ' + consoleErrors.length + '; page errors: ' + pageErrors.length +
+            '; 404s: ' + missingResources.length + '; failed assets: ' + failedAssets.length +
+            '; horizontal overflow: ' + (horizontalOverflow ? 'yes' : 'no'));
+        } catch (error) {
+          results.push({ route, viewport: viewport.name, status: 'CRASH', error: error.message, passed: false });
+          console.error('[FAIL] ' + viewport.name + ' ' + route + ' -> ' + error.message);
+        } finally {
+          await page.close();
+        }
       }
-
-      // Check title
-      const title = await page.title();
-
-      results.push({
-        route,
-        status,
-        title,
-        consoleErrors: errors.length,
-        errorDetails: errors.slice(0, 2),
-        forbiddenHits,
-        passed: status === 200 && forbiddenHits.length === 0
-      });
-      console.log(`[PASS] ${route} -> status ${status} | title: "${title}" | errors: ${errors.length} | forbidden hits: ${forbiddenHits.length}`);
-    } catch (e) {
-      console.error(`[FAIL] ${route} -> ${e.message}`);
-      results.push({
-        route,
-        status: 'CRASH',
-        error: e.message,
-        passed: false
-      });
     }
+  } finally {
+    await browser.close();
   }
 
-  await browser.close();
-  console.log('\n--- HEADLESS BROWSER QA SUMMARY ---');
-  console.log(JSON.stringify(results, null, 2));
-
-  const allPassed = results.every(r => r.passed);
-  if (!allPassed) {
-    console.error('Some QA checks failed!');
-    process.exit(1);
-  } else {
-    console.log('ALL HEADLESS QA CHECKS PASSED WITH 0 ERRORS & 0 FORBIDDEN HITS!');
-  }
+  const failed = results.filter(result => !result.passed);
+  console.log('\n--- RESPONSIVE BROWSER QA SUMMARY ---');
+  console.log(JSON.stringify({ totalChecks: results.length, passed: results.length - failed.length, failed: failed.length, failedChecks: failed, results }, null, 2));
+  if (failed.length) process.exit(1);
+  console.log('All responsive browser smoke checks passed with zero 404 resources.');
 }
 
-runQA().catch(e => {
-  console.error('QA Script Error:', e);
+runQA().catch(error => {
+  console.error('Headless QA failed:', error);
   process.exit(1);
 });

@@ -23,6 +23,8 @@ export interface TradeExecution {
   closeTime: string;
   openPrice: number;
   closePrice: number;
+  stopLoss?: number;
+  takeProfit?: number;
   pnl: number; // Net profit/loss in account currency
   commission?: number;
   swap?: number;

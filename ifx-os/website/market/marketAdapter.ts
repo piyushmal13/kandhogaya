@@ -12,11 +12,89 @@
 import { MarketDataProvider, WebsiteMarketQuote } from './types';
 import { TwelveDataProvider } from './twelveDataProvider';
 
+export interface SharedMarketStore {
+  loadQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]>;
+  claimRefresh(refreshIntervalMs: number): Promise<boolean>;
+  saveQuotes(quotes: WebsiteMarketQuote[]): Promise<void>;
+}
+
+function createSupabaseMarketStore(): SharedMarketStore | undefined {
+  const env: Record<string, string | undefined> = typeof process !== 'undefined' && process.env ? process.env : {};
+  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || '';
+  if (!url || !serviceKey) return undefined;
+
+  const request = async (path: string, init: RequestInit = {}) => {
+    const response = await fetch(`${url}/rest/v1/${path}`, {
+      ...init,
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        ...(init.headers || {})
+      }
+    });
+    if (!response.ok) throw new Error(`Shared market store request failed (${response.status})`);
+    return response.status === 204 ? null : response.json();
+  };
+
+  return {
+    async loadQuotes(symbols) {
+      if (!symbols.length) return [];
+      const filter = symbols.map(symbol => encodeURIComponent(symbol)).join(',');
+      const rows = await request(`market_quote_cache?symbol=in.(${filter})&select=symbol,price,change_24h_pct,quote_timestamp,delay_seconds,source`);
+      return (Array.isArray(rows) ? rows : []).flatMap((row: any) => {
+        const price = Number(row.price);
+        const timestamp = String(row.quote_timestamp || '');
+        if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp))) return [];
+        return [{
+          symbol: String(row.symbol),
+          price,
+          change_24h_pct: row.change_24h_pct === null ? null : Number(row.change_24h_pct),
+          bid: null,
+          ask: null,
+          status: 'stale_cache' as const,
+          timestamp,
+          delay_seconds: Math.max(0, Number(row.delay_seconds) || 0),
+          source: String(row.source || 'Supabase shared market cache')
+        }];
+      });
+    },
+    async claimRefresh(refreshIntervalMs) {
+      const result = await request('rpc/ifx_claim_market_quote_refresh', {
+        method: 'POST',
+        body: JSON.stringify({ p_interval_seconds: Math.ceil(refreshIntervalMs / 1000) })
+      });
+      return result === true || (Array.isArray(result) && result[0] === true);
+    },
+    async saveQuotes(quotes) {
+      const rows = quotes.filter(quote =>
+        quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 &&
+        Number.isFinite(Date.parse(quote.timestamp))
+      ).map(quote => ({
+        symbol: quote.symbol,
+        price: quote.price,
+        change_24h_pct: quote.change_24h_pct,
+        quote_timestamp: quote.timestamp,
+        delay_seconds: quote.delay_seconds,
+        source: quote.source
+      }));
+      if (!rows.length) return;
+      await request('market_quote_cache?on_conflict=symbol', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(rows)
+      });
+    }
+  };
+}
+
 export interface MarketAdapterOptions {
   primaryProvider?: MarketDataProvider;
   maxStaleMs?: number;
   refreshIntervalMs?: number;
   maxSymbolsPerRefresh?: number;
+  sharedStore?: SharedMarketStore;
 }
 
 interface CachedQuote {
@@ -34,10 +112,12 @@ export class MarketAdapter {
   private nextBatchOffset = 0;
   private providerConfigured = false;
   private publicDisplayAuthorized = false;
+  private lastProviderRefreshFailed = false;
+  private readonly sharedStore?: SharedMarketStore;
 
   constructor(options: MarketAdapterOptions = {}) {
     const env: Record<string, string | undefined> = typeof process !== 'undefined' && process.env ? process.env : {};
-    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === 'true' || Boolean(options.primaryProvider);
+    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === 'true';
     // Only a server-side key may be used. VITE_ variables can be exposed to the browser bundle.
     const apiKey = this.publicDisplayAuthorized ? (env.TWELVEDATA_API_KEY || '') : '';
     const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
@@ -48,6 +128,7 @@ export class MarketAdapter {
     const batchSize = options.maxSymbolsPerRefresh ??
       (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
 
+    this.sharedStore = options.sharedStore || createSupabaseMarketStore();
     this.providerConfigured = Boolean(apiKey) || Boolean(options.primaryProvider);
     this.primaryProvider = options.primaryProvider || new TwelveDataProvider({
       apiKey,
@@ -63,6 +144,7 @@ export class MarketAdapter {
     this.providerConfigured = true;
     this.lastProviderRefreshAt = 0;
     this.nextBatchOffset = 0;
+    this.lastProviderRefreshFailed = false;
   }
 
   normalizeSymbol(symbol: string): string {
@@ -86,12 +168,39 @@ export class MarketAdapter {
     const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
     if (normalized.length === 0) return [];
 
+    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
+      return normalized.map(symbol => ({
+        symbol, price: null, change_24h_pct: null, bid: null, ask: null,
+        status: 'unconfigured' as const, timestamp: '', delay_seconds: 0,
+        source: !this.publicDisplayAuthorized
+          ? 'Public redistribution authorization required'
+          : 'Provider key not configured'
+      }));
+    }
+
+    if (this.sharedStore) {
+      // Shared quotes are read before deciding whether this instance may spend
+      // provider credits. Database failures never open a per-instance bypass.
+      try {
+        this.seedCache(await this.sharedStore.loadQuotes(normalized));
+      } catch {
+        // Keep authentic in-memory snapshots; the shared claim below remains fail-closed.
+      }
+    }
+
     const now = Date.now();
-    const refreshDue = now - this.lastProviderRefreshAt >= this.refreshIntervalMs;
+    let refreshDue = now - this.lastProviderRefreshAt >= this.refreshIntervalMs;
+    if (this.sharedStore) {
+      try {
+        refreshDue = await this.sharedStore.claimRefresh(this.refreshIntervalMs);
+      } catch {
+        refreshDue = false;
+      }
+    }
 
     if (refreshDue) {
-      // Set before awaiting so concurrent requests in one function instance
-      // cannot independently spend the provider quota.
+      // The database claim is atomic across instances. Without shared storage,
+      // this timestamp protects concurrent requests in this runtime.
       this.lastProviderRefreshAt = now;
       const batchSize = Math.min(this.maxSymbolsPerRefresh, normalized.length);
       const start = this.nextBatchOffset % normalized.length;
@@ -102,6 +211,8 @@ export class MarketAdapter {
 
       try {
         const providerQuotes = await this.primaryProvider.getQuotes(providerSymbols);
+        this.lastProviderRefreshFailed = providerQuotes.length === 0;
+        const acceptedQuotes: WebsiteMarketQuote[] = [];
         for (const quote of providerQuotes) {
           const symbol = this.normalizeSymbol(quote.symbol);
           const timestamp = new Date(quote.timestamp).getTime();
@@ -122,9 +233,16 @@ export class MarketAdapter {
             delay_seconds: Math.max(quote.delay_seconds, ageSeconds)
           } as WebsiteMarketQuote;
           this.cache.set(symbol, { quote: valid, fetchedAt: now });
+          acceptedQuotes.push(valid);
+        }
+        if (this.sharedStore && acceptedQuotes.length) {
+          try { await this.sharedStore.saveQuotes(acceptedQuotes); } catch {
+            // Keep the valid response and local cache; the next refresh claim remains DB-controlled.
+          }
         }
       } catch {
-        // Provider outage: only authentic cached quotes may be returned.
+        // Provider outage: only authentic cached quotes may be returned as stale.
+        this.lastProviderRefreshFailed = true;
       }
     }
 
@@ -142,9 +260,9 @@ export class MarketAdapter {
         sourceAge <= this.maxStaleMs
       ) {
         const cacheAge = checkedAt - cached.fetchedAt;
-        return cacheAge <= this.refreshIntervalMs
+        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs
           ? cached.quote
-          : { ...cached.quote, status: 'last_known' as const };
+          : { ...cached.quote, status: 'stale_cache' as const };
       }
 
       return {

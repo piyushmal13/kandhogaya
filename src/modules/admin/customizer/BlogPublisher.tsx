@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../../../lib/supabase";
+import { useAuth } from "../../../contexts/AuthContext";
 import { cn } from "../../../utils/cn";
 
 interface ClientBlogComment {
@@ -34,6 +35,7 @@ interface BlogPost {
 }
 
 export const BlogPublisher: React.FC = () => {
+  const { userProfile } = useAuth();
   const [blogsList, setBlogsList] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(false);
   const [pendingComments, setPendingComments] = useState<ClientBlogComment[]>([]);
@@ -92,11 +94,15 @@ export const BlogPublisher: React.FC = () => {
   };
 
   const moderateComment = async (id: string, status: "approved" | "rejected") => {
+    if (!userProfile?.id) {
+      console.error("[BlogPublisher] Comment moderation requires an authenticated admin profile.");
+      return;
+    }
     setCommentsLoading(true);
     try {
       const { error } = await supabase
         .from("blog_comments")
-        .update({ status, updated_at: new Date().toISOString() })
+        .update({ status, updated_at: new Date().toISOString(), moderated_at: new Date().toISOString(), moderated_by: userProfile.id })
         .eq("id", id)
         .eq("status", "pending");
       if (error) throw error;

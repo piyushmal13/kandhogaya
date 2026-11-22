@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS public.blog_comments (
   moderated_by UUID
 );
 
+ALTER TABLE public.blog_comments ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE public.blog_comments ADD COLUMN IF NOT EXISTS moderated_at TIMESTAMPTZ;
+ALTER TABLE public.blog_comments ADD COLUMN IF NOT EXISTS moderated_by UUID;
+
 CREATE INDEX IF NOT EXISTS idx_blog_comments_post_status_created
   ON public.blog_comments (post_slug, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_blog_comments_pending_created
@@ -60,6 +64,8 @@ CREATE POLICY "Visitors can submit pending blog comments"
     AND char_length(trim(body)) BETWEEN 12 AND 3000
     AND post_slug ~ '^[a-z0-9]+([a-z0-9-]*[a-z0-9])?$'
     AND created_at <= now()
+    AND moderated_at IS NULL
+    AND moderated_by IS NULL
   );
 
 DROP POLICY IF EXISTS "Blog editors can moderate comments" ON public.blog_comments;

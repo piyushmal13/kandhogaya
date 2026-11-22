@@ -18,6 +18,10 @@ interface UserProfile {
   avatar_url?: string;
 }
 
+export const createFailClosedProfile = (id: string, email?: string): UserProfile => ({
+  id, email, role: "user", isPro: false
+});
+
 interface AuthResult {
   success: boolean;
   error?: string;
@@ -90,7 +94,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           supabase.auth.getSession()
         ]);
 
+        if (userRes.error) throw userRes.error;
+        if (entitlementRes.error) throw entitlementRes.error;
+        if (sessionData.error) throw sessionData.error;
+
         const userData = userRes?.data || null;
+        if (!userData) throw new Error("Profile record unavailable");
         const rawEntitlements = entitlementRes?.data || [];
         // Map DB rows to the Entitlement shape the access engine expects
         const entitlementData: Entitlement[] = rawEntitlements.map((e: any) => ({
@@ -110,7 +119,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           const profileData = {
             ...base,
             role: serverRole,
-            isPro: entitlementData.some(e => e.active) || serverRole === "admin",
+            // Client entitlements are presentation state only; privileged APIs
+            // must independently authorize the verified server session.
+            isPro: entitlementData.some(e => e.active),
           };
           
           setUserProfile(profileData);
@@ -122,8 +133,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       } catch (err) {
         console.error("Institutional Identity Discovery Error (Recovery Active):", err);
         if (isMountedRef.current) {
-           const fallbackRole = import.meta.env.DEV ? "admin" : "user";
-           setUserProfile({ id: userId, email, role: fallbackRole as any, isPro: true });
+          // Fail closed on network, database, session, and cache failures.
+          // Never retain a stale elevated client profile after a failed refresh.
+          setUserProfile(createFailClosedProfile(userId, email));
+          setEntitlements([]);
+          lastFetchedId.current = null;
+          await removeSecureItem('encrypted_profile');
+          await removeSecureItem('encrypted_ents');
         }
       } finally {
         isFetchingRef.current = false;

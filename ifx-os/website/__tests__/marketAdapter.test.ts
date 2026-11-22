@@ -3,7 +3,7 @@
  * Location: /ifx-os/website/__tests__/marketAdapter.test.ts
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MarketAdapter } from '../market/marketAdapter';
 import { MarketDataProvider, ProviderHealth, WebsiteMarketQuote } from '../market/types';
 
@@ -100,8 +100,12 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
   let adapter: MarketAdapter;
 
   beforeEach(() => {
+    vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'true');
+    vi.stubEnv('TWELVEDATA_API_KEY', 'test-provider-key');
     adapter = new MarketAdapter();
   });
+
+  afterEach(() => vi.unstubAllEnvs());
 
   it('limits each provider refresh to eight symbols and reuses cached quotes', async () => {
     class CountingProvider extends MockLiveProvider {
@@ -128,6 +132,34 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
     expect(second).toHaveLength(10);
     expect(second.filter(q => q.price !== null)).toHaveLength(8);
     expect(second.filter(q => q.status === 'unavailable')).toHaveLength(2);
+  });
+
+  it('returns UNCONFIGURED with null prices when the key or redistribution authorization is absent', async () => {
+    vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'false');
+    const unconfigured = new MarketAdapter();
+    const quote = await unconfigured.getQuote('EUR/USD');
+    expect(quote.status).toBe('unconfigured');
+    expect(quote.price).toBeNull();
+    expect(quote.source).toMatch(/authorization|required|not configured/i);
+  });
+
+  it('transitions unconfigured to live to stale_cache without changing quote values', async () => {
+    vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'false');
+    const stateful = new MarketAdapter();
+    const before = await stateful.getQuote('EUR/USD');
+    expect(before.status).toBe('unconfigured');
+    expect(before.price).toBeNull();
+
+    vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'true');
+    const configured = new MarketAdapter({ primaryProvider: new MockLiveProvider() });
+    const live = await configured.getQuote('EUR/USD');
+    expect(live.status).toBe('live');
+    expect(live.price).toBe(1.0942);
+
+    configured.setProvider(new MockFailingProvider());
+    const stale = await configured.getQuote('EUR/USD');
+    expect(stale.status).toBe('stale_cache');
+    expect(stale.price).toBe(1.0942);
   });
 
   it('normalizes currency pair symbols accurately', () => {
@@ -158,7 +190,7 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
     expect(quote.delay_seconds).toBe(900);
   });
 
-  it('falls back to status LAST_KNOWN with accurate timestamp if provider fails but cache exists', async () => {
+  it('falls back to status STALE_CACHE with accurate timestamp if provider fails but cache exists', async () => {
     const cachedTime = new Date(Date.now() - 1000 * 60 * 15).toISOString(); // 15 mins old
     adapter.seedCache([
       {
@@ -179,7 +211,7 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
 
     expect(quote.symbol).toBe('EUR/USD');
     expect(quote.price).toBe(1.0915);
-    expect(quote.status).toBe('last_known');
+    expect(quote.status).toBe('stale_cache');
     expect(quote.timestamp).toBe(cachedTime);
   });
 

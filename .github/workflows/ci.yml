@@ -2,9 +2,11 @@ name: IFX Trades CI/CD Pipeline
 
 on:
   push:
-    branches: [ "main", "staging" ]
+    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "feat/ci-parity-and-qa-continuation" ]
+  schedule:
+    - cron: "23 2 * * *"
 
 jobs:
   build-and-test:
@@ -13,7 +15,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [20.x]
+        node-version: [22.x]
 
     steps:
     - name: 📥 Checkout Repository
@@ -28,6 +30,27 @@ jobs:
     - name: 📦 Install Dependencies
       run: npm ci
 
+    - name: 🔐 Capture npm audit advisory inventory
+      run: |
+        npm audit --json > /tmp/npm-audit.json || true
+        node --input-type=module -e '
+          import fs from "node:fs";
+          const report = JSON.parse(fs.readFileSync("/tmp/npm-audit.json", "utf8"));
+          const advisories = Object.entries(report.vulnerabilities || {}).map(([name, item]) => ({
+            package: name,
+            severity: item.severity,
+            direct: item.isDirect,
+            range: item.range,
+            fixAvailable: item.fixAvailable,
+            advisories: (item.via || []).filter(v => typeof v === "object").map(v => ({
+              title: v.title, url: v.url, range: v.range, cwe: v.cwe, cvss: v.cvss
+            }))
+          }));
+          console.log(JSON.stringify({
+            totals: report.metadata?.vulnerabilities || {},
+            packages: advisories
+          }, null, 2));
+        '
     - name: 🧹 Run Strict Linter
       run: npm run lint
       
@@ -37,13 +60,46 @@ jobs:
     - name: 🧪 Execute Test Suite
       run: npm run test
 
-    - name: 🏗️ Verify SSR & Client Build 
+    - name: 🧭 Verify Local and Serverless API Route Parity
+      run: npm run verify:api-parity
+
+    - name: 🏗️ Verify SSR & Client Build
       run: npm run build:all
       env:
         NODE_ENV: production
-        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        # CI-only syntactically valid endpoint/key; Playwright intercepts all Supabase
+        # HTTP and realtime traffic so no live Supabase project is contacted.
+        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://ifx-ci-smoke.supabase.co' }}
+        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'ifx-ci-smoke-anon-key-not-for-production' }}
         
+    - name: 🌐 Install Chromium for Browser Smoke Tests
+      run: npx playwright install --with-deps chromium
+
+    - name: 🚀 Start built Express app (frontend + API)
+      run: |
+        npm run start > /tmp/ifx-server.log 2>&1 &
+        for attempt in $(seq 1 30); do
+          if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then
+            exit 0
+          fi
+          sleep 2
+        done
+        cat /tmp/ifx-server.log
+        exit 1
+      env:
+        NODE_ENV: production
+        PORT: 4173
+        JWT_SECRET: ifx-ci-smoke-only-not-for-production
+        # CI-only syntactically valid endpoint/key; Playwright intercepts all Supabase
+        # HTTP and realtime traffic so no live Supabase project is contacted.
+        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://ifx-ci-smoke.supabase.co' }}
+        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'ifx-ci-smoke-anon-key-not-for-production' }}
+
+    - name: 🧪 Run Playwright route smoke tests
+      run: npm run qa:headless
+      env:
+        QA_BASE_URL: http://127.0.0.1:4173
+
     - name: 🚨 Snyk Security Audit
       uses: snyk/actions/node@master
       env:
