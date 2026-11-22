@@ -36,14 +36,14 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  claimed BOOLEAN := FALSE;
+  changed_rows INTEGER := 0;
 BEGIN
   UPDATE public.market_quote_refresh_lock
      SET last_refresh_at = clock_timestamp()
    WHERE singleton = TRUE
      AND last_refresh_at <= clock_timestamp() - make_interval(secs => GREATEST(COALESCE(p_interval_seconds, 900), 900));
-  GET DIAGNOSTICS claimed = ROW_COUNT;
-  RETURN claimed;
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  RETURN changed_rows > 0;
 END;
 $$;
 
