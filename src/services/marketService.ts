@@ -87,28 +87,30 @@ export const marketService = {
     if (missing.length > 0) {
       try {
         const databaseSymbols = [...new Set(missing.flatMap((symbol) => [symbol, symbol.replace("/", "")]))];
-        let cacheResult: { data: any[] | null; error: any } = await supabase
+        // Older deployments used change/created_at rather than change_24h/last_updated.
+        // Query the legacy schema separately so Supabase's generated result types stay exact.
+        let timestampColumn: "last_updated" | "created_at" = "last_updated";
+        let changeColumn: "change_24h" | "change" = "change_24h";
+        let rows: any[] = [];
+        const currentCacheResult = await supabase
           .from("market_data")
           .select("id, symbol, price, change_24h, last_updated")
           .in("symbol", databaseSymbols)
           .order("last_updated", { ascending: false });
 
-        // Older deployments used change/created_at rather than change_24h/last_updated.
-        // Support both known schemas, while retaining the same one-hour freshness gate.
-        let timestampColumn: "last_updated" | "created_at" = "last_updated";
-        let changeColumn: "change_24h" | "change" = "change_24h";
-        if (cacheResult.error) {
-          cacheResult = await supabase
+        if (currentCacheResult.error) {
+          const legacyCacheResult = await supabase
             .from("market_data")
             .select("id, symbol, price, change, created_at")
             .in("symbol", databaseSymbols)
             .order("created_at", { ascending: false });
+          if (legacyCacheResult.error) throw legacyCacheResult.error;
+          rows = Array.isArray(legacyCacheResult.data) ? legacyCacheResult.data : [];
           timestampColumn = "created_at";
           changeColumn = "change";
+        } else {
+          rows = Array.isArray(currentCacheResult.data) ? currentCacheResult.data : [];
         }
-        if (cacheResult.error) throw cacheResult.error;
-
-        const rows = Array.isArray(cacheResult.data) ? cacheResult.data : [];
         for (const row of rows) {
           const cacheRow = row as Record<string, unknown>;
           const rawSymbol = String(cacheRow.symbol || "").trim().toUpperCase();
