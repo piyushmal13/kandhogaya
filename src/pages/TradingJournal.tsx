@@ -18,17 +18,8 @@ import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from 
 import { parseMt4HtmlStatement } from "../lib/parsers/mt4StatementParser";
 import { parseCsvStatement } from "../lib/parsers/csvStatementParser";
 
-// Default starting trades to demonstrate instant usability
-const INITIAL_DEMO_TRADES: TradeExecution[] = [
-  { ticket: '782910', symbol: 'EURUSD', direction: 'BUY', lots: 1.0, openTime: '2026-03-01T08:00:00Z', closeTime: '2026-03-01T14:30:00Z', openPrice: 1.0840, closePrice: 1.0890, pnl: 500.00, notes: 'London session breakout' },
-  { ticket: '782911', symbol: 'GBPUSD', direction: 'SELL', lots: 1.0, openTime: '2026-03-02T09:15:00Z', closeTime: '2026-03-02T16:00:00Z', openPrice: 1.2980, closePrice: 1.3010, pnl: -300.00, notes: 'Stopped out before NY open' },
-  { ticket: '782912', symbol: 'XAUUSD', direction: 'BUY', lots: 0.5, openTime: '2026-03-03T10:00:00Z', closeTime: '2026-03-03T18:00:00Z', openPrice: 2710.0, closePrice: 2726.0, pnl: 800.00, notes: 'Fed rate pause liquidity grab' },
-  { ticket: '782913', symbol: 'USDJPY', direction: 'BUY', lots: 1.0, openTime: '2026-03-04T08:30:00Z', closeTime: '2026-03-04T12:00:00Z', openPrice: 154.50, closePrice: 154.10, pnl: -400.00, notes: 'BoJ verbal intervention' },
-  { ticket: '782914', symbol: 'AUDUSD', direction: 'BUY', lots: 1.0, openTime: '2026-03-05T08:00:00Z', closeTime: '2026-03-05T15:00:00Z', openPrice: 0.6520, closePrice: 0.6580, pnl: 600.00, notes: 'Asian range expansion' }
-];
-
 export const TradingJournal: React.FC = () => {
-  const [trades, setTrades] = useState<TradeExecution[]>(INITIAL_DEMO_TRADES);
+  const [trades, setTrades] = useState<TradeExecution[]>([]);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
   const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'import'>('log');
   const [importNotice, setImportNotice] = useState<string | null>(null);
@@ -188,7 +179,9 @@ export const TradingJournal: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
-                  {trades.map((t, idx) => (
+                  {trades.length === 0 ? (
+                    <tr><td colSpan={8} className="py-14 px-6 text-center"><div className="text-sm font-bold text-white">No executions recorded</div><p className="mt-2 text-xs text-white/45">Your verified trades will appear here after you add an execution or import a broker statement.</p></td></tr>
+                  ) : trades.map((t, idx) => (
                     <tr key={t.ticket || idx} className="hover:bg-white/[0.02] transition-colors">
                       <td className="py-3 px-4 text-white/40">#{t.ticket || idx + 1}</td>
                       <td className="py-3 px-4 font-bold text-white">{t.symbol}</td>
