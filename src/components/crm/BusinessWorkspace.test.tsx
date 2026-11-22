@@ -90,6 +90,15 @@ describe("BusinessWorkspace interactive CRM", () => {
     });
     expect(screen.getByRole("button", { name: "Open Asha Rao" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open Ravi Kumar" })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Search leads" }), {
+      target: { value: "" }
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Filter leads by type" }), {
+      target: { value: "partner_ib" }
+    });
+    expect(screen.getByRole("button", { name: "Open Ravi Kumar" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Asha Rao" })).not.toBeInTheDocument();
   });
 
   it("creates a lead and only shows server-confirmed after the API returns an ID", async () => {
