@@ -130,6 +130,14 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
     expect(second.filter(q => q.status === 'unavailable')).toHaveLength(2);
   });
 
+  it('returns UNCONFIGURED with null prices when the key or redistribution authorization is absent', async () => {
+    const unconfigured = new MarketAdapter();
+    const quote = await unconfigured.getQuote('EUR/USD');
+    expect(quote.status).toBe('unconfigured');
+    expect(quote.price).toBeNull();
+    expect(quote.source).toMatch(/authorization|required|not configured/i);
+  });
+
   it('normalizes currency pair symbols accurately', () => {
     expect(adapter.normalizeSymbol('eurusd')).toBe('EUR/USD');
     expect(adapter.normalizeSymbol('GBP/USD')).toBe('GBP/USD');
@@ -158,7 +166,7 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
     expect(quote.delay_seconds).toBe(900);
   });
 
-  it('falls back to status LAST_KNOWN with accurate timestamp if provider fails but cache exists', async () => {
+  it('falls back to status STALE_CACHE with accurate timestamp if provider fails but cache exists', async () => {
     const cachedTime = new Date(Date.now() - 1000 * 60 * 15).toISOString(); // 15 mins old
     adapter.seedCache([
       {
@@ -179,7 +187,7 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
 
     expect(quote.symbol).toBe('EUR/USD');
     expect(quote.price).toBe(1.0915);
-    expect(quote.status).toBe('last_known');
+    expect(quote.status).toBe('stale_cache');
     expect(quote.timestamp).toBe(cachedTime);
   });
 
