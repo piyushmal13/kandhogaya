@@ -24,6 +24,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
   const [notice, setNotice] = useState("");
   const [expanded, setExpanded] = useState(!collapsible);
   const titleId = `blog-comments-${postSlug}`;
+  const discussionBodyId = `blog-comments-body-${postSlug}`;
   const nameInputId = `blog-comment-name-${postSlug}`;
   const bodyInputId = `blog-comment-body-${postSlug}`;
   const websiteInputId = `blog-comment-website-${postSlug}`;
@@ -49,8 +50,8 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
   }, [postSlug]);
 
   useEffect(() => {
-    void loadComments();
-  }, [loadComments]);
+    if (expanded) void loadComments();
+  }, [loadComments, expanded]);
 
   const submitComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -110,7 +111,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
           type="button"
           onClick={() => setExpanded(value => !value)}
           aria-expanded={expanded}
-          aria-controls={titleId}
+          aria-controls={discussionBodyId}
           className="flex w-full items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-3">
@@ -137,7 +138,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
       )}
 
       {(!collapsible || expanded) && (
-        <div className={collapsible ? "mt-5 space-y-6" : "mt-6 space-y-8"}>
+        <div id={discussionBodyId} className={collapsible ? "mt-5 space-y-6" : "mt-6 space-y-8"}>
           <form onSubmit={submitComment} className="space-y-4">
         <div>
           <label htmlFor={nameInputId} className="mb-1.5 block text-xs font-semibold text-gray-300">Your name</label>
