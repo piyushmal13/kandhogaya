@@ -35,14 +35,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// Normalize only publisher-provided data. Missing dates/URLs are rejected, never fabricated.\nconst input = $input.all();\nconst output = [];\nfor (const item of input) {\n  const title = String(item.json.title || \"\").trim();\n  const sourceUrl = String(item.json.link || item.json.url || \"\").trim();\n  const rawDate = item.json.isoDate || item.json.pubDate || item.json.publishedAt;\n  const publishedAt = rawDate && Number.isFinite(Date.parse(rawDate)) ? new Date(rawDate).toISOString() : null;\n  const summary = String(item.json.contentSnippet || item.json.content || item.json.description || \"\")\n    .replace(/<[^>]*>/g, \" \").replace(/\\s+/g, \" \").trim().slice(0, 600);\n  if (!title || !sourceUrl || !publishedAt) continue;\n\n  const lower = (title + \" \" + summary).toLowerCase();\n  const category = /gold|xauusd|bullion/.test(lower) ? \"gold\"\n    : /bitcoin|ethereum|crypto|\\bbtc\\b|\\beth\\b/.test(lower) ? \"crypto\"\n    : /eur\\/usd|gbp\\/usd|usd\\/jpy|forex|currency/.test(lower) ? \"majors\" : \"macro\";\n  const high = /fomc decision|rate decision|policy rate|interest rate decision|consumer price index|\\bcpi\\b|nonfarm payroll|\\bnfp\\b|emergency central bank/.test(lower);\n  const medium = /federal reserve|\\bfed\\b|\\becb\\b|bank of england|bank of japan|inflation|employment|gross domestic product|\\bgdp\\b|treasury yield/.test(lower);\n  const impact = high ? \"HIGH\" : medium ? \"MEDIUM\" : \"LOW\";\n  const relatedSymbols = [];\n  if (category === \"gold\") relatedSymbols.push(\"XAUUSD\");\n  if (category === \"crypto\") {\n    if (/bitcoin|\\bbtc\\b/.test(lower)) relatedSymbols.push(\"BTCUSD\");\n    if (/ethereum|\\beth\\b/.test(lower)) relatedSymbols.push(\"ETHUSD\");\n  }\n  if (category === \"majors\") {\n    if (/eur|euro/.test(lower)) relatedSymbols.push(\"EURUSD\");\n    if (/gbp|sterling|pound/.test(lower)) relatedSymbols.push(\"GBPUSD\");\n    if (/jpy|yen/.test(lower)) relatedSymbols.push(\"USDJPY\");\n  }\n  output.push({ json: {\n    external_id: sourceUrl,\n    source_url: sourceUrl,\n    headline: title,\n    summary,\n    category,\n    impact,\n    source: \"ForexLive\",\n    related_symbols: [...new Set(relatedSymbols)],\n    bias: \"NEUTRAL\",\n    published_at: publishedAt\n  }});\n}\nreturn output.slice(0, 10);"
+        "jsCode": "// Normalize only publisher-provided data. Missing dates/URLs are rejected, never fabricated.\nconst input = $input.all();\nconst output = [];\nfor (const item of input) {\n  const title = String(item.json.title || \"\").trim();\n  const sourceUrl = String(item.json.link || item.json.url || \"\").trim();\n  const rawDate = item.json.isoDate || item.json.pubDate || item.json.publishedAt;\n  const publishedAt = rawDate && Number.isFinite(Date.parse(rawDate)) ? new Date(rawDate).toISOString() : null;\n  const summary = String(item.json.contentSnippet || item.json.content || item.json.description || \"\")\n    .replace(/<[^>]*>/g, \" \").replace(/\\s+/g, \" \").trim().slice(0, 600);\n  if (!title || !sourceUrl || !publishedAt) continue;\n\n  const lower = (title + \" \" + summary).toLowerCase();\n  const category = /gold|xauusd|bullion/.test(lower) ? \"gold\"\n    : /bitcoin|ethereum|crypto|\\bbtc\\b|\\beth\\b/.test(lower) ? \"crypto\"\n    : /eur\\/usd|gbp\\/usd|usd\\/jpy|forex|currency/.test(lower) ? \"majors\" : \"macro\";\n  const high = /fomc decision|rate decision|policy rate|interest rate decision|consumer price index|\\bcpi\\b|nonfarm payroll|\\bnfp\\b|emergency central bank/.test(lower);\n  const medium = /federal reserve|\\bfed\\b|\\becb\\b|bank of england|bank of japan|inflation|employment|gross domestic product|\\bgdp\\b|treasury yield/.test(lower);\n  const impact = high ? \"HIGH\" : medium ? \"MEDIUM\" : \"LOW\";\n  const relatedSymbols = [];\n  if (category === \"gold\") relatedSymbols.push(\"XAUUSD\");\n  if (category === \"crypto\") {\n    if (/bitcoin|\\bbtc\\b/.test(lower)) relatedSymbols.push(\"BTCUSD\");\n    if (/ethereum|\\beth\\b/.test(lower)) relatedSymbols.push(\"ETHUSD\");\n  }\n  if (category === \"majors\") {\n    if (/eur|euro/.test(lower)) relatedSymbols.push(\"EURUSD\");\n    if (/gbp|sterling|pound/.test(lower)) relatedSymbols.push(\"GBPUSD\");\n    if (/jpy|yen/.test(lower)) relatedSymbols.push(\"USDJPY\");\n  }\n  output.push({ json: {\n    external_id: sourceUrl,\n    source_url: sourceUrl,\n    headline: title,\n    summary,\n    category,\n    impact,\n    source: String(item.json.source_name || \"Source not identified\"),\n    related_symbols: [...new Set(relatedSymbols)],\n    bias: \"NEUTRAL\",\n    published_at: publishedAt\n  }});\n}\nreturn output.slice(0, 10);"
       },
       "name": "Sanitize & Classify Macro Wire",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        300
+        1120,
+        500
       ]
     },
     {
@@ -79,8 +79,83 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        900,
+        1340,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+        "options": {}
+      },
+      "name": "Fetch Federal Reserve RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => ({ json: { ...item.json, source_name: \"Federal Reserve\" } }));"
+      },
+      "name": "Tag Federal Reserve Source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ecb.europa.eu/rss/press.html",
+        "options": {}
+      },
+      "name": "Fetch ECB RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => ({ json: { ...item.json, source_name: \"European Central Bank\" } }));"
+      },
+      "name": "Tag ECB Source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => ({ json: { ...item.json, source_name: \"ForexLive\" } }));"
+      },
+      "name": "Tag ForexLive Source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
         300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "name": "Merge Approved Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        900,
+        500
       ]
     }
   ],
@@ -93,10 +168,90 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Fetch Federal Reserve RSS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch ECB RSS",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Fetch ForexLive RSS": {
+      "main": [
+        [
+          {
+            "node": "Tag ForexLive Source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Federal Reserve RSS": {
+      "main": [
+        [
+          {
+            "node": "Tag Federal Reserve Source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch ECB RSS": {
+      "main": [
+        [
+          {
+            "node": "Tag ECB Source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag ForexLive Source": {
+      "main": [
+        [
+          {
+            "node": "Merge Approved Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Federal Reserve Source": {
+      "main": [
+        [
+          {
+            "node": "Merge Approved Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Tag ECB Source": {
+      "main": [
+        [
+          {
+            "node": "Merge Approved Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Approved Sources": {
       "main": [
         [
           {
