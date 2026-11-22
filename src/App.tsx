@@ -105,7 +105,7 @@ const AnimatedRoutes = () => {
             <Route path="/research" element={<Research />} />
             <Route path="/intelligence" element={<Intelligence />} />
             <Route path="/calendar" element={<EconomicCalendar />} />
-            <Route path="/journal" element={<TradingJournal />} />
+            <Route path="/journal" element={<ProtectedRoute><TradingJournal /></ProtectedRoute>} />
             <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
             <Route path="/calculators" element={<CalculatorsHub />} />
             <Route path="/community" element={<Community />} />
