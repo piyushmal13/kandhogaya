@@ -266,23 +266,44 @@ app.get("/api/intelligence/market", async (req: Request, res: Response) => {
     try {
       const db = getSupabase();
       const lookupSymbols = [...new Set(symbols.flatMap((symbol) => [symbol, symbol.replace("/", "")]))];
-      const { data: rows, error } = await db
+      let cacheRows: any[] = [];
+      let timestampField: "last_updated" | "created_at" = "last_updated";
+      let changeField: "change_24h" | "change" = "change_24h";
+
+      const currentCache = await db
         .from("market_data")
         .select("symbol, price, change_24h, last_updated")
         .in("symbol", lookupSymbols)
         .order("last_updated", { ascending: false });
-      if (!error && Array.isArray(rows)) {
+      if (currentCache.error) {
+        // Backward-compatible read for the original database/migrations.sql schema.
+        const legacyCache = await db
+          .from("market_data")
+          .select("symbol, price, change, created_at")
+          .in("symbol", lookupSymbols)
+          .order("created_at", { ascending: false });
+        if (!legacyCache.error && Array.isArray(legacyCache.data)) {
+          cacheRows = legacyCache.data;
+          timestampField = "created_at";
+          changeField = "change";
+        }
+      } else if (Array.isArray(currentCache.data)) {
+        cacheRows = currentCache.data;
+      }
+
+      if (cacheRows.length) {
         const seen = new Set<string>();
-        const snapshots = rows.flatMap((row: any) => {
+        const snapshots = cacheRows.flatMap((row: any) => {
           const raw = String(row.symbol || "").trim().toUpperCase();
           const symbol = raw.includes("/") ? raw : raw.length === 6 ? `${raw.slice(0, 3)}/${raw.slice(3)}` : raw;
-          const timestamp = typeof row.last_updated === "string" ? row.last_updated : "";
+          const timestamp = typeof row[timestampField] === "string" ? row[timestampField] : "";
           const price = Number(row.price);
           const age = Date.now() - Date.parse(timestamp);
           if (!symbols.includes(symbol) || seen.has(symbol) || !Number.isFinite(price) || price <= 0 ||
               !Number.isFinite(Date.parse(timestamp)) || age < 0 || age > 60 * 60 * 1000) return [];
           seen.add(symbol);
-          const change = row.change_24h === null || row.change_24h === undefined ? null : Number(row.change_24h);
+          const rawChange = row[changeField];
+          const change = rawChange === null || rawChange === undefined ? null : Number(rawChange);
           return [{
             symbol, price,
             change_24h_pct: change !== null && Number.isFinite(change) ? change : null,
@@ -316,7 +337,27 @@ app.get("/api/intelligence/market", async (req: Request, res: Response) => {
       }));
     if (snapshots.length) {
       try {
-        await getSupabase().from("market_data").upsert(snapshots, { onConflict: "symbol" });
+        const db = getSupabase();
+        const currentWrite = await db
+          .from("market_data")
+          .upsert(snapshots, { onConflict: "symbol" });
+
+        if (currentWrite.error) {
+          // Fall back to the original market_data schema without manufacturing
+          // a percentage change when the provider does not supply one.
+          const legacySnapshots = snapshots.map((snapshot: any) => ({
+            symbol: snapshot.symbol,
+            price: String(snapshot.price),
+            change: snapshot.change_24h === null || snapshot.change_24h === undefined
+              ? "—"
+              : String(snapshot.change_24h),
+            up: snapshot.change_24h === null || snapshot.change_24h === undefined
+              ? null
+              : snapshot.change_24h >= 0,
+            created_at: snapshot.last_updated
+          }));
+          await db.from("market_data").upsert(legacySnapshots, { onConflict: "symbol" });
+        }
       } catch {
         // A read-only database key must not prevent valid provider quotes being served.
       }
