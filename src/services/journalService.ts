@@ -157,6 +157,30 @@ export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string)
   return { inserted: fresh.length, skipped: trades.length - fresh.length };
 }
 
+export async function createAccount(input: {
+  account_name: string; currency: string; starting_balance: number; broker_name?: string;
+}): Promise<JournalAccount> {
+  const userId = await requireUserId();
+  const { data, error } = await supabase.from("journal_accounts")
+    .insert({ ...input, user_id: userId }).select(accountColumns).single();
+  if (error) throw new Error(`Unable to create journal account: ${error.message}`);
+  return data as unknown as JournalAccount;
+}
+
+export async function updateAccount(id: string, patch: Partial<Pick<JournalAccount, "account_name" | "currency" | "starting_balance">>): Promise<JournalAccount> {
+  const userId = await requireUserId();
+  const { data, error } = await supabase.from("journal_accounts")
+    .update(patch).eq("id", id).eq("user_id", userId).select(accountColumns).single();
+  if (error) throw new Error(`Unable to update journal account: ${error.message}`);
+  return data as unknown as JournalAccount;
+}
+
+export async function deleteAccount(id: string): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase.from("journal_accounts").delete().eq("id", id).eq("user_id", userId);
+  if (error) throw new Error(`Unable to delete journal account: ${error.message}`);
+}
+
 export const journalService = {
-  fetchOrCreateDefaultAccount, fetchTrades, createTrade, updateTrade, deleteTrade, bulkUpsertTrades
+  fetchOrCreateDefaultAccount, createAccount, updateAccount, deleteAccount, fetchTrades, createTrade, updateTrade, deleteTrade, bulkUpsertTrades
 };
