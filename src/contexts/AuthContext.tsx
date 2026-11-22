@@ -99,6 +99,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (sessionData.error) throw sessionData.error;
 
         const userData = userRes?.data || null;
+        if (!userData) throw new Error("Profile record unavailable");
         const rawEntitlements = entitlementRes?.data || [];
         // Map DB rows to the Entitlement shape the access engine expects
         const entitlementData: Entitlement[] = rawEntitlements.map((e: any) => ({
