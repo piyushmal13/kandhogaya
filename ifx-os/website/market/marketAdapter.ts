@@ -38,7 +38,7 @@ export class MarketAdapter {
 
   constructor(options: MarketAdapterOptions = {}) {
     const env: Record<string, string | undefined> = typeof process !== 'undefined' && process.env ? process.env : {};
-    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === 'true' || Boolean(options.primaryProvider);
+    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === 'true';
     // Only a server-side key may be used. VITE_ variables can be exposed to the browser bundle.
     const apiKey = this.publicDisplayAuthorized ? (env.TWELVEDATA_API_KEY || '') : '';
     const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
