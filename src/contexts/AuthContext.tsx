@@ -18,6 +18,10 @@ interface UserProfile {
   avatar_url?: string;
 }
 
+export const createFailClosedProfile = (id: string, email?: string): UserProfile => ({
+  id, email, role: "user", isPro: false
+});
+
 interface AuthResult {
   success: boolean;
   error?: string;
@@ -130,7 +134,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (isMountedRef.current) {
           // Fail closed on network, database, session, and cache failures.
           // Never retain a stale elevated client profile after a failed refresh.
-          setUserProfile({ id: userId, email, role: "user", isPro: false });
+          setUserProfile(createFailClosedProfile(userId, email));
           setEntitlements([]);
           lastFetchedId.current = null;
           await removeSecureItem('encrypted_profile');
