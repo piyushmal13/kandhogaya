@@ -108,6 +108,10 @@ async function startServer() {
   apiRouter.patch("/admin/manage/campaigns/:id",  AdminManageController.updateCampaign);
   apiRouter.delete("/admin/manage/campaigns/:id", AdminManageController.deleteSponsor);
   apiRouter.get("/admin/manage/leads",            AdminManageController.getLeads);
+  apiRouter.post("/crm/leads",                         AdminManageController.createLead);
+  apiRouter.patch("/crm/leads/:id/stage",               AdminManageController.updateLeadStage);
+  apiRouter.post("/crm/leads/:id/activities",           AdminManageController.addLeadActivity);
+  apiRouter.post("/crm/partners",                       AdminManageController.createCrmPartner);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/tradebook/analyze", async (req, res) => {
