@@ -42,7 +42,8 @@ describe("parseMt5Report", () => {
     <tr><td>203</td><td>EURUSD</td><td>buy</td><td>0.2</td><td>2026.02.02 09:00:00</td><td>2026.02.02 11:00:00</td><td>1.1</td><td>1.12</td><td>20</td></tr></table>`;
     const result = parseMt5Report(html);
     expect(result.trades.map(item => item.symbol)).toEqual(["US100","GBPJPY","EURUSD"]);
-    expect(result.trades.find(item => item.ticket === "203")).toMatchObject({ lots: 0.3, pnl: 30 });
+    expect(result.trades.find(item => item.ticket === "203")?.lots).toBeCloseTo(0.3);
+    expect(result.trades.find(item => item.ticket === "203")?.pnl).toBe(30);
   });
 
   it("supports Spanish localized headers and omitted optional open columns", () => {
