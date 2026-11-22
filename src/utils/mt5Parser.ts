@@ -102,7 +102,7 @@ export function parseMt5Report(source: string): Mt5ParseResult {
   const { index, columns } = findHeader(rows);
   const legs: Leg[] = [];
 
-  for (const [rowIndex, row] of rows.slice(index + 1).entries()) {
+  for (const row of rows.slice(index + 1)) {
     const value = (field: string) => {
       const column = columns[field];
       return column >= 0 ? row[column] ?? "" : "";
