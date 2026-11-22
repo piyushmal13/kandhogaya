@@ -22,18 +22,10 @@ import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades } from "../s
 import { parseMt5Report } from "../utils/mt5Parser";
 import { calculateJournalAnalytics } from "../utils/journalAnalytics";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
-import { useAuth } from "../contexts/AuthContext";
-import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades } from "../services/journalService";
-import { parseMt5Report } from "../utils/mt5Parser";
-import { calculateJournalAnalytics } from "../utils/journalAnalytics";
-import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
 
 export const TradingJournal: React.FC = () => {
   const { user } = useAuth();
-  const { user } = useAuth();
   const [trades, setTrades] = useState<TradeExecution[]>([]);
-  const [journalLoading, setJournalLoading] = useState(true);
-  const [journalError, setJournalError] = useState<string | null>(null);
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
