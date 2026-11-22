@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS public.journal_accounts (
 
 CREATE INDEX IF NOT EXISTS idx_journal_accounts_user_created
   ON public.journal_accounts (user_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_journal_accounts_primary_per_user
+  ON public.journal_accounts (user_id) WHERE account_name = 'Primary Account';
 
 ALTER TABLE public.journal_accounts ENABLE ROW LEVEL SECURITY;
 
