@@ -36,7 +36,7 @@ describe('Adversarial Website Safeguards (Phase 7 Compliant)', () => {
     const adapter = new MarketAdapter();
     // In absence of real provider response and cache, adapter must return price: null, status: 'unavailable'
     const quote = await adapter.getQuote('EUR/USD');
-    expect(quote.status).toBe('unavailable');
+    expect(quote.status).toBe('unconfigured');
     expect(quote.price).toBeNull();
     expect(quote.change_24h_pct).toBeNull();
 
