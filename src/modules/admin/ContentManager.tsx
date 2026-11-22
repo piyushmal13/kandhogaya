@@ -9,6 +9,7 @@ import { Dialog } from "../../components/ui/Dialog";
 import { cn } from "../../utils/cn";
 
 import { Blog } from "../../types";
+import { BlogCommentModeration } from "./BlogCommentModeration";
 
 type ContentPost = Blog;
 
@@ -326,6 +327,8 @@ export const ContentManager = () => {
           {toast.msg}
         </div>
       )}
+
+      <BlogCommentModeration />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7">
