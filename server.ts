@@ -42,7 +42,16 @@ async function startServer() {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         "img-src": ["'self'", "data:", "https://*.supabase.co", "https://images.unsplash.com", "https://i.pravatar.cc", "https://*.google-analytics.com", "https://www.googletagmanager.com"],
         "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com"],
-        "connect-src": ["'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://*.google-analytics.com", "https://www.google-analytics.com"],
+        "connect-src": [
+          "'self'",
+          "https://*.supabase.co",
+          "wss://*.supabase.co",
+          "https://*.google-analytics.com",
+          "https://www.google-analytics.com",
+          "https://analytics.google.com",
+          "https://stats.g.doubleclick.net",
+          "https://www.google.com"
+        ],
         "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
         "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       },
@@ -100,6 +109,10 @@ async function startServer() {
   apiRouter.patch("/admin/manage/campaigns/:id",  AdminManageController.updateCampaign);
   apiRouter.delete("/admin/manage/campaigns/:id", AdminManageController.deleteSponsor);
   apiRouter.get("/admin/manage/leads",            AdminManageController.getLeads);
+  apiRouter.post("/crm/leads",                         AdminManageController.createLead);
+  apiRouter.patch("/crm/leads/:id/stage",               AdminManageController.updateLeadStage);
+  apiRouter.post("/crm/leads/:id/activities",           AdminManageController.addLeadActivity);
+  apiRouter.post("/crm/partners",                       AdminManageController.createCrmPartner);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/tradebook/analyze", async (req, res) => {
@@ -302,7 +315,8 @@ async function startServer() {
 
   // --- FRONTEND INTEGRATION ---
   if (config.isProduction) {
-    const distPath = path.join(__dirname, "dist");
+    // When bundled, __dirname is already <project>/dist; when running source, it is <project>.
+    const distPath = path.basename(__dirname) === "dist" ? __dirname : path.join(__dirname, "dist");
     app.use(express.static(distPath, { 
       index: false,
       setHeaders: (res, filePath) => {

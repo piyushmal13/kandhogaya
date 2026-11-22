@@ -15,6 +15,10 @@ const ReferralHandler = () => {
 };
 
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
+  const host = typeof window !== "undefined" ? window.location.hostname : "";
+  const shouldLoadSpeedInsights =
+    host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".vercel.app");
+
   return (
     <>
       <ScrollToTop />
@@ -37,9 +41,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
 
         <WhatsAppButton />
         <CorporateIntakeWidget />
-        {typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname) && (
-          <SpeedInsights />
-        )}
+        {shouldLoadSpeedInsights && <SpeedInsights />}
       </div>
     </>
   );

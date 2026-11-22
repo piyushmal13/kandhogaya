@@ -30,10 +30,10 @@ export const HeroSection = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: SNAP }}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 mb-8 backdrop-blur-md"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/25 mb-8 backdrop-blur-md"
           >
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-emerald-400">
+            <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#D4AF37]">
               Asia's Premier Education Desk
             </span>
           </motion.div>
@@ -42,7 +42,7 @@ export const HeroSection = () => {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1, duration: 0.9, ease: SNAP }}
-            className="text-4xl sm:text-5xl lg:text-[4rem] leading-[1.1] font-black tracking-tight mb-6 text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400"
+            className="text-4xl sm:text-5xl lg:text-[4rem] leading-[1.1] font-black tracking-tight mb-6 text-transparent bg-clip-text bg-gradient-to-r from-[#F8FAFC] via-[#D4AF37] to-[#F8FAFC]"
           >
             Master The Markets With <br />
             Institutional Intelligence
@@ -65,7 +65,7 @@ export const HeroSection = () => {
           >
             <Link
               to="/webinars"
-              className="w-full sm:w-auto px-8 py-4 rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 hover:scale-[1.02] active:scale-[0.98] text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.3)]"
+              className="w-full sm:w-auto px-8 py-4 rounded-xl bg-[#D4AF37] text-[#06080D] hover:bg-[#E6C86E] hover:scale-[1.02] active:scale-[0.98] text-sm font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(212,175,55,0.22)]"
             >
               Explore Webinars <ArrowRight className="w-4 h-4" />
             </Link>
@@ -90,8 +90,8 @@ export const HeroSection = () => {
               { icon: Trophy, label: "Success Rate", value: "Proven Models" }
             ].map((stat) => (
               <div key={stat.label} className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-                  <stat.icon className="w-5 h-5 text-emerald-400" />
+                <div className="w-10 h-10 rounded-full bg-[#D4AF37]/10 flex items-center justify-center shrink-0">
+                  <stat.icon className="w-5 h-5 text-[#D4AF37]" />
                 </div>
                 <div className="flex flex-col text-left">
                   <div className="text-lg font-bold text-white leading-tight">{stat.value}</div>

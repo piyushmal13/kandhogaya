@@ -93,6 +93,7 @@ export const Navbar: React.FC = () => {
                 <Link
                   key={link.path}
                   to={link.path}
+                  aria-current={active ? "page" : undefined}
                   className={`relative px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 ${
                     active
                       ? "text-[#D4AF37] bg-[#D4AF37]/10 border border-[#D4AF37]/30 shadow-sm"
@@ -126,14 +127,17 @@ export const Navbar: React.FC = () => {
           <div className="flex lg:hidden items-center gap-2">
             <Link
               to="/academy#pass"
-              className="px-3.5 py-1.5 rounded-lg bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-wider text-[10px]"
+              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-wider text-[9px] sm:text-[10px] whitespace-nowrap"
             >
-              $10 Pass
+              <span className="hidden min-[380px]:inline">$10 Pass</span>
+              <span className="min-[380px]:hidden">Pass</span>
             </Link>
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="p-2.5 rounded-xl border border-white/10 bg-[#0D121D] text-white/70 hover:text-white"
-              aria-label="Toggle Navigation"
+              aria-label={isOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={isOpen}
+              aria-controls="ifx-mobile-navigation"
             >
               {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -150,13 +154,16 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-x-0 top-[6.75rem] z-40 bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-6 py-8 lg:hidden flex flex-col gap-3"
+            id="ifx-mobile-navigation"
+            aria-label="Mobile navigation"
+            className="fixed inset-x-0 top-[6.75rem] z-40 max-h-[calc(100svh-7rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 lg:hidden flex flex-col gap-3"
           >
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
                 onClick={() => setIsOpen(false)}
+                aria-current={location.pathname === link.path ? "page" : undefined}
                 className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.06] bg-[#0D121D] text-sm font-bold text-[#F8FAFC] uppercase tracking-wider hover:border-[#D4AF37]/50"
               >
                 <span>{link.name}</span>

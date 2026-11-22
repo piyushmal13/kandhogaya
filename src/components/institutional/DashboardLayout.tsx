@@ -30,7 +30,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     <div className="min-h-screen w-full bg-[#030406] text-white selection:bg-emerald-500/30 overflow-x-hidden relative flex">
       
       {/* === PERSISTENT SIDEBAR === */}
-      <aside className="hidden lg:flex flex-col w-72 h-screen sticky top-0 border-r border-white/5 bg-[#050709] z-50">
+      <aside aria-label="Dashboard sidebar" className="hidden lg:flex flex-col w-72 h-screen sticky top-0 border-r border-white/5 bg-[#050709] z-50">
         <DashboardNavigation />
       </aside>
 
@@ -44,14 +44,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         className="relative z-10 flex-1 flex flex-col min-w-0"
       >
         <div className={cn(
-          "w-full transition-all duration-700 ease-in-out px-4 sm:px-8 md:px-12 pt-20 md:pt-24 pb-28 md:pb-12",
+          "mx-auto w-full min-w-0 transition-all duration-300 ease-in-out px-4 sm:px-6 md:px-8 xl:px-12 pt-16 md:pt-20 pb-28 md:pb-12",
           contextPanel ? "max-w-[1800px]" : "max-w-[1400px]"
         )}>
           
           <div className="flex flex-col lg:flex-row gap-6 md:gap-10 py-6 md:py-10">
             
             {/* === MAIN EXECUTION SURFACE === */}
-            <main className="flex-1 flex flex-col outline-none" tabIndex={-1}>
+            <main className="min-w-0 flex-1 flex flex-col outline-none" tabIndex={-1}>
               {showBreadcrumb && (
                 <div className="mb-8 p-1 bg-white/[0.02] border border-white/5 inline-flex rounded-xl self-start">
                   <Breadcrumb />

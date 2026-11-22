@@ -1077,6 +1077,154 @@ app.get("/api/admin/manage/leads", requireAdminKey, async (req: Request, res: Re
   }
 });
 
+// ── Admin CRM mutation API (same contract as the Express router) ───────────────
+const CRM_LEAD_STAGES = ["NEW", "INTERESTED", "HIGH_INTENT", "PAYMENT_PENDING", "CONVERTED"];
+const CRM_LEAD_TYPES = ["external", "webinar", "manual_10_pass", "auditor", "partner_ib", "broker_pilot", "consultation", "tradebook", "custom_algo"];
+const crmObject = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+app.post("/api/crm/leads", requireAdminKey, async (req: Request, res: Response) => {
+  try {
+    const body = crmObject(req.body);
+    const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const leadType = typeof body.lead_type === "string" ? body.lead_type : "external";
+    const stage = typeof body.stage === "string" ? body.stage : "NEW";
+    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+
+    if (!fullName) return res.status(400).json({ success: false, error: "Contact name is required." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ success: false, error: "A valid email address is required." });
+    if (!CRM_LEAD_TYPES.includes(leadType)) return res.status(400).json({ success: false, error: "Unsupported lead type." });
+    if (!CRM_LEAD_STAGES.includes(stage)) return res.status(400).json({ success: false, error: "Unsupported lead stage." });
+
+    const now = new Date().toISOString();
+    const activityLog = notes
+      ? [{ id: "activity-" + Date.now(), title: "Initial note", detail: notes, created_at: now }]
+      : [];
+    const record = {
+      full_name: fullName,
+      email,
+      telegram_or_phone: phone || null,
+      lead_type: leadType,
+      source_channel: typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : "manual_admin",
+      stage,
+      status: "new",
+      metadata: { manual_entry: true },
+      crm_metadata: { activity_log: activityLog }
+    };
+    const { data, error } = await getSupabase().from("leads").insert([record]).select("*").single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not return a persisted lead." });
+    return res.status(201).json({ success: true, data });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: "Unable to create lead." });
+  }
+});
+
+app.patch("/api/crm/leads/:id/stage", requireAdminKey, async (req: Request, res: Response) => {
+  try {
+    const stage = typeof req.body?.stage === "string" ? req.body.stage : "";
+    if (!CRM_LEAD_STAGES.includes(stage)) return res.status(400).json({ success: false, error: "Unsupported lead stage." });
+    const { data: current, error: readError } = await getSupabase().from("leads")
+      .select("id,stage,crm_metadata").eq("id", req.params.id).maybeSingle();
+    if (readError) return res.status(400).json({ success: false, error: readError.message });
+    if (!current) return res.status(404).json({ success: false, error: "Lead not found." });
+
+    const now = new Date().toISOString();
+    const metadata = crmObject(current.crm_metadata);
+    const activityLog = Array.isArray(metadata.activity_log) ? metadata.activity_log : [];
+    const previousStage = typeof current.stage === "string" ? current.stage : "UNKNOWN";
+    const activity = {
+      id: "activity-" + Date.now(),
+      title: "Pipeline stage updated",
+      detail: previousStage + " → " + stage,
+      event: "stage_change",
+      created_at: now
+    };
+    const { data, error } = await getSupabase().from("leads").update({
+      stage,
+      last_action_at: now,
+      crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
+    }).eq("id", req.params.id).select("*").single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not confirm the stage update." });
+    return res.json({ success: true, data });
+  } catch {
+    return res.status(500).json({ success: false, error: "Unable to update lead stage." });
+  }
+});
+
+app.post("/api/crm/leads/:id/activities", requireAdminKey, async (req: Request, res: Response) => {
+  try {
+    const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+    if (!note || note.length > 2000) return res.status(400).json({ success: false, error: "Activity note must contain 1–2000 characters." });
+    const { data: current, error: readError } = await getSupabase().from("leads")
+      .select("id,crm_metadata").eq("id", req.params.id).maybeSingle();
+    if (readError) return res.status(400).json({ success: false, error: readError.message });
+    if (!current) return res.status(404).json({ success: false, error: "Lead not found." });
+
+    const now = new Date().toISOString();
+    const metadata = crmObject(current.crm_metadata);
+    const activityLog = Array.isArray(metadata.activity_log) ? metadata.activity_log : [];
+    const activity = {
+      id: "activity-" + Date.now(),
+      title: "Note added",
+      detail: note,
+      event: "note",
+      created_at: now
+    };
+    const { data, error } = await getSupabase().from("leads").update({
+      last_action_at: now,
+      crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
+    }).eq("id", req.params.id).select("*").single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not confirm the activity note." });
+    return res.json({ success: true, data });
+  } catch {
+    return res.status(500).json({ success: false, error: "Unable to save activity note." });
+  }
+});
+
+app.post("/api/crm/partners", requireAdminKey, async (req: Request, res: Response) => {
+  try {
+    const body = crmObject(req.body);
+    const brokerName = typeof body.broker_name === "string" ? body.broker_name.trim() : "";
+    const regulationTier = typeof body.regulation_tier === "string" ? body.regulation_tier.trim() : "";
+    const trackingUrl = typeof body.ib_tracking_url === "string" ? body.ib_tracking_url.trim() : "";
+    if (!brokerName || !regulationTier || !trackingUrl) {
+      return res.status(400).json({ success: false, error: "Broker, regulation tier, and IB tracking URL are required." });
+    }
+    let parsedUrl: URL;
+    try { parsedUrl = new URL(trackingUrl); } catch {
+      return res.status(400).json({ success: false, error: "Enter a valid IB tracking URL." });
+    }
+    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+      return res.status(400).json({ success: false, error: "IB tracking URL must use HTTP or HTTPS." });
+    }
+    const rebate = body.rebate_per_lot === undefined || body.rebate_per_lot === "" ? 6.5 : Number(body.rebate_per_lot);
+    if (!Number.isFinite(rebate) || rebate < 0) return res.status(400).json({ success: false, error: "Rebate per lot must be a non-negative number." });
+
+    const record = {
+      broker_name: brokerName,
+      regulation_tier: regulationTier,
+      ib_tracking_url: trackingUrl,
+      min_spread: typeof body.min_spread === "string" && body.min_spread.trim() ? body.min_spread.trim() : "Not specified",
+      avg_latency: typeof body.avg_latency === "string" && body.avg_latency.trim() ? body.avg_latency.trim() : "Not specified",
+      rebate_per_lot: rebate,
+      prop_compatible: body.prop_compatible !== false,
+      display_order: 1,
+      is_active: true
+    };
+    const { data, error } = await getSupabase().from("execution_partners").insert([record]).select("*").single();
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    if (!data || !data.id) return res.status(502).json({ success: false, error: "Database did not return a persisted partner." });
+    return res.status(201).json({ success: true, data });
+  } catch {
+    return res.status(500).json({ success: false, error: "Unable to create partner." });
+  }
+});
+
 // ============================================================================
 // CONTENT, PRODUCTS, WEBINARS & LICENSES
 // ============================================================================

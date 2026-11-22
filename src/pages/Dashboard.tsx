@@ -12,6 +12,18 @@ import { PageMeta } from '@/components/site/PageMeta';
 import { tracker } from '@/core/tracker';
 import { BloombergTerminal } from '@/components/dashboard/BloombergTerminal';
 import { cn } from '@/utils/cn';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+
+const DashboardModuleBoundary = ({ children }: { children: React.ReactNode }) => (
+  <ErrorBoundary fallback={
+    <div role="status" className="rounded-2xl border border-[#D4AF37]/15 bg-[#0D121D]/70 p-5 text-sm text-slate-400">
+      <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37] mb-2">Module paused</span>
+      This dashboard module is temporarily unavailable. Other modules remain active.
+    </div>
+  }>
+    {children}
+  </ErrorBoundary>
+);
 
 /**
  * Dashboard (v2.0) - The Client Portal
@@ -67,22 +79,22 @@ export const Dashboard = () => {
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
             {/* PRIMARY SURFACE (2/3) */}
             <div className="xl:col-span-2 space-y-8">
-              <PendingOrders />
-              <PortfolioValue />
-              <DashboardPromo />
+              <DashboardModuleBoundary><PendingOrders /></DashboardModuleBoundary>
+              <DashboardModuleBoundary><PortfolioValue /></DashboardModuleBoundary>
+              <DashboardModuleBoundary><DashboardPromo /></DashboardModuleBoundary>
             </div>
             
             {/* RIGHT RAIL (1/3) */}
             <div className="space-y-8">
-              <QuickActions />
-              <AffiliateSnapshot />
-              <WebinarAccessPanel />
-              <LicenseVault />
-              <RecentActivity />
+              <DashboardModuleBoundary><QuickActions /></DashboardModuleBoundary>
+              <DashboardModuleBoundary><AffiliateSnapshot /></DashboardModuleBoundary>
+              <DashboardModuleBoundary><WebinarAccessPanel /></DashboardModuleBoundary>
+              <DashboardModuleBoundary><LicenseVault /></DashboardModuleBoundary>
+              <DashboardModuleBoundary><RecentActivity /></DashboardModuleBoundary>
             </div>
           </div>
         ) : (
-          <BloombergTerminal />
+          <DashboardModuleBoundary><BloombergTerminal /></DashboardModuleBoundary>
         )}
       </DashboardLayout>
     </>

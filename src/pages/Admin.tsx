@@ -4,6 +4,7 @@ import {
   Trash2, Copy, Check, Eye, Download, RefreshCw, Loader2,
   Building2, Globe2, Radio
 } from "lucide-react";
+import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
 
 type Tab = "dashboard" | "sponsors" | "partners" | "campaigns" | "leads";
 
@@ -215,8 +216,12 @@ export const Admin: React.FC = () => {
         const r = await adminFetch("/api/admin/manage/campaigns");
         if (r.ok) setCampaigns((await r.json()).data);
       } else if (t === "leads") {
-        const r = await adminFetch("/api/admin/manage/leads");
-        if (r.ok) setLeads((await r.json()).data);
+        const [leadResponse, partnerResponse] = await Promise.all([
+          adminFetch("/api/admin/manage/leads"),
+          adminFetch("/api/admin/manage/partners")
+        ]);
+        if (leadResponse.ok) setLeads((await leadResponse.json()).data);
+        if (partnerResponse.ok) setPartners((await partnerResponse.json()).data);
       }
     } catch { /* silent */ }
     setLoading(false);
@@ -239,7 +244,7 @@ export const Admin: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#06080D] text-[#F8FAFC]">
       {/* Top Bar */}
-      <div className="border-b border-white/[0.06] bg-[#0D121D] px-6 py-4 flex items-center justify-between">
+      <div className="border-b border-white/[0.06] bg-[#0D121D] px-4 py-4 sm:px-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="font-black text-sm tracking-wide text-[#D4AF37]">IFX</span>
           <span className="text-white/20">|</span>
@@ -250,14 +255,14 @@ export const Admin: React.FC = () => {
         </button>
       </div>
 
-      <div className="flex h-[calc(100vh-57px)]">
+      <div className="flex min-h-[calc(100vh-57px)] flex-col lg:flex-row">
         {/* Sidebar */}
-        <nav className="w-52 border-r border-white/[0.06] bg-[#0D121D] p-4 space-y-1 shrink-0">
+        <nav aria-label="Admin sections" className="flex w-full shrink-0 gap-1 overflow-x-auto border-b border-white/[0.06] bg-[#0D121D] p-2 sm:p-3 lg:w-52 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-4">
           {TABS.map(t => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
+              className={`w-full shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all ${
                 tab === t.id
                   ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/25"
                   : "text-white/50 hover:text-white/80 hover:bg-white/[0.04]"
@@ -269,7 +274,7 @@ export const Admin: React.FC = () => {
         </nav>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-black uppercase tracking-wide">{TABS.find(t => t.id === tab)?.label}</h2>
             <button onClick={() => load(tab)} className="flex items-center gap-1.5 text-[10px] font-mono text-white/40 hover:text-white/70">
@@ -354,15 +359,7 @@ export const Admin: React.FC = () => {
                   <Download className="w-3.5 h-3.5" /> Export CSV
                 </a>
               </div>
-              <DataTable
-                rows={leads}
-                columns={[
-                  {key:"full_name",label:"Name"},{key:"email",label:"Email"},
-                  {key:"lead_type",label:"Type"},{key:"source_channel",label:"Channel"},
-                  {key:"campaign_slug",label:"Campaign"},{key:"tx_hash",label:"TX Hash"},
-                  {key:"status",label:"Status"},{key:"created_at",label:"Date"}
-                ]}
-              />
+              <BusinessWorkspace leads={leads} partners={partners} />
             </div>
           )}
         </main>
