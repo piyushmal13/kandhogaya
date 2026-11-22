@@ -86,7 +86,8 @@ const SearchRedirect = () => {
 const AnimatedRoutes = () => {
   const location = useLocation();
   return (
-    <AnimatePresence>
+    <ErrorBoundary key={location.pathname}>
+      <AnimatePresence>
       <motion.div
         key={location.pathname}
         initial={{ opacity: 0, y: 10 }}
@@ -150,7 +151,8 @@ const AnimatedRoutes = () => {
           </Routes>
         </Suspense>
       </motion.div>
-    </AnimatePresence>
+      </AnimatePresence>
+    </ErrorBoundary>
   );
 };
 

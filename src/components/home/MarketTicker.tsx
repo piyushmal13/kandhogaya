@@ -86,7 +86,7 @@ export const MarketTicker = () => {
           })));
         }
       } catch (err) {
-        console.error("Master Terminal Feed Failure:", err);
+        if (import.meta.env.DEV) console.warn("Market data is temporarily unavailable:", err);
       } finally {
         if (active) setIsLoading(false);
       }
@@ -128,6 +128,8 @@ export const MarketTicker = () => {
       <div className="flex h-full items-center">
         {isLoading && data.length === 0 ? (
           <TickerSkeleton />
+        ) : data.length === 0 ? (
+          <div role="status" aria-live="polite" className="pl-32 sm:pl-40 md:pl-56 text-[9px] sm:text-[10px] font-mono font-semibold tracking-[0.16em] text-white/45 uppercase">Verified market data temporarily unavailable</div>
         ) : (
           <motion.div
             animate={{ x: ["0%", "-33.33%"] }}
