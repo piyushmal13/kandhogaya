@@ -24,6 +24,12 @@ async function runQA() {
         const consoleErrors = [];
         const pageErrors = [];
 
+        // The production CSP now permits the three Google Analytics collector hosts.
+        // Fulfill telemetry requests locally so smoke tests never emit test page views.
+        await page.route("https://analytics.google.com/**", route => route.fulfill({ status: 204, body: "" }));
+        await page.route("https://stats.g.doubleclick.net/**", route => route.fulfill({ status: 204, body: "" }));
+        await page.route("https://www.google.com/g/collect**", route => route.fulfill({ status: 204, body: "" }));
+
         // The CI preview intentionally has no live Supabase credentials. Return empty,
         // successful read responses for the external project host so UI resilience can
         // be tested deterministically without reaching or mutating a real workspace.

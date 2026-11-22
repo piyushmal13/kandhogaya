@@ -41,7 +41,16 @@ async function startServer() {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         "img-src": ["'self'", "data:", "https://*.supabase.co", "https://images.unsplash.com", "https://i.pravatar.cc", "https://*.google-analytics.com", "https://www.googletagmanager.com"],
         "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com"],
-        "connect-src": ["'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://*.google-analytics.com", "https://www.google-analytics.com"],
+        "connect-src": [
+          "'self'",
+          "https://*.supabase.co",
+          "wss://*.supabase.co",
+          "https://*.google-analytics.com",
+          "https://www.google-analytics.com",
+          "https://analytics.google.com",
+          "https://stats.g.doubleclick.net",
+          "https://www.google.com"
+        ],
         "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
         "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       },
