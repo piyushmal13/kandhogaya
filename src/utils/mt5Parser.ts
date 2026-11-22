@@ -6,7 +6,7 @@ export interface Mt5ParseResult {
 }
 
 const aliases: Record<string, string[]> = {
-  ticket: ["ticket", "deal", "position", "position id", "order", "id"],
+  ticket: ["position id", "position", "ticket", "deal", "order", "id"],
   symbol: ["symbol", "item", "instrument"],
   direction: ["type", "direction", "side"],
   lots: ["volume", "lots", "size"],
@@ -87,6 +87,8 @@ interface Leg {
   closeTime: string;
   openPrice: number;
   closePrice: number;
+  stopLoss: number | undefined;
+  takeProfit: number | undefined;
   commission: number;
   swap: number;
   pnl: number;
@@ -120,6 +122,8 @@ export function parseMt5Report(source: string): Mt5ParseResult {
     legs.push({
       ticket, symbol, direction: rawDirection.includes("sell") ? "SELL" : "BUY",
       lots, openTime, closeTime, openPrice, closePrice,
+      stopLoss: columns.stopLoss >= 0 && Number.isFinite(numeric(value("stopLoss"))) ? numeric(value("stopLoss")) : undefined,
+      takeProfit: columns.takeProfit >= 0 && Number.isFinite(numeric(value("takeProfit"))) ? numeric(value("takeProfit")) : undefined,
       commission: Number.isFinite(commission) ? commission : 0,
       swap: Number.isFinite(swap) ? swap : 0, pnl
     });
@@ -142,6 +146,7 @@ export function parseMt5Report(source: string): Mt5ParseResult {
       openTime: group.map(x => x.openTime).sort()[0],
       closeTime: group.map(x => x.closeTime).sort().at(-1)!,
       openPrice: weighted("openPrice"), closePrice: weighted("closePrice"),
+      stopLoss: first.stopLoss, takeProfit: first.takeProfit,
       pnl: group.reduce((sum, leg) => sum + leg.pnl, 0),
       commission: group.reduce((sum, leg) => sum + leg.commission, 0),
       swap: group.reduce((sum, leg) => sum + leg.swap, 0)
