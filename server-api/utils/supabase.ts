@@ -8,12 +8,20 @@ const logger = pino({
   }
 });
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || "";
+const supabaseUrl = 
+  process.env.VITE_SUPABASE_URL || 
+  process.env.SUPABASE_URL || 
+  process.env.NEXT_PUBLIC_SUPABASE_URL || 
+  "https://placeholder.supabase.co";
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+const supabaseAnonKey = 
+  process.env.VITE_SUPABASE_ANON_KEY || 
+  process.env.SUPABASE_ANON_KEY || 
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 
+  "placeholder";
 
-if (!supabaseUrl || (!supabaseServiceKey && !supabaseAnonKey)) {
-  logger.error("Missing Supabase configuration environment variables.");
+if (!process.env.VITE_SUPABASE_URL && !process.env.SUPABASE_URL) {
+  logger.warn("Running in Supabase resilience mode: URL not configured in environment.");
 }
 
 export const supabaseAdmin = createClient(

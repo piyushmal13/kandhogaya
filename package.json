@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "cross-env NODE_ENV=development tsx server.ts",
     "prebuild": "npm run sitemap",
-    "build": "cross-env NODE_ENV=production vite build",
+    "build": "cross-env NODE_ENV=production vite build && npm run build:api",
     "preview": "vite preview",
     "build:server": "esbuild ./server.ts --bundle --packages=external --platform=node --target=node20 --format=esm --outfile=dist/server.js",
+    "build:api": "esbuild api/_index.ts --bundle --packages=external --platform=node --target=node20 --format=esm --outfile=api/index.js",
     "build:all": "npm run build && npm run build:server",
     "apply-migrations": "node scripts/apply-migrations.js",
     "start": "cross-env NODE_ENV=production node dist/server.js",

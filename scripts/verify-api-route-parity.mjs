@@ -44,7 +44,10 @@ function normalize(method, routePath, prefix = '') {
 }
 
 const localSource = fs.readFileSync(path.join(root, 'server.ts'), 'utf8');
-const serverlessSource = fs.readFileSync(path.join(root, 'api/index.ts'), 'utf8');
+const serverlessPath = fs.existsSync(path.join(root, 'api/_index.ts'))
+  ? path.join(root, 'api/_index.ts')
+  : path.join(root, 'api/index.ts');
+const serverlessSource = fs.readFileSync(serverlessPath, 'utf8');
 
 const localRoutes = extractRoutes(localSource, 'apiRouter')
   .map(route => normalize(route.method, route.path, '/api'));
