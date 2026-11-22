@@ -87,7 +87,7 @@ export const marketService = {
     if (missing.length > 0) {
       try {
         const databaseSymbols = [...new Set(missing.flatMap((symbol) => [symbol, symbol.replace("/", "")]))];
-        let cacheResult = await supabase
+        let cacheResult: { data: any[] | null; error: any } = await supabase
           .from("market_data")
           .select("id, symbol, price, change_24h, last_updated")
           .in("symbol", databaseSymbols)
@@ -110,16 +110,17 @@ export const marketService = {
 
         const rows = Array.isArray(cacheResult.data) ? cacheResult.data : [];
         for (const row of rows) {
-          const rawSymbol = String(row.symbol || "").trim().toUpperCase();
+          const cacheRow = row as Record<string, unknown>;
+          const rawSymbol = String(cacheRow.symbol || "").trim().toUpperCase();
           const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
           const existing = bySymbol.get(symbol);
           if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
-          const price = Number(row.price);
-          const rawTimestamp = row[timestampColumn];
+          const price = Number(cacheRow.price);
+          const rawTimestamp = cacheRow[timestampColumn];
           const timestamp = typeof rawTimestamp === "string" ? rawTimestamp : "";
           const ageMs = Date.now() - Date.parse(timestamp);
           if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
-          const rawChange = row[changeColumn];
+          const rawChange = cacheRow[changeColumn];
           const parsedChange = rawChange === null || rawChange === undefined ? NaN : Number(rawChange);
           bySymbol.set(symbol, {
             symbol,
