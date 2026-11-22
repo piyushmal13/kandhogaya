@@ -75,7 +75,7 @@ CREATE INDEX IF NOT EXISTS idx_journal_trades_account_close
   ON public.journal_trades (account_id, close_time, id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_journal_trades_ticket_unique
   ON public.journal_trades (user_id, account_id, ticket_number)
-  WHERE ticket_number IS NOT NULL AND ticket_number <> '';
+;
 
 ALTER TABLE public.journal_trades ENABLE ROW LEVEL SECURITY;
 
