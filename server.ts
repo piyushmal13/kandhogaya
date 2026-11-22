@@ -284,7 +284,8 @@ async function startServer() {
 
   // --- FRONTEND INTEGRATION ---
   if (config.isProduction) {
-    const distPath = path.join(__dirname, "dist");
+    // When bundled, __dirname is already <project>/dist; when running source, it is <project>.
+    const distPath = path.basename(__dirname) === "dist" ? __dirname : path.join(__dirname, "dist");
     app.use(express.static(distPath, { 
       index: false,
       setHeaders: (res, filePath) => {

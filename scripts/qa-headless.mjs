@@ -23,6 +23,23 @@ async function runQA() {
         const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
         const consoleErrors = [];
         const pageErrors = [];
+
+        // The CI preview intentionally has no live Supabase credentials. Return empty,
+        // successful read responses for the external project host so UI resilience can
+        // be tested deterministically without reaching or mutating a real workspace.
+        await page.route("https://**.supabase.co/**", async route => {
+          const request = route.request();
+          const isRead = request.method() === "GET" || request.method() === "HEAD";
+          await route.fulfill({
+            status: isRead ? 200 : 201,
+            contentType: "application/json",
+            headers: { "content-range": "0-0/*", "access-control-allow-origin": "*" },
+            body: "[]"
+          });
+        });
+        page.routeWebSocket("wss://**.supabase.co/**", () => {
+          // Realtime transport is external; this smoke suite verifies the UI without a live socket.
+        });
         const missingResources = [];
         const failedAssets = [];
 

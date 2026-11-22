@@ -73,17 +73,23 @@ jobs:
     - name: 🌐 Install Chromium for Browser Smoke Tests
       run: npx playwright install --with-deps chromium
 
-    - name: 🚀 Start local production preview
+    - name: 🚀 Start built Express app (frontend + API)
       run: |
-        npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/ifx-preview.log 2>&1 &
+        npm run start > /tmp/ifx-server.log 2>&1 &
         for attempt in $(seq 1 30); do
           if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then
             exit 0
           fi
           sleep 2
         done
-        cat /tmp/ifx-preview.log
+        cat /tmp/ifx-server.log
         exit 1
+      env:
+        NODE_ENV: production
+        PORT: 4173
+        JWT_SECRET: ifx-ci-smoke-only-not-for-production
+        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
     - name: 🧪 Run Playwright route smoke tests
       run: npm run qa:headless
