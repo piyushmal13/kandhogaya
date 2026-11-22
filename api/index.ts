@@ -27,6 +27,7 @@ import { OperationsController } from "../server-api/controllers/OperationsContro
 import { AdminController } from "../server-api/controllers/AdminController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
 import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
+import { CrmController } from "../server-api/controllers/CrmController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -1193,5 +1194,20 @@ app.post("/api/ops/alerts/:id/ack", authenticateServerUser, OperationsController
 app.get("/api/ops/audit", authenticateServerUser, OperationsController.getAudit);
 app.post("/api/ops/emergency/kill-switch", authenticateServerUser, OperationsController.setKillSwitch);
 app.post("/api/ops/pipeline/trigger", authenticateServerUser, OperationsController.triggerPipeline);
+
+// IFXTrades Business OS — CRM & Pipeline Control Plane
+app.get("/api/crm/contacts", authenticateServerUser, CrmController.getContacts);
+app.post("/api/crm/contacts", authenticateServerUser, CrmController.createContact);
+app.get("/api/crm/contacts/:id", authenticateServerUser, CrmController.getContactById);
+app.patch("/api/crm/contacts/:id", authenticateServerUser, CrmController.updateContact);
+app.delete("/api/crm/contacts/:id", authenticateServerUser, CrmController.deleteContact);
+app.get("/api/crm/deals", authenticateServerUser, CrmController.getDeals);
+app.post("/api/crm/deals", authenticateServerUser, CrmController.createDeal);
+app.get("/api/crm/deals/:id", authenticateServerUser, CrmController.getDealById);
+app.patch("/api/crm/deals/:id", authenticateServerUser, CrmController.updateDeal);
+app.delete("/api/crm/deals/:id", authenticateServerUser, CrmController.deleteDeal);
+app.get("/api/crm/activities", authenticateServerUser, CrmController.getActivities);
+app.post("/api/crm/activities", authenticateServerUser, CrmController.createActivity);
+app.get("/api/crm/metrics", authenticateServerUser, CrmController.getMetrics);
 
 export default app;

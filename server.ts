@@ -27,6 +27,7 @@ import { StrategyAuditorController } from "./server-api/controllers/StrategyAudi
 import { LeadController } from "./server-api/controllers/LeadController";
 import { PublicConfigController } from "./server-api/controllers/PublicConfigController";
 import { AdminManageController } from "./server-api/controllers/AdminManageController";
+import { CrmController } from "./server-api/controllers/CrmController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -180,6 +181,21 @@ async function startServer() {
   apiRouter.get("/ops/audit", authenticate, OperationsController.getAudit);
   apiRouter.post("/ops/emergency/kill-switch", authenticate, OperationsController.setKillSwitch);
   apiRouter.post("/ops/pipeline/trigger", authenticate, OperationsController.triggerPipeline);
+
+  // IFXTrades Business OS — CRM & Pipeline Control Plane
+  apiRouter.get("/crm/contacts", authenticate, CrmController.getContacts);
+  apiRouter.post("/crm/contacts", authenticate, CrmController.createContact);
+  apiRouter.get("/crm/contacts/:id", authenticate, CrmController.getContactById);
+  apiRouter.patch("/crm/contacts/:id", authenticate, CrmController.updateContact);
+  apiRouter.delete("/crm/contacts/:id", authenticate, CrmController.deleteContact);
+  apiRouter.get("/crm/deals", authenticate, CrmController.getDeals);
+  apiRouter.post("/crm/deals", authenticate, CrmController.createDeal);
+  apiRouter.get("/crm/deals/:id", authenticate, CrmController.getDealById);
+  apiRouter.patch("/crm/deals/:id", authenticate, CrmController.updateDeal);
+  apiRouter.delete("/crm/deals/:id", authenticate, CrmController.deleteDeal);
+  apiRouter.get("/crm/activities", authenticate, CrmController.getActivities);
+  apiRouter.post("/crm/activities", authenticate, CrmController.createActivity);
+  apiRouter.get("/crm/metrics", authenticate, CrmController.getMetrics);
 
   // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   // ── /go/:slug — Smart Campaign Attribution Redirect ──────────────────────
