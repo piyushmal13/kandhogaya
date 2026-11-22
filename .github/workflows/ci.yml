@@ -5,6 +5,8 @@ on:
     branches: [ "main", "staging" ]
   pull_request:
     branches: [ "main" ]
+  schedule:
+    - cron: "23 2 * * *"
 
 jobs:
   build-and-test:
@@ -37,13 +39,36 @@ jobs:
     - name: 🧪 Execute Test Suite
       run: npm run test
 
-    - name: 🏗️ Verify SSR & Client Build 
+    - name: 🧭 Verify Local and Serverless API Route Parity
+      run: npm run verify:api-parity
+
+    - name: 🏗️ Verify SSR & Client Build
       run: npm run build:all
       env:
         NODE_ENV: production
         VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
         VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         
+    - name: 🌐 Install Chromium for Browser Smoke Tests
+      run: npx playwright install --with-deps chromium
+
+    - name: 🚀 Start local production preview
+      run: |
+        npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/ifx-preview.log 2>&1 &
+        for attempt in $(seq 1 30); do
+          if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then
+            exit 0
+          fi
+          sleep 2
+        done
+        cat /tmp/ifx-preview.log
+        exit 1
+
+    - name: 🧪 Run Playwright route smoke tests
+      run: npm run qa:headless
+      env:
+        QA_BASE_URL: http://127.0.0.1:4173
+
     - name: 🚨 Snyk Security Audit
       uses: snyk/actions/node@master
       env:
