@@ -13,7 +13,7 @@ const aliases: Record<string, string[]> = {
   openTime: ["open time","entry time","open","eröffnungszeit","eroeffnungszeit","hora de apertura","heure d'ouverture","время открытия"],
   closeTime: ["close time","time","exit time","close","schlusszeit","schließzeit","schliesszeit","hora de cierre","heure de clôture","heure de cloture","время закрытия","время"],
   openPrice: ["open price","entry price","price open","eröffnungskurs","eroeffnungskurs","precio de apertura","prix d'ouverture","цена открытия"],
-  closePrice: ["close price","exit price","price close","price","schlusskurs","schlußkurs","precio de cierre","prix de clôture","prix de cloture","цена закрытия","цена"],
+  closePrice: ["close price","exit price","price close","price","precio","prix","schlusskurs","schlußkurs","precio de cierre","prix de clôture","prix de cloture","цена закрытия","цена"],
   stopLoss: ["s/l","sl","stop loss","стоп лосс"],
   takeProfit: ["t/p","tp","take profit","тейк профит"],
   commission: ["commission","kommission","comisión","comision","commissions","комиссия"],
