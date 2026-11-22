@@ -81,7 +81,7 @@ export const marketService = {
     const bySymbol = new Map(quotes.map((quote) => [quote.symbol.toUpperCase(), quote]));
     const missing = SYMBOLS.filter((symbol) => {
       const quote = bySymbol.get(symbol.toUpperCase());
-      return !quote || quote.price === null;
+      return (!quote || quote.price === null) && quote?.status !== "unconfigured";
     });
 
     if (missing.length > 0) {
