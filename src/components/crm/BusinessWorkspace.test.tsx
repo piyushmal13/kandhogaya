@@ -113,7 +113,7 @@ describe("BusinessWorkspace interactive CRM", () => {
       lead_type: "external"
     })));
     expect(await screen.findByText("Server confirmed")).toBeInTheDocument();
-    expect(screen.getByText("New Relationship")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "New Relationship" })).getByRole("heading", { name: "New Relationship" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Create lead" })).not.toBeInTheDocument();
   });
 
@@ -164,7 +164,7 @@ describe("BusinessWorkspace interactive CRM", () => {
       ib_tracking_url: "https://apex.example/ib"
     })));
     expect(await screen.findByText("Server confirmed")).toBeInTheDocument();
-    expect(screen.getByText("Apex Execution")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Apex Execution" })).getByRole("heading", { name: "Apex Execution" })).toBeInTheDocument();
   });
 
   it("updates the pipeline stage and records the change only after API confirmation", async () => {
