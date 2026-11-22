@@ -1,4 +1,4 @@
-import { supabase, safeQuery } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
 import { WebsiteMarketQuote } from "../../ifx-os/website/contracts/types";
 import { MarketPair } from "../types";
 
@@ -86,37 +86,52 @@ export const marketService = {
 
     if (missing.length > 0) {
       try {
-        const query = supabase
+        const databaseSymbols = [...new Set(missing.flatMap((symbol) => [symbol, symbol.replace("/", "")]))];
+        let cacheResult = await supabase
           .from("market_data")
           .select("id, symbol, price, change_24h, last_updated")
-          .in("symbol", [...new Set(missing.flatMap((symbol) => [symbol, symbol.replace("/", "")]))])
+          .in("symbol", databaseSymbols)
           .order("last_updated", { ascending: false });
-        const rows = await safeQuery<any[]>(query);
-        if (Array.isArray(rows)) {
-          for (const row of rows) {
-            const rawSymbol = String(row.symbol || "").trim().toUpperCase();
-            const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
-            const existing = bySymbol.get(symbol);
-            if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
-            const price = Number(row.price);
-            const timestamp = typeof row.last_updated === "string" ? row.last_updated : "";
-            const ageMs = Date.now() - Date.parse(timestamp);
-            if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
-            const parsedChange = row.change_24h === null || row.change_24h === undefined
-              ? NaN
-              : Number(row.change_24h);
-            bySymbol.set(symbol, {
-              symbol,
-              price,
-              change_24h_pct: Number.isFinite(parsedChange) ? parsedChange : null,
-              bid: null,
-              ask: null,
-              status: "last_known",
-              timestamp,
-              delay_seconds: Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1000)),
-              source: "Supabase market cache"
-            });
-          }
+
+        // Older deployments used change/created_at rather than change_24h/last_updated.
+        // Support both known schemas, while retaining the same one-hour freshness gate.
+        let timestampColumn: "last_updated" | "created_at" = "last_updated";
+        let changeColumn: "change_24h" | "change" = "change_24h";
+        if (cacheResult.error) {
+          cacheResult = await supabase
+            .from("market_data")
+            .select("id, symbol, price, change, created_at")
+            .in("symbol", databaseSymbols)
+            .order("created_at", { ascending: false });
+          timestampColumn = "created_at";
+          changeColumn = "change";
+        }
+        if (cacheResult.error) throw cacheResult.error;
+
+        const rows = Array.isArray(cacheResult.data) ? cacheResult.data : [];
+        for (const row of rows) {
+          const rawSymbol = String(row.symbol || "").trim().toUpperCase();
+          const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
+          const existing = bySymbol.get(symbol);
+          if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
+          const price = Number(row.price);
+          const rawTimestamp = row[timestampColumn];
+          const timestamp = typeof rawTimestamp === "string" ? rawTimestamp : "";
+          const ageMs = Date.now() - Date.parse(timestamp);
+          if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
+          const rawChange = row[changeColumn];
+          const parsedChange = rawChange === null || rawChange === undefined ? NaN : Number(rawChange);
+          bySymbol.set(symbol, {
+            symbol,
+            price,
+            change_24h_pct: Number.isFinite(parsedChange) ? parsedChange : null,
+            bid: null,
+            ask: null,
+            status: "last_known",
+            timestamp,
+            delay_seconds: Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1000)),
+            source: "Supabase market cache"
+          });
         }
       } catch {
         // Keep unavailable states for missing pairs.
