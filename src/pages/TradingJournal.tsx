@@ -15,8 +15,6 @@ import {
   DollarSign
 } from "lucide-react";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
-import { parseMt4HtmlStatement } from "../lib/parsers/mt4StatementParser";
-import { parseCsvStatement } from "../lib/parsers/csvStatementParser";
 import { useAuth } from "../contexts/AuthContext";
 import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades } from "../services/journalService";
 import { parseMt5Report } from "../utils/mt5Parser";
@@ -62,15 +60,10 @@ export const TradingJournal: React.FC = () => {
         if (!content.trim()) throw new Error("The selected statement is empty.");
         let imported: TradeExecution[] = [];
         const name = file.name.toLowerCase();
-        if (name.endsWith(".xml")) {
+        if (name.endsWith(".xml") || name.endsWith(".htm") || name.endsWith(".html")) {
           imported = parseMt5Report(content).trades;
-        } else if (name.endsWith(".htm") || name.endsWith(".html")) {
-          try { imported = parseMt5Report(content).trades; }
-          catch { imported = parseMt4HtmlStatement(content).trades; }
-        } else if (name.endsWith(".csv")) {
-          imported = parseCsvStatement(content).trades;
         } else {
-          throw new Error("Unsupported file. Upload MT5 XML, MT4/MT5 HTML, or CSV.");
+          throw new Error("Unsupported file. Upload an MT5 XML or HTML trade-history report.");
         }
         if (!imported.length) throw new Error("No valid closed trades were found in this statement.");
         const result = await bulkUpsertTrades(imported);
@@ -111,7 +104,7 @@ export const TradingJournal: React.FC = () => {
             <label className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer">
               <Upload className="w-4 h-4" />
               Import Statement
-              <input type="file" accept=".xml,.htm,.html,.csv" onChange={handleFileUpload} className="hidden" />
+              <input type="file" accept=".xml,.htm,.html" onChange={handleFileUpload} className="hidden" />
             </label>
           </div>
         </div>
