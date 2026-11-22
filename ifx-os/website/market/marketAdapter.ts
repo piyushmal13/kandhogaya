@@ -86,6 +86,16 @@ export class MarketAdapter {
     const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
     if (normalized.length === 0) return [];
 
+    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
+      return normalized.map(symbol => ({
+        symbol, price: null, change_24h_pct: null, bid: null, ask: null,
+        status: 'unconfigured' as const, timestamp: '', delay_seconds: 0,
+        source: !this.publicDisplayAuthorized
+          ? 'Public redistribution authorization required'
+          : 'Provider key not configured'
+      }));
+    }
+
     const now = Date.now();
     const refreshDue = now - this.lastProviderRefreshAt >= this.refreshIntervalMs;
 
@@ -142,9 +152,9 @@ export class MarketAdapter {
         sourceAge <= this.maxStaleMs
       ) {
         const cacheAge = checkedAt - cached.fetchedAt;
-        return cacheAge <= this.refreshIntervalMs
+        return cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs
           ? cached.quote
-          : { ...cached.quote, status: 'last_known' as const };
+          : { ...cached.quote, status: 'stale_cache' as const };
       }
 
       return {
@@ -153,7 +163,7 @@ export class MarketAdapter {
         change_24h_pct: null,
         bid: null,
         ask: null,
-        status: 'unavailable' as const,
+        status: 'stale_cache' as const,
         timestamp: '',
         delay_seconds: 0,
         source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
