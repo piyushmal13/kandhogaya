@@ -68,6 +68,8 @@ function toDatabaseTrade(trade: TradeInput, account: JournalAccount, userId: str
     close_time: trade.closeTime,
     open_price: trade.openPrice,
     close_price: trade.closePrice,
+    stop_loss: trade.stopLoss ?? null,
+    take_profit: trade.takeProfit ?? null,
     pnl: trade.pnl,
     commission: trade.commission ?? 0,
     swap: trade.swap ?? 0,
@@ -86,6 +88,8 @@ function fromDatabaseTrade(row: any): JournalTrade {
     open_time: row.open_time, close_time: row.close_time,
     openPrice: Number(row.open_price), closePrice: Number(row.close_price),
     open_price: Number(row.open_price), close_price: Number(row.close_price),
+    stopLoss: row.stop_loss === null ? undefined : Number(row.stop_loss),
+    takeProfit: row.take_profit === null ? undefined : Number(row.take_profit),
     pnl: Number(row.pnl), commission: Number(row.commission ?? 0),
     swap: Number(row.swap ?? 0), notes: row.notes ?? undefined,
     tag: row.setup_tag ?? undefined, account_currency: row.account_currency
