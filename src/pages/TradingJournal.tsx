@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { 
   BookOpen, 
   Upload, 
@@ -17,47 +17,71 @@ import {
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
 import { parseMt4HtmlStatement } from "../lib/parsers/mt4StatementParser";
 import { parseCsvStatement } from "../lib/parsers/csvStatementParser";
+import { useAuth } from "../contexts/AuthContext";
+import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades } from "../services/journalService";
+import { parseMt5Report } from "../utils/mt5Parser";
+import { calculateJournalAnalytics } from "../utils/journalAnalytics";
+import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
 
 export const TradingJournal: React.FC = () => {
+  const { user } = useAuth();
   const [trades, setTrades] = useState<TradeExecution[]>([]);
+  const [journalLoading, setJournalLoading] = useState(true);
+  const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
   const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'import'>('log');
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
-  // Compute deterministic metrics
+  useEffect(() => {
+    let active = true;
+    if (!user) { setTrades([]); setJournalLoading(false); return; }
+    setJournalLoading(true);
+    void fetchOrCreateDefaultAccount()
+      .then(async account => {
+        if (!active) return;
+        setStartingBalance(Number(account.starting_balance));
+        const persisted = await fetchTrades(account.id);
+        if (active) setTrades(persisted);
+      })
+      .catch(error => { if (active) setJournalError(error instanceof Error ? error.message : "Unable to load your journal."); })
+      .finally(() => { if (active) setJournalLoading(false); });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  // Compute deterministic metrics only from persisted journal rows.
   const metrics: PerformanceMetrics = calculatePerformanceMetrics(startingBalance, trades);
+  const analytics = calculateJournalAnalytics(startingBalance, trades);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (!content) return;
-
-      if (file.name.endsWith('.htm') || file.name.endsWith('.html')) {
-        const parsed = parseMt4HtmlStatement(content);
-        if (parsed.trades.length > 0) {
-          setTrades(parsed.trades);
-          setImportNotice(`Successfully imported ${parsed.trades.length} trades from MT4 Statement.`);
-          setActiveTab('log');
+    reader.onload = async event => {
+      try {
+        const content = String(event.target?.result || "");
+        if (!content.trim()) throw new Error("The selected statement is empty.");
+        let imported: TradeExecution[] = [];
+        if (file.name.toLowerCase().endsWith(".xml")) {
+          imported = parseMt5Report(content).trades;
+        } else if (file.name.toLowerCase().endsWith(".htm") || file.name.toLowerCase().endsWith(".html")) {
+          imported = parseMt5Report(content).trades;
+          if (!imported.length) imported = parseMt4HtmlStatement(content).trades;
+        } else if (file.name.toLowerCase().endsWith(".csv")) {
+          imported = parseCsvStatement(content).trades;
         } else {
-          setImportNotice('No valid trades found in MT4 HTML file.');
+          throw new Error("Unsupported file. Upload MT5 XML, MT4/MT5 HTML, or CSV.");
         }
-      } else if (file.name.endsWith('.csv')) {
-        const parsed = parseCsvStatement(content);
-        if (parsed.trades.length > 0) {
-          setTrades(parsed.trades);
-          setImportNotice(`Successfully imported ${parsed.trades.length} trades from CSV.`);
-          setActiveTab('log');
-        } else {
-          setImportNotice('No valid trades found in CSV file.');
-        }
-      } else {
-        setImportNotice('Unsupported format. Please upload MT4/MT5 .html or .csv.');
-      }
+        if (!imported.length) throw new Error("No valid closed trades were found in this statement.");
+        const result = await bulkUpsertTrades(imported);
+        setTrades(await fetchTrades());
+        setImportNotice(`Imported ${result.inserted} new trades; skipped ${result.skipped} duplicate ticket(s).`);
+        setJournalError(null);
+        setActiveTab("log");
+      } catch (error) {
+        setImportNotice(error instanceof Error ? error.message : "Statement import failed.");
+      } finally { e.target.value = ""; }
     };
+    reader.onerror = () => setImportNotice("Unable to read the selected statement file.");
     reader.readAsText(file);
   };
 
@@ -86,10 +110,13 @@ export const TradingJournal: React.FC = () => {
             <label className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer">
               <Upload className="w-4 h-4" />
               Import Statement
-              <input type="file" accept=".htm,.html,.csv" onChange={handleFileUpload} className="hidden" />
+              <input type="file" accept=".xml,.htm,.html,.csv" onChange={handleFileUpload} className="hidden" />
             </label>
           </div>
         </div>
+
+        {journalLoading && <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 text-xs text-white/55">Loading persisted journal records…</div>}
+        {journalError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-rose-300">{journalError}</div>}
 
         {/* Import Notification Banner */}
         {importNotice && (
@@ -208,6 +235,7 @@ export const TradingJournal: React.FC = () => {
         {/* Tab Content: Analytics */}
         {activeTab === 'analytics' && (
           <div className="space-y-6">
+            <EquityDrawdownCharts analytics={analytics} />
             <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-4">
               <h3 className="text-sm font-bold uppercase tracking-wider text-white">Equity Curve Simulation</h3>
               <div className="overflow-x-auto">
