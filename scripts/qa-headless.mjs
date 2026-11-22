@@ -14,7 +14,7 @@ const ROUTES = [
 ];
 
 async function runQA() {
-  console.log(\`Starting headless browser QA across \${ROUTES.length} routes on \${BASE_URL}...\`);
+  console.log('Starting headless browser QA across ' + ROUTES.length + ' routes on ' + BASE_URL + '...');
   const browser = await chromium.launch({ headless: true });
   const results = [];
 
@@ -29,7 +29,7 @@ async function runQA() {
       page.on('pageerror', error => pageErrors.push(error.message));
 
       try {
-        const response = await page.goto(\`\${BASE_URL}\${route}\`, {
+        const response = await page.goto(BASE_URL + route, {
           waitUntil: 'domcontentloaded',
           timeout: 30000
         });
@@ -49,10 +49,10 @@ async function runQA() {
           passed: status === 200 && pageErrors.length === 0 && forbiddenHits.length === 0
         };
         results.push(result);
-        console.log(\`[\${result.passed ? 'PASS' : 'FAIL'}] \${route} -> \${status}; page errors: \${pageErrors.length}; console errors: \${consoleErrors.length}; forbidden hits: \${forbiddenHits.length}\`);
+        console.log('[' + (result.passed ? 'PASS' : 'FAIL') + '] ' + route + ' -> ' + status + '; page errors: ' + pageErrors.length + '; console errors: ' + consoleErrors.length + '; forbidden hits: ' + forbiddenHits.length);
       } catch (error) {
         results.push({ route, status: 'CRASH', error: error.message, passed: false });
-        console.error(\`[FAIL] \${route} -> \${error.message}\`);
+        console.error('[FAIL] ' + route + ' -> ' + error.message);
       } finally {
         await page.close();
       }
