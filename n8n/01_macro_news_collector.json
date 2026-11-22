@@ -167,16 +167,12 @@
             "node": "Fetch ForexLive RSS",
             "type": "main",
             "index": 0
-          }
-        ],
-        [
+          },
           {
             "node": "Fetch Federal Reserve RSS",
             "type": "main",
             "index": 0
-          }
-        ],
-        [
+          },
           {
             "node": "Fetch ECB RSS",
             "type": "main",
