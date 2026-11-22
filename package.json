@@ -19,6 +19,8 @@
     "indexing:ping": "node scripts/google-indexing.js",
     "indexing:indexnow": "node scripts/indexnow.js",
     "test": "npm run lint && npm run alt-check && vitest run",
+    "verify:api-parity": "node scripts/verify-api-route-parity.mjs",
+    "qa:headless": "node scripts/qa-headless.mjs",
     "ifx:ingest": "tsx ifx-os/engine/ingest/cli.ts",
     "ifx:ingest:dry-run": "tsx ifx-os/engine/ingest/cli.ts --dry-run",
     "ifx:ingest:smoke": "tsx ifx-os/engine/ingest/cli.ts --smoke",
