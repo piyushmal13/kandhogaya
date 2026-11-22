@@ -26,6 +26,7 @@ import { IntelligenceController } from "../server-api/controllers/IntelligenceCo
 import { OperationsController } from "../server-api/controllers/OperationsController";
 import { AdminController } from "../server-api/controllers/AdminController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
+import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -1174,23 +1175,23 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Reque
   }
 });
 app.post("/api/webhooks/payment", PaymentController.handleWebhook);
-app.get("/api/admin/stats", authenticate, AdminController.getDashboardStats);
-app.get("/api/admin/agents", authenticate, AdminController.getAgents);
-app.post("/api/admin/licenses", authenticate, AdminController.createLicense);
-app.post("/api/admin/content", authenticate, AdminController.createContent);
-app.get("/api/ops/overview", authenticate, OperationsController.getOverview);
-app.get("/api/ops/sources", authenticate, OperationsController.getSources);
-app.get("/api/ops/events", authenticate, OperationsController.getEvents);
-app.get("/api/ops/events/:id/lineage", authenticate, OperationsController.getEventLineage);
-app.get("/api/ops/distribution", authenticate, OperationsController.getDistribution);
-app.get("/api/ops/approvals", authenticate, OperationsController.getApprovals);
-app.post("/api/ops/approvals/:id/review", authenticate, OperationsController.reviewApproval);
-app.get("/api/ops/cost", authenticate, OperationsController.getCost);
-app.get("/api/ops/health", authenticate, OperationsController.getHealth);
-app.get("/api/ops/alerts", authenticate, OperationsController.getAlerts);
-app.post("/api/ops/alerts/:id/ack", authenticate, OperationsController.acknowledgeAlert);
-app.get("/api/ops/audit", authenticate, OperationsController.getAudit);
-app.post("/api/ops/emergency/kill-switch", authenticate, OperationsController.setKillSwitch);
-app.post("/api/ops/pipeline/trigger", authenticate, OperationsController.triggerPipeline);
+app.get("/api/admin/stats", authenticateServerUser, AdminController.getDashboardStats);
+app.get("/api/admin/agents", authenticateServerUser, AdminController.getAgents);
+app.post("/api/admin/licenses", authenticateServerUser, AdminController.createLicense);
+app.post("/api/admin/content", authenticateServerUser, AdminController.createContent);
+app.get("/api/ops/overview", authenticateServerUser, OperationsController.getOverview);
+app.get("/api/ops/sources", authenticateServerUser, OperationsController.getSources);
+app.get("/api/ops/events", authenticateServerUser, OperationsController.getEvents);
+app.get("/api/ops/events/:id/lineage", authenticateServerUser, OperationsController.getEventLineage);
+app.get("/api/ops/distribution", authenticateServerUser, OperationsController.getDistribution);
+app.get("/api/ops/approvals", authenticateServerUser, OperationsController.getApprovals);
+app.post("/api/ops/approvals/:id/review", authenticateServerUser, OperationsController.reviewApproval);
+app.get("/api/ops/cost", authenticateServerUser, OperationsController.getCost);
+app.get("/api/ops/health", authenticateServerUser, OperationsController.getHealth);
+app.get("/api/ops/alerts", authenticateServerUser, OperationsController.getAlerts);
+app.post("/api/ops/alerts/:id/ack", authenticateServerUser, OperationsController.acknowledgeAlert);
+app.get("/api/ops/audit", authenticateServerUser, OperationsController.getAudit);
+app.post("/api/ops/emergency/kill-switch", authenticateServerUser, OperationsController.setKillSwitch);
+app.post("/api/ops/pipeline/trigger", authenticateServerUser, OperationsController.triggerPipeline);
 
 export default app;
