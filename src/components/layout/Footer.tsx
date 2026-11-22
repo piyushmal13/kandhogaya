@@ -28,12 +28,12 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-12 border-b border-white/[0.08]">
           <div className="space-y-3 max-w-xl">
             <Link to="/" className="flex items-center gap-3">
-              <div className="flex h-11 w-auto min-w-10 max-w-[168px] shrink-0 items-center justify-center overflow-visible bg-transparent sm:h-12">
-                <img src="/logo.png" alt="IFX Trades" width={168} height={48} className="block h-full w-auto max-h-full max-w-full rounded-none border-0 object-contain object-center" />
+              <div className="relative h-[42px] w-[104px] shrink-0 overflow-hidden bg-black sm:h-[44px] sm:w-[112px]">
+                <img src="/logo.png" alt="IFX monogram" width={150} height={150} className="absolute left-[-22px] top-[-46px] h-[144px] w-[144px] max-w-none rounded-none border-0 object-contain sm:left-[-23px] sm:top-[-48px] sm:h-[150px] sm:w-[150px]" />
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono font-black text-lg text-[#F8FAFC] tracking-[0.2em] uppercase">
-                  IFX<span className="text-[#D4AF37]">TRADES</span>
+                <span className="font-mono font-black text-lg text-[#D4AF37] tracking-[0.2em] uppercase">
+                  TRADES
                 </span>
                 <span className="px-2 py-0.5 rounded text-[8.5px] font-black uppercase tracking-widest bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
                   EST. 2018

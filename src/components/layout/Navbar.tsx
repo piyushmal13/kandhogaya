@@ -60,20 +60,20 @@ export const Navbar: React.FC = () => {
           
           {/* Left: Brand Identity + Est 2018 Badge */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="flex h-11 w-auto max-w-[148px] shrink-0 items-center justify-center overflow-visible bg-transparent transition-transform duration-300 group-hover:scale-[1.02] sm:h-12 sm:max-w-[168px]">
+            <div className="relative h-[42px] w-[104px] shrink-0 overflow-hidden bg-black transition-transform duration-300 group-hover:scale-[1.02] sm:h-[44px] sm:w-[112px]">
               <img
                 src="/logo.png"
-                alt="IFX Trades"
-                width={168}
-                height={48}
+                alt="IFX monogram"
+                width={150}
+                height={150}
                 fetchPriority="high"
-                className="block h-full w-auto max-h-full max-w-full rounded-none border-0 object-contain object-center"
+                className="absolute left-[-22px] top-[-46px] h-[144px] w-[144px] max-w-none rounded-none border-0 object-contain sm:left-[-23px] sm:top-[-48px] sm:h-[150px] sm:w-[150px]"
               />
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
-                <span className="font-mono font-black text-base text-[#F8FAFC] tracking-[0.2em] uppercase">
-                  IFX<span className="text-[#D4AF37]">TRADES</span>
+                <span className="font-mono font-black text-base text-[#D4AF37] tracking-[0.2em] uppercase">
+                  TRADES
                 </span>
                 <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
                   EST. 2018
