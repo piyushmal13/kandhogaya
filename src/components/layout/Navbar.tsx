@@ -60,14 +60,14 @@ export const Navbar: React.FC = () => {
           
           {/* Left: Brand Identity + Est 2018 Badge */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="relative h-10 w-[104px] shrink-0 overflow-hidden bg-transparent transition-transform duration-300 group-hover:scale-[1.02] sm:h-11 sm:w-[112px]">
+            <div className="relative h-10 w-10 shrink-0 overflow-visible bg-transparent transition-transform duration-300 group-hover:scale-[1.02] sm:h-11 sm:w-11">
               <img
                 src="/logo.png"
                 alt="IFX Trades original brand mark"
                 width={1024}
                 height={1024}
                 fetchPriority="high"
-                className="absolute inset-0 h-full w-full scale-[1.1] object-cover object-center"
+                className="absolute inset-0 h-full w-full object-contain object-center"
               />
             </div>
             <div className="flex flex-col">
