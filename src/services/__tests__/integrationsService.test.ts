@@ -11,7 +11,7 @@ import {
   createDealStageChangedEvent,
   createJournalMilestoneEvent,
   dispatchWebhookEvent,
-  type IntegrationEvent,
+  isRetryableWebhookStatus,
 } from "../integrationsService";
 
 describe("IntegrationsService — Payload Validators", () => {
@@ -187,11 +187,12 @@ describe("IntegrationsService — Webhook Dispatcher", () => {
     const result = await dispatchWebhookEvent(event);
     expect(result.success).toBe(true);
     expect(result.status).toBe("unconfigured");
+    expect(result.isRetryable).toBe(false);
     expect(result.eventType).toBe("lead.created");
     expect(result.error).toBeNull();
   });
 
-  it("dispatches webhook with proper headers when URL is configured", async () => {
+  it("dispatches webhook with X-IFX-Signature-256 and X-Idempotency-Key headers", async () => {
     const event = createLeadCreatedEvent({
       contact_id: "c-2",
       name: "Dispatched Test",
@@ -223,25 +224,29 @@ describe("IntegrationsService — Webhook Dispatcher", () => {
     expect(result.success).toBe(true);
     expect(result.status).toBe("delivered");
     expect(result.statusCode).toBe(200);
+    expect(result.isRetryable).toBe(false);
     expect(capturedUrl).toBe("https://n8n.internal.ifxtrades.com/webhook/crm-events");
-    expect(capturedHeaders["x-ifx-event"]).toBe("lead.created");
-    expect(capturedHeaders["x-ifx-idempotency-key"]).toBe(event.idempotency_key);
+
+    // Check enterprise and legacy headers
+    expect(capturedHeaders["X-IFX-Event"]).toBe("lead.created");
+    expect(capturedHeaders["X-Idempotency-Key"]).toBe(event.idempotency_key);
+    expect(capturedHeaders["X-IFX-Signature-256"]).toMatch(/^sha256=[a-f0-9]{64}$/);
     expect(capturedHeaders["x-ifx-signature"]).toMatch(/^sha256=[a-f0-9]{64}$/);
     expect(JSON.parse(capturedBody)).toEqual(event);
   });
 
-  it("catches HTTP 500 error and returns failed status without throwing", async () => {
+  it("categorizes HTTP 5xx and 429 as failed_retryable", async () => {
     const event = createLeadCreatedEvent({
       contact_id: "c-3",
-      name: "Error Test",
+      name: "Server Error Test",
       email: "err@example.com",
       owner_id: "u-1",
     });
 
     const mockFetch = vi.fn().mockResolvedValue({
       ok: false,
-      status: 502,
-      statusText: "Bad Gateway",
+      status: 503,
+      statusText: "Service Unavailable",
     });
 
     const result = await dispatchWebhookEvent(event, {
@@ -250,12 +255,39 @@ describe("IntegrationsService — Webhook Dispatcher", () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.status).toBe("failed");
-    expect(result.statusCode).toBe(502);
-    expect(result.error).toContain("502");
+    expect(result.status).toBe("failed_retryable");
+    expect(result.isRetryable).toBe(true);
+    expect(result.statusCode).toBe(503);
+    expect(isRetryableWebhookStatus(result.status)).toBe(true);
   });
 
-  it("catches network exceptions without throwing", async () => {
+  it("categorizes HTTP 4xx (client errors) as failed_client", async () => {
+    const event = createLeadCreatedEvent({
+      contact_id: "c-client-err",
+      name: "Bad Request Test",
+      email: "client@example.com",
+      owner_id: "u-1",
+    });
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      statusText: "Bad Request",
+    });
+
+    const result = await dispatchWebhookEvent(event, {
+      webhookUrl: "https://n8n.internal.ifxtrades.com/webhook/bad-req",
+      fetchFn: mockFetch as any,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.status).toBe("failed_client");
+    expect(result.isRetryable).toBe(false);
+    expect(result.statusCode).toBe(400);
+    expect(isRetryableWebhookStatus(result.status)).toBe(false);
+  });
+
+  it("catches network exceptions and marks them failed_retryable", async () => {
     const event = createLeadCreatedEvent({
       contact_id: "c-4",
       name: "Network Exception Test",
@@ -271,7 +303,46 @@ describe("IntegrationsService — Webhook Dispatcher", () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.status).toBe("failed");
+    expect(result.status).toBe("failed_retryable");
+    expect(result.isRetryable).toBe(true);
     expect(result.error).toContain("ECONNREFUSED");
+  });
+
+  it("logs delivery status into crm_activities when supabase client is provided", async () => {
+    const event = createLeadCreatedEvent({
+      contact_id: "c-audit",
+      name: "Audit Contact",
+      email: "audit@desk.ae",
+      owner_id: "u-desk",
+    });
+
+    const mockInsert = vi.fn().mockResolvedValue({ data: null, error: null });
+    const mockSupabase = {
+      from: vi.fn(() => ({
+        insert: mockInsert,
+      })),
+    };
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+    });
+
+    const result = await dispatchWebhookEvent(event, {
+      webhookUrl: "https://n8n.internal.ifxtrades.com/webhook/audit",
+      ownerId: "u-desk",
+      supabase: mockSupabase as any,
+      fetchFn: mockFetch as any,
+    });
+
+    expect(result.success).toBe(true);
+    expect(mockSupabase.from).toHaveBeenCalledWith("crm_activities");
+    expect(mockInsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        owner_id: "u-desk",
+        activity_type: "system",
+      })
+    );
   });
 });

@@ -188,6 +188,7 @@ async function startServer() {
   apiRouter.get("/crm/contacts/:id", authenticate, CrmController.getContactById);
   apiRouter.patch("/crm/contacts/:id", authenticate, CrmController.updateContact);
   apiRouter.delete("/crm/contacts/:id", authenticate, CrmController.deleteContact);
+  apiRouter.post("/crm/contacts/:id/convert", authenticate, CrmController.convertContactToDeal);
   apiRouter.get("/crm/deals", authenticate, CrmController.getDeals);
   apiRouter.post("/crm/deals", authenticate, CrmController.createDeal);
   apiRouter.get("/crm/deals/:id", authenticate, CrmController.getDealById);
@@ -196,6 +197,7 @@ async function startServer() {
   apiRouter.get("/crm/activities", authenticate, CrmController.getActivities);
   apiRouter.post("/crm/activities", authenticate, CrmController.createActivity);
   apiRouter.get("/crm/metrics", authenticate, CrmController.getMetrics);
+  apiRouter.post("/crm/events/dispatch", authenticate, CrmController.dispatchManualEvent);
 
   // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   // ── /go/:slug — Smart Campaign Attribution Redirect ──────────────────────

@@ -64,7 +64,7 @@ export type IntegrationEventPayloadMap = {
   "journal.milestone": JournalMilestonePayload;
 };
 
-export type IntegrationEventType = keyof IntegrationEventPayloadMap;
+export type IntegrationEventType = keyof IntegrationEventPayloadMap | string;
 
 export interface IntegrationEvent<T = Record<string, unknown>> {
   id: string;
@@ -80,21 +80,38 @@ export interface ValidationResult {
   errors: string[];
 }
 
+export type WebhookDeliveryStatus =
+  | "delivered"
+  | "unconfigured"
+  | "failed_retryable"
+  | "failed_client"
+  | "failed"; // backward-compatible alias
+
 export interface WebhookDispatchOptions {
   webhookUrl?: string;
   secret?: string;
   timeoutMs?: number;
   fetchFn?: typeof fetch;
+  ownerId?: string;
+  supabase?: any;
 }
 
 export interface WebhookDispatchResult {
   success: boolean;
-  status: "delivered" | "unconfigured" | "failed";
+  status: WebhookDeliveryStatus;
   statusCode?: number;
   idempotency_key: string;
   eventType: string;
   error?: string | null;
   deliveredAt?: string;
+  isRetryable: boolean;
+}
+
+/**
+ * Returns true if the delivery status warrants a background retry or queue enqueue.
+ */
+export function isRetryableWebhookStatus(status: WebhookDeliveryStatus): boolean {
+  return status === "failed_retryable" || status === "failed";
 }
 
 /**
@@ -233,6 +250,7 @@ export function createHmacSignature(payload: string | object, secret: string): s
 
 /**
  * Verifies HMAC-SHA256 signature using constant-time comparison to prevent timing attacks.
+ * Supports signatures prefixed with "sha256=" or raw hex.
  */
 export function verifyHmacSignature(
   payload: string | object,
@@ -316,7 +334,7 @@ export function createJournalMilestoneEvent(
 /**
  * Dispatches an event to the configured n8n / external automation webhook.
  * Safe no-op when webhook URLs are unconfigured, and catches network errors
- * without throwing unhandled exceptions.
+ * without throwing unhandled exceptions. Categorizes errors into failed_retryable vs failed_client.
  */
 export async function dispatchWebhookEvent<T>(
   event: IntegrationEvent<T>,
@@ -335,6 +353,7 @@ export async function dispatchWebhookEvent<T>(
       status: "unconfigured",
       idempotency_key: event.idempotency_key,
       eventType: event.type,
+      isRetryable: false,
       error: null,
     };
   }
@@ -346,53 +365,128 @@ export async function dispatchWebhookEvent<T>(
   const serializedBody = JSON.stringify(event);
   const signature = createHmacSignature(serializedBody, secret);
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  // Modern AbortSignal timeout with fallback for node < 18 or mock environments
+  let signal: AbortSignal | undefined;
+  let timer: NodeJS.Timeout | undefined;
+  if (typeof AbortSignal !== "undefined" && typeof (AbortSignal as any).timeout === "function") {
+    signal = (AbortSignal as any).timeout(timeoutMs);
+  } else {
+    const controller = new AbortController();
+    timer = setTimeout(() => controller.abort(), timeoutMs);
+    signal = controller.signal;
+  }
 
   try {
     const res = await fetchClient(targetUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        // Standard IFX Enterprise Headers
+        "X-IFX-Event": event.type,
         "x-ifx-event": event.type,
+        "X-Idempotency-Key": event.idempotency_key,
         "x-ifx-idempotency-key": event.idempotency_key,
+        "X-IFX-Timestamp": event.timestamp,
         "x-ifx-timestamp": event.timestamp,
+        "X-IFX-Signature-256": `sha256=${signature}`,
         "x-ifx-signature": `sha256=${signature}`,
       },
       body: serializedBody,
-      signal: controller.signal,
+      signal,
     });
 
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
+
+    let result: WebhookDispatchResult;
 
     if (res.ok) {
-      return {
+      result = {
         success: true,
         status: "delivered",
         statusCode: res.status,
         idempotency_key: event.idempotency_key,
         eventType: event.type,
         deliveredAt: new Date().toISOString(),
+        isRetryable: false,
         error: null,
+      };
+    } else {
+      // Categorize client error (4xx except 429) vs retryable error (5xx, 429)
+      const isClientError = res.status >= 400 && res.status < 500 && res.status !== 429;
+      const status: WebhookDeliveryStatus = isClientError ? "failed_client" : "failed_retryable";
+
+      result = {
+        success: false,
+        status,
+        statusCode: res.status,
+        idempotency_key: event.idempotency_key,
+        eventType: event.type,
+        isRetryable: !isClientError,
+        error: `Webhook HTTP error ${res.status}: ${res.statusText}`,
       };
     }
 
-    return {
-      success: false,
-      status: "failed",
-      statusCode: res.status,
-      idempotency_key: event.idempotency_key,
-      eventType: event.type,
-      error: `Webhook HTTP error ${res.status}: ${res.statusText}`,
-    };
+    // Optional audit trail logging into crm_activities when database client and ownerId are provided
+    if (options?.supabase && options?.ownerId) {
+      try {
+        await options.supabase.from("crm_activities").insert({
+          owner_id: options.ownerId,
+          activity_type: "system",
+          summary: `Webhook ${result.status}: ${event.type} (${result.statusCode || "UNKNOWN"})`,
+          metadata_json: {
+            event_id: event.id,
+            event_type: event.type,
+            idempotency_key: event.idempotency_key,
+            delivery_status: result.status,
+            status_code: result.statusCode,
+            is_retryable: result.isRetryable,
+            error: result.error,
+            delivered_at: result.deliveredAt || new Date().toISOString(),
+          },
+        });
+      } catch {
+        // Safe fail-closed: do not throw on activity log error
+      }
+    }
+
+    return result;
   } catch (err: any) {
-    clearTimeout(timer);
-    return {
+    if (timer) clearTimeout(timer);
+
+    const isAbort = err?.name === "AbortError" || err?.message?.toLowerCase().includes("timeout");
+    const errorMessage = isAbort
+      ? `Webhook delivery timed out after ${timeoutMs}ms`
+      : err?.message || "Webhook delivery failed";
+
+    const result: WebhookDispatchResult = {
       success: false,
-      status: "failed",
+      status: "failed_retryable", // Network failures and timeouts are retryable
       idempotency_key: event.idempotency_key,
       eventType: event.type,
-      error: err?.message || "Webhook delivery failed",
+      isRetryable: true,
+      error: errorMessage,
     };
+
+    if (options?.supabase && options?.ownerId) {
+      try {
+        await options.supabase.from("crm_activities").insert({
+          owner_id: options.ownerId,
+          activity_type: "system",
+          summary: `Webhook failed_retryable: ${event.type} (Network/Timeout)`,
+          metadata_json: {
+            event_id: event.id,
+            event_type: event.type,
+            idempotency_key: event.idempotency_key,
+            delivery_status: "failed_retryable",
+            is_retryable: true,
+            error: errorMessage,
+          },
+        });
+      } catch {
+        // Safe fail-closed
+      }
+    }
+
+    return result;
   }
 }

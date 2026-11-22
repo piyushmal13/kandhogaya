@@ -1201,6 +1201,7 @@ app.post("/api/crm/contacts", authenticateServerUser, CrmController.createContac
 app.get("/api/crm/contacts/:id", authenticateServerUser, CrmController.getContactById);
 app.patch("/api/crm/contacts/:id", authenticateServerUser, CrmController.updateContact);
 app.delete("/api/crm/contacts/:id", authenticateServerUser, CrmController.deleteContact);
+app.post("/api/crm/contacts/:id/convert", authenticateServerUser, CrmController.convertContactToDeal);
 app.get("/api/crm/deals", authenticateServerUser, CrmController.getDeals);
 app.post("/api/crm/deals", authenticateServerUser, CrmController.createDeal);
 app.get("/api/crm/deals/:id", authenticateServerUser, CrmController.getDealById);
@@ -1209,5 +1210,6 @@ app.delete("/api/crm/deals/:id", authenticateServerUser, CrmController.deleteDea
 app.get("/api/crm/activities", authenticateServerUser, CrmController.getActivities);
 app.post("/api/crm/activities", authenticateServerUser, CrmController.createActivity);
 app.get("/api/crm/metrics", authenticateServerUser, CrmController.getMetrics);
+app.post("/api/crm/events/dispatch", authenticateServerUser, CrmController.dispatchManualEvent);
 
 export default app;

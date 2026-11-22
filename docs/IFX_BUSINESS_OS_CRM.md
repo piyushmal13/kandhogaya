@@ -96,7 +96,7 @@ erDiagram
 
 ## 3. Serverless API Parity & Route Matrix
 
-All endpoints are registered identically in local Express (`server.ts`) and Vercel Serverless (`api/index.ts`). Every endpoint is verified by `scripts/verify-api-route-parity.mjs` (total 66 endpoints).
+All endpoints are registered identically in local Express (`server.ts`) and Vercel Serverless (`api/index.ts`). Every endpoint is verified by `scripts/verify-api-route-parity.mjs` (total 68 endpoints).
 
 | Method | Endpoint | Auth | Description | Controller Action |
 | :--- | :--- | :--- | :--- | :--- |
@@ -105,6 +105,7 @@ All endpoints are registered identically in local Express (`server.ts`) and Verc
 | `GET` | `/api/crm/contacts/:id` | Bearer JWT | Get contact details by UUID | `CrmController.getContactById` |
 | `PATCH` | `/api/crm/contacts/:id` | Bearer JWT | Update contact attributes or notes | `CrmController.updateContact` |
 | `DELETE` | `/api/crm/contacts/:id` | Bearer JWT | Soft/hard delete contact | `CrmController.deleteContact` |
+| `POST` | `/api/crm/contacts/:id/convert` | Bearer JWT | Convert qualified contact to pipeline deal + audit | `CrmController.convertContactToDeal` |
 | `GET` | `/api/crm/deals` | Bearer JWT | List pipeline deals with stage/status filters | `CrmController.getDeals` |
 | `POST` | `/api/crm/deals` | Bearer JWT | Create deal under a contact | `CrmController.createDeal` |
 | `GET` | `/api/crm/deals/:id` | Bearer JWT | Get deal details by UUID | `CrmController.getDealById` |
@@ -113,6 +114,7 @@ All endpoints are registered identically in local Express (`server.ts`) and Verc
 | `GET` | `/api/crm/activities` | Bearer JWT | Get chronological activity log | `CrmController.getActivities` |
 | `POST` | `/api/crm/activities` | Bearer JWT | Record manual note, call, or interaction | `CrmController.createActivity` |
 | `GET` | `/api/crm/metrics` | Bearer JWT | Compute pipeline values, win rates, stage counts | `CrmController.getMetrics` |
+| `POST` | `/api/crm/events/dispatch` | Bearer JWT | Manual/test event dispatch with HMAC headers | `CrmController.dispatchManualEvent` |
 
 ### Standard Response Envelope
 All CRM responses strictly adhere to the unified IFXTrades JSON envelope:
@@ -202,17 +204,26 @@ When sending webhook payloads to remote endpoints (e.g., n8n or Zapier), the fol
 
 | Header | Description | Example |
 | :--- | :--- | :--- |
-| `x-ifx-event` | Event type identifier | `deal.stage_changed` |
-| `x-ifx-idempotency-key` | Deterministic SHA-256 hash preventing duplicate processing | `e3b0c44298fc1c149afbf...` |
-| `x-ifx-timestamp` | Event creation ISO-8601 timestamp | `2026-11-23T10:15:00.000Z` |
-| `x-ifx-signature` | HMAC-SHA256 signature using `IFX_WEBHOOK_SECRET` | `sha256=a1b2c3d4...` |
+| `X-IFX-Event` / `x-ifx-event` | Event type identifier | `deal.stage_changed` |
+| `X-Idempotency-Key` / `x-ifx-idempotency-key` | Deterministic SHA-256 hash preventing duplicate processing | `e3b0c44298fc1c149afbf...` |
+| `X-IFX-Timestamp` / `x-ifx-timestamp` | Event creation ISO-8601 timestamp | `2026-11-23T10:15:00.000Z` |
+| `X-IFX-Signature-256` / `x-ifx-signature` | HMAC-SHA256 signature using `IFX_WEBHOOK_SECRET` | `sha256=a1b2c3d4...` |
+
+### Structured Webhook Delivery Statuses
+Outbound dispatches categorize delivery into four explicit operational states:
+1. `delivered`: Target returned HTTP 2xx. `success = true`, `isRetryable = false`.
+2. `unconfigured`: No webhook URL provided in options or environment variables. Safe no-op, `success = true`, `isRetryable = false`.
+3. `failed_retryable`: Target returned HTTP 5xx, HTTP 429, or network timeout/socket error occurred. `success = false`, `isRetryable = true`.
+4. `failed_client`: Target returned HTTP 4xx (e.g. 400 Bad Request, 401 Unauthorized, 404). `success = false`, `isRetryable = false`.
+
+When `ownerId` and a database client are provided, each dispatch status is automatically recorded in `crm_activities` under `activity_type = 'system'`.
 
 ### Safe Fail-Closed External I/O Invariant
 In accordance with `AGENTS.md`, missing webhook configuration or offline endpoints **never** throw unhandled exceptions or 500 crashes:
 - When `N8N_WEBHOOK_URL` is empty or unconfigured:
   `dispatchWebhookEvent()` returns `{ success: true, status: "unconfigured", error: null }`.
-- When an external endpoint returns `5xx` or network errors occur:
-  `dispatchWebhookEvent()` catches the error, logs a structured warning, and returns `{ success: false, status: "failed", error: message }` without blocking client API responses.
+- When an external endpoint returns errors or network fails:
+  `dispatchWebhookEvent()` catches the error, logs a structured warning, and returns `{ success: false, status: ... }` without blocking client API responses.
 
 ---
 

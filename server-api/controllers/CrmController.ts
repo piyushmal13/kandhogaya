@@ -425,6 +425,111 @@ export class CrmController {
     }
   }
 
+  // ── Contact Conversion & Lifecycle ──────────────────────────────────────
+
+  static async convertContactToDeal(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { id } = req.params;
+      const crmService = getCrmService(req);
+      const result = await crmService.convertLeadToDeal(id, ownerId, req.body || {});
+
+      // Asynchronous event dispatch for outbound integrations
+      const event = createDealStageChangedEvent({
+        deal_id: result.deal.id,
+        contact_id: result.contact.id,
+        title: result.deal.title,
+        previous_stage: "lead",
+        new_stage: result.deal.pipeline_stage,
+        deal_value: result.deal.deal_value,
+        status: result.deal.status,
+        owner_id: result.deal.owner_id,
+        metadata: { converted_from_contact: true, ...result.deal.metadata_json },
+      });
+
+      dispatchWebhookEvent(event, {
+        ownerId,
+        supabase: (req as any).supabase,
+      }).catch((dispatchErr) => {
+        logger.warn(`[CrmController.convertContactToDeal] Webhook warning: ${dispatchErr?.message}`);
+      });
+
+      res.status(201).json({
+        success: true,
+        data: result,
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.convertContactToDeal] Error");
+      res.status(400).json({ success: false, data: null, error: err.message || "Failed to convert contact to deal", meta: {} });
+    }
+  }
+
+  // ── Outbound Webhook Test & Manual Dispatch ──────────────────────────────
+
+  static async dispatchManualEvent(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { eventType = "lead.created", payload = {}, webhookUrl } = req.body || {};
+
+      let event: any;
+      if (eventType === "deal.stage_changed") {
+        event = createDealStageChangedEvent({
+          deal_id: payload.deal_id || `manual-${Date.now()}`,
+          contact_id: payload.contact_id || `manual-c-${Date.now()}`,
+          title: payload.title || "Manual Test Deal",
+          previous_stage: payload.previous_stage || "lead",
+          new_stage: payload.new_stage || "discovery",
+          deal_value: Number(payload.deal_value) || 10000,
+          status: payload.status || "open",
+          owner_id: ownerId,
+          metadata: payload.metadata || {},
+        });
+      } else {
+        event = createLeadCreatedEvent({
+          contact_id: payload.contact_id || `manual-${Date.now()}`,
+          name: payload.name || "Test Trader Contact",
+          email: payload.email || "test.trader@ifxtrades.com",
+          segment: payload.segment || "trader",
+          source: payload.source || "manual_test",
+          owner_id: ownerId,
+          notes: payload.notes || "Manual webhook test dispatch",
+          metadata: payload.metadata || {},
+        });
+      }
+
+      const dispatchResult = await dispatchWebhookEvent(event, {
+        webhookUrl,
+        ownerId,
+        supabase: (req as any).supabase,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: dispatchResult,
+        error: null,
+        meta: {
+          idempotency_key: dispatchResult.idempotency_key,
+          is_retryable: dispatchResult.isRetryable,
+        },
+      });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.dispatchManualEvent] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Manual webhook dispatch failed", meta: {} });
+    }
+  }
+
   // ── Pipeline Summary Metrics ─────────────────────────────────────────────
 
   static async getMetrics(req: Request, res: Response): Promise<void> {

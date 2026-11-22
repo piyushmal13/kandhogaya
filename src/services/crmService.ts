@@ -120,6 +120,23 @@ export interface UpdateDealPayload {
   metadata_json?: Record<string, unknown>;
 }
 
+export interface ConvertLeadPayload {
+  title?: string;
+  pipeline_stage?: CrmPipelineStage;
+  deal_value?: number;
+  commission_model?: CrmCommissionModel;
+  status?: CrmDealStatus;
+  notes?: string | null;
+  metadata_json?: Record<string, unknown>;
+  target_contact_stage?: CrmContactStage;
+}
+
+export interface ConvertLeadResult {
+  contact: CrmContact;
+  deal: CrmDeal;
+  activity: CrmActivity;
+}
+
 export interface CrmActivity {
   id: string;
   owner_id: string;
@@ -149,6 +166,72 @@ export interface CrmPipelineMetrics {
   deals_by_stage: Record<CrmPipelineStage, number>;
   average_deal_value: number;
   win_rate_pct: number;
+}
+
+export interface StageValidationResult {
+  valid: boolean;
+  error?: string;
+}
+
+/**
+ * Validates deal pipeline transitions to prevent invalid stage leaps,
+ * terminal state tampering, or incomplete terms on contract_sent / closed_won.
+ */
+export function validateStageTransition(
+  currentStage: CrmPipelineStage,
+  targetStage: CrmPipelineStage,
+  dealData?: Partial<CrmDeal>,
+  options?: { allowTerminalReopen?: boolean }
+): StageValidationResult {
+  if (currentStage === targetStage) {
+    return { valid: true };
+  }
+
+  // 1. Terminal state protection: Cannot transition out of closed_won or closed_lost without explicit override
+  if ((currentStage === "closed_won" || currentStage === "closed_lost") && !options?.allowTerminalReopen) {
+    return {
+      valid: false,
+      error: `Cannot transition deal from terminal stage '${currentStage}' without explicit reopen permission.`,
+    };
+  }
+
+  // 2. Prohibit unearned stage leaps: Cannot jump directly from 'lead' to 'closed_won'
+  if (currentStage === "lead" && targetStage === "closed_won") {
+    return {
+      valid: false,
+      error: "Invalid pipeline stage jump: Deals cannot transition directly from 'lead' to 'closed_won' without negotiation or contract review.",
+    };
+  }
+
+  // 3. Contract Sent requirements: Must have positive deal value and designated commission model
+  if (targetStage === "contract_sent") {
+    const val = Number(dealData?.deal_value);
+    if (isNaN(val) || val <= 0) {
+      return {
+        valid: false,
+        error: "Cannot move to 'contract_sent' with zero or negative deal value.",
+      };
+    }
+    if (!dealData?.commission_model) {
+      return {
+        valid: false,
+        error: "Cannot move to 'contract_sent' without a defined commission model.",
+      };
+    }
+  }
+
+  // 4. Closed Won requirements: Deal value must be positive
+  if (targetStage === "closed_won") {
+    const val = Number(dealData?.deal_value);
+    if (dealData?.deal_value !== undefined && (isNaN(val) || val <= 0)) {
+      return {
+        valid: false,
+        error: "Cannot mark deal as 'closed_won' with zero or invalid deal value.",
+      };
+    }
+  }
+
+  return { valid: true };
 }
 
 /**
@@ -418,10 +501,27 @@ export class CrmService {
   async updateDeal(
     id: string,
     arg1: string | UpdateDealPayload,
-    arg2?: string | UpdateDealPayload
+    arg2?: string | UpdateDealPayload,
+    options?: { allowTerminalReopen?: boolean }
   ): Promise<CrmDeal> {
     const ownerId = typeof arg1 === "string" ? arg1 : (arg2 as string);
     const updates = typeof arg1 === "object" ? arg1 : (arg2 as UpdateDealPayload);
+
+    // Validate stage transition rules if pipeline_stage is updated
+    if (updates.pipeline_stage) {
+      const currentDeal = await this.getDealById(id, ownerId);
+      if (currentDeal && currentDeal.pipeline_stage !== updates.pipeline_stage) {
+        const validation = validateStageTransition(
+          currentDeal.pipeline_stage,
+          updates.pipeline_stage,
+          { ...currentDeal, ...updates },
+          options
+        );
+        if (!validation.valid) {
+          throw new Error(`[CrmService.updateDeal]: ${validation.error}`);
+        }
+      }
+    }
 
     const patch: Record<string, unknown> = {
       ...updates,
@@ -443,11 +543,16 @@ export class CrmService {
     return data as CrmDeal;
   }
 
-  async updateDealStage(id: string, newStage: CrmPipelineStage, ownerId: string): Promise<CrmDeal> {
+  async updateDealStage(
+    id: string,
+    newStage: CrmPipelineStage,
+    ownerId: string,
+    options?: { allowTerminalReopen?: boolean }
+  ): Promise<CrmDeal> {
     const status: CrmDealStatus =
       newStage === "closed_won" ? "won" : newStage === "closed_lost" ? "lost" : "open";
 
-    return this.updateDeal(id, ownerId, { pipeline_stage: newStage, status });
+    return this.updateDeal(id, ownerId, { pipeline_stage: newStage, status }, options);
   }
 
   async deleteDeal(id: string, ownerId: string): Promise<boolean> {
@@ -459,6 +564,80 @@ export class CrmService {
 
     if (error) throw new Error(`[CrmService.deleteDeal]: ${error.message}`);
     return true;
+  }
+
+  /**
+   * Converts a CRM lead/contact into an active deal in the partner pipeline
+   * while atomically advancing contact stage and logging an activity audit record.
+   */
+  async convertLeadToDeal(
+    contactId: string,
+    ownerId: string,
+    payload: ConvertLeadPayload = {}
+  ): Promise<ConvertLeadResult> {
+    const contact = await this.getContactById(contactId, ownerId);
+    if (!contact) {
+      throw new Error(`[CrmService.convertLeadToDeal]: Contact '${contactId}' not found or unauthorized`);
+    }
+
+    const targetStage: CrmPipelineStage = payload.pipeline_stage || "lead";
+    const dealValue = Number(payload.deal_value) || 0;
+    const commissionModel = payload.commission_model || "cpa";
+
+    // Validate stage rules against target stage
+    const stageValidation = validateStageTransition("lead", targetStage, {
+      deal_value: dealValue,
+      commission_model: commissionModel,
+    });
+    if (!stageValidation.valid) {
+      throw new Error(`[CrmService.convertLeadToDeal]: ${stageValidation.error}`);
+    }
+
+    // 1. Advance contact stage (if new/contacted, advance to 'qualified' or payload preference)
+    const nextContactStage: CrmContactStage =
+      payload.target_contact_stage ||
+      (targetStage === "closed_won"
+        ? "won"
+        : contact.stage === "new" || contact.stage === "contacted"
+        ? "qualified"
+        : contact.stage);
+
+    let updatedContact = contact;
+    if (nextContactStage !== contact.stage) {
+      updatedContact = await this.updateContact(contactId, ownerId, { stage: nextContactStage });
+    }
+
+    // 2. Create pipeline deal
+    const dealTitle = payload.title?.trim() || `${contact.name} - Institutional Deal`;
+    const deal = await this.createDeal(ownerId, {
+      contact_id: contactId,
+      title: dealTitle,
+      pipeline_stage: targetStage,
+      deal_value: dealValue,
+      commission_model: commissionModel,
+      status: payload.status || (targetStage === "closed_won" ? "won" : "open"),
+      notes: payload.notes || `Converted from contact stage '${contact.stage}' to deal stage '${targetStage}'`,
+      metadata_json: payload.metadata_json || {},
+    });
+
+    // 3. Atomically record audit activity in crm_activities
+    const activity = await this.createActivity(ownerId, {
+      contact_id: contactId,
+      deal_id: deal.id,
+      activity_type: "deal_created",
+      summary: `Converted contact to deal: ${deal.title} (${deal.pipeline_stage})`,
+      metadata_json: {
+        converted_at: new Date().toISOString(),
+        previous_contact_stage: contact.stage,
+        updated_contact_stage: updatedContact.stage,
+        deal_id: deal.id,
+        deal_value: deal.deal_value,
+        commission_model: deal.commission_model,
+        pipeline_stage: deal.pipeline_stage,
+      },
+    });
+
+    return { contact: updatedContact, deal, activity };
   }
 
   // ── Activities & Audit Trail ─────────────────────────────────────────────

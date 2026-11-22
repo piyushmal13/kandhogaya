@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   calculatePipelineMetrics,
+  validateStageTransition,
   CrmService,
   type CrmContact,
   type CrmDeal,
@@ -138,6 +139,57 @@ describe("calculatePipelineMetrics", () => {
   });
 });
 
+describe("validateStageTransition", () => {
+  it("allows transition to the same stage", () => {
+    expect(validateStageTransition("lead", "lead").valid).toBe(true);
+    expect(validateStageTransition("discovery", "discovery").valid).toBe(true);
+  });
+
+  it("blocks direct jump from lead to closed_won without negotiation/contract", () => {
+    const res = validateStageTransition("lead", "closed_won", { deal_value: 10000 });
+    expect(res.valid).toBe(false);
+    expect(res.error).toContain("Invalid pipeline stage jump");
+  });
+
+  it("blocks transition to contract_sent with non-positive deal value or missing commission model", () => {
+    // Missing deal value
+    const zeroVal = validateStageTransition("evaluation", "contract_sent", {
+      deal_value: 0,
+      commission_model: "cpa",
+    });
+    expect(zeroVal.valid).toBe(false);
+    expect(zeroVal.error).toContain("zero or negative deal value");
+
+    // Missing commission model
+    const noModel = validateStageTransition("evaluation", "contract_sent", {
+      deal_value: 50000,
+    });
+    expect(noModel.valid).toBe(false);
+    expect(noModel.error).toContain("defined commission model");
+
+    // Valid contract_sent transition
+    const valid = validateStageTransition("evaluation", "contract_sent", {
+      deal_value: 50000,
+      commission_model: "rev_share",
+    });
+    expect(valid.valid).toBe(true);
+  });
+
+  it("blocks transition out of terminal states (closed_won / closed_lost) without reopen permission", () => {
+    const wonAttempt = validateStageTransition("closed_won", "evaluation");
+    expect(wonAttempt.valid).toBe(false);
+    expect(wonAttempt.error).toContain("terminal stage 'closed_won'");
+
+    const lostAttempt = validateStageTransition("closed_lost", "discovery");
+    expect(lostAttempt.valid).toBe(false);
+    expect(lostAttempt.error).toContain("terminal stage 'closed_lost'");
+
+    // Allowed with explicit override
+    const reopenAllowed = validateStageTransition("closed_lost", "discovery", {}, { allowTerminalReopen: true });
+    expect(reopenAllowed.valid).toBe(true);
+  });
+});
+
 describe("CrmService class (mocked client)", () => {
   function createMockSupabase(mockResult: any = { data: [], error: null }) {
     const chain: any = {
@@ -261,5 +313,118 @@ describe("CrmService class (mocked client)", () => {
     expect(mockClient.from).toHaveBeenCalledWith("crm_activities");
     expect(mockClient._chain.insert).toHaveBeenCalled();
     expect(activity.summary).toBe("Discussed prop firm risk parameters");
+  });
+
+  it("converts a qualified lead to a deal with stage advancement and activity audit", async () => {
+    const existingContact: CrmContact = {
+      id: "c-lead-1",
+      owner_id: "u1",
+      name: "Institutional Partner",
+      email: "partner@desk.ae",
+      source: "website",
+      segment: "ib_partner",
+      stage: "new",
+      status: "active",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    };
+
+    const updatedContact: CrmContact = {
+      ...existingContact,
+      stage: "qualified",
+    };
+
+    const createdDeal: CrmDeal = {
+      id: "d-partner-1",
+      owner_id: "u1",
+      contact_id: "c-lead-1",
+      title: "Master IB Agreement",
+      pipeline_stage: "discovery",
+      deal_value: 75000,
+      commission_model: "rev_share",
+      status: "open",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    };
+
+    const createdActivity = {
+      id: "a-convert-1",
+      owner_id: "u1",
+      contact_id: "c-lead-1",
+      deal_id: "d-partner-1",
+      activity_type: "deal_created",
+      summary: "Converted contact to deal: Master IB Agreement (discovery)",
+      created_at: "2026-01-01T00:00:00Z",
+    };
+
+    // Chain that responds differently based on table
+    const mockClient: any = {
+      from: vi.fn((table: string) => {
+        const chain: any = {
+          select: vi.fn().mockReturnThis(),
+          insert: vi.fn().mockReturnThis(),
+          update: vi.fn().mockReturnThis(),
+          delete: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          single: vi.fn(),
+          maybeSingle: vi.fn(),
+        };
+
+        if (table === "crm_leads_contacts") {
+          chain.maybeSingle.mockResolvedValue({ data: existingContact, error: null });
+          chain.single.mockResolvedValue({ data: updatedContact, error: null });
+        } else if (table === "crm_deals_partners") {
+          chain.single.mockResolvedValue({ data: createdDeal, error: null });
+        } else if (table === "crm_activities") {
+          chain.single.mockResolvedValue({ data: createdActivity, error: null });
+        }
+        return chain;
+      }),
+    };
+
+    const service = new CrmService(mockClient);
+    const result = await service.convertLeadToDeal("c-lead-1", "u1", {
+      title: "Master IB Agreement",
+      pipeline_stage: "discovery",
+      deal_value: 75000,
+      commission_model: "rev_share",
+    });
+
+    expect(result.contact.stage).toBe("qualified");
+    expect(result.deal.title).toBe("Master IB Agreement");
+    expect(result.deal.pipeline_stage).toBe("discovery");
+    expect(result.activity.activity_type).toBe("deal_created");
+  });
+
+  it("rejects lead-to-deal conversion when direct stage jump is invalid", async () => {
+    const existingContact: CrmContact = {
+      id: "c-lead-2",
+      owner_id: "u1",
+      name: "Fast Lead",
+      email: "fast@desk.ae",
+      source: "website",
+      segment: "trader",
+      stage: "new",
+      status: "active",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+    };
+
+    const mockClient: any = {
+      from: vi.fn(() => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: existingContact, error: null }),
+      })),
+    };
+
+    const service = new CrmService(mockClient);
+    // Directly attempting closed_won on conversion from lead
+    await expect(
+      service.convertLeadToDeal("c-lead-2", "u1", {
+        pipeline_stage: "closed_won",
+        deal_value: 10000,
+      })
+    ).rejects.toThrow("Invalid pipeline stage jump");
   });
 });
