@@ -72,7 +72,7 @@
         "url": "={{$env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434'}}/api/generate",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { \"model\": \"deepseek-r1:8b\", \"prompt\": \"You are Agent Beta, a Senior Quantitative Analyst at an institutional trading firm. Review only the source-provided RSS excerpt below:\\n\\n\" + $('Parse XML & Select Top 3').item.json.content + \"\\n\\nExtract only figures, dates, policy statements and facts explicitly present. For absent figures write 'not provided'. Do not infer a quote, rate, market reaction or causal link. Include the original source URL and publication date.\", \"stream\": false, \"keep_alive\": 0 } }}",
+        "jsonBody": "={{ { \"model\": \"deepseek-r1:8b\", \"prompt\": \"You are Agent Beta, a Senior Quantitative Analyst at an institutional trading firm. Review only the source-provided RSS excerpt below:\\n\\n\" + \"Headline: \" + $('Parse XML & Select Top 3').item.json.title + \"\\nSource URL: \" + $('Parse XML & Select Top 3').item.json.link + \"\\nPublished at: \" + $('Parse XML & Select Top 3').item.json.pubDate + \"\\nExcerpt: \" + $('Parse XML & Select Top 3').item.json.content + \"\\n\\nExtract only figures, dates, policy statements and facts explicitly present. For absent figures write 'not provided'. Do not infer a quote, rate, market reaction or causal link. Include the original source URL and publication date.\", \"stream\": false, \"keep_alive\": 0 } }}",
         "responseFormat": "json"
       },
       "id": "89ab1037-ea76-4700-be4c-70e63ed49de7",
