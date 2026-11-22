@@ -27,6 +27,7 @@ interface MacroNewsItem {
   category: "gold" | "majors" | "crypto" | "macro";
   impact: "HIGH" | "MEDIUM" | "LOW";
   source: string;
+  sourceUrl?: string;
   timestamp: string;
   relatedSymbols: string[];
   bias: "BULLISH" | "BEARISH" | "NEUTRAL";
@@ -70,6 +71,7 @@ export const Intelligence: React.FC = () => {
             : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
           impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
           source: String(item.source || item.source_name || "Source not identified"),
+          sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
           timestamp: String(item.timestamp || item.published_at || item.created_at || ""),
           relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
             : Array.isArray(item.related_symbols) ? item.related_symbols
@@ -237,6 +239,7 @@ export const Intelligence: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span className="text-slate-500">Source:</span>
                       <span className="text-slate-300 font-semibold">{item.source}</span>
+                      {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:text-white">Original source ↗</a>}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-500">Asset Skew:</span>
