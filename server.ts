@@ -166,20 +166,20 @@ async function startServer() {
   apiRouter.post("/admin/content", authenticate, AdminController.createContent);
 
   // iFXTrades OS — Operations Command Center & Human Approval Gate (Phase 9)
-  apiRouter.get("/ops/overview", OperationsController.getOverview);
-  apiRouter.get("/ops/sources", OperationsController.getSources);
-  apiRouter.get("/ops/events", OperationsController.getEvents);
-  apiRouter.get("/ops/events/:id/lineage", OperationsController.getEventLineage);
-  apiRouter.get("/ops/distribution", OperationsController.getDistribution);
-  apiRouter.get("/ops/approvals", OperationsController.getApprovals);
-  apiRouter.post("/ops/approvals/:id/review", OperationsController.reviewApproval);
-  apiRouter.get("/ops/cost", OperationsController.getCost);
-  apiRouter.get("/ops/health", OperationsController.getHealth);
-  apiRouter.get("/ops/alerts", OperationsController.getAlerts);
-  apiRouter.post("/ops/alerts/:id/ack", OperationsController.acknowledgeAlert);
-  apiRouter.get("/ops/audit", OperationsController.getAudit);
-  apiRouter.post("/ops/emergency/kill-switch", OperationsController.setKillSwitch);
-  apiRouter.post("/ops/pipeline/trigger", OperationsController.triggerPipeline);
+  apiRouter.get("/ops/overview", authenticate, OperationsController.getOverview);
+  apiRouter.get("/ops/sources", authenticate, OperationsController.getSources);
+  apiRouter.get("/ops/events", authenticate, OperationsController.getEvents);
+  apiRouter.get("/ops/events/:id/lineage", authenticate, OperationsController.getEventLineage);
+  apiRouter.get("/ops/distribution", authenticate, OperationsController.getDistribution);
+  apiRouter.get("/ops/approvals", authenticate, OperationsController.getApprovals);
+  apiRouter.post("/ops/approvals/:id/review", authenticate, OperationsController.reviewApproval);
+  apiRouter.get("/ops/cost", authenticate, OperationsController.getCost);
+  apiRouter.get("/ops/health", authenticate, OperationsController.getHealth);
+  apiRouter.get("/ops/alerts", authenticate, OperationsController.getAlerts);
+  apiRouter.post("/ops/alerts/:id/ack", authenticate, OperationsController.acknowledgeAlert);
+  apiRouter.get("/ops/audit", authenticate, OperationsController.getAudit);
+  apiRouter.post("/ops/emergency/kill-switch", authenticate, OperationsController.setKillSwitch);
+  apiRouter.post("/ops/pipeline/trigger", authenticate, OperationsController.triggerPipeline);
 
   // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   // ── /go/:slug — Smart Campaign Attribution Redirect ──────────────────────
