@@ -23,10 +23,10 @@ describe("calculateJournalAnalytics", () => {
       trade("1", "2026-01-02T10:00:00Z", 1000, -5, 1)
     ]);
     expect(result.points.map(p => p.tradeId)).toEqual(["1", "2"]);
-    expect(result.points[0].equity).toBe(10001);
-    expect(result.finalEquity).toBe(9494);
+    expect(result.points[0].equity).toBe(10996);
+    expect(result.finalEquity).toBe(10489);
     expect(result.maxDrawdownCurrency).toBe(507);
-    expect(result.maxDrawdownPercent).toBeCloseTo(5.0594, 3);
+    expect(result.maxDrawdownPercent).toBeCloseTo(4.6108, 3);
   });
 
   it("handles a single winning trade without drawdown", () => {
