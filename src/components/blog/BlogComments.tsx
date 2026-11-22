@@ -23,8 +23,9 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
   const [website, setWebsite] = useState("");
   const [notice, setNotice] = useState("");
   const [expanded, setExpanded] = useState(!collapsible);
-  const titleId = `blog-comments-${postSlug}`;
-  const discussionBodyId = `blog-comments-body-${postSlug}`;
+
+  const titleId = `blog-comments-title-${postSlug}`;
+  const bodyId = `blog-comments-body-${postSlug}`;
   const nameInputId = `blog-comment-name-${postSlug}`;
   const bodyInputId = `blog-comment-body-${postSlug}`;
   const websiteInputId = `blog-comment-website-${postSlug}`;
@@ -51,11 +52,12 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
 
   useEffect(() => {
     if (expanded) void loadComments();
-  }, [loadComments, expanded]);
+  }, [expanded, loadComments]);
 
   const submitComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (website.trim()) return;
+
     const name = authorName.trim();
     const message = body.trim();
     if (name.length < 2 || name.length > 80 || message.length < 12 || message.length > 3000) {
@@ -71,7 +73,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
         return;
       }
     } catch {
-      // Storage may be disabled; database validation and moderation still apply.
+      // Storage can be disabled; database validation and editorial moderation still apply.
     }
 
     setSubmitting(true);
@@ -88,7 +90,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
       try {
         window.localStorage.setItem(cooldownKey, String(Date.now()));
       } catch {
-        // The pending comment is already persisted.
+        // The pending comment has already been stored.
       }
       setAuthorName("");
       setBody("");
@@ -103,7 +105,9 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
 
   return (
     <section
-      className={collapsible ? "relative mt-4 rounded-2xl border border-white/10 bg-black/20 p-4" : "relative mt-16 rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-8"}
+      className={collapsible
+        ? "relative mt-4 rounded-2xl border border-white/10 bg-black/20 p-4"
+        : "relative mt-16 rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-8"}
       aria-labelledby={titleId}
     >
       {collapsible ? (
@@ -111,7 +115,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
           type="button"
           onClick={() => setExpanded(value => !value)}
           aria-expanded={expanded}
-          aria-controls={discussionBodyId}
+          aria-controls={bodyId}
           className="flex w-full items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-3">
@@ -137,83 +141,82 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
         </div>
       )}
 
-      {(!collapsible || expanded) && (
-        <div id={discussionBodyId} className={collapsible ? "mt-5 space-y-6" : "mt-6 space-y-8"}>
-          <form onSubmit={submitComment} className="space-y-4">
-        <div>
-          <label htmlFor={nameInputId} className="mb-1.5 block text-xs font-semibold text-gray-300">Your name</label>
-          <input
-            id={nameInputId}
-            value={authorName}
-            onChange={event => setAuthorName(event.target.value)}
-            maxLength={80}
-            minLength={2}
-            required
-            autoComplete="name"
-            placeholder="Name shown with your comment"
-            className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition focus:border-blue-400/50"
-          />
-        </div>
-
-        <div>
-          <label htmlFor={bodyInputId} className="mb-1.5 block text-xs font-semibold text-gray-300">Comment</label>
-          <textarea
-            id={bodyInputId}
-            value={body}
-            onChange={event => setBody(event.target.value)}
-            minLength={12}
-            maxLength={3000}
-            rows={4}
-            required
-            placeholder="Share a question, observation, or considered response…"
-            className="w-full resize-y rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm leading-relaxed text-white outline-none transition focus:border-blue-400/50"
-          />
-          <p className="mt-1 text-right text-[10px] text-gray-600">{body.length}/3000</p>
-        </div>
-
-        <div aria-hidden="true" className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden">
-          <label htmlFor={websiteInputId}>Leave this field empty</label>
-          <input
-            id={websiteInputId}
-            tabIndex={-1}
-            autoComplete="off"
-            value={website}
-            onChange={event => setWebsite(event.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-lg text-[11px] leading-relaxed text-gray-500">Comments are reviewed before appearing publicly. Please keep discussion respectful and relevant to the article.</p>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" aria-hidden />
-            {submitting ? "Sending…" : "Submit comment"}
-          </button>
-        </div>
-        {notice && <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-relaxed text-gray-300">{notice}</p>}
-      </form>
-
-      <div className="mt-8 space-y-4 border-t border-white/10 pt-6">
-        {loading ? (
-          <p className="text-xs text-gray-500">Loading discussion…</p>
-        ) : comments.length === 0 ? (
-          <p className="text-xs text-gray-500">No published comments yet. Start the discussion.</p>
-        ) : comments.map(comment => (
-          <article key={comment.id} className="rounded-2xl border border-white/10 bg-black/20 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold text-white">{comment.author_name}</p>
-              <time dateTime={comment.created_at} className="text-[10px] text-gray-500">
-                {new Date(comment.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
-              </time>
-            </div>
-            <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-300">{comment.body}</p>
-          </article>
-        ))}
+      <div id={bodyId} hidden={collapsible && !expanded} className={collapsible ? "mt-5 space-y-6" : "mt-6 space-y-8"}>
+        <form onSubmit={submitComment} className="space-y-4">
+          <div>
+            <label htmlFor={nameInputId} className="mb-1.5 block text-xs font-semibold text-gray-300">Your name</label>
+            <input
+              id={nameInputId}
+              value={authorName}
+              onChange={event => setAuthorName(event.target.value)}
+              maxLength={80}
+              minLength={2}
+              required
+              autoComplete="name"
+              placeholder="Name shown with your comment"
+              className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition focus:border-blue-400/50"
+            />
           </div>
-        )}
+
+          <div>
+            <label htmlFor={bodyInputId} className="mb-1.5 block text-xs font-semibold text-gray-300">Comment</label>
+            <textarea
+              id={bodyInputId}
+              value={body}
+              onChange={event => setBody(event.target.value)}
+              minLength={12}
+              maxLength={3000}
+              rows={4}
+              required
+              placeholder="Share a question, observation, or considered response…"
+              className="w-full resize-y rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm leading-relaxed text-white outline-none transition focus:border-blue-400/50"
+            />
+            <p className="mt-1 text-right text-[10px] text-gray-600">{body.length}/3000</p>
+          </div>
+
+          <div aria-hidden="true" className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden">
+            <label htmlFor={websiteInputId}>Leave this field empty</label>
+            <input
+              id={websiteInputId}
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={event => setWebsite(event.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="max-w-lg text-[11px] leading-relaxed text-gray-500">Comments are reviewed before appearing publicly. Please keep discussion respectful and relevant to the article.</p>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-400 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-blue-300 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" aria-hidden />
+              {submitting ? "Sending…" : "Submit comment"}
+            </button>
+          </div>
+          {notice && <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-relaxed text-gray-300">{notice}</p>}
+        </form>
+
+        <div className="space-y-4 border-t border-white/10 pt-6">
+          {loading ? (
+            <p className="text-xs text-gray-500">Loading discussion…</p>
+          ) : comments.length === 0 ? (
+            <p className="text-xs text-gray-500">No published comments yet. Start the discussion.</p>
+          ) : comments.map(comment => (
+            <article key={comment.id} className="rounded-2xl border border-white/10 bg-black/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-white">{comment.author_name}</p>
+                <time dateTime={comment.created_at} className="text-[10px] text-gray-500">
+                  {new Date(comment.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                </time>
+              </div>
+              <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-300">{comment.body}</p>
+            </article>
+          ))}
+        </div>
+      </div>
     </section>
   );
 };
