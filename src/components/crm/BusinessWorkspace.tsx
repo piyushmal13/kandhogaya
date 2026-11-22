@@ -285,6 +285,7 @@ export function RecordDrawer({
   onClose,
   onStageChange,
   onAddNote,
+  onConvert,
   mutationBusy,
   mutationError
 }: {
@@ -293,7 +294,8 @@ export function RecordDrawer({
   onClose: () => void;
   onStageChange: (stage: StageId) => Promise<boolean>;
   onAddNote: (note: string) => Promise<boolean>;
-  mutationBusy: "stage" | "activity" | null;
+  onConvert?: () => Promise<boolean>;
+  mutationBusy: "stage" | "activity" | "convert" | null;
   mutationError: string | null;
 }) {
   const [note, setNote] = useState("");
@@ -361,8 +363,21 @@ export function RecordDrawer({
           </section>
 
           {kind === "lead" && (
-            <section className="space-y-2 rounded-xl border border-[#D4AF37]/15 bg-[#D4AF37]/[0.035] p-4">
-              <label htmlFor="crm-pipeline-stage" className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">Pipeline stage</label>
+            <section className="space-y-3 rounded-xl border border-[#D4AF37]/15 bg-[#D4AF37]/[0.035] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="crm-pipeline-stage" className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">Pipeline stage</label>
+                {onConvert && stageFor(record) !== "CONVERTED" && (
+                  <button
+                    type="button"
+                    onClick={() => { void onConvert(); }}
+                    disabled={!isPersisted || mutationBusy !== null}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#D4AF37] hover:bg-[#D4AF37]/20 transition-colors disabled:opacity-50"
+                  >
+                    {mutationBusy === "convert" ? <Loader2 className="h-3 w-3 animate-spin" /> : <ArrowUpRight className="h-3 w-3" />}
+                    Convert to Partner Deal
+                  </button>
+                )}
+              </div>
               <select
                 id="crm-pipeline-stage"
                 aria-label="Pipeline stage"
@@ -593,8 +608,32 @@ export function BusinessWorkspace({
   const [createOpen, setCreateOpen] = useState(false);
   const [createSaving, setCreateSaving] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
-  const [mutationBusy, setMutationBusy] = useState<"stage" | "activity" | null>(null);
+  const [mutationBusy, setMutationBusy] = useState<"stage" | "activity" | "convert" | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
+  const [liveIntegrations, setLiveIntegrations] = useState<IntegrationHealth[]>(integrations);
+
+  useEffect(() => {
+    let active = true;
+    async function checkHealth() {
+      try {
+        const res = await fetch("/api/crm/metrics");
+        if (!active) return;
+        if (res.ok) {
+          setLiveIntegrations(current =>
+            current.map(item => item.name === "Supabase CRM" ? { ...item, status: "connected", detail: "Live CRM API is responding." } : item)
+          );
+        } else if (res.status === 401 || res.status === 403) {
+          setLiveIntegrations(current =>
+            current.map(item => item.name === "Supabase CRM" ? { ...item, status: "degraded", detail: "Authentication required for live CRM." } : item)
+          );
+        }
+      } catch {
+        // Safe no-op in environments without fetch or live backend
+      }
+    }
+    checkHealth();
+    return () => { active = false; };
+  }, []);
 
   const visibleLeads = useMemo(() => mergeWorkspaceRecords(leads, localLeads), [leads, localLeads]);
   const visiblePartners = useMemo(() => mergeWorkspaceRecords(partners, localPartners), [partners, localPartners]);
@@ -764,6 +803,42 @@ export function BusinessWorkspace({
     }
   };
 
+  const handleConvert = async (): Promise<boolean> => {
+    if (!selectedRecord) return false;
+    const id = valueOf(selectedRecord, ["id"]);
+    if (!id || id.startsWith("local-")) {
+      setMutationError("This item has no server record ID. Conversion is not available.");
+      return false;
+    }
+
+    setMutationError(null);
+    setMutationBusy("convert");
+    try {
+      if (service.convertContactToDeal) {
+        await service.convertContactToDeal(id, {
+          title: `${recordName(selectedRecord, "lead")} - Partner Deal`,
+          pipeline_stage: "discovery",
+          deal_value: 10000,
+        });
+      } else {
+        await service.updateLeadStage(id, "CONVERTED");
+      }
+      const updated = {
+        ...selectedRecord,
+        stage: "CONVERTED",
+        __crmSyncState: "confirmed",
+      };
+      upsertLocal("lead", updated);
+      setSelectedRecord(updated);
+      return true;
+    } catch (error) {
+      setMutationError(error instanceof Error ? error.message : "Conversion failed.");
+      return false;
+    } finally {
+      setMutationBusy(null);
+    }
+  };
+
   return (
     <section className="space-y-6">
       <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#101725] via-[#0D121D] to-[#080B12] p-4 sm:p-5">
@@ -778,7 +853,7 @@ export function BusinessWorkspace({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {integrations.map(integration => (
+            {liveIntegrations.map(integration => (
               <div key={integration.name} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2">
                 <span className="max-w-28 truncate text-[9px] text-slate-400">{integration.name}</span>
                 <IntegrationStatusBadge status={integration.status} />
@@ -843,6 +918,7 @@ export function BusinessWorkspace({
         onClose={() => { setSelectedRecord(null); setMutationError(null); }}
         onStageChange={handleStageChange}
         onAddNote={handleAddNote}
+        onConvert={handleConvert}
         mutationBusy={mutationBusy}
         mutationError={mutationError}
       />

@@ -46,6 +46,19 @@ async function runQA() {
         page.routeWebSocket("wss://**.supabase.co/**", () => {
           // Realtime transport is external; this smoke suite verifies the UI without a live socket.
         });
+
+        // When running against a local preview server (e.g. vite preview), mock /api/**
+        // endpoints with standard envelopes so client-side queries do not 404 in static mode.
+        if (BASE_URL.includes("127.0.0.1") || BASE_URL.includes("localhost")) {
+          await page.route("**/api/**", async route => {
+            await route.fulfill({
+              status: 200,
+              contentType: "application/json",
+              headers: { "access-control-allow-origin": "*" },
+              body: JSON.stringify({ success: true, data: [] })
+            });
+          });
+        }
         const missingResources = [];
         const failedAssets = [];
 

@@ -222,4 +222,24 @@ describe("BusinessWorkspace interactive CRM", () => {
     expect(await screen.findByText("Discussed execution requirements and next steps.")).toBeInTheDocument();
     expect(screen.getByText("Server confirmed")).toBeInTheDocument();
   });
+
+  it("converts a lead to a partner deal via convertContactToDeal adapter", async () => {
+    const convertContactToDeal = vi.fn().mockResolvedValue({
+      id: "deal-123",
+      contact_id: "lead-asha",
+      title: "Asha Rao - Partner Deal",
+      pipeline_stage: "discovery",
+      deal_value: 10000,
+    });
+    const service = makeService({ convertContactToDeal });
+    render(<BusinessWorkspace leads={leads} partners={partners} service={service} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open Asha Rao" }));
+    const convertBtn = screen.getByRole("button", { name: "Convert to Partner Deal" });
+    expect(convertBtn).toBeInTheDocument();
+
+    fireEvent.click(convertBtn);
+    await waitFor(() => expect(convertContactToDeal).toHaveBeenCalledWith("lead-asha", expect.any(Object)));
+    expect(screen.getByRole("combobox", { name: "Pipeline stage" })).toHaveValue("CONVERTED");
+  });
 });
