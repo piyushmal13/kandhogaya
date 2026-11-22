@@ -32,6 +32,7 @@ export class MarketAdapter {
   private readonly cache = new Map<string, CachedQuote>();
   private lastProviderRefreshAt = 0;
   private nextBatchOffset = 0;
+  private providerConfigured = false;
 
   constructor(options: MarketAdapterOptions = {}) {
     const env: Record<string, string | undefined> = typeof process !== 'undefined' && process.env ? process.env : {};
@@ -44,6 +45,7 @@ export class MarketAdapter {
     const batchSize = options.maxSymbolsPerRefresh ??
       (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
 
+    this.providerConfigured = Boolean(apiKey) || Boolean(options.primaryProvider);
     this.primaryProvider = options.primaryProvider || new TwelveDataProvider({
       apiKey,
       delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
@@ -55,6 +57,7 @@ export class MarketAdapter {
 
   setProvider(provider: MarketDataProvider): void {
     this.primaryProvider = provider;
+    this.providerConfigured = true;
     this.lastProviderRefreshAt = 0;
     this.nextBatchOffset = 0;
   }
@@ -150,7 +153,7 @@ export class MarketAdapter {
         status: 'unavailable' as const,
         timestamp: '',
         delay_seconds: 0,
-        source: this.primaryProvider.displayName
+        source: this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
       };
     });
   }

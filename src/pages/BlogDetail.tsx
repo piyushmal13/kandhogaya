@@ -10,6 +10,7 @@ import { bannerService, Banner } from "../services/bannerService";
 import { Blog } from "../types";
 import { KeyInsightsCard } from "../components/blog/KeyInsightsCard";
 import { BrokerAdBanner } from "../components/blog/BrokerAdBanner";
+import { BlogComments } from "../components/blog/BlogComments";
 import { resolveBlogImage } from "../utils/blogUtils";
 import { articleSchema, breadcrumbSchema } from "../utils/structuredData";
 
@@ -524,6 +525,7 @@ export const BlogDetail = () => {
                 </div>
               </div>
             </motion.div>
+            <BlogComments postSlug={post.slug} />
           </div>
 
           {/* Sidebar */}

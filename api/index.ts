@@ -248,7 +248,7 @@ app.get("/api/news", async (req: Request, res: Response) => {
 
 // Server-side market quote proxy. Provider credentials never enter the browser bundle.
 // The adapter enforces the free-tier refresh budget and rotates bounded symbol batches.
-const DEFAULT_MARKET_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
+const DEFAULT_MARKET_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
 
 app.get("/api/intelligence/market", async (req: Request, res: Response) => {
   const requested = typeof req.query.symbols === "string"

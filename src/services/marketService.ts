@@ -2,7 +2,8 @@ import { supabase, safeQuery } from "../lib/supabase";
 import { WebsiteMarketQuote } from "../../ifx-os/website/contracts/types";
 import { MarketPair } from "../types";
 
-const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
+// Eight instruments fit the documented free-tier refresh budget in a single batch.
+const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
 
 export interface MarketTickerItem extends MarketPair {
   rawPrice: number | null;
@@ -87,9 +88,9 @@ export const marketService = {
       try {
         const query = supabase
           .from("market_data")
-          .select("id, symbol, price, change, created_at")
-          .in("symbol", missing)
-          .order("created_at", { ascending: false });
+          .select("id, symbol, price, change_24h, last_updated")
+          .in("symbol", [...new Set(missing.flatMap((symbol) => [symbol, symbol.replace("/", "")]))])
+          .order("last_updated", { ascending: false });
         const rows = await safeQuery<any[]>(query);
         if (Array.isArray(rows)) {
           for (const row of rows) {
@@ -98,11 +99,12 @@ export const marketService = {
             const existing = bySymbol.get(symbol);
             if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
             const price = Number(row.price);
-            const timestamp = typeof row.created_at === "string" ? row.created_at : "";
+            const timestamp = typeof row.last_updated === "string" ? row.last_updated : "";
             const ageMs = Date.now() - Date.parse(timestamp);
             if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
-            const changeText = String(row.change ?? "");
-            const parsedChange = Number.parseFloat(changeText.replace("%", ""));
+            const parsedChange = row.change_24h === null || row.change_24h === undefined
+              ? NaN
+              : Number(row.change_24h);
             bySymbol.set(symbol, {
               symbol,
               price,
