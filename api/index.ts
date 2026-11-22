@@ -260,7 +260,68 @@ app.get("/api/intelligence/market", async (req: Request, res: Response) => {
   if (!symbols.length) return res.status(400).json({ success: false, error: "No valid symbols supplied" });
 
   try {
+    // Warm the server-instance cache from the shared database before using
+    // provider credits. This preserves authentic last-known prices across
+    // Vercel cold starts and provider outages.
+    try {
+      const db = getSupabase();
+      const lookupSymbols = [...new Set(symbols.flatMap((symbol) => [symbol, symbol.replace("/", "")]))];
+      const { data: rows, error } = await db
+        .from("market_data")
+        .select("symbol, price, change_24h, last_updated")
+        .in("symbol", lookupSymbols)
+        .order("last_updated", { ascending: false });
+      if (!error && Array.isArray(rows)) {
+        const seen = new Set<string>();
+        const snapshots = rows.flatMap((row: any) => {
+          const raw = String(row.symbol || "").trim().toUpperCase();
+          const symbol = raw.includes("/") ? raw : raw.length === 6 ? `${raw.slice(0, 3)}/${raw.slice(3)}` : raw;
+          const timestamp = typeof row.last_updated === "string" ? row.last_updated : "";
+          const price = Number(row.price);
+          const age = Date.now() - Date.parse(timestamp);
+          if (!symbols.includes(symbol) || seen.has(symbol) || !Number.isFinite(price) || price <= 0 ||
+              !Number.isFinite(Date.parse(timestamp)) || age < 0 || age > 60 * 60 * 1000) return [];
+          seen.add(symbol);
+          const change = row.change_24h === null || row.change_24h === undefined ? null : Number(row.change_24h);
+          return [{
+            symbol, price,
+            change_24h_pct: change !== null && Number.isFinite(change) ? change : null,
+            bid: null, ask: null, status: "last_known" as const,
+            timestamp, delay_seconds: Math.floor(age / 1000),
+            source: "Supabase shared market cache"
+          }];
+        });
+        websiteMarketAdapter.seedCache(snapshots as any);
+      }
+    } catch {
+      // Shared cache is best-effort; provider fetch remains authoritative.
+    }
+
     const quotes = await websiteMarketAdapter.getQuotes(symbols);
+
+    // Persist only genuine, timestamped prices. These snapshots let fresh
+    // serverless instances serve last-known values without fabricating data.
+    const snapshots = quotes
+      .filter((quote: any) => quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 &&
+        typeof quote.timestamp === "string" && Number.isFinite(Date.parse(quote.timestamp)) &&
+        Date.parse(quote.timestamp) <= Date.now() + 60_000 &&
+        Date.now() - Date.parse(quote.timestamp) <= 60 * 60 * 1000)
+      .map((quote: any) => ({
+        symbol: String(quote.symbol).replace("/", ""),
+        asset_class: /^(BTC|ETH)\//.test(quote.symbol) ? "Crypto" :
+          /^(XAU|XAG)\//.test(quote.symbol) ? "Metals" : "Forex",
+        price: quote.price,
+        change_24h: quote.change_24h_pct,
+        last_updated: quote.timestamp
+      }));
+    if (snapshots.length) {
+      try {
+        await getSupabase().from("market_data").upsert(snapshots, { onConflict: "symbol" });
+      } catch {
+        // A read-only database key must not prevent valid provider quotes being served.
+      }
+    }
+
     res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=60");
     return res.status(200).json(quotes);
   } catch {
