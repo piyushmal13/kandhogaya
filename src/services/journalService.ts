@@ -127,6 +127,8 @@ export async function updateTrade(id: string, trade: Partial<TradeInput>): Promi
   if (trade.closeTime !== undefined) patch.close_time = trade.closeTime;
   if (trade.openPrice !== undefined) patch.open_price = trade.openPrice;
   if (trade.closePrice !== undefined) patch.close_price = trade.closePrice;
+  if (trade.stopLoss !== undefined) patch.stop_loss = trade.stopLoss;
+  if (trade.takeProfit !== undefined) patch.take_profit = trade.takeProfit;
   if (trade.pnl !== undefined) patch.pnl = trade.pnl;
   if (trade.commission !== undefined) patch.commission = trade.commission;
   if (trade.swap !== undefined) patch.swap = trade.swap;
