@@ -22,7 +22,8 @@ export interface JournalTrade extends TradeExecution {
   account_currency: string;
 }
 
-type TradeInput = Omit<TradeExecution, "id"> & { ticket?: string; accountCurrency?: string };
+export type JournalTradeInput = Omit<TradeExecution, "id"> & { ticket?: string; accountCurrency?: string };
+type TradeInput = JournalTradeInput;
 
 const accountColumns = "id,user_id,account_name,currency,starting_balance,created_at";
 const tradeColumns = "id,account_id,user_id,ticket_number,symbol,direction,lots,open_time,close_time,open_price,close_price,stop_loss,take_profit,pnl,commission,swap,account_currency,setup_tag,notes";
