@@ -440,7 +440,7 @@ export const TradingJournal: React.FC = () => {
           >
             Equity &amp; Drawdown Analytics
           </button>
-          <button onClick={() => setActiveTab("logbook")} className="pb-3 text-xs uppercase tracking-wider font-bold text-white/50 hover:text-white cursor-pointer">Traders\' Logbook</button>
+          <button onClick={() => setActiveTab("logbook")} className="pb-3 text-xs uppercase tracking-wider font-bold text-white/50 hover:text-white cursor-pointer">Traders Logbook</button>
         </div>
 
         {/* Tab Content: Execution Log */}

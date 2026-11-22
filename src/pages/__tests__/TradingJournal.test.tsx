@@ -89,7 +89,7 @@ describe("TradingJournal manual trade workflows", () => {
       created_at: "2026-11-20T08:00:00.000Z", updated_at: "2026-11-20T08:00:00.000Z"
     });
     await setup([]);
-    fireEvent.click(screen.getByRole("button", { name: "Traders' Logbook" }));
+    fireEvent.click(screen.getByRole("button", { name: "Traders Logbook" }));
     fireEvent.change(screen.getByLabelText("Entry Date"), { target: { value: "2026-11-20" } });
     fireEvent.change(screen.getByLabelText("Session"), { target: { value: "London" } });
     fireEvent.change(screen.getByLabelText("Psychological Tags (comma separated)"), { target: { value: "patient, disciplined" } });
