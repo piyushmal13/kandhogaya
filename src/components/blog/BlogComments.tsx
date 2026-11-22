@@ -11,9 +11,10 @@ interface ApprovedBlogComment {
 
 interface BlogCommentsProps {
   postSlug: string;
+  collapsible?: boolean;
 }
 
-export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
+export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsible = false }) => {
   const [comments, setComments] = useState<ApprovedBlogComment[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -21,6 +22,11 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
   const [body, setBody] = useState("");
   const [website, setWebsite] = useState("");
   const [notice, setNotice] = useState("");
+  const [expanded, setExpanded] = useState(!collapsible);
+  const titleId = `blog-comments-${postSlug}`;
+  const nameInputId = `blog-comment-name-${postSlug}`;
+  const bodyInputId = `blog-comment-body-${postSlug}`;
+  const websiteInputId = `blog-comment-website-${postSlug}`;
 
   const loadComments = useCallback(async () => {
     setLoading(true);
@@ -57,10 +63,14 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
     }
 
     const cooldownKey = `ifx-blog-comment-${postSlug}`;
-    const lastSubmitted = Number(window.localStorage.getItem(cooldownKey) || 0);
-    if (Date.now() - lastSubmitted < 30_000) {
-      setNotice("Please wait a moment before sending another comment.");
-      return;
+    try {
+      const lastSubmitted = Number(window.localStorage.getItem(cooldownKey) || 0);
+      if (Date.now() - lastSubmitted < 30_000) {
+        setNotice("Please wait a moment before sending another comment.");
+        return;
+      }
+    } catch {
+      // Storage may be disabled; database validation and moderation still apply.
     }
 
     setSubmitting(true);
@@ -74,7 +84,11 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
       });
       if (error) throw error;
 
-      window.localStorage.setItem(cooldownKey, String(Date.now()));
+      try {
+        window.localStorage.setItem(cooldownKey, String(Date.now()));
+      } catch {
+        // The pending comment is already persisted.
+      }
       setAuthorName("");
       setBody("");
       setNotice("Thank you. Your comment has been received and will appear after editorial review.");
@@ -87,22 +101,48 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
   };
 
   return (
-    <section className="mt-16 rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-8" aria-labelledby="blog-comments-title">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-400/10 text-blue-300">
-          <MessageCircle className="h-5 w-5" aria-hidden />
+    <section
+      className={collapsible ? "relative mt-4 rounded-2xl border border-white/10 bg-black/20 p-4" : "relative mt-16 rounded-3xl border border-white/10 bg-white/[0.02] p-6 sm:p-8"}
+      aria-labelledby={titleId}
+    >
+      {collapsible ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(value => !value)}
+          aria-expanded={expanded}
+          aria-controls={titleId}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-400/10 text-blue-300">
+              <MessageCircle className="h-4 w-4" aria-hidden />
+            </span>
+            <span>
+              <span id={titleId} className="block text-sm font-bold text-white">Discuss this update</span>
+              <span className="block text-[11px] text-gray-500">{comments.length} published comments</span>
+            </span>
+          </span>
+          <span className="text-xs font-semibold text-blue-300">{expanded ? "Hide discussion" : "View discussion"}</span>
+        </button>
+      ) : (
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-400/20 bg-blue-400/10 text-blue-300">
+            <MessageCircle className="h-5 w-5" aria-hidden />
+          </div>
+          <div>
+            <h2 id={titleId} className="text-lg font-bold text-white">Client discussion</h2>
+            <p className="text-xs text-gray-500">{comments.length} published comments</p>
+          </div>
         </div>
-        <div>
-          <h2 id="blog-comments-title" className="text-lg font-bold text-white">Client discussion</h2>
-          <p className="text-xs text-gray-500">{comments.length} published comments</p>
-        </div>
-      </div>
+      )}
 
-      <form onSubmit={submitComment} className="mt-6 space-y-4">
+      {(!collapsible || expanded) && (
+        <div className={collapsible ? "mt-5 space-y-6" : "mt-6 space-y-8"}>
+          <form onSubmit={submitComment} className="space-y-4">
         <div>
-          <label htmlFor="blog-comment-name" className="mb-1.5 block text-xs font-semibold text-gray-300">Your name</label>
+          <label htmlFor={nameInputId} className="mb-1.5 block text-xs font-semibold text-gray-300">Your name</label>
           <input
-            id="blog-comment-name"
+            id={nameInputId}
             value={authorName}
             onChange={event => setAuthorName(event.target.value)}
             maxLength={80}
@@ -115,9 +155,9 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
         </div>
 
         <div>
-          <label htmlFor="blog-comment-body" className="mb-1.5 block text-xs font-semibold text-gray-300">Comment</label>
+          <label htmlFor={bodyInputId} className="mb-1.5 block text-xs font-semibold text-gray-300">Comment</label>
           <textarea
-            id="blog-comment-body"
+            id={bodyInputId}
             value={body}
             onChange={event => setBody(event.target.value)}
             minLength={12}
@@ -131,9 +171,9 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
         </div>
 
         <div aria-hidden="true" className="pointer-events-none absolute -left-[10000px] h-px w-px overflow-hidden">
-          <label htmlFor="blog-comment-website">Leave this field empty</label>
+          <label htmlFor={websiteInputId}>Leave this field empty</label>
           <input
-            id="blog-comment-website"
+            id={websiteInputId}
             tabIndex={-1}
             autoComplete="off"
             value={website}
@@ -171,7 +211,8 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug }) => {
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-300">{comment.body}</p>
           </article>
         ))}
-      </div>
+          </div>
+        )}
     </section>
   );
 };

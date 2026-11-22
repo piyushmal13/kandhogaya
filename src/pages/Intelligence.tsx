@@ -19,6 +19,7 @@ import {
   ArrowRight
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { BlogComments } from "../components/blog/BlogComments";
 interface MacroNewsItem {
   id: string;
   headline: string;
@@ -32,6 +33,13 @@ interface MacroNewsItem {
 }
 
 type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "high_impact";
+
+const macroCommentSlug = (item: MacroNewsItem): string => {
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const headline = normalize(item.headline).slice(0, 110) || "market-update";
+  const id = normalize(item.id).slice(0, 36) || "feed-item";
+  return `macro-${headline}-${id}`.slice(0, 180).replace(/-+$/g, "");
+};
 
 export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsItem[]>([]);
@@ -239,6 +247,7 @@ export const Intelligence: React.FC = () => {
                       ))}
                     </div>
                   </div>
+                  <BlogComments postSlug={macroCommentSlug(item)} collapsible />
                 </article>
               ))}
 
