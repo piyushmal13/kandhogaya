@@ -28,8 +28,8 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-12 border-b border-white/[0.08]">
           <div className="space-y-3 max-w-xl">
             <Link to="/" className="flex items-center gap-3">
-              <div className="relative h-10 w-[104px] shrink-0 overflow-hidden bg-transparent sm:h-11 sm:w-[112px]">
-                <img src="/logo.png" alt="IFX Trades original brand mark" width={1024} height={1024} className="absolute inset-0 h-full w-full scale-[1.1] object-cover object-center" />
+              <div className="relative h-10 w-10 shrink-0 overflow-visible bg-transparent sm:h-11 sm:w-11">
+                <img src="/logo.png" alt="IFX Trades original brand mark" width={1024} height={1024} className="absolute inset-0 h-full w-full object-contain object-center" />
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-mono font-black text-lg text-[#D4AF37] tracking-[0.2em] uppercase">
