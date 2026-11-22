@@ -74,7 +74,7 @@ export class IntelligenceController {
         : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'XAU/USD', 'BTC/USD'];
 
       const quotes = await websiteMarketAdapter.getQuotes(symbols);
-      res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=30');
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=900, stale-while-revalidate=60');
       res.status(200).json(quotes);
     } catch (err: any) {
       res.status(500).json({

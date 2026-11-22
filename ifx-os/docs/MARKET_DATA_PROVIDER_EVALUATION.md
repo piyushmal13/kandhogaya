@@ -28,7 +28,7 @@ Under Phase 7 Directive #1 and #2, **no simulated or synthetic market behavior m
 ## 2. Market Data Providers Evaluated
 
 ### 2.1 Twelve Data (Primary Configured Provider)
-- **Status**: **APPROVED FOR PUBLIC DISPLAY WITH ATTRIBUTION & DELAY NOTICE**
+- **Status**: **CONDITIONAL — PAID COMMERCIAL REDISTRIBUTION RIGHTS REQUIRED FOR THE PUBLIC WEBSITE**
 - **Instruments Supported**:
   - Major Forex pairs (`EUR/USD`, `GBP/USD`, `USD/JPY`, `USD/CHF`, `AUD/USD`, `USD/CAD`, `NZD/USD`)
   - Spot Precious Metals (`XAU/USD`, `XAG/USD`)
@@ -50,10 +50,10 @@ Under Phase 7 Directive #1 and #2, **no simulated or synthetic market behavior m
   - HTTP 429 (Too Many Requests), HTTP 500, or JSON error payload `{"code": 429, "message": "You have reached your API limit"}`.
   - Adapter response: Gracefully marks status as `'last_known'` (if cached quote exists within 60 minutes) or `'unavailable'`. Zero synthetic price generation.
 - **Commercial / Redistribution Restrictions**:
-  - Twelve Data allows public display on client-facing applications provided that data is labeled truthfully as delayed (if on non-realtime tier) and provider attribution is maintained.
+  - The repository's stricter licensing audit records the free/developer tier as personal or development use only. Do not use a free-tier key for commercial public redistribution. Public ticker use requires a paid plan or written redistribution authorization, truthful delay labeling, and visible provider attribution.
 - **Attribution Requirements**:
   - Visible attribution in UI: *"Market data provided by Twelve Data (delayed 15m where required)"*.
-- **Public Display Permission**: **YES** (Compliant under standard API terms with attribution).
+- **Public Display Permission**: **ONLY AFTER COMMERCIAL REDISTRIBUTION RIGHTS ARE CONFIRMED**. Attribution alone does not upgrade free-tier rights. Production must set `TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED=true` only after that confirmation and provide the server-only `TWELVEDATA_API_KEY`; never expose the key through a `VITE_` variable.
 - **Historical Data Availability**: Daily, hourly, minute OHLCV time series available via `/time_series`.
 - **Geographic Availability**: Global (Cloudflare CDN / Multi-region edge).
 - **Authentication Requirements**: Header or Query parameter `apikey={KEY}`.

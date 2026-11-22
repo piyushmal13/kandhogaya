@@ -42,7 +42,11 @@ export interface ControlStateRecord {
 
 export class DistributionSafetyGuard {
   private static configOverride: Partial<DistributionGuardConfig> | null = null;
-  private static db = getControlPlaneDb();
+  // Resolve the service-role client only when authoritative state is read.
+  // Importing this safety module must not initialize network credentials at module load.
+  private static get db() {
+    return getControlPlaneDb();
+  }
 
   /**
    * Safe retrieval of authoritative DB state.
@@ -259,13 +263,15 @@ export class DistributionSafetyGuard {
    * Ensures zero further network sends can occur.
    */
   static async freezeLiveDispatch(): Promise<void> {
-    const dbClient = (process.env.NODE_ENV === 'test' && this.testDb) ? this.testDb : this.db;
-
+    // A configured test override represents an isolated in-memory safety fixture.
+    // Return before resolving the production-only service-role database client.
     if (process.env.NODE_ENV === 'test' && this.configOverride && !this.testDb) {
       this.configOverride.mode = 'SHADOW';
       this.configOverride.globalKillSwitch = true;
       return;
     }
+
+    const dbClient = (process.env.NODE_ENV === 'test' && this.testDb) ? this.testDb : this.db;
 
     // 1. Execute DB UPDATE.
     const { error: updateError } = await dbClient

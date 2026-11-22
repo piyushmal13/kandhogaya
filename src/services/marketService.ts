@@ -1,8 +1,9 @@
-import { supabase, safeQuery } from "../lib/supabase";
+import { supabase } from "../lib/supabase";
 import { WebsiteMarketQuote } from "../../ifx-os/website/contracts/types";
 import { MarketPair } from "../types";
 
-const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"];
+// Eight instruments fit the documented free-tier refresh budget in a single batch.
+const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
 
 export interface MarketTickerItem extends MarketPair {
   rawPrice: number | null;
@@ -85,36 +86,55 @@ export const marketService = {
 
     if (missing.length > 0) {
       try {
-        const query = supabase
+        const databaseSymbols = [...new Set(missing.flatMap((symbol) => [symbol, symbol.replace("/", "")]))];
+        // Older deployments used change/created_at rather than change_24h/last_updated.
+        // Query the legacy schema separately so Supabase's generated result types stay exact.
+        let timestampColumn: "last_updated" | "created_at" = "last_updated";
+        let changeColumn: "change_24h" | "change" = "change_24h";
+        let rows: any[] = [];
+        const currentCacheResult = await supabase
           .from("market_data")
-          .select("id, symbol, price, change, created_at")
-          .in("symbol", missing)
-          .order("created_at", { ascending: false });
-        const rows = await safeQuery<any[]>(query);
-        if (Array.isArray(rows)) {
-          for (const row of rows) {
-            const rawSymbol = String(row.symbol || "").trim().toUpperCase();
-            const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
-            const existing = bySymbol.get(symbol);
-            if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
-            const price = Number(row.price);
-            const timestamp = typeof row.created_at === "string" ? row.created_at : "";
-            const ageMs = Date.now() - Date.parse(timestamp);
-            if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
-            const changeText = String(row.change ?? "");
-            const parsedChange = Number.parseFloat(changeText.replace("%", ""));
-            bySymbol.set(symbol, {
-              symbol,
-              price,
-              change_24h_pct: Number.isFinite(parsedChange) ? parsedChange : null,
-              bid: null,
-              ask: null,
-              status: "last_known",
-              timestamp,
-              delay_seconds: Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1000)),
-              source: "Supabase market cache"
-            });
-          }
+          .select("id, symbol, price, change_24h, last_updated")
+          .in("symbol", databaseSymbols)
+          .order("last_updated", { ascending: false });
+
+        if (currentCacheResult.error) {
+          const legacyCacheResult = await supabase
+            .from("market_data")
+            .select("id, symbol, price, change, created_at")
+            .in("symbol", databaseSymbols)
+            .order("created_at", { ascending: false });
+          if (legacyCacheResult.error) throw legacyCacheResult.error;
+          rows = Array.isArray(legacyCacheResult.data) ? legacyCacheResult.data : [];
+          timestampColumn = "created_at";
+          changeColumn = "change";
+        } else {
+          rows = Array.isArray(currentCacheResult.data) ? currentCacheResult.data : [];
+        }
+        for (const row of rows) {
+          const cacheRow = row as Record<string, unknown>;
+          const rawSymbol = String(cacheRow.symbol || "").trim().toUpperCase();
+          const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
+          const existing = bySymbol.get(symbol);
+          if (!missing.includes(symbol) || (existing && existing.price !== null)) continue;
+          const price = Number(cacheRow.price);
+          const rawTimestamp = cacheRow[timestampColumn];
+          const timestamp = typeof rawTimestamp === "string" ? rawTimestamp : "";
+          const ageMs = Date.now() - Date.parse(timestamp);
+          if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || ageMs < 0 || ageMs > 60 * 60 * 1000) continue;
+          const rawChange = cacheRow[changeColumn];
+          const parsedChange = rawChange === null || rawChange === undefined ? NaN : Number(rawChange);
+          bySymbol.set(symbol, {
+            symbol,
+            price,
+            change_24h_pct: Number.isFinite(parsedChange) ? parsedChange : null,
+            bid: null,
+            ask: null,
+            status: "last_known",
+            timestamp,
+            delay_seconds: Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1000)),
+            source: "Supabase market cache"
+          });
         }
       } catch {
         // Keep unavailable states for missing pairs.

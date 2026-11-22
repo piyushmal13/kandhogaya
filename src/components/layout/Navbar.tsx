@@ -60,19 +60,19 @@ export const Navbar: React.FC = () => {
           
           {/* Left: Brand Identity + Est 2018 Badge */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-[#0D121D] border border-[#D4AF37]/30 flex items-center justify-center shadow-lg group-hover:border-[#D4AF37] transition-all duration-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#D4AF37]/30 bg-[#0D121D] transition-colors group-hover:border-[#D4AF37]">
               <img
                 src="/logo.png"
-                alt="IFXTrades"
-                className="w-7 h-7 object-contain"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = "none";
-                }}
+                alt="IFXTrades logo"
+                width={150}
+                height={150}
+                fetchPriority="high"
+                className="block h-full w-full object-contain p-1"
               />
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
-                <span className="font-mono font-black text-base text-[#F8FAFC] tracking-[0.2em] uppercase">
+                <span className="font-mono font-black text-base text-[#F8FAFC] tracking-[0.16em] uppercase">
                   IFX<span className="text-[#D4AF37]">TRADES</span>
                 </span>
                 <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">

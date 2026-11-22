@@ -57,11 +57,11 @@ export const Footer = () => (
         {/* --- Column 1: Brand Corporate Identity --- */}
         <div className="lg:col-span-4 pr-0 lg:pr-8">
           <Link to="/" className="flex items-center gap-4 group mb-8" aria-label="Go to Home">
-            <div className="flex items-center justify-center transition-all duration-700 h-12 w-12 sm:h-14 sm:w-14 rounded-2xl overflow-hidden group-hover:scale-105">
+            <div className="flex h-12 w-auto min-w-12 max-w-[168px] shrink-0 items-center justify-center overflow-visible transition-transform duration-300 group-hover:scale-[1.02] sm:h-14">
               <img
                 src={BRANDING.logoUrl}
                 alt={BRANDING.name}
-                className="h-full w-full object-contain rounded-2xl"
+                className="block h-full w-auto max-h-full max-w-full rounded-none border-0 object-contain object-center"
                 itemProp="image"
               />
             </div>

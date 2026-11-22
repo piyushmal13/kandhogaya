@@ -41,6 +41,9 @@ export const LiveMacroTicker: React.FC = () => {
   }, []);
 
   const availableCount = pairs.filter((pair) => pair.rawPrice !== null).length;
+  const providerSetupRequired = pairs.length > 0 &&
+    pairs.every((pair) => pair.rawPrice === null &&
+      (pair.source === "Provider key not configured" || pair.source === "Public redistribution authorization required"));
   const overallStatus = pairs.some((pair) => pair.status === "live")
     ? "LIVE"
     : pairs.some((pair) => pair.status === "delayed")
@@ -54,7 +57,7 @@ export const LiveMacroTicker: React.FC = () => {
       <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10">
         <span className={`w-1.5 h-1.5 rounded-full ${overallStatus === "LIVE" ? "bg-emerald-400" : overallStatus === "UNAVAILABLE" ? "bg-rose-400" : "bg-amber-400"}`} />
         <span className="text-white/75 font-bold tracking-wider">MARKETS</span>
-        <span className="text-white/40 hidden sm:inline">{loading ? "SYNCING" : `${availableCount}/${pairs.length} SOURCED`}</span>
+        <span className="text-white/40 hidden sm:inline">{loading ? "SYNCING" : providerSetupRequired ? "PROVIDER SETUP REQUIRED" : `${availableCount}/${pairs.length} SOURCED`}</span>
       </div>
 
       <div className="flex-1 min-w-0 overflow-x-auto scrollbar-none">
@@ -75,7 +78,7 @@ export const LiveMacroTicker: React.FC = () => {
       </div>
 
       <div className="hidden xl:flex items-center gap-3 pl-4 border-l border-white/10 shrink-0">
-        <span className="text-white/40">SOURCE-TIMESTAMPED QUOTES</span>
+        <span className="text-white/40">TWELVE DATA · DELAYED WHERE REQUIRED</span>
         <Link to="/calendar" className="text-[#d6bd78] hover:text-white transition-colors">ECONOMIC CALENDAR ↗</Link>
       </div>
       <span className="sr-only">Last checked: {lastChecked || "not yet checked"}</span>

@@ -27,7 +27,17 @@ export interface IDurableAuthorizationStore {
 }
 
 export class DurableAuthorizationStore implements IDurableAuthorizationStore {
-  private db = getControlPlaneDb();
+  private injectedDb: any = null;
+
+  // Keep the client lazy in production. The writable accessor preserves the
+  // existing test-fixture seam without constructing a service-role client at import time.
+  private get db() {
+    return this.injectedDb ?? getControlPlaneDb();
+  }
+
+  private set db(client: any) {
+    this.injectedDb = client;
+  }
 
   // Test-only in-memory state
   private static testTokens: Map<string, DispatchAuthorizationToken> = new Map();

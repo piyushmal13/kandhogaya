@@ -833,6 +833,13 @@ export class OperationsService {
   // ---------------------------------------------------------------------------
 
   private async seedBaselinePipeline(): Promise<void> {
+    // Seed jobs are simulated only in tests. Keep this adapter fully in-memory
+    // and never relax the production service-role control-plane requirement.
+    if (process.env.NODE_ENV === 'test') {
+      const { JobRepository } = await import('../jobs/jobRepository');
+      JobRepository.resetForTesting();
+    }
+
     const cpiEventId = uuidv4();
     const cpiEventKey = `evt_us_cpi_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const cpiEvent: IfxEvent = {

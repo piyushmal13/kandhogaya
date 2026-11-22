@@ -19,44 +19,76 @@ import {
   ArrowRight
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { FALLBACK_MACRO_NEWS, MacroNewsItem } from "../../server-api/controllers/MacroNewsController";
+import { BlogComments } from "../components/blog/BlogComments";
+interface MacroNewsItem {
+  id: string;
+  headline: string;
+  summary: string;
+  category: "gold" | "majors" | "crypto" | "macro";
+  impact: "HIGH" | "MEDIUM" | "LOW";
+  source: string;
+  sourceUrl?: string;
+  imageUrl?: string;
+  timestamp: string;
+  relatedSymbols: string[];
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+}
 
 type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "high_impact";
 
+const macroCommentSlug = (item: MacroNewsItem): string => {
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const headline = normalize(item.headline).slice(0, 110) || "market-update";
+  const id = normalize(item.id).slice(0, 36) || "feed-item";
+  return `macro-${headline}-${id}`.slice(0, 180).replace(/-+$/g, "");
+};
+
 export const Intelligence: React.FC = () => {
-  const [news, setNews] = useState<MacroNewsItem[]>(FALLBACK_MACRO_NEWS);
+  const [news, setNews] = useState<MacroNewsItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
-  const [isLoading, setIsLoading] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<string>("Just now");
+  const [isLoading, setIsLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<string>("Awaiting source feed");
 
   const fetchNews = async (cat: CategoryFilter) => {
     setIsLoading(true);
     try {
-      const param = cat === "all" ? "" : `?category=${cat}`;
-      const res = await fetch(`/api/news${param}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.news && Array.isArray(json.news)) {
-          setNews(json.news);
-          setLastUpdated(new Date().toLocaleTimeString());
-          setIsLoading(false);
-          return;
-        }
-      }
-    } catch (e) {
-      // Fallback
+      const param = cat === "all" ? "" : `?category=${encodeURIComponent(cat)}`;
+      const res = await fetch(`/api/news${param}`, {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) throw new Error(`News endpoint returned ${res.status}`);
+      const json = await res.json();
+      const rows = Array.isArray(json.news) ? json.news : Array.isArray(json.data) ? json.data : [];
+      const normalized: MacroNewsItem[] = rows.map((item: any, index: number) => {
+        const rawCategory = String(item.category || "macro").toLowerCase();
+        const rawImpact = String(item.impact || "LOW").toUpperCase();
+        const rawBias = String(item.bias || item.sentiment || "NEUTRAL").toUpperCase();
+        return {
+          id: String(item.id || item.external_id || item.headline || `feed-item-${index}`),
+          headline: String(item.headline || item.title || "Untitled source item"),
+          summary: String(item.summary || item.description || item.content || ""),
+          category: rawCategory.includes("gold") ? "gold"
+            : rawCategory.includes("crypto") ? "crypto"
+            : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
+          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
+          source: String(item.source || item.source_name || "Source not identified"),
+          sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
+          imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : "",
+          timestamp: String(item.timestamp || item.published_at || item.created_at || ""),
+          relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
+            : Array.isArray(item.related_symbols) ? item.related_symbols
+            : Array.isArray(item.affected_pairs) ? item.affected_pairs : [],
+          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "NEUTRAL") as MacroNewsItem["bias"]
+        };
+      });
+      setNews(normalized);
+      setLastUpdated(new Date().toLocaleTimeString());
+    } catch {
+      setNews([]);
+      setLastUpdated("Feed unavailable");
+    } finally {
+      setIsLoading(false);
     }
-
-    // Client-side fallback filter
-    let filtered = [...FALLBACK_MACRO_NEWS];
-    if (cat === "high_impact") {
-      filtered = filtered.filter(n => n.impact === "HIGH");
-    } else if (cat !== "all") {
-      filtered = filtered.filter(n => n.category === cat);
-    }
-    setNews(filtered);
-    setLastUpdated(new Date().toLocaleTimeString());
-    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -88,8 +120,8 @@ export const Intelligence: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Live Macro Intelligence Terminal & Institutional FX Wire | IFXTrades"
-        description="Verified institutional macro wire and real-time quantitative volatility analysis. Filter real-time central bank drivers, Gold XAUUSD flows, and currency regime shifts."
+        title="Macro Intelligence Terminal & Institutional FX Wire | IFXTrades"
+        description="Source-attributed macro headlines and institutional market analysis. Source availability, provenance, and timestamps are shown explicitly."
         path="/intelligence"
         keywords={[
           "institutional macro intelligence",
@@ -110,18 +142,18 @@ export const Intelligence: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <span className="px-2.5 py-1 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-1.5">
-                    <Radar className="w-3.5 h-3.5" /> Live Quantitative Intelligence Wire
+                    <Radar className="w-3.5 h-3.5" /> Macro Intelligence Wire
                   </span>
-                  <span className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                    DESK FEED ONLINE
+                  <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${news.length > 0 ? "bg-emerald-400" : "bg-amber-400"}`} />
+                    {news.length > 0 ? "SOURCE FEED ACTIVE" : "AWAITING SOURCE ITEMS"}
                   </span>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
                   Macro Wire & Regime Telemetry
                 </h1>
                 <p className="text-sm text-slate-400 max-w-2xl mt-1.5 leading-relaxed">
-                  Direct primary-source monitoring from the Federal Reserve, ECB, Bank of Japan, and Tier-1 liquidity networks. Built for disciplined institutional traders and algorithmic risk desks.
+                  Source-attributed market headlines and original institutional analysis from the feeds currently connected to the research desk.
                 </p>
               </div>
 
@@ -197,6 +229,7 @@ export const Intelligence: React.FC = () => {
                     </div>
                   </div>
 
+                  {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" className="mb-4 mt-2 max-h-64 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />}
                   <h3 className="text-lg font-bold text-white group-hover:text-[#D4AF37] transition-colors leading-snug">
                     {item.headline}
                   </h3>
@@ -209,6 +242,7 @@ export const Intelligence: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span className="text-slate-500">Source:</span>
                       <span className="text-slate-300 font-semibold">{item.source}</span>
+                      {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:text-white">Original source ↗</a>}
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="text-slate-500">Asset Skew:</span>
@@ -219,13 +253,14 @@ export const Intelligence: React.FC = () => {
                       ))}
                     </div>
                   </div>
+                  <BlogComments postSlug={macroCommentSlug(item)} collapsible />
                 </article>
               ))}
 
               {news.length === 0 && (
                 <div className="text-center py-16 bg-[#0D121D] border border-white/5 rounded-2xl">
                   <Radar className="w-8 h-8 text-slate-500 mx-auto mb-3" />
-                  <p className="text-slate-400 text-sm">No items matching the selected filter currently.</p>
+                  <p className="text-slate-400 text-sm">No recent source-verified news is available. The wire will populate when the feed collector has fresh records.</p>
                 </div>
               )}
             </div>

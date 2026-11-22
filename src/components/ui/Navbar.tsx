@@ -128,10 +128,8 @@ export const Navbar = () => {
           >
             <div
               className={cn(
-                "flex items-center justify-center overflow-hidden rounded-full border bg-[var(--ifx-bg-strong)] transition-all duration-500",
-                scrolled
-                  ? "h-10 w-10 border-[var(--ifx-border)] sm:h-11 sm:w-11"
-                  : "h-12 w-12 border-[var(--ifx-border)] sm:h-14 sm:w-14"
+                "flex h-11 w-auto max-w-[148px] shrink-0 items-center justify-center overflow-visible bg-transparent transition-all duration-300 sm:max-w-[168px]",
+                scrolled ? "sm:h-11" : "h-12 sm:h-14"
               )}
             >
               <img
@@ -139,7 +137,7 @@ export const Navbar = () => {
                 alt="IFX Trades logo"
                 fetchPriority="high"
                 loading="eager"
-                className="h-full w-full object-contain p-1.5"
+                className="block h-full w-auto max-h-full max-w-full rounded-none border-0 p-0 object-contain object-center"
               />
             </div>
           </Link>

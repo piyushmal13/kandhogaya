@@ -2,6 +2,14 @@ import React, { useState, useEffect } from "react";
 import { supabase } from "../../../lib/supabase";
 import { cn } from "../../../utils/cn";
 
+interface ClientBlogComment {
+  id: string;
+  post_slug: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
 interface BlogPost {
   id: string;
   title: string;
@@ -28,6 +36,8 @@ interface BlogPost {
 export const BlogPublisher: React.FC = () => {
   const [blogsList, setBlogsList] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(false);
+  const [pendingComments, setPendingComments] = useState<ClientBlogComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
 
   // Blog Article Manager Form State
   const [blogForm, setBlogForm] = useState({
@@ -62,8 +72,44 @@ export const BlogPublisher: React.FC = () => {
     }
   };
 
+  const loadPendingComments = async () => {
+    setCommentsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("blog_comments")
+        .select("id, post_slug, author_name, body, created_at")
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      setPendingComments((data || []) as ClientBlogComment[]);
+    } catch (err) {
+      console.error("[BlogPublisher] Failed loading client comments:", err);
+      setPendingComments([]);
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const moderateComment = async (id: string, status: "approved" | "rejected") => {
+    setCommentsLoading(true);
+    try {
+      const { error } = await supabase
+        .from("blog_comments")
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .eq("status", "pending");
+      if (error) throw error;
+      await loadPendingComments();
+    } catch (err) {
+      console.error("[BlogPublisher] Comment moderation failed:", err);
+      setCommentsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    loadBlogs();
+    void loadBlogs();
+    void loadPendingComments();
   }, []);
 
   const handleSaveBlog = async (e: React.FormEvent) => {
@@ -376,6 +422,56 @@ export const BlogPublisher: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Client comment moderation queue */}
+      <section className="lg:col-span-12 space-y-4 rounded-3xl border border-white/10 bg-black/30 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="text-xs font-black uppercase tracking-wider text-white">Client comments awaiting review</h4>
+            <p className="mt-1 text-[10px] text-gray-500">New comments stay private until an editor approves them.</p>
+          </div>
+          <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-[10px] font-bold text-amber-300">
+            {pendingComments.length} pending
+          </span>
+        </div>
+        {commentsLoading && pendingComments.length === 0 ? (
+          <p className="text-xs text-gray-500">Loading comments…</p>
+        ) : pendingComments.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-white/10 p-5 text-xs text-gray-500">No comments are waiting for review.</p>
+        ) : (
+          <div className="space-y-3">
+            {pendingComments.map(comment => (
+              <article key={comment.id} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-bold text-white">{comment.author_name}</div>
+                  <div className="text-[10px] font-mono text-gray-500">
+                    {new Date(comment.created_at).toLocaleString()} · /{comment.post_slug}
+                  </div>
+                </div>
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-300">{comment.body}</p>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={commentsLoading}
+                    onClick={() => void moderateComment(comment.id, "approved")}
+                    className="rounded-lg bg-emerald-500/10 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-emerald-300 disabled:opacity-50"
+                  >
+                    Approve &amp; publish
+                  </button>
+                  <button
+                    type="button"
+                    disabled={commentsLoading}
+                    onClick={() => void moderateComment(comment.id, "rejected")}
+                    className="rounded-lg bg-red-500/10 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-red-300 disabled:opacity-50"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 };
