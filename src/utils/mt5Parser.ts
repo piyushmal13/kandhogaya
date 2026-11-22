@@ -107,7 +107,8 @@ export function parseMt5Report(source: string): Mt5ParseResult {
     };
     const rawDirection = value("direction").toLowerCase();
     if (!rawDirection || !/(buy|sell)/.test(rawDirection)) continue;
-    const ticket = value("ticket") || `row-${rowIndex + index + 2}`;
+    const ticket = value("ticket");
+    if (!ticket) continue;
     const symbol = value("symbol").toUpperCase().replace(/\s+/g, "");
     const lots = numeric(value("lots"));
     const openPrice = numeric(value("openPrice"));
