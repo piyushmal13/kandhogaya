@@ -62,8 +62,6 @@ export class MarketAdapter {
   setProvider(provider: MarketDataProvider): void {
     this.primaryProvider = provider;
     this.providerConfigured = true;
-    // Explicit provider injection is used by isolated tests and trusted server composition.
-    this.publicDisplayAuthorized = true;
     this.lastProviderRefreshAt = 0;
     this.nextBatchOffset = 0;
     this.lastProviderRefreshFailed = false;
