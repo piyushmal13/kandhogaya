@@ -138,6 +138,23 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
     expect(quote.source).toMatch(/authorization|required|not configured/i);
   });
 
+  it('transitions unconfigured to live to stale_cache without changing quote values', async () => {
+    const stateful = new MarketAdapter();
+    const before = await stateful.getQuote('EUR/USD');
+    expect(before.status).toBe('unconfigured');
+    expect(before.price).toBeNull();
+
+    stateful.setProvider(new MockLiveProvider());
+    const live = await stateful.getQuote('EUR/USD');
+    expect(live.status).toBe('live');
+    expect(live.price).toBe(1.0942);
+
+    stateful.setProvider(new MockFailingProvider());
+    const stale = await stateful.getQuote('EUR/USD');
+    expect(stale.status).toBe('stale_cache');
+    expect(stale.price).toBe(1.0942);
+  });
+
   it('normalizes currency pair symbols accurately', () => {
     expect(adapter.normalizeSymbol('eurusd')).toBe('EUR/USD');
     expect(adapter.normalizeSymbol('GBP/USD')).toBe('GBP/USD');
