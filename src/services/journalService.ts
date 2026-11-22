@@ -45,7 +45,14 @@ export async function fetchOrCreateDefaultAccount(): Promise<JournalAccount> {
     .from("journal_accounts")
     .insert({ user_id: userId, account_name: "Primary Account", currency: "USD", starting_balance: 10000 })
     .select(accountColumns).single();
-  if (createError) throw new Error(`Unable to create journal account: ${createError.message}`);
+  if (createError) {
+    if (createError.code === "23505") {
+      const retry = await supabase.from("journal_accounts").select(accountColumns).eq("user_id", userId)
+        .eq("account_name", "Primary Account").single();
+      if (!retry.error && retry.data) return retry.data as unknown as JournalAccount;
+    }
+    throw new Error(`Unable to create journal account: ${createError.message}`);
+  }
   return created as unknown as JournalAccount;
 }
 
@@ -137,24 +144,13 @@ export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string)
   if (!trades.length) return { inserted: 0, skipped: 0 };
   const userId = await requireUserId();
   const account = accountId ? { id: accountId, currency: trades[0].accountCurrency || "USD" } as JournalAccount : await fetchOrCreateDefaultAccount();
-  const tickets = [...new Set(trades.map(t => t.ticket?.trim()).filter((v): v is string => Boolean(v)))];
-  const existing = tickets.length
-    ? await supabase.from("journal_trades").select("ticket_number").eq("user_id", userId).eq("account_id", account.id).in("ticket_number", tickets)
-    : { data: [], error: null };
-  if (existing.error) throw new Error(`Unable to check duplicate tickets: ${existing.error.message}`);
-  const seen = new Set((existing.data || []).map((row: any) => row.ticket_number));
-  const batchSeen = new Set<string>();
-  const fresh = trades.filter(t => {
-    const ticket = t.ticket?.trim();
-    if (!ticket) return true;
-    if (seen.has(ticket) || batchSeen.has(ticket)) return false;
-    batchSeen.add(ticket);
-    return true;
-  });
-  if (!fresh.length) return { inserted: 0, skipped: trades.length };
-  const { error } = await supabase.from("journal_trades").insert(fresh.map(t => toDatabaseTrade(t, account, userId)));
+  const rows = trades.map(t => toDatabaseTrade(t, account, userId));
+  const { data, error } = await supabase.from("journal_trades")
+    .upsert(rows, { onConflict: "user_id,account_id,ticket_number", ignoreDuplicates: true })
+    .select("id");
   if (error) throw new Error(`Unable to import trades: ${error.message}`);
-  return { inserted: fresh.length, skipped: trades.length - fresh.length };
+  const inserted = data?.length ?? 0;
+  return { inserted, skipped: trades.length - inserted };
 }
 
 export async function createAccount(input: {
