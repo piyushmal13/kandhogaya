@@ -67,8 +67,10 @@ jobs:
       run: npm run build:all
       env:
         NODE_ENV: production
-        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        # CI-only syntactically valid endpoint/key; Playwright intercepts all Supabase
+        # HTTP and realtime traffic so no live Supabase project is contacted.
+        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://ifx-ci-smoke.supabase.co' }}
+        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'ifx-ci-smoke-anon-key-not-for-production' }}
         
     - name: 🌐 Install Chromium for Browser Smoke Tests
       run: npx playwright install --with-deps chromium
@@ -88,8 +90,10 @@ jobs:
         NODE_ENV: production
         PORT: 4173
         JWT_SECRET: ifx-ci-smoke-only-not-for-production
-        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        # CI-only syntactically valid endpoint/key; Playwright intercepts all Supabase
+        # HTTP and realtime traffic so no live Supabase project is contacted.
+        VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://ifx-ci-smoke.supabase.co' }}
+        VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'ifx-ci-smoke-anon-key-not-for-production' }}
 
     - name: 🧪 Run Playwright route smoke tests
       run: npm run qa:headless
