@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
 import { useAuth } from "../contexts/AuthContext";
-import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, type JournalTrade, type JournalTradeInput } from "../services/journalService";
+import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
 import { parseMt5Report } from "../utils/mt5Parser";
 import { calculateJournalAnalytics } from "../utils/journalAnalytics";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
@@ -37,6 +37,18 @@ const toDateTimeInput = (value: string) => {
   if (!Number.isFinite(date.getTime())) return "";
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
+interface LogbookDraft {
+  entryDate: string; sessionName: string; notes: string; tags: string;
+  preMarketReview: string; postMarketReview: string;
+}
+const localToday = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+const emptyLogbookDraft = (): LogbookDraft => ({
+  entryDate: localToday(), sessionName: "General", notes: "", tags: "",
+  preMarketReview: "", postMarketReview: ""
+});
 
 export const TradingJournal: React.FC = () => {
   const { user } = useAuth();
@@ -47,15 +59,22 @@ export const TradingJournal: React.FC = () => {
   const [tradeDraft, setTradeDraft] = useState<TradeDraft>(emptyTradeDraft());
   const [tradeMutationLoading, setTradeMutationLoading] = useState(false);
   const [deletingTradeId, setDeletingTradeId] = useState<string | null>(null);
+  const [logbookEntries, setLogbookEntries] = useState<JournalLogbookEntry[]>([]);
+  const [logbookDraft, setLogbookDraft] = useState<LogbookDraft>(emptyLogbookDraft());
+  const [editingLogbook, setEditingLogbook] = useState<JournalLogbookEntry | null>(null);
+  const [logbookLoading, setLogbookLoading] = useState(true);
+  const [logbookMutationLoading, setLogbookMutationLoading] = useState(false);
+  const [deletingLogbookId, setDeletingLogbookId] = useState<string | null>(null);
+  const [logbookError, setLogbookError] = useState<string | null>(null);
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
-  const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'import'>('log');
+  const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'logbook' | 'import'>('log');
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    if (!user) { setTrades([]); setJournalLoading(false); return; }
+    if (!user) { setTrades([]); setJournalLoading(false); setLogbookLoading(false); return; }
     setJournalLoading(true);
     void fetchOrCreateDefaultAccount()
       .then(async account => {
@@ -64,6 +83,10 @@ export const TradingJournal: React.FC = () => {
         setStartingBalance(Number(account.starting_balance));
         const persisted = await fetchTrades(account.id);
         if (active) setTrades(persisted);
+        void fetchLogbookEntries()
+          .then(entries => { if (active) setLogbookEntries(entries); })
+          .catch(error => { if (active) setLogbookError(error instanceof Error ? error.message : "Unable to load Logbook."); })
+          .finally(() => { if (active) setLogbookLoading(false); });
       })
       .catch(error => { if (active) setJournalError(error instanceof Error ? error.message : "Unable to load your journal."); })
       .finally(() => { if (active) setJournalLoading(false); });
@@ -165,6 +188,92 @@ export const TradingJournal: React.FC = () => {
       setJournalError(error instanceof Error ? error.message : "Unable to delete trade.");
     } finally {
       setDeletingTradeId(null);
+    }
+  };
+
+
+  const openLogbookEntry = (entry?: JournalLogbookEntry) => {
+    setEditingLogbook(entry || null);
+    setLogbookError(null);
+    setLogbookDraft(entry ? {
+      entryDate: entry.entry_date, sessionName: entry.session_name, notes: entry.session_notes,
+      tags: entry.psychological_tags.join(", "), preMarketReview: entry.pre_market_review,
+      postMarketReview: entry.post_market_review
+    } : emptyLogbookDraft());
+  };
+
+  const handleLogbookSave = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (logbookMutationLoading) return;
+    const originalEntries = logbookEntries;
+    const tags = [...new Set(logbookDraft.tags.split(",").map(tag => tag.trim()).filter(Boolean))];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(logbookDraft.entryDate) || !Number.isFinite(new Date(logbookDraft.entryDate + "T00:00:00").getTime())) {
+      setLogbookError("Choose a valid Logbook date.");
+      return;
+    }
+    if (!logbookDraft.sessionName.trim()) {
+      setLogbookError("Session name is required.");
+      return;
+    }
+    const payload: JournalLogbookInput = {
+      entry_date: logbookDraft.entryDate,
+      session_name: logbookDraft.sessionName.trim(),
+      session_notes: logbookDraft.notes.trim(),
+      psychological_tags: tags,
+      pre_market_review: logbookDraft.preMarketReview.trim(),
+      post_market_review: logbookDraft.postMarketReview.trim()
+    };
+    setLogbookMutationLoading(true);
+    setLogbookError(null);
+    const optimisticId = editingLogbook?.id || "pending-logbook-" + Date.now();
+    const now = new Date().toISOString();
+    const optimistic: JournalLogbookEntry = {
+      id: optimisticId, user_id: user?.id || "", ...payload,
+      created_at: editingLogbook?.created_at || now, updated_at: now
+    };
+    setLogbookEntries(current => [...current.filter(item =>
+      item.id !== editingLogbook?.id &&
+      !(item.entry_date === payload.entry_date && item.session_name === payload.session_name)
+    ), optimistic].sort((a, b) =>
+      b.entry_date.localeCompare(a.entry_date) || a.session_name.localeCompare(b.session_name)
+    ));
+    try {
+      const saved = await upsertLogbookEntry(payload);
+      setLogbookEntries(current => [...current.filter(item =>
+        item.id !== optimisticId &&
+        !(item.entry_date === saved.entry_date && item.session_name === saved.session_name)
+      ), saved].sort((a, b) =>
+        b.entry_date.localeCompare(a.entry_date) || a.session_name.localeCompare(b.session_name)
+      ));
+      setEditingLogbook(saved);
+      setLogbookDraft({
+        entryDate: saved.entry_date, sessionName: saved.session_name, notes: saved.session_notes,
+        tags: saved.psychological_tags.join(", "), preMarketReview: saved.pre_market_review,
+        postMarketReview: saved.post_market_review
+      });
+      setImportNotice("Logbook entry saved.");
+    } catch (error) {
+      setLogbookEntries(originalEntries);
+      setLogbookError(error instanceof Error ? error.message : "Unable to save Logbook entry.");
+    } finally {
+      setLogbookMutationLoading(false);
+    }
+  };
+
+  const handleLogbookDelete = async (entry: JournalLogbookEntry) => {
+    const originalEntries = logbookEntries;
+    setDeletingLogbookId(entry.id);
+    setLogbookError(null);
+    setLogbookEntries(current => current.filter(item => item.id !== entry.id));
+    try {
+      await deleteLogbookEntry(entry.id);
+      if (editingLogbook?.id === entry.id) openLogbookEntry();
+      setImportNotice("Logbook entry deleted.");
+    } catch (error) {
+      setLogbookEntries(originalEntries);
+      setLogbookError(error instanceof Error ? error.message : "Unable to delete Logbook entry.");
+    } finally {
+      setDeletingLogbookId(null);
     }
   };
 
@@ -331,6 +440,7 @@ export const TradingJournal: React.FC = () => {
           >
             Equity &amp; Drawdown Analytics
           </button>
+          <button onClick={() => setActiveTab("logbook")} className="pb-3 text-xs uppercase tracking-wider font-bold text-white/50 hover:text-white cursor-pointer">Traders\' Logbook</button>
         </div>
 
         {/* Tab Content: Execution Log */}
@@ -419,6 +529,56 @@ export const TradingJournal: React.FC = () => {
             </div>
           </div>
         )}
+
+        {activeTab === "logbook" && (
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <form onSubmit={handleLogbookSave} className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-6 space-y-4">
+              <div>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">{editingLogbook ? "Update session review" : "Traders' Logbook"}</h2>
+                <p className="mt-1 text-xs text-white/45">Private to your account. Record session notes, mindset and reviews.</p>
+              </div>
+              {logbookError && <div role="alert" className="rounded-lg border border-rose-500/30 p-3 text-xs text-rose-300">{logbookError}</div>}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="text-xs text-white/70">Entry Date<input required type="date" value={logbookDraft.entryDate} onChange={e => setLogbookDraft({...logbookDraft,entryDate:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Session<select value={logbookDraft.sessionName} onChange={e => setLogbookDraft({...logbookDraft,sessionName:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white"><option>General</option><option>Asia</option><option>London</option><option>New York</option><option>London / New York overlap</option></select></label>
+              </div>
+              <label className="block text-xs text-white/70">Psychological Tags (comma separated)<input value={logbookDraft.tags} onChange={e => setLogbookDraft({...logbookDraft,tags:e.target.value})} placeholder="disciplined, patient, FOMO" className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <label className="block text-xs text-white/70">Session Notes<textarea rows={3} value={logbookDraft.notes} onChange={e => setLogbookDraft({...logbookDraft,notes:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <label className="block text-xs text-white/70">Pre-Market Review<textarea rows={2} value={logbookDraft.preMarketReview} onChange={e => setLogbookDraft({...logbookDraft,preMarketReview:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <label className="block text-xs text-white/70">Post-Market Review<textarea rows={2} value={logbookDraft.postMarketReview} onChange={e => setLogbookDraft({...logbookDraft,postMarketReview:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <div className="flex flex-wrap gap-3">
+                <button type="submit" disabled={logbookMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-black disabled:opacity-50">{logbookMutationLoading ? "Saving…" : editingLogbook ? "Update Logbook Entry" : "Save Logbook Entry"}</button>
+                {editingLogbook && <button type="button" onClick={() => openLogbookEntry()} className="rounded-lg border border-white/20 px-4 py-2.5 text-xs text-white">New Entry</button>}
+              </div>
+            </form>
+            <section className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Saved Session Entries</h2>
+                {logbookLoading && <span className="text-[10px] text-white/40">Loading…</span>}
+              </div>
+              {logbookEntries.length === 0
+                ? <p className="rounded-xl border border-white/10 p-5 text-xs text-white/45">No Logbook entries yet. Your saved session reviews will appear here.</p>
+                : <div className="space-y-3">{logbookEntries.map(entry => (
+                  <article key={entry.id} className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-white">{entry.entry_date} · {entry.session_name}</div>
+                        {entry.psychological_tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{entry.psychological_tags.map(tag => <span key={tag} className="rounded bg-[#D4AF37]/10 px-2 py-0.5 text-[10px] text-[#D4AF37]">{tag}</span>)}</div>}
+                      </div>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => openLogbookEntry(entry)} className="text-xs text-[#D4AF37]">Edit</button>
+                        <button type="button" onClick={() => void handleLogbookDelete(entry)} disabled={deletingLogbookId === entry.id} className="text-xs text-rose-400 disabled:opacity-50">{deletingLogbookId === entry.id ? "Deleting…" : "Delete"}</button>
+                      </div>
+                    </div>
+                    {entry.session_notes && <p className="whitespace-pre-wrap text-xs text-white/70">{entry.session_notes}</p>}
+                    {entry.pre_market_review && <p className="text-[11px] text-white/45"><strong>Pre-market:</strong> {entry.pre_market_review}</p>}
+                    {entry.post_market_review && <p className="text-[11px] text-white/45"><strong>Post-market:</strong> {entry.post_market_review}</p>}
+                  </article>
+                ))}</div>}
+            </section>
+          </div>
+        )}
+
 
       </div>
     </div>

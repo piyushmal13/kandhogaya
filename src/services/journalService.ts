@@ -184,6 +184,61 @@ export async function deleteAccount(id: string): Promise<void> {
   if (error) throw new Error(`Unable to delete journal account: ${error.message}`);
 }
 
+
+export interface JournalLogbookEntry {
+  id: string;
+  user_id: string;
+  entry_date: string;
+  session_name: string;
+  session_notes: string;
+  psychological_tags: string[];
+  pre_market_review: string;
+  post_market_review: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type JournalLogbookInput = Pick<JournalLogbookEntry,
+  "entry_date" | "session_name" | "session_notes" | "psychological_tags" |
+  "pre_market_review" | "post_market_review"
+>;
+
+const logbookColumns = "id,user_id,entry_date,session_name,session_notes,psychological_tags,pre_market_review,post_market_review,created_at,updated_at";
+
+export async function fetchLogbookEntries(): Promise<JournalLogbookEntry[]> {
+  const userId = await requireUserId();
+  const { data, error } = await supabase.from("journal_logbook")
+    .select(logbookColumns).eq("user_id", userId)
+    .order("entry_date", { ascending: false }).order("session_name", { ascending: true });
+  if (error) throw new Error("Unable to load Logbook: " + error.message);
+  return (data || []) as JournalLogbookEntry[];
+}
+
+export async function upsertLogbookEntry(entry: JournalLogbookInput): Promise<JournalLogbookEntry> {
+  const userId = await requireUserId();
+  const payload = {
+    ...entry,
+    user_id: userId,
+    session_name: entry.session_name.trim() || "General",
+    session_notes: entry.session_notes || "",
+    psychological_tags: [...new Set(entry.psychological_tags.map(tag => tag.trim()).filter(Boolean))],
+    pre_market_review: entry.pre_market_review || "",
+    post_market_review: entry.post_market_review || ""
+  };
+  const { data, error } = await supabase.from("journal_logbook")
+    .upsert(payload, { onConflict: "user_id,entry_date,session_name" })
+    .select(logbookColumns).single();
+  if (error) throw new Error("Unable to save Logbook entry: " + error.message);
+  return data as JournalLogbookEntry;
+}
+
+export async function deleteLogbookEntry(id: string): Promise<void> {
+  const userId = await requireUserId();
+  const { error } = await supabase.from("journal_logbook")
+    .delete().eq("id", id).eq("user_id", userId);
+  if (error) throw new Error("Unable to delete Logbook entry: " + error.message);
+}
+
 export const journalService = {
-  fetchOrCreateDefaultAccount, createAccount, updateAccount, deleteAccount, fetchTrades, createTrade, updateTrade, deleteTrade, bulkUpsertTrades
+  fetchOrCreateDefaultAccount, createAccount, updateAccount, deleteAccount, fetchTrades, createTrade, updateTrade, deleteTrade, bulkUpsertTrades, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry
 };

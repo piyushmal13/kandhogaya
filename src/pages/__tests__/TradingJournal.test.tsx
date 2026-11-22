@@ -10,7 +10,8 @@ vi.mock("../../components/journal/EquityDrawdownCharts", () => ({
 }));
 vi.mock("../../services/journalService", () => ({
   fetchOrCreateDefaultAccount: vi.fn(), fetchTrades: vi.fn(), bulkUpsertTrades: vi.fn(),
-  createTrade: vi.fn(), updateTrade: vi.fn(), deleteTrade: vi.fn()
+  createTrade: vi.fn(), updateTrade: vi.fn(), deleteTrade: vi.fn(),
+  fetchLogbookEntries: vi.fn(), upsertLogbookEntry: vi.fn(), deleteLogbookEntry: vi.fn()
 }));
 
 const account = { id: "account-1", user_id: "user-1", account_name: "Primary Account", currency: "USD", starting_balance: 10000, created_at: "2026-01-01T00:00:00.000Z" };
@@ -27,6 +28,7 @@ const setup = async (trades = [] as typeof trade[]) => {
   vi.mocked(journalService.fetchOrCreateDefaultAccount).mockResolvedValue(account);
   vi.mocked(journalService.fetchTrades).mockResolvedValue(trades as any);
   vi.mocked(journalService.bulkUpsertTrades).mockResolvedValue({ inserted: 0, skipped: 0 });
+  vi.mocked(journalService.fetchLogbookEntries).mockResolvedValue([]);
   render(<TradingJournal />);
   await waitFor(() => expect(journalService.fetchTrades).toHaveBeenCalled());
 };
@@ -76,6 +78,32 @@ describe("TradingJournal manual trade workflows", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete trade EURUSD" }));
     await waitFor(() => expect(journalService.deleteTrade).toHaveBeenCalledWith("trade-1"));
     expect(await screen.findByText("No executions recorded")).toBeInTheDocument();
+  });
+
+
+  it("persists session notes, psychological tags and market reviews", async () => {
+    vi.mocked(journalService.upsertLogbookEntry).mockResolvedValue({
+      id: "log-1", user_id: "user-1", entry_date: "2026-11-20", session_name: "London",
+      session_notes: "Waited for confirmation", psychological_tags: ["patient", "disciplined"],
+      pre_market_review: "Observe USD strength", post_market_review: "Followed the plan",
+      created_at: "2026-11-20T08:00:00.000Z", updated_at: "2026-11-20T08:00:00.000Z"
+    });
+    await setup([]);
+    fireEvent.click(screen.getByRole("button", { name: "Traders' Logbook" }));
+    fireEvent.change(screen.getByLabelText("Entry Date"), { target: { value: "2026-11-20" } });
+    fireEvent.change(screen.getByLabelText("Session"), { target: { value: "London" } });
+    fireEvent.change(screen.getByLabelText("Psychological Tags (comma separated)"), { target: { value: "patient, disciplined" } });
+    fireEvent.change(screen.getByLabelText("Session Notes"), { target: { value: "Waited for confirmation" } });
+    fireEvent.change(screen.getByLabelText("Pre-Market Review"), { target: { value: "Observe USD strength" } });
+    fireEvent.change(screen.getByLabelText("Post-Market Review"), { target: { value: "Followed the plan" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Logbook Entry" }));
+    await waitFor(() => expect(journalService.upsertLogbookEntry).toHaveBeenCalledWith(expect.objectContaining({
+      entry_date: "2026-11-20", session_name: "London",
+      session_notes: "Waited for confirmation", psychological_tags: ["patient", "disciplined"],
+      pre_market_review: "Observe USD strength", post_market_review: "Followed the plan"
+    })));
+    expect(await screen.findByText("Logbook entry saved.")).toBeInTheDocument();
+    expect(screen.getByText("Waited for confirmation")).toBeInTheDocument();
   });
 
   it("mounts the equity and drawdown charts exactly once", async () => {
