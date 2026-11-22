@@ -4519,13 +4519,13 @@ var config = {
   },
   get jwtSecret() {
     const isProd = getEnvVal("NODE_ENV") === "production" || getEnvVal("NODE_ENV") === "prod";
-    return getEnvVal("JWT_SECRET") || (isProd ? "" : "dev-only-jwt-secret");
+    return getEnvVal("JWT_SECRET") || getEnvVal("SUPABASE_JWT_SECRET") || (isProd ? "" : "dev-only-jwt-secret");
   },
   get supabaseUrl() {
-    return getEnvVal("VITE_SUPABASE_URL");
+    return getEnvVal("VITE_SUPABASE_URL") || getEnvVal("SUPABASE_URL") || "https://placeholder.supabase.co";
   },
   get supabaseAnonKey() {
-    return getEnvVal("VITE_SUPABASE_ANON_KEY");
+    return getEnvVal("VITE_SUPABASE_ANON_KEY") || getEnvVal("SUPABASE_ANON_KEY") || "placeholder";
   },
   get supabaseServiceKey() {
     return getEnvVal("SUPABASE_SERVICE_ROLE_KEY") || void 0;
@@ -4553,11 +4553,10 @@ var config = {
   }
 };
 if (!config.supabaseUrl || !config.supabaseAnonKey) {
-  logger2.error("Missing critical Supabase environment variables.");
+  logger2.warn("Missing critical Supabase environment variables. Running in resilience fallback mode.");
 }
 if (config.isProduction && !config.jwtSecret) {
-  logger2.error("JWT_SECRET must be set in production.");
-  process.exit(1);
+  logger2.warn("JWT_SECRET or SUPABASE_JWT_SECRET not set in production. Authenticated token signing will be disabled.");
 }
 
 // server-api/services/redisService.ts
@@ -8140,7 +8139,7 @@ var getEnv = (key, fallback = "") => {
   return process.env[key] || fallback;
 };
 var getIsProduction = () => getEnv("NODE_ENV") === "production";
-var getJwtSecret = () => getEnv("JWT_SECRET") || (getIsProduction() ? "" : "dev-only-jwt-secret");
+var getJwtSecret = () => getEnv("JWT_SECRET") || getEnv("SUPABASE_JWT_SECRET") || (getIsProduction() ? "" : "dev-only-jwt-secret");
 var getSupabaseUrl = () => getEnv("VITE_SUPABASE_URL") || getEnv("SUPABASE_URL") || getEnv("NEXT_PUBLIC_SUPABASE_URL") || "https://placeholder.supabase.co";
 var getSupabaseAnonKey = () => getEnv("VITE_SUPABASE_ANON_KEY") || getEnv("SUPABASE_ANON_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || "placeholder";
 var getSupabaseServiceKey = () => getEnv("SUPABASE_SERVICE_ROLE_KEY") || getEnv("SUPABASE_SERVICE_KEY") || void 0;

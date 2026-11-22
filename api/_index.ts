@@ -39,7 +39,7 @@ const getEnv = (key: string, fallback = ""): string => {
 };
 
 const getIsProduction = (): boolean => getEnv("NODE_ENV") === "production";
-const getJwtSecret = (): string => getEnv("JWT_SECRET") || (getIsProduction() ? "" : "dev-only-jwt-secret");
+const getJwtSecret = (): string => getEnv("JWT_SECRET") || getEnv("SUPABASE_JWT_SECRET") || (getIsProduction() ? "" : "dev-only-jwt-secret");
 const getSupabaseUrl = (): string => 
   getEnv("VITE_SUPABASE_URL") || 
   getEnv("SUPABASE_URL") || 
