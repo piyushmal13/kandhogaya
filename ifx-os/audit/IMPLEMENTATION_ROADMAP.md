@@ -11,8 +11,8 @@
 
 ## Milestone 2: CI/CD & Automated Quality Gates (ACTIVE)
 - [x] Strict linting (`tsc --noEmit`), image alt check (`altCheck.js`), and unit testing (`vitest run`).
-- [ ] Upgrade `.github/workflows/ci.yml` to include Playwright headless browser smoke tests and Supabase RLS verification.
-- [ ] Implement automated weekly security scan and dependency vulnerability alerting via GitHub Actions.
+- [x] Upgrade `.github/workflows/ci.yml` to include Playwright headless browser smoke tests and API route parity verification. (Supabase RLS verification remains pending until dedicated CI credentials and safe test fixtures are provisioned.)
+- [x] Add a daily scheduled run of CI quality gates; dependency vulnerability scanning remains warning-only through the existing Snyk step pending legacy dependency remediation.
 
 ## Milestone 3: Core Forex Business Ecosystem Polish
 - [x] **IFX Intelligence Wire (`/intelligence`):** Live macro news feed with automated sentiment and event impact badges.
@@ -25,4 +25,4 @@
 ## Milestone 4: Operations & Self-Healing Telemetry
 - [x] Operations audit log and authoritative kill switch architecture in `ifx-os`.
 - [x] Real-time attribution tracking (`?ref=`, `?campaign=`) captured on landing and synced to CRM.
-- [ ] Continuous headless health check daemon reporting response codes and console logs.
+- [x] Add repeatable headless browser route health checks with response codes and browser error reporting to CI.
