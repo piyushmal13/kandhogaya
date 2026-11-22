@@ -22,10 +22,18 @@ import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades } from "../s
 import { parseMt5Report } from "../utils/mt5Parser";
 import { calculateJournalAnalytics } from "../utils/journalAnalytics";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
+import { useAuth } from "../contexts/AuthContext";
+import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades } from "../services/journalService";
+import { parseMt5Report } from "../utils/mt5Parser";
+import { calculateJournalAnalytics } from "../utils/journalAnalytics";
+import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
 
 export const TradingJournal: React.FC = () => {
   const { user } = useAuth();
+  const { user } = useAuth();
   const [trades, setTrades] = useState<TradeExecution[]>([]);
+  const [journalLoading, setJournalLoading] = useState(true);
+  const [journalError, setJournalError] = useState<string | null>(null);
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
@@ -61,12 +69,13 @@ export const TradingJournal: React.FC = () => {
         const content = String(event.target?.result || "");
         if (!content.trim()) throw new Error("The selected statement is empty.");
         let imported: TradeExecution[] = [];
-        if (file.name.toLowerCase().endsWith(".xml")) {
+        const name = file.name.toLowerCase();
+        if (name.endsWith(".xml")) {
           imported = parseMt5Report(content).trades;
-        } else if (file.name.toLowerCase().endsWith(".htm") || file.name.toLowerCase().endsWith(".html")) {
-          imported = parseMt5Report(content).trades;
-          if (!imported.length) imported = parseMt4HtmlStatement(content).trades;
-        } else if (file.name.toLowerCase().endsWith(".csv")) {
+        } else if (name.endsWith(".htm") || name.endsWith(".html")) {
+          try { imported = parseMt5Report(content).trades; }
+          catch { imported = parseMt4HtmlStatement(content).trades; }
+        } else if (name.endsWith(".csv")) {
           imported = parseCsvStatement(content).trades;
         } else {
           throw new Error("Unsupported file. Upload MT5 XML, MT4/MT5 HTML, or CSV.");
@@ -74,7 +83,7 @@ export const TradingJournal: React.FC = () => {
         if (!imported.length) throw new Error("No valid closed trades were found in this statement.");
         const result = await bulkUpsertTrades(imported);
         setTrades(await fetchTrades());
-        setImportNotice(`Imported ${result.inserted} new trades; skipped ${result.skipped} duplicate ticket(s).`);
+        setImportNotice("Imported " + result.inserted + " new trades; skipped " + result.skipped + " duplicate ticket(s).");
         setJournalError(null);
         setActiveTab("log");
       } catch (error) {
@@ -114,6 +123,9 @@ export const TradingJournal: React.FC = () => {
             </label>
           </div>
         </div>
+
+        {journalLoading && <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 text-xs text-white/55">Loading persisted journal records…</div>}
+        {journalError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-rose-300">{journalError}</div>}
 
         {journalLoading && <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 text-xs text-white/55">Loading persisted journal records…</div>}
         {journalError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-rose-300">{journalError}</div>}
@@ -235,6 +247,7 @@ export const TradingJournal: React.FC = () => {
         {/* Tab Content: Analytics */}
         {activeTab === 'analytics' && (
           <div className="space-y-6">
+            <EquityDrawdownCharts analytics={analytics} />
             <EquityDrawdownCharts analytics={analytics} />
             <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-4">
               <h3 className="text-sm font-bold uppercase tracking-wider text-white">Equity Curve Simulation</h3>
