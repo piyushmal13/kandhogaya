@@ -48,10 +48,12 @@ export const EquityDrawdownCharts: React.FC<Props> = ({ analytics, currency = "U
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data}><CartesianGrid stroke="#ffffff12" strokeDasharray="3 3"/>
               <XAxis dataKey="label" tick={{ fill: "#9CA3AF", fontSize: 10 }} axisLine={false} tickLine={false}/>
-              <YAxis tick={{ fill: "#9CA3AF", fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => money(Math.abs(Number(v)),currency)}/>
+              <YAxis yAxisId="left" tick={{ fill: "#9CA3AF", fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => money(Math.abs(Number(v)),currency)}/>
+              <YAxis yAxisId="right" orientation="right" tick={{ fill: "#D4AF37", fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `${Number(v).toFixed(0)}%`}/>
               <Tooltip contentStyle={{ background: "#080D17", border: "1px solid #8B2635", color: "#F5F0E6" }}
                 formatter={(value, name) => [name === "drawdownNegative" ? money(Math.abs(Number(value)),currency) : `${Number(value).toFixed(2)}%`, name === "drawdownNegative" ? "Drawdown" : "Drawdown %"]}/>
-              <Area type="monotone" dataKey="drawdownNegative" stroke="#B33A4A" fill="#B33A4A" fillOpacity={0.28}/>
+              <Area yAxisId="left" type="monotone" dataKey="drawdownNegative" stroke="#B33A4A" fill="#B33A4A" fillOpacity={0.28}/>
+              <Line yAxisId="right" type="monotone" dataKey="drawdownPercent" stroke="#D4AF37" strokeWidth={1.8} dot={false}/>
             </AreaChart>
           </ResponsiveContainer>
         </div>
