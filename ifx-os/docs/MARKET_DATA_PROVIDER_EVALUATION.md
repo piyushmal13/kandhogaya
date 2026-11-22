@@ -53,7 +53,7 @@ Under Phase 7 Directive #1 and #2, **no simulated or synthetic market behavior m
   - The repository's stricter licensing audit records the free/developer tier as personal or development use only. Do not use a free-tier key for commercial public redistribution. Public ticker use requires a paid plan or written redistribution authorization, truthful delay labeling, and visible provider attribution.
 - **Attribution Requirements**:
   - Visible attribution in UI: *"Market data provided by Twelve Data (delayed 15m where required)"*.
-- **Public Display Permission**: **ONLY AFTER COMMERCIAL REDISTRIBUTION RIGHTS ARE CONFIRMED**. Attribution alone does not upgrade free-tier rights.
+- **Public Display Permission**: **ONLY AFTER COMMERCIAL REDISTRIBUTION RIGHTS ARE CONFIRMED**. Attribution alone does not upgrade free-tier rights. Production must set `TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED=true` only after that confirmation and provide the server-only `TWELVEDATA_API_KEY`; never expose the key through a `VITE_` variable.
 - **Historical Data Availability**: Daily, hourly, minute OHLCV time series available via `/time_series`.
 - **Geographic Availability**: Global (Cloudflare CDN / Multi-region edge).
 - **Authentication Requirements**: Header or Query parameter `apikey={KEY}`.

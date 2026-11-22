@@ -33,10 +33,13 @@ export class MarketAdapter {
   private lastProviderRefreshAt = 0;
   private nextBatchOffset = 0;
   private providerConfigured = false;
+  private publicDisplayAuthorized = false;
 
   constructor(options: MarketAdapterOptions = {}) {
     const env: Record<string, string | undefined> = typeof process !== 'undefined' && process.env ? process.env : {};
-    const apiKey = env.TWELVEDATA_API_KEY || env.VITE_TWELVEDATA_API_KEY || '';
+    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === 'true' || Boolean(options.primaryProvider);
+    // Only a server-side key may be used. VITE_ variables can be exposed to the browser bundle.
+    const apiKey = this.publicDisplayAuthorized ? (env.TWELVEDATA_API_KEY || '') : '';
     const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
     const configuredRefresh = Number(env.TWELVEDATA_REFRESH_INTERVAL_SECONDS ?? 900);
     const configuredBatchSize = Number(env.TWELVEDATA_MAX_SYMBOLS_PER_REFRESH ?? 8);
@@ -153,7 +156,7 @@ export class MarketAdapter {
         status: 'unavailable' as const,
         timestamp: '',
         delay_seconds: 0,
-        source: this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
+        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
       };
     });
   }

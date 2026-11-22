@@ -41,8 +41,9 @@ export const LiveMacroTicker: React.FC = () => {
   }, []);
 
   const availableCount = pairs.filter((pair) => pair.rawPrice !== null).length;
-  const providerKeyMissing = pairs.length > 0 &&
-    pairs.every((pair) => pair.rawPrice === null && pair.source === "Provider key not configured");
+  const providerSetupRequired = pairs.length > 0 &&
+    pairs.every((pair) => pair.rawPrice === null &&
+      (pair.source === "Provider key not configured" || pair.source === "Public redistribution authorization required"));
   const overallStatus = pairs.some((pair) => pair.status === "live")
     ? "LIVE"
     : pairs.some((pair) => pair.status === "delayed")
@@ -56,7 +57,7 @@ export const LiveMacroTicker: React.FC = () => {
       <div className="flex items-center gap-2 shrink-0 pr-4 border-r border-white/10">
         <span className={`w-1.5 h-1.5 rounded-full ${overallStatus === "LIVE" ? "bg-emerald-400" : overallStatus === "UNAVAILABLE" ? "bg-rose-400" : "bg-amber-400"}`} />
         <span className="text-white/75 font-bold tracking-wider">MARKETS</span>
-        <span className="text-white/40 hidden sm:inline">{loading ? "SYNCING" : providerKeyMissing ? "API KEY REQUIRED" : `${availableCount}/${pairs.length} SOURCED`}</span>
+        <span className="text-white/40 hidden sm:inline">{loading ? "SYNCING" : providerSetupRequired ? "PROVIDER SETUP REQUIRED" : `${availableCount}/${pairs.length} SOURCED`}</span>
       </div>
 
       <div className="flex-1 min-w-0 overflow-x-auto scrollbar-none">
