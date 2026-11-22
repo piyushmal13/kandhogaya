@@ -4,7 +4,7 @@ import type { MarketDataProvider, WebsiteMarketQuote } from './types';
 
 const quote: WebsiteMarketQuote = {
   symbol: 'EUR/USD', price: 1.08, change_24h_pct: 0.2, bid: null, ask: null,
-  status: 'delayed', timestamp: '2026-11-22T08:00:00.000Z', delay_seconds: 900, source: 'fixture'
+  status: 'delayed', timestamp: new Date(Date.now() - 1000).toISOString(), delay_seconds: 900, source: 'fixture'
 };
 
 const provider = (): MarketDataProvider => ({
