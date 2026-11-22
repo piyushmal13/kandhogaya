@@ -31,7 +31,7 @@ AS $$
     SELECT 1
     FROM public.users AS u
     WHERE u.id = auth.uid()
-      AND lower(coalesce(u.role, '')) = 'admin'
+      AND lower(coalesce(u.role, '')) IN ('admin', 'editor', 'superadmin')
   );
 $$;
 
