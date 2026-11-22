@@ -151,13 +151,13 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
     expect(before.price).toBeNull();
 
     vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'true');
-    stateful.setProvider(new MockLiveProvider());
-    const live = await stateful.getQuote('EUR/USD');
+    const configured = new MarketAdapter({ primaryProvider: new MockLiveProvider() });
+    const live = await configured.getQuote('EUR/USD');
     expect(live.status).toBe('live');
     expect(live.price).toBe(1.0942);
 
-    stateful.setProvider(new MockFailingProvider());
-    const stale = await stateful.getQuote('EUR/USD');
+    configured.setProvider(new MockFailingProvider());
+    const stale = await configured.getQuote('EUR/USD');
     expect(stale.status).toBe('stale_cache');
     expect(stale.price).toBe(1.0942);
   });
