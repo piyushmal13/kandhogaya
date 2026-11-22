@@ -793,10 +793,10 @@ export function BusinessWorkspace({
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="inline-flex w-fit rounded-xl border border-white/[0.08] bg-[#0D121D] p-1">
-          <button type="button" aria-pressed={kind === "lead"} onClick={() => { setKind("lead"); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "lead" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
+          <button type="button" aria-pressed={kind === "lead"} onClick={() => { setKind("lead"); setSelectedRecord(null); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "lead" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
             <Users className="h-3.5 w-3.5" /> Leads <span className="tabular-nums opacity-70">{visibleLeads.length}</span>
           </button>
-          <button type="button" aria-pressed={kind === "partner"} onClick={() => { setKind("partner"); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "partner" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
+          <button type="button" aria-pressed={kind === "partner"} onClick={() => { setKind("partner"); setSelectedRecord(null); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "partner" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
             <Building2 className="h-3.5 w-3.5" /> Partners <span className="tabular-nums opacity-70">{visiblePartners.length}</span>
           </button>
         </div>
