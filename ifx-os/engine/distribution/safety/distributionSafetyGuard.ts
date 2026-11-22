@@ -263,13 +263,15 @@ export class DistributionSafetyGuard {
    * Ensures zero further network sends can occur.
    */
   static async freezeLiveDispatch(): Promise<void> {
-    const dbClient = (process.env.NODE_ENV === 'test' && this.testDb) ? this.testDb : this.db;
-
+    // A configured test override represents an isolated in-memory safety fixture.
+    // Return before resolving the production-only service-role database client.
     if (process.env.NODE_ENV === 'test' && this.configOverride && !this.testDb) {
       this.configOverride.mode = 'SHADOW';
       this.configOverride.globalKillSwitch = true;
       return;
     }
+
+    const dbClient = (process.env.NODE_ENV === 'test' && this.testDb) ? this.testDb : this.db;
 
     // 1. Execute DB UPDATE.
     const { error: updateError } = await dbClient
