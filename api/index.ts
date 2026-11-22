@@ -21,6 +21,11 @@ import express, { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { websiteMarketAdapter } from "../ifx-os/website/market/marketAdapter";
+import { ContentController } from "../server-api/controllers/ContentController";
+import { IntelligenceController } from "../server-api/controllers/IntelligenceController";
+import { OperationsController } from "../server-api/controllers/OperationsController";
+import { AdminController } from "../server-api/controllers/AdminController";
+import { PaymentController } from "../server-api/controllers/PaymentController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -48,7 +53,7 @@ const getSupabaseServiceKey = (): string | undefined =>
   getEnv("SUPABASE_SERVICE_ROLE_KEY") || 
   getEnv("SUPABASE_SERVICE_KEY") || 
   undefined;
-const getAdminSecretKey = (): string => getEnv("ADMIN_SECRET_KEY", "ifx-admin-change-me-in-vercel");
+const getAdminSecretKey = (): string => getEnv("ADMIN_SECRET_KEY");
 
 let supabaseInstance: SupabaseClient | null = null;
 
@@ -151,6 +156,7 @@ const authenticate = async (req: any, res: Response, next: NextFunction) => {
 /** Admin Header Guard (x-admin-key) */
 const requireAdminKey = (req: Request, res: Response, next: NextFunction) => {
   const adminKey = getAdminSecretKey();
+  if (!adminKey) return res.status(503).json({ success: false, error: "Admin authentication is not configured" });
   const provided = req.headers["x-admin-key"] as string | undefined;
   if (!provided || provided !== adminKey) {
     return res.status(401).json({ success: false, error: "Unauthorized: Invalid Admin Clearance" });
@@ -1151,5 +1157,40 @@ app.post("/api/ai/advisor", async (_req: Request, res: Response) => {
     reply: "IFX Sovereign AI Advisor is available via institutional dedicated channels."
   });
 });
+
+
+app.get("/api/content/:slug", ContentController.getPostBySlug);
+app.get("/api/intelligence/home", IntelligenceController.getHome);
+app.get("/api/intelligence/events", IntelligenceController.getEvents);
+app.get("/api/intelligence/calendar", IntelligenceController.getCalendar);
+app.get("/api/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
+app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Request, res: Response) => {
+  try {
+    const { error } = await getSupabase().from("campaigns").delete().eq("id", req.params.id);
+    if (error) return res.status(400).json({ success: false, error: error.message });
+    return res.json({ success: true });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+app.post("/api/webhooks/payment", PaymentController.handleWebhook);
+app.get("/api/admin/stats", authenticate, AdminController.getDashboardStats);
+app.get("/api/admin/agents", authenticate, AdminController.getAgents);
+app.post("/api/admin/licenses", authenticate, AdminController.createLicense);
+app.post("/api/admin/content", authenticate, AdminController.createContent);
+app.get("/api/ops/overview", OperationsController.getOverview);
+app.get("/api/ops/sources", OperationsController.getSources);
+app.get("/api/ops/events", OperationsController.getEvents);
+app.get("/api/ops/events/:id/lineage", OperationsController.getEventLineage);
+app.get("/api/ops/distribution", OperationsController.getDistribution);
+app.get("/api/ops/approvals", OperationsController.getApprovals);
+app.post("/api/ops/approvals/:id/review", OperationsController.reviewApproval);
+app.get("/api/ops/cost", OperationsController.getCost);
+app.get("/api/ops/health", OperationsController.getHealth);
+app.get("/api/ops/alerts", OperationsController.getAlerts);
+app.post("/api/ops/alerts/:id/ack", OperationsController.acknowledgeAlert);
+app.get("/api/ops/audit", OperationsController.getAudit);
+app.post("/api/ops/emergency/kill-switch", OperationsController.setKillSwitch);
+app.post("/api/ops/pipeline/trigger", OperationsController.triggerPipeline);
 
 export default app;
