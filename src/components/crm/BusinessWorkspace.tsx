@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowUpRight, Building2, CalendarClock, CheckCircle2, CircleAlert,
-  CircleDashed, Clock3, Mail, Search, UserRound, Users, X
+  CircleDashed, Clock3, Loader2, Plus, Search, Send, Users, X
 } from "lucide-react";
+import { crmService } from "../../services/crm/crmService";
+import type { CrmService, CreateLeadInput, CreatePartnerInput } from "../../services/crm/crmService";
 
 export type BusinessRecord = Record<string, unknown>;
 export type IntegrationState = "connected" | "degraded" | "offline" | "unknown";
@@ -280,12 +282,22 @@ export function BusinessRecordTable({
 export function RecordDrawer({
   record,
   kind,
-  onClose
+  onClose,
+  onStageChange,
+  onAddNote,
+  mutationBusy,
+  mutationError
 }: {
   record: BusinessRecord | null;
   kind: RecordKind;
   onClose: () => void;
+  onStageChange: (stage: StageId) => Promise<boolean>;
+  onAddNote: (note: string) => Promise<boolean>;
+  mutationBusy: "stage" | "activity" | null;
+  mutationError: string | null;
 }) {
+  const [note, setNote] = useState("");
+
   useEffect(() => {
     if (!record) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -298,12 +310,23 @@ export function RecordDrawer({
   if (!record) return null;
   const name = recordName(record, kind);
   const email = recordEmail(record);
+  const id = valueOf(record, ["id"]);
+  const syncState = valueOf(record, ["__crmSyncState"]);
+  const isPersisted = !!id && !id.startsWith("local-");
   const detailFields = [
     { label: "Relationship status", value: recordStatus(record) },
     { label: "Source", value: valueOf(record, ["source_channel", "source", "campaign_slug", "lead_type"]) || "Not recorded" },
     { label: "Created", value: formatDate(record.created_at) },
-    { label: "Reference", value: valueOf(record, ["id"]) || "Not recorded" }
+    { label: "Reference", value: id || "Not recorded" }
   ];
+
+  const submitNote = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = note.trim();
+    if (!trimmed || mutationBusy) return;
+    const saved = await onAddNote(trimmed);
+    if (saved) setNote("");
+  };
 
   return (
     <div role="presentation" onMouseDown={onClose} className="fixed inset-0 z-[150] flex justify-end bg-black/70 backdrop-blur-sm">
@@ -319,12 +342,15 @@ export function RecordDrawer({
             <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">{kind === "lead" ? "Lead record" : "Partner record"}</p>
             <h2 id="crm-record-title" className="mt-2 truncate text-lg font-semibold text-white">{name}</h2>
             {email && <p className="mt-1 truncate text-xs text-slate-500">{email}</p>}
+            <span className="mt-2 inline-flex rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+              {syncState === "saving" ? "Saving to CRM…" : syncState === "confirmed" ? "Server confirmed" : isPersisted ? "Persisted record" : "Local draft · not saved"}
+            </span>
           </div>
           <button type="button" aria-label="Close record details" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 text-slate-400 transition-colors hover:border-white/20 hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </header>
-        <div className="flex-1 space-y-8 overflow-y-auto px-5 py-6 sm:px-7">
+        <div className="flex-1 space-y-7 overflow-y-auto px-5 py-6 sm:px-7">
           <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {detailFields.map(field => (
               <div key={field.label} className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
@@ -333,44 +359,410 @@ export function RecordDrawer({
               </div>
             ))}
           </section>
+
+          {kind === "lead" && (
+            <section className="space-y-2 rounded-xl border border-[#D4AF37]/15 bg-[#D4AF37]/[0.035] p-4">
+              <label htmlFor="crm-pipeline-stage" className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">Pipeline stage</label>
+              <select
+                id="crm-pipeline-stage"
+                aria-label="Pipeline stage"
+                value={stageFor(record)}
+                disabled={!isPersisted || mutationBusy !== null}
+                onChange={event => { void onStageChange(event.target.value as StageId); }}
+                className="h-10 w-full rounded-lg border border-white/10 bg-[#0D121D] px-3 text-xs text-slate-100 outline-none focus:border-[#D4AF37]/50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {PIPELINE_STAGES.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}
+              </select>
+              {!isPersisted && <p className="text-[10px] text-amber-300/80">This local item has not been saved, so stage updates are unavailable.</p>}
+            </section>
+          )}
+
           <ActivityTimeline record={record} />
-          <section className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
-            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">Workspace note</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">This drawer is read-only. Record updates and activity writes will be enabled when the CRM mutation workflow is connected.</p>
-          </section>
+
+          {kind === "lead" && (
+            <form onSubmit={submitNote} className="space-y-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+              <div className="flex items-center gap-2">
+                <Activity className="h-3.5 w-3.5 text-[#D4AF37]" />
+                <label htmlFor="crm-activity-note" className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-300">Log an activity note</label>
+              </div>
+              <textarea
+                id="crm-activity-note"
+                aria-label="Activity note"
+                value={note}
+                onChange={event => setNote(event.target.value)}
+                maxLength={2000}
+                rows={3}
+                placeholder="Record a call, meeting, follow-up or internal note…"
+                disabled={!isPersisted || mutationBusy !== null}
+                className="w-full resize-y rounded-lg border border-white/10 bg-[#0D121D] px-3 py-2.5 text-xs leading-relaxed text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#D4AF37]/45 disabled:cursor-not-allowed disabled:opacity-50"
+              />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[9px] text-slate-600">{note.length}/2000 · Saved to the lead activity log</span>
+                <button type="submit" disabled={!isPersisted || !note.trim() || mutationBusy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-[#06080D] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                  {mutationBusy === "activity" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                  Add note
+                </button>
+              </div>
+            </form>
+          )}
+
+          {mutationError && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-rose-200">{mutationError}</p>}
+          {mutationBusy && <p role="status" className="text-[10px] text-[#D4AF37]">Confirming this change with the CRM service…</p>}
         </div>
       </aside>
     </div>
   );
 }
 
+function CreateRecordModal({
+  kind,
+  onClose,
+  onSubmit,
+  saving,
+  error
+}: {
+  kind: RecordKind;
+  onClose: () => void;
+  onSubmit: (input: CreateLeadInput | CreatePartnerInput) => Promise<boolean>;
+  saving: boolean;
+  error: string | null;
+}) {
+  const [lead, setLead] = useState<CreateLeadInput>({
+    full_name: "",
+    email: "",
+    phone: "",
+    lead_type: "external",
+    source_channel: "manual_admin",
+    stage: "NEW",
+    notes: ""
+  });
+  const [partner, setPartner] = useState<CreatePartnerInput>({
+    broker_name: "",
+    regulation_tier: "",
+    ib_tracking_url: "",
+    min_spread: "",
+    avg_latency: "",
+    rebate_per_lot: 6.5,
+    prop_compatible: true
+  });
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !saving) onClose();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose, saving]);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const ok = await onSubmit(kind === "lead" ? lead : partner);
+    if (ok) onClose();
+  };
+
+  const fieldClass = "h-10 w-full rounded-lg border border-white/10 bg-[#080B12] px-3 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#D4AF37]/45";
+  const labelClass = "mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400";
+
+  return (
+    <div role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) onClose(); }} className="fixed inset-0 z-[160] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="crm-create-title" className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#D4AF37]/20 bg-[#0B101A] shadow-2xl">
+        <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4 sm:px-6">
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">IFXTrades · Relationship desk</p>
+            <h2 id="crm-create-title" className="mt-1 text-base font-semibold text-white">{kind === "lead" ? "Create lead" : "Add execution partner"}</h2>
+            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">The record appears as a pending item until the protected CRM API confirms the database write.</p>
+          </div>
+          <button type="button" aria-label="Close create record" onClick={onClose} disabled={saving} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:text-white disabled:opacity-40">
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+
+        <form onSubmit={submit} className="space-y-4 p-5 sm:p-6">
+          {kind === "lead" ? (
+            <>
+              <div>
+                <label className={labelClass} htmlFor="crm-lead-name">Contact name *</label>
+                <input id="crm-lead-name" className={fieldClass} value={lead.full_name} onChange={event => setLead(current => ({ ...current, full_name: event.target.value }))} required maxLength={120} placeholder="Full name" />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} htmlFor="crm-lead-email">Email address *</label>
+                  <input id="crm-lead-email" className={fieldClass} type="email" value={lead.email} onChange={event => setLead(current => ({ ...current, email: event.target.value }))} required maxLength={254} placeholder="name@company.com" />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="crm-lead-phone">Phone / Telegram</label>
+                  <input id="crm-lead-phone" className={fieldClass} value={lead.phone} onChange={event => setLead(current => ({ ...current, phone: event.target.value }))} maxLength={40} placeholder="Optional" />
+                </div>
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="crm-lead-type">Lead category</label>
+                <select id="crm-lead-type" className={fieldClass} value={lead.lead_type} onChange={event => setLead(current => ({ ...current, lead_type: event.target.value }))}>
+                  <option value="external">External contact</option>
+                  <option value="partner_ib">IB / partner inquiry</option>
+                  <option value="broker_pilot">Broker pilot</option>
+                  <option value="consultation">Consultation</option>
+                  <option value="webinar">Webinar inquiry</option>
+                  <option value="custom_algo">Custom algo inquiry</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="crm-lead-note">Initial activity note</label>
+                <textarea id="crm-lead-note" className="w-full rounded-lg border border-white/10 bg-[#080B12] px-3 py-2.5 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#D4AF37]/45" rows={3} maxLength={2000} value={lead.notes} onChange={event => setLead(current => ({ ...current, notes: event.target.value }))} placeholder="Optional context for the relationship…" />
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <label className={labelClass} htmlFor="crm-partner-name">Broker / partner name *</label>
+                <input id="crm-partner-name" className={fieldClass} value={partner.broker_name} onChange={event => setPartner(current => ({ ...current, broker_name: event.target.value }))} required maxLength={120} placeholder="Partner organisation" />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} htmlFor="crm-partner-regulation">Regulation tier *</label>
+                  <input id="crm-partner-regulation" className={fieldClass} value={partner.regulation_tier} onChange={event => setPartner(current => ({ ...current, regulation_tier: event.target.value }))} required maxLength={100} placeholder="e.g. Tier 1" />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="crm-partner-rebate">Rebate per lot</label>
+                  <input id="crm-partner-rebate" className={fieldClass} type="number" min="0" step="0.01" value={partner.rebate_per_lot} onChange={event => setPartner(current => ({ ...current, rebate_per_lot: Number(event.target.value) }))} />
+                </div>
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="crm-partner-url">IB tracking URL *</label>
+                <input id="crm-partner-url" className={fieldClass} type="url" value={partner.ib_tracking_url} onChange={event => setPartner(current => ({ ...current, ib_tracking_url: event.target.value }))} required placeholder="https://…" />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass} htmlFor="crm-partner-spread">Minimum spread</label>
+                  <input id="crm-partner-spread" className={fieldClass} value={partner.min_spread} onChange={event => setPartner(current => ({ ...current, min_spread: event.target.value }))} maxLength={40} placeholder="Not specified" />
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="crm-partner-latency">Average latency</label>
+                  <input id="crm-partner-latency" className={fieldClass} value={partner.avg_latency} onChange={event => setPartner(current => ({ ...current, avg_latency: event.target.value }))} maxLength={40} placeholder="Not specified" />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-[11px] text-slate-300">
+                <input type="checkbox" checked={partner.prop_compatible} onChange={event => setPartner(current => ({ ...current, prop_compatible: event.target.checked }))} className="accent-[#D4AF37]" />
+                Prop-firm compatible
+              </label>
+            </>
+          )}
+
+          {error && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-rose-200">{error}</p>}
+          <div className="flex flex-col-reverse gap-2 border-t border-white/[0.07] pt-4 sm:flex-row sm:justify-end">
+            <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-white/10 px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white disabled:opacity-40">Cancel</button>
+            <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-4 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#080B12] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+              {saving ? "Confirming with CRM…" : kind === "lead" ? "Create lead" : "Create partner"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function mergeWorkspaceRecords(base: BusinessRecord[], local: BusinessRecord[]): BusinessRecord[] {
+  const merged = [...base];
+  local.forEach(record => {
+    const id = valueOf(record, ["id"]);
+    const existingIndex = id ? merged.findIndex(item => valueOf(item, ["id"]) === id) : -1;
+    if (existingIndex >= 0) merged[existingIndex] = { ...merged[existingIndex], ...record };
+    else merged.push(record);
+  });
+  return merged;
+}
+
 export function BusinessWorkspace({
   leads,
   partners,
-  integrations = DEFAULT_INTEGRATIONS
+  integrations = DEFAULT_INTEGRATIONS,
+  service = crmService
 }: {
   leads: BusinessRecord[];
   partners: BusinessRecord[];
   integrations?: IntegrationHealth[];
+  service?: CrmService;
 }) {
   const [kind, setKind] = useState<RecordKind>("lead");
   const [selectedStage, setSelectedStage] = useState<StageId | "ALL">("ALL");
   const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [selectedRecord, setSelectedRecord] = useState<BusinessRecord | null>(null);
+  const [localLeads, setLocalLeads] = useState<BusinessRecord[]>([]);
+  const [localPartners, setLocalPartners] = useState<BusinessRecord[]>([]);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createSaving, setCreateSaving] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [mutationBusy, setMutationBusy] = useState<"stage" | "activity" | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
 
-  const activeRecords = kind === "lead" ? leads : partners;
+  const visibleLeads = useMemo(() => mergeWorkspaceRecords(leads, localLeads), [leads, localLeads]);
+  const visiblePartners = useMemo(() => mergeWorkspaceRecords(partners, localPartners), [partners, localPartners]);
+  const activeRecords = kind === "lead" ? visibleLeads : visiblePartners;
+  const typeOptions = useMemo(() => {
+    const keys = kind === "lead" ? ["lead_type", "source_channel"] : ["regulation_tier"];
+    return Array.from(new Set(activeRecords.map(record => valueOf(record, keys)).filter(Boolean))).sort();
+  }, [activeRecords, kind]);
+
   const filteredRecords = useMemo(() => {
     const search = query.trim().toLowerCase();
     return activeRecords.filter(record => {
       if (kind === "lead" && selectedStage !== "ALL" && stageFor(record) !== selectedStage) return false;
+      const typeValue = valueOf(record, kind === "lead" ? ["lead_type", "source_channel"] : ["regulation_tier"]);
+      if (typeFilter !== "all" && typeValue !== typeFilter) return false;
       if (!search) return true;
       return [
         recordName(record, kind),
         recordEmail(record),
-        valueOf(record, ["source", "source_channel", "campaign_slug", "broker_name", "partner_type", "regulation_tier"])
+        valueOf(record, ["source", "source_channel", "campaign_slug", "broker_name", "partner_type", "regulation_tier", "lead_type"])
       ].some(value => value.toLowerCase().includes(search));
     });
-  }, [activeRecords, kind, query, selectedStage]);
+  }, [activeRecords, kind, query, selectedStage, typeFilter]);
+
+  const upsertLocal = (recordKind: RecordKind, record: BusinessRecord) => {
+    const setter = recordKind === "lead" ? setLocalLeads : setLocalPartners;
+    const recordId = valueOf(record, ["id"]);
+    setter(current => {
+      const index = current.findIndex(item => valueOf(item, ["id"]) === recordId);
+      if (index < 0) return [...current, record];
+      return current.map((item, itemIndex) => itemIndex === index ? record : item);
+    });
+  };
+
+  const removeLocal = (recordKind: RecordKind, id: string) => {
+    const setter = recordKind === "lead" ? setLocalLeads : setLocalPartners;
+    setter(current => current.filter(item => valueOf(item, ["id"]) !== id));
+  };
+
+  const handleCreate = async (input: CreateLeadInput | CreatePartnerInput): Promise<boolean> => {
+    setCreateSaving(true);
+    setCreateError(null);
+    const temporaryId = "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    const createdAt = new Date().toISOString();
+
+    try {
+      if (kind === "lead") {
+        const leadInput = input as CreateLeadInput;
+        const optimistic: BusinessRecord = {
+          id: temporaryId,
+          ...leadInput,
+          status: "new",
+          created_at: createdAt,
+          crm_metadata: { activity_log: [] },
+          __crmSyncState: "saving"
+        };
+        upsertLocal("lead", optimistic);
+        const saved = await service.createLead(leadInput);
+        if (!valueOf(saved, ["id"])) throw new Error("The CRM API did not return a persisted lead. Nothing was marked as saved.");
+        removeLocal("lead", temporaryId);
+        const confirmed = { ...saved, __crmSyncState: "confirmed" };
+        upsertLocal("lead", confirmed);
+        setSelectedRecord(confirmed);
+      } else {
+        const partnerInput = input as CreatePartnerInput;
+        const optimistic: BusinessRecord = {
+          id: temporaryId,
+          ...partnerInput,
+          name: partnerInput.broker_name,
+          is_active: true,
+          __crmSyncState: "saving"
+        };
+        upsertLocal("partner", optimistic);
+        const saved = await service.createPartner(partnerInput);
+        if (!valueOf(saved, ["id"])) throw new Error("The CRM API did not return a persisted partner. Nothing was marked as saved.");
+        removeLocal("partner", temporaryId);
+        const confirmed = { ...saved, __crmSyncState: "confirmed" };
+        upsertLocal("partner", confirmed);
+        setSelectedRecord(confirmed);
+      }
+      setCreateOpen(false);
+      return true;
+    } catch (error) {
+      removeLocal(kind, temporaryId);
+      setCreateError(error instanceof Error ? error.message : "CRM service is unavailable. No record was saved.");
+      return false;
+    } finally {
+      setCreateSaving(false);
+    }
+  };
+
+  const handleStageChange = async (stage: StageId): Promise<boolean> => {
+    if (!selectedRecord) return false;
+    const id = valueOf(selectedRecord, ["id"]);
+    if (!id || id.startsWith("local-")) {
+      setMutationError("This item has no server record ID. Stage changes are not available.");
+      return false;
+    }
+
+    const previous = selectedRecord;
+    const optimistic = { ...previous, stage, __crmSyncState: "saving" };
+    upsertLocal("lead", optimistic);
+    setSelectedRecord(optimistic);
+    setMutationError(null);
+    setMutationBusy("stage");
+
+    try {
+      const saved = await service.updateLeadStage(id, stage);
+      if (valueOf(saved, ["id"]) !== id) throw new Error("The CRM API did not confirm the updated lead.");
+      const confirmed = { ...saved, __crmSyncState: "confirmed" };
+      upsertLocal("lead", confirmed);
+      setSelectedRecord(confirmed);
+      return true;
+    } catch (error) {
+      upsertLocal("lead", previous);
+      setSelectedRecord(previous);
+      setMutationError(error instanceof Error ? error.message : "Stage update failed. The previous stage was restored.");
+      return false;
+    } finally {
+      setMutationBusy(null);
+    }
+  };
+
+  const handleAddNote = async (note: string): Promise<boolean> => {
+    if (!selectedRecord) return false;
+    const id = valueOf(selectedRecord, ["id"]);
+    if (!id || id.startsWith("local-")) {
+      setMutationError("This item has no server record ID. Activity notes are not available.");
+      return false;
+    }
+
+    const previous = selectedRecord;
+    const metadata = previous.crm_metadata && typeof previous.crm_metadata === "object"
+      ? previous.crm_metadata as Record<string, unknown>
+      : {};
+    const activityLog = Array.isArray(metadata.activity_log) ? metadata.activity_log : [];
+    const optimistic = {
+      ...previous,
+      crm_metadata: {
+        ...metadata,
+        activity_log: [
+          ...activityLog,
+          { id: "local-activity-" + Date.now(), title: "Note added", detail: note, created_at: new Date().toISOString() }
+        ]
+      },
+      __crmSyncState: "saving"
+    };
+    upsertLocal("lead", optimistic);
+    setSelectedRecord(optimistic);
+    setMutationError(null);
+    setMutationBusy("activity");
+
+    try {
+      const saved = await service.addLeadActivity(id, note);
+      if (valueOf(saved, ["id"]) !== id) throw new Error("The CRM API did not confirm the activity note.");
+      const confirmed = { ...saved, __crmSyncState: "confirmed" };
+      upsertLocal("lead", confirmed);
+      setSelectedRecord(confirmed);
+      return true;
+    } catch (error) {
+      upsertLocal("lead", previous);
+      setSelectedRecord(previous);
+      setMutationError(error instanceof Error ? error.message : "Activity note failed. No note was saved.");
+      return false;
+    } finally {
+      setMutationBusy(null);
+    }
+  };
 
   return (
     <section className="space-y-6">
@@ -395,26 +787,42 @@ export function BusinessWorkspace({
           </div>
         </div>
         <div className="mt-3 text-[9px] leading-relaxed text-slate-600">
-          Integration badges show the supplied health state. Unverified integrations are intentionally not presented as connected.
+          CRM actions require admin clearance. Items are marked as server-confirmed only after the API returns a persisted database row.
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-white/[0.08] bg-[#0D121D] p-1">
-          <button type="button" aria-pressed={kind === "lead"} onClick={() => { setKind("lead"); setSelectedStage("ALL"); }} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${kind === "lead" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white"}`}>
-            <Users className="h-3.5 w-3.5" /> Leads <span className="tabular-nums opacity-70">{leads.length}</span>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="inline-flex w-fit rounded-xl border border-white/[0.08] bg-[#0D121D] p-1">
+          <button type="button" aria-pressed={kind === "lead"} onClick={() => { setKind("lead"); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "lead" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
+            <Users className="h-3.5 w-3.5" /> Leads <span className="tabular-nums opacity-70">{visibleLeads.length}</span>
           </button>
-          <button type="button" aria-pressed={kind === "partner"} onClick={() => { setKind("partner"); setSelectedStage("ALL"); }} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${kind === "partner" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white"}`}>
-            <Building2 className="h-3.5 w-3.5" /> Partners <span className="tabular-nums opacity-70">{partners.length}</span>
+          <button type="button" aria-pressed={kind === "partner"} onClick={() => { setKind("partner"); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "partner" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
+            <Building2 className="h-3.5 w-3.5" /> Partners <span className="tabular-nums opacity-70">{visiblePartners.length}</span>
           </button>
         </div>
-        <label className="relative block w-full min-w-0 sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder={kind === "lead" ? "Search leads..." : "Search partners..."} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] pl-9 pr-3 text-xs text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-[#D4AF37]/40" />
-        </label>
+
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-[minmax(12rem,1fr)_minmax(9rem,auto)_auto] lg:max-w-3xl">
+          <label className="relative block min-w-0">
+            <span className="sr-only">{kind === "lead" ? "Search leads" : "Search partners"}</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
+            <input aria-label={kind === "lead" ? "Search leads" : "Search partners"} value={query} onChange={event => setQuery(event.target.value)} placeholder={kind === "lead" ? "Search leads…" : "Search partners…"} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] pl-9 pr-3 text-xs text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-[#D4AF37]/40" />
+          </label>
+          <label className="min-w-0">
+            <span className="sr-only">{kind === "lead" ? "Filter leads by type" : "Filter partners by regulation"}</span>
+            <select aria-label={kind === "lead" ? "Filter leads by type" : "Filter partners by regulation"} value={typeFilter} onChange={event => setTypeFilter(event.target.value)} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] px-3 text-[10px] text-slate-300 outline-none focus:border-[#D4AF37]/40">
+              <option value="all">{kind === "lead" ? "All lead types" : "All regulation tiers"}</option>
+              {typeOptions.map(option => <option key={option} value={option}>{option.replace(/_/g, " ")}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => { setCreateError(null); setCreateOpen(true); }} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 text-[10px] font-black uppercase tracking-wider text-[#080B12] transition-opacity hover:opacity-90">
+            <Plus className="h-3.5 w-3.5" /> {kind === "lead" ? "Create lead" : "Add partner"}
+          </button>
+        </div>
       </div>
 
-      {kind === "lead" && <PipelineStageCards records={leads} selectedStage={selectedStage} onSelect={setSelectedStage} />}
+      {mutationError && !selectedRecord && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-xs text-rose-200">{mutationError}</p>}
+
+      {kind === "lead" && <PipelineStageCards records={visibleLeads} selectedStage={selectedStage} onSelect={setSelectedStage} />}
 
       <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D]/70">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
@@ -422,14 +830,32 @@ export function BusinessWorkspace({
             <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">{kind === "lead" ? "Lead register" : "Partner directory"}</p>
             <p className="mt-1 text-xs font-semibold text-slate-200">{filteredRecords.length} records</p>
           </div>
-          <span className="text-[9px] font-mono uppercase tracking-wider text-slate-600">Read-only view</span>
+          <span className="text-[9px] font-mono uppercase tracking-wider text-slate-600">Protected CRM actions</span>
         </div>
         <div className="p-2 sm:p-3">
           <BusinessRecordTable records={filteredRecords} kind={kind} onSelect={setSelectedRecord} />
         </div>
       </div>
 
-      <RecordDrawer record={selectedRecord} kind={kind} onClose={() => setSelectedRecord(null)} />
+      <RecordDrawer
+        record={selectedRecord}
+        kind={kind}
+        onClose={() => { setSelectedRecord(null); setMutationError(null); }}
+        onStageChange={handleStageChange}
+        onAddNote={handleAddNote}
+        mutationBusy={mutationBusy}
+        mutationError={mutationError}
+      />
+
+      {createOpen && (
+        <CreateRecordModal
+          kind={kind}
+          onClose={() => { if (!createSaving) { setCreateOpen(false); setCreateError(null); } }}
+          onSubmit={handleCreate}
+          saving={createSaving}
+          error={createError}
+        />
+      )}
     </section>
   );
 }
