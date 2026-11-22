@@ -33,4 +33,29 @@ describe("parseMt5Report", () => {
   it("rejects valid markup with no closed trades", () => {
     expect(() => parseMt5Report("<html><body><table><tr><td>nothing</td></tr></table></body></html>")).toThrow(/columns|No valid closed trades/i);
   });
+
+  it("supports US100, GBPJPY and partial-close groups", () => {
+    const html = `<table><tr><th>Ticket</th><th>Symbol</th><th>Type</th><th>Volume</th><th>Open Time</th><th>Close Time</th><th>Open Price</th><th>Close Price</th><th>Profit</th></tr>
+    <tr><td>201</td><td>US100</td><td>buy</td><td>1</td><td>2026.02.01 09:00:00</td><td>2026.02.01 10:00:00</td><td>21000</td><td>21020</td><td>20</td></tr>
+    <tr><td>202</td><td>GBPJPY</td><td>sell</td><td>0.2</td><td>2026.02.01 09:00:00</td><td>2026.02.01 10:00:00</td><td>190</td><td>189.5</td><td>10</td></tr>
+    <tr><td>203</td><td>EURUSD</td><td>buy</td><td>0.1</td><td>2026.02.02 09:00:00</td><td>2026.02.02 10:00:00</td><td>1.1</td><td>1.11</td><td>10</td></tr>
+    <tr><td>203</td><td>EURUSD</td><td>buy</td><td>0.2</td><td>2026.02.02 09:00:00</td><td>2026.02.02 11:00:00</td><td>1.1</td><td>1.12</td><td>20</td></tr></table>`;
+    const result = parseMt5Report(html);
+    expect(result.trades.map(item => item.symbol)).toEqual(["US100","GBPJPY","EURUSD"]);
+    expect(result.trades.find(item => item.ticket === "203")).toMatchObject({ lots: 0.3, pnl: 30 });
+  });
+
+  it("supports Spanish localized headers and omitted optional open columns", () => {
+    const html = `<table><tr><th>Número de ticket</th><th>Símbolo</th><th>Tipo</th><th>Volumen</th><th>Hora de cierre</th><th>Precio</th><th>Beneficio</th></tr>
+    <tr><td>301</td><td>EURUSD</td><td>compra</td><td>0,25</td><td>2026.03.01 12:00:00</td><td>1,0850</td><td>12,50</td></tr></table>`;
+    const result = parseMt5Report(html);
+    expect(result.trades[0]).toMatchObject({ ticket:"301",symbol:"EURUSD",direction:"BUY",lots:0.25,openPrice:1.085,closePrice:1.085,pnl:12.5 });
+    expect(result.trades[0].openTime).toBe(result.trades[0].closeTime);
+  });
+
+  it("supports German localized headers and translated sell values", () => {
+    const html = `<table><tr><th>Ticketnummer</th><th>Symbol</th><th>Typ</th><th>Volumen</th><th>Schlusszeit</th><th>Schlusskurs</th><th>Gewinn</th></tr>
+    <tr><td>401</td><td>XAUUSD</td><td>Verkauf</td><td>0.1</td><td>2026.03.02 12:00:00</td><td>2900</td><td>15</td></tr></table>`;
+    expect(parseMt5Report(html).trades[0]).toMatchObject({ticket:"401",symbol:"XAUUSD",direction:"SELL",pnl:15});
+  });
 });
