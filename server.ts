@@ -65,6 +65,7 @@ async function startServer() {
   apiRouter.get("/content/:slug", ContentController.getPostBySlug);
   apiRouter.get("/webinars", ContentController.getWebinars);
   apiRouter.post("/webinars/register", authenticate, ContentController.registerWebinar);
+  apiRouter.post("/license/validate", LicenseController.validateLicense);
   apiRouter.get("/products", ContentController.getProducts);
 
   // iFXTrades OS — Canonical Intelligence Read Boundary (Phase 7)
