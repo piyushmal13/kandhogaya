@@ -130,8 +130,11 @@ export function parseMt5Report(source: string): Mt5ParseResult {
   }
 
   if (!legs.length) throw new Error("No valid closed trades were found in this MT5 report.");
+  const deduplicatedLegs = [...new Map(legs.map(leg => [
+    [leg.ticket, leg.symbol, leg.direction, leg.closeTime, leg.lots, leg.closePrice, leg.pnl].join("|"), leg
+  ])).values()];
   const groups = new Map<string, Leg[]>();
-  for (const leg of legs) {
+  for (const leg of deduplicatedLegs) {
     const identity = `${leg.ticket}|${leg.symbol}|${leg.direction}`;
     groups.set(identity, [...(groups.get(identity) || []), leg]);
   }
