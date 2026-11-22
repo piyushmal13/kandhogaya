@@ -10,7 +10,7 @@ export interface MarketTickerItem extends MarketPair {
   bid: number | null;
   ask: number | null;
   changePct: number | null;
-  status: "live" | "delayed" | "last_known" | "unavailable";
+  status: "live" | "delayed" | "stale_cache" | "unconfigured" | "last_known" | "unavailable";
   timestamp: string | null;
   source: string;
 }
@@ -21,7 +21,7 @@ function normalizeQuote(value: any): WebsiteMarketQuote | null {
   const timestamp = typeof value.timestamp === "string" && Number.isFinite(Date.parse(value.timestamp))
     ? value.timestamp
     : null;
-  const status = ["live", "delayed", "last_known", "unavailable"].includes(value.status)
+  const status = ["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable"].includes(value.status)
     ? value.status
     : "unavailable";
   return {
@@ -130,7 +130,7 @@ export const marketService = {
             change_24h_pct: Number.isFinite(parsedChange) ? parsedChange : null,
             bid: null,
             ask: null,
-            status: "last_known",
+            status: "stale_cache",
             timestamp,
             delay_seconds: Math.max(0, Math.floor((Date.now() - Date.parse(timestamp)) / 1000)),
             source: "Supabase market cache"
