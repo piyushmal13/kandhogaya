@@ -37,7 +37,9 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
 
         <WhatsAppButton />
         <CorporateIntakeWidget />
-        <SpeedInsights />
+        {typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname) && (
+          <SpeedInsights />
+        )}
       </div>
     </>
   );

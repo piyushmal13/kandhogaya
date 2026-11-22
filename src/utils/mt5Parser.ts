@@ -34,7 +34,10 @@ const numeric = (value: string): number => {
 function parseDate(value: string): string {
   const raw = clean(value);
   if (!raw) return "";
-  const normalized = raw.replace(/^(\d{4})\.(\d{2})\.(\d{2})/, "$1-$2-$3");
+  let normalized = raw.replace(/^(\d{4})\.(\d{2})\.(\d{2})/, "$1-$2-$3");
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(normalized)) {
+    normalized = normalized.replace(" ", "T") + "Z";
+  }
   const date = new Date(normalized);
   return Number.isFinite(date.getTime()) ? date.toISOString() : "";
 }
