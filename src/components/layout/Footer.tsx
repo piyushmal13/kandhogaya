@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { BRANDING } from "../../constants/branding";
 import {
   ShieldCheck,
   Globe,
@@ -27,10 +28,11 @@ export const Footer: React.FC = () => {
         {/* Top Header Row: Brand + Global Presence Badges */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-12 border-b border-white/[0.08]">
           <div className="space-y-3 max-w-xl">
-            <Link to="/" className="flex items-center gap-2" aria-label="IFXTrades home">
-              <span className="font-sans text-2xl font-semibold tracking-[-0.06em] text-[#D4AF37]">
-                IFX<span className="font-normal">TRADES</span>
+            <Link to="/" className="ifx-brand-lockup ifx-brand-lockup--dark" aria-label="IFXTrades home">
+              <span className="ifx-brand-mark" aria-hidden="true">
+                <img src={BRANDING.logoUrl} alt="" />
               </span>
+              <span className="ifx-brand-word">Trades</span>
             </Link>
             <p className="text-xs text-[#CBD5E1] leading-relaxed font-normal">
               Trading tools, market research, education and technology pathways for retail traders and financial businesses.
