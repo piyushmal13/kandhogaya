@@ -133,10 +133,13 @@ export const BlogDetail = () => {
   const boldHeadline = meta.bold_headline || post.bold_headline;
   const authorName = meta.author_name || post.author?.full_name || post.author_name || "IFXTrades Editorial";
   const authorAvatar = meta.author_profile_url || post.author?.avatar_url || post.author_profile_url;
-  const authorBio = meta.author_bio || post.author_bio || "Author information was not supplied with this article.";
+  const authorBio = meta.author_bio || post.author_bio || "";
   const videoUrl = meta.video_url || post.video_url;
   const coverImage = resolveBlogImage(post);
   const keyInsights = Array.isArray(meta.key_insights) ? meta.key_insights : [];
+  const articleWords = (post.body || post.content || "").replace(/<[^>]*>/g, " ").trim().split(/\\s+/).filter(Boolean).length;
+  const rawReadingTime = Number(meta.reading_time_minutes || post.reading_time_minutes);
+  const readingTime = Number.isFinite(rawReadingTime) && rawReadingTime > 0 ? Math.ceil(rawReadingTime) : Math.max(1, Math.ceil(articleWords / 200));
 
 
 
@@ -240,7 +243,7 @@ export const BlogDetail = () => {
                   <div className="text-white font-black text-xs uppercase tracking-widest">{authorName}</div>
                   <div className="flex items-center gap-4 text-[9px] text-gray-600 font-black uppercase tracking-[0.2em] mt-1.5 font-mono">
                     <span className="flex items-center gap-1.5"><Calendar className="w-3 h-3 text-blue-500/50" /> {new Date(post.created_at).toLocaleDateString()}</span>
-                    <span className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-cyan-500/50" /> {post.category === "Trader Gym" ? "8 Min Drill" : "5 Min Discovery"}</span>
+                    <span className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-cyan-500/50" /> {readingTime} min read</span>
                   </div>
                 </div>
               </div>
@@ -254,7 +257,7 @@ export const BlogDetail = () => {
           </div>
 
           <aside className="lg:col-span-4 hidden lg:block">
-            <KeyInsightsCard insights={keyInsights} />
+            {keyInsights.length > 0 && <KeyInsightsCard insights={keyInsights} />}
           </aside>
         </div>
       </div>
@@ -286,8 +289,7 @@ export const BlogDetail = () => {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-10">
             <div className="flex items-center gap-3">
-              <Shield className="w-5 h-5 text-blue-500" />
-              <span className="text-white text-xs font-black uppercase tracking-widest font-mono">Verified Multi-Asset Coverage</span>
+              <span className="text-white/75 text-xs font-semibold">Article media</span>
             </div>
           </div>
         </motion.div>
@@ -362,16 +364,9 @@ export const BlogDetail = () => {
                 <div className="flex items-center gap-3 mb-4 justify-center md:justify-start">
                   <h3 className="text-xl font-black text-white uppercase tracking-tight font-sans">{authorName}</h3>
                   <div className="px-2 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black uppercase tracking-widest font-mono">
-                    Verified Analyst
-                  </div>
                 </div>
-                <p className="text-gray-400 text-sm leading-relaxed max-w-xl italic">
-                  "{authorBio}"
-                </p>
+                {authorBio && <p className="text-gray-400 text-sm leading-relaxed max-w-xl italic">"{authorBio}"</p>}
                 <div className="flex items-center gap-6 mt-8 justify-center md:justify-start">
-                  <button className="flex items-center gap-2 text-[10px] font-black text-blue-400 uppercase tracking-widest hover:text-blue-300 transition-colors font-mono">
-                    <ExternalLink className="w-3.5 h-3.5" /> Institutional Profile
-                  </button>
                   <button className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest hover:text-white transition-colors font-mono">
                      View All Research
                   </button>
