@@ -43,7 +43,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ placement = "top_bar",
         // Fallback default
         if (active) {
           setPromo({
-            id: "p1000000-0000-0000-0000-000000000001",
+            id: "d1000000-0000-0000-0000-000000000001",
             title: "Institutional Execution Partner Sponsorship",
             badge_text: "BROKER SPONSORSHIP",
             offer_copy: "Trade with Raw 0.0 Pip ECN Spreads, Sub-12ms LD4 Execution, and get a $0 Free Algorithmic Risk Auditor Pass.",

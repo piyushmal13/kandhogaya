@@ -76,6 +76,23 @@ const FALLBACK_MESSAGES: Record<string, CommunityMessage[]> = {
   ]
 };
 
+// Anti-Spam timestamp cache per user
+const userLastPostMap = new Map<string, number>();
+
+// Prohibited spam and phishing regexes
+const SPAM_PATTERNS = [
+  /t\.me\//i,
+  /telegram\.me/i,
+  /wa\.me/i,
+  /whatsapp/i,
+  /\bdm\s+me\b/i,
+  /\bguaranteed\s+returns?\b/i,
+  /\bguaranteed\s+profits?\b/i,
+  /\bfree\s+signals?\b/i,
+  /\binvestment\s+scheme\b/i,
+  /\bdouble\s+your\s+(btc|crypto|money)\b/i
+];
+
 export class CommunityController {
   static async getMessages(req: Request, res: Response): Promise<void> {
     try {
@@ -179,6 +196,33 @@ export class CommunityController {
         });
         return;
       }
+
+      // 1. Anti-Spam Rate Limit: 3s Cooldown
+      const lastPostTime = userLastPostMap.get(userId);
+      if (lastPostTime && Date.now() - lastPostTime < 3000) {
+        res.status(429).json({
+          success: false,
+          data: null,
+          error: "Anti-Spam Shield: Please wait 3 seconds before posting another message",
+          meta: {}
+        });
+        return;
+      }
+
+      // 2. Anti-Phishing & Solicitations Filter
+      for (const pattern of SPAM_PATTERNS) {
+        if (pattern.test(trimmedText)) {
+          res.status(400).json({
+            success: false,
+            data: null,
+            error: "Anti-Spam Shield: External contact links, signal selling, and solicitations are forbidden in desk rooms",
+            meta: {}
+          });
+          return;
+        }
+      }
+
+      userLastPostMap.set(userId, Date.now());
 
       const name = typeof display_name === "string" && display_name.trim() 
         ? display_name.trim().slice(0, 50) 

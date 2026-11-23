@@ -197,7 +197,7 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
     });
 
     it("records a click on a promotion", async () => {
-      const { req, res } = createMockReqRes({ params: { id: "p1000000-0000-0000-0000-000000000001" } });
+      const { req, res } = createMockReqRes({ params: { id: "d1000000-0000-0000-0000-000000000001" } });
       await PromotionsController.recordClick(req, res);
 
       expect(res.statusCode).toBe(200);

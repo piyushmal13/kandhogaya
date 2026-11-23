@@ -24,6 +24,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { cn } from "../../utils/cn";
 import { useLanguage, LanguageCode } from "../../contexts/LanguageContext";
 import { useCart } from "../../contexts/CartContext";
+import { AuthModal } from "../auth/AuthModal";
 
 export const Navbar = () => {
   const { t, language, setLanguage } = useLanguage();
@@ -34,6 +35,17 @@ export const Navbar = () => {
   const [hidden, setHidden] = useState(false);
   const location = useLocation();
   const { items, setIsCartOpen } = useCart();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<"signin" | "signup">("signin");
+
+  useEffect(() => {
+    const handleOpenAuth = (e: any) => {
+      if (e.detail?.mode) setAuthModalMode(e.detail.mode);
+      setAuthModalOpen(true);
+    };
+    globalThis.addEventListener("ifx:open-auth", handleOpenAuth);
+    return () => globalThis.removeEventListener("ifx:open-auth", handleOpenAuth);
+  }, []);
 
   useEffect(() => {
     setIsOpen(false);
@@ -271,17 +283,23 @@ export const Navbar = () => {
                 </button>
               </div>
             ) : (
-              <Link
-                to="/login"
-                data-cursor="LOGIN"
-                className="group relative inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[9px] font-black text-black uppercase tracking-[0.2em] overflow-hidden shadow-lg transition-all duration-500"
-              >
-                <div className="absolute inset-0 bg-blue-500 translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" />
-                <span className="relative z-10 flex items-center gap-2">
-                  {t("portal")}
-                  <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                </span>
-              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setAuthModalMode("signin"); setAuthModalOpen(true); }}
+                  className="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-white/70 hover:text-white transition-colors cursor-pointer"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthModalMode("signup"); setAuthModalOpen(true); }}
+                  className="group relative inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-4 py-2 text-[10px] font-black text-[#06080D] uppercase tracking-wider shadow-lg shadow-[#D4AF37]/20 hover:bg-[#e6c86e] transition-all cursor-pointer"
+                >
+                  <span>Free Pass</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
             )}
 
             {/* Persistent "Partner as a Broker" CTA */}
@@ -307,12 +325,13 @@ export const Navbar = () => {
           {/* Mobile controls */}
           <div className="md:hidden flex items-center gap-2">
             {!user && (
-              <Link
-                to="/login"
-                className="rounded-xl bg-white/10 border border-white/10 px-4 py-2.5 text-[10px] font-black text-white uppercase tracking-widest hover:bg-white/20 transition-all active:scale-95"
+              <button
+                type="button"
+                onClick={() => { setAuthModalMode("signin"); setAuthModalOpen(true); }}
+                className="rounded-xl bg-white/10 border border-white/10 px-3.5 py-2 text-[10px] font-black text-white uppercase tracking-widest hover:bg-white/20 transition-all cursor-pointer"
               >
                 Sign In
-              </Link>
+              </button>
             )}
             {/* Mobile Cart Icon */}
             <button
@@ -470,13 +489,22 @@ export const Navbar = () => {
                     </button>
                   </div>
                 ) : (
-                  <Link
-                    to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center justify-center gap-3 rounded-[1.25rem] bg-white px-5 py-4 text-xs font-black uppercase tracking-[0.2em] text-black shadow-[0_15px_40px_rgba(255,255,255,0.2)]"
-                  >
-                    {t("portal")} <ArrowRight className="h-5 w-5" />
-                  </Link>
+                  <div className="flex flex-col gap-3">
+                    <button
+                      type="button"
+                      onClick={() => { setAuthModalMode("signin"); setAuthModalOpen(true); setIsOpen(false); }}
+                      className="flex items-center justify-center gap-3 rounded-[1.25rem] border border-white/20 bg-white/[0.04] px-5 py-4 text-xs font-black uppercase tracking-[0.2em] text-white cursor-pointer"
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setAuthModalMode("signup"); setAuthModalOpen(true); setIsOpen(false); }}
+                      className="flex items-center justify-center gap-3 rounded-[1.25rem] bg-[#D4AF37] px-5 py-4 text-xs font-black uppercase tracking-[0.2em] text-[#06080D] shadow-[0_15px_40px_rgba(212,175,55,0.3)] cursor-pointer"
+                    >
+                      Create Free Account <ArrowRight className="h-5 w-5" />
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -484,6 +512,12 @@ export const Navbar = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        defaultMode={authModalMode}
+      />
     </>
   );
 };

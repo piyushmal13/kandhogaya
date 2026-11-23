@@ -102,18 +102,58 @@ CREATE POLICY "Admins can manage webinars"
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.webinar_registrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  webinar_id UUID NOT NULL REFERENCES public.webinar_events(id) ON DELETE CASCADE,
+  webinar_id UUID NOT NULL,
   contact_id UUID REFERENCES public.crm_leads_contacts(id) ON DELETE SET NULL,
-  full_name TEXT NOT NULL,
+  full_name TEXT NOT NULL DEFAULT 'Trader',
   email TEXT NOT NULL,
   telegram_handle TEXT,
   trading_segment TEXT NOT NULL DEFAULT 'forex'
     CHECK (trading_segment IN ('forex', 'crypto', 'indices', 'algo', 'ib')),
   attended BOOLEAN NOT NULL DEFAULT false,
   metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT uq_webinar_registrations_webinar_email UNIQUE (webinar_id, email)
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Ensure columns exist if table was previously created with legacy schema
+ALTER TABLE public.webinar_registrations
+  ADD COLUMN IF NOT EXISTS contact_id UUID REFERENCES public.crm_leads_contacts(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS full_name TEXT,
+  ADD COLUMN IF NOT EXISTS telegram_handle TEXT,
+  ADD COLUMN IF NOT EXISTS trading_segment TEXT DEFAULT 'forex',
+  ADD COLUMN IF NOT EXISTS metadata_json JSONB DEFAULT '{}'::jsonb;
+
+-- Populate full_name from legacy name column if present
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'webinar_registrations' AND column_name = 'name'
+  ) THEN
+    UPDATE public.webinar_registrations
+    SET full_name = COALESCE(full_name, name, 'Trader')
+    WHERE full_name IS NULL;
+  END IF;
+END $$;
+
+-- Drop legacy foreign key to allow webinar_id to reference either webinar_events or legacy webinars
+ALTER TABLE public.webinar_registrations
+  DROP CONSTRAINT IF EXISTS webinar_registrations_webinar_id_fkey;
+
+-- Ensure unique constraint on (webinar_id, email) for upsert idempotency
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.webinar_registrations'::regclass
+      AND conname = 'uq_webinar_registrations_webinar_email'
+  ) THEN
+    ALTER TABLE public.webinar_registrations
+      ADD CONSTRAINT uq_webinar_registrations_webinar_email UNIQUE (webinar_id, email);
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE NOTICE 'Skipping uq_webinar_registrations_webinar_email constraint: %', SQLERRM;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_webinar_reg_webinar_id ON public.webinar_registrations (webinar_id);
 CREATE INDEX IF NOT EXISTS idx_webinar_reg_contact_id ON public.webinar_registrations (contact_id);
@@ -210,7 +250,7 @@ SET
 
 INSERT INTO public.crm_promotions (id, title, badge_text, offer_copy, cta_label, cta_url, target_segment, placement, is_active)
 VALUES (
-  'p1000000-0000-0000-0000-000000000001',
+  'd1000000-0000-0000-0000-000000000001',
   'Institutional Execution Partner Sponsorship',
   'BROKER SPONSORSHIP',
   'Trade with Raw 0.0 Pip ECN Spreads, Sub-12ms LD4 Execution, and get a $0 Free Algorithmic Risk Auditor Pass.',

@@ -33,6 +33,10 @@ export const Login = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const searchParams = new URLSearchParams(globalThis.location.search);
+    if (searchParams.get("tab") === "signup" || searchParams.get("mode") === "signup") {
+      setIsSignUp(true);
+    }
     const hash = globalThis.location.hash;
     if (hash?.includes("error_description")) {
       const params = new URLSearchParams(hash.substring(1));
@@ -61,14 +65,15 @@ export const Login = () => {
         toastError("Full Name is required for registration.");
         return;
       }
-      if (!phone) {
-        toastError("Phone Number is required for registration.");
-        return;
-      }
-      const result = await signup(email, password, fullName, phone);
+      const result = await signup(email, password, fullName, phone || "");
       if (result.success) {
-        setSignupSent(true);
-        info("Account created. Please enter the verification code sent to your email.");
+        if (result.needsEmailConfirmation) {
+          setSignupSent(true);
+          info("Account created. Please enter the verification code sent to your email.");
+        } else {
+          success("Account registered successfully! Welcome to IFXTrades.");
+          navigate("/dashboard");
+        }
       } else {
         toastError(`Signup failed: ${result.error}`);
       }
@@ -170,15 +175,14 @@ export const Login = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="phone" className="mb-2 ml-1 block text-[10px] font-bold uppercase text-gray-500">Phone Number</label>
+                  <label htmlFor="phone" className="mb-2 ml-1 block text-[10px] font-bold uppercase text-gray-500">Phone / Telegram (Optional)</label>
                   <input
                     id="phone"
-                    required
                     type="tel"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
                     className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white outline-none transition-all focus:border-emerald-500"
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="+1 (555) 000-0000 or @handle"
                   />
                 </div>
               </>

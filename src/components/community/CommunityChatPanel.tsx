@@ -40,7 +40,16 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
   const [inputText, setInputText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [lastSentText, setLastSentText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Cooldown countdown timer
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   // Fetch messages when room changes
   useEffect(() => {
@@ -100,14 +109,29 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || isSubmitting) return;
+    if (!inputText.trim() || isSubmitting || cooldown > 0) return;
 
     if (!user) {
       setErrorNotice("Authentication required to broadcast in institutional rooms.");
+      globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
       return;
     }
 
     const textToSend = inputText.trim();
+
+    // 1. Anti-Spam: Duplicate check
+    if (textToSend.toLowerCase() === lastSentText.toLowerCase()) {
+      setErrorNotice("Anti-Spam Shield: Duplicate message detected. Avoid repeated posting.");
+      return;
+    }
+
+    // 2. Anti-Spam: External contacts & signals selling filter
+    const spamRegex = /(t\.me\/|telegram\.me|wa\.me|whatsapp|\bdm\s+me\b|\bguaranteed\s+(profit|return)|\bfree\s+signals?)/i;
+    if (spamRegex.test(textToSend)) {
+      setErrorNotice("Anti-Spam Shield: Direct contact links, promotional solicitation and signal marketing are prohibited.");
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorNotice(null);
 
@@ -135,6 +159,9 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       }
 
       setInputText("");
+      setLastSentText(textToSend);
+      setCooldown(3); // Start 3-second cooldown
+
       if (json.data) {
         setMessages(prev => {
           if (prev.some(m => m.id === json.data.id)) return prev;
@@ -263,11 +290,11 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
             />
             <button
               type="submit"
-              disabled={isSubmitting || !inputText.trim()}
+              disabled={isSubmitting || !inputText.trim() || cooldown > 0}
               className="px-4 py-2 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-wider hover:bg-[#e6c86e] disabled:opacity-40 transition-all flex items-center gap-1.5 cursor-pointer shadow-lg shadow-[#D4AF37]/10"
             >
               <Send className="w-3.5 h-3.5" />
-              Send
+              {cooldown > 0 ? `Wait ${cooldown}s` : "Send"}
             </button>
           </form>
         ) : (
@@ -276,12 +303,13 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
               <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>Sign in to participate in verified trader discussions</span>
             </div>
-            <a
-              href="/login"
-              className="inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#D4AF37] font-bold text-xs uppercase tracking-widest hover:bg-[#D4AF37] hover:text-[#06080D] transition-colors"
+            <button
+              type="button"
+              onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
+              className="inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#D4AF37] font-bold text-xs uppercase tracking-widest hover:bg-[#D4AF37] hover:text-[#06080D] transition-colors cursor-pointer"
             >
               Join Desk
-            </a>
+            </button>
           </div>
         )}
       </div>
