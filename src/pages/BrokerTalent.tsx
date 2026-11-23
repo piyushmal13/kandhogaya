@@ -187,7 +187,7 @@ export const BrokerTalent = () => {
 
           <Reveal delay={0.15}>
             <p className="text-lg md:text-xl text-[#8A9AAB] max-w-3xl mx-auto font-light leading-relaxed mb-12">
-              Since 2019, we have spent 6-7 years building the industry's most trusted recruitment and training pipeline for brokerages. We identify top-tier customer support, sales, and technical specialists, train them on MT4/MT5 platforms, and manage all your staffing needs so you can focus on growth.
+              Discuss recruitment and training requirements for brokerage customer support, sales and technical roles. Candidate availability, screening, training, employment status and ongoing management responsibilities are agreed for each engagement.
             </p>
           </Reveal>
 
@@ -209,7 +209,7 @@ export const BrokerTalent = () => {
           {/* Quick Metrics */}
           <div className="mt-16 md:mt-24 grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-4xl mx-auto border border-white/[0.05] bg-[#040507]/40 backdrop-blur-md rounded-2xl p-8">
             <div className="text-center sm:text-left sm:border-r border-white/5 sm:pr-8">
-              <div className="text-3xl font-extrabold text-white font-mono">100% Outsourced</div>
+              <div className="text-3xl font-extrabold text-white font-mono">Defined service scope</div>
               <div className="text-[10px] uppercase tracking-widest text-[#849396] mt-2 font-mono">HR &amp; Lifecycle Management</div>
             </div>
             <div className="text-center sm:text-left sm:border-r border-white/5 sm:px-8">
@@ -234,23 +234,23 @@ export const BrokerTalent = () => {
                 <ShieldCheck className="h-4 w-4 text-cyan-400" /> B2B HUMAN RESOURCES &amp; SERVICES DIRECTIVE
               </div>
               <h2 className="text-3xl font-bold text-white tracking-tight">
-                6+ Years of Trusted Staffing &amp; Onboarding
+                Recruitment and onboarding
               </h2>
               <p className="text-[#8A9AAB] leading-relaxed">
-                Finding staff who understand commissions, spreads, customer service, and technical trading platforms is a major challenge for growing brokerages. Since 2019, our specialized sourcing desk has been recruiting, vetting, and training professionals so they can support your business operations immediately upon hire.
+                Brokerage roles can require familiarity with customer service, trading platforms and operational processes. Share the role requirements and location so that candidate sourcing, screening, training and responsibilities can be assessed before any engagement is agreed.
               </p>
               <div className="flex flex-col gap-3 pt-2">
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Local currency, rebate setup, and technical CRM training.
+                  Role-specific product and workflow orientation, where agreed.
                 </div>
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Full outsourcing model with compliant HR management.
+                  Clearly defined recruiting, employment and management responsibilities.
                 </div>
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Direct B2B partner brokerage integration and CRM syncing.
+                  Integration requirements assessed for the specified systems.
                 </div>
               </div>
             </div>
