@@ -5,44 +5,7 @@ import { logger } from "../config";
 // ── Institutional-grade fallback data ──────────────────────────────────────────
 const FALLBACK_SPONSOR = null; // No active sponsor by default
 
-const FALLBACK_PARTNERS = [
-  {
-    id: "static-1",
-    broker_name: "Vantage Institutional",
-    regulation_tier: "ASIC / CIMA Regulated",
-    min_spread: "0.0 Pips",
-    avg_latency: "9ms",
-    rebate_per_lot: 7.0,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.vantagemarkets.com",
-    display_order: 1,
-    is_active: true,
-  },
-  {
-    id: "static-2",
-    broker_name: "IC Markets Raw Desk",
-    regulation_tier: "ASIC / CySEC Regulated",
-    min_spread: "0.0 Pips",
-    avg_latency: "11ms",
-    rebate_per_lot: 6.5,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.icmarkets.com",
-    display_order: 2,
-    is_active: true,
-  },
-  {
-    id: "static-3",
-    broker_name: "FXTM Liquidity Prime",
-    regulation_tier: "FCA / FSC Regulated",
-    min_spread: "0.1 Pips",
-    avg_latency: "12ms",
-    rebate_per_lot: 6.0,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.forextime.com",
-    display_order: 3,
-    is_active: true,
-  },
-];
+const FALLBACK_PARTNERS: unknown[] = [];
 
 const FALLBACK_CAMPAIGNS: unknown[] = [];
 

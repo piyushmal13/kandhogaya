@@ -10376,44 +10376,7 @@ var createAuthedSupabaseClient = (token) => createClient5(
     auth: { persistSession: false, autoRefreshToken: false }
   }
 );
-var FALLBACK_EXECUTION_PARTNERS = [
-  {
-    id: "partner-vantage",
-    broker_name: "Vantage Institutional",
-    regulation_tier: "ASIC / CIMA Regulated",
-    min_spread: "0.0 Pips",
-    avg_latency: "<0.9ms",
-    rebate_per_lot: 7,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.vantagemarkets.com",
-    display_order: 1,
-    is_active: true
-  },
-  {
-    id: "partner-icmarkets",
-    broker_name: "IC Markets Raw Desk",
-    regulation_tier: "ASIC / CySEC Regulated",
-    min_spread: "0.0 Pips",
-    avg_latency: "<1.1ms",
-    rebate_per_lot: 6.5,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.icmarkets.com",
-    display_order: 2,
-    is_active: true
-  },
-  {
-    id: "partner-fxtm",
-    broker_name: "FXTM Liquidity Prime",
-    regulation_tier: "FCA / FSC Regulated",
-    min_spread: "0.1 Pips",
-    avg_latency: "<1.4ms",
-    rebate_per_lot: 6,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.forextime.com",
-    display_order: 3,
-    is_active: true
-  }
-];
+var FALLBACK_EXECUTION_PARTNERS = [];
 var app = express();
 app.use(express.json());
 var authenticate2 = async (req, res, next) => {
@@ -11156,7 +11119,7 @@ app.get("/api/admin/manage/partners", requireAdminKey, async (_req, res) => {
   try {
     const { data, error } = await getSupabase().from("execution_partners").select("*").order("display_order", { ascending: true });
     if (error || !data || data.length === 0) {
-      return res.json({ success: true, data: FALLBACK_EXECUTION_PARTNERS, note: "Using vetted fallback partners" });
+      return res.json({ success: true, data: FALLBACK_EXECUTION_PARTNERS, note: "No configured provider records" });
     }
     res.json({ success: true, data });
   } catch {
