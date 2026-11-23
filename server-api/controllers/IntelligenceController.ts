@@ -76,28 +76,26 @@ export class IntelligenceController {
 
       let quotes = await websiteMarketAdapter.getQuotes(symbols);
 
-      // Enhance with live public rates if primary provider returns null/unconfigured
-      const hasMissing = quotes.length === 0 || quotes.some(q => q.price === null || q.status === 'unconfigured');
-      if (hasMissing) {
-        try {
-          const liveProvider = new LiveMarketFeedProvider();
-          const liveQuotes = await liveProvider.getQuotes(symbols);
-          const liveMap = new Map<string, any>();
-          for (const lq of liveQuotes) {
-            liveMap.set(lq.symbol.toUpperCase(), lq);
-            liveMap.set(lq.symbol.replace('/', '').toUpperCase(), lq);
-          }
-          if (quotes.length === 0) {
-            quotes = liveQuotes;
+      // Binance is approved for public crypto display only; never use it as an FX/metals source.
+      const normalizeSymbol = (symbol: string) => symbol.trim().toUpperCase().replace('/', '').replace(/USDT$/, 'USD');
+      const btcIndex = quotes.findIndex(quote => normalizeSymbol(quote.symbol) === 'BTCUSD');
+      const btcRequested = symbols.some(symbol => normalizeSymbol(symbol) === 'BTCUSD');
+      const currentBtc = btcIndex >= 0 ? quotes[btcIndex] : null;
+      const needsBtcFallback = btcRequested && (
+        !currentBtc ||
+        currentBtc.price === null ||
+        currentBtc.status === 'unconfigured' ||
+        currentBtc.status === 'unavailable'
+      );
+
+      if (needsBtcFallback) {
+        const btcQuote = await new LiveMarketFeedProvider().getQuote('BTC/USD');
+        if (btcQuote) {
+          if (btcIndex >= 0) {
+            quotes[btcIndex] = { ...btcQuote, symbol: quotes[btcIndex].symbol };
           } else {
-            quotes = quotes.map(q => {
-              if (q.price !== null && q.status !== 'unconfigured') return q;
-              const live = liveMap.get(q.symbol.toUpperCase()) || liveMap.get(q.symbol.replace('/', '').toUpperCase());
-              return live || q;
-            });
+            quotes.push(btcQuote);
           }
-        } catch {
-          // Graceful fallback
         }
       }
 
