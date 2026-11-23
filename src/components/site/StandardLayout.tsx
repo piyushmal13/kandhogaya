@@ -1,7 +1,7 @@
 import React from "react";
+import { useLocation } from "react-router-dom";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
-import { LiveMacroTicker } from "../layout/LiveMacroTicker";
 import { PromoBanner } from "../promotions/PromoBanner";
 import { WhatsAppButton } from "../ui/WhatsAppButton";
 import { CorporateIntakeWidget } from "../ui/CorporateIntakeWidget";
@@ -17,6 +17,8 @@ const ReferralHandler = () => {
 };
 
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
+  const location = useLocation();
+  const isEditorialHome = location.pathname === "/";
   const host = typeof window !== "undefined" ? window.location.hostname : "";
   const shouldLoadSpeedInsights =
     host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".vercel.app");
@@ -25,12 +27,16 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     <>
       <ScrollToTop />
       <ReferralHandler />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] text-[#F8FAFC]">
+      <div className={`site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] text-[#F8FAFC] ${isEditorialHome ? "ifx-home-shell" : ""}`}>
+        <a className="ifx-skip-link" href="#main-content">Skip to content</a>
         <div className="noise-overlay" />
         <SiteBackdrop />
 
-        {/* Live Macro Ticker - Seamless Roaming Rates Line */}
-        <LiveMacroTicker />
+        {/*
+          Market ticker intentionally suppressed until the source-verification repair is
+          integrated into main. The current legacy widget seeds hard-coded prices while
+          labelling them LIVE; never display unverified financial data as a live feed.
+        */}
 
         {/* Global Navigation Header */}
         <Navbar />
