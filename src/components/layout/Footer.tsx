@@ -176,7 +176,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/academy#pass" className="hover:text-[#D4AF37] transition-colors">
-                  $10 Survival Manual &amp; App
+                  Learning resources
                 </Link>
               </li>
               <li>
