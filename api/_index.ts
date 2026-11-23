@@ -969,7 +969,7 @@ app.get("/api/admin/manage/partners", requireAdminKey, async (_req: Request, res
   try {
     const { data, error } = await getSupabase().from("execution_partners").select("*").order("display_order", { ascending: true });
     if (error || !data || data.length === 0) {
-      return res.json({ success: true, data: FALLBACK_EXECUTION_PARTNERS, note: "Using vetted fallback partners" });
+      return res.json({ success: true, data: FALLBACK_EXECUTION_PARTNERS, note: "No configured provider records" });
     }
     res.json({ success: true, data });
   } catch {
