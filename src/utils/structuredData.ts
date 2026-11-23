@@ -123,7 +123,7 @@ export const goldAlgoCourseSchema = () => ({
   description: "Course information covering gold market analysis, systematic trading concepts and risk management.",
   provider: {
     "@type": "EducationalOrganization",
-    name: "IFX Trades",
+    name: BRANDING.name,
     url: "https://ifxtrades.com"
   },
   hasCourseInstance: {
