@@ -402,7 +402,7 @@ export const BlogDetail = () => {
                 </aside>
               )}
 
-              {/* Fake metrics sidebars removed as per user request */}
+              {/* No unverified performance or partner claims are shown here. */}
             </div>
           </div>
         </div>
