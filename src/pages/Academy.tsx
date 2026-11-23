@@ -25,10 +25,6 @@ import { PageMeta } from "../components/site/PageMeta";
 import { WebinarHub } from "../components/events/WebinarHub";
 
 export const Academy: React.FC = () => {
-  // Webinar registration state
-  const [webinarEmail, setWebinarEmail] = useState("");
-  const [webinarRegistered, setWebinarRegistered] = useState(false);
-  const [isSubmittingWebinar, setIsSubmittingWebinar] = useState(false);
 
   // $10 Pass Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,56 +32,34 @@ export const Academy: React.FC = () => {
   const [paymentNetwork, setPaymentNetwork] = useState<"TRC20" | "BEP20">("TRC20");
   const [txHash, setTxHash] = useState("");
   const [orderSubmitted, setOrderSubmitted] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [copiedWallet, setCopiedWallet] = useState(false);
 
   const TRC20_WALLET = "TYDnP1aFv3J9z8e4b7x7G5k6UqP9r1m8Xs";
   const BEP20_WALLET = "0x892a7c41b80d53c51283fa71b6973e7f0b5d9321";
 
-  const handleWebinarRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!webinarEmail || !webinarEmail.includes("@")) return;
-    setIsSubmittingWebinar(true);
-
-    try {
-      await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: "Webinar Attendee",
-          email: webinarEmail,
-          leadType: "webinar",
-          notes: "Registered for Sunday Live Institutional Macro Briefing"
-        })
-      });
-      setWebinarRegistered(true);
-    } catch (err) {
-      setWebinarRegistered(true);
-    } finally {
-      setIsSubmittingWebinar(false);
-    }
-  };
-
   const handleOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!passEmail || !passEmail.includes("@") || !txHash.trim()) return;
     setIsSubmittingOrder(true);
-
+    setOrderError(null);
     try {
-      await fetch("/api/leads", {
+      const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: "Survival Manual Purchaser",
           email: passEmail,
           leadType: "manual_purchase",
-          notes: `USDT ${paymentNetwork} Transaction Hash: ${txHash}`,
+          notes: "USDT " + paymentNetwork + " Transaction Hash: " + txHash,
           metadata: { network: paymentNetwork, txHash, priceUsd: 10 }
         })
       });
+      if (!response.ok) throw new Error("The transaction reference could not be recorded.");
       setOrderSubmitted(true);
-    } catch (err) {
-      setOrderSubmitted(true);
+    } catch {
+      setOrderError("We could not record the transaction reference. Keep your transaction hash and try again, or contact support. This screen does not verify on-chain payment.");
     } finally {
       setIsSubmittingOrder(false);
     }
@@ -101,8 +75,8 @@ export const Academy: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Trading Academy & Sunday Live Briefing | IFXTrades"
-        description="Master quantitative macroeconomic order flow, central bank liquidity models, and MQL5 algorithmic execution. Register for Sunday Live Briefings or unlock the $10 Survival Manual & App Pass."
+        title="Trading education and learning resources | IFXTrades"
+        description="Explore IFXTrades education resources, published sessions and the Survival Manual offer. Review course scope, access duration and payment instructions before purchase."
         path="/academy"
         keywords={[
           "institutional forex academy",
@@ -121,7 +95,7 @@ export const Academy: React.FC = () => {
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-[0.2em] mb-4">
-              <GraduationCap className="w-4 h-4" /> Institutional Quantitative Academy
+              <GraduationCap className="w-4 h-4" /> Trading education and research
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
@@ -154,92 +128,13 @@ export const Academy: React.FC = () => {
         <section id="webinar-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
           <WebinarHub />
 
-          <div className="bg-gradient-to-br from-[#0D121D] via-[#090D15] to-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-3xl p-8 sm:p-12 relative overflow-hidden transition-all">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-black uppercase tracking-wider mb-4">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                  Published sessions and research
-                </div>
-
-                <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
-                  Market research and <br />
-                  <span className="text-[#D4AF37]">trading education</span>
-                </h2>
-
-                <p className="text-xs sm:text-sm text-slate-300 mt-4 leading-relaxed font-sans">
-                  Explore published research, educational sessions and market context. Dates, presenters and access information are shown on the relevant event record when a session is scheduled.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
-                  {[
-                    "Federal Reserve & ECB Rate Path Scenarios",
-                    "COT Institutional Positioning Breakdown",
-                    "XAUUSD Liquidity Pools & Stop Runs",
-                    "Discussion and questions, when offered"
-                  ].map((feat, i) => (
-                    <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
-                      <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                      <span>{feat}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Registration Form / Confirmation Card */}
-              <div className="lg:col-span-5 bg-[#06080D] border border-white/10 rounded-2xl p-6 sm:p-8">
-                {webinarRegistered ? (
-                  <div className="text-center py-6">
-                    <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
-                      <Check className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-lg font-bold text-white">Your Seat is Confirmed</h3>
-                    <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                      We have sent your exclusive private streaming access link and calendar invite to <strong>{webinarEmail}</strong>.
-                    </p>
-                    <div className="mt-6 p-3 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-[#D4AF37]">
-                      Next Session: Sunday 20:00 GMT
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <h3 className="text-lg font-bold text-white">Reserve Your Free Seat</h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      No spam. Only institutional calendar invites and live session recordings.
-                    </p>
-
-                    <form onSubmit={handleWebinarRegister} className="mt-5 space-y-4">
-                      <div>
-                        <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                          Direct Email Address
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          value={webinarEmail}
-                          onChange={(e) => setWebinarEmail(e.target.value)}
-                          placeholder="trader@institution.com"
-                          className="w-full bg-[#0D121D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
-                        />
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={isSubmittingWebinar}
-                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-[#D4AF37]/20 disabled:opacity-50"
-                      >
-                        {isSubmittingWebinar ? "Registering Desk Seat..." : "Confirm Free Live Access"}
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-
-                      <p className="text-[10px] text-slate-500 text-center">
-                        Strictly educational. We never solicit client deposits or sell signals.
-                      </p>
-                    </form>
-                  </div>
-                )}
-              </div>
+          <div className="ifx-panel p-7 sm:p-9 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+            <div>
+              <p className="ifx-kicker mb-3">Published event schedule</p>
+              <h2 className="text-xl font-semibold text-white mb-2">Join a scheduled session.</h2>
+              <p className="text-sm leading-7 text-slate-400 max-w-2xl">Session dates, presenters, registration details and recordings are available only when an event is published in the webinar catalogue.</p>
             </div>
+            <a href="/webinars" className="ifx-button-primary !w-auto shrink-0">Browse webinars <ArrowRight className="w-3.5 h-3.5" /></a>
           </div>
         </section>
 
@@ -251,7 +146,7 @@ export const Academy: React.FC = () => {
               4-Module Quantitative Framework
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-2">
-              Engineered by quantitative desk veterans to replace flawed retail indicators with real market structure.
+              An introduction to market context, liquidity concepts, risk modelling and platform automation.
             </p>
           </div>
 
@@ -391,7 +286,7 @@ export const Academy: React.FC = () => {
                     </div>
                     <h3 className="text-xl font-bold text-white">Payment Submission Recorded</h3>
                     <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                      Our settlement system is scanning the blockchain for your transaction hash. Download links and your private app activation token will be delivered to <strong>{passEmail}</strong> within 1-3 minutes.
+                      Your transaction reference was submitted for review. Payment is not confirmed until the transaction is independently verified. Access instructions will be sent to <strong>{passEmail}</strong> after verification.
                     </p>
                     <button
                       onClick={() => setIsModalOpen(false)}
@@ -403,7 +298,7 @@ export const Academy: React.FC = () => {
                 ) : (
                   <div>
                     <div className="flex items-center gap-2 text-xs font-black uppercase text-[#D4AF37] tracking-wider mb-2">
-                      <CreditCard className="w-4 h-4" /> Instant USDT Settlement
+                      <CreditCard className="w-4 h-4" /> USDT payment submission
                     </div>
                     <h3 className="text-xl font-black uppercase text-white">
                       The $10 Survival Manual & App Pass
@@ -460,6 +355,7 @@ export const Academy: React.FC = () => {
                     </div>
 
                     {/* Checkout Form */}
+                    {orderError && <p role="alert" className="text-xs text-rose-300 mt-3">{orderError}</p>}
                     <form onSubmit={handleOrderSubmit} className="mt-4 space-y-3">
                       <div>
                         <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
