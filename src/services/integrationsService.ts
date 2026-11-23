@@ -358,7 +358,18 @@ export async function dispatchWebhookEvent<T>(
     };
   }
 
-  const secret = options?.secret || process.env.IFX_WEBHOOK_SECRET || "ifx_default_crm_secret";
+  const secret = options?.secret || process.env.IFX_WEBHOOK_SECRET;
+  if (!secret || !secret.trim()) {
+    return {
+      success: true,
+      status: "unconfigured",
+      idempotency_key: event.idempotency_key,
+      eventType: event.type,
+      isRetryable: false,
+      error: "Webhook signing secret is not configured",
+    };
+  }
+
   const timeoutMs = options?.timeoutMs || 5000;
   const fetchClient = options?.fetchFn || globalThis.fetch;
 
