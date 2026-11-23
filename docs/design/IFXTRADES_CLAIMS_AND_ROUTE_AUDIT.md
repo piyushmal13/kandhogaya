@@ -40,8 +40,11 @@ Every claim must be assigned an owner and evidence before it can be promoted in 
 
 ## Delivery order
 
-### Gate A — Stop misleading proof
-- Keep the legacy seeded-rate ticker suppressed until the verified market-data implementation is integrated.
+### Gate A — Preserve live data without synthetic proof
+- Keep the shared ticker visible and connected to the source-verified market-data service.
+- Display LIVE only for fresh provider responses; use DELAYED / LAST KNOWN / UNAVAILABLE / SETUP REQUIRED for other states.
+- Never seed sample prices or manufacture percentage changes, spreads or timestamps.
+- Keep Twelve Data public display gated on commercial redistribution authorisation; use the approved public Binance fallback only for BTC/USD.
 - Remove or relabel unsupported latency, infrastructure, customer-count and strategy-performance claims.
 - Ensure demo figures are visibly marked as illustrative.
 
