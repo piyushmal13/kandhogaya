@@ -11,7 +11,6 @@ export default defineConfig(({ mode }) => {
 
   const supabaseUrl    = env.VITE_SUPABASE_URL    || process.env.VITE_SUPABASE_URL    || "";
   const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-  const geminiKey      = env.GEMINI_API_KEY        || process.env.GEMINI_API_KEY        || "";
 
   return {
     plugins: [react(), tailwindcss()],
