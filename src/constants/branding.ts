@@ -4,7 +4,7 @@ export const BRANDING = {
   logoUrl: "/logo.png",
   fallbackLogoUrl: "https://ais-dev-bwe4fydxla3bmnlvte5djg-820083470.asia-east1.run.app/logo.png",
   description:
-    "Elite systematic algorithmic trading and Expert Advisor (EA) deployment desk. Verify low-latency execution and deploy institutional trading models.",
+    "Trading tools, market research, education and technology pathways for retail traders and financial businesses.",
   supportEmail: "support@ifxtrades.com",
   careersEmail: "careers@ifxtrades.com",
   whatsappUrl: "https://wa.me/917709583224",
