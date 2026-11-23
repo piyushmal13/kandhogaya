@@ -38,9 +38,9 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software, custom MT5 systems`,
   },
   "/solutions/seo-agent": {
-    title: "AI CEO & SEO Strategic Advisor Agent | IFX Trades",
-    description: "Consult with our advanced AI CEO & SEO Strategic Advisor. Generate quantitative growth plans, keyword optimizations, and SEO intelligence in real-time.",
-    keywords: `${BASE_KEYWORDS}, AI SEO optimization, AI business strategist, organic growth simulator`,
+    title: "Strategic Growth Engine & Quantitative Advisor | IFX Trades",
+    description: "Systematic market growth plans, keyword optimizations, and conversion intelligence in real-time.",
+    keywords: `${BASE_KEYWORDS}, SEO optimization, quantitative strategist, organic growth simulator`,
   },
   "/signals": {
     title: "Live Signals | IFXTrades",

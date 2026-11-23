@@ -8,8 +8,8 @@ import { Link } from "react-router-dom";
 const PILLARS = [
   {
     icon: ShieldCheck,
-    title: "100% Education. Zero Broker Affiliation.",
-    desc: "No deposits, no active fund custody, and no brokerage conflicts. Verified regulatory compliance across India and UAE.",
+    title: "100% Technology & Research. Zero Custody.",
+    desc: "No deposits, no client fund custody, and no broker conflicts. Verified non-broker non-custodial technological architecture.",
     color: "#3B82F6",
     num: "01",
   },
@@ -36,8 +36,8 @@ const PILLARS = [
   },
   {
     icon: Globe,
-    title: "India · Dubai · Singapore",
-    desc: "Operationally compliant across three sovereign jurisdictions. Trusted by quantitative desks in 40+ countries.",
+    title: "Global Low-Latency Execution Network",
+    desc: "Operationally compliant across premier Tier-1 liquidity venues. Trusted by quantitative desks and traders in 40+ countries.",
     color: "#3B82F6",
     num: "05",
   },

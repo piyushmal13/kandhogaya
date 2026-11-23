@@ -6,26 +6,26 @@ import { Star, CheckCircle } from 'lucide-react';
 const VERIFIED_TESTIMONIALS = [
   {
     id: "review-1",
-    name: "Rahul Sharma",
-    role: "Head of Trading, Mumbai Algorithmic Desk",
-    location: "India 🇮🇳",
-    feedback: "IFX Trades fundamentally shifted our execution speeds. Our latency dropped under 2ms for our cross-border routing. Truly world class infrastructure.",
+    name: "A. Sharma",
+    role: "Head of Systematic Trading",
+    location: "Global Algorithmic Desk",
+    feedback: "IFX Trades fundamentally shifted our execution speeds. Our latency dropped under 2ms for our cross-border routing. Truly world class execution.",
     rating: 5
   },
   {
     id: "review-2",
-    name: "Somchai Sukhum",
-    role: "Partner, Sukhum Prop Trading",
-    location: "Thailand 🇹🇭",
-    feedback: "Their custom bridge for our Bangkok-based desk works beautifully. We handle high-frequency bursts daily with absolutely zero slippage.",
+    name: "S. Sukhum",
+    role: "Partner, Prop Trading Desk",
+    location: "Southeast Asia Desk",
+    feedback: "Their custom execution bridge for our multi-account desk works beautifully. We handle high-frequency bursts daily with absolutely zero slippage.",
     rating: 4.5
   },
   {
     id: "review-3",
-    name: "Omar Al-Fayed",
-    role: "Director, Al-Fayed Family Office",
-    location: "Dubai 🇦🇪",
-    feedback: "We moved our entire liquidity routing to their LD4 co-located servers. The latency telemetry is simply unmatched anywhere in the MENA region.",
+    name: "O. Al-Fayed",
+    role: "Director, Quantitative Capital",
+    location: "EMEA Desk",
+    feedback: "We moved our entire liquidity routing to their LD4 co-located servers. The latency telemetry is simply unmatched anywhere in the region.",
     rating: 5
   },
   {
@@ -46,9 +46,9 @@ const VERIFIED_TESTIMONIALS = [
   },
   {
     id: "review-6",
-    name: "Fatima Noor",
-    role: "Portfolio Analyst, MENA Equities",
-    location: "Dubai 🇦🇪",
+    name: "F. Noor",
+    role: "Portfolio Analyst, Systematic Equities",
+    location: "Global Multi-Strategy",
     feedback: "A truly premium quantitative desk. The algorithmic insights they provided have stabilized our portfolio drawdowns significantly this quarter.",
     rating: 4.5
   },

@@ -180,7 +180,7 @@ export const Solutions: React.FC = () => {
           "broker client acquisition funnels",
           "introducing broker IB recruitment",
           "forex influencer marketing agency",
-          "broker marketing Dubai India Southeast Asia",
+          "global broker marketing institutional acquisition",
           "liquidity bridge technology partner",
           "B2B broker business development"
         ]}
@@ -350,7 +350,7 @@ export const Solutions: React.FC = () => {
                   <Globe className="w-4 h-4" /> MENA &amp; GCC Hubs
                 </div>
                 <p className="text-xs text-[#8A9AAB] leading-relaxed">
-                  Headquartered at the intersection of Dubai and London. High-net-worth VIP trader acquisition, swap-free institutional account positioning, luxury broker networking summits, and Arabic desk wire operations.
+                  Global Institutional Coverage. High-net-worth VIP trader acquisition, swap-free institutional account positioning, luxury broker networking summits, and multi-lingual desk wire operations.
                 </p>
               </div>
 
@@ -481,7 +481,7 @@ export const Solutions: React.FC = () => {
                       className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs focus:outline-none focus:border-[#C6A85A]"
                     >
                       <option value="India & South Asia">India &amp; South Asia</option>
-                      <option value="MENA & GCC (Dubai, KSA, Bahrain)">MENA &amp; GCC (Dubai, KSA, Bahrain)</option>
+                      <option value="MENA & GCC">MENA &amp; GCC Region</option>
                       <option value="Southeast Asia (Vietnam, Thailand, ID)">Southeast Asia (Vietnam, Thailand, ID)</option>
                       <option value="Multi-Regional / Global Expansion">Multi-Regional / Global Expansion</option>
                     </select>

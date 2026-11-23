@@ -31,7 +31,7 @@ export const educationalOrganizationSchema = () => ({
   name: "IFX Trades",
   url: "https://ifxtrades.com",
   logo: "https://ifxtrades.com/logo.png",
-  description: "Asia's leading institutional forex education platform. Master quantitative analysis with the best algo trading course in Dubai and India.",
+  description: "Premier global quantitative algorithmic trading education and research platform. Master quantitative analysis, systematic risk models, and bespoke MQL5 engineering.",
   sameAs: [BRANDING.whatsappUrl],
   address: [
     {

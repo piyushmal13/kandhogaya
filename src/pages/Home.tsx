@@ -71,8 +71,8 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Forex Intelligence, Bespoke Algo Engineering & Broker Growth | IFXTrades"
-        description="Established in 2018 in Dubai, London, Singapore, and Bangkok. Quantitative macroeconomic research, bespoke MQL5 algorithmic engineering, free trader tradebook with No-SL risk guard, and broker growth infrastructure."
+        title="Quantitative Forex Intelligence, Bespoke Algo Engineering & Broker Growth | IFXTrades"
+        description="Established in 2018. Quantitative macroeconomic research, bespoke algorithmic strategy engineering, free verified trader tradebook with No-SL risk guard, and professional broker growth systems."
         path="/"
         keywords={[
           "IFXTrades",
@@ -102,7 +102,7 @@ export const Home: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <span className="w-2.5 h-2.5 rounded-full bg-[#D4AF37] animate-pulse" />
               <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] font-bold">
-                Dubai • Bangkok • London • Singapore | Est. 2018
+                Global Quantitative Execution &amp; Algorithmic Trading Systems | Est. 2018
               </span>
               <span className="hidden sm:inline-block w-8 h-px bg-[#D4AF37]/40" />
               <span className="text-[11px] font-mono text-slate-400">

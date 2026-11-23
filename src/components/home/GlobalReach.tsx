@@ -114,7 +114,7 @@ export const GlobalReach = () => {
               transition={{ delay: 0.18 }}
               className="text-white/40 text-base md:text-lg mb-10 leading-relaxed"
             >
-              Direct access to professional execution protocols across every major financial hub. From Mumbai to Singapore, Dubai to London, New York to Tokyo.
+              Direct access to professional execution protocols across premier global financial exchanges and liquidity pools with sub-12ms low-latency cross-connects.
             </motion.p>
 
             {/* Region tags */}

@@ -41,22 +41,22 @@ export const Footer: React.FC = () => {
               </div>
             </Link>
             <p className="text-xs text-[#CBD5E1] leading-relaxed font-normal">
-              The global institutional powerhouse for algorithmic forex networks, macroeconomic intelligence, and B2B broker growth infrastructure.
+              High-performance quantitative trading technology, systematic algorithmic strategy models, and live macroeconomic market telemetry.
             </p>
           </div>
 
-          {/* Global Presence Hubs */}
+          {/* Global Execution Protocols */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-white/40">
-              Active Regional Hubs:
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#D4AF37]/70">
+              Execution Architecture:
             </span>
             <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-              {["Dubai • DIFC", "Bangkok • IB Desk", "London • NY4/LD4", "Mumbai • Quant Lab"].map((hub) => (
+              {["Sub-12ms LD4 Execution", "NY4 Cross-Connect", "Zero-Custody Architecture", "Direct Market Telemetry"].map((node) => (
                 <span
-                  key={hub}
+                  key={node}
                   className="px-3 py-1 rounded-full bg-[#0D121D] border border-[#D4AF37]/30 text-[#F8FAFC] font-semibold text-[10px]"
                 >
-                  {hub}
+                  {node}
                 </span>
               ))}
             </div>

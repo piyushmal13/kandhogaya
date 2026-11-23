@@ -246,7 +246,7 @@ export const Partners: React.FC = () => {
         {/* Section 2: Partner Growth Toolkit */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Institutional Infrastructure</span>
+            <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Partner Technology Ecosystem</span>
             <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight mt-1">
               What IFXTrades Provides Partners
             </h2>

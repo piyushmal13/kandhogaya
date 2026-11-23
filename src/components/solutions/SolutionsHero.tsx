@@ -48,7 +48,7 @@ export function SolutionsHero() {
           className="text-lg md:text-xl text-gray-400 max-w-3xl mx-auto mb-16 leading-relaxed font-light tracking-wide"
         >
           We don't sell retail trading courses. We engineer proprietary systematic trading models <br className="hidden md:block" />
-          and compile secure execution bridges optimized directly for institutional infrastructure.
+          and compile secure execution bridges optimized directly for high-volume trading desks.
         </motion.p>
 
         <motion.div 

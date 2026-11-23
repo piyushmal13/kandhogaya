@@ -376,6 +376,24 @@ export const Auditor: React.FC = () => {
         {/* ================================================================= */}
         {activeTab === "simulator" && (
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            {/* Competitive Comparison Banner: 100% Free vs Paid Simulators */}
+            <div className="mb-8 p-5 rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#08101C] to-[#0D121D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> $0/mo Free Forever • No Subscription Lock-In
+                </div>
+                <h3 className="text-base font-bold text-white">Why Pro Traders Choose IFXTrades Over Retail Paid Tools</h3>
+                <p className="text-xs text-slate-300 max-w-3xl">
+                  Retail backtesters (like VibeTrader, TradeZella, or PineConnector) charge $39 to $99/month for simulated numbers. IFXTrades delivers deterministic candle playback, prop-firm survival compliance (&lt;4.5% daily drawdown), and automated AST code auditing 100% free with complete client-side data privacy.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
+                <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/30">
+                  Save $480+/Year
+                </span>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left 6 Cols: Strategy Compiler Input */}
               <div className="lg:col-span-5 bg-[#0D121D] border border-white/10 rounded-2xl p-6 space-y-5">

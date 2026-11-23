@@ -21,7 +21,7 @@ const NAV_LINKS: NavItem[] = [
   { name: "Intelligence", path: "/intelligence" },
   { name: "Journal", path: "/journal" },
   { name: "Calculators", path: "/calculators", badge: "Math" },
-  { name: "Risk Auditor", path: "/auditor", badge: "Free" },
+  { name: "Strategy Auditor", path: "/auditor", badge: "Free" },
   { name: "Academy", path: "/academy" },
   { name: "Community", path: "/community" },
 ];
@@ -51,13 +51,13 @@ export const Navbar: React.FC = () => {
   return (
     <>
       <header
-        className={`fixed top-9 inset-x-0 z-40 transition-all duration-300 ${
+        className={`fixed top-8 inset-x-0 z-40 transition-all duration-300 ${
           scrolled
             ? "bg-[#06080D]/95 border-b border-[#D4AF37]/20 shadow-[0_12px_40px_rgba(0,0,0,0.8)] backdrop-blur-xl"
             : "bg-[#06080D]/80 border-b border-white/[0.05] backdrop-blur-md"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           
           {/* Left: Brand Identity + Est 2018 Badge */}
           <Link to="/" className="flex items-center gap-3 group">
@@ -80,8 +80,8 @@ export const Navbar: React.FC = () => {
                   EST. 2018
                 </span>
               </div>
-              <span className="text-[8px] font-mono tracking-[0.18em] uppercase text-white/40">
-                Institutional Infrastructure
+              <span className="text-[8px] font-mono tracking-[0.18em] uppercase text-[#D4AF37]/80 font-bold">
+                Quant Trading &amp; Research
               </span>
             </div>
           </Link>
@@ -195,7 +195,7 @@ export const Navbar: React.FC = () => {
             transition={{ duration: 0.2 }}
             id="ifx-mobile-navigation"
             aria-label="Mobile navigation"
-            className="fixed inset-x-0 top-[6.75rem] z-40 max-h-[calc(100svh-7rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 lg:hidden flex flex-col gap-3"
+            className="fixed inset-x-0 top-24 z-40 max-h-[calc(100svh-6rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 lg:hidden flex flex-col gap-3"
           >
             {NAV_LINKS.map((link) => (
               <Link

@@ -6,11 +6,15 @@ import {
   Clock, 
   User,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  Send,
+  Smartphone,
+  ArrowUpRight
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { CommunityChatPanel } from "../components/community/CommunityChatPanel";
 import { useAuth } from "../contexts/AuthContext";
+import { BRANDING } from "../constants/branding";
 
 interface CommunityTopic {
   id: string;
@@ -163,6 +167,47 @@ export const Community: React.FC = () => {
               <Plus className="w-4 h-4" />
               New Discussion
             </button>
+          </div>
+
+          {/* Official VIP Broadcasts & Communities Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Telegram Channel */}
+            <div className="p-6 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#0A1628] border border-sky-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-400 font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <Send className="w-3 h-3" /> Telegram Official
+                </div>
+                <h3 className="text-base font-bold text-white">VIP Alpha Wire &amp; Signals</h3>
+                <p className="text-xs text-slate-300">Instant central bank bulletins, live desk setups, and macro catalysts directly on Telegram.</p>
+              </div>
+              <a
+                href={BRANDING.telegramChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors shadow-lg shadow-sky-500/20"
+              >
+                Join Channel <ArrowUpRight className="w-4 h-4" />
+              </a>
+            </div>
+
+            {/* WhatsApp Community */}
+            <div className="p-6 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#061A12] border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <Smartphone className="w-3 h-3" /> WhatsApp Community
+                </div>
+                <h3 className="text-base font-bold text-white">Official Trader Community</h3>
+                <p className="text-xs text-slate-300">Live discussion floor, prop-firm survival Q&amp;A, and direct communication with desk analysts.</p>
+              </div>
+              <a
+                href={BRANDING.whatsappCommunityUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shrink-0 transition-colors shadow-lg shadow-emerald-500/20"
+              >
+                Join WhatsApp <ArrowUpRight className="w-4 h-4" />
+              </a>
+            </div>
           </div>
 
           {/* Real-Time Multi-Room Trader Network Floor */}

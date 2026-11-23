@@ -188,7 +188,7 @@ export const Brokers: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-4">
-              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Institutional Infrastructure</span>
+              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Algorithmic Broker Technology</span>
               <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
                 Custom White-Label Gateway <br />
                 <span className="text-[#38BDF8]">Directly On Your MT5 Server</span>

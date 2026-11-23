@@ -18,6 +18,22 @@ input:focus, textarea:focus, select:focus {
   canvas { display: none !important; }
 }
 
+/* ── Live Macro Ticker Infinite Roaming Animation ── */
+@keyframes ticker-roam {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-ticker-roam {
+  display: flex;
+  width: max-content;
+  animation: ticker-roam 35s linear infinite;
+}
+
+.animate-ticker-roam:hover {
+  animation-play-state: paused;
+}
+
 
 /* ── Tailwind v4 theme tokens ── */
 @theme {

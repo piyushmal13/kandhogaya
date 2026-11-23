@@ -29,16 +29,15 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         <div className="noise-overlay" />
         <SiteBackdrop />
 
-        {/* Broker Sponsorship & Institutional Promotion Banner */}
-        <PromoBanner placement="top_bar" />
-
-        {/* Live Macro Ticker & Event Shield above Navbar */}
+        {/* Live Macro Ticker - Seamless Roaming Rates Line */}
         <LiveMacroTicker />
 
+        {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Content container adjusted for ticker + navbar */}
-        <main id="main-content" className="relative z-10 pt-24 md:pt-28">
+        {/* Content container adjusted for 32px ticker + 64px navbar */}
+        <main id="main-content" className="relative z-10 pt-24 md:pt-26">
+          <PromoBanner placement="top_bar" />
           {children}
         </main>
 

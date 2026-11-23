@@ -162,10 +162,10 @@ export const SeoAgent = () => {
               Cognitive Node: Operational
             </div>
             <h1 className="text-4xl md:text-6xl font-black text-white uppercase italic tracking-tighter leading-none">
-              Strategic <span className="text-transparent bg-clip-text bg-[var(--grad-royale)]">AI Advisor</span>
+              Strategic <span className="text-transparent bg-clip-text bg-[var(--grad-royale)]">Growth Engine</span>
             </h1>
             <p className="text-[#849396] mt-4 max-w-xl text-[10px] font-black uppercase tracking-[0.2em] leading-relaxed">
-              Query our systematic CEO & SEO model for high-end digital architecture, keyword mapping, conversion pipelines, and organic SEO directives.
+              Systematic quantitative market expansion model for digital architecture, conversion pipelines, and organic growth directives.
             </p>
           </div>
 
