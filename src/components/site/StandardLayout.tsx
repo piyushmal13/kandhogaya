@@ -9,6 +9,7 @@ import { SiteBackdrop } from "./SiteBackdrop";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { ScrollToTop } from "../ScrollToTop";
 import { useReferral } from "../../hooks/useReferral";
+import { GlobalAuthModal } from "../auth/GlobalAuthModal";
 
 const ReferralHandler = () => {
   useReferral();
@@ -45,6 +46,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
 
         <WhatsAppButton />
         <CorporateIntakeWidget />
+        <GlobalAuthModal />
         {shouldLoadSpeedInsights && <SpeedInsights />}
       </div>
     </>

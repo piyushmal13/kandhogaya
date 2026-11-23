@@ -18,6 +18,7 @@ import { useReferral } from "./hooks/useReferral";
 import { CartProvider } from "./contexts/CartContext";
 import { CartSlideover } from "./components/payments/CartSlideover";
 import { captureAttribution } from "./lib/attribution";
+import { GlobalAuthModal } from "./components/auth/GlobalAuthModal";
 
 // ⚡ STATIC IMPORTS FOR EAGER PUBLIC PAGES (0ms chunk latency)
 import Home from "./pages/Home";
@@ -168,6 +169,7 @@ function AppContent() {
         <LegacyRedirect />
         <AnimatedRoutes />
         <CartSlideover />
+        <GlobalAuthModal />
       </>
     );
   }

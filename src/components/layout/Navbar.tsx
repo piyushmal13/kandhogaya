@@ -4,15 +4,11 @@ import {
   Menu,
   X,
   ArrowRight,
-  ShieldCheck,
-  Cpu,
-  Radar,
-  Users,
-  Building2,
-  BookOpen,
-  Zap
+  User,
+  LogOut
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { useAuth } from "../../contexts/AuthContext";
 
 interface NavItem {
   name: string;
@@ -31,6 +27,7 @@ const NAV_LINKS: NavItem[] = [
 ];
 
 export const Navbar: React.FC = () => {
+  const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
@@ -46,6 +43,10 @@ export const Navbar: React.FC = () => {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const openAuth = (mode: "signin" | "signup") => {
+    globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode } }));
+  };
 
   return (
     <>
@@ -111,30 +112,68 @@ export const Navbar: React.FC = () => {
             })}
           </nav>
 
-          {/* Right: Primary Gold CTA */}
+          {/* Right: Auth Controls + Primary CTA */}
           <div className="hidden sm:flex items-center gap-3">
-            <Link
-              to="/academy#pass"
-              id="nav-get-pass-cta"
-              className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center gap-2 shadow-[0_0_20px_rgba(212,175,55,0.3)] hover:shadow-[0_0_30px_rgba(212,175,55,0.5)] transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-            >
-              <span>Get $10 Pass</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            {user ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/tradebook"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-[#D4AF37]/50 text-xs font-mono font-bold text-white transition-colors"
+                >
+                  <User className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span className="max-w-[120px] truncate">{user.email?.split("@")[0] || "Trader Desk"}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  title="Sign Out"
+                  className="p-2 rounded-xl border border-white/10 bg-white/[0.02] text-slate-400 hover:text-rose-400 hover:border-rose-500/30 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openAuth("signin")}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuth("signup")}
+                  className="px-4 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center gap-1.5 shadow-md shadow-[#D4AF37]/20 transition-all cursor-pointer"
+                >
+                  <span>Free Pass</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Mobile Menu Trigger */}
           <div className="flex lg:hidden items-center gap-2">
-            <Link
-              to="/academy#pass"
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-wider text-[9px] sm:text-[10px] whitespace-nowrap"
-            >
-              <span className="hidden min-[380px]:inline">$10 Pass</span>
-              <span className="min-[380px]:hidden">Pass</span>
-            </Link>
+            {!user ? (
+              <button
+                type="button"
+                onClick={() => openAuth("signin")}
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#D4AF37]/50 text-[#D4AF37] font-bold uppercase tracking-wider text-[9px] sm:text-[10px]"
+              >
+                Sign In
+              </button>
+            ) : (
+              <Link
+                to="/tradebook"
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 text-white font-mono text-[9px] sm:text-[10px]"
+              >
+                Desk
+              </Link>
+            )}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2.5 rounded-xl border border-white/10 bg-[#0D121D] text-white/70 hover:text-white"
+              className="p-2.5 rounded-xl border border-white/10 bg-[#0D121D] text-white/70 hover:text-white cursor-pointer"
               aria-label={isOpen ? "Close navigation" : "Open navigation"}
               aria-expanded={isOpen}
               aria-controls="ifx-mobile-navigation"
@@ -177,14 +216,42 @@ export const Navbar: React.FC = () => {
               </Link>
             ))}
 
-            <Link
-              to="/academy#pass"
-              onClick={() => setIsOpen(false)}
-              className="mt-4 w-full py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 shadow-xl shadow-[#D4AF37]/25"
-            >
-              <span>Get $10 Survival Playbook + App</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            {/* Mobile Auth Actions */}
+            <div className="pt-4 border-t border-white/[0.08] flex flex-col gap-2.5">
+              {!user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setIsOpen(false); openAuth("signup"); }}
+                    className="w-full py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 shadow-xl shadow-[#D4AF37]/25 cursor-pointer"
+                  >
+                    <span>Create Free Trader Account</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setIsOpen(false); openAuth("signin"); }}
+                    className="w-full py-3 rounded-xl border border-white/10 bg-white/[0.02] text-white font-bold uppercase tracking-wider text-xs text-center cursor-pointer hover:bg-white/[0.06]"
+                  >
+                    Sign In to Existing Account
+                  </button>
+                </>
+              ) : (
+                <div className="flex items-center justify-between p-3 rounded-xl bg-[#0D121D] border border-white/10">
+                  <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
+                    <User className="w-4 h-4 text-[#D4AF37]" />
+                    <span className="truncate max-w-[180px]">{user.email}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setIsOpen(false); void logout(); }}
+                    className="text-xs font-mono text-rose-400 hover:underline cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
