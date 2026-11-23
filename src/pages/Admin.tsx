@@ -5,8 +5,9 @@ import {
   Building2, Globe2, Radio
 } from "lucide-react";
 import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
+import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 
-type Tab = "dashboard" | "sponsors" | "partners" | "campaigns" | "leads";
+type Tab = "dashboard" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
 
 interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
 
@@ -235,6 +236,7 @@ export const Admin: React.FC = () => {
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-4 h-4" /> },
+    { id: "broadcast", label: "Broadcaster", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsors",  label: "Sponsors",  icon: <Building2 className="w-4 h-4" /> },
     { id: "partners",  label: "Partners",  icon: <Globe2 className="w-4 h-4" /> },
     { id: "campaigns", label: "Campaigns", icon: <Link2 className="w-4 h-4" /> },
@@ -298,6 +300,9 @@ export const Admin: React.FC = () => {
               ))}
             </div>
           )}
+
+          {/* BROADCASTER */}
+          {tab === "broadcast" && <CommunityBroadcaster />}
 
           {/* SPONSORS */}
           {tab === "sponsors" && (

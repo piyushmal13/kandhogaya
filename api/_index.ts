@@ -33,6 +33,7 @@ import { WebinarController } from "../server-api/controllers/WebinarController";
 import { PromotionsController } from "../server-api/controllers/PromotionsController";
 import { JournalSyncController } from "../server-api/controllers/JournalSyncController";
 import { StrategyBacktestController } from "../server-api/controllers/StrategyBacktestController";
+import { BroadcastController } from "../server-api/controllers/BroadcastController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -1378,5 +1379,11 @@ app.post("/api/promotions/:id/click", PromotionsController.recordClick);
 app.post("/api/crm/promotions", authenticateServerUser, PromotionsController.createPromotion);
 app.patch("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.updatePromotion);
 app.delete("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.deletePromotion);
+
+// Community Broadcaster — Telegram & WhatsApp
+app.get("/api/broadcast/status", BroadcastController.getStatus);
+app.get("/api/broadcast/preview", BroadcastController.getPreview);
+app.get("/api/broadcast/history", BroadcastController.getHistory);
+app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 
 export default app;

@@ -33,6 +33,7 @@ import { WebinarController } from "./server-api/controllers/WebinarController";
 import { PromotionsController } from "./server-api/controllers/PromotionsController";
 import { JournalSyncController } from "./server-api/controllers/JournalSyncController";
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
+import { BroadcastController } from "./server-api/controllers/BroadcastController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -123,6 +124,12 @@ async function startServer() {
   apiRouter.patch("/crm/leads/:id/stage",               AdminManageController.updateLeadStage);
   apiRouter.post("/crm/leads/:id/activities",           AdminManageController.addLeadActivity);
   apiRouter.post("/crm/partners",                       AdminManageController.createCrmPartner);
+
+  // Telegram & WhatsApp Community Broadcaster
+  apiRouter.get("/broadcast/status", BroadcastController.getStatus);
+  apiRouter.get("/broadcast/preview", BroadcastController.getPreview);
+  apiRouter.get("/broadcast/history", BroadcastController.getHistory);
+  apiRouter.post("/broadcast/dispatch", BroadcastController.dispatch);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/tradebook/analyze", async (req, res) => {

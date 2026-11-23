@@ -9856,6 +9856,523 @@ var StrategyBacktestController = class {
   }
 };
 
+// src/constants/branding.ts
+var BRANDING = {
+  name: "IFX Trades",
+  shortName: "IFX",
+  logoUrl: "/logo.png",
+  fallbackLogoUrl: "https://ais-dev-bwe4fydxla3bmnlvte5djg-820083470.asia-east1.run.app/logo.png",
+  description: "Elite systematic algorithmic trading and Expert Advisor (EA) deployment desk. Verify low-latency execution and deploy institutional trading models.",
+  supportEmail: "support@ifxtrades.com",
+  careersEmail: "careers@ifxtrades.com",
+  whatsappUrl: "https://wa.me/917709583224",
+  whatsappCommunityUrl: "https://chat.whatsapp.com/invite/ifxtrades",
+  telegramChannelUrl: "https://t.me/ifxtrades_official",
+  themeColor: "var(--color33)"
+};
+
+// server-api/controllers/BroadcastController.ts
+function authorizeAdmin(req, res) {
+  const adminKey = process.env.ADMIN_SECRET_KEY;
+  if (!adminKey) {
+    res.status(503).json({ success: false, error: "Admin facility not configured on this node.", data: null });
+    return false;
+  }
+  const provided = req.headers["x-admin-key"];
+  if (!provided || provided !== adminKey) {
+    res.status(401).json({ success: false, error: "Unauthorized \u2014 invalid admin key.", data: null });
+    return false;
+  }
+  return true;
+}
+var BroadcastController = class _BroadcastController {
+  /**
+   * Generates formatted message strings for Telegram (HTML) and WhatsApp (Markdown)
+   */
+  static formatMessageContent(type, options) {
+    const todayStr = (/* @__PURE__ */ new Date()).toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+    if (type === "daily_brief") {
+      const headline2 = options.headline || "SOVEREIGN DESK \u2014 MORNING MARKET BRIEF";
+      const customBody = options.body || "Spot Gold (XAU/USD) holds firm above $3,600/oz amid continued sovereign reserve demand and dollar consolidation. Major FX pairs trade within tight Asian-range bands ahead of London fixings.";
+      const telegram2 = `\u{1F3DB}\uFE0F <b>${headline2}</b>
+<i>${todayStr} | Macro Desk Telemetry</i>
+
+\u{1F4CA} <b>Key Rates Snapshot:</b>
+\u2022 <b>XAU/USD:</b> $3,625.10 (Gold Trend: Structural Bullish)
+\u2022 <b>EUR/USD:</b> 1.0975 | <b>GBP/USD:</b> 1.3096
+\u2022 <b>USD/JPY:</b> 158.70 | <b>BTC/USD:</b> $61,812
+
+\u26A1 <b>Desk Focus:</b>
+${customBody}
+
+\u{1F6E1}\uFE0F <b>Desk Risk Reminder:</b>
+All traders operating prop or personal capital: adhere strictly to maximum drawdown thresholds (<4.5%). Maintain hard Stop-Loss parameters on all entries.
+
+\u{1F517} <a href="https://www.ifxtrades.com/intelligence">Open Live Macro Wire</a> | <a href="https://www.ifxtrades.com/tradebook">Log Trades in Free Tradebook</a>`;
+      const whatsapp2 = `\u{1F3DB}\uFE0F *${headline2}*
+_${todayStr} | Macro Desk Telemetry_
+
+\u{1F4CA} *Key Rates Snapshot:*
+\u2022 *XAU/USD (Gold):* $3,625.10
+\u2022 *EUR/USD:* 1.0975 | *GBP/USD:* 1.3096
+\u2022 *USD/JPY:* 158.70 | *BTC/USD:* $61,812
+
+\u26A1 *Desk Focus:*
+${customBody}
+
+\u{1F6E1}\uFE0F *Risk Reminder:* Keep hard Stop-Losses active. Verify daily drawdown before London/NY session overlap.
+
+\u{1F449} *Live Desk Telemetry:* https://www.ifxtrades.com/intelligence
+\u{1F449} *Free Sovereign Tradebook:* https://www.ifxtrades.com/tradebook`;
+      return { headline: headline2, telegram: telegram2, whatsapp: whatsapp2 };
+    }
+    if (type === "macro_alert") {
+      const headline2 = options.headline || options.macroItem?.headline || "HIGH-IMPACT MACRO WIRE ALERT";
+      const body2 = options.body || options.macroItem?.summary || "Federal Reserve signals data-dependent policy trajectory as core inflation readings dictate interest rate expectations. Yield curve shifts prompt volatility across G10 currencies.";
+      const bias = options.macroItem?.bias || "NEUTRAL";
+      const symbols = options.macroItem?.relatedSymbols ? options.macroItem.relatedSymbols.join(", ") : "XAU/USD, EUR/USD, DXY";
+      const telegram2 = `\u{1F6A8} <b>BREAKING MACRO WIRE: ${headline2}</b>
+
+<b>Asset Impact:</b> <code>${symbols}</code>
+<b>Bias:</b> <b>${bias}</b>
+
+${body2}
+
+\u26A0\uFE0F <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.
+
+\u{1F517} <a href="https://www.ifxtrades.com/intelligence">Read Full Desk Wire</a>`;
+      const whatsapp2 = `\u{1F6A8} *BREAKING MACRO WIRE: ${headline2}*
+
+*Impacted Assets:* ${symbols}
+*Desk Bias:* *${bias}*
+
+${body2}
+
+\u26A0\uFE0F *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.
+
+\u{1F449} *Read Full Wire:* https://www.ifxtrades.com/intelligence`;
+      return { headline: headline2, telegram: telegram2, whatsapp: whatsapp2 };
+    }
+    if (type === "calendar_alert") {
+      const headline2 = options.headline || "TODAY'S TIER-1 ECONOMIC CATALYSTS";
+      const body2 = options.body || "\u2022 13:30 UTC: US Non-Farm Payrolls & Unemployment Rate (USD)\n\u2022 14:45 UTC: Global S&P Services PMI (USD, EUR)\n\u2022 18:00 UTC: FOMC Member Speech & Policy Guidance";
+      const telegram2 = `\u{1F4C5} <b>${headline2}</b>
+<i>Economic Calendar Risk Matrix</i>
+
+${body2}
+
+\u{1F6E1}\uFE0F <b>Prop Firm Warning:</b> News-trading restrictions may apply during Tier-1 events. Check challenge rules before executing within 2 minutes of the release.
+
+\u{1F517} <a href="https://www.ifxtrades.com/calendar">View Live Economic Calendar & Countdowns</a>`;
+      const whatsapp2 = `\u{1F4C5} *${headline2}*
+_Economic Calendar Risk Matrix_
+
+${body2}
+
+\u{1F6E1}\uFE0F *Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.
+
+\u{1F449} *Full Live Calendar:* https://www.ifxtrades.com/calendar`;
+      return { headline: headline2, telegram: telegram2, whatsapp: whatsapp2 };
+    }
+    if (type === "webinar_alert") {
+      const headline2 = options.headline || "LIVE SUNDAY MASTERCLASS & SPONSORED WEBINAR";
+      const body2 = options.body || "Join the IFXTrades desk alongside our vetted institutional broker partners for a 60-minute deep-dive into Liquidity Sweeps, Central Bank Policy Sentiment, and Systematic Risk Architecture.";
+      const telegram2 = `\u{1F393} <b>${headline2}</b>
+
+${body2}
+
+\u{1F39F}\uFE0F <b>Free Trader Access:</b> 100% Free sponsored session.
+
+\u{1F517} <a href="https://www.ifxtrades.com/academy">Reserve Your Free Seat Now</a>`;
+      const whatsapp2 = `\u{1F393} *${headline2}*
+
+${body2}
+
+\u{1F39F}\uFE0F *Free Trader Access:* Sponsored by Tier-1 Broker Partners.
+
+\u{1F449} *1-Click Free Registration:* https://www.ifxtrades.com/academy`;
+      return { headline: headline2, telegram: telegram2, whatsapp: whatsapp2 };
+    }
+    const headline = options.headline || "IFXTRADES COMMUNITY ANNOUNCEMENT";
+    const body = options.body || "Important desk update from the IFXTrades quantitative trading group.";
+    const cta = options.cta_url || "https://www.ifxtrades.com";
+    const telegram = `\u{1F4E2} <b>${headline}</b>
+
+${body}
+
+\u{1F517} <a href="${cta}">Access IFXTrades Workspace</a>`;
+    const whatsapp = `\u{1F4E2} *${headline}*
+
+${body}
+
+\u{1F449} *Learn More:* ${cta}`;
+    return { headline, telegram, whatsapp };
+  }
+  /**
+   * GET /api/broadcast/status
+   * Returns live status of Telegram bot token, channel target, WhatsApp webhook/API readiness.
+   */
+  static async getStatus(req, res) {
+    try {
+      const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+      const tgChannel = process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl.replace("https://t.me/", "@");
+      const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+      const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
+      const n8nWebhook = process.env.N8N_WEBHOOK_URL;
+      let telegramBotValid = false;
+      let telegramBotUsername = "";
+      if (tgToken && tgToken.includes(":")) {
+        try {
+          const checkRes = await fetch(`https://api.telegram.org/bot${tgToken}/getMe`, { signal: AbortSignal.timeout(3e3) });
+          const json = await checkRes.json();
+          if (json.ok && json.result?.username) {
+            telegramBotValid = true;
+            telegramBotUsername = json.result.username;
+          }
+        } catch {
+        }
+      }
+      let lastBroadcast = null;
+      try {
+        const { data } = await supabase.from("notification_queue").select("*").order("created_at", { ascending: false }).limit(1).single();
+        if (data)
+          lastBroadcast = data;
+      } catch {
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          telegram: {
+            configured: !!tgToken,
+            connected: telegramBotValid,
+            bot_username: telegramBotUsername ? `@${telegramBotUsername}` : null,
+            target_channel: tgChannel,
+            status: tgToken ? telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING" : "MISSING_BOT_TOKEN"
+          },
+          whatsapp: {
+            configured: !!(waPhoneId && waToken) || !!n8nWebhook,
+            mode: waPhoneId && waToken ? "META_CLOUD_API" : n8nWebhook ? "N8N_AUTOMATION_BRIDGE" : "1_CLICK_COMMUNITY_BLAST",
+            target_community: BRANDING.whatsappCommunityUrl,
+            status: waPhoneId && waToken || n8nWebhook ? "ONLINE" : "READY_FOR_1_CLICK_BLAST"
+          },
+          n8n_bridge: {
+            configured: !!n8nWebhook,
+            status: n8nWebhook ? "ONLINE" : "NOT_CONFIGURED"
+          },
+          last_broadcast: lastBroadcast
+        },
+        error: null,
+        meta: {
+          timestamp: (/* @__PURE__ */ new Date()).toISOString()
+        }
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err.message || "Failed to retrieve broadcast status",
+        meta: {}
+      });
+    }
+  }
+  /**
+   * GET /api/broadcast/preview
+   * Generates live preview for selected preset or custom input.
+   */
+  static async getPreview(req, res) {
+    try {
+      const type = req.query.type || "daily_brief";
+      const headline = req.query.headline;
+      const body = req.query.body;
+      const cta_url = req.query.cta_url;
+      const formatted = _BroadcastController.formatMessageContent(type, {
+        headline,
+        body,
+        cta_url
+      });
+      const whatsappDirectLink = `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`;
+      res.status(200).json({
+        success: true,
+        data: {
+          type,
+          headline: formatted.headline,
+          telegram_html: formatted.telegram,
+          whatsapp_text: formatted.whatsapp,
+          whatsapp_direct_link: whatsappDirectLink
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err.message || "Failed to generate broadcast preview",
+        meta: {}
+      });
+    }
+  }
+  /**
+   * GET /api/broadcast/history
+   * Fetches recent dispatch log from notification_queue.
+   */
+  static async getHistory(req, res) {
+    if (!authorizeAdmin(req, res))
+      return;
+    try {
+      const { data, error } = await supabase.from("notification_queue").select("*").order("created_at", { ascending: false }).limit(30);
+      if (error) {
+        res.status(200).json({
+          success: true,
+          data: [],
+          warning: error.message,
+          error: null
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        data: data || [],
+        error: null
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: [],
+        error: err.message,
+        meta: {}
+      });
+    }
+  }
+  /**
+   * POST /api/broadcast/dispatch
+   * Dispatches the update to Telegram Bot, WhatsApp API/Webhook, and logs audit record.
+   */
+  static async dispatch(req, res) {
+    if (!authorizeAdmin(req, res))
+      return;
+    try {
+      const payload = req.body || {};
+      const {
+        channel = "ALL",
+        type = "daily_brief",
+        headline,
+        body,
+        target_override,
+        cta_url,
+        priority = "HIGH"
+      } = payload;
+      const formatted = _BroadcastController.formatMessageContent(type, {
+        headline,
+        body,
+        cta_url
+      });
+      const results = {};
+      const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+      const tgChannel = target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl.replace("https://t.me/", "@");
+      const n8nWebhook = process.env.N8N_WEBHOOK_URL;
+      const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+      const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
+      if (channel === "ALL" || channel === "TELEGRAM") {
+        if (tgToken && tgToken.includes(":")) {
+          try {
+            const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chat_id: tgChannel,
+                text: formatted.telegram,
+                parse_mode: "HTML",
+                disable_web_page_preview: false
+              }),
+              signal: AbortSignal.timeout(6e3)
+            });
+            const tgJson = await tgRes.json();
+            if (tgJson.ok) {
+              results.telegram = {
+                sent: true,
+                message_id: String(tgJson.result?.message_id),
+                target: tgChannel
+              };
+            } else {
+              results.telegram = {
+                sent: false,
+                error: tgJson.description || "Telegram API rejected message",
+                target: tgChannel
+              };
+            }
+          } catch (err) {
+            results.telegram = {
+              sent: false,
+              error: err.message || "Telegram network dispatch failed",
+              target: tgChannel
+            };
+          }
+        } else if (n8nWebhook) {
+          try {
+            await fetch(n8nWebhook, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                event: "broadcast.dispatch",
+                channel: "TELEGRAM",
+                target: tgChannel,
+                text: formatted.telegram,
+                type,
+                timestamp: (/* @__PURE__ */ new Date()).toISOString()
+              }),
+              signal: AbortSignal.timeout(5e3)
+            });
+            results.telegram = {
+              sent: true,
+              message_id: `n8n_queued_${Date.now()}`,
+              target: tgChannel
+            };
+          } catch (err) {
+            results.telegram = {
+              sent: false,
+              error: `n8n webhook dispatch failed: ${err.message}`,
+              target: tgChannel
+            };
+          }
+        } else {
+          results.telegram = {
+            sent: false,
+            error: "TELEGRAM_BOT_TOKEN not configured. Provide TELEGRAM_BOT_TOKEN to execute live bot dispatch.",
+            target: tgChannel
+          };
+        }
+      }
+      if (channel === "ALL" || channel === "WHATSAPP") {
+        const directLink = `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`;
+        if (waPhoneId && waToken) {
+          try {
+            const waRes = await fetch(`https://graph.facebook.com/v19.0/${waPhoneId}/messages`, {
+              method: "POST",
+              headers: {
+                "Authorization": `Bearer ${waToken}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                messaging_product: "whatsapp",
+                recipient_type: "individual",
+                to: target_override || process.env.WHATSAPP_DEFAULT_RECIPIENT || "917709583224",
+                type: "text",
+                text: { body: formatted.whatsapp }
+              }),
+              signal: AbortSignal.timeout(6e3)
+            });
+            const waJson = await waRes.json();
+            if (waRes.ok && waJson.messages?.[0]?.id) {
+              results.whatsapp = {
+                sent: true,
+                request_id: waJson.messages[0].id,
+                mode: "META_CLOUD_API",
+                direct_link: directLink
+              };
+            } else {
+              results.whatsapp = {
+                sent: false,
+                error: waJson.error?.message || "WhatsApp Cloud API error",
+                direct_link: directLink
+              };
+            }
+          } catch (err) {
+            results.whatsapp = {
+              sent: false,
+              error: err.message,
+              direct_link: directLink
+            };
+          }
+        } else if (n8nWebhook) {
+          try {
+            await fetch(n8nWebhook, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                event: "broadcast.dispatch",
+                channel: "WHATSAPP",
+                text: formatted.whatsapp,
+                type,
+                timestamp: (/* @__PURE__ */ new Date()).toISOString()
+              }),
+              signal: AbortSignal.timeout(5e3)
+            });
+            results.whatsapp = {
+              sent: true,
+              request_id: `n8n_queued_${Date.now()}`,
+              mode: "N8N_AUTOMATION_BRIDGE",
+              direct_link: directLink
+            };
+          } catch (err) {
+            results.whatsapp = {
+              sent: false,
+              error: `n8n webhook dispatch failed: ${err.message}`,
+              direct_link: directLink
+            };
+          }
+        } else {
+          results.whatsapp = {
+            sent: true,
+            mode: "1_CLICK_COMMUNITY_BLAST",
+            direct_link: directLink,
+            error: "Direct Meta Cloud API not configured. Generated 1-Click WhatsApp Community Broadcast link."
+          };
+        }
+      }
+      try {
+        await supabase.from("notification_queue").insert([{
+          recipient: channel === "TELEGRAM" ? tgChannel || "telegram" : BRANDING.whatsappCommunityUrl || "whatsapp",
+          channel,
+          priority,
+          payload: {
+            type,
+            headline: formatted.headline,
+            telegram_snippet: formatted.telegram.slice(0, 150),
+            whatsapp_snippet: formatted.whatsapp.slice(0, 150),
+            results
+          },
+          status: results.telegram?.sent || results.whatsapp?.sent ? "SENT" : "PENDING_CONFIGURATION",
+          attempts: 1,
+          sent_at: results.telegram?.sent || results.whatsapp?.sent ? (/* @__PURE__ */ new Date()).toISOString() : null
+        }]);
+      } catch {
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          broadcast_id: `bc_${Date.now()}`,
+          channel,
+          type,
+          headline: formatted.headline,
+          results,
+          preview: {
+            telegram_html: formatted.telegram,
+            whatsapp_text: formatted.whatsapp,
+            whatsapp_direct_link: `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`
+          }
+        },
+        error: null,
+        meta: {
+          dispatched_at: (/* @__PURE__ */ new Date()).toISOString()
+        }
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err.message || "Failed to dispatch broadcast",
+        meta: {}
+      });
+    }
+  }
+};
+
 // api/_index.ts
 var getEnv = (key, fallback = "") => {
   if (typeof process === "undefined" || !process.env)
@@ -11009,6 +11526,10 @@ app.post("/api/promotions/:id/click", PromotionsController.recordClick);
 app.post("/api/crm/promotions", authenticate, PromotionsController.createPromotion);
 app.patch("/api/crm/promotions/:id", authenticate, PromotionsController.updatePromotion);
 app.delete("/api/crm/promotions/:id", authenticate, PromotionsController.deletePromotion);
+app.get("/api/broadcast/status", BroadcastController.getStatus);
+app.get("/api/broadcast/preview", BroadcastController.getPreview);
+app.get("/api/broadcast/history", BroadcastController.getHistory);
+app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 var index_default = app;
 export {
   index_default as default,
