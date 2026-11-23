@@ -41,7 +41,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Content container adjusted for 32px ticker + 64px navbar */}
+        {/* Shared content container below the 64px navigation header */}
         <main id="main-content" className="relative z-10 pt-20 md:pt-24">
           {children}
         </main>
