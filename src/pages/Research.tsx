@@ -165,7 +165,7 @@ export const Research: React.FC = () => {
                     <p className="text-sm leading-6 mb-3" style={{ color: "var(--ifx-editorial-muted)" }}>{story.summary}</p>
                     <div className="flex justify-between items-center gap-3 text-xs" style={{ color: "var(--ifx-editorial-muted)" }}>
                       <span>{new Date(story.published_at).toLocaleDateString()} · {story.reading_time_minutes} min</span>
-                      <Link className="ifx-link inline-flex items-center gap-1" to={`/research/${story.slug}`}>Read note <ArrowUpRight size={13} /></Link>
+                      <Link className="ifx-link inline-flex items-center gap-1" to={`/blog/${story.slug}`}>Read note <ArrowUpRight size={13} /></Link>
                     </div>
                   </article>
                 ))}
