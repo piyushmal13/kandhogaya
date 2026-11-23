@@ -97,44 +97,7 @@ const createAuthedSupabaseClient = (token: string): SupabaseClient => createClie
 // INSTITUTIONAL FALLBACK DATASETS
 // ============================================================================
 
-const FALLBACK_EXECUTION_PARTNERS = [
-  {
-    id: "partner-vantage",
-    broker_name: "Vantage Institutional",
-    regulation_tier: "ASIC / CIMA Regulated",
-    min_spread: "0.0 Pips",
-    avg_latency: "<0.9ms",
-    rebate_per_lot: 7.00,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.vantagemarkets.com",
-    display_order: 1,
-    is_active: true
-  },
-  {
-    id: "partner-icmarkets",
-    broker_name: "IC Markets Raw Desk",
-    regulation_tier: "ASIC / CySEC Regulated",
-    min_spread: "0.0 Pips",
-    avg_latency: "<1.1ms",
-    rebate_per_lot: 6.50,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.icmarkets.com",
-    display_order: 2,
-    is_active: true
-  },
-  {
-    id: "partner-fxtm",
-    broker_name: "FXTM Liquidity Prime",
-    regulation_tier: "FCA / FSC Regulated",
-    min_spread: "0.1 Pips",
-    avg_latency: "<1.4ms",
-    rebate_per_lot: 6.00,
-    prop_compatible: true,
-    ib_tracking_url: "https://www.forextime.com",
-    display_order: 3,
-    is_active: true
-  }
-];
+const FALLBACK_EXECUTION_PARTNERS: any[] = [];
 
 // ============================================================================
 // APP & ROUTING DEFINITION
