@@ -809,7 +809,12 @@ export const Auditor: React.FC = () => {
 
               {/* Right 5 Cols: Scorecard Output */}
               <div className="lg:col-span-5 space-y-6">
-                {auditError ? (\n                  <div className="bg-[#0D121D] border border-amber-500/30 rounded-2xl p-6" role="alert">\n                    <div className="flex items-center gap-2 text-amber-300 font-semibold mb-3"><Info className="w-4 h-4" /> Audit unavailable</div>\n                    <p className="text-xs text-slate-300 leading-relaxed">{auditError}</p>\n                  </div>\n                ) : auditResult ? (
+                {auditError ? (
+                  <div className="bg-[#0D121D] border border-amber-500/30 rounded-2xl p-6" role="alert">
+                    <div className="flex items-center gap-2 text-amber-300 font-semibold mb-3"><Info className="w-4 h-4" /> Audit unavailable</div>
+                    <p className="text-xs text-slate-300 leading-relaxed">{auditError}</p>
+                  </div>
+                ) : auditResult ? (
                   <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
                     <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
                       <div>
