@@ -8891,7 +8891,7 @@ var DEFAULT_PROMOTIONS = [
   }
 ];
 function isAuthorizedAdmin(req) {
-  const adminSecret = process.env.ADMIN_SECRET_KEY || "ifx-admin-key-2026";
+  const adminSecret = process.env.ADMIN_SECRET_KEY || "";
   const authHeader = req.headers["x-admin-key"] || req.headers["authorization"];
   if (authHeader && (authHeader === adminSecret || authHeader === `Bearer ${adminSecret}`)) {
     return true;
@@ -9110,14 +9110,16 @@ var PromotionsController = class {
 // server-api/controllers/JournalSyncController.ts
 init_supabase();
 import crypto6 from "node:crypto";
-var SYNC_SECRET = process.env.ADMIN_SECRET_KEY || "ifx_sync_secret_salt_institutional_2026";
+var SYNC_SECRET = process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || "";
 function signSyncToken(userId) {
+  if (!SYNC_SECRET || !SYNC_SECRET.trim())
+    throw new Error("JOURNAL_SYNC_SECRET is not configured");
   const hmac = crypto6.createHmac("sha256", SYNC_SECRET).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
   const encodedUser = Buffer.from(userId, "utf-8").toString("base64url");
   return `ifx_st_${encodedUser}_${hmac}`;
 }
 function verifySyncToken(token) {
-  if (!token || !token.startsWith("ifx_st_"))
+  if (!SYNC_SECRET || !SYNC_SECRET.trim() || !token || !token.startsWith("ifx_st_"))
     return null;
   const parts = token.slice(7).split("_");
   if (parts.length !== 2)
@@ -9159,6 +9161,10 @@ var JournalSyncController = class {
           error: "Unauthorized: Authentication required to generate Tradebook sync token",
           meta: {}
         });
+        return;
+      }
+      if (!SYNC_SECRET || !SYNC_SECRET.trim()) {
+        res.status(503).json({ success: false, data: null, error: "Journal sync is not configured on this server", meta: {} });
         return;
       }
       const syncToken = signSyncToken(userId);
@@ -9874,7 +9880,7 @@ var BRANDING = {
 
 // server-api/controllers/BroadcastController.ts
 function authorizeAdmin(req, res) {
-  const adminKey = (process.env.ADMIN_SECRET_KEY || "ifx-sovereign-admin-2026").trim();
+  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
   const provided = req.headers["x-admin-key"]?.trim();
   if (!provided || provided !== adminKey) {
     res.status(401).json({ success: false, error: "Unauthorized \u2014 invalid admin key.", data: null });
@@ -10037,7 +10043,7 @@ ${body}
    */
   static async getStatus(req, res) {
     try {
-      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "9023338904:AAGz00D6Q40a8NzjSebhjPaV9G9dM5oRHyQ").trim();
+      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
       const tgChannel = (req.query.target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
@@ -10196,7 +10202,7 @@ ${body}
         cta_url
       });
       const results = {};
-      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "9023338904:AAGz00D6Q40a8NzjSebhjPaV9G9dM5oRHyQ").trim();
+      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
       const tgChannel = (target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
@@ -10409,7 +10415,7 @@ var getJwtSecret = () => getEnv("JWT_SECRET") || getEnv("SUPABASE_JWT_SECRET") |
 var getSupabaseUrl = () => getEnv("VITE_SUPABASE_URL") || getEnv("SUPABASE_URL") || getEnv("NEXT_PUBLIC_SUPABASE_URL") || "https://placeholder.supabase.co";
 var getSupabaseAnonKey = () => getEnv("VITE_SUPABASE_ANON_KEY") || getEnv("SUPABASE_ANON_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || "placeholder";
 var getSupabaseServiceKey = () => getEnv("SUPABASE_SERVICE_ROLE_KEY") || getEnv("SUPABASE_SERVICE_KEY") || void 0;
-var getAdminSecretKey = () => (getEnv("ADMIN_SECRET_KEY") || "ifx-sovereign-admin-2026").trim();
+var getAdminSecretKey = () => (getEnv("ADMIN_SECRET_KEY") || "").trim();
 var supabaseInstance = null;
 var getSupabase = () => {
   if (!supabaseInstance) {
