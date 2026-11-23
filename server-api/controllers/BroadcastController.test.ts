@@ -6,6 +6,7 @@ vi.mock("../../src/lib/supabase", () => ({
 
 import {
   BroadcastController,
+  isBroadcastDispatchEnabled,
   normalizeWhatsAppRecipient,
   validateBroadcastPayload,
 } from "./BroadcastController";
@@ -79,6 +80,19 @@ describe("BroadcastController message integrity", () => {
         cta_url: "https://ifxtrades.com/intelligence",
       }),
     ).toBeNull();
+  });
+
+  it("keeps outbound dispatch disabled unless the server explicitly enables it", () => {
+    const previous = process.env.BROADCASTS_ENABLED;
+    try {
+      process.env.BROADCASTS_ENABLED = "false";
+      expect(isBroadcastDispatchEnabled()).toBe(false);
+      process.env.BROADCASTS_ENABLED = "true";
+      expect(isBroadcastDispatchEnabled()).toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.BROADCASTS_ENABLED;
+      else process.env.BROADCASTS_ENABLED = previous;
+    }
   });
 
   it("does not invent a WhatsApp recipient when server configuration is absent", () => {
