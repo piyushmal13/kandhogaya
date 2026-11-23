@@ -28,7 +28,7 @@ export const educationalOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
   "@id": "https://ifxtrades.com/#organization",
-  name: "IFX Trades",
+  name: BRANDING.name,
   url: "https://ifxtrades.com",
   logo: "https://ifxtrades.com/logo.png",
   description: "IFXTrades publishes trading education and market research alongside information about its technology products.",
@@ -126,7 +126,6 @@ export const goldAlgoCourseSchema = () => ({
     name: "IFX Trades",
     url: "https://ifxtrades.com"
   },
-  educationalLevel: "Advanced",
   hasCourseInstance: {
     "@type": "CourseInstance",
     courseMode: "Online",
@@ -159,18 +158,9 @@ export const articleSchema = (article: {
     image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/logo.png`,
     datePublished: article.published_at || article.created_at,
     dateModified: article.published_at || article.created_at,
-    author: {
-      "@type": "Person",
-      "name": author,
-      "jobTitle": "Quantitative Strategy Desk Analyst",
-      "worksFor": {
-        "@id": "https://ifxtrades.com/#organization"
-      },
-      "sameAs": [
-        "https://www.linkedin.com/company/ifxtrades",
-        `https://linkedin.com/in/${author.toLowerCase().replace(/\s+/g, "")}`
-      ]
-    },
+    author: author
+      ? { "@type": "Person", name: author }
+      : { "@type": "Organization", name: BRANDING.name, "@id": "https://ifxtrades.com/#organization" },
     publisher: {
       "@type": "Organization",
       "@id": "https://ifxtrades.com/#organization",
@@ -204,7 +194,7 @@ export const productSchema = (product: {
     "@type": "Brand",
     name: BRANDING.name,
   },
-  offers: product.price
+  offers: typeof product.price === "number"
     ? {
         "@type": "Offer",
         price: product.price,
