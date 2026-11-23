@@ -10,7 +10,7 @@ export const BRANDING = {
   whatsappUrl: "https://wa.me/917709583224",
   whatsappCommunityUrl: "https://chat.whatsapp.com/invite/ifxtrades",
   telegramChannelUrl: "https://t.me/ifxtrades_official",
-  themeColor: "var(--color33)",
+  themeColor: "#A66B45",
 };
 
 export const PAGE_META_KEYWORDS = [
