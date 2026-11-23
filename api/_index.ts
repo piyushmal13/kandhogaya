@@ -28,6 +28,9 @@ import { AdminController } from "../server-api/controllers/AdminController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
 import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
 import { CrmController } from "../server-api/controllers/CrmController";
+import { CommunityController } from "../server-api/controllers/CommunityController";
+import { WebinarController } from "../server-api/controllers/WebinarController";
+import { PromotionsController } from "../server-api/controllers/PromotionsController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -1359,5 +1362,20 @@ app.get("/api/crm/activities", authenticateServerUser, CrmController.getActiviti
 app.post("/api/crm/activities", authenticateServerUser, CrmController.createActivity);
 app.get("/api/crm/metrics", authenticateServerUser, CrmController.getMetrics);
 app.post("/api/crm/events/dispatch", authenticateServerUser, CrmController.dispatchManualEvent);
+
+// IFXTrades Community Chat — Multi-Room Trader Network
+app.get("/api/community/messages", CommunityController.getMessages);
+app.post("/api/community/messages", authenticateServerUser, CommunityController.postMessage);
+
+// Broker-Sponsored Webinars (Public with CRM Attribution)
+app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
+
+// CRM Public Identity Capture & Promotions
+app.post("/api/crm/identify", CrmController.identifyContact);
+app.get("/api/promotions/active", PromotionsController.getActivePromotions);
+app.post("/api/promotions/:id/click", PromotionsController.recordClick);
+app.post("/api/crm/promotions", authenticateServerUser, PromotionsController.createPromotion);
+app.patch("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.updatePromotion);
+app.delete("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.deletePromotion);
 
 export default app;

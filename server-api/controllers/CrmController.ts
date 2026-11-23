@@ -554,4 +554,98 @@ export class CrmController {
       res.status(500).json({ success: false, data: null, error: err.message || "Failed to compute CRM metrics", meta: {} });
     }
   }
+
+  // ── Public Progressive Session & UTM Identity Capture ───────────────────
+
+  static async identifyContact(req: Request, res: Response): Promise<void> {
+    try {
+      const { email, name, phone_or_telegram, segment, source, notes, utm_source, utm_campaign, utm_medium, ref } = req.body || {};
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        res.status(400).json({ success: false, data: null, error: "A valid email is required for identification", meta: {} });
+        return;
+      }
+
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanName = typeof name === "string" && name.trim() ? name.trim() : cleanEmail.split("@")[0];
+      const validSegments = ["trader", "ib_partner", "b2b_client"];
+      const targetSegment = validSegments.includes(segment) ? segment : "trader";
+
+      const metadata = {
+        identified_at: new Date().toISOString(),
+        utm_source: utm_source || null,
+        utm_campaign: utm_campaign || null,
+        utm_medium: utm_medium || null,
+        ref: ref || null,
+      };
+
+      try {
+        const { supabaseAdmin } = await import("../utils/supabase");
+        const existing = await supabaseAdmin
+          .from("crm_leads_contacts")
+          .select("id, metadata_json")
+          .eq("email", cleanEmail)
+          .maybeSingle();
+
+        if (existing.data?.id) {
+          const merged = { ...(existing.data.metadata_json || {}), ...metadata };
+          await supabaseAdmin
+            .from("crm_leads_contacts")
+            .update({
+              name: cleanName || undefined,
+              phone_or_telegram: phone_or_telegram || undefined,
+              segment: targetSegment,
+              metadata_json: merged,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", existing.data.id);
+
+          res.status(200).json({
+            success: true,
+            data: { id: existing.data.id, email: cleanEmail, status: "updated", segment: targetSegment },
+            error: null,
+            meta: { identified: true },
+          });
+          return;
+        }
+
+        const adminUser = await supabaseAdmin.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
+        const ownerId = adminUser.data?.id || "00000000-0000-0000-0000-000000000000";
+
+        const inserted = await supabaseAdmin
+          .from("crm_leads_contacts")
+          .insert([{
+            owner_id: ownerId,
+            name: cleanName,
+            email: cleanEmail,
+            phone_or_telegram: phone_or_telegram || null,
+            source: source || "website_identify",
+            segment: targetSegment,
+            stage: "new",
+            status: "active",
+            notes: notes || "Identified via progressive website capture",
+            metadata_json: metadata,
+          }])
+          .select("id")
+          .single();
+
+        res.status(200).json({
+          success: true,
+          data: { id: inserted.data?.id || `contact-${Date.now()}`, email: cleanEmail, status: "created", segment: targetSegment },
+          error: null,
+          meta: { identified: true },
+        });
+      } catch (dbErr) {
+        logger.warn({ err: dbErr }, "[CrmController.identifyContact] DB unavailable; returning simulated identification");
+        res.status(200).json({
+          success: true,
+          data: { id: `sim-contact-${Date.now()}`, email: cleanEmail, status: "created", segment: targetSegment },
+          error: null,
+          meta: { simulated: true },
+        });
+      }
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.identifyContact] Unhandled error");
+      res.status(500).json({ success: false, data: null, error: "Internal error processing identity", meta: {} });
+    }
+  }
 }

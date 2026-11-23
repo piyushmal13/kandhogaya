@@ -11,6 +11,7 @@ import {
   User, 
   Send
 } from "lucide-react";
+import { CommunityChatPanel } from "../components/community/CommunityChatPanel";
 
 interface CommunityTopic {
   id: string;
@@ -119,6 +120,9 @@ export const Community: React.FC = () => {
             New Discussion
           </button>
         </div>
+
+        {/* Real-Time Multi-Room Trader Network Floor */}
+        <CommunityChatPanel initialRoom="general" />
 
         {/* Modal / Post Form */}
         {isPosting && (

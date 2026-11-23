@@ -9,6 +9,7 @@
 import { Request, Response } from 'express';
 import { websiteIntelligenceAdapter } from '../../ifx-os/website/adapters/websiteAdapter';
 import { websiteMarketAdapter } from '../../ifx-os/website/market/marketAdapter';
+import { LiveMarketFeedProvider } from '../../ifx-os/website/market/liveMarketFeedProvider';
 
 export class IntelligenceController {
   /**
@@ -73,7 +74,25 @@ export class IntelligenceController {
         ? symbolsParam.split(',').map(s => s.trim())
         : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'XAU/USD', 'BTC/USD'];
 
-      const quotes = await websiteMarketAdapter.getQuotes(symbols);
+      let quotes = await websiteMarketAdapter.getQuotes(symbols);
+
+      // Enhance with live public rates if primary provider returns null/unconfigured
+      const hasMissing = quotes.some(q => q.price === null || q.status === 'unconfigured');
+      if (hasMissing) {
+        try {
+          const liveProvider = new LiveMarketFeedProvider();
+          const liveQuotes = await liveProvider.getQuotes(symbols);
+          const liveMap = new Map(liveQuotes.map(q => [q.symbol.toUpperCase(), q]));
+          quotes = quotes.map(q => {
+            if (q.price !== null && q.status !== 'unconfigured') return q;
+            const live = liveMap.get(q.symbol.toUpperCase());
+            return live || q;
+          });
+        } catch {
+          // Graceful fallback
+        }
+      }
+
       res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=900, stale-while-revalidate=60');
       res.status(200).json(quotes);
     } catch (err: any) {

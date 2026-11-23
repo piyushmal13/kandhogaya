@@ -2,6 +2,7 @@ import React from "react";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
 import { LiveMacroTicker } from "../layout/LiveMacroTicker";
+import { PromoBanner } from "../promotions/PromoBanner";
 import { WhatsAppButton } from "../ui/WhatsAppButton";
 import { CorporateIntakeWidget } from "../ui/CorporateIntakeWidget";
 import { SiteBackdrop } from "./SiteBackdrop";
@@ -26,6 +27,9 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] text-[#F8FAFC]">
         <div className="noise-overlay" />
         <SiteBackdrop />
+
+        {/* Broker Sponsorship & Institutional Promotion Banner */}
+        <PromoBanner placement="top_bar" />
 
         {/* Live Macro Ticker & Event Shield above Navbar */}
         <LiveMacroTicker />

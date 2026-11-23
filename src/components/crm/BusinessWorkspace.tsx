@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowUpRight, Building2, CalendarClock, CheckCircle2, CircleAlert,
-  CircleDashed, Clock3, Loader2, Plus, Search, Send, Users, X
+  CircleDashed, Clock3, Loader2, Plus, Search, Send, Users, X, Sparkles, Megaphone
 } from "lucide-react";
 import { crmService } from "../../services/crm/crmService";
 import type { CrmService, CreateLeadInput, CreatePartnerInput } from "../../services/crm/crmService";
@@ -15,7 +15,7 @@ export interface IntegrationHealth {
   detail?: string;
 }
 
-type RecordKind = "lead" | "partner";
+type RecordKind = "lead" | "partner" | "promotion";
 type StageId = "NEW" | "INTERESTED" | "HIGH_INTENT" | "PAYMENT_PENDING" | "CONVERTED";
 
 const PIPELINE_STAGES: { id: StageId; label: string; description: string }[] = [
@@ -611,6 +611,24 @@ export function BusinessWorkspace({
   const [mutationBusy, setMutationBusy] = useState<"stage" | "activity" | "convert" | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [liveIntegrations, setLiveIntegrations] = useState<IntegrationHealth[]>(integrations);
+  const [promotions, setPromotions] = useState<any[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadPromos() {
+      try {
+        const res = await fetch("/api/promotions/active");
+        const json = await res.json();
+        if (active && json.success && Array.isArray(json.data)) {
+          setPromotions(json.data);
+        }
+      } catch {
+        // Fallback handled safely
+      }
+    }
+    void loadPromos();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -874,23 +892,26 @@ export function BusinessWorkspace({
           <button type="button" aria-pressed={kind === "partner"} onClick={() => { setKind("partner"); setSelectedRecord(null); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "partner" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
             <Building2 className="h-3.5 w-3.5" /> Partners <span className="tabular-nums opacity-70">{visiblePartners.length}</span>
           </button>
+          <button type="button" aria-pressed={kind === "promotion"} onClick={() => { setKind("promotion"); setSelectedRecord(null); setSelectedStage("ALL"); setTypeFilter("all"); setMutationError(null); }} className={"inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors " + (kind === "promotion" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white")}>
+            <Sparkles className="h-3.5 w-3.5" /> Promotions &amp; Sponsors <span className="tabular-nums opacity-70">{promotions.length}</span>
+          </button>
         </div>
 
         <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-[minmax(12rem,1fr)_minmax(9rem,auto)_auto] lg:max-w-3xl">
           <label className="relative block min-w-0">
-            <span className="sr-only">{kind === "lead" ? "Search leads" : "Search partners"}</span>
+            <span className="sr-only">{kind === "lead" ? "Search leads" : kind === "partner" ? "Search partners" : "Search promotions"}</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
-            <input aria-label={kind === "lead" ? "Search leads" : "Search partners"} value={query} onChange={event => setQuery(event.target.value)} placeholder={kind === "lead" ? "Search leads…" : "Search partners…"} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] pl-9 pr-3 text-xs text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-[#D4AF37]/40" />
+            <input aria-label={kind === "lead" ? "Search leads" : kind === "partner" ? "Search partners" : "Search promotions"} value={query} onChange={event => setQuery(event.target.value)} placeholder={kind === "lead" ? "Search leads…" : kind === "partner" ? "Search partners…" : "Search promotions…"} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] pl-9 pr-3 text-xs text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-[#D4AF37]/40" />
           </label>
           <label className="min-w-0">
             <span className="sr-only">{kind === "lead" ? "Filter leads by type" : "Filter partners by regulation"}</span>
             <select aria-label={kind === "lead" ? "Filter leads by type" : "Filter partners by regulation"} value={typeFilter} onChange={event => setTypeFilter(event.target.value)} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] px-3 text-[10px] text-slate-300 outline-none focus:border-[#D4AF37]/40">
-              <option value="all">{kind === "lead" ? "All lead types" : "All regulation tiers"}</option>
+              <option value="all">{kind === "lead" ? "All lead types" : kind === "partner" ? "All regulation tiers" : "All placements"}</option>
               {typeOptions.map(option => <option key={option} value={option}>{option.replace(/_/g, " ")}</option>)}
             </select>
           </label>
           <button type="button" onClick={() => { setCreateError(null); setCreateOpen(true); }} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 text-[10px] font-black uppercase tracking-wider text-[#080B12] transition-opacity hover:opacity-90">
-            <Plus className="h-3.5 w-3.5" /> {kind === "lead" ? "Create lead" : "Add partner"}
+            <Plus className="h-3.5 w-3.5" /> {kind === "lead" ? "Create lead" : kind === "partner" ? "Add partner" : "New campaign"}
           </button>
         </div>
       </div>
@@ -899,18 +920,59 @@ export function BusinessWorkspace({
 
       {kind === "lead" && <PipelineStageCards records={visibleLeads} selectedStage={selectedStage} onSelect={setSelectedStage} />}
 
-      <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D]/70">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">{kind === "lead" ? "Lead register" : "Partner directory"}</p>
-            <p className="mt-1 text-xs font-semibold text-slate-200">{filteredRecords.length} records</p>
+      {kind === "promotion" ? (
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D]/70 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">Active Broker Sponsorships &amp; CRM Banners</p>
+              <h3 className="text-base font-bold text-white mt-0.5">Campaigns &amp; Execution Counterparties</h3>
+            </div>
+            <div className="text-[10px] font-mono text-slate-500">Live Click Telemetry &bull; Zero Popups</div>
           </div>
-          <span className="text-[9px] font-mono uppercase tracking-wider text-slate-600">Protected CRM actions</span>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {promotions.length === 0 ? (
+              <div className="col-span-2 text-center py-8 text-xs text-slate-500 font-mono">
+                No active promotional campaigns found. Defaulting to institutional partner sponsorship.
+              </div>
+            ) : (
+              promotions.map((promo: any) => (
+                <div key={promo.id} className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] hover:border-[#D4AF37]/30 transition-colors space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[9px] uppercase tracking-wider font-mono font-bold px-2 py-0.5 rounded bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/30">
+                      {promo.badge_text || "PROMOTION"}
+                    </span>
+                    <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                      {promo.click_count || 0} Clicks
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-semibold text-white">{promo.title}</h4>
+                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">{promo.offer_copy}</p>
+                  </div>
+                  <div className="pt-2 border-t border-white/[0.04] flex items-center justify-between text-[10px] font-mono text-slate-500">
+                    <span>Placement: {promo.placement}</span>
+                    <span>Target: {promo.target_segment}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
-        <div className="p-2 sm:p-3">
-          <BusinessRecordTable records={filteredRecords} kind={kind} onSelect={setSelectedRecord} />
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D]/70">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">{kind === "lead" ? "Lead register" : "Partner directory"}</p>
+              <p className="mt-1 text-xs font-semibold text-slate-200">{filteredRecords.length} records</p>
+            </div>
+            <span className="text-[9px] font-mono uppercase tracking-wider text-slate-600">Protected CRM actions</span>
+          </div>
+          <div className="p-2 sm:p-3">
+            <BusinessRecordTable records={filteredRecords} kind={kind} onSelect={setSelectedRecord} />
+          </div>
         </div>
-      </div>
+      )}
 
       <RecordDrawer
         record={selectedRecord}
