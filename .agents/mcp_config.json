@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "higgsfield": {
+      "url": "https://mcp.higgsfield.ai/mcp"
+    },
+    "serena": {
+      "command": "C:\\Users\\Piyush\\AppData\\Local\\Programs\\Python\\Python311\\Scripts\\serena.exe",
+      "args": [
+        "start-mcp-server",
+        "--context=desktop-app",
+        "--project-from-cwd"
+      ]
+    },
+    "context7": {
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@upstash/context7-mcp"
+      ]
+    },
+    "chrome-devtools": {
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--headless=true",
+        "--isolated=true"
+      ]
+    }
+  }
+}
