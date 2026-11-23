@@ -38,7 +38,11 @@ function escapeHtml(value: string): string {
   });
 }
 
-export function normalizeWhatsAppRecipient(value: string | undefined): string {
+export export function isBroadcastDispatchEnabled(): boolean {
+  return process.env.BROADCASTS_ENABLED === "true";
+}
+
+function normalizeWhatsAppRecipient(value: string | undefined): string {
   const digits = (value || "").replace(/\D/g, "");
   return /^[1-9]\d{7,14}$/.test(digits) ? digits : "";
 }
@@ -198,6 +202,7 @@ export class BroadcastController {
       res.status(200).json({
         success: true,
         data: {
+          dispatch_enabled: isBroadcastDispatchEnabled(),
           telegram: {
             configured: !!tgToken,
             connected: telegramBotValid,
@@ -317,6 +322,15 @@ export class BroadcastController {
    */
   static async dispatch(req: Request, res: Response): Promise<void> {
     if (!authorizeAdmin(req, res)) return;
+    if (!isBroadcastDispatchEnabled()) {
+      res.status(503).json({
+        success: false,
+        data: null,
+        error: "Broadcast dispatch is disabled. Enable BROADCASTS_ENABLED only after the channel, recipient and message approvals are verified.",
+        meta: { code: "BROADCASTS_DISABLED" }
+      });
+      return;
+    }
 
     try {
       const rawPayload = req.body && typeof req.body === "object"
