@@ -159,16 +159,16 @@ export const Academy: React.FC = () => {
               <div className="lg:col-span-7">
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-black uppercase tracking-wider mb-4">
                   <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                  LIVE EVERY SUNDAY AT 20:00 GMT
+                  Published sessions and research
                 </div>
 
                 <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
-                  Sunday Live Institutional <br />
-                  <span className="text-[#D4AF37]">Macro & FX Desk Briefing</span>
+                  Market research and <br />
+                  <span className="text-[#D4AF37]">trading education</span>
                 </h2>
 
                 <p className="text-xs sm:text-sm text-slate-300 mt-4 leading-relaxed font-sans">
-                  Join our Senior Macro Strategists live before the Asian and London sessions open. We review upcoming Tier-1 economic catalysts, COT positioning reports, sovereign bond yields, and precise institutional trading levels.
+                  Explore published research, educational sessions and market context. Dates, presenters and access information are shown on the relevant event record when a session is scheduled.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
@@ -176,7 +176,7 @@ export const Academy: React.FC = () => {
                     "Federal Reserve & ECB Rate Path Scenarios",
                     "COT Institutional Positioning Breakdown",
                     "XAUUSD Liquidity Pools & Stop Runs",
-                    "Live Q&A with Quantitative System Architects"
+                    "Discussion and questions, when offered"
                   ].map((feat, i) => (
                     <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
                       <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
@@ -267,21 +267,21 @@ export const Academy: React.FC = () => {
               {
                 module: "Module 02",
                 title: "Liquidity Pools & Order Flow",
-                desc: "Strip retail support/resistance. Learn how Tier-1 liquidity providers engineer liquidity sweeps above prior highs/lows to fill institutional orders.",
+                desc: "Study liquidity concepts, market structure and the assumptions used when analysing price movements.",
                 hours: "16 Hours",
                 topics: ["Fair Value Gaps (FVG)", "Buy-Side / Sell-Side Liquidity", "Session Rollover Timing"]
               },
               {
                 module: "Module 03",
                 title: "Algorithmic Risk Architecture",
-                desc: "Mathematical risk management models that pass prop firm evaluations. Position sizing based on ATR volatility instead of static fixed lots.",
+                desc: "Explore position sizing, volatility measures and risk modelling. No framework guarantees a prop-firm evaluation result.",
                 hours: "14 Hours",
-                topics: ["Kelly Criterion Sizing", "Max 4.2% Drawdown Guard", "Automated News Kill-Switch"]
+                topics: ["Kelly Criterion Sizing", "Drawdown measurement and testing assumptions", "Event-risk review and operational controls"]
               },
               {
                 module: "Module 04",
                 title: "MQL5 & Named-Pipe Execution",
-                desc: "Deploy automated trading robots using MT5 local IPC pipes. Connect strategy logic to institutional brokers with zero master password exposure.",
+                desc: "Review MetaTrader automation concepts, platform constraints and credential-handling practices. Compatibility must be confirmed for each environment.",
                 hours: "18 Hours",
                 topics: ["MQL5 Execution Functions", "White-Box Algo Deployment", "Zero-Password Architecture"]
               }
@@ -325,15 +325,15 @@ export const Academy: React.FC = () => {
                 </h2>
 
                 <p className="text-sm text-slate-300 mt-4 leading-relaxed font-sans max-w-2xl">
-                  For just <strong>$10 one-time</strong>, obtain the definitive 140-page institutional blueprint detailing central bank liquidity cycles, algorithmic risk code samples, plus 30-day full access to the IFX Private Terminal and Strategy Auditor.
+                  For <strong>$10 one-time</strong>, the offer includes the Survival Manual and a 30-day IFX app pass as described in the order. Review the listed deliverables, access period and payment instructions before submitting a transaction.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
                   {[
-                    "140-Page Institutional PDF Manual",
-                    "30-Day Pass to IFX Terminal Telemetry",
-                    "Ready-to-Compile MQL5 ATR Risk Snippets",
-                    "Direct Invitation to Closed Discord Desk"
+                    "Survival Manual PDF (listed in the order deliverables)",
+                    "30-day access pass, subject to the stated entitlement terms",
+                    "MQL5 educational code examples",
+                    "Community access, where available under the offer terms"
                   ].map((item, idx) => (
                     <div key={idx} className="flex items-center gap-2 text-xs text-slate-200">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -345,7 +345,7 @@ export const Academy: React.FC = () => {
 
               <div className="lg:col-span-4 text-center lg:text-right">
                 <div className="inline-block bg-[#06080D] border border-white/10 rounded-2xl p-6 text-center w-full max-w-xs">
-                  <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">One-Time Lifetime Price</div>
+                  <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">One-time listed price</div>
                   <div className="text-4xl font-mono font-black text-white mt-1">
                     $10 <span className="text-xs font-sans text-slate-400 font-normal">USDT</span>
                   </div>
@@ -409,7 +409,7 @@ export const Academy: React.FC = () => {
                       The $10 Survival Manual & App Pass
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      Pay $10 USDT via TRC20 or BEP20 network to unlock instant access.
+                      Submit the $10 USDT payment using the selected network. Access is granted after the payment is received and verified.
                     </p>
 
                     {/* Network Selector */}
