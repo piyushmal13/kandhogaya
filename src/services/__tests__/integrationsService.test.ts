@@ -170,6 +170,7 @@ describe("IntegrationsService — Webhook Dispatcher", () => {
     delete process.env.N8N_WEBHOOK_URL;
     delete process.env.CRM_WEBHOOK_URL;
     delete process.env.VITE_N8N_WEBHOOK_URL;
+    process.env.IFX_WEBHOOK_SECRET = "test_only_webhook_secret";
   });
 
   afterEach(() => {
@@ -190,6 +191,28 @@ describe("IntegrationsService — Webhook Dispatcher", () => {
     expect(result.isRetryable).toBe(false);
     expect(result.eventType).toBe("lead.created");
     expect(result.error).toBeNull();
+  });
+
+  it("does not dispatch when a webhook URL exists but the signing secret is missing", async () => {
+    delete process.env.IFX_WEBHOOK_SECRET;
+    const event = createLeadCreatedEvent({
+      contact_id: "c-missing-secret",
+      name: "Missing Secret Test",
+      email: "missing-secret@example.com",
+      owner_id: "u-1",
+    });
+    const mockFetch = vi.fn();
+
+    const result = await dispatchWebhookEvent(event, {
+      webhookUrl: "https://n8n.internal.ifxtrades.com/webhook/missing-secret",
+      fetchFn: mockFetch as any,
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.status).toBe("unconfigured");
+    expect(result.isRetryable).toBe(false);
+    expect(result.error).toBe("Webhook signing secret is not configured");
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("dispatches webhook with X-IFX-Signature-256 and X-Idempotency-Key headers", async () => {
