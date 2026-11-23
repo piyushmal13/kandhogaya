@@ -37,21 +37,8 @@ export const Footer: React.FC = () => {
             </p>
           </div>
 
-          {/* Global Execution Protocols */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#D4AF37]/70">
-              Execution Architecture:
-            </span>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-              {["Sub-12ms LD4 Execution", "NY4 Cross-Connect", "Zero-Custody Architecture", "Direct Market Telemetry"].map((node) => (
-                <span
-                  key={node}
-                  className="px-3 py-1 rounded-full bg-[#0D121D] border border-[#D4AF37]/30 text-[#F8FAFC] font-semibold text-[10px]"
-                >
-                  {node}
-                </span>
-              ))}
-            </div>
+          <div className="max-w-xl text-sm leading-relaxed text-[#CBD5E1]">
+            Explore IFXTrades research, trading tools, education and business-facing technology pathways.
           </div>
         </div>
 
