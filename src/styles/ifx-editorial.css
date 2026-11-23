@@ -191,3 +191,42 @@
     letter-spacing: -.045em;
   }
 }
+
+/* Use the repository's original IFX mark; pair it with a restrained wordmark. */
+.ifx-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+.ifx-brand-mark {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 4.5rem;
+  width: 4.5rem;
+  height: 2rem;
+  overflow: hidden;
+  background: #050505;
+}
+.ifx-brand-mark img {
+  position: absolute;
+  top: -2.25rem;
+  left: -1rem;
+  display: block;
+  width: 6.5rem;
+  max-width: none;
+  height: 6.5rem;
+  object-fit: cover;
+}
+.ifx-brand-word {
+  color: var(--ifx-editorial-ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.28rem;
+  font-weight: 500;
+  letter-spacing: -.055em;
+  line-height: 1;
+}
+.ifx-brand-lockup--dark .ifx-brand-word { color: var(--ifx-editorial-light); }
+.ifx-home-shell > header .ifx-brand-word { color: var(--ifx-editorial-ink) !important; }
