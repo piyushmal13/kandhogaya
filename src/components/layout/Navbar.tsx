@@ -30,6 +30,7 @@ export const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const isActivePath = (path: string) => location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   useEffect(() => {
     setIsOpen(false);
@@ -66,9 +67,9 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Center: Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1.5" aria-label="Main Navigation">
+          <nav className="hidden xl:flex items-center gap-1.5" aria-label="Main Navigation">
             {NAV_LINKS.map((link) => {
-              const active = location.pathname === link.path;
+              const active = isActivePath(link.path);
               return (
                 <Link
                   key={link.path}
@@ -116,16 +117,16 @@ export const Navbar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openAuth("signin")}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
+                  className="ifx-nav-login px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => openAuth("signup")}
-                  className="px-4 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center gap-1.5 shadow-md shadow-[#D4AF37]/20 transition-all cursor-pointer"
+                  className="ifx-nav-cta px-4 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center gap-1.5 shadow-md shadow-[#D4AF37]/20 transition-all cursor-pointer"
                 >
-                  <span>Launch Free Terminal</span>
+                  <span>Get started</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -133,12 +134,12 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Mobile Menu Trigger */}
-          <div className="flex lg:hidden items-center gap-2">
+          <div className="flex xl:hidden items-center gap-2">
             {!user ? (
               <button
                 type="button"
                 onClick={() => openAuth("signin")}
-                className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#D4AF37]/50 text-[#D4AF37] font-bold uppercase tracking-wider text-[9px] sm:text-[10px]"
+                className="ifx-nav-login px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#D4AF37]/50 text-[#D4AF37] font-bold uppercase tracking-wider text-[9px] sm:text-[10px]"
               >
                 Sign In
               </button>
@@ -152,7 +153,7 @@ export const Navbar: React.FC = () => {
             )}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2.5 rounded-xl border border-white/10 bg-[#0D121D] text-white/70 hover:text-white cursor-pointer"
+              className="ifx-nav-toggle p-2.5 rounded-xl border border-white/10 bg-[#0D121D] text-white/70 hover:text-white cursor-pointer"
               aria-label={isOpen ? "Close navigation" : "Open navigation"}
               aria-expanded={isOpen}
               aria-controls="ifx-mobile-navigation"
@@ -181,7 +182,7 @@ export const Navbar: React.FC = () => {
                 key={link.path}
                 to={link.path}
                 onClick={() => setIsOpen(false)}
-                aria-current={location.pathname === link.path ? "page" : undefined}
+                aria-current={isActivePath(link.path) ? "page" : undefined}
                 className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.06] bg-[#0D121D] text-sm font-bold text-[#F8FAFC] uppercase tracking-wider hover:border-[#D4AF37]/50"
               >
                 <span>{link.name}</span>
@@ -202,15 +203,15 @@ export const Navbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setIsOpen(false); openAuth("signup"); }}
-                    className="w-full py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 shadow-xl shadow-[#D4AF37]/25 cursor-pointer"
+                    className="ifx-nav-mobile-cta w-full py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 shadow-xl shadow-[#D4AF37]/25 cursor-pointer"
                   >
-                    <span>Create Free Trader Account</span>
+                    <span>Create your account</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => { setIsOpen(false); openAuth("signin"); }}
-                    className="w-full py-3 rounded-xl border border-white/10 bg-white/[0.02] text-white font-bold uppercase tracking-wider text-xs text-center cursor-pointer hover:bg-white/[0.06]"
+                    className="ifx-nav-mobile-secondary w-full py-3 rounded-xl border border-white/10 bg-white/[0.02] text-white font-bold uppercase tracking-wider text-xs text-center cursor-pointer hover:bg-white/[0.06]"
                   >
                     Sign In to Existing Account
                   </button>
