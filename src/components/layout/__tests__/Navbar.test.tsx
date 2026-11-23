@@ -1,6 +1,6 @@
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { Navbar } from "../Navbar";
 
@@ -35,11 +35,12 @@ describe("IFXTrades navigation", () => {
     renderNavbar();
 
     fireEvent.click(screen.getByRole("button", { name: "Open navigation" }));
+    const mobileNavigation = screen.getByRole("navigation", {
+      name: "Mobile navigation",
+    });
+    expect(mobileNavigation).toBeInTheDocument();
     expect(
-      screen.getByRole("navigation", { name: "Mobile navigation" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /for business/i }),
+      within(mobileNavigation).getByRole("link", { name: /for business/i }),
     ).toHaveAttribute("href", "/b2b/liquidity");
 
     fireEvent.keyDown(window, { key: "Escape" });
