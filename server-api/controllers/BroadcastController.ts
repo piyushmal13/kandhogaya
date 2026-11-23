@@ -38,11 +38,11 @@ function escapeHtml(value: string): string {
   });
 }
 
-export export function isBroadcastDispatchEnabled(): boolean {
+export function isBroadcastDispatchEnabled(): boolean {
   return process.env.BROADCASTS_ENABLED === "true";
 }
 
-function normalizeWhatsAppRecipient(value: string | undefined): string {
+export function normalizeWhatsAppRecipient(value: string | undefined): string {
   const digits = (value || "").replace(/\D/g, "");
   return /^[1-9]\d{7,14}$/.test(digits) ? digits : "";
 }
