@@ -175,3 +175,39 @@ After owner confirmation of the factual brand inputs, start with a design-system
 - No invented business proof or performance metrics.
 
 The goal is a recognisable IFXTrades experience—not a generic AI-generated fintech template.
+
+
+## Owner-approved direction (2026-11-23)
+
+The product owner has confirmed the following decisions for this initiative:
+
+- **Primary brand:** IFXTrades.
+- **Audience:** Both retail traders and institutional / B2B customers.
+- **Creative direction:** Editorial luxury fintech.
+
+This approval resolves the brand, audience and creative-direction choices. It does not approve unverified product, commercial, regulatory, performance or security claims. IFXTrades is the public-facing master brand; product pathways should make the retail and institutional offers distinct and understandable without fragmenting the identity.
+
+## Phase 0 repository audit — first-pass findings
+
+Reviewed the current route shell, homepage, global stylesheet, navigation, footer and brand constants on this branch.
+
+- The global stylesheet defines multiple competing palettes and then applies later overrides. The page-level hard-coded colours further bypass the token layer. The redesign should consolidate foundations rather than append another override block.
+- The public homepage currently contains claims and apparent proof points that require owner verification before they can be reused: "100% Free Forever", cryptographically audited journaling, direct MT4/MT5 sync, "Verified Desk", sample profit / win-rate / drawdown figures, live macro labels, raw-spread support, and comparative competitor pricing/features.
+- The navbar and footer display only "TRADES" despite the primary brand being IFXTrades. The footer also includes execution latency, cross-connect, custody and market-telemetry assertions that need evidence review.
+- The public navigation is currently product-tool heavy. Retail and B2B discovery need clear pathways, while customer and staff workflows should remain role-appropriate.
+- The app already has established routing, auth, analytics, metadata, and shared layout behaviour. These must be preserved while redesigning presentation and information architecture.
+
+### Immediate implementation sequence
+
+1. Build a brand and claim inventory, distinguishing verified, owner-confirmed, demo-only, planned and unsupported content.
+2. Define a single editorial design foundation with semantic tokens for editorial surfaces, product workspace surfaces, typography, spacing, borders, focus and data states.
+3. Prototype the public site shell and homepage with two clear audience pathways (Retail and Institutional / B2B), using only verified capability statements and clearly labelled demonstration content.
+4. Review representative product, research, education and B2B routes before expanding the system across the entire route tree.
+
+### First-pass acceptance criteria
+
+- The IFXTrades wordmark/name is consistently and correctly represented in navigation, footer, metadata and page identity.
+- Retail and Institutional / B2B visitors can identify the relevant pathway without being forced through a single generic funnel.
+- No fabricated metrics, testimonials, live statuses, provider coverage, integrations, execution claims or competitor comparisons appear as factual proof.
+- Existing route destinations, authentication entry points, SEO metadata, legal disclosures and responsive behaviour remain intact.
+- Design foundations are defined once; page-level exceptions are documented rather than patched with global CSS overrides.
