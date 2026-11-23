@@ -26,7 +26,9 @@ describe("IFXTrades navigation", () => {
 
     const brandLink = screen.getByRole("link", { name: "IFXTrades home" });
     expect(brandLink).toHaveAttribute("href", "/");
-    expect(brandLink.querySelector("img")).toHaveAttribute("src", "/logo.png");
+    const brandImage = brandLink.querySelector("img");
+    expect(brandImage).not.toBeNull();
+    expect(brandImage).toHaveAttribute("src", "/logo.png");
   });
 
   it("exposes a labelled mobile navigation and dismisses it with Escape", () => {
