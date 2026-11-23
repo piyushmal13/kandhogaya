@@ -18,11 +18,12 @@ interface NavItem {
 }
 
 const NAV_LINKS: NavItem[] = [
-  { name: "For traders", path: "/journal" },
   { name: "Markets", path: "/intelligence" },
+  { name: "Trading tools", path: "/journal" },
+  { name: "Platforms", path: "/platforms" },
   { name: "Research", path: "/research" },
-  { name: "Academy", path: "/academy" },
-  { name: "For business", path: "/b2b/liquidity" },
+  { name: "Education", path: "/academy" },
+  { name: "Business solutions", path: "/b2b/liquidity" },
   { name: "About", path: "/about" },
 ];
 
@@ -63,7 +64,7 @@ export const Navbar: React.FC = () => {
       <header
         className={`fixed top-8 inset-x-0 z-40 transition-all duration-300 ${
           scrolled
-            ? "bg-[#06080D]/95 border-b border-[#D4AF37]/20 shadow-[0_12px_40px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+            ? "bg-[#06080D]/95 border-b border-[#A66B45]/20 shadow-[0_12px_40px_rgba(0,0,0,0.8)] backdrop-blur-xl"
             : "bg-[#06080D]/80 border-b border-white/[0.05] backdrop-blur-md"
         }`}
       >
@@ -88,7 +89,7 @@ export const Navbar: React.FC = () => {
                   aria-current={active ? "page" : undefined}
                   className={`relative px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 flex items-center gap-1.5 ${
                     active
-                      ? "text-[#D4AF37] bg-[#D4AF37]/10 border border-[#D4AF37]/30 shadow-sm"
+                      ? "text-[#A66B45] bg-[#A66B45]/10 border border-[#A66B45]/30 shadow-sm"
                       : "text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-white/[0.04]"
                   }`}
                 >
@@ -109,9 +110,9 @@ export const Navbar: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Link
                   to="/tradebook"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-[#D4AF37]/50 text-xs font-mono font-bold text-white transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 hover:border-[#A66B45]/50 text-xs font-mono font-bold text-white transition-colors"
                 >
-                  <User className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <User className="w-3.5 h-3.5 text-[#A66B45]" />
                   <span className="max-w-[120px] truncate">{user.email?.split("@")[0] || "Trader Desk"}</span>
                 </Link>
                 <button
@@ -135,7 +136,7 @@ export const Navbar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openAuth("signup")}
-                  className="ifx-nav-cta px-4 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center gap-1.5 shadow-md shadow-[#D4AF37]/20 transition-all cursor-pointer"
+                  className="ifx-nav-cta px-4 py-2.5 rounded-xl bg-[#A66B45] hover:bg-[#C99A77] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center gap-1.5 shadow-md shadow-[#A66B45]/20 transition-all cursor-pointer"
                 >
                   <span>Get started</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -150,7 +151,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openAuth("signin")}
-                className="ifx-nav-login px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#D4AF37]/50 text-[#D4AF37] font-bold uppercase tracking-wider text-[9px] sm:text-[10px]"
+                className="ifx-nav-login px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#A66B45]/50 text-[#A66B45] font-bold uppercase tracking-wider text-[9px] sm:text-[10px]"
               >
                 Sign In
               </button>
@@ -188,7 +189,7 @@ export const Navbar: React.FC = () => {
             id="ifx-mobile-navigation"
             role="navigation"
             aria-label="Mobile navigation"
-            className="fixed inset-x-0 top-24 z-40 max-h-[calc(100svh-6rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 xl:hidden flex flex-col gap-3"
+            className="fixed inset-x-0 top-24 z-40 max-h-[calc(100svh-6rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#A66B45]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 xl:hidden flex flex-col gap-3"
           >
             {NAV_LINKS.map((link) => (
               <Link
@@ -196,7 +197,7 @@ export const Navbar: React.FC = () => {
                 to={link.path}
                 onClick={() => setIsOpen(false)}
                 aria-current={isActivePath(link.path) ? "page" : undefined}
-                className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.06] bg-[#0D121D] text-sm font-bold text-[#F8FAFC] uppercase tracking-wider hover:border-[#D4AF37]/50"
+                className="flex items-center justify-between p-3.5 rounded-xl border border-white/[0.06] bg-[#0D121D] text-sm font-bold text-[#F8FAFC] uppercase tracking-wider hover:border-[#A66B45]/50"
               >
                 <span>{link.name}</span>
                 {link.badge ? (
@@ -216,7 +217,7 @@ export const Navbar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => { setIsOpen(false); openAuth("signup"); }}
-                    className="ifx-nav-mobile-cta w-full py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 shadow-xl shadow-[#D4AF37]/25 cursor-pointer"
+                    className="ifx-nav-mobile-cta w-full py-3.5 rounded-xl bg-[#A66B45] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 shadow-xl shadow-[#A66B45]/25 cursor-pointer"
                   >
                     <span>Create your account</span>
                     <ArrowRight className="w-4 h-4" />
@@ -232,7 +233,7 @@ export const Navbar: React.FC = () => {
               ) : (
                 <div className="flex items-center justify-between p-3 rounded-xl bg-[#0D121D] border border-white/10">
                   <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
-                    <User className="w-4 h-4 text-[#D4AF37]" />
+                    <User className="w-4 h-4 text-[#A66B45]" />
                     <span className="truncate max-w-[180px]">{user.email}</span>
                   </div>
                   <button
