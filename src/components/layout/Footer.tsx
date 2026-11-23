@@ -33,7 +33,7 @@ export const Footer: React.FC = () => {
               </span>
             </Link>
             <p className="text-xs text-[#CBD5E1] leading-relaxed font-normal">
-              High-performance quantitative trading technology, systematic algorithmic strategy models, and live macroeconomic market telemetry.
+              Trading tools, market research, education and technology pathways for retail traders and financial businesses.
             </p>
           </div>
 
