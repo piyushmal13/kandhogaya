@@ -52,7 +52,7 @@ describe("IFXTrades editorial homepage", () => {
     expect(
       screen.getByRole("link", { name: /explore education/i }),
     ).toHaveAttribute("href", "/academy");
-    expect(screen.getByLabelText("Webinar hub")).toBeInTheDocument();
+    expect(screen.getByText("Session listings")).toBeInTheDocument();
   });
 
   it("does not display the retired sample performance and social-proof figures", () => {
