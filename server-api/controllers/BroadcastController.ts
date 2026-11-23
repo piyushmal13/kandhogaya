@@ -26,6 +26,37 @@ function authorizeAdmin(req: Request, res: Response): boolean {
   return true;
 }
 
+/**
+ * Resolves the numerical chat ID or public handle.
+ * If target is an invite link (t.me/+...), automatically queries getUpdates to discover the group ID.
+ */
+async function resolveTelegramChatId(token: string, requestedTarget?: string): Promise<{ chatId: string; title?: string }> {
+  const cleanTarget = (requestedTarget || "").trim();
+  // If it's a numeric ID (e.g. -100...) or valid @handle without '+', use it
+  if (cleanTarget && (/^-?\d+$/.test(cleanTarget) || (/^@[A-Za-z0-9_]{4,}$/.test(cleanTarget) && !cleanTarget.includes("+")))) {
+    return { chatId: cleanTarget };
+  }
+
+  // Attempt auto-discovery from getUpdates (when bot is added to group)
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=20`, { signal: AbortSignal.timeout(3500) });
+    const json: any = await res.json();
+    if (json.ok && Array.isArray(json.result) && json.result.length > 0) {
+      for (let i = json.result.length - 1; i >= 0; i--) {
+        const u = json.result[i];
+        const chat = u.message?.chat || u.channel_post?.chat || u.my_chat_member?.chat;
+        if (chat && chat.id) {
+          return { chatId: String(chat.id), title: chat.title || chat.username };
+        }
+      }
+    }
+  } catch {
+    // Non-blocking
+  }
+
+  return { chatId: cleanTarget || "@Ifxreal_bot" };
+}
+
 export class BroadcastController {
   /**
    * Generates formatted message strings for Telegram (HTML) and WhatsApp (Markdown)
@@ -107,22 +138,28 @@ export class BroadcastController {
    */
   static async getStatus(req: Request, res: Response): Promise<void> {
     try {
-      const tgToken = process.env.TELEGRAM_BOT_TOKEN;
-      const tgChannel = process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl.replace("https://t.me/", "@");
+      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+      const tgChannel = ((req.query.target_override as string) || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl).trim();
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
 
       let telegramBotValid = false;
       let telegramBotUsername = "";
+      let autoDiscoveredChat = "";
 
-      if (tgToken && tgToken.includes(":")) {
+      if (cleanToken && cleanToken.includes(":")) {
         try {
-          const checkRes = await fetch(`https://api.telegram.org/bot${tgToken}/getMe`, { signal: AbortSignal.timeout(3000) });
+          const checkRes = await fetch(`https://api.telegram.org/bot${cleanToken}/getMe`, { signal: AbortSignal.timeout(3000) });
           const json: any = await checkRes.json();
           if (json.ok && json.result?.username) {
             telegramBotValid = true;
             telegramBotUsername = json.result.username;
+          }
+
+          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
+          if (resolved.chatId && !resolved.chatId.startsWith("http")) {
+            autoDiscoveredChat = resolved.title ? `${resolved.title} (${resolved.chatId})` : resolved.chatId;
           }
         } catch {
           // Non-blocking connectivity test
@@ -147,11 +184,11 @@ export class BroadcastController {
         success: true,
         data: {
           telegram: {
-            configured: !!tgToken,
+            configured: !!cleanToken,
             connected: telegramBotValid,
             bot_username: telegramBotUsername ? `@${telegramBotUsername}` : null,
-            target_channel: tgChannel,
-            status: tgToken ? (telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING") : "MISSING_BOT_TOKEN"
+            target_channel: autoDiscoveredChat || tgChannel,
+            status: cleanToken ? (telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING") : "MISSING_BOT_TOKEN"
           },
           whatsapp: {
             configured: !!(waPhoneId && waToken) || !!n8nWebhook,
@@ -289,21 +326,24 @@ export class BroadcastController {
         whatsapp?: { sent: boolean; request_id?: string; mode?: string; direct_link?: string; error?: string };
       } = {};
 
-      const tgToken = process.env.TELEGRAM_BOT_TOKEN;
-      const tgChannel = target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl.replace("https://t.me/", "@");
+      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+      const tgChannel = (target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl).trim();
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
 
       // ── 1. TELEGRAM DISPATCH ───────────────────────────────────────────────
       if (channel === "ALL" || channel === "TELEGRAM") {
-        if (tgToken && tgToken.includes(":")) {
+        if (cleanToken && cleanToken.includes(":")) {
+          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
+          const finalChatId = resolved.chatId;
+
           try {
-            const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+            const tgRes = await fetch(`https://api.telegram.org/bot${cleanToken}/sendMessage`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                chat_id: tgChannel,
+                chat_id: finalChatId,
                 text: formatted.telegram,
                 parse_mode: "HTML",
                 disable_web_page_preview: false
@@ -315,20 +355,20 @@ export class BroadcastController {
               results.telegram = {
                 sent: true,
                 message_id: String(tgJson.result?.message_id),
-                target: tgChannel
+                target: finalChatId
               };
             } else {
               results.telegram = {
                 sent: false,
-                error: tgJson.description || "Telegram API rejected message",
-                target: tgChannel
+                error: `${tgJson.description || "Telegram API rejected message"}. (Target: ${finalChatId}). If targeting a group, ensure @Ifxreal_bot is added as Administrator to your group with 'Post Messages' permission.`,
+                target: finalChatId
               };
             }
           } catch (err: any) {
             results.telegram = {
               sent: false,
               error: err.message || "Telegram network dispatch failed",
-              target: tgChannel
+              target: finalChatId
             };
           }
         } else if (n8nWebhook) {

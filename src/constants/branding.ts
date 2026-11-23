@@ -9,7 +9,8 @@ export const BRANDING = {
   careersEmail: "careers@ifxtrades.com",
   whatsappUrl: "https://wa.me/917709583224",
   whatsappCommunityUrl: "https://chat.whatsapp.com/invite/ifxtrades",
-  telegramChannelUrl: "https://t.me/ifxtrades_official",
+  telegramChannelUrl: "https://t.me/+rg9COtEYk2k3MTll",
+  telegramBotUrl: "https://t.me/Ifxreal_bot",
   themeColor: "var(--color33)",
 };
 
