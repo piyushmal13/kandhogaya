@@ -80,7 +80,7 @@
 }
 .ifx-home-shell > .noise-overlay { display: none; }
 .ifx-home-shell > header {
-  top: 0 !important;
+  top: 2rem !important;
   background: rgba(242, 239, 232, .96) !important;
   border-color: var(--ifx-editorial-line) !important;
   box-shadow: 0 1px 0 rgba(23, 26, 29, .04) !important;
@@ -144,7 +144,7 @@
   border: 1px solid var(--ifx-editorial-line) !important;
 }
 .ifx-home-shell #ifx-mobile-navigation {
-  top: 4rem !important;
+  top: 6rem !important;
   background: var(--ifx-editorial-paper) !important;
   color: var(--ifx-editorial-ink) !important;
   border-color: var(--ifx-editorial-line) !important;
