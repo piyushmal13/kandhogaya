@@ -389,7 +389,7 @@ export const Home: React.FC = () => (
         </div>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link to="/research" className="ifx-button-secondary">
-            Read research <ArrowRight size={14} />
+            Browse the research library <ArrowRight size={14} />
           </Link>
           <Link to="/academy" className="ifx-button-primary">
             Visit the academy <ArrowRight size={14} />
