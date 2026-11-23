@@ -1,0 +1,74 @@
+/* IFXTrades editorial system — scoped foundations for the public experience. */
+:root {
+  --ifx-editorial-paper: #f2efe8;
+  --ifx-editorial-paper-soft: #e9e4da;
+  --ifx-editorial-ink: #171a1d;
+  --ifx-editorial-ink-soft: #30363a;
+  --ifx-editorial-muted: #697076;
+  --ifx-editorial-line: rgba(23, 26, 29, 0.16);
+  --ifx-editorial-copper: #a66b45;
+  --ifx-editorial-copper-dark: #77472e;
+  --ifx-editorial-night: #11161a;
+  --ifx-editorial-night-raised: #1b2227;
+  --ifx-editorial-light: #f5f2eb;
+}
+.ifx-editorial {
+  background: var(--ifx-editorial-paper);
+  color: var(--ifx-editorial-ink);
+  font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+.ifx-editorial a { text-decoration: none; }
+.ifx-editorial a:focus-visible,
+.ifx-editorial button:focus-visible {
+  outline: 2px solid var(--ifx-editorial-copper);
+  outline-offset: 4px;
+}
+.ifx-editorial .ifx-display {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.055em;
+}
+.ifx-editorial .ifx-kicker {
+  color: var(--ifx-editorial-copper-dark);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .19em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.ifx-editorial .ifx-rule { border-color: var(--ifx-editorial-line); }
+.ifx-editorial .ifx-button-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: .65rem;
+  min-height: 3.25rem; padding: .8rem 1.25rem;
+  background: var(--ifx-editorial-ink); color: var(--ifx-editorial-light);
+  border: 1px solid var(--ifx-editorial-ink);
+  font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.ifx-editorial .ifx-button-primary:hover { background: var(--ifx-editorial-copper-dark); border-color: var(--ifx-editorial-copper-dark); }
+.ifx-editorial .ifx-button-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: .65rem;
+  min-height: 3.25rem; padding: .8rem 1.25rem;
+  border: 1px solid var(--ifx-editorial-line); color: var(--ifx-editorial-ink);
+  font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+.ifx-editorial .ifx-button-secondary:hover { color: var(--ifx-editorial-copper-dark); border-color: var(--ifx-editorial-copper); }
+.ifx-editorial .ifx-panel {
+  border: 1px solid var(--ifx-editorial-line);
+  background: rgba(255,255,255,.34);
+}
+.ifx-editorial .ifx-dark-panel {
+  background: var(--ifx-editorial-night);
+  color: var(--ifx-editorial-light);
+}
+.ifx-editorial .ifx-link {
+  color: var(--ifx-editorial-copper-dark);
+  font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+}
+.ifx-editorial .ifx-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .ifx-editorial *, .ifx-editorial *::before, .ifx-editorial *::after {
+    scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important;
+  }
+}
