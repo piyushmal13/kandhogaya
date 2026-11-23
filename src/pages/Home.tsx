@@ -46,7 +46,7 @@ export const Home: React.FC = () => (
       keywords={["IFXTrades", "trading technology", "market research", "trading education"]}
       structuredData={[websiteSchema()]}
     />
-    <main className="ifx-editorial min-h-screen">
+    <div className="ifx-editorial min-h-screen">
       <section className="relative overflow-hidden border-b ifx-rule">
         <div className="mx-auto max-w-7xl px-5 pb-16 pt-16 sm:px-8 sm:pb-24 sm:pt-24 lg:pb-28">
           <div className="grid items-end gap-12 lg:grid-cols-12">
@@ -152,7 +152,7 @@ export const Home: React.FC = () => (
           <Link to="/contact" className="ifx-button-primary shrink-0">Contact IFXTrades <ArrowRight size={15} /></Link>
         </div>
       </section>
-    </main>
+    </div>
   </>
 );
 
