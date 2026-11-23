@@ -35,7 +35,7 @@ async function fetchBtcTicker(): Promise<BinanceBtcTicker | null> {
     const payload = await response.json() as Record<string, unknown>;
     const lastPrice = optionalPositiveNumber(payload.lastPrice);
     const closeTime = Number(payload.closeTime);
-    if (!lastPrice || !Number.isFinite(closeTime) || closeTime <= 0) return null;
+    if (!lastPrice || !Number.isFinite(closeTime) || closeTime <= 0 || !Number.isFinite(new Date(closeTime).getTime()) || closeTime > Date.now() + 60_000) return null;
 
     const rawChange = payload.priceChangePercent;
     const changePercent = rawChange === null || rawChange === undefined || rawChange === ''
