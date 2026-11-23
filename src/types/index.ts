@@ -209,6 +209,7 @@ export interface Blog {
     author_bio?: string;
     author_name?: string;
     author_profile_url?: string;
+    reading_time_minutes?: number | string;
     subtitle?: string;
     sidebar_ad?: {
       title: string;
@@ -238,6 +239,7 @@ export interface Blog {
   author_profile_url?: string;
   author_bio?: string;
   video_url?: string;
+  reading_time_minutes?: number | string;
 }
 
 export type ContentPost = Blog;

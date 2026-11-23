@@ -117,6 +117,7 @@ export const Auditor: React.FC = () => {
   const [targetAccount, setTargetAccount] = useState<"prop_firm" | "institutional_compounding" | "retail">("prop_firm");
   const [isAuditing, setIsAuditing] = useState<boolean>(false);
   const [auditResult, setAuditResult] = useState<StrategyAuditResponse | null>(null);
+  const [auditError, setAuditError] = useState<string | null>(null);
   const [copiedSnippetIndex, setCopiedSnippetIndex] = useState<number | null>(null);
 
   // Run Backtest Simulation
@@ -157,10 +158,12 @@ export const Auditor: React.FC = () => {
     }
   };
 
-  // Run Code Static Audit
+  // Run the server-side code audit. Never manufacture a compliance score locally.
   const handleAudit = async () => {
     if (!code.trim()) return;
     setIsAuditing(true);
+    setAuditError(null);
+    setAuditResult(null);
 
     try {
       const res = await fetch("/api/audit-strategy", {
@@ -169,54 +172,15 @@ export const Auditor: React.FC = () => {
         body: JSON.stringify({ code, strategyType, targetAccount })
       });
 
-      if (res.ok) {
-        const json: StrategyAuditResponse = await res.json();
-        setAuditResult(json);
-      } else {
-        throw new Error("Audit endpoint returned error");
+      if (!res.ok) throw new Error("The code-audit service returned an error.");
+      const json: StrategyAuditResponse = await res.json();
+      if (!json || json.success !== true || !json.scorecard) {
+        throw new Error("The code-audit service did not return a complete result.");
       }
+      setAuditResult(json);
     } catch {
-      // Deterministic fallback response if server call unavailable
-      setAuditResult({
-        success: true,
-        modelUsed: "IFX Client-Side Deterministic Static Auditor",
-        scorecard: {
-          propFirmSurvivalScore: code.includes("Multiplier") || code.includes("* 2") ? 36 : 88,
-          isPropFirmSafe: !(code.includes("Multiplier") || code.includes("* 2")),
-          spreadSlippageSensitivity: code.includes("Spread") ? "LOW" : "HIGH",
-          newsSpikeExposure: code.includes("News") ? "GUARDED" : "SEVERE",
-          estimatedMaxDrawdown: code.includes("Multiplier") ? "> 26.5% (High Liquidation Risk)" : "< 3.8% (Prop Firm Compliant)",
-          detectedType: `${strategyType.toUpperCase()} Strategy`
-        },
-        vulnerabilities: code.includes("Multiplier") ? [
-          {
-            severity: "CRITICAL",
-            title: "Exponential Martingale Multiplier Detected",
-            description: "Scaling trade volume by 2.0x during drawdown guarantees capital breach on prop firm 4.5% daily loss rules."
-          },
-          {
-            severity: "CRITICAL",
-            title: "Missing Hard Terminal Stop Loss",
-            description: "Orders are dispatched with zero SL parameter, exposing entire account balance to flash liquidity voids."
-          }
-        ] : [
-          {
-            severity: "NOTICE",
-            title: "Controlled Risk Profile",
-            description: "Strategy incorporates ATR position sizing and spread bounds."
-          }
-        ],
-        institutionalFixes: [
-          {
-            title: "Switch to Constant Fractional Volatility Sizing",
-            recommendation: "Replace lot multipliers with ATR risk sizing (max 0.5% balance risk per trade).",
-            codeSnippet: "double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;\ndouble atr = iATR(_Symbol, _Period, 14, 0);\ndouble lotSize = MathMin(MaxLot, riskAmount / (atr * 100000));"
-          }
-        ],
-        executiveSummary: code.includes("Multiplier")
-          ? "CRITICAL WARNING: Strategy exhibits fatal martingale doubling characteristics that will immediately fail prop-firm evaluations."
-          : "PASSED: Strategy respects institutional risk boundaries and conforms to prop-firm maximum drawdown limits."
-      });
+      setAuditResult(null);
+      setAuditError("The code-audit service is unavailable or returned an incomplete result. No local compliance score, drawdown estimate or pass/fail judgement has been substituted.");
     } finally {
       setIsAuditing(false);
     }
@@ -311,8 +275,8 @@ export const Auditor: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Strategy Backtester & Risk Auditor | IFXTrades"
-        description="Simulate quantitative trading rules against authentic historical OHLCV market candles. Zero fake data. Verified prop-firm drawdown survival scoring and MQL5 AST auditor."
+        title="Strategy backtesting and code review tools | IFXTrades"
+        description="Explore strategy backtesting and code-review tools. Data coverage, assumptions and analysis limitations should be reviewed before using results; no prop-firm compliance or trading outcome is guaranteed."
         path="/auditor"
         keywords={[
           "forex strategy backtester",
@@ -340,7 +304,7 @@ export const Auditor: React.FC = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              Simulate quantitative rules candle-by-candle against authentic historical OHLCV prices. Verify prop-firm survival (&lt;4.5% drawdown) and inspect AST vulnerabilities before risking live capital.
+              Explore strategy rules against the historical data currently available to the simulator and review code for potential issues. Test coverage and static analysis cannot certify future performance or prop-firm compliance.
             </p>
 
             {/* Mode Switcher Tabs */}
@@ -384,7 +348,7 @@ export const Auditor: React.FC = () => {
                 </div>
                 <h3 className="text-base font-bold text-white">Why Pro Traders Choose IFXTrades Over Retail Paid Tools</h3>
                 <p className="text-xs text-slate-300 max-w-3xl">
-                  Retail backtesters (like VibeTrader, TradeZella, or PineConnector) charge $39 to $99/month for simulated numbers. IFXTrades delivers deterministic candle playback, prop-firm survival compliance (&lt;4.5% daily drawdown), and automated AST code auditing 100% free with complete client-side data privacy.
+                  Review the simulator output, data coverage, fees, slippage assumptions and code findings. A backtest or static code review cannot guarantee prop-firm eligibility, drawdown limits or live execution behaviour.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
@@ -718,7 +682,7 @@ export const Auditor: React.FC = () => {
                     </p>
                     <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-left text-xs text-slate-300">
                       <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Verification 01</div>
+                        <div className="text-[10px] text-slate-500 uppercase">Review 01</div>
                         <div className="font-bold text-white mt-0.5">Real OHLCV Candles</div>
                       </div>
                       <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
@@ -726,7 +690,7 @@ export const Auditor: React.FC = () => {
                         <div className="font-bold text-white mt-0.5">&lt;4.5% Drawdown Rule</div>
                       </div>
                       <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Verification 03</div>
+                        <div className="text-[10px] text-slate-500 uppercase">Review 03</div>
                         <div className="font-bold text-white mt-0.5">Expectancy (R) Math</div>
                       </div>
                     </div>
@@ -822,7 +786,7 @@ export const Auditor: React.FC = () => {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                   <span className="text-[11px] text-slate-400">
-                    Runs zero-storage security audits. Your proprietary algorithms are never retained.
+                    Do not submit credentials, API keys, customer data or confidential source code unless the applicable data-handling terms have been reviewed.
                   </span>
 
                   <button
@@ -845,7 +809,12 @@ export const Auditor: React.FC = () => {
 
               {/* Right 5 Cols: Scorecard Output */}
               <div className="lg:col-span-5 space-y-6">
-                {auditResult ? (
+                {auditError ? (
+                  <div className="bg-[#0D121D] border border-amber-500/30 rounded-2xl p-6" role="alert">
+                    <div className="flex items-center gap-2 text-amber-300 font-semibold mb-3"><Info className="w-4 h-4" /> Audit unavailable</div>
+                    <p className="text-xs text-slate-300 leading-relaxed">{auditError}</p>
+                  </div>
+                ) : auditResult ? (
                   <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
                     <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
                       <div>

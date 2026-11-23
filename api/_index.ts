@@ -20,7 +20,6 @@
 import express, { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { websiteMarketAdapter } from "../ifx-os/website/market/marketAdapter";
 import { ContentController } from "../server-api/controllers/ContentController";
 import { IntelligenceController } from "../server-api/controllers/IntelligenceController";
 import { OperationsController } from "../server-api/controllers/OperationsController";
@@ -61,7 +60,7 @@ const getSupabaseServiceKey = (): string | undefined =>
   getEnv("SUPABASE_SERVICE_ROLE_KEY") || 
   getEnv("SUPABASE_SERVICE_KEY") || 
   undefined;
-const getAdminSecretKey = (): string => (getEnv("ADMIN_SECRET_KEY") || "ifx-sovereign-admin-2026").trim();
+const getAdminSecretKey = (): string => getEnv("ADMIN_SECRET_KEY");
 
 let supabaseInstance: SupabaseClient | null = null;
 
@@ -379,8 +378,8 @@ app.get("/api/news", async (req: Request, res: Response) => {
 // QUANTITATIVE STRATEGY RISK AUDITOR (`/api/audit-strategy`)
 // ============================================================================
 
-// Server-side market quote proxy. Provider credentials never enter the browser bundle.
-// Uses IntelligenceController with LiveMarketFeedProvider fallback for 100% serverless uptime.
+// Market quote API is the only browser read boundary. Third-party provider requests
+// stay server-side; public fallback is limited to timestamped, approved crypto quotes.
 app.get("/api/intelligence/market", IntelligenceController.getMarketQuotes);
 
 app.post("/api/audit-strategy", async (req: Request, res: Response) => {

@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, ShieldCheck, Trophy, BarChart3, Users } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { InstitutionalBackground } from "../animations/InstitutionalBackground";
 
@@ -34,7 +34,7 @@ export const HeroSection = () => {
           >
             <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
             <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#D4AF37]">
-              Asia's Premier Education Desk
+              Market education and research
             </span>
           </motion.div>
 
@@ -54,7 +54,7 @@ export const HeroSection = () => {
             transition={{ delay: 0.2, duration: 0.8, ease: SNAP }}
             className="mb-10 max-w-2xl mx-auto text-[#8A9AAB] text-lg sm:text-xl font-medium leading-relaxed"
           >
-            Gain the ultimate trading edge. Access professional algorithmic execution frameworks, premium macro research, and live trading sessions designed for serious retail and proprietary traders.
+            Explore market information, trading education, research and software resources. Review product scope, availability and risk before making decisions.
           </motion.p>
 
           <motion.div
@@ -77,29 +77,18 @@ export const HeroSection = () => {
             </Link>
           </motion.div>
 
-          {/* Trust Metrics */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5, duration: 1 }}
-            className="flex flex-wrap justify-center items-center gap-8 sm:gap-16 mt-16 pt-8 border-t border-white/[0.05] w-full max-w-3xl mx-auto"
-          >
+          <div className="mt-16 pt-8 border-t border-white/[0.05] max-w-3xl mx-auto grid sm:grid-cols-3 gap-6 text-left">
             {[
-              { icon: Users, label: "Active Professionals", value: "12,000+" },
-              { icon: BarChart3, label: "Macro Insights", value: "Daily Analysis" },
-              { icon: Trophy, label: "Success Rate", value: "Proven Models" }
-            ].map((stat) => (
-              <div key={stat.label} className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#D4AF37]/10 flex items-center justify-center shrink-0">
-                  <stat.icon className="w-5 h-5 text-[#D4AF37]" />
-                </div>
-                <div className="flex flex-col text-left">
-                  <div className="text-lg font-bold text-white leading-tight">{stat.value}</div>
-                  <div className="text-[11px] text-[#8A9AAB] font-medium uppercase tracking-wider">{stat.label}</div>
-                </div>
+              { label: "Market information", value: "Source-aware" },
+              { label: "Research and education", value: "Editorial resources" },
+              { label: "Trading workflows", value: "Availability varies" }
+            ].map((item) => (
+              <div key={item.label} className="border-l border-white/15 pl-4">
+                <div className="text-sm font-semibold text-white">{item.value}</div>
+                <div className="text-[11px] text-[#8A9AAB] uppercase tracking-wider mt-1">{item.label}</div>
               </div>
             ))}
-          </motion.div>
+          </div>
         </div>
 
 

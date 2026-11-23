@@ -1,401 +1,121 @@
 import React, { useState } from "react";
+import { ArrowUpRight, CreditCard, FileText, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
-import {
-  Check,
-  X,
-  Zap,
-  ArrowRight,
-  ShieldCheck,
-  Terminal,
-  Cpu,
-  Layers,
-  Sparkles,
-  HelpCircle,
-  Building,
-  CreditCard,
-  Lock,
-  Gift
-} from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { useAuth } from "../contexts/AuthContext";
-import { useToast } from "../contexts/ToastContext";
-import { USDT_NETWORKS } from "../config/cryptoAddresses";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 
 export const Pricing: React.FC = () => {
-  const [activeCommercialTrack, setActiveCommercialTrack] = useState<"research" | "licensing">("research");
+  const [activeTrack, setActiveTrack] = useState<"research" | "software">("research");
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "annual">("annual");
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [checkoutProduct, setCheckoutProduct] = useState<{ id: string; name: string; price: number } | null>(null);
 
-  const { user } = useAuth();
-  const { info, success } = useToast();
-
   const handleStartCheckout = (name: string, price: number) => {
-    setCheckoutProduct({ id: `IFX-${name.replace(/\s+/g, "-").toUpperCase()}`, name, price });
+    setCheckoutProduct({ id: "IFX-" + name.replace(/\s+/g, "-").toUpperCase(), name, price });
     setPurchaseModalOpen(true);
   };
 
+  const researchPrice = billingPeriod === "annual" ? 1800 : 199;
+
   return (
-    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <main className="ifx-editorial min-h-screen pb-24">
       <PageMeta
-        title="Institutional Pricing & Commercial Tracks | IFXTrades"
-        description="Transparent institutional pricing for IFX Pro Desk Research and QuantX MQL5 algorithmic bridge licensing. Compare commercial licenses and sponsored broker allocations."
+        title="Plans and software licensing | IFXTrades"
+        description="Review the currently published IFXTrades research and software pricing. Confirm deliverables, eligibility, renewal, tax and payment terms in the order documents before purchase."
         path="/pricing"
-        keywords={[
-          "IFXTrades pricing",
-          "institutional forex research cost",
-          "MQL5 algo licensing plans",
-          "MT5 liquidity bridge cost",
-          "sponsored broker algo allocation"
-        ]}
+        keywords={["IFXTrades pricing", "research subscription", "software licensing"]}
       />
-
-      {/* Atmospheric Radial Lights */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1400px] h-[550px] bg-[radial-gradient(ellipse_at_top,rgba(198,168,90,0.06)_0%,transparent_70%)]" />
-        <div className="absolute bottom-0 right-0 w-[500px] h-[400px] bg-[radial-gradient(ellipse_at_bottom_right,rgba(15,20,29,0.8),transparent_70%)]" />
-      </div>
-
-      <div className="max-w-7xl mx-auto relative z-10 space-y-16">
-        
-        {/* Header Block */}
-        <div className="text-center space-y-5 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
-            <Layers className="w-3.5 h-3.5" />
-            Transparent Commercial Tracks
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F2EB] uppercase tracking-tight leading-[1.05]">
-            Institutional <br />
-            <span className="italic font-serif text-[#C6A85A]">Commercial Structure.</span>
-          </h1>
-
-          <p className="text-xs sm:text-sm text-[#8A9AAB] leading-relaxed max-w-2xl mx-auto font-normal">
-            No retail hidden fees or forced upsells. Clear, deterministic commercial terms for quantitative macroeconomic intelligence and production-grade MQL5 algorithmic software.
+      <section className="px-6 sm:px-10 pt-16 md:pt-24 pb-16 border-b ifx-rule">
+        <div className="max-w-7xl mx-auto">
+          <p className="ifx-kicker mb-6">Plans and licensing</p>
+          <h1 className="ifx-display text-5xl sm:text-6xl lg:text-8xl leading-[.96] max-w-5xl mb-8">Clear prices. Clear scope. No assumed promises.</h1>
+          <p className="max-w-3xl text-base sm:text-lg leading-relaxed" style={{ color: "var(--ifx-editorial-muted)" }}>
+            Review the published prices below, then read the applicable order and service terms. The exact product, deliverables, data access, supported environments, renewal and support arrangements must be confirmed before payment.
           </p>
-
-          {/* Track Switcher */}
-          <div className="flex items-center justify-center gap-3 pt-6">
-            <button
-              onClick={() => setActiveCommercialTrack("research")}
-              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
-                activeCommercialTrack === "research"
-                  ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
-                  : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
-              }`}
-            >
-              <Building className="w-4 h-4" /> Track A: Pro Desk Research
-            </button>
-
-            <button
-              onClick={() => setActiveCommercialTrack("licensing")}
-              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
-                activeCommercialTrack === "licensing"
-                  ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
-                  : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
-              }`}
-            >
-              <Cpu className="w-4 h-4" /> Track B: Algo &amp; Bridge Licensing
-            </button>
+          <div className="flex flex-wrap gap-2 mt-9">
+            <button type="button" onClick={() => setActiveTrack("research")} aria-pressed={activeTrack === "research"} className={activeTrack === "research" ? "ifx-button-primary !w-auto" : "ifx-button-secondary !w-auto"}>Research plans</button>
+            <button type="button" onClick={() => setActiveTrack("software")} aria-pressed={activeTrack === "software"} className={activeTrack === "software" ? "ifx-button-primary !w-auto" : "ifx-button-secondary !w-auto"}>Software licensing</button>
           </div>
         </div>
+      </section>
 
-        {/* ── TRACK A: IFX PRO DESK RESEARCH ── */}
-        {activeCommercialTrack === "research" && (
-          <div className="space-y-12">
-            {/* Billing period toggle */}
-            <div className="flex items-center justify-center gap-3">
-              <span className={`text-xs font-bold uppercase tracking-wider ${billingPeriod === "monthly" ? "text-white" : "text-white/40"}`}>
-                Monthly Billing
-              </span>
-              <button
-                type="button"
-                onClick={() => setBillingPeriod(billingPeriod === "monthly" ? "annual" : "monthly")}
-                className="w-14 h-8 rounded-full bg-[#0F141D] border border-white/15 p-1 relative transition-colors cursor-pointer"
-                aria-label="Toggle annual or monthly billing"
-              >
-                <div
-                  className={`w-6 h-6 rounded-full bg-[#C6A85A] transition-transform ${
-                    billingPeriod === "annual" ? "translate-x-6" : "translate-x-0"
-                  }`}
-                />
-              </button>
-              <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${billingPeriod === "annual" ? "text-white" : "text-white/40"}`}>
-                Annual Billing <span className="px-2 py-0.5 rounded bg-[#C6A85A]/20 text-[#C6A85A] text-[9px] font-black uppercase">Save 25%</span>
-              </span>
-            </div>
-
-            {/* Plans Comparison Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-              
-              {/* Free Wire Tier */}
-              <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
-                <div className="space-y-6">
-                  <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
-                    Open Community
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      Free Intelligence Wire
-                    </h3>
-                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Essential daily macro calendar events and central bank summaries for active FX and commodity traders.
-                    </p>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#F5F2EB]">$0</span>
-                    <span className="text-xs text-white/40 uppercase font-mono">/ Forever</span>
-                  </div>
-
-                  {/* Feature checklist */}
-                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
-                    {[
-                      "Daily macro calendar event notifications",
-                      "FOMC, ECB & BOJ policy meeting summaries",
-                      "Weekly institutional market wrap memos",
-                      "Public Telegram community access",
-                      "Standard economic impact scoring"
-                    ].map((feature, i) => (
-                      <div key={i} className="flex items-center gap-3 text-xs text-[#8A9AAB]">
-                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>{feature}</span>
-                      </div>
-                    ))}
-                    {[
-                      "Real-time institutional order flow telemetry",
-                      "CFTC COT positioning models & spreadsheets",
-                      "Direct desk analyst Q&A channel",
-                      "The IFX Traders Manual full PDF release"
-                    ].map((feature, i) => (
-                      <div key={i} className="flex items-center gap-3 text-xs text-white/20">
-                        <X className="w-4 h-4 text-white/20 shrink-0" />
-                        <span>{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Link
-                  to="/research"
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
-                >
-                  Access Live Research Wire <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+      {activeTrack === "research" ? (
+        <section className="px-6 sm:px-10 py-14 md:py-20">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+              <div>
+                <p className="ifx-kicker mb-2">Research access</p>
+                <h2 className="ifx-display text-3xl sm:text-4xl">Choose a research tier.</h2>
               </div>
-
-              {/* Pro Desk Tier */}
-              <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
-                <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Flagship Institutional Desk
-                </div>
-
-                <div className="space-y-6">
-                  <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
-                    Proprietary Alpha Desk
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      IFX Pro Desk Tier
-                    </h3>
-                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Complete institutional intelligence wire. Real-time liquidity telemetry, proprietary positioning models, and direct desk interaction.
-                    </p>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#C6A85A]">
-                      {billingPeriod === "annual" ? "$150" : "$199"}
-                    </span>
-                    <span className="text-xs text-white/40 uppercase font-mono">
-                      / month {billingPeriod === "annual" && "(Billed $1,800 annually)"}
-                    </span>
-                  </div>
-
-                  {/* Feature checklist */}
-                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
-                    {[
-                      "Everything in Free Wire Tier included",
-                      "Real-time institutional order flow telemetry (NY4 / LD4)",
-                      "Proprietary CFTC COT positioning models & raw spreadsheets",
-                      "Daily morning audio brief & institutional desk memos",
-                      "Direct desk analyst Q&A & macro scenario briefings",
-                      "The IFX Traders Manual (Vol. 1) + quarterly updates",
-                      "VIP Institutional Telegram desk channel access",
-                      "Priority desk support & customized event alert triggers"
-                    ].map((feature, i) => (
-                      <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
-                        <Check className="w-4 h-4 text-[#C6A85A] shrink-0" />
-                        <span>{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleStartCheckout(
-                      "IFX Pro Desk Research Access",
-                      billingPeriod === "annual" ? 1800 : 199
-                    )
-                  }
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
-                >
-                  Activate Pro Desk Access <ArrowRight className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-3 text-xs">
+                <span className={billingPeriod === "monthly" ? "font-semibold" : "opacity-60"}>Monthly</span>
+                <button type="button" onClick={() => setBillingPeriod(billingPeriod === "monthly" ? "annual" : "monthly")} aria-label="Toggle monthly or annual billing" aria-pressed={billingPeriod === "annual"} className="w-12 h-7 border ifx-rule rounded-full p-1">
+                  <span className={"block w-5 h-5 bg-[var(--ifx-editorial-ink)] rounded-full transition-transform " + (billingPeriod === "annual" ? "translate-x-5" : "")} />
                 </button>
+                <span className={billingPeriod === "annual" ? "font-semibold" : "opacity-60"}>Annual</span>
               </div>
-
+            </div>
+            <div className="grid md:grid-cols-2 gap-4 max-w-5xl">
+              <article className="ifx-panel p-7 sm:p-9 flex flex-col">
+                <p className="ifx-kicker mb-4">Public access</p>
+                <h3 className="ifx-display text-3xl mb-3">Free Intelligence Wire</h3>
+                <p className="text-sm leading-7 flex-1" style={{ color: "var(--ifx-editorial-muted)" }}>Access the public research archive, market context and calendar information when published source-backed records are available.</p>
+                <p className="text-4xl font-semibold mt-8">$0 <span className="text-xs font-normal opacity-60">USD</span></p>
+                <Link to="/research" className="ifx-button-secondary mt-6">Explore public research <ArrowUpRight size={14} /></Link>
+              </article>
+              <article className="ifx-dark-panel p-7 sm:p-9 flex flex-col">
+                <p className="ifx-kicker !text-[#d29a70] mb-4">Paid research tier</p>
+                <h3 className="ifx-display text-3xl mb-3">IFX Pro Desk</h3>
+                <p className="text-sm leading-7 text-white/70 flex-1">A paid research access tier. Confirm the exact content, data coverage, communication channels, availability and support included in the current order terms before subscribing.</p>
+                <p className="text-4xl font-semibold mt-8">{billingPeriod === "annual" ? "$150" : "$199"} <span className="text-xs font-normal text-white/60">USD / month</span></p>
+                {billingPeriod === "annual" && <p className="text-xs text-white/50 mt-2">Billed as $1,800 USD annually</p>}
+                <button type="button" onClick={() => handleStartCheckout("IFX Pro Desk Research Access", researchPrice)} className="ifx-button-primary mt-6">Continue to checkout <ArrowUpRight size={14} /></button>
+              </article>
             </div>
           </div>
-        )}
-
-        {/* ── TRACK B: QUANTX ALGO & BRIDGE LICENSING ── */}
-        {activeCommercialTrack === "licensing" && (
-          <div className="space-y-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-              
-              {/* Option 1: Direct Commercial License */}
-              <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
-                <div className="space-y-6">
-                  <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
-                    Direct Ownership
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      Direct Software License
-                    </h3>
-                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Deploy on any broker of your choice without account restrictions. Direct compiled binaries, source configuration sets, and private updates.
-                    </p>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#F5F2EB]">$990</span>
-                    <span className="text-xs text-white/40 uppercase font-mono">/ One-Time Perpetual</span>
-                  </div>
-
-                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
-                    {[
-                      "Compiled MT4/MT5 EX5 & EX4 algorithmic binaries",
-                      "Uncapped live trading accounts under licensee name",
-                      "Sub-millisecond socket bridge connectors",
-                      "Full parameter optimization sets (.set files)",
-                      "Lifetime algorithmic updates & bug fixes",
-                      "Private GitHub release repo & developer documentation"
-                    ].map((feature, i) => (
-                      <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
-                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleStartCheckout("QuantX Direct Software License", 990)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
-                >
-                  Purchase Direct License <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* Option 2: Sponsored Partner Broker Allocation */}
-              <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
-                <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Subsidized Institutional Path
-                </div>
-
-                <div className="space-y-6">
-                  <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
-                    Partner Broker Sponsored
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      Partner Broker Allocation
-                    </h3>
-                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Zero software license fee. Receive fully licensed QuantX algorithms sponsored by our vetted Tier-1 partner brokers upon account funding and active trading.
-                    </p>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#C6A85A]">$0</span>
-                    <span className="text-xs text-white/40 uppercase font-mono">
-                      Direct Fee (Fund &amp; Trade Active Volume)
-                    </span>
-                  </div>
-
-                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
-                    {[
-                      "Zero upfront software charge for QuantX algorithms",
-                      "Subsidized deployment on Vantage, IC Markets, or Markets4you",
-                      "Automated weekly IB rebate cashback on all traded lots",
-                      "Pre-configured NY4 co-located latency routing",
-                      "Continuous algorithmic maintenance & desk monitoring",
-                      "Complimentary IFX Pro Desk Research access while active"
-                    ].map((feature, i) => (
-                      <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
-                        <Check className="w-4 h-4 text-[#C6A85A] shrink-0" />
-                        <span>{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Link
-                  to="/marketplace"
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
-                >
-                  Deploy via Partner Broker <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-            </div>
+        </section>
+      ) : (
+        <section className="px-6 sm:px-10 py-14 md:py-20">
+          <div className="max-w-7xl mx-auto grid lg:grid-cols-[1fr_.9fr] gap-6">
+            <article className="ifx-panel p-7 sm:p-10">
+              <p className="ifx-kicker mb-4">Direct licence</p>
+              <h2 className="ifx-display text-3xl sm:text-4xl mb-4">QuantX software licence</h2>
+              <p className="text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>The current website price for the direct software licence is shown below. Before purchase, confirm the exact software version, supported terminal, account limits, usage rights, deliverables, update policy and support scope in the order terms.</p>
+              <p className="text-4xl font-semibold mt-8">$990 <span className="text-xs font-normal opacity-60">USD · one-time displayed price</span></p>
+              <button type="button" onClick={() => handleStartCheckout("QuantX Direct Software License", 990)} className="ifx-button-primary mt-6">Continue to checkout <ArrowUpRight size={14} /></button>
+            </article>
+            <article className="ifx-dark-panel p-7 sm:p-10">
+              <p className="ifx-kicker !text-[#d29a70] mb-4">Institutional and partner enquiries</p>
+              <h2 className="ifx-display text-3xl mb-4">Discuss a deployment requirement.</h2>
+              <p className="text-sm leading-7 text-white/70">Any partner-sponsored access, broker arrangement, rebate, bridge or bespoke integration requires independent due diligence and a written agreement. No specific broker, execution venue or sponsored benefit is represented as available on this page.</p>
+              <Link to="/contact" className="ifx-button-secondary mt-6 !text-white !border-white/25">Contact the team <ArrowUpRight size={14} /></Link>
+            </article>
           </div>
-        )}
+        </section>
+      )}
 
-        {/* Accepted Settlement Rails */}
-        <div className="p-8 rounded-3xl border border-white/[0.06] bg-[#0F141D] max-w-4xl mx-auto space-y-4 text-center">
-          <div className="text-xs font-black uppercase tracking-widest text-[#C6A85A]">
-            Institutional Settlement Infrastructure
-          </div>
-          <p className="text-xs text-[#8A9AAB] max-w-xl mx-auto font-normal">
-            We accept global institutional payment methods with instant automated license key generation upon confirmation.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Bank Wire / SWIFT</span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Visa / Mastercard</span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-blue-500/30 text-blue-400 rounded-lg text-[9px] font-mono uppercase font-bold">UPI (PhonePe, GPay)</span>
-            {USDT_NETWORKS.map((n) => (
-              <span key={n.id} className={`px-3.5 py-1.5 bg-[#0B0D10] ${n.borderColor} border rounded-lg text-[9px] font-mono ${n.color} uppercase font-bold`}>
-                {n.name}
-              </span>
-            ))}
-          </div>
+      <section className="px-6 sm:px-10">
+        <div className="max-w-7xl mx-auto border-t ifx-rule pt-10 grid md:grid-cols-3 gap-8">
+          <div className="flex gap-3"><FileText size={20} className="shrink-0" /><p className="text-xs leading-6" style={{ color: "var(--ifx-editorial-muted)" }}>Read the order documents for included services, billing frequency, renewal, cancellation, tax and refund terms.</p></div>
+          <div className="flex gap-3"><CreditCard size={20} className="shrink-0" /><p className="text-xs leading-6" style={{ color: "var(--ifx-editorial-muted)" }}>Available payment methods and currencies are displayed in checkout. Confirm the details before authorising payment.</p></div>
+          <div className="flex gap-3"><ShieldCheck size={20} className="shrink-0" /><p className="text-xs leading-6" style={{ color: "var(--ifx-editorial-muted)" }}>A product or research subscription does not guarantee trading performance, market access, execution quality or profit.</p></div>
         </div>
+        <p className="max-w-7xl mx-auto text-xs leading-6 mt-10" style={{ color: "var(--ifx-editorial-muted)" }}>
+          Trading involves risk and may result in loss. Review the <Link to="/terms" className="underline">Terms of Service</Link> and <Link to="/risk" className="underline">Risk Disclosure</Link>. The listed website prices and commercial descriptions should be confirmed against the final order documents before a purchase is accepted.
+        </p>
+      </section>
 
-        {/* Legal Disclaimer */}
-        <div className="text-center text-[10px] text-[#8A9AAB]/60 max-w-2xl mx-auto space-y-1">
-          <p>IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p>
-          <p>All sales of downloadable software and digital research services are governed by our Terms of Service.</p>
-        </div>
-
-      </div>
-
-      {/* Checkout Modal */}
-      <AnimatePresence>
-        {purchaseModalOpen && checkoutProduct && (
-          <PurchaseModal
-            plan={checkoutProduct.name}
-            amount={checkoutProduct.price}
-            productId={checkoutProduct.id}
-            onClose={() => {
-              setPurchaseModalOpen(false);
-              setCheckoutProduct(null);
-            }}
-          />
-        )}
-      </AnimatePresence>
+      {purchaseModalOpen && checkoutProduct && (
+        <PurchaseModal
+          plan={checkoutProduct.name}
+          amount={checkoutProduct.price}
+          productId={checkoutProduct.id}
+          onClose={() => {
+            setPurchaseModalOpen(false);
+            setCheckoutProduct(null);
+          }}
+        />
+      )}
     </main>
   );
 };

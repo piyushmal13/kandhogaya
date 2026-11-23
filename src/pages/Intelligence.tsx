@@ -1,333 +1,209 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import {
-  Radar,
-  Activity,
-  ShieldCheck,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Clock,
-  Filter,
-  RefreshCw,
-  ExternalLink,
-  Zap,
-  Globe2,
-  Calendar,
-  Lock,
-  ArrowRight
+  Radar, Activity, TrendingUp, TrendingDown, Minus, Clock, Filter,
+  RefreshCw, ExternalLink, ArrowRight, BookOpen, ShieldCheck, AlertCircle
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { BlogComments } from "../components/blog/BlogComments";
+
 interface MacroNewsItem {
   id: string;
   headline: string;
   summary: string;
   category: "gold" | "majors" | "crypto" | "macro";
-  impact: "HIGH" | "MEDIUM" | "LOW";
+  impact: "HIGH" | "MEDIUM" | "LOW" | null;
   source: string;
-  sourceUrl?: string;
+  sourceUrl: string;
   imageUrl?: string;
   timestamp: string;
   relatedSymbols: string[];
-  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL" | null;
 }
 
 type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "high_impact";
 
+const isHttpUrl = (value: unknown): value is string => {
+  if (typeof value !== "string" || !value.trim()) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+};
+
 const macroCommentSlug = (item: MacroNewsItem): string => {
   const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  const headline = normalize(item.headline).slice(0, 110) || "market-update";
-  const id = normalize(item.id).slice(0, 36) || "feed-item";
-  return `macro-${headline}-${id}`.slice(0, 180).replace(/-+$/g, "");
+  return `macro-${normalize(item.headline).slice(0, 110)}-${normalize(item.id).slice(0, 36)}`
+    .slice(0, 180).replace(/-+$/g, "");
 };
 
 export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
   const [isLoading, setIsLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState<string>("Awaiting source feed");
+  const [lastChecked, setLastChecked] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const fetchNews = async (cat: CategoryFilter) => {
+  const fetchNews = async (category: CategoryFilter) => {
     setIsLoading(true);
+    setLoadError(null);
     try {
-      const param = cat === "all" ? "" : `?category=${encodeURIComponent(cat)}`;
-      const res = await fetch(`/api/news${param}`, {
-        headers: { Accept: "application/json" }
-      });
-      if (!res.ok) throw new Error(`News endpoint returned ${res.status}`);
-      const json = await res.json();
+      const param = category === "all" ? "" : `?category=${encodeURIComponent(category)}`;
+      const response = await fetch(`/api/news${param}`, { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error(`News endpoint returned ${response.status}`);
+      const json = await response.json();
       const rows = Array.isArray(json.news) ? json.news : Array.isArray(json.data) ? json.data : [];
-      const normalized: MacroNewsItem[] = rows.map((item: any, index: number) => {
+      const normalized = rows.flatMap((item: any, index: number) => {
+        const headline = String(item.headline || item.title || "").trim();
+        const summary = String(item.summary || item.description || item.content || "").trim();
+        const source = String(item.source || item.source_name || "").trim();
+        const sourceUrl = item.sourceUrl || item.source_url;
+        const timestamp = String(item.timestamp || item.published_at || "").trim();
+        if (!headline || !summary || !source || !isHttpUrl(sourceUrl) || !Number.isFinite(Date.parse(timestamp))) return [];
+
         const rawCategory = String(item.category || "macro").toLowerCase();
-        const rawImpact = String(item.impact || "LOW").toUpperCase();
-        const rawBias = String(item.bias || item.sentiment || "NEUTRAL").toUpperCase();
-        return {
-          id: String(item.id || item.external_id || item.headline || `feed-item-${index}`),
-          headline: String(item.headline || item.title || "Untitled source item"),
-          summary: String(item.summary || item.description || item.content || ""),
-          category: rawCategory.includes("gold") ? "gold"
+        const rawImpact = String(item.impact || "").toUpperCase();
+        const rawBias = String(item.bias || item.sentiment || "").toUpperCase();
+        const symbols = Array.isArray(item.relatedSymbols) ? item.relatedSymbols
+          : Array.isArray(item.related_symbols) ? item.related_symbols
+          : Array.isArray(item.affected_pairs) ? item.affected_pairs : [];
+
+        const imageUrl = isHttpUrl(item.imageUrl || item.image_url) ? (item.imageUrl || item.image_url) : undefined;
+        return [{
+          id: String(item.id || item.external_id || `${sourceUrl}-${timestamp}-${index}`),
+          headline,
+          summary,
+          category: (rawCategory.includes("gold") ? "gold"
             : rawCategory.includes("crypto") ? "crypto"
-            : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
-          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
-          source: String(item.source || item.source_name || "Source not identified"),
-          sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
-          imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : "",
-          timestamp: String(item.timestamp || item.published_at || item.created_at || ""),
-          relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
-            : Array.isArray(item.related_symbols) ? item.related_symbols
-            : Array.isArray(item.affected_pairs) ? item.affected_pairs : [],
-          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "NEUTRAL") as MacroNewsItem["bias"]
-        };
+            : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro") as MacroNewsItem["category"],
+          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : null) as MacroNewsItem["impact"],
+          source,
+          sourceUrl,
+          imageUrl,
+          timestamp,
+          relatedSymbols: symbols.filter((value: unknown): value is string => typeof value === "string"),
+          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : null) as MacroNewsItem["bias"]
+        }];
       });
       setNews(normalized);
-      setLastUpdated(new Date().toLocaleTimeString());
+      setLastChecked(new Date().toISOString());
     } catch {
       setNews([]);
-      setLastUpdated("Feed unavailable");
+      setLoadError("The source feed could not be reached. No sample headlines, impact labels or market bias are being substituted.");
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchNews(activeFilter);
+    void fetchNews(activeFilter);
   }, [activeFilter]);
 
-  const getImpactBadge = (impact: 'HIGH' | 'MEDIUM' | 'LOW') => {
-    switch (impact) {
-      case 'HIGH':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">HIGH VOLATILITY</span>;
-      case 'MEDIUM':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">MEDIUM</span>;
-      case 'LOW':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">LOW</span>;
-    }
-  };
-
-  const getBiasIcon = (bias: 'BULLISH' | 'BEARISH' | 'NEUTRAL') => {
-    switch (bias) {
-      case 'BULLISH':
-        return <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400"><TrendingUp className="w-3.5 h-3.5" /> BULLISH</span>;
-      case 'BEARISH':
-        return <span className="flex items-center gap-1 text-[11px] font-bold text-rose-400"><TrendingDown className="w-3.5 h-3.5" /> BEARISH</span>;
-      case 'NEUTRAL':
-        return <span className="flex items-center gap-1 text-[11px] font-bold text-slate-400"><Minus className="w-3.5 h-3.5" /> NEUTRAL</span>;
-    }
-  };
+  const visibleNews = activeFilter === "high_impact"
+    ? news.filter(item => item.impact === "HIGH")
+    : news;
 
   return (
     <>
       <PageMeta
-        title="Macro Intelligence Terminal & Institutional FX Wire | IFXTrades"
-        description="Source-attributed macro headlines and institutional market analysis. Source availability, provenance, and timestamps are shown explicitly."
+        title="Market intelligence and source-linked news | IFXTrades"
+        description="Explore source-linked market headlines and commentary from the IFXTrades intelligence feed. Source details and timestamps are required; missing values are not inferred."
         path="/intelligence"
-        keywords={[
-          "institutional macro intelligence",
-          "forex news terminal",
-          "XAUUSD gold wire",
-          "central bank interest rates",
-          "high impact economic calendar"
-        ]}
+        keywords={["market intelligence", "source-linked forex news", "macro market headlines", "trading research"]}
       />
-
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
-        {/* Terminal Header */}
-        <section className="relative pt-12 pb-10 border-b border-white/5 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06),transparent_70%)] pointer-events-none" />
-          
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2.5 py-1 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-1.5">
-                    <Radar className="w-3.5 h-3.5" /> Macro Intelligence Wire
-                  </span>
-                  <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${news.length > 0 ? "bg-emerald-400" : "bg-amber-400"}`} />
-                    {news.length > 0 ? "SOURCE FEED ACTIVE" : "AWAITING SOURCE ITEMS"}
-                  </span>
-                </div>
-                <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
-                  Macro Wire & Regime Telemetry
-                </h1>
-                <p className="text-sm text-slate-400 max-w-2xl mt-1.5 leading-relaxed">
-                  Source-attributed market headlines and original institutional analysis from the feeds currently connected to the research desk.
-                </p>
-              </div>
-
-              {/* Status Bar */}
-              <div className="flex items-center gap-3 bg-[#0D121D] border border-white/10 rounded-xl p-3">
-                <div className="text-right">
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wider">Sync Status</div>
-                  <div className="text-xs font-mono font-bold text-[#38BDF8] flex items-center justify-end gap-1">
-                    <Activity className="w-3 h-3 animate-pulse" /> Updated: {lastUpdated}
-                  </div>
-                </div>
-                <button
-                  onClick={() => fetchNews(activeFilter)}
-                  disabled={isLoading}
-                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition-colors"
-                  title="Force Refresh"
-                >
-                  <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-[#D4AF37]' : ''}`} />
+      <div className="ifx-editorial min-h-screen pb-24">
+        <section className="px-6 sm:px-10 pt-16 md:pt-24 pb-14 border-b ifx-rule">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-wrap items-center justify-between gap-5 mb-8">
+              <p className="ifx-kicker flex items-center gap-2"><Radar size={15} /> Market intelligence</p>
+              <div className="flex items-center gap-3 text-xs" style={{ color: "var(--ifx-editorial-muted)" }}>
+                <span className="flex items-center gap-2"><Activity size={14} /> {isLoading ? "Checking source feed" : loadError ? "Feed unavailable" : "Feed checked"}</span>
+                <button type="button" onClick={() => void fetchNews(activeFilter)} disabled={isLoading} aria-label="Refresh market intelligence feed" className="ifx-button-secondary !w-auto !min-h-9 !px-3 disabled:opacity-50">
+                  <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
                 </button>
               </div>
             </div>
-
-            {/* Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pt-8 pb-2 scrollbar-none">
-              <span className="text-xs text-slate-400 flex items-center gap-1 mr-2 uppercase tracking-wider font-semibold">
-                <Filter className="w-3.5 h-3.5" /> Filter:
-              </span>
-              {[
-                { id: "all", label: "All Telemetry" },
-                { id: "gold", label: "Gold (XAUUSD)" },
-                { id: "majors", label: "G10 Majors" },
-                { id: "crypto", label: "Digital Assets" },
-                { id: "high_impact", label: "High Volatility Only" }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveFilter(tab.id as CategoryFilter)}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
-                    activeFilter === tab.id
-                      ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20 font-black"
-                      : "bg-[#0D121D] text-slate-400 border border-white/5 hover:border-white/20 hover:text-white"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <h1 className="ifx-display text-5xl sm:text-6xl lg:text-8xl leading-[.96] max-w-6xl mb-7">Market context, with sources attached.</h1>
+            <p className="max-w-3xl text-base sm:text-lg leading-relaxed" style={{ color: "var(--ifx-editorial-muted)" }}>
+              Browse source-linked headlines and market commentary. Impact labels and directional views appear only when provided by the underlying record; they are not generated from missing fields.
+            </p>
+            {lastChecked && !loadError && <p className="text-xs mt-5" style={{ color: "var(--ifx-editorial-muted)" }}>Feed checked {new Date(lastChecked).toLocaleString()}</p>}
           </div>
         </section>
 
-        {/* Wire Feed Section */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left 2 Cols: News Flow */}
-            <div className="lg:col-span-2 space-y-4">
-              {news.map((item) => (
-                <article
-                  key={item.id}
-                  className="bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-xl p-5 sm:p-6 transition-all duration-200 group"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-2">
-                      {getImpactBadge(item.impact)}
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-white/5 px-2 py-0.5 rounded">
-                        {item.category}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {getBiasIcon(item.bias)}
-                      <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {item.timestamp}
-                      </span>
-                    </div>
-                  </div>
-
-                  {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" className="mb-4 mt-2 max-h-64 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />}
-                  <h3 className="text-lg font-bold text-white group-hover:text-[#D4AF37] transition-colors leading-snug">
-                    {item.headline}
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-slate-300 mt-2.5 leading-relaxed font-sans">
-                    {item.summary}
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-white/5 text-xs text-slate-400 font-mono">
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-500">Source:</span>
-                      <span className="text-slate-300 font-semibold">{item.source}</span>
-                      {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:text-white">Original source ↗</a>}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-slate-500">Asset Skew:</span>
-                      {item.relatedSymbols.map((sym) => (
-                        <span key={sym} className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-white font-bold text-[10px]">
-                          {sym}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <BlogComments postSlug={macroCommentSlug(item)} collapsible />
-                </article>
+        <section className="px-6 sm:px-10 py-10">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-center gap-2 overflow-x-auto pb-4" aria-label="Filter market headlines">
+              <span className="ifx-kicker mr-2 flex items-center gap-2"><Filter size={13} /> Filter</span>
+              {[
+                { id: "all", label: "All items" },
+                { id: "gold", label: "Gold" },
+                { id: "majors", label: "Major FX" },
+                { id: "crypto", label: "Digital assets" },
+                { id: "high_impact", label: "High impact" }
+              ].map(filter => (
+                <button key={filter.id} type="button" onClick={() => setActiveFilter(filter.id as CategoryFilter)} aria-pressed={activeFilter === filter.id} className={activeFilter === filter.id ? "ifx-button-primary !w-auto !min-h-9 !px-4" : "ifx-button-secondary !w-auto !min-h-9 !px-4"}>
+                  {filter.label}
+                </button>
               ))}
-
-              {news.length === 0 && (
-                <div className="text-center py-16 bg-[#0D121D] border border-white/5 rounded-2xl">
-                  <Radar className="w-8 h-8 text-slate-500 mx-auto mb-3" />
-                  <p className="text-slate-400 text-sm">No recent source-verified news is available. The wire will populate when the feed collector has fresh records.</p>
-                </div>
-              )}
             </div>
 
-            {/* Right 1 Col: Institutional Execution Shield & Manual Card */}
-            <div className="space-y-6">
-              {/* Macro Shield Status */}
-              <div className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-2xl p-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37]/5 rounded-full blur-2xl pointer-events-none" />
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] mb-2">
-                  <ShieldCheck className="w-4 h-4" /> Algorithmic News Kill-Switch
-                </div>
-                <h4 className="text-base font-bold text-white">Macro News Volatility Shield</h4>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Our proprietary token bridge automatically communicates upcoming tier-1 releases to client MT5 terminals, freezing entries 15 minutes before US CPI and NFP to prevent slippage.
-                </p>
-                <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Next Scheduled Release:</span>
-                    <span className="text-white font-mono font-bold">US NFP (Friday 13:30 GMT)</span>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Algorithmic Shield:</span>
-                    <span className="text-emerald-400 font-bold">STANDBY ARMED</span>
-                  </div>
-                </div>
-                <Link
-                  to="/algorithms"
-                  className="mt-5 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold uppercase tracking-wider transition-all"
-                >
-                  Inspect Execution Architecture <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+            {loadError ? (
+              <div className="ifx-panel p-8" role="alert">
+                <div className="flex items-center gap-2 font-semibold mb-3"><AlertCircle size={18} /> Source feed unavailable</div>
+                <p className="text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>{loadError}</p>
               </div>
+            ) : isLoading ? (
+              <div className="ifx-panel p-8 text-sm" style={{ color: "var(--ifx-editorial-muted)" }}>Loading source-linked items…</div>
+            ) : visibleNews.length ? (
+              <div className="grid lg:grid-cols-2 gap-4">
+                {visibleNews.map(item => (
+                  <article key={item.id} className="ifx-panel p-6 sm:p-8">
+                    <div className="flex items-center justify-between gap-3 mb-5">
+                      <span className="ifx-kicker">{item.category.replaceAll("_", " ")}</span>
+                      {item.impact && <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: "var(--ifx-editorial-copper-dark)" }}>{item.impact} impact</span>}
+                    </div>
+                    <h2 className="ifx-display text-2xl sm:text-3xl mb-4">{item.headline}</h2>
+                    <p className="text-sm leading-7 mb-6" style={{ color: "var(--ifx-editorial-muted)" }}>{item.summary}</p>
+                    {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" className="mb-5 max-h-60 w-full rounded-xl object-cover" referrerPolicy="no-referrer" />}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t ifx-rule pt-4 text-xs" style={{ color: "var(--ifx-editorial-muted)" }}>
+                      <span className="flex items-center gap-2"><Clock size={13} /> {new Date(item.timestamp).toLocaleString()}</span>
+                      {item.bias && <span className="flex items-center gap-1">{item.bias === "BULLISH" ? <TrendingUp size={13} /> : item.bias === "BEARISH" ? <TrendingDown size={13} /> : <Minus size={13} />}{item.bias}</span>}
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs" style={{ color: "var(--ifx-editorial-muted)" }}>Source: {item.source}</span>
+                      <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="ifx-link inline-flex items-center gap-2">Original source <ExternalLink size={13} /></a>
+                    </div>
+                    {item.relatedSymbols.length > 0 && <p className="mt-4 text-[11px]" style={{ color: "var(--ifx-editorial-muted)" }}>Related instruments: {item.relatedSymbols.join(", ")}</p>}
+                    <BlogComments postSlug={macroCommentSlug(item)} collapsible />
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="ifx-panel p-8 sm:p-10">
+                <p className="ifx-kicker mb-3">No matching source records</p>
+                <h2 className="ifx-display text-3xl mb-3">There is no qualifying item to show.</h2>
+                <p className="text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>The feed is empty for this filter, or records did not contain a headline, summary, source URL and valid publication time. We do not fill missing impact or directional fields with guesses.</p>
+              </div>
+            )}
+          </div>
+        </section>
 
-              {/* Free Auditor Lead Magnet Banner */}
-              <div className="bg-gradient-to-br from-[#0D121D] to-[#0A1628] border border-sky-500/30 rounded-2xl p-6">
-                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  FREE QUANTITATIVE TOOL
-                </span>
-                <h4 className="text-lg font-bold text-white mt-3">Strategy Risk Auditor</h4>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Paste your MQL5 or Pine Script code to check if it violates prop firm daily loss limits (&lt;4.5%) before risking capital.
-                </p>
-                <Link
-                  to="/auditor"
-                  className="mt-4 inline-flex items-center gap-2 py-2.5 px-4 rounded-xl bg-[#38BDF8] text-[#06080D] font-black text-xs uppercase tracking-wider hover:bg-white transition-all w-full justify-center"
-                >
-                  <Zap className="w-3.5 h-3.5" /> Audit Your Strategy Free
-                </Link>
-              </div>
-
-              {/* Research Desk Subscription */}
-              <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                  <Calendar className="w-4 h-4 text-[#D4AF37]" /> Sunday Live Desk Briefing
-                </div>
-                <h4 className="text-base font-bold text-white">Join the Weekly Institutional Brief</h4>
-                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  Every Sunday at 20:00 GMT, our quantitative desk reviews central bank balance sheet expansion, sovereign debt auctions, and weekly FX regime biases.
-                </p>
-                <Link
-                  to="/academy"
-                  className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#D4AF37] hover:underline"
-                >
-                  Reserve Your Seat <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
+        <section className="px-6 sm:px-10 pb-8">
+          <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-4">
+            <div className="ifx-dark-panel p-7 sm:p-9">
+              <p className="ifx-kicker !text-[#d29a70] flex items-center gap-2 mb-4"><ShieldCheck size={15} /> Risk and automation</p>
+              <h2 className="ifx-display text-2xl mb-3">Check the actual workflow before relying on it.</h2>
+              <p className="text-sm leading-7 text-white/65">Automation, trading rules and execution safeguards depend on the platform, broker, configuration and account permissions. This feed does not imply that an MT5 news lock or automatic order control is active.</p>
+              <Link to="/algorithms" className="mt-5 inline-flex items-center gap-2 text-xs text-[#d29a70] hover:underline">Review algorithm resources <ArrowRight size={13} /></Link>
+            </div>
+            <div className="ifx-panel p-7 sm:p-9">
+              <p className="ifx-kicker flex items-center gap-2 mb-4"><BookOpen size={15} /> Further reading</p>
+              <h2 className="ifx-display text-2xl mb-3">Research beyond the headline.</h2>
+              <p className="text-sm leading-7 mb-5" style={{ color: "var(--ifx-editorial-muted)" }}>Read longer-form market commentary and the source-backed editorial archive.</p>
+              <Link to="/research" className="ifx-link inline-flex items-center gap-2">Open research archive <ArrowRight size={13} /></Link>
             </div>
           </div>
         </section>

@@ -69,3 +69,19 @@ Every claim must be assigned an owner and evidence before it can be promoted in 
 - It does not authorise publication of new performance or commercial claims.
 
 The goal is a premium IFXTrades experience whose credibility comes from traceable evidence and clear limitations, not from visual authority or institutional-sounding language.
+
+
+## Brokerage-grade presentation guardrail
+
+The site may adopt the clarity and polish of a mature brokerage website, but presentation must not imply a regulated brokerage service that the relevant IFXTrades legal entity has not established.
+
+Before any public page describes accounts, execution, custody, liquidity, spreads, commissions, leverage, deposits, withdrawals, regulatory authorisation, client-money protection or broker partnerships, record:
+- The exact contracting legal entity and its jurisdiction.
+- The regulator, licence number and permission scope, where applicable.
+- The party actually providing the account, custody, execution, liquidity or payment service.
+- Current product eligibility, fees, risk warnings and regional restrictions.
+- The primary evidence and approval owner for the exact public wording.
+
+Until those facts are verified, use technology / research / partner-enquiry language that accurately describes the available service. Do not use another broker's regulatory badges, account labels, pricing tables, product screenshots or performance claims as visual filler.
+
+The brand's premium appearance must come from clear product architecture, authentic working interfaces, reliable source-attributed market information, accessible interaction design and transparent commercial disclosures—not implied licences or fabricated brokerage proof.

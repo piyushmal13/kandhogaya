@@ -34,13 +34,10 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
     const home = await adapter.getHomepageIntelligence();
 
     expect(home).toBeDefined();
-    expect(home.top_driver).toBeDefined();
-    expect(home.top_driver?.headline).toBeTruthy();
-    expect(home.top_driver?.impact_score).toBeGreaterThan(0);
-    expect(home.top_driver?.scenarios.length).toBeGreaterThan(0);
-
-    expect(home.live_pulse.length).toBeGreaterThan(0);
-    expect(home.upcoming_releases.length).toBeGreaterThan(0);
+    expect(home.top_driver).toBeNull();
+    expect(home.live_pulse).toEqual([]);
+    expect(home.upcoming_releases).toEqual([]);
+    expect(home.featured_research).toEqual([]);
     expect(home.market_snapshot.length).toBeGreaterThan(0);
     expect(typeof home.as_of).toBe('string');
   });
@@ -63,6 +60,7 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
       facts: [],
       impact_score: 8.5,
       confidence_score: 1.0,
+      canonical_url: 'https://www.federalreserve.gov/monetary-policy/',
       content_status: 'ready',
       processing_status: 'verified',
       created_at: new Date().toISOString(),
@@ -105,6 +103,7 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
       content_type: 'MARKET_ANALYSIS',
       priority: 'NORMAL',
       language: 'en-IN',
+      published_at: new Date().toISOString(),
       editorial_status: 'DRAFT', // Unapproved draft
       quality_status: 'PASS',
       input_hash: 'hash-draft',
@@ -169,6 +168,7 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
       facts: [],
       impact_score: 8.5,
       confidence_score: 1.0,
+      canonical_url: 'https://www.federalreserve.gov/monetary-policy/',
       content_status: 'ready',
       processing_status: 'verified',
       created_at: new Date().toISOString(),
@@ -211,6 +211,7 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
       content_type: 'MARKET_ANALYSIS',
       priority: 'HIGH',
       language: 'en-IN',
+      published_at: new Date().toISOString(),
       editorial_status: 'APPROVED', // APPROVED!
       quality_status: 'PASS',
       input_hash: 'hash-approved',

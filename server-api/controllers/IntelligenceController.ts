@@ -11,6 +11,9 @@ import { websiteIntelligenceAdapter } from '../../ifx-os/website/adapters/websit
 import { websiteMarketAdapter } from '../../ifx-os/website/market/marketAdapter';
 import { LiveMarketFeedProvider } from '../../ifx-os/website/market/liveMarketFeedProvider';
 
+// One process-local provider instance deduplicates requests and caches source quotes.
+const liveMarketFeedProvider = new LiveMarketFeedProvider();
+
 export class IntelligenceController {
   /**
    * GET /api/intelligence/home
@@ -76,12 +79,11 @@ export class IntelligenceController {
 
       let quotes = await websiteMarketAdapter.getQuotes(symbols);
 
-      // Enhance with live public rates if primary provider returns null/unconfigured
+      // Add the approved crypto-only public fallback when the licensed primary feed is unavailable.
       const hasMissing = quotes.length === 0 || quotes.some(q => q.price === null || q.status === 'unconfigured');
       if (hasMissing) {
         try {
-          const liveProvider = new LiveMarketFeedProvider();
-          const liveQuotes = await liveProvider.getQuotes(symbols);
+          const liveQuotes = await liveMarketFeedProvider.getQuotes(symbols);
           const liveMap = new Map<string, any>();
           for (const lq of liveQuotes) {
             liveMap.set(lq.symbol.toUpperCase(), lq);

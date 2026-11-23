@@ -250,3 +250,29 @@ The shared live ticker is part of the editorial shell again. It now uses the sou
 - The top ticker is restored below the editorial brand shell; navigation offsets and content spacing account for the ticker height.
 
 The implementation is carried into this branch so the redesign can be reviewed as a coherent experience. PR #9 remains open as the original standalone market-data repair; coordinate review to avoid merging duplicate market-data changes twice.
+
+
+## Refined visual target — brokerage-grade, distinctly IFXTrades
+
+**Owner direction:** The experience should carry the confidence, structure and product depth people expect when visiting a major international brokerage website. Sites such as Vantage and Markets4you are quality benchmarks for clarity, navigation and customer journeys—not templates to copy.
+
+### What the experience must communicate
+
+- **A substantial financial technology company:** a clear corporate identity, deliberate page hierarchy, complete product catalogue, consistent navigation, considered disclosures and a real support / contact path.
+- **A connected product ecosystem:** market information, platforms, trader tools, research, education, partnerships and institutional enquiries should be discoverable as distinct but related services.
+- **Two deliberate customer journeys:** retail traders should find tools, market context, research and learning quickly; brokers and financial firms should find the relevant technology and institutional enquiry routes without being forced through a retail funnel.
+- **A credible market experience:** keep the shared ticker visible. LIVE must mean a fresh, validated provider quote. Every figure needs source and timestamp context; stale or unavailable prices must never be replaced with decorative sample values.
+- **A real product story:** use screenshots or interactions from working IFXTrades products. Any designed navigation preview must be labelled as a preview, never presented as a functioning trading terminal.
+- **Trust through disclosure:** publish the verified legal entity, service perimeter, regulatory status (where applicable), product availability, fees and risk disclosures in a findable location. If IFXTrades is a technology or research provider rather than the customer's broker, state that clearly.
+
+### Visual execution
+
+- Use deep ink / navy surfaces for the corporate hero and real product workspace; use warm white / mineral paper for research, education and explanatory content.
+- Keep copper as a restrained signature accent. Use clear semantic colors for price movement and system states rather than decorative neon.
+- Use strong editorial typography, precise data typography, disciplined spacing, clean borders and responsive product cards. Avoid random gradients, glass effects, decorative telemetry and exaggerated performance claims.
+- Make client access, product discovery, institutional enquiries and support actions visibly distinct. Avoid dead-end calls to action and route labels that do not describe the destination.
+- Build every navigation, card, form and action for keyboard, touch, reduced-motion and mobile use.
+
+### Non-negotiable boundary
+
+A brokerage-grade design **does not** make IFXTrades a licensed broker, custodian, liquidity provider or execution venue. Do not add account types, leverage, spreads, commissions, deposit promises, execution metrics, regulatory badges, client-fund claims or broker relationships unless the exact legal entity and supporting evidence are confirmed. Never copy another broker's distinctive layouts, language, imagery or brand assets.
