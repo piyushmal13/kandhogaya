@@ -37,6 +37,7 @@ export class LiveMarketFeedProvider implements MarketDataProvider {
 
   private cachedQuote: WebsiteMarketQuote | null = null;
   private fetchedAt = 0;
+  private lastAttemptAt = 0;
   private inFlight: Promise<WebsiteMarketQuote | null> | null = null;
 
   async getQuote(symbol: string): Promise<WebsiteMarketQuote | null> {
@@ -61,6 +62,10 @@ export class LiveMarketFeedProvider implements MarketDataProvider {
       return this.cachedQuote;
     }
     if (this.inFlight) return this.inFlight;
+    if (now - this.lastAttemptAt < CACHE_TTL_MS) {
+      return this.cachedQuote ? cachedAsStale(this.cachedQuote, now) : null;
+    }
+    this.lastAttemptAt = now;
 
     this.inFlight = (async () => {
       try {
