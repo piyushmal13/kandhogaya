@@ -236,3 +236,17 @@ The legacy `LiveMacroTicker` component on the current `main` baseline seeds hard
 - Confirm all navigation targets remain valid, including protected customer routes and B2B routes.
 - Conduct keyboard, screen-reader, contrast and reduced-motion review.
 - Keep PR #15 in draft until CI and browser QA evidence is available.
+
+
+### Live market ticker restored — verified pipeline
+
+The shared live ticker is part of the editorial shell again. It now uses the source-verified market service and server API implementation from the market-data repair work:
+
+- No hard-coded default prices or synthetic percentage/spread/timestamp fallbacks.
+- Provider requests stay server-side behind `/api/intelligence/market`.
+- Quote status and source timestamp are carried into each ticker item; LIVE, DELAYED, LAST KNOWN, SETUP REQUIRED and UNAVAILABLE are distinct.
+- Existing Twelve Data / Supabase market adapter remains the primary licensed-feed path and requires explicit public redistribution authorization.
+- The public Binance fallback is limited to the approved BTC/USD quote. FX and metals must remain unavailable or last-known until their public redistribution rights and configured source are confirmed.
+- The top ticker is restored below the editorial brand shell; navigation offsets and content spacing account for the ticker height.
+
+The implementation is carried into this branch so the redesign can be reviewed as a coherent experience. PR #9 remains open as the original standalone market-data repair; coordinate review to avoid merging duplicate market-data changes twice.
