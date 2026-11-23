@@ -243,17 +243,7 @@ export const AffiliateHub = () => {
               </p>
             </div>
 
-            <div className="flex gap-4">
-               <button className="px-8 py-4 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-white uppercase tracking-widest hover:bg-white/10 transition-all flex items-center gap-2">
-                  <Activity className="w-4 h-4" />
-                  Live Feed
-               </button>
-               <button className="px-8 py-4 bg-emerald-500 text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all flex items-center gap-2 shadow-xl shadow-emerald-500/20">
-                  <Wallet className="w-4 h-4" />
-                  Ask about payouts
-                  <ArrowUpRight className="w-4 h-4" />
-               </button>
-            </div>
+            <Link to="/contact" className="ifx-button-secondary !w-auto">Ask about partner terms</Link>
           </motion.div>
         </div>
 
@@ -368,20 +358,20 @@ export const AffiliateHub = () => {
                
                <div className="space-y-6 flex-1">
                   {referredClients.slice(0, 4).map((client) => {
-                     const status = client.stage === 'CONVERTED' ? 'VERIFIED' : 'PENDING';
+                     const status = client.stage === 'CONVERTED' ? 'CONVERTED' : 'PENDING';
                      const time = new Date(client.created_at).toLocaleDateString();
                      return (
                        <div key={client.id} className="flex items-start gap-4 pb-6 border-b border-white/5 last:border-0 animate-in fade-in duration-300">
-                          <div className={`w-2 h-2 rounded-full mt-2 ${status === 'VERIFIED' ? 'bg-emerald-500 shadow-[0_0_8px_var(--color8)]' : 'bg-gray-700'}`} />
+                          <div className={`w-2 h-2 rounded-full mt-2 ${status === 'CONVERTED' ? 'bg-emerald-500 shadow-[0_0_8px_var(--color8)]' : 'bg-gray-700'}`} />
                           <div className="flex-1">
                              <div className="flex justify-between items-center mb-1">
-                                <span className="text-[11px] font-bold text-white uppercase tracking-widest truncate max-w-[120px]" title={client.email}>
-                                   {client.full_name || client.email.split('@')[0]}
+                                <span className="text-[11px] font-bold text-white uppercase tracking-widest truncate max-w-[120px]" title="Referral contact">
+                                   {"Referral record"}
                                 </span>
                                 <span className="text-[9px] font-mono text-gray-600">{time}</span>
                              </div>
                              <div className="flex justify-between items-center">
-                                <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{client.crm_metadata?.location || 'Global'}</span>
+                                <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{'Not provided'}</span>
                                 <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white/5 text-gray-600'}`}>{status}</span>
                              </div>
                           </div>
@@ -395,9 +385,7 @@ export const AffiliateHub = () => {
                   )}
                </div>
 
-               <button className="w-full py-4 mt-8 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-white transition-all">
-                  View Historical Logs
-               </button>
+               <Link to="/contact" className="ifx-button-secondary !w-full !mt-8">Ask about reporting</Link>
             </motion.div>
          </div>
 
@@ -424,8 +412,8 @@ export const AffiliateHub = () => {
                   <thead>
                      <tr className="text-[9px] text-gray-500 uppercase font-black tracking-[0.2em] border-b border-white/5">
                         <th className="px-6 py-4">Contact (masked)</th>
-                        <th className="px-6 py-4">Full Name</th>
-                        <th className="px-6 py-4">Geographic Origin</th>
+                        <th className="px-6 py-4">Record</th>
+                        <th className="px-6 py-4">Location</th>
                         <th className="px-6 py-4">Registration Date</th>
                      </tr>
                   </thead>
@@ -435,7 +423,7 @@ export const AffiliateHub = () => {
                         return (
                            <tr key={client.id} className="bg-white/5 hover:bg-emerald-500/5 transition-all">
                               <td className="px-6 py-5 first:rounded-l-[20px] border-y border-l border-white/5 font-mono text-emerald-400">
-                                 {client.email}
+                                 {client.email.replace(/^(.).+(@.+)$/, "$1•••$2")}
                               </td>
                               <td className="px-6 py-5 border-y border-white/5 font-black uppercase text-white tracking-wide">
                                  {"Referral record"}
