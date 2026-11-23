@@ -237,7 +237,7 @@ export const Marketplace: React.FC = () => {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
               <input
                 type="text"
-                placeholder={activeTab === "brokers" ? "Search provider information..." : "Search algorithmic system..."}
+                placeholder={activeTab === "brokers" ? "Search provider information..." : "Search software listing..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full sm:w-64 bg-[#0F141D] border border-white/10 rounded-xl py-3 pl-11 pr-4 text-xs text-[#F5F2EB] placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
@@ -371,11 +371,11 @@ export const Marketplace: React.FC = () => {
                       category: cat,
                       description: p.description,
                       isPremium: p.price > 1000,
-                      performance: p.performance
+                      performance: p.performance && [p.performance.win_rate, p.performance.monthly_return, (p.performance as any).sharpe_ratio].every(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
                         ? {
-                            winRate: p.performance.win_rate,
-                            monthlyReturn: p.performance.monthly_return,
-                            sharpe: (p.performance as any).sharpe_ratio,
+                            winRate: Number(p.performance.win_rate),
+                            monthlyReturn: Number(p.performance.monthly_return),
+                            sharpe: Number((p.performance as any).sharpe_ratio),
                           }
                         : undefined,
                     };
@@ -384,10 +384,10 @@ export const Marketplace: React.FC = () => {
                     const original = products.find((o) => o.id === p.id);
                     if (original) {
                       const productReviews = reviews.filter((r: any) => r.target_id === original.id);
-                      const displayReviews = productReviews;
+                      
                       setSelectedProduct({
                         ...original,
-                        reviews: productReviews.length > 0 ? productReviews : [],
+                        reviews: productReviews,
                       });
                     }
                   }}
