@@ -9112,12 +9112,14 @@ init_supabase();
 import crypto6 from "node:crypto";
 var SYNC_SECRET = process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || "";
 function signSyncToken(userId) {
+  if (!SYNC_SECRET || !SYNC_SECRET.trim())
+    throw new Error("JOURNAL_SYNC_SECRET is not configured");
   const hmac = crypto6.createHmac("sha256", SYNC_SECRET).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
   const encodedUser = Buffer.from(userId, "utf-8").toString("base64url");
   return `ifx_st_${encodedUser}_${hmac}`;
 }
 function verifySyncToken(token) {
-  if (!token || !token.startsWith("ifx_st_"))
+  if (!SYNC_SECRET || !SYNC_SECRET.trim() || !token || !token.startsWith("ifx_st_"))
     return null;
   const parts = token.slice(7).split("_");
   if (parts.length !== 2)
@@ -9159,6 +9161,10 @@ var JournalSyncController = class {
           error: "Unauthorized: Authentication required to generate Tradebook sync token",
           meta: {}
         });
+        return;
+      }
+      if (!SYNC_SECRET || !SYNC_SECRET.trim()) {
+        res.status(503).json({ success: false, data: null, error: "Journal sync is not configured on this server", meta: {} });
         return;
       }
       const syncToken = signSyncToken(userId);
