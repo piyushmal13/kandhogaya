@@ -64,13 +64,13 @@ export const Contact = () => {
         eyebrow="Contact IFXTrades"
         title={
           <>
-            Direct Connectivity to the <br />
-            <span className="text-emerald-500">IFX Engineering Desk.</span>
+            Questions about <br />
+            <span className="text-emerald-500">markets, tools and research.</span>
           </>
         }
         description="Send a question about platform resources, research, software or an institutional requirement. We will use the contact details you provide to respond when the team is available."
         actions={[
-          { label: "WhatsApp Secure", href: BRANDING.whatsappUrl },
+          { label: "WhatsApp", href: BRANDING.whatsappUrl },
           { label: "Direct Email", href: `mailto:${BRANDING.supportEmail}`, variant: "secondary" as const },
         ]}
         
@@ -82,11 +82,11 @@ export const Contact = () => {
             <Reveal className="space-y-6">
               <div className="site-pill">
                 <CheckCircle2 size={14} />
-                <span>Why IFX Intelligence?</span>
+                <span>How we can help</span>
               </div>
               <h2 className="text-4xl md:text-5xl font-black text-white tracking-tight uppercase leading-none">
-                Engineering <br />
-                <span className="text-white/40">Differentiation.</span>
+                Start a <br />
+                <span className="text-white/40">conversation.</span>
               </h2>
               <p className="text-white/50 text-lg leading-relaxed font-medium">
                 Use this form for general questions, software enquiries, partnerships or feedback. Please do not include passwords, API secrets, payment-card details or other sensitive account information.
@@ -96,17 +96,17 @@ export const Contact = () => {
             <div className="grid gap-6">
               {[
                 { 
-                  title: "Sovereign Infrastructure", 
-                  desc: "We own our C++ and Python stacks. No third-party dependencies in our core execution logic.",
+                  title: "Platform resources", 
+                  desc: "Find information about trading platforms and ask us to review a specific workflow or compatibility question.",
                   icon: MessageSquare 
                 },
                 { 
-                  title: "Quant Council Oversight", 
-                  desc: "Explore the public research archive and learning resources, with attention to source dates and stated limitations.",
+                  title: "Research and education", 
+                  desc: "Explore public research and learning resources, with attention to source dates and stated limitations.",
                   icon: Mail 
                 },
                 { 
-                  title: "Verified Performance", 
+                  title: "Institutional enquiries", 
                   desc: "Share your requirements so the team can assess whether a proposed integration or service is available.",
                   icon: CheckCircle2 
                 }
