@@ -107,14 +107,41 @@
 .ifx-home-shell > header button {
   color: var(--ifx-editorial-ink) !important;
 }
-.ifx-home-shell > header button:last-child {
-  border-color: var(--ifx-editorial-line) !important;
+.ifx-home-shell > header .ifx-nav-login {
+  color: var(--ifx-editorial-ink) !important;
   background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
-.ifx-home-shell > header button[aria-label="Open navigation"],
-.ifx-home-shell > header button[aria-label="Close navigation"] {
+.ifx-home-shell > header .ifx-nav-cta {
+  min-height: 2.75rem;
+  border: 1px solid var(--ifx-editorial-ink) !important;
+  border-radius: 0 !important;
+  background: var(--ifx-editorial-ink) !important;
+  color: var(--ifx-editorial-light) !important;
+  box-shadow: none !important;
+  letter-spacing: .1em;
+}
+.ifx-home-shell > header .ifx-nav-cta:hover {
+  background: var(--ifx-editorial-copper-dark) !important;
+  border-color: var(--ifx-editorial-copper-dark) !important;
+}
+.ifx-home-shell > header .ifx-nav-toggle {
   min-width: 2.75rem;
   min-height: 2.75rem;
+  border: 1px solid var(--ifx-editorial-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.ifx-home-shell #ifx-mobile-navigation .ifx-nav-mobile-cta {
+  background: var(--ifx-editorial-ink) !important;
+  color: var(--ifx-editorial-light) !important;
+  border: 1px solid var(--ifx-editorial-ink) !important;
+}
+.ifx-home-shell #ifx-mobile-navigation .ifx-nav-mobile-secondary {
+  background: transparent !important;
+  color: var(--ifx-editorial-ink) !important;
+  border: 1px solid var(--ifx-editorial-line) !important;
 }
 .ifx-home-shell #ifx-mobile-navigation {
   top: 4rem !important;
