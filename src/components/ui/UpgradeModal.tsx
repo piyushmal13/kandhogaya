@@ -1,5 +1,5 @@
 import React from "react";
-import { X, ShieldCheck, Zap, Award, LayoutGrid, ArrowRight } from "lucide-react";
+import { X, BookOpen, Code2, FileText, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -22,10 +22,9 @@ export const UpgradeModal = ({ isOpen, onClose, requiredPlan = 'pro', title, des
   if (!isOpen) return null;
 
   const features = [
-    { icon: Zap, text: "Institutional-Grade Intelligence Logic", sub: "Exact entry, SL, and TP for all setups." },
-    { icon: LayoutGrid, text: "Algo Terminal Discovery", sub: "Explore proprietary systematic trading bots." },
-    { icon: ShieldCheck, text: "Validated Performance", sub: "Equity growth tranches updated in real-time." },
-    { icon: Award, text: "Elite Execution Masterclasses", sub: "Live institutional analysis with the research desk." },
+    { icon: BookOpen, text: "Research and education", sub: "Explore available articles, research notes and learning resources." },
+    { icon: Code2, text: "Software and workflow resources", sub: "Review product information and supported workflow requirements." },
+    { icon: FileText, text: "Plans and licensing", sub: "Confirm the product, price, eligibility and service terms before purchase." },
   ];
 
   return (
@@ -65,7 +64,7 @@ export const UpgradeModal = ({ isOpen, onClose, requiredPlan = 'pro', title, des
               {title || `Unlock ${requiredPlan.toUpperCase()} Power`}
             </h2>
             <p className="text-base text-gray-500 mb-10 max-w-sm mx-auto">
-              {description || "Join 12,000+ traders moving toward institutional-grade execution surface intelligence."}
+              {description || "Explore IFXTrades research, education and software resources. Product availability and access depend on the applicable plan and terms."}
             </p>
 
             <div className="grid gap-6 text-left mb-12">
@@ -83,15 +82,15 @@ export const UpgradeModal = ({ isOpen, onClose, requiredPlan = 'pro', title, des
             </div>
 
             <Link 
-              to="/marketplace" 
+              to="/pricing" 
               className="w-full py-5 bg-blue-500 hover:bg-blue-400 text-white font-bold rounded-full transition-all duration-300 flex items-center justify-center gap-2 shadow-[0_0_40px_rgba(59,130,246,0.2)] hover:shadow-[0_0_60px_rgba(59,130,246,0.3)] text-base md:text-lg mb-4"
             >
-              <span>Explore The Marketplace</span>
+              <span>Review plans and pricing</span>
               <ArrowRight className="w-5 h-5" />
             </Link>
             
             <p className="text-[10px] text-gray-600 font-mono tracking-widest uppercase">
-              7-Day Institutional Refund Policy Active
+              Review cancellation and refund terms before purchase
             </p>
           </div>
         </motion.div>

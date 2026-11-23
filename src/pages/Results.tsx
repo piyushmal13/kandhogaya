@@ -1,189 +1,82 @@
-import React, { useState, useEffect } from "react";
-import { Award, CheckCircle2, ShieldCheck, Target, TrendingUp, Activity } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import React from "react";
+import { ArrowUpRight, ClipboardCheck, FileSearch, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
 import { PageMeta } from "../components/site/PageMeta";
-import { getPerformanceResults } from "../services/apiHandlers";
-import { cn } from "@/lib/utils";
-import { motion } from "motion/react";
 
-export const Results = () => {
-  const [results, setResults] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+const publicationCriteria = [
+  "A defined strategy, account type and reporting period.",
+  "Clear distinction between live trading, demo, simulated and backtested results.",
+  "Underlying source records and permission to publish the information.",
+  "Calculation methodology, costs, spreads, fees, slippage and relevant assumptions.",
+  "Risk measures, sample size, drawdown context and independent verification where claimed.",
+];
 
-  useEffect(() => {
-    const fetchResults = async () => {
-      const data = await getPerformanceResults();
-      if (data) setResults(data);
-      setLoading(false);
-    };
-    fetchResults();
-  }, []);
-
-  const featured = results.find(r => r.is_featured) || results.at(-1) || {};
-
-  const stats = [
-    { label: "Model Framework", value: featured.framework || "Systematic Macro", icon: Target, color: "text-blue-500" },
-    { label: "Target Volatility", value: featured.volatility || "8-12% ATR", icon: TrendingUp, color: "text-white" },
-    { label: "Risk Constraint", value: featured.risk_reward || "Dynamic Limits", icon: ShieldCheck, color: "text-blue-500" },
-  ];
-
-  return (
-    <div className="pt-32 md:pt-48 pb-20 md:pb-32 bg-[#020202] relative overflow-hidden">
-      {/* Background Decor */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.06)_0%,transparent_70%)]" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-[0.02]" />
-      </div>
-
-      <PageMeta
-        title="Quantitative Strategy Analytics & Backtest Models | IFX TRADES"
-        description="Transparent strategy architecture specifications, factor risk sensitivities, and backtest parameter models across the IFX quantitative ecosystem."
-        path="/results"
-      />
-
-      <div className="max-w-7xl mx-auto px-6 sm:px-12 relative z-10">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-12 mb-32">
-          <div className="space-y-10">
-            <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-blue-500/[0.04] border border-blue-500/[0.15] text-blue-500 text-[10px] font-black uppercase tracking-[0.4em]">
-              Institutional Performance Data
-            </div>
-            <h1 className="text-shimmer leading-[0.9]">
-              Strategy <br />
-              <span className="italic font-serif text-gradient-emerald">Analytics.</span>
-            </h1>
-            <p className="text-lg text-gray-400 max-w-2xl font-light leading-relaxed">
-              Transparent reporting across our elite algorithmic ecosystem. Every data point represents a verified outcome within the IFX multi-strategy execution framework.
-            </p>
-          </div>
-          
-          <div className="flex gap-12">
-             <div className="flex flex-col items-end">
-                <span className="text-[10px] font-black text-white/20 uppercase tracking-[0.4em] mb-3">Verification Architecture</span>
-                <span className="text-2xl sm:text-3xl font-black text-blue-500 font-mono tracking-tighter uppercase">
-                   Deterministic Logic
-                </span>
-             </div>
-          </div>
+export const Results: React.FC = () => (
+  <div className="ifx-editorial min-h-screen pb-24">
+    <PageMeta
+      title="Strategy reporting standards | IFXTrades"
+      description="Learn how IFXTrades distinguishes live, simulated and backtested strategy information. No performance figures are presented without adequate provenance and publication evidence."
+      path="/results"
+    />
+    <section className="px-6 sm:px-10 pt-16 md:pt-24 pb-16 border-b ifx-rule">
+      <div className="max-w-7xl mx-auto grid lg:grid-cols-[1.1fr_.9fr] gap-12 items-end">
+        <div>
+          <p className="ifx-kicker mb-6">Performance and reporting</p>
+          <h1 className="ifx-display text-5xl sm:text-6xl lg:text-8xl leading-[.96] mb-8">Evidence belongs behind every number.</h1>
+          <p className="max-w-2xl text-base sm:text-lg leading-relaxed" style={{ color: "var(--ifx-editorial-muted)" }}>
+            Strategy performance is meaningful only when its origin, timeframe, calculation method and risk are visible. We do not present sample charts, unverified database rows or backtests as audited live results.
+          </p>
         </div>
+        <div className="ifx-dark-panel p-8 sm:p-10">
+          <div className="flex items-center gap-3 mb-5 text-[#d29a70]"><ShieldCheck size={21} /><span className="ifx-kicker !text-[#d29a70]">Publication standard</span></div>
+          <h2 className="ifx-display text-3xl mb-4">No provenance, no performance claim.</h2>
+          <p className="text-sm leading-7 text-white/70">A record is not labelled verified solely because it exists in a database. Verification status, ownership permissions, methodology and complete risk context must be available for review.</p>
+        </div>
+      </div>
+    </section>
 
-        <div className="grid gap-12 lg:grid-cols-[1.6fr_0.9fr] mb-32">
-          <motion.div 
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="p-6 md:p-12 rounded-[2.5rem] md:rounded-[3.5rem] bg-[#080B12] border border-white/[0.06] space-y-10 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-               <h3 className="text-[10px] font-black text-white uppercase tracking-[0.4em] flex items-center gap-4">
-                  <Activity className="w-4 h-4 text-blue-500" />
-                  Equity Curve Analysis
-               </h3>
-               <div className="px-4 py-2 bg-blue-500/[0.05] border border-blue-500/[0.1] rounded-full text-[9px] font-black text-blue-500/60 uppercase tracking-widest italic">
-                  Verified Strategy Data
-               </div>
-            </div>
-
-            <div className="h-[400px] w-full">
-              {loading ? (
-                <div className="flex h-full items-center justify-center">
-                   <div className="h-10 w-10 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={results}>
-                    <defs>
-                      <linearGradient id="ifxCurve" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3B82F6" stopOpacity="0.15" />
-                        <stop offset="95%" stopColor="#3B82F6" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.02)" vertical={false} />
-                    <XAxis dataKey="month" stroke="rgba(255,255,255,0.05)" tick={{ fontSize: 9, fontWeight: 900, letterSpacing: '0.1em' }} />
-                    <YAxis stroke="rgba(255,255,255,0.05)" tick={{ fontSize: 9, fontWeight: 900, letterSpacing: '0.1em' }} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#080B12",
-                        border: "1px solid rgba(59,130,246,0.1)",
-                        borderRadius: "20px",
-                        fontSize: "9px",
-                        fontWeight: "900",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.2em"
-                      }}
-                      itemStyle={{ color: "#3B82F6" }}
-                      labelFormatter={(label) => `Period: ${label}`}
-                      formatter={(value: any) => [`${value} Pips`, 'Strategy Performance']}
-                    />
-                    <Area type="monotone" dataKey="pips" stroke="#3B82F6" strokeWidth={3} fill="url(#ifxCurve)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </motion.div>
-
-          <div className="space-y-8">
-            {stats.map((stat, idx) => (
-              <motion.div 
-                key={stat.label} 
-                initial={{ opacity: 0, x: 30 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                className="p-10 rounded-[2.5rem] bg-[#080B12] border border-white/[0.06] hover:border-blue-500/20 transition-all duration-700 group hover:shadow-xl"
-              >
-                <div className="flex items-center gap-8">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-white/[0.03] border border-white/[0.06] group-hover:bg-blue-500/10 group-hover:text-blue-500 transition-all duration-700">
-                    <stat.icon className={cn("h-7 w-7", stat.color)} />
-                  </div>
-                  <div>
-                    <div className="text-4xl font-black tracking-tighter text-white italic mb-1">{stat.value}</div>
-                    <div className="text-[9px] font-black uppercase tracking-[0.4em] text-white/20 group-hover:text-blue-500/60 transition-colors duration-700">{stat.label}</div>
-                  </div>
-                </div>
-              </motion.div>
+    <section className="px-6 sm:px-10 py-16 md:py-24">
+      <div className="max-w-7xl mx-auto grid lg:grid-cols-[.8fr_1.2fr] gap-12">
+        <div>
+          <p className="ifx-kicker mb-3">What must accompany a report</p>
+          <h2 className="ifx-display text-4xl sm:text-5xl mb-5">A result without context is incomplete.</h2>
+          <p className="text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>Before any strategy results appear publicly, the report must make these details understandable to the reader.</p>
+        </div>
+        <div className="ifx-panel p-7 sm:p-9">
+          <ul className="space-y-5">
+            {publicationCriteria.map((criterion, index) => (
+              <li key={criterion} className="flex gap-4 text-sm leading-7">
+                <span className="font-mono text-xs pt-1" style={{ color: "var(--ifx-editorial-copper-dark)" }}>0{index + 1}</span>
+                <span>{criterion}</span>
+              </li>
             ))}
+          </ul>
+        </div>
+      </div>
+    </section>
 
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="p-10 rounded-[3rem] bg-blue-500/[0.02] border border-blue-500/[0.1] space-y-6"
-            >
-              <div className="flex items-center gap-4">
-                 <Award className="w-5 h-5 text-blue-500" />
-                 <h3 className="text-[10px] font-black text-white uppercase tracking-[0.4em]">Verification Standards</h3>
-              </div>
-              <p className="text-[11px] font-light text-white/30 uppercase tracking-[0.2em] leading-relaxed italic">
-                 Every strategy execution and algorithmic trade is logged within our proprietary verification protocol for absolute transparency.
-              </p>
-            </motion.div>
+    <section className="px-6 sm:px-10">
+      <div className="max-w-7xl mx-auto ifx-panel p-8 sm:p-12">
+        <div className="flex items-start gap-4">
+          <FileSearch size={22} className="mt-1 shrink-0" />
+          <div>
+            <p className="ifx-kicker mb-3">Current public reporting</p>
+            <h2 className="ifx-display text-3xl sm:text-4xl mb-4">No verified performance report is currently published.</h2>
+            <p className="text-sm leading-7 max-w-3xl" style={{ color: "var(--ifx-editorial-muted)" }}>The website does not currently expose a complete public verification record for strategy outcomes. Performance charts and headline metrics are therefore withheld rather than inferred from unverified fields. This does not mean that no trading or testing activity exists; it means the publication evidence is not available in this public view.</p>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <Link to="/contact" className="ifx-button-primary">Request reporting information <ArrowUpRight size={14} /></Link>
+              <Link to="/risk" className="ifx-button-secondary">Read risk disclosure</Link>
+            </div>
           </div>
         </div>
-
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-12 py-24 border-t border-white/[0.05]">
-           <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              className="p-12 rounded-[4rem] bg-[#080B12] border border-white/[0.06] space-y-8 group hover:border-blue-500/30 transition-all duration-700"
-            >
-              <Award className="h-12 w-12 text-blue-500" />
-              <h3 className="text-3xl font-black text-white uppercase italic tracking-tighter">Institutional Reporting</h3>
-              <p className="text-[11px] text-white/30 uppercase tracking-[0.2em] leading-relaxed font-light">
-                We align with institutional standards of transparency. No vanity metrics, just verified equity trends and risk posture metrics.
-              </p>
-           </motion.div>
-
-           <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              className="p-12 rounded-[4rem] bg-[#080B12] border border-white/[0.06] space-y-8 group hover:border-blue-500/30 transition-all duration-700"
-            >
-              <CheckCircle2 className="h-12 w-12 text-blue-500" />
-              <h3 className="text-3xl font-black text-white uppercase italic tracking-tighter">Elite Execution</h3>
-              <p className="text-[11px] text-white/30 uppercase tracking-[0.2em] leading-relaxed font-light">
-                Transition from discretionary noise to systematic excellence. Gain access to our full institutional multi-strategy alpha.
-              </p>
-           </motion.div>
-        </section>
       </div>
-    </div>
-  );
-};
+    </section>
+
+    <section className="px-6 sm:px-10 pt-14">
+      <div className="max-w-7xl mx-auto border-t ifx-rule pt-10 flex gap-4 items-start text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>
+        <ClipboardCheck size={19} className="shrink-0 mt-1" />
+        <p>Historical, simulated and backtested performance is not indicative of future results. Trading can result in loss of capital. Figures, where later published, must be read with their full methodology and assumptions.</p>
+      </div>
+    </section>
+  </div>
+);

@@ -8,43 +8,43 @@ import { Link } from "react-router-dom";
 const PILLARS = [
   {
     icon: ShieldCheck,
-    title: "100% Technology & Research. Zero Custody.",
-    desc: "No deposits, no client fund custody, and no broker conflicts. Verified non-broker non-custodial technological architecture.",
+    title: "Market information with clear sources.",
+    desc: "Review the source, timestamp and availability status of market information. Product and provider relationships are described only where confirmed.",
     color: "#3B82F6",
     num: "01",
   },
   {
     icon: Target,
-    title: "Precision Execution Architecture",
-    desc: "Expert systems designed to route directly to institutional liquidity providers, bypassing retail market makers.",
+    title: "Trading workflow resources",
+    desc: "Explore platform, software and integration information. Execution paths and broker compatibility require individual confirmation.",
     color: "#06B6D4",
     num: "02",
   },
   {
     icon: TrendingUp,
-    title: "Performance Independently Verified",
-    desc: "Every execution signal is archived with timestamped parameters. High-fidelity 36-month operational audit logs.",
+    title: "Evidence and methodology",
+    desc: "Performance and research claims require provenance, methodology, permissions and the appropriate risk context before publication.",
     color: "#8B5CF6",
     num: "03",
   },
   {
     icon: Zap,
-    title: "XAUUSD Institutional Research",
-    desc: "Proprietary gold macro research built on institutional order flow and volume profile indicators.",
+    title: "Research and education",
+    desc: "Read market commentary and education with attention to source dates, assumptions and uncertainty.",
     color: "#EC4899",
     num: "04",
   },
   {
     icon: Globe,
-    title: "Global Low-Latency Execution Network",
-    desc: "Operationally compliant across premier Tier-1 liquidity venues. Trusted by quantitative desks and traders in 40+ countries.",
+    title: "Institutional enquiries",
+    desc: "Connectivity, provider access, service availability and jurisdictional requirements are assessed case by case.",
     color: "#3B82F6",
     num: "05",
   },
   {
     icon: Award,
-    title: "Asia's Premier Research Award 2025",
-    desc: "Awarded for outstanding achievements in quantitative curriculum and professional client outcome excellence.",
+    title: "Clear commercial scope",
+    desc: "Product deliverables, pricing, support and commercial terms should be confirmed in the relevant order or written agreement.",
     color: "#F43F5E",
     num: "06",
   },
@@ -113,7 +113,7 @@ export const TrustGrid = () => {
             transition={{ delay: 0.14, duration: 0.5 }}
             className="text-white/35 max-w-sm text-[15px] leading-relaxed md:text-right md:pb-2"
           >
-            Designed by quants. Trusted by thousands of professional traders across Asia since 2022.
+            Built around clear product information, considered market research and transparent service boundaries.
           </motion.p>
         </div>
 
@@ -176,7 +176,7 @@ export const TrustGrid = () => {
               className="text-white/30 text-[11px] uppercase tracking-[0.2em]"
               style={{ fontFamily: "IBM Plex Mono, monospace" }}
             >
-              Quantitative Research · Audited Performance · Direct Desk Entry
+              Research · Education · Trading workflow resources
             </div>
           </div>
           <Link

@@ -1,200 +1,79 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Link } from 'react-router-dom';
-import { useWebinars } from '@/hooks/useWebinars';
-import { WebinarCard } from '@/components/institutional/WebinarCard';
-import { WebinarCardSkeleton } from '@/components/ui/Skeleton';
-import { PageMeta } from '@/components/site/PageMeta';
-import { AdBanner } from '@/components/ui/AdBanner';
-import { Video, Award, BookOpen, ShieldCheck, HelpCircle } from 'lucide-react';
-import { ComingSoonWebinar } from '@/pages/ComingSoonWebinar';
+import React, { useState } from "react";
+import { motion } from "motion/react";
+import { ArrowUpRight, CalendarDays, CircleAlert, Video } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useWebinars } from "@/hooks/useWebinars";
+import { WebinarCard } from "@/components/institutional/WebinarCard";
+import { WebinarCardSkeleton } from "@/components/ui/Skeleton";
+import { PageMeta } from "@/components/site/PageMeta";
 
-// ── COMING SOON PITCH MODE (REMOVE THIS BLOCK TO RESTORE REAL MODEL) ──
-const IS_COMING_SOON_PITCH = true;
-
-export const Webinars = () => {
-  const { data: webinars, isLoading } = useWebinars();
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
-
-  const filteredWebinars = webinars?.filter(w => 
-    activeTab === 'upcoming' ? w.status !== 'past' : w.status === 'past'
-  );
-
-  // If Pitch Mode is active, bypass all standard layouts and render the full-screen Apple-style holding page
-  if (IS_COMING_SOON_PITCH) {
-    return <ComingSoonWebinar />;
-  }
+export const Webinars: React.FC = () => {
+  const { data: webinars = [], isLoading, isError, refetch } = useWebinars();
+  const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+  const filtered = webinars.filter(item => activeTab === "upcoming" ? item.status !== "past" : item.status === "past");
 
   return (
-    <div className="relative pt-24 md:pt-32 pb-16 md:pb-24 min-h-screen overflow-hidden bg-[#07070a] text-white">
-      {/* Dynamic Ambient Background Glows */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[50%] bg-[radial-gradient(ellipse_at_top,rgba(0,113,227,0.06)_0%,transparent_60%)] blur-3xl opacity-80" />
-        <div className="absolute bottom-0 right-0 w-[55%] h-[40%] bg-[radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.04)_0%,transparent_60%)] blur-3xl" />
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.02]" />
-      </div>
-      
+    <main className="ifx-editorial min-h-screen pb-24">
       <PageMeta
-        title="Institutional Webinars & Masterclasses | IFX Trades"
-        description="Access live trading webinars, macro research briefings, and recorded past sessions from IFX Trades lead strategists."
+        title="Webinars and recorded sessions | IFXTrades"
+        description="Browse webinars and recorded sessions published in the IFXTrades events catalogue. Session dates, speakers, access and availability are shown from the published event record."
         path="/webinars"
+        keywords={["trading webinars", "market education sessions", "IFXTrades webinars"]}
       />
-
-      <div className="max-w-7xl mx-auto px-4 md:px-8 relative z-10 w-full space-y-16">
-        
-        {/* ── ORIGINAL FULL LISTING MODEL ── */}
-        <div className="space-y-16">
-          {/* Executive Header */}
-          <div className="space-y-6 text-center max-w-4xl mx-auto pt-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
-              <Award className="w-3.5 h-3.5" />
-              IFX Systematic Platform
-            </div>
-            <h1 className="text-4xl sm:text-5xl md:text-7xl font-black tracking-tight leading-tight uppercase">
-              Institutional <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">Masterclass Series</span>
-            </h1>
-            <p className="text-sm md:text-base text-gray-400 font-medium leading-relaxed max-w-2xl mx-auto">
-              Accelerate your trading performance with premium systematic insights. Access real-time briefings, macro research breakdowns, and advanced algorithmic model tutorials from our global strategy desk.
-            </p>
+      <section className="px-6 sm:px-10 pt-16 md:pt-24 pb-14 border-b ifx-rule">
+        <div className="max-w-7xl mx-auto">
+          <p className="ifx-kicker flex items-center gap-2 mb-6"><Video size={15} /> Webinars and sessions</p>
+          <h1 className="ifx-display text-5xl sm:text-6xl lg:text-8xl leading-[.96] max-w-6xl mb-8">Learn in a format that invites questions.</h1>
+          <p className="max-w-3xl text-base sm:text-lg leading-relaxed" style={{ color: "var(--ifx-editorial-muted)" }}>
+            Explore sessions that have been published in the event catalogue. A session is shown only when an event record exists; no placeholder broadcast status, infrastructure feed or unannounced schedule is implied.
+          </p>
+          <div className="flex flex-wrap gap-3 mt-8">
+            <Link to="/courses" className="ifx-button-secondary">Browse published courses <ArrowUpRight size={14} /></Link>
+            <Link to="/research" className="ifx-button-secondary">Read research <ArrowUpRight size={14} /></Link>
           </div>
+        </div>
+      </section>
 
-          {/* Executive Webinar Schedule & Operational Status Desk */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-5xl mx-auto bg-[#04060A]/80 border border-white/5 rounded-3xl p-6 sm:p-8 backdrop-blur-md">
-            {/* Column 1 & 2: Syllabus & Structure */}
-            <div className="lg:col-span-2 space-y-6 text-left">
-              <div className="border-b border-white/5 pb-4">
-                <span className="text-[8px] font-mono font-black text-[#00A3FF] uppercase tracking-widest">Masterclass Protocol Scope</span>
-                <h3 className="text-xl font-black text-white uppercase italic mt-1">Structured Systematic Syllabus</h3>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">ATR Volatility Filtering</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Classifying average true range parameters to adjust systematic targets dynamically.
-                  </p>
-                </div>
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">Compiled Binary Handover</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Direct integration of MT5 EX5 files and custom API endpoints on client hosting servers.
-                  </p>
-                </div>
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">Sovereign Compliance</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Enforcing zero client capital custody models across all signal and webinar pipelines.
-                  </p>
-                </div>
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">Order Book Liquidity</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Mapping matching engine queue prioritizations inside Equinix NY4 and LD4 centers.
-                  </p>
-                </div>
-              </div>
+      <section className="px-6 sm:px-10 py-12 md:py-16">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="ifx-kicker mb-2">Published event catalogue</p>
+              <h2 className="ifx-display text-3xl sm:text-4xl">Sessions and recordings</h2>
             </div>
-
-            {/* Column 3: Live Emergency / Update Feed */}
-            <div className="bg-black/40 border border-white/5 rounded-2xl p-6 flex flex-col justify-between min-h-[240px]">
-              <div>
-                <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
-                  <div className="flex items-center gap-2">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                    </span>
-                    <span className="text-[10px] font-mono font-black text-white uppercase tracking-wider">Broadcast Feeds</span>
-                  </div>
-                  <span className="text-[8px] font-mono text-gray-500 uppercase">SYS: ACTIVE</span>
-                </div>
-                <div className="space-y-4 font-mono text-[9px] text-[#00E5FF] text-left leading-normal">
-                  <div className="border-l-2 border-red-500/50 pl-2">
-                    <p className="text-[8px] text-gray-500 font-bold">07:22 UTC - URGENT</p>
-                    <p className="text-white/80">Sovereignty models updated. Verify sitemap and sitemap.xml endpoints.</p>
-                  </div>
-                  <div className="border-l-2 border-blue-500/50 pl-2">
-                    <p className="text-[8px] text-gray-500 font-bold">06:15 UTC - UPDATE</p>
-                    <p className="text-white/80">Equinix SG1 cross-connect active. Signal latency averages &lt;1.2ms.</p>
-                  </div>
-                  <div className="border-l-2 border-emerald-500/50 pl-2">
-                    <p className="text-[8px] text-gray-500 font-bold">04:30 UTC - SYNC</p>
-                    <p className="text-white/80">Bespoke MT5 compiled indicator distributions successfully synchronized.</p>
-                  </div>
-                </div>
-              </div>
-              <div className="pt-4 border-t border-white/5 text-[8px] font-mono text-gray-500 uppercase tracking-widest text-center">
-                Last Refresh: Just Now
-              </div>
-            </div>
-          </div>
-
-          {/* Institutional Trust Badges */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] bg-white/[0.01] border border-white/5 backdrop-blur-sm">
-            {[
-              { icon: ShieldCheck, title: "Curriculum", desc: "Curated syllabus" },
-              { icon: BookOpen, title: "Integrated", desc: "Liquidity designs" },
-              { icon: Video, title: "On-Demand", desc: "Micro classes" },
-              { icon: HelpCircle, title: "Interactive Q&A", desc: "Strategy queries" }
-            ].map((metric) => (
-              <div key={metric.title} className="p-2 sm:p-4 flex flex-col items-center text-center space-y-1.5 group hover:bg-white/[0.01] rounded-2xl transition-all border border-transparent hover:border-white/5">
-                <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:scale-105 transition-transform">
-                  <metric.icon className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-emerald-400" />
-                </div>
-                <h4 className="text-[10px] sm:text-xs font-bold text-white uppercase tracking-wider leading-none">{metric.title}</h4>
-                <p className="text-[8px] sm:text-[10px] text-gray-400 leading-tight">{metric.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <AdBanner placement="webinar" />
-
-          {/* Webinars Grid Section */}
-          <div className="space-y-8 relative z-10">
-            <div className="flex flex-wrap gap-6 md:gap-10 border-b border-white/5 pb-2">
-              {(['upcoming', 'past'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`pb-4 text-xs font-bold uppercase tracking-wider transition-all relative ${
-                    activeTab === tab ? 'text-emerald-400' : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {tab === 'upcoming' ? 'Upcoming Sessions' : 'Archived Webinars'}
-                  {activeTab === tab && (
-                    <motion.div 
-                      layoutId="activeTabWebinars"
-                      className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-emerald-400" 
-                    />
-                  )}
+            <div className="flex gap-2">
+              {(["upcoming", "past"] as const).map(tab => (
+                <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className={activeTab === tab ? "ifx-button-primary !w-auto !min-h-9 !px-4" : "ifx-button-secondary !w-auto !min-h-9 !px-4"}>
+                  {tab === "upcoming" ? "Upcoming" : "Past sessions"}
                 </button>
               ))}
             </div>
-
-            {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {["sk1", "sk2", "sk3"].map((key) => (
-                  <WebinarCardSkeleton key={key} />
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {filteredWebinars?.length ? (
-                  filteredWebinars.map((webinar) => (
-                    <WebinarCard key={webinar.id} webinar={webinar} />
-                  ))
-                ) : (
-                  <div className="col-span-full py-20 text-center border border-white/5 rounded-3xl bg-white/[0.01]">
-                    <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">No webinars currently scheduled in this category.</p>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
-        </div>
 
-      </div>
-    </div>
+          {isLoading ? (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {["session-1", "session-2", "session-3"].map(key => <WebinarCardSkeleton key={key} />)}
+            </div>
+          ) : isError ? (
+            <div className="ifx-panel p-8" role="alert">
+              <div className="flex items-center gap-2 font-semibold mb-3"><CircleAlert size={18} /> Event catalogue unavailable</div>
+              <p className="text-sm leading-7 mb-5" style={{ color: "var(--ifx-editorial-muted)" }}>The session catalogue could not be loaded. No sample webinars or placeholder live broadcasts are being displayed.</p>
+              <button type="button" onClick={() => void refetch()} className="ifx-button-secondary !w-auto">Try again</button>
+            </div>
+          ) : filtered.length ? (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filtered.map(webinar => <motion.div key={webinar.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}><WebinarCard webinar={webinar} /></motion.div>)}
+            </div>
+          ) : (
+            <div className="ifx-panel p-8 sm:p-10 text-center">
+              <CalendarDays size={25} className="mx-auto mb-4" style={{ color: "var(--ifx-editorial-muted)" }} />
+              <h3 className="ifx-display text-3xl mb-3">{activeTab === "upcoming" ? "No upcoming sessions are published." : "No recorded sessions are published."}</h3>
+              <p className="text-sm leading-7 max-w-2xl mx-auto" style={{ color: "var(--ifx-editorial-muted)" }}>When an event or recording is approved and published, its date, presenter, access details and availability will appear here.</p>
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
   );
 };
 

@@ -22,6 +22,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
   const [body, setBody] = useState("");
   const [website, setWebsite] = useState("");
   const [notice, setNotice] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [expanded, setExpanded] = useState(!collapsible);
 
   const titleId = `blog-comments-title-${postSlug}`;
@@ -32,6 +33,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
 
   const loadComments = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const { data, error } = await supabase
         .from("blog_comments")
@@ -45,6 +47,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
     } catch (error) {
       console.error("[BlogComments] Could not load approved comments:", error);
       setComments([]);
+      setLoadError("Discussion is currently unavailable in this environment. Please try again later.");
     } finally {
       setLoading(false);
     }
@@ -97,7 +100,10 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
       setNotice("Thank you. Your comment has been received and will appear after editorial review.");
     } catch (error) {
       console.error("[BlogComments] Comment submission failed:", error);
-      setNotice("We could not submit your comment. Please try again shortly.");
+      const errorCode = (error as { code?: string })?.code;
+      setNotice(errorCode === "42P01" || errorCode === "PGRST205"
+        ? "Comments have not been activated for this site yet. Please try again later."
+        : "We could not submit your comment. Please try again shortly.");
     } finally {
       setSubmitting(false);
     }
@@ -202,6 +208,8 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
         <div className="space-y-4 border-t border-white/10 pt-6">
           {loading ? (
             <p className="text-xs text-gray-500">Loading discussion…</p>
+          ) : loadError ? (
+            <p role="status" className="text-xs leading-relaxed text-amber-300/80">{loadError}</p>
           ) : comments.length === 0 ? (
             <p className="text-xs text-gray-500">No published comments yet. Start the discussion.</p>
           ) : comments.map(comment => (

@@ -107,9 +107,9 @@ export const Blog = () => {
   return (
     <div className="relative overflow-hidden pb-24 bg-[#010203]">
       <PageMeta
-        title="Institutional Research & Alpha Intelligence"
-        description="Deep-dive analysis on liquid currency pairs, gold market structure, and systemic macro developments from the IFX research desk. Strategically engineered for institutional decision makers."
-        path="/research"
+        title="Trading research and market insights | IFXTrades"
+        description="Articles, education and market commentary from IFXTrades. Check each article for source dates, methodology and stated limitations."
+        path="/blog"
         keywords={["institutional forex research", "macro market analysis", "gold market structure", "macro research 2026", "quantitative trading insights"]}
         structuredData={breadcrumbSchema([
           { name: "Home", path: "/" },
@@ -118,17 +118,13 @@ export const Blog = () => {
       />
 
       <PageHero
-        eyebrow="Elite Intelligence"
+        eyebrow="Articles and market insights"
         title={
           <>
-            Strategic research for <span className="site-title-gradient">institutional players.</span>
+            Trading perspectives for <span className="site-title-gradient">better-informed decisions.</span>
           </>
         }
-        description="Advanced analysis derived from macro capital flow, systemic liquidity shifts, and macroeconomic structural integrity. We prioritize technical alpha over content volume."
-        metrics={[
-          { label: "Alpha Depth", value: "High-Fidelity", helper: "Institutional-grade market framing" },
-          { label: "Desk Cadence", value: "Systematic Pulse", helper: "Daily live market intelligence" },
-        ]}
+        description="Explore market commentary, trading education and research notes. Read the sources and limitations supplied with each article."
         aside={
           <div className="space-y-4 max-w-md w-full ml-auto">
             <form onSubmit={handleSearch} className="relative group">

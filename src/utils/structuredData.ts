@@ -28,10 +28,10 @@ export const educationalOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
   "@id": "https://ifxtrades.com/#organization",
-  name: "IFX Trades",
+  name: BRANDING.name,
   url: "https://ifxtrades.com",
   logo: "https://ifxtrades.com/logo.png",
-  description: "Premier global quantitative algorithmic trading education and research platform. Master quantitative analysis, systematic risk models, and bespoke MQL5 engineering.",
+  description: "IFXTrades publishes trading education and market research alongside information about its technology products.",
   sameAs: [BRANDING.whatsappUrl]
 });
 
@@ -56,26 +56,26 @@ export const siteNavigationSchema = () => ({
   "@graph": [
     {
       "@type": "SiteNavigationElement",
-      "name": "Algorithm Marketplace",
-      "description": "Explore institutional-grade MT5 trading systems and quantitative expert advisors (EAs).",
+      "name": "Marketplace",
+      "description": "Explore the products and services currently listed by IFXTrades.",
       "url": `${SITE_URL}/marketplace`
     },
     {
       "@type": "SiteNavigationElement",
-      "name": "Institutional Research",
-      "description": "Read deep-dive forex research, gold market structures, and systematic trading briefings.",
+      "name": "Research and insights",
+      "description": "Read published research and market commentary from IFXTrades.",
       "url": `${SITE_URL}/blog`
     },
     {
       "@type": "SiteNavigationElement",
-      "name": "MT4/MT5 Execution Bridging",
-      "description": "Deploy sub-millisecond FIX API bridging infrastructure co-located in Equinix NY4.",
+      "name": "Platform solutions",
+      "description": "Review platform-related information, compatibility details and availability on the service page.",
       "url": `${SITE_URL}/solutions/bridge`
     },
     {
       "@type": "SiteNavigationElement",
-      "name": "Contact Support Portal",
-      "description": "Establish direct channels with quantitative analysts and licensing representatives.",
+      "name": "Contact IFXTrades",
+      "description": "Contact IFXTrades with questions about products, services and availability.",
       "url": `${SITE_URL}/contact`
     }
   ]
@@ -112,21 +112,20 @@ export const courseSchema = (course: {
     name: BRANDING.name,
     url: SITE_URL,
   },
-  educationalLevel: course.level || "Beginner",
-  timeRequired: course.duration || "Self-paced",
+  educationalLevel: course.level,
+  timeRequired: course.duration,
 });
 
 export const goldAlgoCourseSchema = () => ({
   "@context": "https://schema.org",
   "@type": "Course",
   name: "Gold Algo Masterclass",
-  description: "Master institutional algorithmic trading for Gold. Advanced quantitative analysis, risk management, and Python-based execution infrastructure.",
+  description: "Course information covering gold market analysis, systematic trading concepts and risk management.",
   provider: {
     "@type": "EducationalOrganization",
-    name: "IFX Trades",
+    name: BRANDING.name,
     url: "https://ifxtrades.com"
   },
-  educationalLevel: "Advanced",
   hasCourseInstance: {
     "@type": "CourseInstance",
     courseMode: "Online",
@@ -148,7 +147,7 @@ export const articleSchema = (article: {
   metadata?: any;
 }) => {
   const meta = article.metadata || {};
-  const author = meta.author_name || article.author_name || BRANDING.name;
+  const author = meta.author_name || article.author_name;
   
   return {
     "@context": "https://schema.org",
@@ -159,20 +158,11 @@ export const articleSchema = (article: {
     image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/logo.png`,
     datePublished: article.published_at || article.created_at,
     dateModified: article.published_at || article.created_at,
-    author: {
-      "@type": "Person",
-      "name": author,
-      "jobTitle": "Quantitative Strategy Desk Analyst",
-      "worksFor": {
-        "@id": "https://ifxtrades.com/#organization"
-      },
-      "sameAs": [
-        "https://www.linkedin.com/company/ifxtrades",
-        `https://linkedin.com/in/${author.toLowerCase().replace(/\s+/g, "")}`
-      ]
-    },
+    author: author
+      ? { "@type": "Person", name: author }
+      : { "@type": "Organization", name: BRANDING.name, "@id": "https://ifxtrades.com/#organization" },
     publisher: {
-      "@type": "EducationalOrganization",
+      "@type": "Organization",
       "@id": "https://ifxtrades.com/#organization",
       "name": BRANDING.name,
       "logo": {
@@ -199,18 +189,17 @@ export const productSchema = (product: {
   name: product.name,
   description: product.description,
   url: `${SITE_URL}/marketplace`,
-  category: product.category || "Trading Algorithm",
+  category: product.category,
   brand: {
     "@type": "Brand",
     name: BRANDING.name,
   },
-  offers: product.price
+  offers: typeof product.price === "number"
     ? {
         "@type": "Offer",
         price: product.price,
         priceCurrency: "USD",
-        availability: "https://schema.org/InStock",
-      }
+       }
     : undefined,
 });
 
@@ -245,8 +234,7 @@ export const eventSchema = (webinar: {
   url: `${SITE_URL}/webinars/${webinar.id}`,
   startDate: webinar.date_time,
   eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
-  eventStatus: "https://schema.org/EventScheduled",
-  location: {
+   location: {
     "@type": "VirtualLocation",
     url: `${SITE_URL}/webinars/${webinar.id}`,
   },
@@ -258,10 +246,9 @@ export const eventSchema = (webinar: {
   performer: webinar.speaker_name
     ? { "@type": "Person", name: webinar.speaker_name }
     : undefined,
-  offers: {
-    "@type": "Offer",
-    price: webinar.is_paid ? webinar.price : 0,
-    priceCurrency: "USD",
-    availability: "https://schema.org/InStock",
-  },
+  offers: webinar.is_paid === false
+    ? { "@type": "Offer", price: 0, priceCurrency: "USD" }
+    : webinar.is_paid === true && typeof webinar.price === "number"
+      ? { "@type": "Offer", price: webinar.price, priceCurrency: "USD" }
+      : undefined,
 });

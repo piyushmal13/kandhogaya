@@ -7,19 +7,25 @@ export const SuccessShowcase = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchReviews().then(data => {
-      if (data && data.length > 0) {
-        setReviews(data);
-      } else {
-        setReviews([
-          { id: 1, name: "Alexander V.", text: "The execution speed is unmatched. Institutional grade signals that actually hit.", role: "Prop Trader", rating: 5 },
-          { id: 2, name: "Sarah K.", text: "Finally, a platform that respects retail traders with elite-level datasets.", role: "Quant Analyst", rating: 5 },
-          { id: 3, name: "Marcus L.", text: "Their gold algorithms have completely changed my portfolio ROI.", role: "Private Equities", rating: 5 },
-          { id: 4, name: "Chen W.", text: "High-frequency precision delivered with a clean, professional interface.", role: "Hedge Fund Manager", rating: 5 },
-          { id: 5, name: "Elena G.", text: "Best Forex signals I've found in 10 years of trading. Pure quality.", role: "Day Trader", rating: 5 }
-        ]);
-      }
-    });
+    let active = true;
+    fetchReviews()
+      .then(data => {
+        if (active && Array.isArray(data)) {
+          const published = data.filter((item: any) =>
+            typeof item.name === "string" &&
+            typeof item.text === "string" &&
+            item.text.trim().length > 0 &&
+            Number.isFinite(Number(item.rating)) &&
+            Number(item.rating) >= 1 &&
+            Number(item.rating) <= 5
+          );
+          setReviews(published);
+        }
+      })
+      .catch(() => {
+        if (active) setReviews([]);
+      });
+    return () => { active = false; };
   }, []);
 
   const scroll = (direction: 'left' | 'right') => {
@@ -42,12 +48,12 @@ export const SuccessShowcase = () => {
       
       <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
         <div className="mb-12 md:mb-20">
-            <span className="text-[var(--brand)] font-bold text-[10px] uppercase tracking-[0.5em] mb-4 inline-block opacity-60">Global Success Audit</span>
+            <span className="text-[var(--brand)] font-bold text-[10px] uppercase tracking-[0.5em] mb-4 inline-block opacity-60">Client feedback</span>
             <h2 className="text-4xl md:text-7xl font-bold text-white mb-6 tracking-tighter leading-none">
-              Institutional <span className="italic font-serif text-[var(--brand)]">Sentiment</span>
+              Customer <span className="italic font-serif text-[var(--brand)]">perspectives</span>
             </h2>
             <p className="max-w-2xl mx-auto text-[10px] md:text-sm font-medium tracking-[0.2em] opacity-30 uppercase">
-              Real-time intelligence from 12,000+ active quantitative nodes.
+              Published feedback from customers. Individual experiences are not a promise of future outcomes.
             </p>
         </div>
 
@@ -98,7 +104,7 @@ export const SuccessShowcase = () => {
                     </div>
                     <div className="text-left">
                       <div className="text-white font-bold text-sm md:text-xl tracking-tighter">{rev.name}</div>
-                      <div className="text-[9px] md:text-[10px] uppercase tracking-[0.25em] font-bold opacity-30 text-[var(--brand)]">{rev.role || "Elite Trader"}</div>
+                      <div className="text-[9px] md:text-[10px] uppercase tracking-[0.25em] font-bold opacity-30 text-[var(--brand)]">{rev.role || "Customer"}</div>
                     </div>
                   </div>
                 </div>
