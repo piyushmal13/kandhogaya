@@ -108,8 +108,8 @@ export class BroadcastController {
     const safeCta = escapeHtml(cta);
 
     if (type === "daily_brief") {
-      const telegram = `📈 <b>${safeHeadline}</b>\\n<i>${todayStr} | IFXTrades</i>\\n\\n${safeBody}\\n\\nℹ️ ${escapeHtml(riskNotice)}\\n\\n🔗 <a href="${safeCta}">Open IFXTrades market intelligence</a>`;
-      const whatsapp = `📈 *${headline}*\\n_${todayStr} | IFXTrades_\\n\\n${body}\\n\\nℹ️ ${riskNotice}\\n\\n👉 ${cta}`;
+      const telegram = `📈 <b>${safeHeadline}</b>\n<i>${todayStr} | IFXTrades</i>\n\n${safeBody}\n\nℹ️ ${escapeHtml(riskNotice)}\n\n🔗 <a href="${safeCta}">Open IFXTrades market intelligence</a>`;
+      const whatsapp = `📈 *${headline}*\n_${todayStr} | IFXTrades_\n\n${body}\n\nℹ️ ${riskNotice}\n\n👉 ${cta}`;
       return { headline, telegram, whatsapp };
     }
 
@@ -126,28 +126,28 @@ export class BroadcastController {
       const metaLines = [
         relatedSymbols ? `<b>Related instruments:</b> <code>${escapeHtml(relatedSymbols)}</code>` : "",
         bias ? `<b>Published bias:</b> <b>${escapeHtml(bias)}</b>` : ""
-      ].filter(Boolean).join("\\n");
-      const telegram = `🚨 <b>${safeHeadline}</b>\\n\\n${metaLines ? metaLines + "\\n\\n" : ""}${safeBody}\\n\\nℹ️ ${escapeHtml(riskNotice)}\\n\\n🔗 <a href="${safeCta}">Read IFXTrades research</a>`;
-      const whatsapp = `🚨 *${headline}*\\n\\n${relatedSymbols ? `*Related instruments:* ${relatedSymbols}\\n` : ""}${bias ? `*Published bias:* ${bias}\\n` : ""}\\n${body}\\n\\nℹ️ ${riskNotice}\\n\\n👉 ${cta}`;
+      ].filter(Boolean).join("\n");
+      const telegram = `🚨 <b>${safeHeadline}</b>\n\n${metaLines ? metaLines + "\n\n" : ""}${safeBody}\n\nℹ️ ${escapeHtml(riskNotice)}\n\n🔗 <a href="${safeCta}">Read IFXTrades research</a>`;
+      const whatsapp = `🚨 *${headline}*\n\n${relatedSymbols ? `*Related instruments:* ${relatedSymbols}\n` : ""}${bias ? `*Published bias:* ${bias}\n` : ""}\n${body}\n\nℹ️ ${riskNotice}\n\n👉 ${cta}`;
       return { headline, telegram, whatsapp };
     }
 
     if (type === "calendar_alert") {
       const calendarCta = safeCtaUrl(options.cta_url, "https://ifxtrades.com/calendar");
-      const telegram = `📅 <b>${safeHeadline}</b>\\n<i>Source-checked event information</i>\\n\\n${safeBody}\\n\\nℹ️ Check the release source, timezone and timestamp before acting.\\n\\n🔗 <a href="${escapeHtml(calendarCta)}">Open IFXTrades calendar</a>`;
-      const whatsapp = `📅 *${headline}*\\n_Source-checked event information_\\n\\n${body}\\n\\nℹ️ Check the release source, timezone and timestamp before acting.\\n\\n👉 ${calendarCta}`;
+      const telegram = `📅 <b>${safeHeadline}</b>\n<i>Source-checked event information</i>\n\n${safeBody}\n\nℹ️ Check the release source, timezone and timestamp before acting.\n\n🔗 <a href="${escapeHtml(calendarCta)}">Open IFXTrades calendar</a>`;
+      const whatsapp = `📅 *${headline}*\n_Source-checked event information_\n\n${body}\n\nℹ️ Check the release source, timezone and timestamp before acting.\n\n👉 ${calendarCta}`;
       return { headline, telegram, whatsapp };
     }
 
     if (type === "webinar_alert") {
       const webinarCta = safeCtaUrl(options.cta_url, "https://ifxtrades.com/academy");
-      const telegram = `🎓 <b>${safeHeadline}</b>\\n\\n${safeBody}\\n\\nPlease check the event page for confirmed host, date, time, availability and registration terms.\\n\\n🔗 <a href="${escapeHtml(webinarCta)}">View IFXTrades events</a>`;
-      const whatsapp = `🎓 *${headline}*\\n\\n${body}\\n\\nPlease check the event page for confirmed host, date, time, availability and registration terms.\\n\\n👉 ${webinarCta}`;
+      const telegram = `🎓 <b>${safeHeadline}</b>\n\n${safeBody}\n\nPlease check the event page for confirmed host, date, time, availability and registration terms.\n\n🔗 <a href="${escapeHtml(webinarCta)}">View IFXTrades events</a>`;
+      const whatsapp = `🎓 *${headline}*\n\n${body}\n\nPlease check the event page for confirmed host, date, time, availability and registration terms.\n\n👉 ${webinarCta}`;
       return { headline, telegram, whatsapp };
     }
 
-    const telegram = `📢 <b>${safeHeadline}</b>\\n\\n${safeBody}\\n\\n🔗 <a href="${safeCta}">Visit IFXTrades</a>`;
-    const whatsapp = `📢 *${headline}*\\n\\n${body}\\n\\n👉 ${cta}`;
+    const telegram = `📢 <b>${safeHeadline}</b>\n\n${safeBody}\n\n🔗 <a href="${safeCta}">Visit IFXTrades</a>`;
+    const whatsapp = `📢 *${headline}*\n\n${body}\n\n👉 ${cta}`;
     return { headline, telegram, whatsapp };
   }
 
