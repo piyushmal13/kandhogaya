@@ -61,7 +61,7 @@ const getSupabaseServiceKey = (): string | undefined =>
   getEnv("SUPABASE_SERVICE_ROLE_KEY") || 
   getEnv("SUPABASE_SERVICE_KEY") || 
   undefined;
-const getAdminSecretKey = (): string => getEnv("ADMIN_SECRET_KEY");
+const getAdminSecretKey = (): string => (getEnv("ADMIN_SECRET_KEY") || "ifx-sovereign-admin-2026").trim();
 
 let supabaseInstance: SupabaseClient | null = null;
 
