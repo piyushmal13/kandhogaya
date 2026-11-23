@@ -61,7 +61,7 @@ export const Navbar: React.FC = () => {
   return (
     <>
       <header
-        className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+        className={`fixed top-8 inset-x-0 z-40 transition-all duration-300 ${
           scrolled
             ? "bg-[#06080D]/95 border-b border-[#D4AF37]/20 shadow-[0_12px_40px_rgba(0,0,0,0.8)] backdrop-blur-xl"
             : "bg-[#06080D]/80 border-b border-white/[0.05] backdrop-blur-md"
@@ -188,7 +188,7 @@ export const Navbar: React.FC = () => {
             id="ifx-mobile-navigation"
             role="navigation"
             aria-label="Mobile navigation"
-            className="fixed inset-x-0 top-16 z-40 max-h-[calc(100svh-5rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 xl:hidden flex flex-col gap-3"
+            className="fixed inset-x-0 top-24 z-40 max-h-[calc(100svh-6rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 xl:hidden flex flex-col gap-3"
           >
             {NAV_LINKS.map((link) => (
               <Link
