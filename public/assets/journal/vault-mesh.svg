@@ -1,0 +1,30 @@
+<svg width="800" height="400" viewBox="0 0 800 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.4"/>
+      <stop offset="50%" stop-color="#997A15" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#D4AF37" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="lineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.0"/>
+      <stop offset="50%" stop-color="#D4AF37" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#D4AF37" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <!-- Background Vault Grid -->
+  <rect width="800" height="400" fill="#06080D"/>
+  <path d="M0 50H800M0 100H800M0 150H800M0 200H800M0 250H800M0 300H800M0 350H800" stroke="#0D121D" stroke-width="1"/>
+  <path d="M100 0V400M200 0V400M300 0V400M400 0V400M500 0V400M600 0V400M700 0V400" stroke="#0D121D" stroke-width="1"/>
+  
+  <!-- Isometric Telemetry Nodes -->
+  <path d="M400 60L550 145L400 230L250 145Z" fill="url(#goldGrad)" stroke="#D4AF37" stroke-opacity="0.25" stroke-width="1"/>
+  <path d="M400 130L490 180L400 230L310 180Z" stroke="#D4AF37" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="4 4"/>
+  <path d="M400 230V340" stroke="#D4AF37" stroke-opacity="0.3" stroke-width="1"/>
+  <path d="M250 145V255L400 340" stroke="#D4AF37" stroke-opacity="0.2" stroke-width="1"/>
+  <path d="M550 145V255L400 340" stroke="#D4AF37" stroke-opacity="0.2" stroke-width="1"/>
+
+  <!-- High-Precision Metric Horizon -->
+  <path d="M50 200C200 180 300 240 400 190C500 140 650 210 750 170" stroke="url(#lineGrad)" stroke-width="2"/>
+  <circle cx="400" cy="190" r="4" fill="#D4AF37" fill-opacity="0.8"/>
+  <circle cx="400" cy="190" r="8" stroke="#D4AF37" stroke-opacity="0.4" stroke-width="1"/>
+</svg>

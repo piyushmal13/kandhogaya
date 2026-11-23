@@ -96,9 +96,13 @@ async function startServer() {
   apiRouter.post("/audit-strategy", sensitiveLimiter, StrategyAuditorController.auditStrategy);
   apiRouter.post("/auditor/backtest", sensitiveLimiter, StrategyBacktestController.runBacktest);
 
-  // Tradebook Webhook Sync & Real-Time EA Engine
+  // Tradebook Webhook Sync & Sovereign Quant Engine
   apiRouter.post("/journal/sync-token", authenticate, JournalSyncController.getSyncToken);
-  apiRouter.post("/journal/push-trade", JournalSyncController.pushTrade);
+  apiRouter.post("/journal/push-trade", JournalSyncController.ingestMt5);
+  apiRouter.post("/journal/ingest-mt5", JournalSyncController.ingestMt5);
+  apiRouter.get("/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
+  apiRouter.post("/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
+  apiRouter.get("/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 
   // Institutional Lead Intake & Webhook Relay
   apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);

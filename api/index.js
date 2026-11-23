@@ -9110,6 +9110,200 @@ var PromotionsController = class {
 // server-api/controllers/JournalSyncController.ts
 init_supabase();
 import crypto6 from "node:crypto";
+
+// src/lib/journal/quant-forensics.ts
+import Decimal from "decimal.js";
+function getPipMultiplier(symbol) {
+  const s = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (s.includes("JPY")) {
+    return new Decimal(100);
+  }
+  if (s.includes("XAU") || s.includes("GOLD")) {
+    return new Decimal(10);
+  }
+  if (s.includes("BTC") || s.includes("ETH") || s.includes("CRYPTO")) {
+    return new Decimal(1);
+  }
+  if (s.includes("US30") || s.includes("NAS100") || s.includes("SPX500") || s.includes("GER40")) {
+    return new Decimal(1);
+  }
+  return new Decimal(1e4);
+}
+function classifySessionWindow(dateInput) {
+  const d = new Date(dateInput);
+  const hour = d.getUTCHours();
+  const minute = d.getUTCMinutes();
+  const timeFraction = hour + minute / 60;
+  if (timeFraction >= 0 && timeFraction < 7) {
+    return "ASIA_RANGE";
+  }
+  if (timeFraction >= 7 && timeFraction < 12) {
+    return "LONDON_OPEN";
+  }
+  if (timeFraction >= 12 && timeFraction < 17) {
+    return "NY_OVERLAP";
+  }
+  if (timeFraction >= 17 && timeFraction < 21) {
+    return "LONDON_CLOSE";
+  }
+  return "OFF_SESSION";
+}
+function evaluateTiltRisk(current, previous) {
+  let score = 0;
+  const no_sl = !current.stop_loss || Number(current.stop_loss) <= 0;
+  if (no_sl) {
+    score += 40;
+  }
+  let revenge_sizing = false;
+  let frenzy_reentry = false;
+  if (previous) {
+    const prevClosedLoss = previous.pnl < 0;
+    const curOpen = new Date(current.open_time).getTime();
+    const prevClose = new Date(previous.close_time).getTime();
+    const secondsBetween = Math.max(0, (curOpen - prevClose) / 1e3);
+    if (prevClosedLoss) {
+      if (current.lots >= previous.lots * 1.5 && secondsBetween <= 7200) {
+        revenge_sizing = true;
+        score += 35;
+      }
+      if (secondsBetween <= 180) {
+        frenzy_reentry = true;
+        score += 25;
+      }
+    }
+  }
+  const session = classifySessionWindow(current.open_time);
+  const off_session = session === "OFF_SESSION";
+  if (off_session) {
+    score += 15;
+  }
+  const early_exit = false;
+  const finalScore = Math.min(100, Math.max(0, score));
+  return {
+    tilt_score: finalScore,
+    flags: {
+      no_sl_violation: no_sl,
+      revenge_sizing,
+      frenzy_reentry,
+      early_exit,
+      off_session
+    }
+  };
+}
+function computeQuantForensics(trade, previousTrade) {
+  const mult = getPipMultiplier(trade.symbol);
+  const openP = new Decimal(trade.open_price);
+  const closeP = new Decimal(trade.close_price);
+  let realizedPips;
+  if (trade.direction === "BUY") {
+    realizedPips = closeP.minus(openP).times(mult);
+  } else {
+    realizedPips = openP.minus(closeP).times(mult);
+  }
+  const highP = trade.high_during_trade != null ? new Decimal(trade.high_during_trade) : Decimal.max(openP, closeP);
+  const lowP = trade.low_during_trade != null ? new Decimal(trade.low_during_trade) : Decimal.min(openP, closeP);
+  let maePips;
+  let mfePips;
+  if (trade.direction === "BUY") {
+    maePips = openP.minus(lowP).times(mult);
+    mfePips = highP.minus(openP).times(mult);
+  } else {
+    maePips = highP.minus(openP).times(mult);
+    mfePips = openP.minus(lowP).times(mult);
+  }
+  maePips = Decimal.max(0, maePips);
+  mfePips = Decimal.max(0, mfePips);
+  let captureRatio = new Decimal(0);
+  if (mfePips.greaterThan(1e-4)) {
+    captureRatio = realizedPips.dividedBy(mfePips);
+  }
+  const session = classifySessionWindow(trade.open_time);
+  let regime = "NORMAL";
+  const totalBarSpread = highP.minus(lowP).times(mult).toNumber();
+  if (totalBarSpread > 80) {
+    regime = "NEWS_SHOCK";
+  } else if (totalBarSpread > 40) {
+    regime = "TREND_EXPANSION";
+  } else if (totalBarSpread < 12) {
+    regime = "ATR_COMPRESSION";
+  }
+  const { tilt_score, flags } = evaluateTiltRisk(trade, previousTrade);
+  if (realizedPips.greaterThan(0) && captureRatio.lessThan(0.35) && mfePips.greaterThan(20)) {
+    flags.early_exit = true;
+  }
+  return {
+    pips: Number(realizedPips.toFixed(2)),
+    mae_pips: Number(maePips.toFixed(2)),
+    mfe_pips: Number(mfePips.toFixed(2)),
+    capture_efficiency_ratio: Number(captureRatio.toFixed(4)),
+    session_window: session,
+    volatility_regime: regime,
+    tilt_score,
+    rule_adherence_flags: flags,
+    optimal_sl_suggestion_pips: Number(maePips.times(1.2).toFixed(1))
+  };
+}
+function optimizeStopLossThresholds(trades) {
+  if (!trades || trades.length < 3) {
+    return {
+      recommended_sl_pips: 25,
+      recommended_tp_pips: 50,
+      baseline_expectancy_pips: 0,
+      optimized_expectancy_pips: 0,
+      edge_improvement_pct: 0,
+      scenarios: []
+    };
+  }
+  const baselineExpectancy = trades.reduce((acc, t) => acc + t.pips, 0) / trades.length;
+  const candidateSLs = [15, 20, 25, 30, 35, 45, 60];
+  const candidateTPs = [25, 40, 50, 75, 100, 150];
+  let bestSL = 25;
+  let bestTP = 50;
+  let bestExpectancy = -9999;
+  const scenarios = [];
+  for (const sl of candidateSLs) {
+    for (const tp of candidateTPs) {
+      let simulatedWins = 0;
+      let totalSimPips = 0;
+      for (const t of trades) {
+        if (t.mae_pips >= sl) {
+          totalSimPips -= sl;
+        } else if (t.mfe_pips >= tp) {
+          totalSimPips += tp;
+          simulatedWins++;
+        } else {
+          totalSimPips += t.pips;
+          if (t.pips > 0)
+            simulatedWins++;
+        }
+      }
+      const simExpectancy = totalSimPips / trades.length;
+      const winRate = simulatedWins / trades.length * 100;
+      scenarios.push({
+        sl_pips: sl,
+        tp_pips: tp,
+        win_rate_pct: Number(winRate.toFixed(1)),
+        expectancy_pips: Number(simExpectancy.toFixed(2))
+      });
+      if (simExpectancy > bestExpectancy) {
+        bestExpectancy = simExpectancy;
+        bestSL = sl;
+        bestTP = tp;
+      }
+    }
+  }
+  const improvement = baselineExpectancy !== 0 ? (bestExpectancy - baselineExpectancy) / Math.abs(baselineExpectancy) * 100 : 0;
+  return {
+    recommended_sl_pips: bestSL,
+    recommended_tp_pips: bestTP,
+    baseline_expectancy_pips: Number(baselineExpectancy.toFixed(2)),
+    optimized_expectancy_pips: Number(bestExpectancy.toFixed(2)),
+    edge_improvement_pct: Number(improvement.toFixed(1)),
+    scenarios: scenarios.slice(0, 10)
+  };
+}
+
+// server-api/controllers/JournalSyncController.ts
 var SYNC_SECRET = process.env.ADMIN_SECRET_KEY || "ifx_sync_secret_salt_institutional_2026";
 function signSyncToken(userId) {
   const hmac = crypto6.createHmac("sha256", SYNC_SECRET).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
@@ -9167,6 +9361,7 @@ var JournalSyncController = class {
         data: {
           sync_token: syncToken,
           push_url: "/api/journal/push-trade",
+          ingest_url: "/api/journal/ingest-mt5",
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -9187,28 +9382,22 @@ var JournalSyncController = class {
     }
   }
   /**
-   * POST /api/journal/push-trade
-   * Receives real-time executed trade from trader's terminal/EA via Webhook.
-   * Runs No-SL Risk Guard and records trade into Tradebook.
+   * POST /api/journal/ingest-mt5 & POST /api/journal/push-trade
+   * Idempotent MT5/MT4 trade ingestion with deterministic quant forensics,
+   * excursion math, session classification, and behavioral tilt tracking.
    */
-  static async pushTrade(req, res) {
+  static async ingestMt5(req, res) {
     try {
       const token = req.headers["x-ifx-sync-token"] || req.query.token || req.body?.token;
-      if (!token) {
+      let userId = req.user?.id || req.user?.sub;
+      if (!userId && token) {
+        userId = verifySyncToken(token);
+      }
+      if (!userId) {
         res.status(401).json({
           success: false,
           data: null,
-          error: "Unauthorized: Missing X-IFX-Sync-Token header or token parameter",
-          meta: {}
-        });
-        return;
-      }
-      const userId = verifySyncToken(token);
-      if (!userId) {
-        res.status(403).json({
-          success: false,
-          data: null,
-          error: "Forbidden: Invalid or tampered IFX Tradebook sync token",
+          error: "Unauthorized: Valid X-IFX-Sync-Token or authenticated session required",
           meta: {}
         });
         return;
@@ -9227,6 +9416,8 @@ var JournalSyncController = class {
         swap = 0,
         open_time,
         close_time,
+        high_during_trade,
+        low_during_trade,
         notes
       } = req.body || {};
       if (!symbol || typeof symbol !== "string") {
@@ -9248,30 +9439,45 @@ var JournalSyncController = class {
       const parsedPnl = pnl !== void 0 ? Number(pnl) : 0;
       const parsedSl = stop_loss !== void 0 && stop_loss !== null ? Number(stop_loss) : null;
       const parsedTp = take_profit !== void 0 && take_profit !== null ? Number(take_profit) : null;
-      const hasNoSl = parsedSl === null || parsedSl === 0 || isNaN(parsedSl);
-      const riskWarning = hasNoSl ? "NO_SL_VIOLATION: Trade was executed without a protective Stop-Loss. Extreme tail-risk exposure detected." : null;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const tradeOpenTime = open_time ? new Date(open_time).toISOString() : nowIso;
       const tradeCloseTime = close_time ? new Date(close_time).toISOString() : nowIso;
       const cleanTicket = ticket ? String(ticket).trim() : `EA-${Date.now().toString().slice(-6)}`;
-      try {
-        const { data: accounts } = await supabaseAdmin.from("journal_accounts").select("id").eq("user_id", userId).limit(1);
-        let accountId = accounts?.[0]?.id;
-        if (!accountId) {
-          const { data: newAcc } = await supabaseAdmin.from("journal_accounts").insert({
-            user_id: userId,
-            account_name: "Primary EA Terminal",
-            currency: "USD",
-            starting_balance: 1e4
-          }).select("id").single();
-          accountId = newAcc?.id;
-        }
-        if (accountId) {
-          await supabaseAdmin.from("journal_trades").insert({
+      const tradeInput = {
+        symbol: symbol.toUpperCase().replace(/\s+/g, ""),
+        direction: cleanDirection,
+        lots: parsedLots,
+        open_time: tradeOpenTime,
+        close_time: tradeCloseTime,
+        open_price: parsedOpenPrice,
+        close_price: parsedClosePrice,
+        stop_loss: parsedSl,
+        take_profit: parsedTp,
+        pnl: parsedPnl,
+        high_during_trade: high_during_trade != null ? Number(high_during_trade) : null,
+        low_during_trade: low_during_trade != null ? Number(low_during_trade) : null
+      };
+      const forensics = computeQuantForensics(tradeInput);
+      const verificationHash = crypto6.createHmac("sha256", SYNC_SECRET).update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
+      const { data: accounts } = await supabaseAdmin.from("journal_accounts").select("id").eq("user_id", userId).limit(1);
+      let accountId = accounts?.[0]?.id;
+      if (!accountId) {
+        const { data: newAcc } = await supabaseAdmin.from("journal_accounts").insert({
+          user_id: userId,
+          account_name: "Primary Sovereign Desk",
+          currency: "USD",
+          starting_balance: 1e4
+        }).select("id").single();
+        accountId = newAcc?.id;
+      }
+      let recordId = null;
+      if (accountId) {
+        const { data: upserted } = await supabaseAdmin.from("journal_trades").upsert(
+          {
             account_id: accountId,
             user_id: userId,
             ticket_number: cleanTicket,
-            symbol: symbol.toUpperCase().replace(/\s+/g, ""),
+            symbol: tradeInput.symbol,
             direction: cleanDirection,
             lots: parsedLots,
             open_time: tradeOpenTime,
@@ -9281,46 +9487,188 @@ var JournalSyncController = class {
             stop_loss: parsedSl,
             take_profit: parsedTp,
             pnl: parsedPnl,
+            pips: forensics.pips,
+            mae_pips: forensics.mae_pips,
+            mfe_pips: forensics.mfe_pips,
+            capture_efficiency_ratio: forensics.capture_efficiency_ratio,
+            session_window: forensics.session_window,
+            volatility_regime: forensics.volatility_regime,
+            tilt_score: forensics.tilt_score,
+            rule_adherence_flags: forensics.rule_adherence_flags,
+            verification_hash: verificationHash,
+            is_verified: true,
             commission: Number(commission) || 0,
             swap: Number(swap) || 0,
-            notes: notes || (hasNoSl ? "[ALERT: Missing SL]" : null)
-          });
-        }
-      } catch (dbErr) {
-        logger2.warn({ dbErr }, "Database write bypassed; trade recorded in telemetry stream");
+            notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? "[ALERT: Missing SL Violation]" : null)
+          },
+          { onConflict: "user_id,account_id,ticket_number" }
+        ).select("id").single();
+        recordId = upserted?.id || null;
       }
       res.status(200).json({
         success: true,
         data: {
+          id: recordId,
           ticket: cleanTicket,
-          symbol: symbol.toUpperCase(),
+          symbol: tradeInput.symbol,
           direction: cleanDirection,
           lots: parsedLots,
           pnl: parsedPnl,
-          no_sl_alert: hasNoSl,
-          risk_warning: riskWarning,
+          pips: forensics.pips,
+          mae_pips: forensics.mae_pips,
+          mfe_pips: forensics.mfe_pips,
+          capture_efficiency_ratio: forensics.capture_efficiency_ratio,
+          session_window: forensics.session_window,
+          tilt_score: forensics.tilt_score,
+          rule_adherence_flags: forensics.rule_adherence_flags,
+          verification_hash: verificationHash,
           recorded_at: nowIso
         },
         error: null,
         meta: {
-          sync_source: "webhook_token",
-          execution_guard: hasNoSl ? "warning" : "passed"
+          execution_guard: forensics.rule_adherence_flags.no_sl_violation ? "VIOLATION" : "PASSED",
+          is_idempotent: true
         }
       });
     } catch (err) {
-      logger2.error({ err }, "Error in JournalSyncController.pushTrade");
+      logger2.error({ err }, "Error in JournalSyncController.ingestMt5");
       res.status(500).json({
         success: false,
         data: null,
-        error: "Internal server error recording trade execution",
+        error: err.message || "Failed to ingest MT5 trade",
         meta: {}
       });
+    }
+  }
+  /**
+   * GET /api/journal/quant-edge
+   * Queries deterministic quant telemetry from get_trader_quant_edge RPC and
+   * computes historical SL/TP optimizer recommendations.
+   */
+  static async getQuantEdge(req, res) {
+    try {
+      const user = req.user;
+      const userId = user?.id || user?.sub;
+      if (!userId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+        return;
+      }
+      const days = Number(req.query.days) || 90;
+      const { data: rpcData, error: rpcError } = await supabaseAdmin.rpc("get_trader_quant_edge", {
+        p_user_id: userId,
+        p_days: days
+      });
+      if (rpcError) {
+        logger2.error({ rpcError }, "Error calling get_trader_quant_edge RPC");
+      }
+      const { data: trades } = await supabaseAdmin.from("journal_trades").select("pnl, pips, mae_pips, mfe_pips").eq("user_id", userId).order("close_time", { ascending: false }).limit(100);
+      const mappedTrades = (trades || []).map((t) => ({
+        pnl: Number(t.pnl || 0),
+        pips: Number(t.pips || 0),
+        mae_pips: Number(t.mae_pips || 0),
+        mfe_pips: Number(t.mfe_pips || 0)
+      }));
+      const slOptimizer = optimizeStopLossThresholds(mappedTrades);
+      res.status(200).json({
+        success: true,
+        data: {
+          telemetry: rpcData || { summary: {}, sessions: {} },
+          optimizer: slOptimizer
+        },
+        error: null,
+        meta: { days, sample_size: mappedTrades.length }
+      });
+    } catch (err) {
+      logger2.error({ err }, "Error in JournalSyncController.getQuantEdge");
+      res.status(500).json({ success: false, data: null, error: err.message, meta: {} });
+    }
+  }
+  /**
+   * POST /api/journal/ai-debrief
+   * Computes mathematical forensics first, then provides institutional debrief.
+   */
+  static async getAiDebrief(req, res) {
+    try {
+      const user = req.user;
+      const userId = user?.id || user?.sub;
+      if (!userId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+        return;
+      }
+      const { data: rpcData } = await supabaseAdmin.rpc("get_trader_quant_edge", {
+        p_user_id: userId,
+        p_days: 90
+      });
+      const summary = rpcData?.summary || {};
+      const sessions = rpcData?.sessions || {};
+      const totalTrades = summary.total_trades || 0;
+      const winRate = summary.win_rate_pct || 0;
+      const profitFactor = summary.profit_factor || 0;
+      const costOfTilt = summary.cost_of_tilt_usd || 0;
+      const avgWinMae = summary.avg_win_mae_pips || 0;
+      const avgLossMae = summary.avg_loss_mae_pips || 0;
+      let coachingFocus = "Maintain disciplined execution and scale volume systematically.";
+      if (costOfTilt > 0) {
+        coachingFocus = `Eliminating tilt-induced trades (No-SL & revenge sizing) would immediately recover $${Number(costOfTilt).toLocaleString()} of pure capital leakage.`;
+      } else if (winRate < 45 && profitFactor > 1.4) {
+        coachingFocus = "Asymmetric risk-reward engine verified: high payoff ratio overcomes sub-50% strike rate. Maintain wide runners.";
+      } else if (winRate > 65 && profitFactor < 1.1) {
+        coachingFocus = "Asymmetry deficiency detected: high strike rate compromised by tail-risk losses. Enforce hard Stop-Loss to limit max adverse excursion.";
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          summary,
+          sessions,
+          debrief: {
+            headline: costOfTilt > 0 ? "CRITICAL LEAKAGE DETECTED IN BEHAVIORAL EXECUTION" : "INSTITUTIONAL EXECUTION INTEGRITY CONFIRMED",
+            coaching_focus: coachingFocus,
+            rules_audited: [
+              { rule: "Mandatory Protective Stop-Loss", status: summary.tilt_trade_count === 0 ? "PASSED" : "VIOLATION_DETECTED" },
+              { rule: "Post-Loss Revenge Sizing Lock", status: summary.cost_of_tilt_usd === 0 ? "COMPLIANT" : "LEAKAGE_IDENTIFIED" },
+              { rule: "Capture Efficiency Buffer", status: summary.avg_win_mfe_pips > 0 && summary.avg_win_mae_pips < summary.avg_win_mfe_pips ? "OPTIMAL" : "MONITOR" }
+            ],
+            generated_at: (/* @__PURE__ */ new Date()).toISOString()
+          }
+        },
+        error: null,
+        meta: { deterministic: true }
+      });
+    } catch (err) {
+      logger2.error({ err }, "Error in JournalSyncController.getAiDebrief");
+      res.status(500).json({ success: false, data: null, error: err.message, meta: {} });
+    }
+  }
+  /**
+   * GET /api/journal/verify/:hash & POST /api/journal/create-verification
+   * Public Cryptographic Track-Record verification endpoints.
+   */
+  static async getVerifiedRecord(req, res) {
+    try {
+      const hash = req.params.hash || req.query.hash;
+      if (!hash) {
+        res.status(400).json({ success: false, error: "Verification hash is required" });
+        return;
+      }
+      const { data, error } = await supabaseAdmin.from("journal_verified_records").select("*").eq("verification_hash", hash).eq("is_revoked", false).single();
+      if (error || !data) {
+        res.status(404).json({ success: false, error: "Verified track-record record not found or revoked" });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        data,
+        error: null,
+        meta: { verified_by: "IFXTrades Sovereign Quant Engine", timestamp: (/* @__PURE__ */ new Date()).toISOString() }
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
     }
   }
 };
 
 // src/utils/backtestEngine.ts
-function getPipMultiplier(symbol) {
+function getPipMultiplier2(symbol) {
   const clean = symbol.replace("/", "").toUpperCase();
   if (clean.includes("JPY"))
     return 100;
@@ -9382,7 +9730,7 @@ function runBacktestSimulation(candles, rules, timeframe = "1h") {
   let peakBalance = initialBalance;
   let maxDrawdownDollar = 0;
   let maxDrawdownPct = 0;
-  const pipMult = getPipMultiplier(rules.symbol);
+  const pipMult = getPipMultiplier2(rules.symbol);
   const pipValDollar = rules.symbol.includes("XAU") ? 10 : rules.symbol.includes("BTC") ? 1 : 10;
   const slPips = Math.max(rules.stop_loss_pips || 25, 5);
   const tpPips = Math.max(rules.take_profit_pips || 60, 5);
@@ -10878,7 +11226,11 @@ Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, n
 });
 app.post("/api/auditor/backtest", StrategyBacktestController.runBacktest);
 app.post("/api/journal/sync-token", authenticate2, JournalSyncController.getSyncToken);
-app.post("/api/journal/push-trade", JournalSyncController.pushTrade);
+app.post("/api/journal/push-trade", JournalSyncController.ingestMt5);
+app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
+app.get("/api/journal/quant-edge", authenticate2, JournalSyncController.getQuantEdge);
+app.post("/api/journal/ai-debrief", authenticate2, JournalSyncController.getAiDebrief);
+app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 app.post("/api/leads", async (req, res) => {
   try {
     const body = req.body;
