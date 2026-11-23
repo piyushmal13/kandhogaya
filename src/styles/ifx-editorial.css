@@ -72,3 +72,95 @@
     scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important;
   }
 }
+
+/* Accessible public shell treatment for the editorial homepage. */
+.ifx-home-shell {
+  background: var(--ifx-editorial-paper) !important;
+  color: var(--ifx-editorial-ink) !important;
+}
+.ifx-home-shell > .noise-overlay { display: none; }
+.ifx-home-shell > header {
+  top: 0 !important;
+  background: rgba(242, 239, 232, .96) !important;
+  border-color: var(--ifx-editorial-line) !important;
+  box-shadow: 0 1px 0 rgba(23, 26, 29, .04) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.ifx-home-shell > header a[aria-label="IFXTrades home"] span {
+  color: var(--ifx-editorial-ink) !important;
+}
+.ifx-home-shell > header nav a {
+  color: var(--ifx-editorial-muted) !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: .68rem;
+  letter-spacing: .08em;
+}
+.ifx-home-shell > header nav a:hover,
+.ifx-home-shell > header nav a[aria-current="page"] {
+  color: var(--ifx-editorial-copper-dark) !important;
+  border-bottom: 1px solid var(--ifx-editorial-copper) !important;
+}
+.ifx-home-shell > header button {
+  color: var(--ifx-editorial-ink) !important;
+}
+.ifx-home-shell > header button:last-child {
+  border-color: var(--ifx-editorial-line) !important;
+  background: transparent !important;
+}
+.ifx-home-shell > header button[aria-label="Open navigation"],
+.ifx-home-shell > header button[aria-label="Close navigation"] {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.ifx-home-shell #ifx-mobile-navigation {
+  top: 4rem !important;
+  background: var(--ifx-editorial-paper) !important;
+  color: var(--ifx-editorial-ink) !important;
+  border-color: var(--ifx-editorial-line) !important;
+  box-shadow: 0 20px 36px rgba(23, 26, 29, .12) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.ifx-home-shell #ifx-mobile-navigation a {
+  color: var(--ifx-editorial-ink) !important;
+  background: rgba(255, 255, 255, .45) !important;
+  border-color: var(--ifx-editorial-line) !important;
+  border-radius: 0 !important;
+  font-size: .75rem;
+  letter-spacing: .08em;
+}
+.ifx-home-shell #ifx-mobile-navigation a[aria-current="page"] {
+  border-left: 2px solid var(--ifx-editorial-copper) !important;
+}
+.ifx-home-shell #ifx-mobile-navigation button {
+  min-height: 2.8rem;
+  border-radius: 0 !important;
+}
+.ifx-skip-link {
+  position: absolute;
+  z-index: 100;
+  top: -5rem;
+  left: 1rem;
+  padding: .75rem 1rem;
+  background: var(--ifx-editorial-ink);
+  color: var(--ifx-editorial-light);
+  font-size: .75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ifx-skip-link:focus {
+  top: .5rem;
+}
+@media (max-width: 640px) {
+  .ifx-editorial .ifx-button-primary,
+  .ifx-editorial .ifx-button-secondary {
+    width: 100%;
+  }
+  .ifx-editorial .ifx-display {
+    letter-spacing: -.045em;
+  }
+}
