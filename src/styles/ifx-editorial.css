@@ -230,3 +230,240 @@
 }
 .ifx-brand-lockup--dark .ifx-brand-word { color: var(--ifx-editorial-light); }
 .ifx-home-shell > header .ifx-brand-word { color: var(--ifx-editorial-ink) !important; }
+
+
+/* Brokerage-grade information architecture and product presentation. */
+.ifx-broker-home {
+  background: var(--ifx-editorial-paper);
+}
+.ifx-broker-hero {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 78% 15%, rgba(166, 107, 69, .23), transparent 34rem),
+    linear-gradient(122deg, #10171c 0%, #171f24 54%, #10161a 100%);
+  color: var(--ifx-editorial-light);
+}
+.ifx-broker-hero-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(to bottom, black, transparent 92%);
+}
+.ifx-broker-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  color: #d8b297;
+  font-size: .65rem;
+  font-weight: 800;
+  letter-spacing: .19em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.ifx-broker-eyebrow-mark {
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: #c88f68;
+  box-shadow: 0 0 0 4px rgba(200,143,104,.12);
+}
+.ifx-broker-title {
+  color: #f6f2eb;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -.055em;
+}
+.ifx-broker-title em {
+  color: #d5a886;
+  font-weight: 400;
+}
+.ifx-broker-button-primary,
+.ifx-broker-button-secondary,
+.ifx-broker-button-light {
+  display: inline-flex;
+  min-height: 3.2rem;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  padding: .85rem 1.15rem;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  line-height: 1.35;
+  text-align: center;
+  text-transform: uppercase;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+.ifx-broker-button-primary {
+  border: 1px solid #d2a17f;
+  background: #d2a17f;
+  color: #171a1d;
+}
+.ifx-broker-button-primary:hover {
+  border-color: #e2b999;
+  background: #e2b999;
+  transform: translateY(-1px);
+}
+.ifx-broker-button-secondary {
+  border: 1px solid rgba(245,242,235,.32);
+  background: rgba(255,255,255,.025);
+  color: #f5f2eb;
+}
+.ifx-broker-button-secondary:hover {
+  border-color: #d2a17f;
+  color: #e2b999;
+}
+.ifx-broker-button-light {
+  border: 1px solid rgba(245,242,235,.5);
+  background: #f5f2eb;
+  color: #171a1d;
+}
+.ifx-broker-button-light:hover {
+  border-color: #d2a17f;
+  background: #e6d8ca;
+}
+.ifx-broker-suite {
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.15);
+  background: linear-gradient(145deg, rgba(37,47,54,.96), rgba(17,23,27,.98));
+  box-shadow: 0 28px 90px rgba(0,0,0,.34);
+}
+.ifx-broker-suite-index {
+  color: rgba(245,242,235,.42);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+.ifx-broker-suite-item {
+  min-height: 178px;
+  padding: 1.2rem;
+  background: rgba(255,255,255,.025);
+  transition: background-color 160ms ease;
+}
+.ifx-broker-suite-item:hover {
+  background: rgba(255,255,255,.075);
+}
+.ifx-broker-suite-mark {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(215,170,136,.45);
+  color: #e0b99d;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+}
+.ifx-broker-ribbon {
+  border-bottom: 1px solid var(--ifx-editorial-line);
+  background: var(--ifx-editorial-paper-soft);
+}
+.ifx-broker-ribbon span {
+  color: #575e62;
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.ifx-broker-pathway {
+  border: 1px solid var(--ifx-editorial-line);
+  background: rgba(255,255,255,.42);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.ifx-broker-pathway:hover {
+  border-color: rgba(166,107,69,.48);
+  box-shadow: 0 18px 48px rgba(23,26,29,.06);
+  transform: translateY(-2px);
+}
+.ifx-broker-product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--ifx-editorial-line);
+  border-left: 1px solid var(--ifx-editorial-line);
+}
+.ifx-broker-product {
+  display: flex;
+  min-height: 270px;
+  flex-direction: column;
+  padding: 1.65rem;
+  border-right: 1px solid var(--ifx-editorial-line);
+  border-bottom: 1px solid var(--ifx-editorial-line);
+  background: rgba(255,255,255,.24);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+.ifx-broker-product:hover {
+  background: rgba(255,255,255,.72);
+  box-shadow: inset 0 2px 0 var(--ifx-editorial-copper);
+}
+.ifx-broker-product-number {
+  color: #8a6a55;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .65rem;
+  letter-spacing: .14em;
+}
+.ifx-broker-institutional {
+  background:
+    radial-gradient(circle at 80% 20%, rgba(166,107,69,.16), transparent 32rem),
+    #151c20;
+  color: var(--ifx-editorial-light);
+}
+.ifx-broker-institutional-card {
+  min-height: 235px;
+  padding: 1.65rem;
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(255,255,255,.035);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+.ifx-broker-institutional-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(215,170,136,.65);
+  background: rgba(255,255,255,.07);
+}
+.ifx-broker-close {
+  border-top: 1px solid var(--ifx-editorial-line);
+  background: var(--ifx-editorial-paper-soft);
+}
+.ifx-broker-home a:focus-visible,
+.ifx-broker-home button:focus-visible {
+  outline: 2px solid var(--ifx-editorial-copper);
+  outline-offset: 4px;
+}
+@media (max-width: 900px) {
+  .ifx-broker-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .ifx-broker-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ifx-broker-product {
+    min-height: 235px;
+  }
+  .ifx-broker-suite-item {
+    min-height: 158px;
+    padding: 1rem;
+  }
+  .ifx-broker-title {
+    letter-spacing: -.045em;
+  }
+  .ifx-broker-button-primary,
+  .ifx-broker-button-secondary,
+  .ifx-broker-button-light {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ifx-broker-home *,
+  .ifx-broker-home *::before,
+  .ifx-broker-home *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
