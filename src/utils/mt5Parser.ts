@@ -43,6 +43,34 @@ function parseDate(value: string): string {
 }
 
 function extractRows(source: string): string[][] {
+  const trimmed = source.trim();
+
+  // 1. Support plain CSV / TSV / Semicolon-delimited statement exports
+  if (!trimmed.startsWith("<") && (trimmed.includes(",") || trimmed.includes(";") || trimmed.includes("\t"))) {
+    const lines = trimmed.split(/\r?\n/).filter(line => line.trim().length > 0);
+    const delimiter = trimmed.includes("\t") ? "\t" : trimmed.includes(";") ? ";" : ",";
+    const csvRows = lines.map(line => {
+      const matches: string[] = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"' || char === "'") {
+          inQuotes = !inQuotes;
+        } else if (char === delimiter && !inQuotes) {
+          matches.push(clean(current));
+          current = "";
+        } else {
+          current += char;
+        }
+      }
+      matches.push(clean(current));
+      return matches;
+    }).filter(r => r.length >= 4);
+    if (csvRows.length >= 2) return csvRows;
+  }
+
+  // 2. Support MT5 XML & HTML reports
   if (typeof DOMParser === "undefined") throw new Error("This browser does not support statement parsing.");
   const parser = new DOMParser();
   const xml = parser.parseFromString(source, "application/xml");

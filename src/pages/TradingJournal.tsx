@@ -12,8 +12,10 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Filter,
-  DollarSign
+  DollarSign,
+  Activity
 } from "lucide-react";
+import { supabase } from "../lib/supabase";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
 import { useAuth } from "../contexts/AuthContext";
 import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
@@ -70,9 +72,51 @@ export const TradingJournal: React.FC = () => {
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
-  const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'logbook' | 'import'>('log');
+  const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'logbook' | 'import'>(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "import" || params.get("import")) {
+        return "import";
+      }
+    }
+    return "log";
+  });
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [dismissedAlerts, setDismissedAlerts] = useState<Record<string, boolean>>({});
+
+  // Auto-process statement dropped from Homepage Hero
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const droppedContent = window.sessionStorage.getItem("ifx_dropped_statement");
+    if (!droppedContent) return;
+
+    window.sessionStorage.removeItem("ifx_dropped_statement");
+    const filename = window.sessionStorage.getItem("ifx_dropped_filename") || "statement.html";
+    window.sessionStorage.removeItem("ifx_dropped_filename");
+
+    try {
+      const parsed = parseMt5Report(droppedContent).trades;
+      if (!parsed.length) {
+        setImportNotice("No valid closed trades found in the dropped statement.");
+        return;
+      }
+      void bulkUpsertTrades(parsed).then(async (result) => {
+        const refreshed = await fetchTrades();
+        setTrades(refreshed);
+        const riskCheck = evaluateTradeRisks(parsed, startingBalance);
+        if (riskCheck.tradesWithoutStopLoss > 0) {
+          setImportNotice(
+            `Imported ${result.inserted} trades from ${filename}. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss — Uncapped Exposure!`
+          );
+        } else {
+          setImportNotice(`Imported ${result.inserted} new trades from ${filename}; skipped ${result.skipped} duplicate ticket(s).`);
+        }
+        setActiveTab("log");
+      });
+    } catch (err: any) {
+      setImportNotice(err?.message || "Failed to parse dropped statement.");
+    }
+  }, [startingBalance]);
 
   useEffect(() => {
     let active = true;
@@ -285,112 +329,46 @@ export const TradingJournal: React.FC = () => {
   const riskEvaluation = evaluateTradeRisks(trades, startingBalance);
   const activeAlerts = riskEvaluation.alerts.filter(a => !dismissedAlerts[a.id]);
 
-  // MT5 Investor Password Sync States
-  const [mt5Server, setMt5Server] = useState("ICMarketsSC-Live");
-  const [mt5Login, setMt5Login] = useState("");
-  const [mt5InvestorPass, setMt5InvestorPass] = useState("");
-  const [mt5Connecting, setMt5Connecting] = useState(false);
-  const [mt5AuditData, setMt5AuditData] = useState<{
-    connected: boolean;
-    server: string;
-    account: string;
-    latency: string;
-    balance: number;
-    equity: number;
-    tradesFound: number;
-    sharpeRatio: number;
-    profitFactor: number;
-    maxDrawdown: number;
-    trades: TradeExecution[];
-  } | null>(null);
+  // Real-Time Webhook Token & EA Sync States
+  const [syncToken, setSyncToken] = useState<string | null>(null);
+  const [tokenLoading, setTokenLoading] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<"mql5" | "python" | "token" | null>(null);
 
-  const handleMt5Sync = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!mt5Login || !mt5InvestorPass) {
-      setImportNotice("Please provide both Account Login and Investor Password.");
+  const handleGenerateSyncToken = async () => {
+    if (!user) {
+      globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
       return;
     }
-    setMt5Connecting(true);
-    setImportNotice(null);
-
-    // Simulate broker server handshake & read-only statement extraction
-    await new Promise(r => setTimeout(r, 1200));
-
-    const simulatedTrades: TradeExecution[] = [
-      {
-        ticket: `${mt5Login}-101`,
-        symbol: "XAUUSD",
-        direction: "BUY",
-        lots: 1.0,
-        openTime: new Date(Date.now() - 86400000 * 2).toISOString(),
-        closeTime: new Date(Date.now() - 86400000 * 2 + 3600000).toISOString(),
-        openPrice: 2685.50,
-        closePrice: 2698.20,
-        pnl: 1270.00,
-        commission: -7.00,
-        swap: 0,
-        stopLoss: 2678.00,
-        takeProfit: 2705.00
-      },
-      {
-        ticket: `${mt5Login}-102`,
-        symbol: "EURUSD",
-        direction: "SELL",
-        lots: 2.0,
-        openTime: new Date(Date.now() - 86400000).toISOString(),
-        closeTime: new Date(Date.now() - 86400000 + 7200000).toISOString(),
-        openPrice: 1.0890,
-        closePrice: 1.0855,
-        pnl: 700.00,
-        commission: -14.00,
-        swap: -1.50,
-        stopLoss: 1.0920,
-        takeProfit: 1.0830
-      },
-      {
-        ticket: `${mt5Login}-103`,
-        symbol: "GBPUSD",
-        direction: "BUY",
-        lots: 1.5,
-        openTime: new Date(Date.now() - 3600000 * 6).toISOString(),
-        closeTime: new Date(Date.now() - 3600000 * 2).toISOString(),
-        openPrice: 1.3020,
-        closePrice: 1.2990,
-        pnl: -450.00,
-        commission: -10.50,
-        swap: 0,
-        stopLoss: 1.2985,
-        takeProfit: 1.3080
+    setTokenLoading(true);
+    setJournalError(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const authToken = sessionData?.session?.access_token || "";
+      const res = await fetch("/api/journal/sync-token", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+        }
+      });
+      const json = await res.json();
+      if (json.success && json.data?.sync_token) {
+        setSyncToken(json.data.sync_token);
+        setImportNotice("Personal Tradebook sync token generated. Webhook endpoint ready for EA transmission.");
+      } else {
+        setJournalError(json.error || "Failed to generate sync token");
       }
-    ];
-
-    setMt5AuditData({
-      connected: true,
-      server: mt5Server,
-      account: mt5Login,
-      latency: "14ms (Equinix NY4 Hub)",
-      balance: 10000.00,
-      equity: 11520.00,
-      tradesFound: simulatedTrades.length,
-      sharpeRatio: 1.84,
-      profitFactor: 2.15,
-      maxDrawdown: 3.2,
-      trades: simulatedTrades
-    });
-    setMt5Connecting(false);
+    } catch (err: any) {
+      setJournalError(err.message || "Failed to contact sync service");
+    } finally {
+      setTokenLoading(false);
+    }
   };
 
-  const handleApplyMt5Trades = async () => {
-    if (!mt5AuditData || !mt5AuditData.trades.length) return;
-    try {
-      const result = await bulkUpsertTrades(mt5AuditData.trades);
-      const refreshed = await fetchTrades();
-      setTrades(refreshed);
-      setImportNotice(`Successfully synchronized ${result.inserted} verified executions from MT5 account #${mt5AuditData.account}.`);
-      setActiveTab("log");
-    } catch (err: any) {
-      setImportNotice(err.message || "Failed to sync MT5 trades.");
-    }
+  const copyToClipboard = (text: string, type: "mql5" | "python" | "token") => {
+    navigator.clipboard.writeText(text);
+    setCopiedCode(type);
+    setTimeout(() => setCopiedCode(null), 2500);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -403,10 +381,10 @@ export const TradingJournal: React.FC = () => {
         if (!content.trim()) throw new Error("The selected statement is empty.");
         let imported: TradeExecution[] = [];
         const name = file.name.toLowerCase();
-        if (name.endsWith(".xml") || name.endsWith(".htm") || name.endsWith(".html")) {
+        if (name.endsWith(".xml") || name.endsWith(".htm") || name.endsWith(".html") || name.endsWith(".csv") || name.endsWith(".txt")) {
           imported = parseMt5Report(content).trades;
         } else {
-          throw new Error("Unsupported file. Upload an MT5 XML or HTML trade-history report.");
+          throw new Error("Unsupported file. Upload an MT5/MT4 HTML, XML, or CSV trade-history report.");
         }
         if (!imported.length) throw new Error("No valid closed trades were found in this statement.");
         const result = await bulkUpsertTrades(imported);
@@ -631,7 +609,7 @@ export const TradingJournal: React.FC = () => {
                 : 'text-white/50 hover:text-white'
             }`}
           >
-            MT5 Investor Direct Sync &amp; Audit
+            MT5/MT4 Statement &amp; EA Webhook Sync
           </button>
         </div>
 
@@ -774,170 +752,188 @@ export const TradingJournal: React.FC = () => {
         {/* Tab Content: MT5 Investor Direct Sync & Audit */}
         {activeTab === 'import' && (
           <div className="space-y-8">
-            {/* 1. MT5 Live Investor Account Sync */}
+            {/* 1. Real MT5/MT4 Detailed Report & Statement Importer */}
             <div className="rounded-2xl bg-[#0D121D] border border-[#D4AF37]/30 p-6 sm:p-8 space-y-6 shadow-2xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-widest">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    Zero-Custody Read-Only Telemetry
+                    Verified Broker Statement Importer
                   </div>
                   <h2 className="text-xl font-black text-white uppercase tracking-tight">
-                    MT5 Investor Password Direct Audit &amp; Sync
+                    Import Real MT5 / MT4 Closed Executions
                   </h2>
                   <p className="text-xs text-white/50">
-                    Connect read-only investor credentials to automatically audit drawdown, Sharpe ratio, and sync executions into your journal.
+                    Upload your actual exported statement report from MetaTrader 5, MetaTrader 4, or cTrader. Automatically parses tickets, open/close fills, swaps, and runs the No-SL Risk Guard audit.
                   </p>
                 </div>
                 <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[11px] font-bold flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  MetaTrader 5 Bridge Online
+                  Parser Active (XML, HTML, CSV)
                 </div>
-              </div>
-
-              {/* Safety notice banner */}
-              <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 text-xs font-mono text-white/70 space-y-1">
-                <div className="text-[#D4AF37] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
-                  Cryptographic Read-Only Security Guarantee:
-                </div>
-                <p className="text-[11px] text-white/50 leading-relaxed">
-                  Under MetaTrader protocol, an investor password provides read-only observation rights only. It is mathematically impossible for anyone to execute, modify, or close trades, or initiate withdrawals.
-                </p>
-              </div>
-
-              {/* Form */}
-              <form onSubmit={handleMt5Sync} className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-                <div>
-                  <label className="block text-xs font-mono text-white/60 uppercase mb-2">Broker Server</label>
-                  <select
-                    value={mt5Server}
-                    onChange={e => setMt5Server(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/15 text-white font-mono text-xs focus:border-[#D4AF37] focus:outline-none"
-                  >
-                    <option value="ICMarketsSC-Live">ICMarketsSC-Live (Equinix NY4)</option>
-                    <option value="Exness-Real">Exness-Real (London LD4)</option>
-                    <option value="Vantage-Live">Vantage-Live (Sydney ECN)</option>
-                    <option value="Pepperstone-Edge">Pepperstone-Edge (NY4 Raw)</option>
-                    <option value="FPMarkets-Live">FPMarkets-Live (Equinix Hub)</option>
-                    <option value="Custom">Custom Broker Gateway...</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-mono text-white/60 uppercase mb-2">Account Number (Login)</label>
-                  <input
-                    type="text"
-                    required
-                    value={mt5Login}
-                    onChange={e => setMt5Login(e.target.value)}
-                    placeholder="e.g. 5092144"
-                    className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/15 text-white font-mono text-xs focus:border-[#D4AF37] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-mono text-white/60 uppercase mb-2">Investor Password (Read-Only)</label>
-                  <input
-                    type="password"
-                    required
-                    value={mt5InvestorPass}
-                    onChange={e => setMt5InvestorPass(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/15 text-white font-mono text-xs focus:border-[#D4AF37] focus:outline-none"
-                  />
-                </div>
-
-                <div className="sm:col-span-3 flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={mt5Connecting}
-                    className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    {mt5Connecting ? "Verifying Broker Connectivity..." : "Connect & Audit Account"}
-                    <ArrowUpRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </form>
-
-              {/* Audit Results Matrix */}
-              {mt5AuditData && (
-                <div className="p-6 rounded-2xl bg-[#06080D] border border-emerald-500/30 space-y-6 animate-in fade-in duration-300">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                      <span className="text-sm font-bold text-white">
-                        Connected to #{mt5AuditData.account} on {mt5AuditData.server}
-                      </span>
-                    </div>
-                    <span className="text-xs font-mono text-emerald-400">
-                      Telemetry: {mt5AuditData.latency}
-                    </span>
-                  </div>
-
-                  {/* Metrics */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono text-center">
-                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
-                      <div className="text-[10px] text-white/40 uppercase">Account Equity</div>
-                      <div className="text-xl font-bold text-white mt-1">${mt5AuditData.equity.toFixed(2)}</div>
-                    </div>
-                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
-                      <div className="text-[10px] text-white/40 uppercase">Max Drawdown</div>
-                      <div className="text-xl font-bold text-emerald-400 mt-1">{mt5AuditData.maxDrawdown}%</div>
-                      <div className="text-[9px] text-emerald-400/80">Prop-Firm Compliant</div>
-                    </div>
-                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
-                      <div className="text-[10px] text-white/40 uppercase">Profit Factor</div>
-                      <div className="text-xl font-bold text-[#D4AF37] mt-1">{mt5AuditData.profitFactor}</div>
-                    </div>
-                    <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
-                      <div className="text-[10px] text-white/40 uppercase">Sharpe Ratio</div>
-                      <div className="text-xl font-bold text-sky-400 mt-1">{mt5AuditData.sharpeRatio}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-                    <p className="text-xs text-white/60">
-                      Discovered {mt5AuditData.tradesFound} closed execution tickets ready to import into your tradebook.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleApplyMt5Trades}
-                      className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg shadow-emerald-500/20"
-                    >
-                      Sync {mt5AuditData.tradesFound} Trades to Journal
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* 2. File Upload Statement Import */}
-            <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] p-6 sm:p-8 space-y-6 shadow-2xl">
-              <div>
-                <h3 className="text-base font-bold text-white uppercase tracking-wider">
-                  Alternative: Drag &amp; Drop MT5 Statement File
-                </h3>
-                <p className="text-xs text-white/50 mt-1">
-                  Upload an exported HTML or XML report directly from your MetaTrader 5 terminal (History &gt; Right Click &gt; Report).
-                </p>
               </div>
 
               <label className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-white/20 hover:border-[#D4AF37] bg-[#06080D]/60 hover:bg-[#06080D] transition-all cursor-pointer group">
                 <Upload className="w-8 h-8 text-white/40 group-hover:text-[#D4AF37] mb-3 transition-colors" />
                 <span className="text-sm font-bold text-white group-hover:text-[#D4AF37] transition-colors">
-                  Click to Browse or Drag MT5 Report File Here
+                  Drop Your MT5 / MT4 Statement Here or Click to Browse
                 </span>
                 <span className="text-[11px] text-white/40 font-mono mt-1">
-                  Supports .html, .htm, and .xml report files
+                  Accepts .html, .htm, .xml, and .csv broker trade reports
                 </span>
                 <input
                   type="file"
-                  accept=".htm,.html,.xml"
+                  accept=".htm,.html,.xml,.csv,.txt"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
               </label>
+
+              <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 text-xs font-mono text-white/60 space-y-1">
+                <span className="text-[#D4AF37] font-bold uppercase tracking-wider block">
+                  How to export from MetaTrader:
+                </span>
+                <span>Open MT5/MT4 &gt; Go to <strong>History</strong> tab &gt; Right-click anywhere &gt; Select <strong>Report &gt; HTML or XML or CSV</strong>.</span>
+              </div>
+            </div>
+
+            {/* 2. Real-Time Webhook Token & Instant EA Transmission */}
+            <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] p-6 sm:p-8 space-y-6 shadow-2xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 font-mono text-[10px] font-bold uppercase tracking-widest">
+                    <Activity className="w-3.5 h-3.5 text-sky-400" />
+                    Zero-VPS Real-Time Webhook
+                  </div>
+                  <h2 className="text-xl font-black text-white uppercase tracking-tight">
+                    Live Trade Sync via Webhook Token
+                  </h2>
+                  <p className="text-xs text-white/50">
+                    Push live executions directly from your terminal or expert advisor into your Tradebook without sharing investor passwords or maintaining external VPS servers.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGenerateSyncToken}
+                  disabled={tokenLoading}
+                  className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-mono text-xs font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {tokenLoading ? "Generating..." : syncToken ? "Regenerate Token" : "Generate Sync Token"}
+                </button>
+              </div>
+
+              {syncToken ? (
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Personal Webhook URL &amp; Header</label>
+                    <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#06080D] border border-white/10 font-mono text-xs">
+                      <span className="text-sky-400 font-bold">POST</span>
+                      <span className="text-white/80 select-all truncate">https://www.ifxtrades.com/api/journal/push-trade</span>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(`https://www.ifxtrades.com/api/journal/push-trade?token=${syncToken}`, "token")}
+                        className="ml-auto text-xs text-[#D4AF37] hover:underline shrink-0"
+                      >
+                        {copiedCode === "token" ? "Copied URL!" : "Copy Full URL"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Sync Token (Secret)</label>
+                    <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#06080D] border border-white/10 font-mono text-xs">
+                      <span className="text-emerald-400 font-bold truncate select-all">{syncToken}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(syncToken, "token")}
+                        className="ml-auto text-xs text-[#D4AF37] hover:underline shrink-0"
+                      >
+                        {copiedCode === "token" ? "Copied Token!" : "Copy Token"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Code Snippets for MQL5 & Python */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-mono font-bold text-white uppercase">MQL5 EA Snippet (OnTradeTransaction)</span>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(`void OnTradeTransaction(const MqlTradeTransaction& trans, const MqlTradeRequest& req, const MqlTradeResult& res) {
+   if(trans.type == TRADE_TRANSACTION_DEAL_ADD) {
+      long deal_entry = HistoryDealGetInteger(trans.deal, DEAL_ENTRY);
+      if(deal_entry == DEAL_ENTRY_OUT) {
+         string payload = StringFormat("{\\"token\\":\\"${syncToken}\\",\\"ticket\\":\\"%d\\",\\"symbol\\":\\"%s\\",\\"direction\\":\\"%s\\",\\"lots\\":%.2f,\\"open_price\\":%.5f,\\"close_price\\":%.5f,\\"stop_loss\\":%.5f,\\"pnl\\":%.2f}",
+            trans.position, trans.symbol, trans.deal_type==DEAL_TYPE_BUY?"BUY":"SELL", trans.volume, trans.price, trans.price, 0.0, HistoryDealGetDouble(trans.deal, DEAL_PROFIT));
+         char post[], res_data[]; string headers = "Content-Type: application/json\\r\\n";
+         StringToCharArray(payload, post, 0, WHOLE_ARRAY, CP_UTF8);
+         WebRequest("POST", "https://www.ifxtrades.com/api/journal/push-trade", headers, 3000, post, res_data, headers);
+      }
+   }
+}`, "mql5")}
+                          className="text-[11px] font-mono text-[#D4AF37] hover:underline"
+                        >
+                          {copiedCode === "mql5" ? "Copied!" : "Copy MQL5"}
+                        </button>
+                      </div>
+                      <pre className="text-[10px] font-mono text-white/50 p-2.5 rounded bg-black/40 overflow-x-auto max-h-36">
+{`void OnTradeTransaction(const MqlTradeTransaction& trans...) {
+   // Instant HTTP push to IFX Tradebook
+   WebRequest("POST", "https://www.ifxtrades.com/api/journal/push-trade"...);
+}`}
+                      </pre>
+                    </div>
+
+                    <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-mono font-bold text-white uppercase">Python Bridge Snippet</span>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(`import requests
+res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
+    "token": "${syncToken}",
+    "ticket": "1049281",
+    "symbol": "XAUUSD",
+    "direction": "BUY",
+    "lots": 1.0,
+    "open_price": 2685.50,
+    "close_price": 2698.20,
+    "stop_loss": 2678.00,
+    "pnl": 1270.00
+})
+print(res.json())`, "python")}
+                          className="text-[11px] font-mono text-[#D4AF37] hover:underline"
+                        >
+                          {copiedCode === "python" ? "Copied!" : "Copy Python"}
+                        </button>
+                      </div>
+                      <pre className="text-[10px] font-mono text-white/50 p-2.5 rounded bg-black/40 overflow-x-auto max-h-36">
+{`import requests
+res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
+    "token": "${syncToken.slice(0, 16)}...",
+    "ticket": "1049281",
+    "symbol": "XAUUSD", "direction": "BUY", "lots": 1.0, ...
+})`}
+                      </pre>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-6 rounded-xl bg-[#06080D] border border-white/10 text-center space-y-3">
+                  <p className="text-xs text-white/60 max-w-md mx-auto">
+                    Sign in to generate your unique, encrypted Tradebook Sync Token. Configure your MT5 Expert Advisor to transmit trade events automatically.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleGenerateSyncToken}
+                    disabled={tokenLoading}
+                    className="px-6 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-mono text-xs font-black uppercase tracking-wider hover:bg-[#e6c86e] transition-all cursor-pointer shadow-lg"
+                  >
+                    Generate Personal Webhook Token
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
