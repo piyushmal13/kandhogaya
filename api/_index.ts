@@ -20,7 +20,6 @@
 import express, { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { websiteMarketAdapter } from "../ifx-os/website/market/marketAdapter";
 import { ContentController } from "../server-api/controllers/ContentController";
 import { IntelligenceController } from "../server-api/controllers/IntelligenceController";
 import { OperationsController } from "../server-api/controllers/OperationsController";
