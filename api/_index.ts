@@ -31,6 +31,8 @@ import { CrmController } from "../server-api/controllers/CrmController";
 import { CommunityController } from "../server-api/controllers/CommunityController";
 import { WebinarController } from "../server-api/controllers/WebinarController";
 import { PromotionsController } from "../server-api/controllers/PromotionsController";
+import { JournalSyncController } from "../server-api/controllers/JournalSyncController";
+import { StrategyBacktestController } from "../server-api/controllers/StrategyBacktestController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -481,6 +483,13 @@ Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, n
     res.status(500).json({ success: false, error: "Internal strategy audit failure", message: err.message });
   }
 });
+
+// Strategy Backtest Simulation Engine
+app.post("/api/auditor/backtest", StrategyBacktestController.runBacktest);
+
+// Tradebook Webhook Sync & Real-Time EA Engine
+app.post("/api/journal/sync-token", authenticate, JournalSyncController.getSyncToken);
+app.post("/api/journal/push-trade", JournalSyncController.pushTrade);
 
 // ============================================================================
 // UNIVERSAL LEAD INTAKE (`/api/leads`)

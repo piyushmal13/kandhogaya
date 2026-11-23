@@ -31,6 +31,8 @@ import { CrmController } from "./server-api/controllers/CrmController";
 import { CommunityController } from "./server-api/controllers/CommunityController";
 import { WebinarController } from "./server-api/controllers/WebinarController";
 import { PromotionsController } from "./server-api/controllers/PromotionsController";
+import { JournalSyncController } from "./server-api/controllers/JournalSyncController";
+import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -91,6 +93,11 @@ async function startServer() {
 
   // Strategy Risk Auditor & Code Telemetry
   apiRouter.post("/audit-strategy", sensitiveLimiter, StrategyAuditorController.auditStrategy);
+  apiRouter.post("/auditor/backtest", sensitiveLimiter, StrategyBacktestController.runBacktest);
+
+  // Tradebook Webhook Sync & Real-Time EA Engine
+  apiRouter.post("/journal/sync-token", authenticate, JournalSyncController.getSyncToken);
+  apiRouter.post("/journal/push-trade", JournalSyncController.pushTrade);
 
   // Institutional Lead Intake & Webhook Relay
   apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);
