@@ -1,5 +1,5 @@
 export const BRANDING = {
-  name: "IFX Trades",
+  name: "IFXTrades",
   shortName: "IFX",
   logoUrl: "/logo.png",
   fallbackLogoUrl: "https://ais-dev-bwe4fydxla3bmnlvte5djg-820083470.asia-east1.run.app/logo.png",
