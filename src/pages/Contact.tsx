@@ -61,22 +61,19 @@ export const Contact = () => {
       />
 
       <PageHero
-        eyebrow="Institutional Support Desk"
+        eyebrow="Contact IFXTrades"
         title={
           <>
-            Direct Connectivity to the <br />
-            <span className="text-emerald-500">IFX Engineering Desk.</span>
+            Questions about <br />
+            <span className="text-emerald-500">markets, tools and research.</span>
           </>
         }
-        description="Secure high-fidelity communication for institutional partners, algorithmic licensees, and professional research enclaves. Our desk operates with zero friction and absolute technical transparency."
+        description="Send a question about platform resources, research, software or an institutional requirement. We will use the contact details you provide to respond when the team is available."
         actions={[
-          { label: "WhatsApp Secure", href: BRANDING.whatsappUrl },
+          { label: "WhatsApp", href: BRANDING.whatsappUrl },
           { label: "Direct Email", href: `mailto:${BRANDING.supportEmail}`, variant: "secondary" as const },
         ]}
-        metrics={[
-          { label: "Response SLA", value: "< 2 Hours", helper: "During active market cycles" },
-          { label: "Encryption", value: "End-to-End", helper: "Secure institutional data handling" },
-        ]}
+        
       />
 
       <PageSection>
@@ -85,32 +82,32 @@ export const Contact = () => {
             <Reveal className="space-y-6">
               <div className="site-pill">
                 <CheckCircle2 size={14} />
-                <span>Why IFX Intelligence?</span>
+                <span>How we can help</span>
               </div>
               <h2 className="text-4xl md:text-5xl font-black text-white tracking-tight uppercase leading-none">
-                Engineering <br />
-                <span className="text-white/40">Differentiation.</span>
+                Start a <br />
+                <span className="text-white/40">conversation.</span>
               </h2>
               <p className="text-white/50 text-lg leading-relaxed font-medium">
-                Unlike retail signal providers, IFX operates as a sovereign engineering hub. Every interaction with our desk is backed by quantitative rigor and institutional heritage.
+                Use this form for general questions, software enquiries, partnerships or feedback. Please do not include passwords, API secrets, payment-card details or other sensitive account information.
               </p>
             </Reveal>
 
             <div className="grid gap-6">
               {[
                 { 
-                  title: "Sovereign Infrastructure", 
-                  desc: "We own our C++ and Python stacks. No third-party dependencies in our core execution logic.",
+                  title: "Platform resources", 
+                  desc: "Find information about trading platforms and ask us to review a specific workflow or compatibility question.",
                   icon: MessageSquare 
                 },
                 { 
-                  title: "Quant Council Oversight", 
-                  desc: "Every partnership is reviewed by our internal risk governance team for long-term viability.",
+                  title: "Research and education", 
+                  desc: "Explore public research and learning resources, with attention to source dates and stated limitations.",
                   icon: Mail 
                 },
                 { 
-                  title: "Verified Performance", 
-                  desc: "Direct access to audited research and algorithmic backtest enclaves for verified licensees.",
+                  title: "Institutional enquiries", 
+                  desc: "Share your requirements so the team can assess whether a proposed integration or service is available.",
                   icon: CheckCircle2 
                 }
               ].map((item, idx) => (
@@ -122,10 +119,10 @@ export const Contact = () => {
             </div>
 
             <div className="p-8 rounded-[2.5rem] bg-emerald-500/[0.03] border border-emerald-500/10 text-center">
-               <div className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.5em] mb-4">Institutional Trust Compliance</div>
+               <div className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.5em] mb-4">Contact and information</div>
                <div className="flex justify-center gap-8 opacity-40 grayscale hover:grayscale-0 transition-all">
-                  <span className="text-xs font-black text-white uppercase tracking-widest italic">Bank-Grade Security</span>
-                  <span className="text-xs font-black text-white uppercase tracking-widest italic">End-to-End Encryption</span>
+                  <span className="text-xs font-black text-white uppercase tracking-widest italic">Do not send credentials</span>
+                  <span className="text-xs font-black text-white uppercase tracking-widest italic">General enquiry form</span>
                </div>
             </div>
           </div>
@@ -134,8 +131,8 @@ export const Contact = () => {
             <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl pointer-events-none" />
             
             <div className="mb-10">
-              <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic mb-4">Secure Intake Form</h3>
-              <p className="text-white/40 text-sm font-medium">Structured requests for priority queue placement.</p>
+              <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic mb-4">Contact the team</h3>
+              <p className="text-white/40 text-sm font-medium">Tell us what you need help with. Avoid sharing sensitive credentials or payment details.</p>
             </div>
 
             {status === "success" ? (
@@ -143,7 +140,7 @@ export const Contact = () => {
                 <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-400" />
                 <h3 className="mt-8 text-3xl font-black text-white uppercase tracking-tight">Transmission Secured</h3>
                 <p className="mx-auto mt-4 max-w-sm text-sm leading-7 text-white/40 font-medium">
-                  Your request has been prioritized for our quantitative desk review. Expect direct synchronization within 2 business hours.
+                  Your message has been received. A member of the team may follow up using the email address you provided.
                 </p>
                 <button
                   type="button"

@@ -7,14 +7,17 @@ export interface BroadcastPayload {
   type: "daily_brief" | "macro_alert" | "calendar_alert" | "webinar_alert" | "custom";
   headline?: string;
   body?: string;
-  target_override?: string;
   cta_url?: string;
   priority?: "HIGH" | "MEDIUM" | "LOW";
 }
 
 function authorizeAdmin(req: Request, res: Response): boolean {
-  const adminKey = (process.env.ADMIN_SECRET_KEY || "ifx-sovereign-admin-2026").trim();
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
+  const adminKey = process.env.ADMIN_SECRET_KEY;
+  if (!adminKey) {
+    res.status(503).json({ success: false, error: "Admin facility not configured on this node.", data: null });
+    return false;
+  }
+  const provided = req.headers["x-admin-key"] as string | undefined;
   if (!provided || provided !== adminKey) {
     res.status(401).json({ success: false, error: "Unauthorized — invalid admin key.", data: null });
     return false;
@@ -22,35 +25,69 @@ function authorizeAdmin(req: Request, res: Response): boolean {
   return true;
 }
 
-/**
- * Resolves the numerical chat ID or public handle.
- * If target is an invite link (t.me/+...), automatically queries getUpdates to discover the group ID.
- */
-async function resolveTelegramChatId(token: string, requestedTarget?: string): Promise<{ chatId: string; title?: string }> {
-  const cleanTarget = (requestedTarget || "").trim();
-  // If it's a numeric ID (e.g. -100...) or valid @handle without '+', use it
-  if (cleanTarget && (/^-?\d+$/.test(cleanTarget) || (/^@[A-Za-z0-9_]{4,}$/.test(cleanTarget) && !cleanTarget.includes("+")))) {
-    return { chatId: cleanTarget };
-  }
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    };
+    return entities[character] || character;
+  });
+}
 
-  // Attempt auto-discovery from getUpdates (when bot is added to group)
+export export function isBroadcastDispatchEnabled(): boolean {
+  return process.env.BROADCASTS_ENABLED === "true";
+}
+
+function normalizeWhatsAppRecipient(value: string | undefined): string {
+  const digits = (value || "").replace(/\D/g, "");
+  return /^[1-9]\d{7,14}$/.test(digits) ? digits : "";
+}
+
+function safeCtaUrl(value: string | undefined, fallback: string): string {
+  if (!value) return fallback;
   try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=20`, { signal: AbortSignal.timeout(3500) });
-    const json: any = await res.json();
-    if (json.ok && Array.isArray(json.result) && json.result.length > 0) {
-      for (let i = json.result.length - 1; i >= 0; i--) {
-        const u = json.result[i];
-        const chat = u.message?.chat || u.channel_post?.chat || u.my_chat_member?.chat;
-        if (chat && chat.id) {
-          return { chatId: String(chat.id), title: chat.title || chat.username };
-        }
-      }
+    const url = new URL(value);
+    if (
+      url.protocol === "https:" &&
+      ["ifxtrades.com", "www.ifxtrades.com"].includes(url.hostname.toLowerCase())
+    ) {
+      return url.toString();
     }
   } catch {
-    // Non-blocking
+    // Fall through to the verified IFXTrades URL.
   }
+  return fallback;
+}
 
-  return { chatId: cleanTarget || "@Ifxreal_bot" };
+export function validateBroadcastPayload(payload: Record<string, unknown>): string | null {
+  const validChannels = ["ALL", "TELEGRAM", "WHATSAPP"];
+  const validTypes = ["daily_brief", "macro_alert", "calendar_alert", "webinar_alert", "custom"];
+  const validPriorities = ["HIGH", "MEDIUM", "LOW"];
+  if (!validChannels.includes(String(payload.channel))) return "Select a valid broadcast channel.";
+  if (!validTypes.includes(String(payload.type))) return "Select a valid message template.";
+  if (payload.priority !== undefined && !validPriorities.includes(String(payload.priority))) {
+    return "Select a valid message priority.";
+  }
+  if (payload.target_override !== undefined) {
+    return "Recipient overrides are disabled. Configure approved channel recipients on the server.";
+  }
+  if (typeof payload.body !== "string" || !payload.body.trim()) {
+    return "A source-checked message body is required. No sample prices or default commentary will be sent.";
+  }
+  if (payload.body.length > 5000) return "Message body exceeds the 5,000 character limit.";
+  if (payload.headline !== undefined && (typeof payload.headline !== "string" || payload.headline.length > 180)) {
+    return "Headline must be text and no longer than 180 characters.";
+  }
+  if (payload.cta_url !== undefined) {
+    if (typeof payload.cta_url !== "string" || safeCtaUrl(payload.cta_url, "") === "") {
+      return "CTA links must use the verified IFXTrades HTTPS domain.";
+    }
+  }
+  return null;
 }
 
 export class BroadcastController {
@@ -64,67 +101,57 @@ export class BroadcastController {
     macroItem?: any;
     calendarEvents?: any[];
   }) {
-    const todayStr = new Date().toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const riskNotice = "Trading involves risk. This material is informational only and is not investment advice.";
+    const placeholder = "[Preview only: add source-checked content before dispatch.]";
+    const headline = options.headline?.trim() || "IFXTRADES MARKET UPDATE";
+    const body = options.body?.trim() || placeholder;
+    const cta = safeCtaUrl(options.cta_url, "https://ifxtrades.com/intelligence");
+    const safeHeadline = escapeHtml(headline);
+    const safeBody = escapeHtml(body);
+    const safeCta = escapeHtml(cta);
 
     if (type === "daily_brief") {
-      const headline = options.headline || "SOVEREIGN DESK — MORNING MARKET BRIEF";
-      const customBody = options.body || "Spot Gold (XAU/USD) holds firm above $3,600/oz amid continued sovereign reserve demand and dollar consolidation. Major FX pairs trade within tight Asian-range bands ahead of London fixings.";
-
-      const telegram = `🏛️ <b>${headline}</b>\n<i>${todayStr} | Macro Desk Telemetry</i>\n\n📊 <b>Key Rates Snapshot:</b>\n• <b>XAU/USD:</b> $3,625.10 (Gold Trend: Structural Bullish)\n• <b>EUR/USD:</b> 1.0975 | <b>GBP/USD:</b> 1.3096\n• <b>USD/JPY:</b> 158.70 | <b>BTC/USD:</b> $61,812\n\n⚡ <b>Desk Focus:</b>\n${customBody}\n\n🛡️ <b>Desk Risk Reminder:</b>\nAll traders operating prop or personal capital: adhere strictly to maximum drawdown thresholds (<4.5%). Maintain hard Stop-Loss parameters on all entries.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Open Live Macro Wire</a> | <a href="https://www.ifxtrades.com/tradebook">Log Trades in Free Tradebook</a>`;
-
-      const whatsapp = `🏛️ *${headline}*\n_${todayStr} | Macro Desk Telemetry_\n\n📊 *Key Rates Snapshot:*\n• *XAU/USD (Gold):* $3,625.10\n• *EUR/USD:* 1.0975 | *GBP/USD:* 1.3096\n• *USD/JPY:* 158.70 | *BTC/USD:* $61,812\n\n⚡ *Desk Focus:*\n${customBody}\n\n🛡️ *Risk Reminder:* Keep hard Stop-Losses active. Verify daily drawdown before London/NY session overlap.\n\n👉 *Live Desk Telemetry:* https://www.ifxtrades.com/intelligence\n👉 *Free Sovereign Tradebook:* https://www.ifxtrades.com/tradebook`;
-
+      const telegram = `📈 <b>${safeHeadline}</b>\n<i>${todayStr} | IFXTrades</i>\n\n${safeBody}\n\nℹ️ ${escapeHtml(riskNotice)}\n\n🔗 <a href="${safeCta}">Open IFXTrades market intelligence</a>`;
+      const whatsapp = `📈 *${headline}*\n_${todayStr} | IFXTrades_\n\n${body}\n\nℹ️ ${riskNotice}\n\n👉 ${cta}`;
       return { headline, telegram, whatsapp };
     }
 
     if (type === "macro_alert") {
-      const headline = options.headline || options.macroItem?.headline || "HIGH-IMPACT MACRO WIRE ALERT";
-      const body = options.body || options.macroItem?.summary || "Federal Reserve signals data-dependent policy trajectory as core inflation readings dictate interest rate expectations. Yield curve shifts prompt volatility across G10 currencies.";
-      const bias = options.macroItem?.bias || "NEUTRAL";
-      const symbols = options.macroItem?.relatedSymbols ? options.macroItem.relatedSymbols.join(", ") : "XAU/USD, EUR/USD, DXY";
-
-      const telegram = `🚨 <b>BREAKING MACRO WIRE: ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n⚠️ <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Read Full Desk Wire</a>`;
-
-      const whatsapp = `🚨 *BREAKING MACRO WIRE: ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n⚠️ *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n👉 *Read Full Wire:* https://www.ifxtrades.com/intelligence`;
-
+      const macroItem = options.macroItem || {};
+      const biasValue = String(macroItem.bias || "").toUpperCase();
+      const bias = ["BULLISH", "BEARISH", "NEUTRAL"].includes(biasValue) ? biasValue : "";
+      const relatedSymbols = Array.isArray(macroItem.relatedSymbols)
+        ? macroItem.relatedSymbols
+            .filter((symbol: unknown): symbol is string => typeof symbol === "string" && /^[A-Z0-9/._-]{2,24}$/i.test(symbol.trim()))
+            .slice(0, 12)
+            .join(", ")
+        : "";
+      const metaLines = [
+        relatedSymbols ? `<b>Related instruments:</b> <code>${escapeHtml(relatedSymbols)}</code>` : "",
+        bias ? `<b>Published bias:</b> <b>${escapeHtml(bias)}</b>` : ""
+      ].filter(Boolean).join("\n");
+      const telegram = `🚨 <b>${safeHeadline}</b>\n\n${metaLines ? metaLines + "\n\n" : ""}${safeBody}\n\nℹ️ ${escapeHtml(riskNotice)}\n\n🔗 <a href="${safeCta}">Read IFXTrades research</a>`;
+      const whatsapp = `🚨 *${headline}*\n\n${relatedSymbols ? `*Related instruments:* ${relatedSymbols}\n` : ""}${bias ? `*Published bias:* ${bias}\n` : ""}\n${body}\n\nℹ️ ${riskNotice}\n\n👉 ${cta}`;
       return { headline, telegram, whatsapp };
     }
 
     if (type === "calendar_alert") {
-      const headline = options.headline || "TODAY'S TIER-1 ECONOMIC CATALYSTS";
-      const body = options.body || "• 13:30 UTC: US Non-Farm Payrolls & Unemployment Rate (USD)\n• 14:45 UTC: Global S&P Services PMI (USD, EUR)\n• 18:00 UTC: FOMC Member Speech & Policy Guidance";
-
-      const telegram = `📅 <b>${headline}</b>\n<i>Economic Calendar Risk Matrix</i>\n\n${body}\n\n🛡️ <b>Prop Firm Warning:</b> News-trading restrictions may apply during Tier-1 events. Check challenge rules before executing within 2 minutes of the release.\n\n🔗 <a href="https://www.ifxtrades.com/calendar">View Live Economic Calendar & Countdowns</a>`;
-
-      const whatsapp = `📅 *${headline}*\n_Economic Calendar Risk Matrix_\n\n${body}\n\n🛡️ *Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.\n\n👉 *Full Live Calendar:* https://www.ifxtrades.com/calendar`;
-
+      const calendarCta = safeCtaUrl(options.cta_url, "https://ifxtrades.com/calendar");
+      const telegram = `📅 <b>${safeHeadline}</b>\n<i>Source-checked event information</i>\n\n${safeBody}\n\nℹ️ Check the release source, timezone and timestamp before acting.\n\n🔗 <a href="${escapeHtml(calendarCta)}">Open IFXTrades calendar</a>`;
+      const whatsapp = `📅 *${headline}*\n_Source-checked event information_\n\n${body}\n\nℹ️ Check the release source, timezone and timestamp before acting.\n\n👉 ${calendarCta}`;
       return { headline, telegram, whatsapp };
     }
 
     if (type === "webinar_alert") {
-      const headline = options.headline || "LIVE SUNDAY MASTERCLASS & SPONSORED WEBINAR";
-      const body = options.body || "Join the IFXTrades desk alongside our vetted institutional broker partners for a 60-minute deep-dive into Liquidity Sweeps, Central Bank Policy Sentiment, and Systematic Risk Architecture.";
-
-      const telegram = `🎓 <b>${headline}</b>\n\n${body}\n\n🎟️ <b>Free Trader Access:</b> 100% Free sponsored session.\n\n🔗 <a href="https://www.ifxtrades.com/academy">Reserve Your Free Seat Now</a>`;
-
-      const whatsapp = `🎓 *${headline}*\n\n${body}\n\n🎟️ *Free Trader Access:* Sponsored by Tier-1 Broker Partners.\n\n👉 *1-Click Free Registration:* https://www.ifxtrades.com/academy`;
-
+      const webinarCta = safeCtaUrl(options.cta_url, "https://ifxtrades.com/academy");
+      const telegram = `🎓 <b>${safeHeadline}</b>\n\n${safeBody}\n\nPlease check the event page for confirmed host, date, time, availability and registration terms.\n\n🔗 <a href="${escapeHtml(webinarCta)}">View IFXTrades events</a>`;
+      const whatsapp = `🎓 *${headline}*\n\n${body}\n\nPlease check the event page for confirmed host, date, time, availability and registration terms.\n\n👉 ${webinarCta}`;
       return { headline, telegram, whatsapp };
     }
 
-    // Default: Custom
-    const headline = options.headline || "IFXTRADES COMMUNITY ANNOUNCEMENT";
-    const body = options.body || "Important desk update from the IFXTrades quantitative trading group.";
-    const cta = options.cta_url || "https://www.ifxtrades.com";
-
-    const telegram = `📢 <b>${headline}</b>\n\n${body}\n\n🔗 <a href="${cta}">Access IFXTrades Workspace</a>`;
-    const whatsapp = `📢 *${headline}*\n\n${body}\n\n👉 *Learn More:* ${cta}`;
-
+    const telegram = `📢 <b>${safeHeadline}</b>\n\n${safeBody}\n\n🔗 <a href="${safeCta}">Visit IFXTrades</a>`;
+    const whatsapp = `📢 *${headline}*\n\n${body}\n\n👉 ${cta}`;
     return { headline, telegram, whatsapp };
   }
 
@@ -134,28 +161,24 @@ export class BroadcastController {
    */
   static async getStatus(req: Request, res: Response): Promise<void> {
     try {
-      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "9023338904:AAGz00D6Q40a8NzjSebhjPaV9G9dM5oRHyQ").trim();
-      const tgChannel = ((req.query.target_override as string) || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+      const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+      const tgChannel = process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl.replace("https://t.me/", "@");
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
+      const waRecipient = normalizeWhatsAppRecipient(process.env.WHATSAPP_DEFAULT_RECIPIENT);
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
+      const metaWhatsAppReady = Boolean(waPhoneId && waToken && waRecipient);
 
       let telegramBotValid = false;
       let telegramBotUsername = "";
-      let autoDiscoveredChat = "";
 
-      if (cleanToken && cleanToken.includes(":")) {
+      if (tgToken && tgToken.includes(":")) {
         try {
-          const checkRes = await fetch(`https://api.telegram.org/bot${cleanToken}/getMe`, { signal: AbortSignal.timeout(3000) });
+          const checkRes = await fetch(`https://api.telegram.org/bot${tgToken}/getMe`, { signal: AbortSignal.timeout(3000) });
           const json: any = await checkRes.json();
           if (json.ok && json.result?.username) {
             telegramBotValid = true;
             telegramBotUsername = json.result.username;
-          }
-
-          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
-          if (resolved.chatId && !resolved.chatId.startsWith("http")) {
-            autoDiscoveredChat = resolved.title ? `${resolved.title} (${resolved.chatId})` : resolved.chatId;
           }
         } catch {
           // Non-blocking connectivity test
@@ -179,18 +202,19 @@ export class BroadcastController {
       res.status(200).json({
         success: true,
         data: {
+          dispatch_enabled: isBroadcastDispatchEnabled(),
           telegram: {
-            configured: !!cleanToken,
+            configured: !!tgToken,
             connected: telegramBotValid,
             bot_username: telegramBotUsername ? `@${telegramBotUsername}` : null,
-            target_channel: autoDiscoveredChat || tgChannel,
-            status: cleanToken ? (telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING") : "MISSING_BOT_TOKEN"
+            target_channel: tgChannel,
+            status: tgToken ? (telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING") : "MISSING_BOT_TOKEN"
           },
           whatsapp: {
-            configured: !!(waPhoneId && waToken) || !!n8nWebhook,
-            mode: (waPhoneId && waToken) ? "META_CLOUD_API" : n8nWebhook ? "N8N_AUTOMATION_BRIDGE" : "1_CLICK_COMMUNITY_BLAST",
+            configured: metaWhatsAppReady || !!n8nWebhook,
+            mode: metaWhatsAppReady ? "META_CLOUD_API" : n8nWebhook ? "N8N_AUTOMATION_BRIDGE" : "MANUAL_LINK_ONLY",
             target_community: BRANDING.whatsappCommunityUrl,
-            status: ((waPhoneId && waToken) || n8nWebhook) ? "ONLINE" : "READY_FOR_1_CLICK_BLAST"
+            status: (metaWhatsAppReady || n8nWebhook) ? "CONFIGURED" : "MANUAL_LINK_ONLY"
           },
           n8n_bridge: {
             configured: !!n8nWebhook,
@@ -298,15 +322,32 @@ export class BroadcastController {
    */
   static async dispatch(req: Request, res: Response): Promise<void> {
     if (!authorizeAdmin(req, res)) return;
+    if (!isBroadcastDispatchEnabled()) {
+      res.status(503).json({
+        success: false,
+        data: null,
+        error: "Broadcast dispatch is disabled. Enable BROADCASTS_ENABLED only after the channel, recipient and message approvals are verified.",
+        meta: { code: "BROADCASTS_DISABLED" }
+      });
+      return;
+    }
 
     try {
-      const payload: BroadcastPayload = req.body || {};
+      const rawPayload = req.body && typeof req.body === "object"
+        ? req.body as Record<string, unknown>
+        : {};
+      const validationError = validateBroadcastPayload(rawPayload);
+      if (validationError) {
+        res.status(400).json({ success: false, data: null, error: validationError, meta: {} });
+        return;
+      }
+
+      const payload = rawPayload as unknown as BroadcastPayload;
       const {
-        channel = "ALL",
-        type = "daily_brief",
+        channel,
+        type,
         headline,
         body,
-        target_override,
         cta_url,
         priority = "HIGH"
       } = payload;
@@ -322,24 +363,22 @@ export class BroadcastController {
         whatsapp?: { sent: boolean; request_id?: string; mode?: string; direct_link?: string; error?: string };
       } = {};
 
-      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "9023338904:AAGz00D6Q40a8NzjSebhjPaV9G9dM5oRHyQ").trim();
-      const tgChannel = (target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+      const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+      const tgChannel = process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl.replace("https://t.me/", "@");
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
+      const waRecipient = normalizeWhatsAppRecipient(process.env.WHATSAPP_DEFAULT_RECIPIENT);
 
       // ── 1. TELEGRAM DISPATCH ───────────────────────────────────────────────
       if (channel === "ALL" || channel === "TELEGRAM") {
-        if (cleanToken && cleanToken.includes(":")) {
-          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
-          const finalChatId = resolved.chatId;
-
+        if (tgToken && tgToken.includes(":")) {
           try {
-            const tgRes = await fetch(`https://api.telegram.org/bot${cleanToken}/sendMessage`, {
+            const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                chat_id: finalChatId,
+                chat_id: tgChannel,
                 text: formatted.telegram,
                 parse_mode: "HTML",
                 disable_web_page_preview: false
@@ -351,26 +390,26 @@ export class BroadcastController {
               results.telegram = {
                 sent: true,
                 message_id: String(tgJson.result?.message_id),
-                target: finalChatId
+                target: tgChannel
               };
             } else {
               results.telegram = {
                 sent: false,
-                error: `${tgJson.description || "Telegram API rejected message"}. (Target: ${finalChatId}). If targeting a group, ensure @Ifxreal_bot is added as Administrator to your group with 'Post Messages' permission.`,
-                target: finalChatId
+                error: tgJson.description || "Telegram API rejected message",
+                target: tgChannel
               };
             }
           } catch (err: any) {
             results.telegram = {
               sent: false,
               error: err.message || "Telegram network dispatch failed",
-              target: finalChatId
+              target: tgChannel
             };
           }
         } else if (n8nWebhook) {
           // Dispatch via n8n automation webhook bridge
           try {
-            await fetch(n8nWebhook, {
+            const n8nRes = await fetch(n8nWebhook, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -383,6 +422,7 @@ export class BroadcastController {
               }),
               signal: AbortSignal.timeout(5000)
             });
+            if (!n8nRes.ok) throw new Error(`n8n returned HTTP ${n8nRes.status}`);
             results.telegram = {
               sent: true,
               message_id: `n8n_queued_${Date.now()}`,
@@ -408,7 +448,7 @@ export class BroadcastController {
       if (channel === "ALL" || channel === "WHATSAPP") {
         const directLink = `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`;
 
-        if (waPhoneId && waToken) {
+        if (waPhoneId && waToken && waRecipient) {
           try {
             const waRes = await fetch(`https://graph.facebook.com/v19.0/${waPhoneId}/messages`, {
               method: "POST",
@@ -419,7 +459,7 @@ export class BroadcastController {
               body: JSON.stringify({
                 messaging_product: "whatsapp",
                 recipient_type: "individual",
-                to: target_override || process.env.WHATSAPP_DEFAULT_RECIPIENT || "917709583224",
+                to: waRecipient,
                 type: "text",
                 text: { body: formatted.whatsapp }
               }),
@@ -449,7 +489,7 @@ export class BroadcastController {
           }
         } else if (n8nWebhook) {
           try {
-            await fetch(n8nWebhook, {
+            const n8nRes = await fetch(n8nWebhook, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -461,6 +501,7 @@ export class BroadcastController {
               }),
               signal: AbortSignal.timeout(5000)
             });
+            if (!n8nRes.ok) throw new Error(`n8n returned HTTP ${n8nRes.status}`);
             results.whatsapp = {
               sent: true,
               request_id: `n8n_queued_${Date.now()}`,
@@ -475,20 +516,35 @@ export class BroadcastController {
             };
           }
         } else {
-          // Provide instant 1-click community blast link
+          // A manual link is not a dispatched message.
           results.whatsapp = {
-            sent: true,
-            mode: "1_CLICK_COMMUNITY_BLAST",
+            sent: false,
+            mode: "MANUAL_LINK_ONLY",
             direct_link: directLink,
-            error: "Direct Meta Cloud API not configured. Generated 1-Click WhatsApp Community Broadcast link."
+            error: "No WhatsApp provider and approved recipient are configured. A manual link is available; no message was sent."
           };
         }
       }
 
-      // ── 3. RECORD IN NOTIFICATION QUEUE AUDIT TABLE ─────────────────────────
+      // ── 3. RECORD DELIVERY TRUTH IN THE AUDIT TABLE ──────────────────────────
+      const requestedChannels = channel === "ALL"
+        ? ["telegram", "whatsapp"] as const
+        : [channel === "TELEGRAM" ? "telegram" : "whatsapp"] as const;
+      const sentCount = requestedChannels.filter((key) => results[key]?.sent === true).length;
+      const allSent = sentCount === requestedChannels.length;
+      const anySent = sentCount > 0;
+      const deliveryStatus = allSent
+        ? "SENT"
+        : anySent
+          ? "PARTIAL"
+          : results.whatsapp?.mode === "MANUAL_LINK_ONLY"
+            ? "MANUAL_LINK_READY"
+            : "FAILED";
+      const attemptedAt = new Date().toISOString();
+
       try {
         await supabase.from("notification_queue").insert([{
-          recipient: channel === "TELEGRAM" ? (tgChannel || "telegram") : (BRANDING.whatsappCommunityUrl || "whatsapp"),
+          recipient: channel === "TELEGRAM" ? tgChannel : (BRANDING.whatsappCommunityUrl || "whatsapp"),
           channel,
           priority,
           payload: {
@@ -498,21 +554,22 @@ export class BroadcastController {
             whatsapp_snippet: formatted.whatsapp.slice(0, 150),
             results
           },
-          status: (results.telegram?.sent || results.whatsapp?.sent) ? "SENT" : "PENDING_CONFIGURATION",
+          status: deliveryStatus,
           attempts: 1,
-          sent_at: (results.telegram?.sent || results.whatsapp?.sent) ? new Date().toISOString() : null
+          sent_at: allSent ? attemptedAt : null
         }]);
       } catch {
-        // Table logging is non-fatal
+        // Table logging is non-fatal; delivery status remains in the response.
       }
 
       res.status(200).json({
-        success: true,
+        success: anySent,
         data: {
           broadcast_id: `bc_${Date.now()}`,
           channel,
           type,
           headline: formatted.headline,
+          delivery_status: deliveryStatus,
           results,
           preview: {
             telegram_html: formatted.telegram,
@@ -520,9 +577,9 @@ export class BroadcastController {
             whatsapp_direct_link: `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`
           }
         },
-        error: null,
+        error: anySent ? null : "No message was delivered. Use the manual link or configure an approved delivery provider and recipient.",
         meta: {
-          dispatched_at: new Date().toISOString()
+          attempted_at: attemptedAt
         }
       });
     } catch (err: any) {

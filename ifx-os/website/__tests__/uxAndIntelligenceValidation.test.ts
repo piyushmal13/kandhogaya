@@ -122,8 +122,11 @@ describe('Directive #23 Comprehensive Validation Matrix', () => {
 
       await repo.createEvent(unpublishedEvent);
       const home = await adapter.getHomepageIntelligence();
-      // Should serve canonical baseline instead of exposing draft/pending
+      // An unpublished event must stay hidden, and empty public sources must not be replaced by synthetic samples.
       expect(home.live_pulse.some(p => p.id === 'e-unpub-01')).toBe(false);
+      expect(home.top_driver).toBeNull();
+      expect(home.live_pulse).toEqual([]);
+      expect(home.upcoming_releases).toEqual([]);
     });
   });
 

@@ -220,10 +220,10 @@ export const Hiring = () => {
                 <ShieldCheck className="h-4 w-4 text-cyan-400" /> SYSTEMIC TRADING OPERATIONS
               </div>
               <h2 className="text-3xl font-bold text-white tracking-tight">
-                We only hire developers of absolute caliber.
+                Opportunities for thoughtful, technically capable people.
               </h2>
               <p className="text-[#8A9AAB] leading-relaxed">
-                Our quantitative desk has an ongoing mandate. Rather than waiting for specific job slots, we source high-end developers and macro analysts continuously, matching requirements to quantitative parameters in real-time.
+                Review the roles currently published and submit your experience against a specific requirement. An application does not imply an active vacancy, hiring mandate or guaranteed response timeline.
               </p>
               <div className="flex flex-col gap-3 pt-2">
                 <div className="flex items-center gap-3 text-sm text-white/80">
@@ -232,11 +232,11 @@ export const Hiring = () => {
                 </div>
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Cryptographic track record validation via verified links
+                  Review of relevant project and work samples, with permission.
                 </div>
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Understanding of prime-of-prime ECN routing mechanics
+                  Knowledge relevant to the role and its actual technical requirements.
                 </div>
               </div>
             </div>
@@ -249,7 +249,7 @@ export const Hiring = () => {
                 // CORE ENCLAVE DIRECTIVE
               </h3>
               <p className="text-xs font-mono text-white/70 leading-relaxed mb-6">
-                "We recruit for our own operational desks. We seek mathematical discipline, microsecond execution optimization, and verified capital tracking records."
+                "We review relevant skills, experience and work samples against the requirements of each published role."
               </p>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden bg-white/5 flex items-center justify-center text-xs font-bold text-blue-400 font-mono">

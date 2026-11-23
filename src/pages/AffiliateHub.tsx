@@ -38,15 +38,13 @@ export const AffiliateHub = () => {
   const [referredClients, setReferredClients] = useState<any[]>([]);
   const [commissionRate, setCommissionRate] = useState<number>(10.00);
   const [stats, setStats] = useState({
-    clicks: 124, 
-    registrations: 12,
-    commissions: 450,
-    pendingPayouts: 150
+    clicks: 0, 
+    registrations: 0,
+    commissions: null as number | null,
+    pendingPayouts: null as number | null
   });
 
   // Public Landing Page Interactive states
-  const [calcVolume, setCalcVolume] = useState<number>(20);
-  const [calcPlan, setCalcPlan] = useState<number>(499); // Avg algorithm sub value
 
   // Real-time referred clients synchronization hook
   const { data: realtimeLeads } = useRealtime<any>(
@@ -104,12 +102,12 @@ export const AffiliateHub = () => {
 
       if (data) {
         setAffiliateCode(data.code);
-        setCommissionRate(Number(data.commission_rate || 10.00));
+        setCommissionRate(Number(data.commission_rate ?? 0));
         setStats({
           clicks: data.total_clicks || 0,
           registrations: data.total_registrations || 0,
-          commissions: 0, 
-          pendingPayouts: 0
+          commissions: null, 
+          pendingPayouts: null
         });
 
         // Fetch referred clients dynamically
@@ -180,188 +178,41 @@ export const AffiliateHub = () => {
     );
   }
 
-  // ── PUBLIC LANDING PAGE (For Logged-Out Visitors) ──
+  // ── PUBLIC PARTNER INFORMATION ──
   if (!userProfile) {
-    const estimatedCommission = Math.floor(calcVolume * calcPlan * 0.10);
     return (
-      <div className="bg-[#010203] text-white selection:bg-emerald-500 selection:text-black min-h-screen pt-36 pb-24 overflow-hidden relative">
-        <PageMeta 
-          title="Elite Affiliate Program" 
-          description="Become an institutional marketing partner. Earn 10% CPA standard commission sharing on premium algorithmic trades with sub-second transparency."
-          path="/affiliate"
-        />
-
-        {/* Dynamic Glow Overlay */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[700px] bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.05)_0%,transparent_70%)] pointer-events-none" />
-
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          
-          {/* Header Block */}
-          <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
-            <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-500/5 border border-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-[0.25em]">
-              <Trophy className="w-3.5 h-3.5" />
-              Growth Protocol Network
-            </div>
-            <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-none italic">
-              Elite Affiliate <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Partner</span> Desk.
-            </h1>
-            <p className="text-gray-400 text-sm leading-relaxed max-w-xl mx-auto font-medium">
-              Join Asia's premier quantitative marketing framework. Refer your audience to our industry-leading backtest-verified execution systems and earn a baseline 10% CPA commission on every product purchase.
-            </p>
-            <div className="pt-4">
-              <Link to="/login">
-                <EliteButton variant="premium-gold" size="lg" rightIcon={<ArrowRight className="w-4 h-4" />}>
-                  Become an Active Partner
-                </EliteButton>
-              </Link>
+      <main className="ifx-editorial min-h-screen pb-24">
+        <PageMeta title="Partner programme information | IFXTrades" description="Learn how to enquire about an IFXTrades partner account. Eligibility, attribution, commission rates, payout rules and reporting are defined by the approved partner agreement." path="/affiliate" />
+        <section className="px-6 sm:px-10 pt-16 md:pt-24 pb-16 border-b ifx-rule">
+          <div className="max-w-5xl mx-auto">
+            <p className="ifx-kicker mb-6">Partner programme</p>
+            <h1 className="ifx-display text-5xl sm:text-6xl lg:text-8xl leading-[.96] mb-8">A partnership starts with clear terms.</h1>
+            <p className="max-w-3xl text-base sm:text-lg leading-relaxed" style={{ color: "var(--ifx-editorial-muted)" }}>IFXTrades provides a partner area for eligible accounts to access referral information and account-specific records. Commission rates, qualifying activity, attribution windows, payout thresholds, settlement methods and timing are governed by the partner agreement and the terms shown in the authenticated account.</p>
+            <div className="flex flex-wrap gap-3 mt-9">
+              <Link to="/login" className="ifx-button-primary">Sign in to partner area <ArrowUpRight size={14} /></Link>
+              <Link to="/contact" className="ifx-button-secondary">Ask about eligibility</Link>
             </div>
           </div>
-
-          {/* Quick Metrics Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-5xl mx-auto mb-24">
+        </section>
+        <section className="px-6 sm:px-10 py-14 md:py-20">
+          <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-4">
             {[
-              { label: "Standard CPA", value: "10% Payout", desc: "High baseline percentage rate" },
-              { label: "Client Conversion", value: "14.8% Avg", desc: "Best-in-class product appeal" },
-              { label: "Settlement Cycle", value: "48 Hours", desc: "Ultra-fast security auditing" },
-              { label: "Attribution System", value: "100% Signal", desc: "Cryptographic client mapping" }
-            ].map((m, idx) => (
-              <div key={idx} className="p-6 rounded-[2rem] bg-white/[0.01] border border-white/5 text-center">
-                <span className="text-[8px] font-black uppercase tracking-widest text-emerald-400/60 block mb-2">{m.label}</span>
-                <h3 className="text-2xl font-black text-white tracking-tighter mb-1 uppercase">{m.value}</h3>
-                <span className="text-[8px] text-gray-500 font-bold uppercase tracking-widest">{m.desc}</span>
-              </div>
-            ))}
+              { title: "Eligibility", text: "Partner acceptance and account status are confirmed through the applicable onboarding process." },
+              { title: "Attribution", text: "Referral records depend on the configured tracking rules. No conversion or earnings level is promised." },
+              { title: "Commercial terms", text: "Rates, qualifying activity, payout review, timing and payment methods must be read from the approved agreement." }
+            ].map(item => <article key={item.title} className="ifx-panel p-7"><h2 className="text-lg font-semibold mb-3">{item.title}</h2><p className="text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>{item.text}</p></article>)}
           </div>
-
-          {/* Interactive Calculator and Propositions */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center max-w-6xl mx-auto">
-            
-            {/* Left Column: Interactive Calculator */}
-            <div className="lg:col-span-6 bg-[#030508]/80 border border-white/10 rounded-[3rem] p-10 backdrop-blur-3xl relative overflow-hidden shadow-2xl">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
-              
-              <div className="flex items-center gap-3 mb-8">
-                <Calculator className="w-6 h-6 text-emerald-500" />
-                <h2 className="text-xl font-black uppercase italic tracking-tighter text-white">Referral Income Estimator</h2>
-              </div>
-
-              <div className="space-y-8">
-                {/* Volume slider */}
-                <div className="space-y-3">
-                  <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-gray-500">
-                    <span>Referred Clients / Month</span>
-                    <span className="text-white font-mono text-xs">{calcVolume} Accounts</span>
-                  </div>
-                  <input 
-                    type="range" 
-                    min="5" 
-                    max="100" 
-                    step="5"
-                    value={calcVolume}
-                    onChange={(e) => setCalcVolume(Number(e.target.value))}
-                    className="w-full h-1 bg-white/5 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                  />
-                </div>
-
-                {/* Plan Cost selector */}
-                <div className="space-y-3">
-                  <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-gray-500">
-                    <span>Average Subscription Value</span>
-                    <span className="text-white font-mono text-xs">${calcPlan} USD</span>
-                  </div>
-                  <div className="flex gap-2">
-                    {[299, 499, 999].map((val) => (
-                      <button
-                        key={val}
-                        onClick={() => setCalcPlan(val)}
-                        className={`flex-1 py-2.5 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all ${
-                          calcPlan === val 
-                            ? "bg-emerald-500 text-black border-emerald-500" 
-                            : "bg-white/5 text-gray-400 border-white/5 hover:bg-white/10 hover:text-white"
-                        }`}
-                      >
-                        ${val} {val === 499 && "(Avg)"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Estimate Result Display */}
-                <div className="p-6 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl text-center space-y-2 mt-4">
-                  <span className="text-[9px] font-black text-emerald-400 uppercase tracking-[0.2em] block">ESTIMATED MONTHLY COMMISSION</span>
-                  <div className="text-4xl sm:text-5xl font-black text-white tracking-tighter uppercase font-mono">
-                    ${estimatedCommission.toLocaleString()}
-                    <span className="text-xs text-gray-500 font-sans tracking-widest lowercase">/mo</span>
-                  </div>
-                  <span className="text-[8px] text-gray-500 font-bold uppercase tracking-widest block">Based on baseline 10% CPA conversion value</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Key Value Propositions */}
-            <div className="lg:col-span-6 space-y-8">
-              <div className="space-y-2">
-                <span className="text-emerald-400 text-xs font-mono uppercase tracking-[0.3em] block">// PLATFORM INTEGRITY</span>
-                <h2 className="text-3xl font-black uppercase tracking-tight italic text-white leading-tight">
-                  Transparent Attribution Systems.
-                </h2>
-                <p className="text-gray-400 text-xs leading-relaxed font-medium">
-                  We don't believe in manual tracking errors. Our referral portal operates on cryptographically-secure URL tags and browser enclaves, assuring every registration and signal purchase maps directly to your active agent.
-                </p>
-              </div>
-
-              <div className="space-y-6">
-                {[
-                  {
-                    icon: Percent,
-                    title: "Volume-Tier Commission Adjustments",
-                    desc: "Deliver high referred volume and see your commission automatically adjusted up from 10% standard CPA to customized enterprise thresholds by our quant desks."
-                  },
-                  {
-                    icon: Layers,
-                    title: "Advanced Tracking Dashboard",
-                    desc: "Gain instant dashboard access. View raw link clicks, successful conversion logs, geo-locations, and pending payouts in one central corporate dashboard."
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: "Direct Bank Broker Settlement Protocols",
-                    desc: "Commissions are audited automatically every 48 hours. Request instantaneous wire withdrawals or cryptocurrency transfers straight into your wallet."
-                  }
-                ].map((item, index) => (
-                  <div key={index} className="flex gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                      <item.icon className="w-4 h-4" />
-                    </div>
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-black uppercase text-white tracking-tight leading-none">{item.title}</h3>
-                      <p className="text-[11px] text-gray-400 leading-relaxed font-medium">{item.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-4 flex items-center gap-4">
-                <Link to="/login" className="inline-flex items-center gap-2 text-emerald-400 text-xs font-black uppercase tracking-[0.2em] hover:text-emerald-300 transition-colors group">
-                  Become a Referral Partner
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-      </div>
+        </section>
+      </main>
     );
   }
-
   // ── DASHBOARD LAYOUT VIEW (For Authenticated Users) ──
   return (
     <DashboardLayout>
       <div className="pb-24">
       <PageMeta 
         title="Affiliate Hub" 
-        description="Monitor your institutional referral performance and management your commissions."
+        description="View referral account details and account records currently available to you. Commission and payout terms are governed by the applicable partner agreement."
         path="/affiliate"
       />
 
@@ -377,7 +228,7 @@ export const AffiliateHub = () => {
               <div className="flex flex-wrap items-center gap-3 mb-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono tracking-widest uppercase">
                   <LayoutDashboard className="w-3 h-3" />
-                  Growth Protocol Active
+                  Partner account
                 </div>
                 <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r ${tier.color} border border-white/10 text-[9px] font-black uppercase tracking-widest ${tier.glow}`}>
                   <Trophy className="w-3 h-3 text-emerald-400" />
@@ -385,24 +236,14 @@ export const AffiliateHub = () => {
                 </div>
               </div>
               <h1 className="text-4xl md:text-6xl font-black text-white uppercase italic tracking-tighter leading-none">
-                Affiliate <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">Hub</span>
+                Partner <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">account</span>
               </h1>
               <p className="text-gray-500 mt-4 max-w-xl text-sm font-bold uppercase tracking-widest leading-relaxed">
-                Scaled revenue through institutional partnership. Manage your referral network and withdraw commissions with sub-second transparency.
+                Review the referral information and account records available to your partner profile. Commercial terms and payment availability are governed by your approved agreement.
               </p>
             </div>
 
-            <div className="flex gap-4">
-               <button className="px-8 py-4 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-white uppercase tracking-widest hover:bg-white/10 transition-all flex items-center gap-2">
-                  <Activity className="w-4 h-4" />
-                  Live Feed
-               </button>
-               <button className="px-8 py-4 bg-emerald-500 text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all flex items-center gap-2 shadow-xl shadow-emerald-500/20">
-                  <Wallet className="w-4 h-4" />
-                  Request Commission Payout
-                  <ArrowUpRight className="w-4 h-4" />
-               </button>
-            </div>
+            <Link to="/contact" className="ifx-button-secondary !w-auto">Ask about partner terms</Link>
           </motion.div>
         </div>
 
@@ -411,8 +252,8 @@ export const AffiliateHub = () => {
            {[
              { label: "Total Clicks", value: stats.clicks, icon: MousePointer2, color: "text-cyan-400", bg: "bg-cyan-500/10" },
              { label: "Registrations", value: stats.registrations, icon: Users, color: "text-emerald-400", bg: "bg-emerald-500/10" },
-             { label: "Total Earnings", value: `$${stats.commissions}`, icon: DollarSign, color: "text-emerald-400", bg: "bg-emerald-500/10" },
-             { label: "Pending Payout", value: `$${stats.pendingPayouts}`, icon: TrendingUp, color: "text-amber-400", bg: "bg-amber-500/10" }
+             { label: "Total Earnings", value: stats.commissions === null ? "Not available" : `${stats.commissions}`, icon: DollarSign, color: "text-emerald-400", bg: "bg-emerald-500/10" },
+             { label: "Pending Payout", value: stats.pendingPayouts === null ? "Not available" : `${stats.pendingPayouts}`, icon: TrendingUp, color: "text-amber-400", bg: "bg-amber-500/10" }
            ].map((stat, i) => (
              <motion.div 
                key={stat.label}
@@ -443,12 +284,12 @@ export const AffiliateHub = () => {
            >
               <div className="flex items-center gap-4 mb-2">
                  <Zap className="w-6 h-6 text-emerald-500 animate-pulse" />
-                 <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">Attribution Signal Link</h2>
+                 <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">Referral link</h2>
               </div>
               
               <div className="space-y-4">
                  <p className="text-xs text-gray-500 font-bold uppercase tracking-widest leading-relaxed">
-                   Share your unique institutional signal link. Every asset discovery and purchase triggered through this link is cryptographically tied to your dashboard.
+                   Share your referral link according to your partner agreement. Attribution depends on the configured tracking rules and may be subject to eligibility conditions.
                  </p>
                  
                  <div className="flex flex-col md:flex-row gap-4">
@@ -461,7 +302,7 @@ export const AffiliateHub = () => {
                         className="px-8 py-5 bg-white text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-3 shadow-xl"
                       >
                          {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                         {copied ? "Signals Duplicated" : "Duplicate Signal"}
+                         {copied ? "Link copied" : "Copy referral link"}
                       </button>
                     ) : (
                       <button 
@@ -491,14 +332,14 @@ export const AffiliateHub = () => {
                           />
                        </div>
                        <div className="text-[9px] text-gray-500 leading-relaxed font-bold uppercase tracking-wider">
-                         By default, your account starts at 10.00% CPA commission. Custom higher percentages are dynamically assigned from the central admin desk based on broker referral volumes.
+                         Your account-specific rate is shown above when available. Any changes or tier conditions must be confirmed in your partner agreement.
                        </div>
                     </div>
                  </div>
                  <div className="bg-emerald-500/5 border border-emerald-500/10 p-6 rounded-3xl">
-                    <h3 className="text-sm font-black text-emerald-500 uppercase tracking-widest italic mb-2">Automated Payouts</h3>
+                    <h3 className="text-sm font-black text-emerald-500 uppercase tracking-widest italic mb-2">Payout information</h3>
                     <p className="text-[10px] text-gray-500 font-bold leading-relaxed uppercase tracking-widest transition-all">
-                       Commissions are audited every 48 hours. Withdrawal requests are processed instantly through your established settlement signal.
+                       Payout eligibility, review and processing time are governed by your partner agreement. Review the applicable terms before submitting a request.
                     </p>
                  </div>
               </div>
@@ -517,21 +358,21 @@ export const AffiliateHub = () => {
                
                <div className="space-y-6 flex-1">
                   {referredClients.slice(0, 4).map((client) => {
-                     const status = client.stage === 'CONVERTED' ? 'VERIFIED' : 'PENDING';
+                     const status = client.stage === 'CONVERTED' ? 'CONVERTED' : 'PENDING';
                      const time = new Date(client.created_at).toLocaleDateString();
                      return (
                        <div key={client.id} className="flex items-start gap-4 pb-6 border-b border-white/5 last:border-0 animate-in fade-in duration-300">
-                          <div className={`w-2 h-2 rounded-full mt-2 ${status === 'VERIFIED' ? 'bg-emerald-500 shadow-[0_0_8px_var(--color8)]' : 'bg-gray-700'}`} />
+                          <div className={`w-2 h-2 rounded-full mt-2 ${status === 'CONVERTED' ? 'bg-emerald-500 shadow-[0_0_8px_var(--color8)]' : 'bg-gray-700'}`} />
                           <div className="flex-1">
                              <div className="flex justify-between items-center mb-1">
-                                <span className="text-[11px] font-bold text-white uppercase tracking-widest truncate max-w-[120px]" title={client.email}>
-                                   {client.full_name || client.email.split('@')[0]}
+                                <span className="text-[11px] font-bold text-white uppercase tracking-widest truncate max-w-[120px]" title="Referral contact">
+                                   {"Referral record"}
                                 </span>
                                 <span className="text-[9px] font-mono text-gray-600">{time}</span>
                              </div>
                              <div className="flex justify-between items-center">
-                                <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{client.crm_metadata?.location || 'Global'}</span>
-                                <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white/5 text-gray-600'}`}>{status}</span>
+                                <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{'Not provided'}</span>
+                                <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${status === 'CONVERTED' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white/5 text-gray-600'}`}>{status}</span>
                              </div>
                           </div>
                        </div>
@@ -544,9 +385,7 @@ export const AffiliateHub = () => {
                   )}
                </div>
 
-               <button className="w-full py-4 mt-8 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-white transition-all">
-                  View Historical Logs
-               </button>
+               <Link to="/contact" className="ifx-button-secondary !w-full !mt-8">Ask about reporting</Link>
             </motion.div>
          </div>
 
@@ -559,8 +398,8 @@ export const AffiliateHub = () => {
          >
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
                <div>
-                  <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">Referred Network Directory</h2>
-                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Real-time attribution & geographic intelligence</p>
+                  <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter">Referral records</h2>
+                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Referral records available to this account</p>
                </div>
                <div className="flex items-center gap-3 bg-white/5 px-4 py-2 rounded-xl border border-white/5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -572,22 +411,22 @@ export const AffiliateHub = () => {
                <table className="w-full text-left border-separate border-spacing-y-2.5">
                   <thead>
                      <tr className="text-[9px] text-gray-500 uppercase font-black tracking-[0.2em] border-b border-white/5">
-                        <th className="px-6 py-4">Client Email</th>
-                        <th className="px-6 py-4">Full Name</th>
-                        <th className="px-6 py-4">Geographic Origin</th>
+                        <th className="px-6 py-4">Contact (masked)</th>
+                        <th className="px-6 py-4">Record</th>
+                        <th className="px-6 py-4">Location</th>
                         <th className="px-6 py-4">Registration Date</th>
                      </tr>
                   </thead>
                   <tbody className="text-xs">
                      {referredClients.map((client) => {
-                        const location = client.crm_metadata?.location || "Global";
+                        const location = "Not provided";
                         return (
                            <tr key={client.id} className="bg-white/5 hover:bg-emerald-500/5 transition-all">
                               <td className="px-6 py-5 first:rounded-l-[20px] border-y border-l border-white/5 font-mono text-emerald-400">
-                                 {client.email}
+                                 {client.email.replace(/^(.).+(@.+)$/, "$1•••$2")}
                               </td>
                               <td className="px-6 py-5 border-y border-white/5 font-black uppercase text-white tracking-wide">
-                                 {client.full_name || "PROSPECTIVE CLIENT"}
+                                 {"Referral record"}
                               </td>
                               <td className="px-6 py-5 border-y border-white/5">
                                  <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-[9px] font-black uppercase tracking-widest text-zinc-300">

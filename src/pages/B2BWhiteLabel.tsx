@@ -47,16 +47,12 @@ export const B2BWhiteLabel = () => {
           target_timeline: timeline,
           custom_requirements: requirements.trim(),
           tracking_id: `IFX-WLB-${generatedId}`,
-          system_telemetry: {
-            timestamp: new Date().toISOString(),
-            userAgent: navigator.userAgent
-          }
         }
       });
 
       if (result.success) {
         setTrackingId(`IFX-WLB-${generatedId}`);
-        success("B2B White Label Partner Brief safely logged.");
+        success("White-label enquiry received.");
         setIsSuccess(true);
         setOrgName("");
         setContactName("");
@@ -76,8 +72,8 @@ export const B2BWhiteLabel = () => {
   return (
     <div className="bg-[#010203] text-white selection:bg-emerald-500 selection:text-black min-h-screen pt-36 pb-24 overflow-hidden relative">
       <PageMeta 
-        title="B2B Turnkey White Label Solutions" 
-        description="Launch your proprietary algorithmic brokerage inside 30 days. Complete turnkey solutions including branded consoles, custom logos, payment processing, and deep ECN aggregates."
+        title="White-label technology enquiries | IFXTrades" 
+        description="Discuss a potential white-label technology project with IFXTrades. Scope, dependencies, delivery, pricing and availability are confirmed after technical and commercial review."
         path="/b2b/white-label"
       />
 
@@ -90,23 +86,23 @@ export const B2BWhiteLabel = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-500/5 border border-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-[0.25em]">
             <Server className="w-3.5 h-3.5 animate-pulse" />
-            Turnkey Enterprise Ecosystem
+            White-label enquiries
           </div>
           <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-none italic">
-            Your Premium <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">White Label</span> Partner.
+            A considered <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">white-label</span> technology discussion.
           </h1>
           <p className="text-gray-400 text-sm leading-relaxed max-w-xl mx-auto font-medium">
-            Since 2019, we have spent 6-7 years helping partner firms establish, brand, and scale their trading operations. We supply everything you need: a custom website, professional design, MT4/MT5 server bridges, payment processing systems, and back-office management dashboards.
+            Tell us about your intended operating model, brand, platform environment and third-party requirements. This page starts a discussion; it does not imply that a complete brokerage, payment service, server bridge or regulated activity is currently available.
           </p>
         </div>
 
         {/* Dynamic Deliverables Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-5xl mx-auto mb-24">
           {[
-            { label: "Bespoke Frontend", value: "Custom Website", desc: "Tailored design and corporate styling" },
-            { label: "Corporate Identity", value: "Branded Logos", desc: "Designed by premium finance creatives" },
-            { label: "Execution Layer", value: "MT4 / MT5 Desk", desc: "Robust algorithmic server pipelines" },
-            { label: "Billing & Settlement", value: "Fiat & Crypto", desc: "Integrated multi-currency gateways" }
+            { label: "Brand and website", value: "Scope review", desc: "Design and content requirements assessed" },
+            { label: "Platform environment", value: "Compatibility review", desc: "Broker and terminal requirements assessed" },
+            { label: "Client workflows", value: "Access design", desc: "User roles and operational workflows scoped" },
+            { label: "Payment requirements", value: "Provider review", desc: "Payment providers and legal responsibilities assessed" }
           ].map((m, idx) => (
             <div key={idx} className="p-6 rounded-[2rem] bg-white/[0.01] border border-white/5 text-center">
               <span className="text-[8px] font-black uppercase tracking-widest text-emerald-400/60 block mb-2">{m.label}</span>
@@ -123,10 +119,10 @@ export const B2BWhiteLabel = () => {
           <div className="lg:col-span-6 space-y-10">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-[8px] font-black uppercase tracking-[0.25em]">
-                Complete Brokerage in a Box
+                Project scope
               </div>
               <h2 className="text-3xl font-black uppercase tracking-tight italic">
-                6+ Years of Trusted Infrastructure Delivery.
+                Define the operating model first.
               </h2>
             </div>
 
@@ -135,22 +131,22 @@ export const B2BWhiteLabel = () => {
                 { 
                   icon: Layout, 
                   title: "Custom Website & Brand Styling", 
-                  desc: "We design a professional, high-converting frontend website featuring your custom brand logo, matching colors, clean typography, and a tailored visual identity." 
+                  desc: "Review website, design and branding requirements. Deliverables, ownership and revision scope are agreed in writing before work begins." 
                 },
                 { 
                   icon: Cpu, 
                   title: "Pre-Configured System Connectivity", 
-                  desc: "Provide your clients with automated trading signals and system execution directly inside their accounts, powered by our backtest-verified models." 
+                  desc: "Assess the trading platform, broker and API environment. Any connection depends on third-party access, account permissions, testing and technical feasibility." 
                 },
                 { 
                   icon: Smartphone, 
                   title: "Client & Admin Portals", 
-                  desc: "Supply your clients with secure dashboards to track account balances, deposits, and affiliate commissions, while you monitor everything from a centralized admin panel." 
+                  desc: "Specify user roles, workflows and reporting requirements. Access controls, data responsibilities and security requirements must be defined in the project scope." 
                 },
                 { 
                   icon: CreditCard, 
                   title: "Payment & Checkout Integration", 
-                  desc: "Set up a secure payment flow supporting bank wires, credit card checkout networks, and major cryptocurrencies for seamless deposits and withdrawals." 
+                  desc: "Define the payment providers and settlement routes required. No payment-processing, custody or client-funds capability is assumed; each provider and legal responsibility requires separate review." 
                 }
               ].map((prop, idx) => (
                 <div key={idx} className="flex gap-5">
@@ -173,7 +169,7 @@ export const B2BWhiteLabel = () => {
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
                     <h3 className="text-xl font-black text-white uppercase italic tracking-tighter mb-2">White Label Strategic Intake</h3>
-                    <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Connect with an enterprise integration analyst.</p>
+                    <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Share your requirements for an initial technical and commercial assessment.</p>
                   </div>
 
                   {/* Organization Name */}
@@ -288,10 +284,10 @@ export const B2BWhiteLabel = () => {
                   </div>
                   <h4 className="text-white font-black text-xl uppercase tracking-tighter">Brief Registered</h4>
                   <p className="text-xs text-gray-400 leading-relaxed max-w-sm mx-auto">
-                    Your white label partnership ingestion brief has been securely established. An enterprise specialist has been assigned to lead your integration audit.
+                    Your enquiry has been recorded. This is not confirmation that a service, integration or delivery timeline has been accepted. The team may follow up using the email address provided.
                   </p>
                   <div className="bg-black/40 border border-white/5 p-4 rounded-xl font-mono text-xs max-w-xs mx-auto">
-                    <div className="text-[#849396] uppercase tracking-wider mb-1">Receipt Hash</div>
+                    <div className="text-[#849396] uppercase tracking-wider mb-1">Request Reference</div>
                     <div className="text-emerald-400 font-bold tracking-widest">{trackingId}</div>
                   </div>
                   <button 

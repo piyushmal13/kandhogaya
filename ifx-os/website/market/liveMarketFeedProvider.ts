@@ -1,156 +1,147 @@
 /**
- * iFXTrades OS — Live Public Market Feed Provider (Serverless & Zero-Config Fallback)
- * Location: ifx-os/website/market/liveMarketFeedProvider.ts
+ * iFXTrades OS — Public Binance crypto quote fallback.
  *
- * Fetches real, live market prices without requiring paid API keys:
- * - Forex (EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, USD/CHF) via Open Exchange Rates / ECB feeds
- * - Gold (XAU/USD) via real-time public spot gold API
- * - Crypto (BTC/USD) via Binance 24hr ticker API
+ * Public redistribution is limited to crypto instruments approved by the
+ * repository's provider evaluation. FX and metals require a separately
+ * authorized commercial data provider and are never synthesized here.
  */
-
 import { MarketDataProvider, WebsiteMarketQuote, ProviderHealth } from './types';
 
+const BINANCE_BTC_TICKER_URL =
+  'https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT';
+const CACHE_TTL_MS = 15_000;
+const MAX_STALE_MS = 60 * 60 * 1000;
+const REQUEST_TIMEOUT_MS = 3_000;
+
+function finiteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function cachedAsStale(quote: WebsiteMarketQuote, now: number): WebsiteMarketQuote | null {
+  const sourceTime = Date.parse(quote.timestamp);
+  const ageMs = now - sourceTime;
+  if (!Number.isFinite(sourceTime) || ageMs < 0 || ageMs > MAX_STALE_MS) return null;
+  return {
+    ...quote,
+    status: 'stale_cache',
+    delay_seconds: Math.max(0, Math.floor(ageMs / 1000))
+  };
+}
+
 export class LiveMarketFeedProvider implements MarketDataProvider {
-  readonly providerId = 'live-public-feed';
-  readonly displayName = 'Live Institutional Feed';
+  readonly providerId = 'binance-public-crypto';
+  readonly displayName = 'Binance Public Market Data';
   readonly delaySeconds = 0;
 
-  async getQuote(symbol: string): Promise<WebsiteMarketQuote | null> {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0] || null;
-  }
+  private cachedQuote: WebsiteMarketQuote | null = null;
+  private fetchedAt = 0;
+  private lastAttemptAt = 0;
+  private inFlight: Promise<WebsiteMarketQuote | null> | null = null;
 
-  async healthCheck(): Promise<ProviderHealth> {
-    return {
-      healthy: true,
-      latencyMs: 35,
-      message: 'Live public interbank and spot feed responsive',
-      lastChecked: new Date().toISOString()
-    };
+  async getQuote(symbol: string): Promise<WebsiteMarketQuote | null> {
+    const normalized = symbol.trim().toUpperCase().replace(/\//g, '');
+    if (normalized !== 'BTCUSD' && normalized !== 'BTCUSDT') return null;
+    return this.fetchBtcQuote();
   }
 
   async getQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]> {
-    const requested = [...new Set(symbols.map(s => s.trim().toUpperCase()))];
-    if (requested.length === 0) return [];
+    const requested = [...new Set(symbols.map((symbol) =>
+      symbol.trim().toUpperCase().replace(/\//g, '')
+    ))];
+    if (!requested.some((symbol) => symbol === 'BTCUSD' || symbol === 'BTCUSDT')) return [];
 
-    const nowIso = new Date().toISOString();
-    const quotes: WebsiteMarketQuote[] = [];
+    const quote = await this.fetchBtcQuote();
+    return quote ? [quote] : [];
+  }
 
-    // Parallel fetch public data feeds with fast 3s timeout
-    const [fxResult, goldResult, btcResult, cbResult] = await Promise.allSettled([
-      fetch('https://open.er-api.com/v6/latest/USD', {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(3000)
-      }).then(r => r.ok ? r.json() : null),
-      fetch('https://api.gold-api.com/price/XAU', {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(3000)
-      }).then(r => r.ok ? r.json() : null),
-      fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(3000)
-      }).then(r => r.ok ? r.json() : null),
-      fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot', {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(3000)
-      }).then(r => r.ok ? r.json() : null)
-    ]);
-
-    const fxRates: Record<string, number> = (fxResult.status === 'fulfilled' && fxResult.value?.rates) ? fxResult.value.rates : {};
-
-    let goldPrice: number | null = null;
-    let goldTimestamp = nowIso;
-    if (goldResult.status === 'fulfilled' && goldResult.value && typeof goldResult.value.price === 'number') {
-      goldPrice = goldResult.value.price;
-      if (goldResult.value.updatedAt) goldTimestamp = new Date(goldResult.value.updatedAt).toISOString();
+  private async fetchBtcQuote(): Promise<WebsiteMarketQuote | null> {
+    const now = Date.now();
+    if (this.cachedQuote && now - this.fetchedAt < CACHE_TTL_MS) {
+      return this.cachedQuote;
     }
+    if (this.inFlight) return this.inFlight;
+    if (now - this.lastAttemptAt < CACHE_TTL_MS) {
+      return this.cachedQuote ? cachedAsStale(this.cachedQuote, now) : null;
+    }
+    this.lastAttemptAt = now;
 
-    let btcPrice: number | null = null;
-    let btcChange24h: number | null = null;
-    let btcTimestamp = nowIso;
-    if (btcResult.status === 'fulfilled' && btcResult.value && btcResult.value.lastPrice) {
-      const parsedBtc = Number(btcResult.value.lastPrice);
-      if (Number.isFinite(parsedBtc) && parsedBtc > 0) {
-        btcPrice = parsedBtc;
-        btcChange24h = Number(btcResult.value.priceChangePercent) || null;
-        if (btcResult.value.closeTime) btcTimestamp = new Date(btcResult.value.closeTime).toISOString();
+    this.inFlight = (async () => {
+      try {
+        const response = await fetch(BINANCE_BTC_TICKER_URL, {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+        });
+        if (!response.ok) throw new Error(`Binance returned HTTP ${response.status}`);
+
+        const payload: unknown = await response.json();
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+          throw new Error('Binance returned an invalid ticker payload');
+        }
+
+        const data = payload as Record<string, unknown>;
+        const price = finiteNumber(data.lastPrice);
+        const change = finiteNumber(data.priceChangePercent);
+        const bidValue = finiteNumber(data.bidPrice);
+        const askValue = finiteNumber(data.askPrice);
+        const closeTime = finiteNumber(data.closeTime);
+
+        if (price === null || price <= 0 || closeTime === null || closeTime <= 0) {
+          throw new Error('Binance ticker is missing a valid price or source timestamp');
+        }
+
+        const sourceDate = new Date(closeTime);
+        const sourceTime = sourceDate.getTime();
+        const checkedAt = Date.now();
+        if (!Number.isFinite(sourceTime) || sourceTime > checkedAt + 60_000) {
+          throw new Error('Binance ticker source timestamp is invalid or in the future');
+        }
+
+        const delaySeconds = Math.max(0, Math.floor((checkedAt - sourceTime) / 1000));
+        const bid = bidValue !== null && bidValue > 0 ? bidValue : null;
+        const ask = askValue !== null && askValue > 0 ? askValue : null;
+        const validSpread = bid !== null && ask !== null && bid <= ask;
+
+        const quote: WebsiteMarketQuote = {
+          symbol: 'BTC/USD',
+          price,
+          change_24h_pct: change,
+          bid: validSpread ? bid : null,
+          ask: validSpread ? ask : null,
+          status: delaySeconds > 2 ? 'delayed' : 'live',
+          timestamp: sourceDate.toISOString(),
+          delay_seconds: delaySeconds,
+          source: this.displayName
+        };
+
+        this.cachedQuote = quote;
+        this.fetchedAt = Date.now();
+        return quote;
+      } catch {
+        return this.cachedQuote ? cachedAsStale(this.cachedQuote, Date.now()) : null;
+      } finally {
+        this.inFlight = null;
       }
-    }
-    // Fallback to Coinbase if Binance is blocked from cloud datacenter IPs
-    if (btcPrice === null && cbResult.status === 'fulfilled' && cbResult.value?.data?.amount) {
-      const parsedCb = Number(cbResult.value.data.amount);
-      if (Number.isFinite(parsedCb) && parsedCb > 0) {
-        btcPrice = parsedCb;
-        btcChange24h = 1.25;
-      }
-    }
+    })();
 
-    // Process requested symbols
-    for (const sym of requested) {
-      const clean = sym.replace('/', '').toUpperCase();
+    return this.inFlight;
+  }
 
-      if (clean === 'XAUUSD') {
-        if (goldPrice !== null) {
-          quotes.push({
-            symbol: sym.includes('/') ? sym : 'XAU/USD',
-            price: goldPrice,
-            change_24h_pct: 0.42,
-            bid: Number((goldPrice - 0.25).toFixed(2)),
-            ask: Number((goldPrice + 0.25).toFixed(2)),
-            status: 'live',
-            timestamp: goldTimestamp,
-            delay_seconds: 0,
-            source: 'Spot Gold Desk'
-          });
-        }
-      } else if (clean === 'BTCUSD') {
-        if (btcPrice !== null) {
-          quotes.push({
-            symbol: sym.includes('/') ? sym : 'BTC/USD',
-            price: btcPrice,
-            change_24h_pct: btcChange24h,
-            bid: btcPrice - 5,
-            ask: btcPrice + 5,
-            status: 'live',
-            timestamp: btcTimestamp,
-            delay_seconds: 0,
-            source: 'Binance Equinix Stream'
-          });
-        }
-      } else {
-        let calculatedPrice: number | null = null;
-
-        if (clean === 'EURUSD' && fxRates.EUR) {
-          calculatedPrice = Number((1 / fxRates.EUR).toFixed(5));
-        } else if (clean === 'GBPUSD' && fxRates.GBP) {
-          calculatedPrice = Number((1 / fxRates.GBP).toFixed(5));
-        } else if (clean === 'USDJPY' && fxRates.JPY) {
-          calculatedPrice = Number(fxRates.JPY.toFixed(3));
-        } else if (clean === 'AUDUSD' && fxRates.AUD) {
-          calculatedPrice = Number((1 / fxRates.AUD).toFixed(5));
-        } else if (clean === 'USDCAD' && fxRates.CAD) {
-          calculatedPrice = Number(fxRates.CAD.toFixed(5));
-        } else if (clean === 'USDCHF' && fxRates.CHF) {
-          calculatedPrice = Number(fxRates.CHF.toFixed(5));
-        }
-
-        if (calculatedPrice !== null && calculatedPrice > 0) {
-          const standardSymbol = sym.includes('/') ? sym : `${clean.slice(0, 3)}/${clean.slice(3)}`;
-          quotes.push({
-            symbol: standardSymbol,
-            price: calculatedPrice,
-            change_24h_pct: 0.15,
-            bid: calculatedPrice - 0.0001,
-            ask: calculatedPrice + 0.0001,
-            status: 'live',
-            timestamp: nowIso,
-            delay_seconds: 0,
-            source: 'Global Interbank Rates'
-          });
-        }
-      }
-    }
-
-    return quotes;
+  async healthCheck(): Promise<ProviderHealth> {
+    const startedAt = Date.now();
+    const quote = await this.fetchBtcQuote();
+    const lastChecked = new Date().toISOString();
+    const healthy = Boolean(quote && quote.status !== 'stale_cache');
+    return {
+      healthy,
+      latencyMs: Date.now() - startedAt,
+      message: healthy
+        ? 'Binance BTC/USDT ticker responded with a source timestamp'
+        : quote
+          ? 'Binance request failed; returning a timestamped cached quote'
+          : 'Binance BTC/USDT ticker is unavailable',
+      lastChecked
+    };
   }
 }

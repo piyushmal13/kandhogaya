@@ -22,10 +22,10 @@ interface CommunityChatPanelProps {
 }
 
 const ROOM_TOPICS: Record<ChatRoomSlug, { label: string; topic: string }> = {
-  general: { label: "#general", topic: "Institutional Risk Protocol, Drawdown Rules & Execution Diary" },
-  xauusd: { label: "#xauusd", topic: "Gold Liquidity Grabs, NY4/LD4 Pricing & Institutional Order Flow" },
-  crypto: { label: "#crypto", topic: "BTC/ETH Macro Correlations, CME Futures Gaps & On-Chain Flow" },
-  macro: { label: "#macro", topic: "Central Bank Wire, FOMC Dot Plots, Yield Curves & COT Positioning" }
+  general: { label: "#general", topic: "General trading and market discussion" },
+  xauusd: { label: "#xauusd", topic: "Gold markets and trading discussion" },
+  crypto: { label: "#crypto", topic: "Digital asset markets and research" },
+  macro: { label: "#macro", topic: "Economic releases and macro research" }
 };
 
 export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
@@ -61,11 +61,12 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       try {
         const res = await fetch(`/api/community/messages?room_slug=${activeRoom}&limit=50`);
         const json = await res.json();
-        if (active && json.success && Array.isArray(json.data)) {
+        if (!res.ok || !json.success) throw new Error(json.error || "Discussion feed unavailable");
+        if (active && Array.isArray(json.data)) {
           setMessages(json.data);
         }
       } catch (err: any) {
-        if (active) setErrorNotice("Live feed currently in telemetry buffer mode.");
+        if (active) setErrorNotice("The discussion service is currently unavailable. Please try again later.");
       } finally {
         if (active) setLoading(false);
       }
@@ -112,7 +113,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
     if (!inputText.trim() || isSubmitting || cooldown > 0) return;
 
     if (!user) {
-      setErrorNotice("Authentication required to broadcast in institutional rooms.");
+      setErrorNotice("Sign in to participate in this discussion.");
       globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
       return;
     }
@@ -148,7 +149,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
         body: JSON.stringify({
           room_slug: activeRoom,
           message_text: textToSend,
-          display_name: user.email ? user.email.split("@")[0] : "Verified_Trader",
+          display_name: user.email ? user.email.split("@")[0] : "Member",
           badge_role: user.role === "admin" ? "desk_lead" : "trader"
         })
       });
@@ -196,7 +197,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
           <div className="flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-[#D4AF37]" />
             <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Institutional Trader Room
+              Community discussion
             </h3>
             <span className="flex h-2 w-2 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -204,7 +205,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
             </span>
           </div>
           <div className="text-[10px] font-mono text-slate-400">
-            Realtime Desk Network • Zero Custody
+            Messages from the community service
           </div>
         </div>
 
@@ -235,11 +236,11 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       <div className={`p-4 overflow-y-auto space-y-3.5 ${compact ? "h-64" : "h-96"} bg-[#06080D]/40`}>
         {loading ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
-            Loading {activeRoom} desk telemetry…
+            Loading {activeRoom} messages…
           </div>
         ) : messages.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
-            No messages logged in #{activeRoom} yet. Be the first to broadcast.
+            No messages are currently published in #{activeRoom}.
           </div>
         ) : (
           messages.map(msg => (
@@ -300,7 +301,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 rounded-xl bg-white/[0.02] border border-white/[0.05]">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Sign in to participate in verified trader discussions</span>
+              <span>Sign in to take part in the discussion</span>
             </div>
             <button
               type="button"

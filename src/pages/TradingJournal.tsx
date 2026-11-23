@@ -629,7 +629,7 @@ export const TradingJournal: React.FC = () => {
           <div className="p-5 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-1">
             <div className="text-[11px] font-mono uppercase text-white/40">Profit Factor</div>
             <div className="text-2xl font-black font-mono text-white">
-              {metrics.profitFactor === Infinity ? '100% Win' : metrics.profitFactor.toFixed(2)}
+              {metrics.profitFactor === Infinity ? '∞' : metrics.profitFactor.toFixed(2)}
             </div>
             <div className="text-[10px] text-white/50 font-mono">Gross Win: ${metrics.totalGrossProfit.toFixed(0)}</div>
           </div>

@@ -1,11 +1,11 @@
 {
   "name": "IFXTrades",
   "short_name": "IFX",
-  "description": "Institutional-grade algorithmic trading, live signals, education, and market intelligence.",
+  "description": "Trading tools, market research, education and technology pathways for retail traders and financial businesses.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#050816",
-  "theme_color": "#06080D",
+  "background_color": "#F2EFE8",
+  "theme_color": "#A66B45",
   "icons": [
     {
       "src": "/logo.png",

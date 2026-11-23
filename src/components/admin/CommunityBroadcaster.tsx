@@ -21,6 +21,7 @@ import {
 import { BRANDING } from "../../constants/branding";
 
 interface BroadcasterStatus {
+  dispatch_enabled: boolean;
   telegram: {
     configured: boolean;
     connected: boolean;
@@ -139,8 +140,17 @@ export const CommunityBroadcaster: React.FC = () => {
     setFeedback(null);
   };
 
-  // Dispatch Broadcast
+  // Dispatch only an explicitly authored message after admin authorization.
   const handleDispatch = async () => {
+    if (!adminKey) {
+      setFeedback({ type: "error", message: "Admin authorization is required before dispatch." });
+      return;
+    }
+    if (!body.trim()) {
+      setFeedback({ type: "error", message: "Add source-checked message content before dispatch. No default sample content is sent." });
+      return;
+    }
+
     setDispatching(true);
     setFeedback(null);
     try {
@@ -153,19 +163,40 @@ export const CommunityBroadcaster: React.FC = () => {
         body: JSON.stringify({
           channel,
           type,
-          headline: headline || undefined,
-          body: body || undefined,
+          headline: headline.trim() || undefined,
+          body: body.trim(),
           priority
         })
       });
 
       const json = await res.json();
-      if (res.ok && json.success) {
+      if (res.ok && json.data?.results) {
+        const results = json.data.results;
+        const messages: string[] = [];
+        let delivered = 0;
+
+        if (channel === "ALL" || channel === "TELEGRAM") {
+          const sent = results.telegram?.sent === true;
+          if (sent) delivered += 1;
+          messages.push(sent ? "Telegram: sent" : `Telegram: not sent (${results.telegram?.error || "provider not configured"})`);
+        }
+
+        if (channel === "ALL" || channel === "WHATSAPP") {
+          const sent = results.whatsapp?.sent === true;
+          if (sent) delivered += 1;
+          const whatsappMessage = results.whatsapp?.mode === "MANUAL_LINK_ONLY"
+            ? "WhatsApp: manual link ready — not sent"
+            : sent
+              ? "WhatsApp: sent"
+              : `WhatsApp: not sent (${results.whatsapp?.error || "provider not configured"})`;
+          messages.push(whatsappMessage);
+        }
+
         setFeedback({
-          type: "success",
-          message: `Broadcast dispatched successfully! Telegram: ${json.data.results?.telegram?.sent ? "SENT" : "QUEUED/OFFLINE"}, WhatsApp: ${json.data.results?.whatsapp?.sent ? "READY/SENT" : "FAILED"}`
+          type: delivered > 0 ? "success" : "error",
+          message: `${json.data.delivery_status || (delivered > 0 ? "PARTIAL" : "NOT SENT")} · ${messages.join(" · ")}`
         });
-        void loadStatusAndHistory();
+        if (delivered > 0) void loadStatusAndHistory();
       } else {
         setFeedback({
           type: "error",
@@ -192,13 +223,13 @@ export const CommunityBroadcaster: React.FC = () => {
     <div className="space-y-8">
       
       {/* Top Banner: Broadcast Engine Overview */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="p-6 rounded-3xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#A66B45]/30 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-[#A66B45]/5 rounded-full blur-3xl pointer-events-none" />
         
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[10px] font-mono font-bold text-[#D4AF37]">
-              <Radio className="w-3.5 h-3.5 animate-pulse text-[#38BDF8]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#A66B45]/10 border border-[#A66B45]/30 text-[10px] font-mono font-bold text-[#A66B45]">
+              <Radio className="w-3.5 h-3.5 animate-pulse text-[#C99A77]" />
               <span>LIVE COMMUNITY BROADCASTER &amp; TELEGRAM BOT ENGINE</span>
             </div>
             <h2 className="text-2xl font-black text-white uppercase tracking-tight">
@@ -216,7 +247,7 @@ export const CommunityBroadcaster: React.FC = () => {
               disabled={loading}
               className="px-4 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-mono text-white flex items-center gap-2 transition-all cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#D4AF37]" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#A66B45]" : ""}`} />
               Sync Status
             </button>
           </div>
@@ -229,19 +260,19 @@ export const CommunityBroadcaster: React.FC = () => {
           <div className="p-4 rounded-2xl bg-[#06080D]/80 border border-white/10 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1.5">
-                <Send className="w-3.5 h-3.5 text-[#38BDF8]" /> Telegram Channel
+                <Send className="w-3.5 h-3.5 text-[#C99A77]" /> Telegram Channel
               </span>
               <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
                 status?.telegram.connected ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
               }`}>
-                {status?.telegram.connected ? "CONNECTED" : (status?.telegram.configured ? "ONLINE" : "PENDING TOKEN")}
+                {status?.telegram.connected ? "CONNECTED" : (status?.telegram.configured ? "CONFIGURED · UNVERIFIED" : "NOT CONFIGURED")}
               </span>
             </div>
             <div className="text-white font-semibold text-sm">
-              {status?.telegram.bot_username || "@ifxtrades_official"}
+              {status?.telegram.bot_username || "Bot username not verified"}
             </div>
             <div className="text-[10px] text-slate-400">
-              Target: <span className="text-[#38BDF8]">{status?.telegram.target_channel || "@ifxtrades_official"}</span>
+              Target: <span className="text-[#C99A77]">{status?.telegram.target_channel || "@ifxtrades_official"}</span>
             </div>
           </div>
 
@@ -251,12 +282,12 @@ export const CommunityBroadcaster: React.FC = () => {
               <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1.5">
                 <MessageSquare className="w-3.5 h-3.5 text-emerald-400" /> WhatsApp Community
               </span>
-              <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                ACTIVE
+              <span className={`px-2 py-0.5 rounded text-[9px] font-bold border ${status?.whatsapp.configured ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border-amber-500/30"}`}>
+                {status?.whatsapp.configured ? "PROVIDER CONFIGURED" : "MANUAL LINK ONLY"}
               </span>
             </div>
             <div className="text-white font-semibold text-sm">
-              IFX Community VIP
+              {status?.whatsapp.configured ? "WhatsApp delivery configured" : "Community share link available"}
             </div>
             <div className="text-[10px] text-slate-400 truncate">
               Link: <span className="text-emerald-400">{status?.whatsapp.target_community || BRANDING.whatsappCommunityUrl}</span>
@@ -267,26 +298,26 @@ export const CommunityBroadcaster: React.FC = () => {
           <div className="p-4 rounded-2xl bg-[#06080D]/80 border border-white/10 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-[#D4AF37]" /> n8n Automation Bridge
+                <Zap className="w-3.5 h-3.5 text-[#A66B45]" /> n8n Automation Bridge
               </span>
               <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
                 status?.n8n_bridge.configured ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-white/10 text-slate-400"
               }`}>
-                {status?.n8n_bridge.configured ? "ONLINE" : "READY"}
+                {status?.n8n_bridge.configured ? "CONFIGURED" : "NOT CONFIGURED"}
               </span>
             </div>
             <div className="text-white font-semibold text-sm">
               Event Relay Hook
             </div>
             <div className="text-[10px] text-slate-400">
-              Zero-latency multi-channel webhook relay
+              Provider configuration only; delivery is confirmed per response
             </div>
           </div>
 
         </div>
       </div>
 
-      {/* Main 2-Column Grid: Composer + Live Smartphone Simulator */}
+      {/* Main 2-Column Grid: Composer + Messaging Preview · No dispatch */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Dispatch Controls & Presets */}
@@ -295,7 +326,7 @@ export const CommunityBroadcaster: React.FC = () => {
           {/* Quick Presets */}
           <div className="p-6 rounded-3xl bg-[#0D121D] border border-white/10 space-y-4">
             <h3 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#D4AF37]" /> 1-Click Message Presets
+              <Sparkles className="w-4 h-4 text-[#A66B45]" /> 1-Click Message Presets
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -304,13 +335,13 @@ export const CommunityBroadcaster: React.FC = () => {
                 onClick={() => selectPreset("daily_brief")}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   type === "daily_brief"
-                    ? "bg-[#D4AF37]/15 border-[#D4AF37] text-white shadow"
+                    ? "bg-[#A66B45]/15 border-[#A66B45] text-white shadow"
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
                 <div className="text-base">🌅</div>
                 <div className="text-[11px] font-bold font-mono text-white mt-1">Morning Brief</div>
-                <div className="text-[9px] text-slate-400">Rates &amp; Sentiment</div>
+                <div className="text-[9px] text-slate-400">Source-checked briefing</div>
               </button>
 
               <button
@@ -318,13 +349,13 @@ export const CommunityBroadcaster: React.FC = () => {
                 onClick={() => selectPreset("macro_alert")}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   type === "macro_alert"
-                    ? "bg-[#D4AF37]/15 border-[#D4AF37] text-white shadow"
+                    ? "bg-[#A66B45]/15 border-[#A66B45] text-white shadow"
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
                 <div className="text-base">🚨</div>
                 <div className="text-[11px] font-bold font-mono text-white mt-1">Macro Wire Flash</div>
-                <div className="text-[9px] text-slate-400">Breaking News</div>
+                <div className="text-[9px] text-slate-400">Verified event update</div>
               </button>
 
               <button
@@ -332,7 +363,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 onClick={() => selectPreset("calendar_alert")}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   type === "calendar_alert"
-                    ? "bg-[#D4AF37]/15 border-[#D4AF37] text-white shadow"
+                    ? "bg-[#A66B45]/15 border-[#A66B45] text-white shadow"
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
@@ -346,7 +377,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 onClick={() => selectPreset("webinar_alert")}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   type === "webinar_alert"
-                    ? "bg-[#D4AF37]/15 border-[#D4AF37] text-white shadow"
+                    ? "bg-[#A66B45]/15 border-[#A66B45] text-white shadow"
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
@@ -361,7 +392,7 @@ export const CommunityBroadcaster: React.FC = () => {
           <div className="p-6 rounded-3xl bg-[#0D121D] border border-white/10 space-y-5">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
               <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#38BDF8]" /> Dispatch Configuration
+                <Layers className="w-4 h-4 text-[#C99A77]" /> Dispatch Configuration
               </h3>
               
               {/* Channel Selectors */}
@@ -370,7 +401,7 @@ export const CommunityBroadcaster: React.FC = () => {
                   type="button"
                   onClick={() => setChannel("ALL")}
                   className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                    channel === "ALL" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white"
+                    channel === "ALL" ? "bg-[#A66B45] text-[#06080D]" : "text-slate-400 hover:text-white"
                   }`}
                 >
                   Both Channels
@@ -379,7 +410,7 @@ export const CommunityBroadcaster: React.FC = () => {
                   type="button"
                   onClick={() => setChannel("TELEGRAM")}
                   className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
-                    channel === "TELEGRAM" ? "bg-[#38BDF8] text-[#06080D]" : "text-slate-400 hover:text-white"
+                    channel === "TELEGRAM" ? "bg-[#C99A77] text-[#06080D]" : "text-slate-400 hover:text-white"
                   }`}
                 >
                   Telegram Only
@@ -399,28 +430,28 @@ export const CommunityBroadcaster: React.FC = () => {
             {/* Headline Override */}
             <div className="space-y-1.5">
               <label className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                Headline (Optional Override)
+                Headline (Optional)
               </label>
               <input
                 type="text"
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
-                placeholder="Leave blank to use verified desk default…"
-                className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-[#D4AF37]/60 placeholder:text-slate-600"
+                placeholder="Optional headline for this approved message…"
+                className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-[#A66B45]/60 placeholder:text-slate-600"
               />
             </div>
 
             {/* Body Text Override */}
             <div className="space-y-1.5">
               <label className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                Custom Body Content (Optional)
+                Message Body (Required · Source-checked)
               </label>
               <textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={3}
-                placeholder="Provide custom market commentary or leave blank for preset defaults…"
-                className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-sans text-xs focus:outline-none focus:border-[#D4AF37]/60 placeholder:text-slate-600 leading-relaxed"
+                placeholder="Enter approved content. Include source and timestamp where relevant; no sample prices are inserted…"
+                className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-sans text-xs focus:outline-none focus:border-[#A66B45]/60 placeholder:text-slate-600 leading-relaxed"
               />
             </div>
 
@@ -433,7 +464,7 @@ export const CommunityBroadcaster: React.FC = () => {
                   name="priority"
                   checked={priority === "HIGH"}
                   onChange={() => setPriority("HIGH")}
-                  className="accent-[#D4AF37]"
+                  className="accent-[#A66B45]"
                 />
                 <span className="text-amber-400 font-bold">HIGH (Flash Alert)</span>
               </label>
@@ -443,7 +474,7 @@ export const CommunityBroadcaster: React.FC = () => {
                   name="priority"
                   checked={priority === "MEDIUM"}
                   onChange={() => setPriority("MEDIUM")}
-                  className="accent-[#D4AF37]"
+                  className="accent-[#A66B45]"
                 />
                 <span>MEDIUM (Standard Brief)</span>
               </label>
@@ -466,8 +497,8 @@ export const CommunityBroadcaster: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleDispatch()}
-                disabled={dispatching}
-                className="flex-1 py-3.5 px-6 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#D4AF37]/20 transition-all disabled:opacity-50 cursor-pointer"
+                disabled={dispatching || !adminKey || !body.trim() || !status?.dispatch_enabled}
+                className="flex-1 py-3.5 px-6 rounded-xl bg-[#A66B45] hover:bg-[#C99A77] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#A66B45]/20 transition-all disabled:opacity-50 cursor-pointer"
               >
                 {dispatching ? (
                   <>
@@ -477,21 +508,24 @@ export const CommunityBroadcaster: React.FC = () => {
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Broadcast Live to {channel === "ALL" ? "Telegram & WhatsApp" : channel}</span>
+                    <span>Dispatch approved message to {channel === "ALL" ? "Telegram & WhatsApp" : channel}</span>
                   </>
                 )}
               </button>
+              {!body.trim() && <p className="w-full text-[10px] text-amber-300">Enter source-checked message content to enable dispatch.</p>}
+              {!status?.dispatch_enabled && <p className="w-full text-[10px] text-amber-300">Server-side dispatch is disabled until BROADCASTS_ENABLED is explicitly enabled.</p>}
+              {!adminKey && <p className="w-full text-[10px] text-amber-300">Admin authorization is required to dispatch.</p>}
 
-              {whatsappDirectLink && (
+              {whatsappDirectLink && body.trim() && (
                 <a
                   href={whatsappDirectLink}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="py-3.5 px-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold uppercase tracking-wider text-xs flex items-center gap-2 transition-all"
-                  title="Open in WhatsApp to broadcast directly to community chats"
+                  title="Open a prepared message in WhatsApp. This does not send it automatically."
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>1-Click WhatsApp Blast</span>
+                  <span>Open WhatsApp manually</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               )}
@@ -507,7 +541,7 @@ export const CommunityBroadcaster: React.FC = () => {
           <div className="p-6 rounded-3xl bg-[#0D121D] border border-white/10 space-y-4">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
               <h3 className="text-xs font-mono font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Globe2 className="w-4 h-4 text-[#D4AF37]" /> Live Message Simulator
+                <Globe2 className="w-4 h-4 text-[#A66B45]" /> Message Preview · Nothing Sent Yet
               </h3>
               <button
                 type="button"
@@ -522,7 +556,7 @@ export const CommunityBroadcaster: React.FC = () => {
             {/* Telegram Preview Bubble */}
             {(channel === "ALL" || channel === "TELEGRAM") && (
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-mono text-[#38BDF8]">
+                <div className="flex items-center justify-between text-[10px] font-mono text-[#C99A77]">
                   <span className="flex items-center gap-1">
                     <Send className="w-3 h-3" /> Telegram Preview (@ifxtrades_official)
                   </span>
@@ -536,7 +570,7 @@ export const CommunityBroadcaster: React.FC = () => {
                   </div>
                   <div
                     className="whitespace-pre-wrap text-[11px] text-slate-200"
-                    dangerouslySetInnerHTML={{ __html: previewTelegram.replace(/<a /g, '<a class="text-[#38BDF8] underline" ') }}
+                    dangerouslySetInnerHTML={{ __html: previewTelegram.replace(/<a /g, '<a class="text-[#C99A77] underline" ') }}
                   />
                 </div>
               </div>
@@ -569,15 +603,15 @@ export const CommunityBroadcaster: React.FC = () => {
           {/* Quick Setup Instructions for User */}
           <div className="p-5 rounded-2xl bg-[#06080D] border border-white/5 space-y-3 font-mono text-[11px] text-slate-400">
             <div className="text-white font-bold text-xs uppercase flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#D4AF37]" /> Environment Setup Reference
+              <ShieldCheck className="w-4 h-4 text-[#A66B45]" /> Environment Setup Reference
             </div>
             <p className="text-[10px] leading-relaxed">
               To activate direct autonomous Telegram bot posting without human intervention:
             </p>
             <ol className="list-decimal list-inside space-y-1 text-[10px] text-slate-300">
-              <li>Create a bot on Telegram via <span className="text-[#38BDF8]">@BotFather</span> and copy the token.</li>
+              <li>Create a bot on Telegram via <span className="text-[#C99A77]">@BotFather</span> and copy the token.</li>
               <li>Add the bot as an <strong className="text-white">Admin</strong> to your channel/group.</li>
-              <li>Add <code className="text-[#D4AF37]">TELEGRAM_BOT_TOKEN</code> &amp; <code className="text-[#D4AF37]">TELEGRAM_CHANNEL_ID</code> to your Vercel Environment Variables.</li>
+              <li>Add <code className="text-[#A66B45]">TELEGRAM_BOT_TOKEN</code> &amp; <code className="text-[#A66B45]">TELEGRAM_CHANNEL_ID</code> to your Vercel Environment Variables.</li>
             </ol>
           </div>
 
@@ -620,7 +654,7 @@ export const CommunityBroadcaster: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        item.channel === "TELEGRAM" ? "bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30" : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                        item.channel === "TELEGRAM" ? "bg-[#C99A77]/10 text-[#C99A77] border border-[#C99A77]/30" : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
                       }`}>
                         {item.channel}
                       </span>
