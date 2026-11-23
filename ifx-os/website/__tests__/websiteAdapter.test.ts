@@ -103,6 +103,7 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
       content_type: 'MARKET_ANALYSIS',
       priority: 'NORMAL',
       language: 'en-IN',
+      published_at: new Date().toISOString(),
       editorial_status: 'DRAFT', // Unapproved draft
       quality_status: 'PASS',
       input_hash: 'hash-draft',
@@ -210,6 +211,7 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
       content_type: 'MARKET_ANALYSIS',
       priority: 'HIGH',
       language: 'en-IN',
+      published_at: new Date().toISOString(),
       editorial_status: 'APPROVED', // APPROVED!
       quality_status: 'PASS',
       input_hash: 'hash-approved',
