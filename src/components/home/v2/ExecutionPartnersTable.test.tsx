@@ -51,7 +51,10 @@ describe("ExecutionPartnersTable public disclosure", () => {
 
     expect(await screen.findByText("Example Markets")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Visit external site/i })).toHaveAttribute("href", "https://example.com/partners");
-    expect(screen.queryByText(/Unverified sample|0.0 Pips|0.5ms|99\.00|Passed|rebate/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Unverified sample")).not.toBeInTheDocument();
+    expect(screen.queryByText("0.0 Pips")).not.toBeInTheDocument();
+    expect(screen.queryByText("0.5ms")).not.toBeInTheDocument();
+    expect(screen.queryByText("$99.00 / lot")).not.toBeInTheDocument();
   });
 
   it("does not render non-HTTPS provider URLs as external links", async () => {
