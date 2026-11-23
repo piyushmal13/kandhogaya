@@ -36,8 +36,10 @@ describe("IFXTrades brokerage-grade homepage", () => {
       screen.getByRole("link", { name: /trading journal/i }),
     ).toHaveAttribute("href", "/journal");
     expect(
-      screen.getByRole("link", { name: /liquidity enquiries/i }),
-    ).toHaveAttribute("href", "/b2b/liquidity");
+      screen.getAllByRole("link", { name: /liquidity enquiries/i }).every(
+        (link) => link.getAttribute("href") === "/b2b/liquidity",
+      ),
+    ).toBe(true);
     expect(
       screen.getByRole("link", { name: /white-label solutions/i }),
     ).toHaveAttribute("href", "/b2b/white-label");
@@ -61,7 +63,7 @@ describe("IFXTrades brokerage-grade homepage", () => {
     renderHome();
 
     expect(
-      screen.getByRole("link", { name: /^read research$/i }),
+      screen.getByRole("link", { name: /browse the research library/i }),
     ).toHaveAttribute("href", "/research");
     expect(
       screen.getByRole("link", { name: /explore education/i }),
