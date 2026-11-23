@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { MessageSquare, Send, ShieldCheck, User, Sparkles, Hash, Lock, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../lib/supabase";
+import { evaluateCommunityMessage } from "../../utils/communityModeration";
 
 export type ChatRoomSlug = "general" | "xauusd" | "crypto" | "macro";
 
@@ -41,7 +42,8 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
-  const [lastSentText, setLastSentText] = useState("");
+  const [moderatingMessageId, setModeratingMessageId] = useState<string | null>(null);
+  const isModerator = user?.role === "admin" || user?.role === "moderator";
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Cooldown countdown timer
@@ -61,11 +63,12 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       try {
         const res = await fetch(`/api/community/messages?room_slug=${activeRoom}&limit=50`);
         const json = await res.json();
-        if (active && json.success && Array.isArray(json.data)) {
-          setMessages(json.data);
+        if (!res.ok || !json.success || !Array.isArray(json.data)) {
+          throw new Error(json.error || "Community preview is temporarily unavailable.");
         }
+        if (active) setMessages(json.data);
       } catch (err: any) {
-        if (active) setErrorNotice("Live feed currently in telemetry buffer mode.");
+        if (active) setErrorNotice(err?.message || "Community preview is temporarily unavailable.");
       } finally {
         if (active) setLoading(false);
       }
@@ -107,28 +110,52 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  const handleModeration = async (action: "delete_message" | "ban_user", payload: { message_id?: string; user_id?: string }) => {
+    if (!user || !isModerator || moderatingMessageId) return;
+    if (action === "ban_user" && !window.confirm("Ban this member from posting in the IFXTrades community?")) return;
+    setModeratingMessageId(payload.message_id || payload.user_id || "pending");
+    setErrorNotice(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token || "";
+      if (!token) throw new Error("Your session has expired. Sign in again to moderate.");
+      const response = await fetch("/api/community/moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ action, ...payload, reason: "Community policy violation" })
+      });
+      const json = await response.json();
+      if (!response.ok || !json.success) throw new Error(json.error || "Moderation action failed.");
+      if (action === "delete_message" && payload.message_id) {
+        setMessages((previous) => previous.filter((message) => message.id !== payload.message_id));
+      }
+      setErrorNotice(action === "delete_message" ? "Message removed by a moderator." : "Member posting access suspended.");
+    } catch (error: any) {
+      setErrorNotice(error.message || "Moderation action failed.");
+    } finally {
+      setModeratingMessageId(null);
+    }
+  };
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim() || isSubmitting || cooldown > 0) return;
 
     if (!user) {
       setErrorNotice("Authentication required to broadcast in institutional rooms.");
-      globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
       return;
     }
 
     const textToSend = inputText.trim();
 
-    // 1. Anti-Spam: Duplicate check
-    if (textToSend.toLowerCase() === lastSentText.toLowerCase()) {
-      setErrorNotice("Anti-Spam Shield: Duplicate message detected. Avoid repeated posting.");
-      return;
-    }
-
-    // 2. Anti-Spam: External contacts & signals selling filter
-    const spamRegex = /(t\.me\/|telegram\.me|wa\.me|whatsapp|\bdm\s+me\b|\bguaranteed\s+(profit|return)|\bfree\s+signals?)/i;
-    if (spamRegex.test(textToSend)) {
-      setErrorNotice("Anti-Spam Shield: Direct contact links, promotional solicitation and signal marketing are prohibited.");
+    const moderationDecision = evaluateCommunityMessage({
+      messageText: textToSend,
+      userId: user.id,
+      recentMessages: messages,
+      now: new Date()
+    });
+    if (!moderationDecision.allowed) {
+      setErrorNotice(moderationDecision.message || "This message cannot be posted.");
       return;
     }
 
@@ -147,9 +174,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
         },
         body: JSON.stringify({
           room_slug: activeRoom,
-          message_text: textToSend,
-          display_name: user.email ? user.email.split("@")[0] : "Verified_Trader",
-          badge_role: user.role === "admin" ? "desk_lead" : "trader"
+          message_text: textToSend
         })
       });
 
@@ -159,8 +184,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       }
 
       setInputText("");
-      setLastSentText(textToSend);
-      setCooldown(3); // Start 3-second cooldown
+      setCooldown(15); // Match the server's per-user cooldown
 
       if (json.data) {
         setMessages(prev => {
@@ -253,9 +277,25 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
                     {msg.badge_role}
                   </span>
                 </div>
-                <span className="text-[10px] text-slate-500 font-mono">
-                  {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-slate-500 font-mono">
+                    {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  {isModerator && (
+                    <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
+                      <button type="button" disabled={!!moderatingMessageId} onClick={() => void handleModeration("delete_message", { message_id: msg.id })}
+                        className="rounded border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-400 hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40">
+                        Delete
+                      </button>
+                      {msg.user_id && msg.user_id !== user?.id && (
+                        <button type="button" disabled={!!moderatingMessageId} onClick={() => void handleModeration("ban_user", { user_id: msg.user_id || undefined })}
+                          className="rounded border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-400 hover:border-rose-400/40 hover:text-rose-300 disabled:opacity-40">
+                          Ban
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed break-words font-sans">
                 {msg.message_text}
@@ -300,15 +340,12 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 rounded-xl bg-white/[0.02] border border-white/[0.05]">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Sign in to participate in verified trader discussions</span>
+              <span>Public preview is read-only. Sign in to participate in trader discussions.</span>
             </div>
-            <button
-              type="button"
-              onClick={() => globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }))}
-              className="inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#D4AF37] font-bold text-xs uppercase tracking-widest hover:bg-[#D4AF37] hover:text-[#06080D] transition-colors cursor-pointer"
-            >
-              Join Desk
-            </button>
+            <a href="/login"
+              className="inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#D4AF37] font-bold text-xs uppercase tracking-widest hover:bg-[#D4AF37] hover:text-[#06080D] transition-colors">
+              Sign In to Join Discussion
+            </a>
           </div>
         )}
       </div>

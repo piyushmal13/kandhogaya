@@ -49,6 +49,9 @@ async function startServer() {
           "'self'",
           "https://*.supabase.co",
           "wss://*.supabase.co",
+          "https://open.er-api.com",
+          "https://api.gold-api.com",
+          "https://api.binance.com",
           "https://*.google-analytics.com",
           "https://www.google-analytics.com",
           "https://analytics.google.com",
@@ -218,6 +221,7 @@ async function startServer() {
   // IFXTrades Community Chat — Multi-Room Trader Network
   apiRouter.get("/community/messages", CommunityController.getMessages);
   apiRouter.post("/community/messages", authenticate, CommunityController.postMessage);
+  apiRouter.post("/community/moderate", authenticate, CommunityController.moderate);
 
   // Broker-Sponsored Webinars (Public with CRM Attribution)
   apiRouter.post("/webinars/:id/register", WebinarController.registerWebinar);

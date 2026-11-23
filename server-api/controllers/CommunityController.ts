@@ -1,237 +1,130 @@
 /**
  * IFXTrades — Community Chat Controller
- * Location: server-api/controllers/CommunityController.ts
- * 
- * Handles multi-room trader network messaging (general, xauusd, crypto, macro)
- * with strict validation, standard response envelopes, and resilient fallbacks.
+ * Public reads are database-backed; authenticated writes are moderated server-side.
  */
 
 import { Request, Response } from "express";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
-
-interface CommunityMessage {
-  id: string;
-  room_slug: "general" | "xauusd" | "crypto" | "macro";
-  user_id: string | null;
-  display_name: string;
-  badge_role: "trader" | "analyst" | "desk_lead" | "partner";
-  message_text: string;
-  created_at: string;
-}
-
-const FALLBACK_MESSAGES: Record<string, CommunityMessage[]> = {
-  general: [
-    {
-      id: "cm-gen-1",
-      room_slug: "general",
-      user_id: null,
-      display_name: "DeskLead_Global",
-      badge_role: "desk_lead",
-      message_text: "Welcome to the IFXTrades Institutional Trading Room. Remember: All algorithmic executions must respect the <4.5% drawdown rule and maintain active stop-losses.",
-      created_at: new Date(Date.now() - 3600000).toISOString()
-    },
-    {
-      id: "cm-gen-2",
-      room_slug: "general",
-      user_id: null,
-      display_name: "AlphaQuant",
-      badge_role: "analyst",
-      message_text: "Checking spreads across NY4/LD4 cross-connects ahead of London open. EURUSD raw spreads holding at 0.1 pips on vetted partner desks.",
-      created_at: new Date(Date.now() - 1800000).toISOString()
-    }
-  ],
-  xauusd: [
-    {
-      id: "cm-xau-1",
-      room_slug: "xauusd",
-      user_id: null,
-      display_name: "BullionTrader",
-      badge_role: "trader",
-      message_text: "Resting sell-side liquidity taken around 2728. Watching for 15M fair value gap fill before taking any long exposure.",
-      created_at: new Date(Date.now() - 2400000).toISOString()
-    }
-  ],
-  crypto: [
-    {
-      id: "cm-cry-1",
-      room_slug: "crypto",
-      user_id: null,
-      display_name: "CryptoMacro",
-      badge_role: "trader",
-      message_text: "BTC 4H range compressing between 91k and 94k. Order book depth shows institutional bids resting at 89.5k CME gap.",
-      created_at: new Date(Date.now() - 4200000).toISOString()
-    }
-  ],
-  macro: [
-    {
-      id: "cm-mac-1",
-      room_slug: "macro",
-      user_id: null,
-      display_name: "MacroLead",
-      badge_role: "analyst",
-      message_text: "FOMC dot plot expectations currently pricing in 25bps cut. Watch US 10Y yields at 4.42% resistance level.",
-      created_at: new Date(Date.now() - 7200000).toISOString()
-    }
-  ]
-};
-
-// Anti-Spam timestamp cache per user
-const userLastPostMap = new Map<string, number>();
-
-// Prohibited spam and phishing regexes
-const SPAM_PATTERNS = [
-  /t\.me\//i,
-  /telegram\.me/i,
-  /wa\.me/i,
-  /whatsapp/i,
-  /\bdm\s+me\b/i,
-  /\bguaranteed\s+returns?\b/i,
-  /\bguaranteed\s+profits?\b/i,
-  /\bfree\s+signals?\b/i,
-  /\binvestment\s+scheme\b/i,
-  /\bdouble\s+your\s+(btc|crypto|money)\b/i
-];
+import { evaluateCommunityMessage } from "../../src/utils/communityModeration";
 
 export class CommunityController {
   static async getMessages(req: Request, res: Response): Promise<void> {
     try {
-      const roomSlug = (String(req.query.room_slug || "general").toLowerCase()) as "general" | "xauusd" | "crypto" | "macro";
+      const requestedRoom = String(req.query.room_slug || "general").toLowerCase();
       const validRooms = ["general", "xauusd", "crypto", "macro"];
-      const activeRoom = validRooms.includes(roomSlug) ? roomSlug : "general";
-      const limit = Math.min(Math.max(parseInt(String(req.query.limit || "50"), 10) || 50, 1), 100);
-
-      try {
-        const { data, error } = await supabaseAdmin
-          .from("community_chat_messages")
-          .select("*")
-          .eq("room_slug", activeRoom)
-          .order("created_at", { ascending: true })
-          .limit(limit);
-
-        if (error) {
-          logger.warn({ error: error.message, activeRoom }, "community_chat_messages table query failed; serving fallback room messages");
-          const fallback = FALLBACK_MESSAGES[activeRoom] || FALLBACK_MESSAGES.general;
-          res.status(200).json({
-            success: true,
-            data: fallback,
-            error: null,
-            meta: { room: activeRoom, count: fallback.length, fallback: true }
-          });
-          return;
-        }
-
-        if (!data || data.length === 0) {
-          const fallback = FALLBACK_MESSAGES[activeRoom] || FALLBACK_MESSAGES.general;
-          res.status(200).json({
-            success: true,
-            data: fallback,
-            error: null,
-            meta: { room: activeRoom, count: fallback.length, seeded: true }
-          });
-          return;
-        }
-
-        res.status(200).json({
-          success: true,
-          data,
-          error: null,
-          meta: { room: activeRoom, count: data.length, fallback: false }
-        });
-      } catch (dbErr) {
-        logger.warn({ err: dbErr }, "Database unavailable; serving community chat fallbacks");
-        const fallback = FALLBACK_MESSAGES[activeRoom] || FALLBACK_MESSAGES.general;
-        res.status(200).json({
-          success: true,
-          data: fallback,
-          error: null,
-          meta: { room: activeRoom, count: fallback.length, fallback: true }
-        });
+      if (!validRooms.includes(requestedRoom)) {
+        res.status(400).json({ success: false, data: [], error: "Invalid community room.", meta: {} });
+        return;
       }
+      const limit = Math.min(Math.max(parseInt(String(req.query.limit || "50"), 10) || 50, 1), 100);
+      const { data, error } = await supabaseAdmin
+        .from("community_chat_messages")
+        .select("*")
+        .eq("room_slug", requestedRoom)
+        .order("created_at", { ascending: true })
+        .limit(limit);
+
+      if (error) {
+        logger.error({ error: error.message, requestedRoom }, "Community preview could not be loaded from storage");
+        res.status(503).json({
+          success: false,
+          data: [],
+          error: "Community preview is temporarily unavailable. No sample messages are substituted.",
+          meta: { room: requestedRoom, available: false }
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: data || [],
+        error: null,
+        meta: { room: requestedRoom, count: (data || []).length, source: "database" }
+      });
     } catch (err) {
       logger.error({ err }, "Unhandled error in CommunityController.getMessages");
-      res.status(500).json({
-        success: false,
-        data: null,
-        error: "Internal server error fetching community messages",
-        meta: {}
-      });
+      res.status(503).json({ success: false, data: [], error: "Community preview is temporarily unavailable.", meta: {} });
     }
   }
 
   static async postMessage(req: Request, res: Response): Promise<void> {
     try {
       const user = (req as any).user;
-      const userId = user?.id || user?.sub || null;
+      const userId = user?.id || user?.sub;
       if (!userId) {
-        res.status(401).json({
-          success: false,
-          data: null,
-          error: "Unauthorized: Authentication required to post in trader chat",
-          meta: {}
-        });
+        res.status(401).json({ success: false, data: null, error: "Authentication required to post in trader chat", meta: {} });
         return;
       }
 
-      const { room_slug, message_text, display_name, badge_role } = req.body || {};
-
+      const { room_slug } = req.body || {};
       const validRooms = ["general", "xauusd", "crypto", "macro"];
       if (!room_slug || !validRooms.includes(String(room_slug).toLowerCase())) {
-        res.status(400).json({
+        res.status(400).json({ success: false, data: null, error: "Invalid room_slug. Must be one of: general, xauusd, crypto, macro", meta: {} });
+        return;
+      }
+
+      const trimmedText = typeof req.body?.message_text === "string" ? req.body.message_text.trim() : "";
+      if (!trimmedText || trimmedText.length > 1000) {
+        res.status(400).json({ success: false, data: null, error: "Message must be between 1 and 1000 characters", meta: {} });
+        return;
+      }
+
+      const [moderationResult, historyResult] = await Promise.all([
+        supabaseAdmin.from("community_user_moderation")
+          .select("is_banned,muted_until")
+          .eq("user_id", userId)
+          .maybeSingle(),
+        supabaseAdmin.from("community_chat_messages")
+          .select("user_id,message_text,created_at")
+          .eq("user_id", userId)
+          .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+          .order("created_at", { ascending: false })
+          .limit(25)
+      ]);
+
+      if (moderationResult.error || historyResult.error) {
+        logger.error({
+          moderationError: moderationResult.error?.message,
+          historyError: historyResult.error?.message
+        }, "Community moderation state could not be verified");
+        res.status(503).json({
           success: false,
           data: null,
-          error: "Invalid room_slug. Must be one of: general, xauusd, crypto, macro",
+          error: "Community safeguards are temporarily unavailable. Posting is paused; please retry shortly.",
           meta: {}
         });
         return;
       }
 
-      const trimmedText = typeof message_text === "string" ? message_text.trim() : "";
-      if (trimmedText.length < 1 || trimmedText.length > 1000) {
-        res.status(400).json({
+      const decision = evaluateCommunityMessage({
+        messageText: trimmedText,
+        userId: String(userId),
+        recentMessages: historyResult.data || [],
+        now: new Date(),
+        isBanned: Boolean(moderationResult.data?.is_banned),
+        mutedUntil: moderationResult.data?.muted_until || null
+      });
+
+      if (!decision.allowed) {
+        const status = decision.code === "banned" ? 403
+          : decision.code === "muted" || decision.code === "cooldown" ? 429
+            : decision.code === "duplicate_message" ? 409
+              : 422;
+        res.status(status).json({
           success: false,
           data: null,
-          error: "Message must be between 1 and 1000 characters",
+          error: decision.message || "Message rejected by community moderation.",
+          code: decision.code,
+          retry_after_ms: decision.retryAfterMs || null,
           meta: {}
         });
         return;
       }
 
-      // 1. Anti-Spam Rate Limit: 3s Cooldown
-      const lastPostTime = userLastPostMap.get(userId);
-      if (lastPostTime && Date.now() - lastPostTime < 3000) {
-        res.status(429).json({
-          success: false,
-          data: null,
-          error: "Anti-Spam Shield: Please wait 3 seconds before posting another message",
-          meta: {}
-        });
-        return;
-      }
-
-      // 2. Anti-Phishing & Solicitations Filter
-      for (const pattern of SPAM_PATTERNS) {
-        if (pattern.test(trimmedText)) {
-          res.status(400).json({
-            success: false,
-            data: null,
-            error: "Anti-Spam Shield: External contact links, signal selling, and solicitations are forbidden in desk rooms",
-            meta: {}
-          });
-          return;
-        }
-      }
-
-      userLastPostMap.set(userId, Date.now());
-
-      const name = typeof display_name === "string" && display_name.trim() 
-        ? display_name.trim().slice(0, 50) 
-        : (user?.email ? user.email.split("@")[0] : "Verified_Trader");
-
-      const validBadges = ["trader", "analyst", "desk_lead", "partner"];
-      const userRole = user?.role === "admin" ? "desk_lead" : "trader";
-      const role = validBadges.includes(badge_role) ? badge_role : userRole;
-
+      // Identity and role are derived from verified server-side auth, never request body fields.
+      const name = String(user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Verified_Trader").trim().slice(0, 50);
+      const role = user?.role === "admin" ? "desk_lead" : user?.role === "analyst" ? "analyst" : "trader";
       const record = {
         room_slug: String(room_slug).toLowerCase(),
         user_id: userId,
@@ -241,82 +134,141 @@ export class CommunityController {
         created_at: new Date().toISOString()
       };
 
-      try {
-        const { data, error } = await supabaseAdmin
-          .from("community_chat_messages")
-          .insert([record])
-          .select()
-          .single();
+      const { data, error } = await supabaseAdmin
+        .from("community_chat_messages")
+        .insert([record])
+        .select()
+        .single();
 
-        if (error) {
-          logger.warn({ error: error.message }, "community_chat_messages write error; falling back to simulated persistent response");
-          const fallbackMsg: CommunityMessage = {
-            id: `msg-${Date.now()}`,
-            room_slug: record.room_slug as any,
-            user_id: userId,
-            display_name: name,
-            badge_role: role as any,
-            message_text: trimmedText,
-            created_at: record.created_at
-          };
-          res.status(201).json({
-            success: true,
-            data: fallbackMsg,
-            error: null,
-            meta: { simulated: true }
-          });
-          return;
-        }
-
-        // Asynchronously log engagement activity to crm_activities if table exists
-        void (async () => {
-          try {
-            await supabaseAdmin.from("crm_activities").insert([{
-              owner_id: userId,
-              activity_type: "community_message_posted",
-              summary: `Posted in #${record.room_slug}: "${trimmedText.slice(0, 60)}..."`,
-              metadata_json: {
-                room: record.room_slug,
-                message_length: trimmedText.length
-              }
-            }]);
-          } catch {
-            // Silently ignore activity logging failures
-          }
-        })();
-
-        res.status(201).json({
-          success: true,
-          data,
-          error: null,
+      if (error || !data) {
+        const dbMessage = String(error?.message || "");
+        logger.warn({ error: dbMessage, userId }, "Community chat persistence rejected");
+        const status = dbMessage.includes("COMMUNITY_BANNED") ? 403
+          : dbMessage.includes("COMMUNITY_MUTED") || dbMessage.includes("COMMUNITY_COOLDOWN") ? 429
+            : dbMessage.includes("COMMUNITY_DUPLICATE") ? 409
+              : 503;
+        res.status(status).json({
+          success: false,
+          data: null,
+          error: status === 503 ? "Message could not be saved. Nothing was posted; please retry." : "Community moderation rejected this message.",
           meta: {}
         });
-      } catch (dbErr) {
-        logger.warn({ err: dbErr }, "Database unavailable during postMessage");
-        const fallbackMsg: CommunityMessage = {
-          id: `msg-${Date.now()}`,
-          room_slug: record.room_slug as any,
-          user_id: userId,
-          display_name: name,
-          badge_role: role as any,
-          message_text: trimmedText,
-          created_at: record.created_at
-        };
-        res.status(201).json({
-          success: true,
-          data: fallbackMsg,
-          error: null,
-          meta: { simulated: true }
-        });
+        return;
       }
+
+      void (async () => {
+        try {
+          await supabaseAdmin.from("crm_activities").insert([{
+            owner_id: userId,
+            activity_type: "community_message_posted",
+            summary: "Posted in #" + record.room_slug + ": " + trimmedText.slice(0, 60),
+            metadata_json: { room: record.room_slug, message_length: trimmedText.length }
+          }]);
+        } catch {
+          // Community message persistence does not depend on CRM activity logging.
+        }
+      })();
+
+      res.status(201).json({ success: true, data, error: null, meta: {} });
     } catch (err) {
       logger.error({ err }, "Unhandled error in CommunityController.postMessage");
-      res.status(500).json({
-        success: false,
-        data: null,
-        error: "Internal server error posting community message",
-        meta: {}
-      });
+      res.status(500).json({ success: false, data: null, error: "Internal server error posting community messages", meta: {} });
     }
   }
+
+  static async moderate(req: Request, res: Response): Promise<void> {
+    try {
+      const user = (req as any).user;
+      const actorId = user?.id || user?.sub;
+      if (!actorId || !["admin", "moderator"].includes(String(user?.role || ""))) {
+        res.status(403).json({ success: false, error: "Only community administrators and moderators may perform this action." });
+        return;
+      }
+
+      const action = String(req.body?.action || "");
+      const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 500) : "Community policy violation";
+      const validUuid = (value: unknown): value is string =>
+        typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+      if (action === "delete_message") {
+        const messageId = req.body?.message_id;
+        if (!validUuid(messageId)) {
+          res.status(400).json({ success: false, error: "A valid message_id is required." });
+          return;
+        }
+        const { data, error } = await supabaseAdmin.from("community_chat_messages")
+          .delete().eq("id", messageId).select("id").maybeSingle();
+        if (error) {
+          logger.error({ error: error.message }, "Moderator message deletion failed");
+          res.status(503).json({ success: false, error: "Message deletion could not be completed." });
+          return;
+        }
+        if (!data) {
+          res.status(404).json({ success: false, error: "Community message not found." });
+          return;
+        }
+        res.status(200).json({ success: true, action, message_id: data.id });
+        return;
+      }
+
+      const targetUserId = req.body?.user_id;
+      if (!validUuid(targetUserId)) {
+        res.status(400).json({ success: false, error: "A valid user_id is required." });
+        return;
+      }
+      if (targetUserId === actorId) {
+        res.status(400).json({ success: false, error: "Moderators cannot apply community sanctions to their own account." });
+        return;
+      }
+
+      const { data: current, error: readError } = await supabaseAdmin.from("community_user_moderation")
+        .select("is_banned,muted_until").eq("user_id", targetUserId).maybeSingle();
+      if (readError) {
+        logger.error({ error: readError.message }, "Moderation record read failed");
+        res.status(503).json({ success: false, error: "Moderation status could not be read." });
+        return;
+      }
+
+      let isBanned = Boolean(current?.is_banned);
+      let mutedUntil: string | null = current?.muted_until || null;
+      if (action === "ban_user") {
+        isBanned = true;
+        mutedUntil = null;
+      } else if (action === "unban_user") {
+        isBanned = false;
+      } else if (action === "mute_user") {
+        const duration = Number(req.body?.duration_minutes);
+        if (!Number.isInteger(duration) || duration < 1 || duration > 10_080) {
+          res.status(400).json({ success: false, error: "duration_minutes must be between 1 and 10080." });
+          return;
+        }
+        mutedUntil = new Date(Date.now() + duration * 60_000).toISOString();
+      } else if (action === "unmute_user") {
+        mutedUntil = null;
+      } else {
+        res.status(400).json({ success: false, error: "Unsupported moderation action." });
+        return;
+      }
+
+      const { data, error } = await supabaseAdmin.from("community_user_moderation").upsert({
+        user_id: targetUserId,
+        is_banned: isBanned,
+        muted_until: mutedUntil,
+        reason: reason || null,
+        moderated_by: actorId,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" }).select("user_id,is_banned,muted_until").single();
+
+      if (error || !data) {
+        logger.error({ error: error?.message, targetUserId, action }, "Community moderation update failed");
+        res.status(503).json({ success: false, error: "Moderation status could not be saved." });
+        return;
+      }
+      res.status(200).json({ success: true, action, data });
+    } catch (err) {
+      logger.error({ err }, "Unhandled error in CommunityController.moderate");
+      res.status(500).json({ success: false, error: "Internal server error applying moderation action." });
+    }
+  }
+
 }
