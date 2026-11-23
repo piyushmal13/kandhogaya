@@ -4,7 +4,7 @@ import { ArrowUpRight, BookOpen, ChartNoAxesCombined, Code2, ShieldCheck } from 
 import { PageMeta } from "../components/site/PageMeta";
 
 const focusAreas = [
-  { number: "01", icon: ChartNoAxesCombined, title: "Market information", body: "Market quotes and economic context are shown with source and availability limits where supplied. Data can be delayed, incomplete or unavailable; a missing quote is never replaced with a made-up value.", href: "/markets", link: "Explore market tools" },
+  { number: "01", icon: ChartNoAxesCombined, title: "Market information", body: "Market quotes and economic context are shown with source and availability limits where supplied. Data can be delayed, incomplete or unavailable; a missing quote is never replaced with a made-up value.", href: "/intelligence", link: "Explore market tools" },
   { number: "02", icon: BookOpen, title: "Research and learning", body: "Read market commentary, practical trading education and research notes. Each item should be assessed on its sources, date, assumptions and stated limitations.", href: "/blog", link: "Read the research archive" },
   { number: "03", icon: Code2, title: "Trading workflows", body: "Explore platform resources, software information and workflow tools. Product access, broker compatibility and third-party integrations are confirmed individually.", href: "/platforms", link: "View platform resources" },
 ];
