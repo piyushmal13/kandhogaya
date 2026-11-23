@@ -21,6 +21,7 @@ import {
 import { BRANDING } from "../../constants/branding";
 
 interface BroadcasterStatus {
+  dispatch_enabled: boolean;
   telegram: {
     configured: boolean;
     connected: boolean;
@@ -496,7 +497,7 @@ export const CommunityBroadcaster: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleDispatch()}
-                disabled={dispatching || !adminKey || !body.trim()}
+                disabled={dispatching || !adminKey || !body.trim() || !status?.dispatch_enabled}
                 className="flex-1 py-3.5 px-6 rounded-xl bg-[#A66B45] hover:bg-[#C99A77] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#A66B45]/20 transition-all disabled:opacity-50 cursor-pointer"
               >
                 {dispatching ? (
@@ -512,6 +513,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 )}
               </button>
               {!body.trim() && <p className="w-full text-[10px] text-amber-300">Enter source-checked message content to enable dispatch.</p>}
+              {!status?.dispatch_enabled && <p className="w-full text-[10px] text-amber-300">Server-side dispatch is disabled until BROADCASTS_ENABLED is explicitly enabled.</p>}
               {!adminKey && <p className="w-full text-[10px] text-amber-300">Admin authorization is required to dispatch.</p>}
 
               {whatsappDirectLink && body.trim() && (
