@@ -8,19 +8,31 @@ interface MarketItem {
   symbol: string;
   price: string;
   change: string;
-  up: boolean;
+  up?: boolean;
+  source: string;
+  status: string;
+  timestamp: string | null;
 }
 
 const SNAP = [0.16, 1, 0.3, 1] as const;
 
 /** Data Pulse — high fidelity data tape cell */
-const TickerCell = ({ item, idx }: { item: MarketItem; idx: number }) => (
+const TickerCell = ({ item, idx }: { item: MarketItem; idx: number }) => {
+  const movementClass = item.up === true
+    ? 'bg-emerald-500/[0.06] text-emerald-400 border-emerald-500/[0.12] shadow-[0_0_15px_rgba(16,185,129,0.1)]'
+    : item.up === false
+      ? 'bg-red-500/[0.06] text-red-400 border-red-500/[0.12] shadow-[0_0_15px_rgba(239,68,68,0.1)]'
+      : 'bg-white/[0.03] text-white/45 border-white/[0.08]';
+  const movementLabel = item.change === '—' ? 'Change unavailable' : item.change;
+  return (
   <div
     key={`${item.id}-${idx}`}
+    title={`${item.source} · ${item.status.toUpperCase()}${item.timestamp ? ` · ${new Date(item.timestamp).toISOString()} UTC` : ''}`}
+    aria-label={`${item.symbol}: ${item.price}, ${movementLabel}; ${item.source}; ${item.status}`}
     className="flex items-center gap-4 px-10 md:px-14 border-r border-white/[0.03] h-full relative group"
   >
     {/* Subtle hover reveal glow */}
-    <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-r ${item.up ? 'from-emerald-500' : 'from-red-500'} to-transparent`} />
+    <div className={`absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500 bg-gradient-to-r ${item.up === true ? 'from-emerald-500' : item.up === false ? 'from-red-500' : 'from-white'} to-transparent`} />
     
     <span
       className="text-[10px] md:text-[11px] font-black text-white/70 uppercase tracking-[0.2em] relative z-10"
@@ -40,18 +52,15 @@ const TickerCell = ({ item, idx }: { item: MarketItem; idx: number }) => (
     </motion.span>
     
     <div
-      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[9px] font-black tabular-nums border relative z-10 ${
-        item.up
-          ? 'bg-emerald-500/[0.06] text-emerald-400 border-emerald-500/[0.12] shadow-[0_0_15px_rgba(16,185,129,0.1)]'
-          : 'bg-red-500/[0.06] text-red-400 border-red-500/[0.12] shadow-[0_0_15px_rgba(239,68,68,0.1)]'
-      }`}
+      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[9px] font-black tabular-nums border relative z-10 ${movementClass}`}
       style={{ fontFamily: 'var(--font-mono)' }}
     >
-      {item.up ? <TrendingUp className="w-2.5 h-2.5 stroke-[3]" /> : <TrendingDown className="w-2.5 h-2.5 stroke-[3]" />}
+      {item.up === true ? <TrendingUp className="w-2.5 h-2.5 stroke-[3]" /> : item.up === false ? <TrendingDown className="w-2.5 h-2.5 stroke-[3]" /> : null}
       <span>{item.change}</span>
     </div>
   </div>
-);
+  );
+};
 
 const TickerSkeleton = () => (
   <div className="flex h-full items-center gap-14 pl-56 animate-pulse opacity-50" aria-hidden="true">
@@ -82,7 +91,10 @@ export const MarketTicker = () => {
             symbol: r.symbol,
             price: r.rawPrice !== null ? r.rawPrice.toString() : "Unavailable",
             change: String(r.change),
-            up: Boolean(r.up)
+            up: r.changePct === null ? undefined : r.changePct >= 0,
+            source: r.source,
+            status: r.status,
+            timestamp: r.timestamp
           })));
         }
       } catch (err) {
