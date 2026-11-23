@@ -2,6 +2,7 @@ import React from "react";
 import { useLocation } from "react-router-dom";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
+import { LiveMacroTicker } from "../layout/LiveMacroTicker";
 import { PromoBanner } from "../promotions/PromoBanner";
 import { WhatsAppButton } from "../ui/WhatsAppButton";
 import { CorporateIntakeWidget } from "../ui/CorporateIntakeWidget";
@@ -32,17 +33,14 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         <div className="noise-overlay" />
         <SiteBackdrop />
 
-        {/*
-          Market ticker intentionally suppressed until the source-verification repair is
-          integrated into main. The current legacy widget seeds hard-coded prices while
-          labelling them LIVE; never display unverified financial data as a live feed.
-        */}
+        {/* Live ticker: source-verified quotes only; each instrument carries its own truthful status. */}
+        <LiveMacroTicker />
 
         {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Shared content container below the 64px navigation header */}
-        <main id="main-content" className="relative z-10 pt-20 md:pt-24">
+        {/* Shared content container below the 32px ticker and 64px navigation header */}
+        <main id="main-content" className="relative z-10 pt-24 md:pt-24">
           {children}
         </main>
 
