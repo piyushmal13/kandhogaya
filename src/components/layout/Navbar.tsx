@@ -17,13 +17,12 @@ interface NavItem {
 }
 
 const NAV_LINKS: NavItem[] = [
-  { name: "Tradebook", path: "/tradebook", badge: "Free" },
-  { name: "Backtester", path: "/auditor" },
-  { name: "Calendar", path: "/calendar", badge: "Live" },
-  { name: "Macro Wire", path: "/intelligence" },
-  { name: "Calculators", path: "/calculators" },
+  { name: "For traders", path: "/journal" },
+  { name: "Markets", path: "/intelligence" },
+  { name: "Research", path: "/research" },
   { name: "Academy", path: "/academy" },
-  { name: "Community", path: "/community" },
+  { name: "For business", path: "/b2b/liquidity" },
+  { name: "About", path: "/about" },
 ];
 
 export const Navbar: React.FC = () => {
