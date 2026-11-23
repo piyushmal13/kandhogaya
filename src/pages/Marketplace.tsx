@@ -49,104 +49,7 @@ interface VettedBroker {
   featured?: boolean;
 }
 
-const VETTED_BROKERS: VettedBroker[] = [
-  {
-    id: "vantage",
-    name: "Vantage Markets",
-    logo: "/vantage.svg",
-    licenses: ["ASIC (Australia)", "FCA (UK)", "VFSC"],
-    spreads: "From 0.0 pips (Raw ECN)",
-    commission: "$3.00 / lot per side",
-    colocation: "Equinix NY4 Cross-Connect (< 1.2ms)",
-    platforms: ["MetaTrader 5", "MetaTrader 4", "TradingView", "cTrader"],
-    depositMethods: ["UPI", "Crypto (USDT)", "Visa/Mastercard", "Bank Wire"],
-    partnerPerk: "Exclusive $2.50/lot Auto-Rebate + Free QuantX MT5 Bridge License",
-    affiliateUrl: "https://www.vantagemarkets.com",
-    bestFor: "High-Frequency Algorithmic & MQL5 Execution",
-    minDeposit: "$50",
-    featured: true
-  },
-  {
-    id: "icmarkets",
-    name: "IC Markets Global",
-    logo: "/icmarkets.svg",
-    licenses: ["ASIC", "CySEC", "FSA"],
-    spreads: "From 0.0 pips (Raw Spread)",
-    commission: "$3.50 / lot per side",
-    colocation: "Equinix LD4 (London) & NY4",
-    platforms: ["MetaTrader 5", "cTrader", "TradingView"],
-    depositMethods: ["Cards", "Crypto", "Local Bank Transfers", "Wire"],
-    partnerPerk: "Up to $1.80/lot IB Cash Rebate + Priority Desk Route",
-    affiliateUrl: "https://www.icmarkets.com",
-    bestFor: "Ultra-Low Latency Scalping & Tightest Spreads",
-    minDeposit: "$200",
-    featured: true
-  },
-  {
-    id: "markets4you",
-    name: "Markets4you",
-    logo: "/markets4you.svg",
-    licenses: ["FSC Regulated"],
-    spreads: "From 0.1 pips",
-    commission: "Zero on Classic / $2.00 on ECN",
-    colocation: "Equinix Data Centers",
-    platforms: ["MetaTrader 5", "MetaTrader 4", "Mobile App"],
-    depositMethods: ["Local Bank Transfer", "UPI", "Crypto USDT", "Cards"],
-    partnerPerk: "Sponsored MT5 Bot Deployment with 5+ Active Lots Monthly",
-    affiliateUrl: "https://www.markets4you.com",
-    bestFor: "Emerging Traders & Flexible Lot Sizes (Cent to Standard)",
-    minDeposit: "$10",
-    featured: false
-  },
-  {
-    id: "vtmarkets",
-    name: "VT Markets",
-    logo: "/vtmarkets.svg",
-    licenses: ["ASIC", "FSCA"],
-    spreads: "From 0.0 pips (Raw ECN)",
-    commission: "$3.00 / lot per side",
-    colocation: "Equinix NY4 Server Enclave",
-    platforms: ["MetaTrader 5", "MetaTrader 4", "WebTrader"],
-    depositMethods: ["Cards", "Crypto", "UPI", "International Wire"],
-    partnerPerk: "Tier-1 Rebate Rate + Custom EA Parameter Verification",
-    affiliateUrl: "https://www.vtmarkets.com",
-    bestFor: "Automated Strategy Portfolios & Swap-Free Corridors",
-    minDeposit: "$50",
-    featured: false
-  },
-  {
-    id: "binance-inst",
-    name: "Binance Institutional",
-    logo: "/binance.svg",
-    licenses: ["Global Regulatory Jurisdictions"],
-    spreads: "Zero Spread Spot & Perpetuals Order Book",
-    commission: "From 0.012% Maker / 0.024% Taker",
-    colocation: "AWS Tokyo & Global CDN API",
-    platforms: ["Binance REST/WebSocket API", "FIX Protocol", "Institutional Web"],
-    depositMethods: ["USDT/USDC Wire", "Institutional OTC Fiat", "SEPA/SWIFT"],
-    partnerPerk: "20% Lifetime Spot & Futures Fee Discount with Code IFXTRADES",
-    affiliateUrl: "https://accounts.binance.com/register?ref=IFXTRADES",
-    bestFor: "Sovereign Digital Asset Liquidity & Sub-Millisecond Crypto APIs",
-    minDeposit: "$1,000",
-    featured: true
-  },
-  {
-    id: "interactive-brokers",
-    name: "Interactive Brokers (IBKR)",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/1/12/Interactive_Brokers_Logo.svg",
-    licenses: ["SEC (US)", "FINRA", "FCA (UK)", "ASIC"],
-    spreads: "Interbank DMA Raw Spreads (EURUSD from 0.1)",
-    commission: "0.08 to 0.20 bps of trade value",
-    colocation: "Direct Exchange Matching Engines (NY4 / LD4)",
-    platforms: ["Trader Workstation (TWS)", "IBKR REST API", "Client Portal"],
-    depositMethods: ["ACH", "Fedwire", "SEPA", "Multi-Currency Banking"],
-    partnerPerk: "Institutional API Integration Blueprint & Free Research Desk Pass",
-    affiliateUrl: "https://www.interactivebrokers.com",
-    bestFor: "Direct Market Access (DMA) for Multi-Asset Capital & Funds",
-    minDeposit: "$0",
-    featured: false
-  }
-];
+const VETTED_BROKERS: VettedBroker[] = [];
 
 export const Marketplace: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"brokers" | "algos">("brokers");
@@ -289,15 +192,15 @@ export const Marketplace: React.FC = () => {
   return (
     <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
-        title="Vetted Execution Partners & Algorithmic Registry | IFXTrades"
-        description="Compare vetted third-party regulated brokers, raw interbank spreads, and low-latency Equinix NY4 execution profiles. Access exclusive IFX IB rebate advantages."
+        title="Trading software and provider due diligence | IFXTrades"
+        description="Explore software listings and a provider due-diligence checklist. Broker terms, regulatory status, fees, account availability and third-party relationships must be confirmed directly with each provider."
         path="/marketplace"
         keywords={[
-          "vetted forex brokers",
-          "institutional execution partners",
-          "raw spread broker comparison",
-          "ECN broker Equinix NY4",
-          "forex IB rebates",
+          "broker due diligence",
+          "third-party providers",
+          "software listings",
+          "trading software resources",
+          "broker fee disclosure",
           "algorithmic trading software registry"
         ]}
       />
@@ -315,16 +218,16 @@ export const Marketplace: React.FC = () => {
           <div className="space-y-4 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Pillar 04 · Execution Partners &amp; Software Registry
+              Software listings and provider information
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F2EB] uppercase tracking-tight leading-[1.05]">
-              Vetted Execution <br />
-              <span className="italic font-serif text-[#C6A85A]">Partners &amp; Systems.</span>
+              Trading software <br />
+              <span className="italic font-serif text-[#C6A85A]">and provider review.</span>
             </h1>
 
             <p className="text-xs sm:text-sm text-[#8A9AAB] leading-relaxed font-normal">
-              We do not hold client funds or act as a broker-dealer. We conduct independent infrastructure audits on regulated global brokers, negotiate raw institutional liquidity terms, and provide automated IB rebate cashback to our community.
+              Review software information and complete provider due diligence before opening an account. Regulatory status, legal entity, fees, spreads, leverage, funding methods, platform support and commercial terms should be verified directly with the provider.
             </p>
           </div>
 
@@ -334,7 +237,7 @@ export const Marketplace: React.FC = () => {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
               <input
                 type="text"
-                placeholder={activeTab === "brokers" ? "Search broker, license, NY4..." : "Search algorithmic system..."}
+                placeholder={activeTab === "brokers" ? "Search provider information..." : "Search algorithmic system..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full sm:w-64 bg-[#0F141D] border border-white/10 rounded-xl py-3 pl-11 pr-4 text-xs text-[#F5F2EB] placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
@@ -352,7 +255,7 @@ export const Marketplace: React.FC = () => {
                     : "text-white/40 hover:text-white"
                 }`}
               >
-                Vetted Brokers ({VETTED_BROKERS.length})
+                Broker information
               </button>
               <button
                 type="button"
@@ -377,10 +280,10 @@ export const Marketplace: React.FC = () => {
             </div>
             <div>
               <div className="text-[10px] font-black uppercase tracking-widest text-[#F5F2EB]">
-                FCA &amp; Institutional Compliance Guarantee
+                Third-party provider notice
               </div>
               <div className="text-[9px] text-[#8A9AAB] leading-snug">
-                IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer. All accounts are opened directly with regulated partner brokers.
+                This page is not a regulatory verification or endorsement. Confirm the provider legal entity, regulator register entry, permitted services, fees, risks and account terms independently before opening or funding an account.
               </div>
             </div>
           </div>
@@ -388,155 +291,42 @@ export const Marketplace: React.FC = () => {
             href="#faq"
             className="text-[9px] font-black uppercase tracking-widest text-[#C6A85A] hover:underline shrink-0"
           >
-            How IB Rebates Work →
+            Provider due diligence →
           </a>
         </div>
 
-        {/* ── TAB 1: VETTED EXECUTION PARTNERS (BROKER MATRIX) ── */}
+        {/* ── TAB 1: BROKER INFORMATION ── */}
         {activeTab === "brokers" && (
           <div className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredBrokers.map((broker) => (
-                <motion.div
-                  key={broker.id}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-3xl border border-white/[0.08] bg-[#0F141D] p-7 flex flex-col justify-between hover:border-[#C6A85A]/40 transition-all duration-300 relative group shadow-2xl"
-                >
-                  {broker.featured && (
-                    <div className="absolute top-0 right-8 -translate-y-1/2 px-3.5 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-md">
-                      Top Verified Desk
-                    </div>
-                  )}
-
-                  <div className="space-y-6">
-                    {/* Header: Name + Best For */}
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <h3 className="text-xl font-black text-[#F5F2EB] uppercase tracking-wide group-hover:text-[#C6A85A] transition-colors">
-                          {broker.name}
-                        </h3>
-                        <p className="text-[10px] text-[#8A9AAB] font-bold uppercase tracking-widest mt-0.5">
-                          {broker.bestFor}
-                        </p>
-                      </div>
-                      <div className="w-12 h-12 rounded-xl bg-[#0B0D10] border border-white/10 flex items-center justify-center p-2 shrink-0">
-                        <Building className="w-6 h-6 text-[#C6A85A]" />
-                      </div>
-                    </div>
-
-                    {/* Licenses Badges */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {broker.licenses.map((lic, i) => (
-                        <span
-                          key={i}
-                          className="px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/5 text-[9px] font-mono text-white/60 uppercase"
-                        >
-                          {lic}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Technical Specifications */}
-                    <div className="space-y-2.5 p-4 rounded-2xl bg-[#0B0D10]/80 border border-white/[0.04] font-mono text-[11px]">
-                      <div className="flex items-center justify-between text-[#8A9AAB]">
-                        <span>RAW SPREADS:</span>
-                        <strong className="text-emerald-400 font-bold">{broker.spreads}</strong>
-                      </div>
-                      <div className="flex items-center justify-between text-[#8A9AAB]">
-                        <span>COMMISSION:</span>
-                        <strong className="text-[#F5F2EB]">{broker.commission}</strong>
-                      </div>
-                      <div className="flex items-center justify-between text-[#8A9AAB]">
-                        <span>SERVER FACILITY:</span>
-                        <strong className="text-[#F5F2EB]">{broker.colocation}</strong>
-                      </div>
-                      <div className="flex items-center justify-between text-[#8A9AAB]">
-                        <span>MINIMUM DEPOSIT:</span>
-                        <strong className="text-[#C6A85A]">{broker.minDeposit}</strong>
-                      </div>
-                    </div>
-
-                    {/* IFX Exclusive Rebate / Perk Banner */}
-                    <div className="p-3.5 rounded-xl border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-xs">
-                      <div className="flex items-center gap-2 text-[#C6A85A] font-black uppercase text-[10px] tracking-wider mb-1">
-                        <Gift className="w-3.5 h-3.5" /> IFX Partner Advantage:
-                      </div>
-                      <div className="text-[11px] text-[#F5F2EB] font-medium leading-snug">
-                        {broker.partnerPerk}
-                      </div>
-                    </div>
-
-                    {/* Supported Platforms & Rails */}
-                    <div className="space-y-1.5 text-[10px] text-[#8A9AAB]">
-                      <div>
-                        <strong className="text-white/40 uppercase">Platforms:</strong> {broker.platforms.join(" · ")}
-                      </div>
-                      <div>
-                        <strong className="text-white/40 uppercase">Funding:</strong> {broker.depositMethods.join(" · ")}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="pt-6 mt-6 border-t border-white/[0.05] space-y-3">
-                    <a
-                      href={broker.affiliateUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-lg shadow-[#C6A85A]/20 cursor-pointer"
-                    >
-                      Open Partner Account <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-
-                    <div className="flex items-center justify-between text-[9px] text-white/30 uppercase tracking-widest font-mono">
-                      <span>Direct Broker Registration</span>
-                      <span className="text-emerald-400">Rebate Tracked</span>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Transparency / FAQ Segment */}
-            <div id="faq" className="mt-16 rounded-3xl border border-white/[0.08] bg-[#0F141D] p-8 sm:p-12 space-y-8">
-              <div>
-                <h3 className="text-xl sm:text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                  Execution Cost Transparency &amp; IB Rebates
-                </h3>
-                <p className="text-xs text-[#8A9AAB] mt-1 max-w-2xl">
-                  How IFXTrades negotiates institutional terms and passes volume cashback directly to your trading account.
+            {filteredBrokers.length ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {filteredBrokers.map((broker) => (
+                  <article key={broker.id} className="rounded-3xl border border-white/[0.08] bg-[#0F141D] p-7">
+                    <h3 className="text-xl font-semibold text-[#F5F2EB]">{broker.name}</h3>
+                    <p className="text-sm text-[#8A9AAB] mt-2">{broker.bestFor}</p>
+                    <p className="text-xs text-[#8A9AAB] mt-5">Provider details require independent verification.</p>
+                    <a href={broker.affiliateUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 mt-5 text-xs text-[#C6A85A] hover:underline">Visit provider <ExternalLink className="w-3.5 h-3.5" /></a>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="ifx-panel p-8 sm:p-10">
+                <p className="ifx-kicker mb-3">Provider listings</p>
+                <h2 className="ifx-display text-3xl sm:text-4xl mb-4">No independently reviewed broker listings are currently published.</h2>
+                <p className="text-sm leading-7 max-w-3xl" style={{ color: "var(--ifx-editorial-muted)" }}>
+                  Earlier provider cards contained promotional fee, licence, spread, server-location and rebate details that are not backed by a current verification record in this public view. They have been withheld until each item can be checked against the provider's official legal documents and live account terms.
                 </p>
               </div>
+            )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="p-6 rounded-2xl bg-[#0B0D10] border border-white/[0.05] space-y-2">
-                  <h4 className="text-xs font-bold text-[#C6A85A] uppercase tracking-wider">
-                    1. Zero Spread Markup
-                  </h4>
-                  <p className="text-[11px] text-[#8A9AAB] leading-relaxed">
-                    Unlike unethical affiliates who mark up raw broker spreads, IFXTrades strictly mandates raw 0.0 pip pricing. You pay the exact same or lower commission than standard retail accounts.
-                  </p>
-                </div>
-
-                <div className="p-6 rounded-2xl bg-[#0B0D10] border border-white/[0.05] space-y-2">
-                  <h4 className="text-xs font-bold text-[#C6A85A] uppercase tracking-wider">
-                    2. Automated Volume Rebates
-                  </h4>
-                  <p className="text-[11px] text-[#8A9AAB] leading-relaxed">
-                    By registering through our institutional partner corridors, your trading volume triggers weekly automated rebates credited directly to your MT5 account or crypto wallet.
-                  </p>
-                </div>
-
-                <div className="p-6 rounded-2xl bg-[#0B0D10] border border-white/[0.05] space-y-2">
-                  <h4 className="text-xs font-bold text-[#C6A85A] uppercase tracking-wider">
-                    3. Sponsored Algo Licenses
-                  </h4>
-                  <p className="text-[11px] text-[#8A9AAB] leading-relaxed">
-                    Maintain active volume with any of our execution partners and receive sponsored access to QuantX algorithms and the MT4/MT5 Liquidity Bridge at zero software cost.
-                  </p>
-                </div>
+            <div id="faq" className="ifx-panel p-7 sm:p-9">
+              <h3 className="ifx-display text-2xl sm:text-3xl mb-4">What to verify before choosing a provider</h3>
+              <div className="grid md:grid-cols-3 gap-6 text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>
+                <div><h4 className="font-semibold text-[var(--ifx-editorial-ink)] mb-2">Legal entity and licence</h4><p>Check the exact contracting entity and its authorisation directly in the regulator's public register. Brand names alone are not sufficient.</p></div>
+                <div><h4 className="font-semibold text-[var(--ifx-editorial-ink)] mb-2">Fees and execution</h4><p>Read the current account terms for spreads, commission, swaps, execution model, slippage, margin and withdrawal costs.</p></div>
+                <div><h4 className="font-semibold text-[var(--ifx-editorial-ink)] mb-2">Conflicts and referrals</h4><p>Ask whether any referral, rebate, sponsorship or other commercial relationship exists and how it affects the recommendation.</p></div>
               </div>
+              <p className="text-xs leading-6 mt-6" style={{ color: "var(--ifx-editorial-muted)" }}>No broker affiliation, fee arrangement, rebate or endorsement is represented by this page. Any future paid placement must be clearly disclosed.</p>
             </div>
           </div>
         )}
@@ -583,9 +373,9 @@ export const Marketplace: React.FC = () => {
                       isPremium: p.price > 1000,
                       performance: p.performance
                         ? {
-                            winRate: p.performance.win_rate || 72,
-                            monthlyReturn: p.performance.monthly_return || 12.4,
-                            sharpe: (p.performance as any).sharpe_ratio || 2.1,
+                            winRate: p.performance.win_rate,
+                            monthlyReturn: p.performance.monthly_return,
+                            sharpe: (p.performance as any).sharpe_ratio,
                           }
                         : undefined,
                     };
@@ -594,10 +384,10 @@ export const Marketplace: React.FC = () => {
                     const original = products.find((o) => o.id === p.id);
                     if (original) {
                       const productReviews = reviews.filter((r: any) => r.target_id === original.id);
-                      const displayReviews = productReviews.length > 0 ? productReviews : reviews.slice(0, 3);
+                      const displayReviews = productReviews;
                       setSelectedProduct({
                         ...original,
-                        reviews: displayReviews.length > 0 ? displayReviews : original.reviews,
+                        reviews: productReviews.length > 0 ? productReviews : [],
                       });
                     }
                   }}
