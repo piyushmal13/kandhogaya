@@ -45,6 +45,15 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [isOpen]);
+
   const openAuth = (mode: "signin" | "signup") => {
     globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode } }));
   };
@@ -154,6 +163,7 @@ export const Navbar: React.FC = () => {
               </Link>
             )}
             <button
+              type="button"
               onClick={() => setIsOpen(!isOpen)}
               className="ifx-nav-toggle p-2.5 rounded-xl border border-white/10 bg-[#0D121D] text-white/70 hover:text-white cursor-pointer"
               aria-label={isOpen ? "Close navigation" : "Open navigation"}
@@ -176,6 +186,7 @@ export const Navbar: React.FC = () => {
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2 }}
             id="ifx-mobile-navigation"
+            role="navigation"
             aria-label="Mobile navigation"
             className="fixed inset-x-0 top-16 z-40 max-h-[calc(100svh-5rem)] overflow-y-auto bg-[#06080D]/98 border-b border-[#D4AF37]/30 shadow-2xl backdrop-blur-2xl px-4 sm:px-6 py-6 sm:py-8 xl:hidden flex flex-col gap-3"
           >
