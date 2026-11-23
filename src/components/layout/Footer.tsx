@@ -227,7 +227,7 @@ export const Footer: React.FC = () => {
         {/* Base Copyright & Legal Links */}
         <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono text-white/40">
           <div>
-            &copy; {new Date().getFullYear()} TRADES. All Rights Reserved.
+            &copy; {new Date().getFullYear()} IFXTrades. All Rights Reserved.
           </div>
           <div className="flex flex-wrap items-center gap-6">
             <Link to="/privacy" className="hover:text-[#D4AF37] transition-colors">Privacy Policy</Link>
