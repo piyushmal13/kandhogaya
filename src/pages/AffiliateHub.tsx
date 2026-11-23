@@ -372,7 +372,7 @@ export const AffiliateHub = () => {
                              </div>
                              <div className="flex justify-between items-center">
                                 <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{'Not provided'}</span>
-                                <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white/5 text-gray-600'}`}>{status}</span>
+                                <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${status === 'CONVERTED' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white/5 text-gray-600'}`}>{status}</span>
                              </div>
                           </div>
                        </div>
