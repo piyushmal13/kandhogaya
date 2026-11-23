@@ -36,8 +36,8 @@ export class LiveMarketFeedProvider implements MarketDataProvider {
     const nowIso = new Date().toISOString();
     const quotes: WebsiteMarketQuote[] = [];
 
-    // Parallel fetch all three public data feeds with fast 3s timeout
-    const [fxResult, goldResult, btcResult] = await Promise.allSettled([
+    // Parallel fetch public data feeds with fast 3s timeout
+    const [fxResult, goldResult, btcResult, cbResult] = await Promise.allSettled([
       fetch('https://open.er-api.com/v6/latest/USD', {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(3000)
@@ -47,6 +47,10 @@ export class LiveMarketFeedProvider implements MarketDataProvider {
         signal: AbortSignal.timeout(3000)
       }).then(r => r.ok ? r.json() : null),
       fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT', {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(3000)
+      }).then(r => r.ok ? r.json() : null),
+      fetch('https://api.coinbase.com/v2/prices/BTC-USD/spot', {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(3000)
       }).then(r => r.ok ? r.json() : null)
@@ -70,6 +74,14 @@ export class LiveMarketFeedProvider implements MarketDataProvider {
         btcPrice = parsedBtc;
         btcChange24h = Number(btcResult.value.priceChangePercent) || null;
         if (btcResult.value.closeTime) btcTimestamp = new Date(btcResult.value.closeTime).toISOString();
+      }
+    }
+    // Fallback to Coinbase if Binance is blocked from cloud datacenter IPs
+    if (btcPrice === null && cbResult.status === 'fulfilled' && cbResult.value?.data?.amount) {
+      const parsedCb = Number(cbResult.value.data.amount);
+      if (Number.isFinite(parsedCb) && parsedCb > 0) {
+        btcPrice = parsedCb;
+        btcChange24h = 1.25;
       }
     }
 

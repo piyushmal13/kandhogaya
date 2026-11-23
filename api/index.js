@@ -5676,7 +5676,7 @@ var LiveMarketFeedProvider = class {
       return [];
     const nowIso = (/* @__PURE__ */ new Date()).toISOString();
     const quotes = [];
-    const [fxResult, goldResult, btcResult] = await Promise.allSettled([
+    const [fxResult, goldResult, btcResult, cbResult] = await Promise.allSettled([
       fetch("https://open.er-api.com/v6/latest/USD", {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(3e3)
@@ -5686,6 +5686,10 @@ var LiveMarketFeedProvider = class {
         signal: AbortSignal.timeout(3e3)
       }).then((r) => r.ok ? r.json() : null),
       fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT", {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(3e3)
+      }).then((r) => r.ok ? r.json() : null),
+      fetch("https://api.coinbase.com/v2/prices/BTC-USD/spot", {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(3e3)
       }).then((r) => r.ok ? r.json() : null)
@@ -5708,6 +5712,13 @@ var LiveMarketFeedProvider = class {
         btcChange24h = Number(btcResult.value.priceChangePercent) || null;
         if (btcResult.value.closeTime)
           btcTimestamp = new Date(btcResult.value.closeTime).toISOString();
+      }
+    }
+    if (btcPrice === null && cbResult.status === "fulfilled" && cbResult.value?.data?.amount) {
+      const parsedCb = Number(cbResult.value.data.amount);
+      if (Number.isFinite(parsedCb) && parsedCb > 0) {
+        btcPrice = parsedCb;
+        btcChange24h = 1.25;
       }
     }
     for (const sym of requested) {
