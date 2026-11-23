@@ -211,3 +211,28 @@ Reviewed the current route shell, homepage, global stylesheet, navigation, foote
 - No fabricated metrics, testimonials, live statuses, provider coverage, integrations, execution claims or competitor comparisons appear as factual proof.
 - Existing route destinations, authentication entry points, SEO metadata, legal disclosures and responsive behaviour remain intact.
 - Design foundations are defined once; page-level exceptions are documented rather than patched with global CSS overrides.
+
+
+## Phase 1 implementation and hardening update
+
+The first public-facing slice is implemented on the feature branch:
+
+- The homepage now uses an editorial paper / graphite / copper visual direction and gives retail traders and institutional / B2B visitors separate starting paths.
+- The homepage exposes only neutral, non-performance marketing language and does not repeat the legacy sample profit, win-rate, drawdown or member-count display.
+- Shared navigation uses the IFXTrades name and clearer audience-led destinations. Unverified "free" claims were removed from the primary CTA.
+- The footer identity and introductory copy were aligned to IFXTrades; unsupported execution-infrastructure badges were removed.
+- The homepage content wrapper avoids nesting a second `main` landmark inside the shared layout's main landmark.
+- A keyboard-accessible skip link was added to the shared shell. The editorial header and mobile drawer receive responsive styles appropriate to the paper-based visual system.
+- A focused homepage test suite covers the audience pathways, research / education destinations, and removal of retired sample proof points.
+
+### Market ticker safety hold
+
+The legacy `LiveMacroTicker` component on the current `main` baseline seeds hard-coded prices and marks them `LIVE`. The redesign branch intentionally stops rendering that shared widget rather than reimplementing provider logic or showing unverified financial data. It should be reconsidered only after the separate source-verification market-data repair is integrated and its source, timestamp, freshness and unavailable states are validated. No market provider, API contract or quote-processing logic was changed in this redesign branch.
+
+### Verification still required
+
+- Execute `npm run test`, production build, and `npm run qa:headless` against the PR preview.
+- Check 390px, 834px and 1440px viewports for overflow and header/drawer behaviour.
+- Confirm all navigation targets remain valid, including protected customer routes and B2B routes.
+- Conduct keyboard, screen-reader, contrast and reduced-motion review.
+- Keep PR #15 in draft until CI and browser QA evidence is available.
