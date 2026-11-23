@@ -236,7 +236,14 @@ export class WebsiteAdapter {
 
     for (const ev of events) {
       const editorial = await this.repository.getEditorialByEventId(ev.id);
-      if (!editorial || (editorial.editorial_status !== 'APPROVED' && editorial.editorial_status !== 'PUBLISHED')) {
+      if (
+        !editorial ||
+        (editorial.editorial_status !== 'APPROVED' && editorial.editorial_status !== 'PUBLISHED') ||
+        ev.content_status !== 'ready' ||
+        (ev.processing_status !== 'verified' && ev.processing_status !== 'scored') ||
+        !ev.canonical_url ||
+        !Number.isFinite(Date.parse(ev.published_at))
+      ) {
         continue;
       }
 
