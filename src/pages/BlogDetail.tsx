@@ -55,7 +55,7 @@ export const BlogDetail = () => {
               author_bio: "Independent institutional macro intelligence desk.",
               metadata: {
                 key_insights: editorial.analyst_takeaways,
-                reading_time: `${editorial.reading_time_minutes} min read`,
+                reading_time_minutes: editorial.reading_time_minutes,
                 tags: ["macro", "monetary policy", "quantitative research"]
               }
             } as unknown as Blog;
