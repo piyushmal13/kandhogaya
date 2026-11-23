@@ -361,16 +361,13 @@ export const BlogDetail = () => {
               </div>
               
               <div className="relative z-10 text-center md:text-left">
-                <div className="flex items-center gap-3 mb-4 justify-center md:justify-start">
-                  <h3 className="text-xl font-black text-white uppercase tracking-tight font-sans">{authorName}</h3>
-                  <div className="px-2 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black uppercase tracking-widest font-mono">
+                <div className="mb-4">
+                  <h3 className="text-xl font-semibold text-white font-sans">{authorName}</h3>
                 </div>
                 {authorBio && <p className="text-gray-400 text-sm leading-relaxed max-w-xl italic">"{authorBio}"</p>}
-                <div className="flex items-center gap-6 mt-8 justify-center md:justify-start">
-                  <button className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest hover:text-white transition-colors font-mono">
-                     View All Research
-                  </button>
-                </div>
+                <Link to="/blog" className="mt-8 inline-flex items-center gap-2 text-[10px] font-semibold text-gray-400 uppercase tracking-widest hover:text-white transition-colors">
+                  View all articles <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
               </div>
             </motion.div>
             <BlogComments postSlug={post.slug} />
