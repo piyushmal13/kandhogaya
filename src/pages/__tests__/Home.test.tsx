@@ -21,14 +21,14 @@ const renderHome = () =>
     </MemoryRouter>,
   );
 
-describe("IFXTrades editorial homepage", () => {
-  it("explains the brand and gives retail and institutional visitors distinct paths", () => {
+describe("IFXTrades brokerage-grade homepage", () => {
+  it("positions IFXTrades clearly and gives traders and financial firms distinct paths", () => {
     renderHome();
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /a more considered way to navigate the markets/i,
+        name: /a stronger trading experience starts with better perspective/i,
       }),
     ).toBeInTheDocument();
 
@@ -36,18 +36,32 @@ describe("IFXTrades editorial homepage", () => {
       screen.getByRole("link", { name: /trading journal/i }),
     ).toHaveAttribute("href", "/journal");
     expect(
-      screen.getByRole("link", { name: /liquidity solutions/i }),
+      screen.getByRole("link", { name: /liquidity enquiries/i }),
     ).toHaveAttribute("href", "/b2b/liquidity");
     expect(
       screen.getByRole("link", { name: /white-label solutions/i }),
     ).toHaveAttribute("href", "/b2b/white-label");
   });
 
+  it("surfaces the real product pathways without presenting a mock terminal as live data", () => {
+    renderHome();
+
+    expect(
+      screen.getByRole("link", { name: /explore markets/i }),
+    ).toHaveAttribute("href", "/intelligence");
+    expect(
+      screen.getByRole("link", { name: /explore platforms/i }),
+    ).toHaveAttribute("href", "/platforms");
+    expect(
+      screen.getByText(/product navigation preview · not a live trading screen/i),
+    ).toBeInTheDocument();
+  });
+
   it("keeps research, education and webinar discovery available", () => {
     renderHome();
 
     expect(
-      screen.getByRole("link", { name: /read research/i }),
+      screen.getByRole("link", { name: /^read research$/i }),
     ).toHaveAttribute("href", "/research");
     expect(
       screen.getByRole("link", { name: /explore education/i }),
@@ -55,7 +69,7 @@ describe("IFXTrades editorial homepage", () => {
     expect(screen.getByText("Session listings")).toBeInTheDocument();
   });
 
-  it("does not display the retired sample performance and social-proof figures", () => {
+  it("does not display retired sample performance and social-proof figures", () => {
     renderHome();
 
     expect(
