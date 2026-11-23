@@ -8891,7 +8891,7 @@ var DEFAULT_PROMOTIONS = [
   }
 ];
 function isAuthorizedAdmin(req) {
-  const adminSecret = process.env.ADMIN_SECRET_KEY || "ifx-admin-key-2026";
+  const adminSecret = process.env.ADMIN_SECRET_KEY || "";
   const authHeader = req.headers["x-admin-key"] || req.headers["authorization"];
   if (authHeader && (authHeader === adminSecret || authHeader === `Bearer ${adminSecret}`)) {
     return true;
@@ -9110,7 +9110,7 @@ var PromotionsController = class {
 // server-api/controllers/JournalSyncController.ts
 init_supabase();
 import crypto6 from "node:crypto";
-var SYNC_SECRET = process.env.ADMIN_SECRET_KEY || "ifx_sync_secret_salt_institutional_2026";
+var SYNC_SECRET = process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || "";
 function signSyncToken(userId) {
   const hmac = crypto6.createHmac("sha256", SYNC_SECRET).update(`ifx_sync:${userId}`).digest("hex").slice(0, 32);
   const encodedUser = Buffer.from(userId, "utf-8").toString("base64url");
@@ -9874,12 +9874,8 @@ var BRANDING = {
 
 // server-api/controllers/BroadcastController.ts
 function authorizeAdmin(req, res) {
-  const adminKey = process.env.ADMIN_SECRET_KEY;
-  if (!adminKey) {
-    res.status(503).json({ success: false, error: "Admin facility not configured on this node.", data: null });
-    return false;
-  }
-  const provided = req.headers["x-admin-key"];
+  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const provided = req.headers["x-admin-key"]?.trim();
   if (!provided || provided !== adminKey) {
     res.status(401).json({ success: false, error: "Unauthorized \u2014 invalid admin key.", data: null });
     return false;
@@ -10413,7 +10409,7 @@ var getJwtSecret = () => getEnv("JWT_SECRET") || getEnv("SUPABASE_JWT_SECRET") |
 var getSupabaseUrl = () => getEnv("VITE_SUPABASE_URL") || getEnv("SUPABASE_URL") || getEnv("NEXT_PUBLIC_SUPABASE_URL") || "https://placeholder.supabase.co";
 var getSupabaseAnonKey = () => getEnv("VITE_SUPABASE_ANON_KEY") || getEnv("SUPABASE_ANON_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || "placeholder";
 var getSupabaseServiceKey = () => getEnv("SUPABASE_SERVICE_ROLE_KEY") || getEnv("SUPABASE_SERVICE_KEY") || void 0;
-var getAdminSecretKey = () => getEnv("ADMIN_SECRET_KEY");
+var getAdminSecretKey = () => (getEnv("ADMIN_SECRET_KEY") || "").trim();
 var supabaseInstance = null;
 var getSupabase = () => {
   if (!supabaseInstance) {
