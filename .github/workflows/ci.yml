@@ -51,11 +51,8 @@ jobs:
             packages: advisories
           }, null, 2));
         '
-    - name: 🧹 Run Strict Linter
+    - name: 🧹 Run Strict TypeScript Validation
       run: npm run lint
-      
-    - name: 🔎 Verify Type Safety
-      run: npm run type-check
 
     - name: 🧪 Execute Test Suite
       run: npm run test

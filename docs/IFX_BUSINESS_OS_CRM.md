@@ -254,6 +254,6 @@ const metrics = calculatePipelineMetrics(contacts, deals);
 ## 6. Verification and Deployment Readiness
 
 1. **Parity Check:** Run `npm run verify:api-parity` to ensure all 66 routes match across both environments.
-2. **Type Check & Lint:** Run `npm run type-check` and `npm run lint`.
+2. **TypeScript Validation:** Run `npm run lint` once (`npm run type-check` is a compatibility alias for the same command).
 3. **Vitest Suites:** Run `npm run test` to verify CRM and Integrations service contracts.
 4. **Build Verification:** Run `npm run build:all` to compile Vite client and serverless API handlers.
