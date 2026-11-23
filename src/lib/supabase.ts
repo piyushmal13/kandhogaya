@@ -179,7 +179,7 @@ const FALLBACK_REVIEWS = [
     role: "Managing Director, UAE Capital",
     text: "The Alpha Grid model has revolutionized our execution flow. The drawdown protection is incredibly well-architected for institutional trading.",
     rating: 5,
-    region: "Dubai, UAE",
+    region: "Global Macro Desk",
     image_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200",
     target_id: "prod_1"
   },
@@ -189,7 +189,7 @@ const FALLBACK_REVIEWS = [
     role: "Senior FX Quant Portfolio Manager",
     text: "Gold Sovereign exploits intra-day trend persistence with extreme precision. It has been a primary component of our systematic desk.",
     rating: 5,
-    region: "London, UK",
+    region: "Quantitative Desk",
     image_url: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200",
     target_id: "prod_2"
   },

@@ -36,8 +36,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         <Navbar />
 
         {/* Content container adjusted for 32px ticker + 64px navbar */}
-        <main id="main-content" className="relative z-10 pt-24 md:pt-26">
-          <PromoBanner placement="top_bar" />
+        <main id="main-content" className="relative z-10 pt-20 md:pt-24">
           {children}
         </main>
 

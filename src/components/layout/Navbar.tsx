@@ -17,11 +17,11 @@ interface NavItem {
 }
 
 const NAV_LINKS: NavItem[] = [
+  { name: "Tradebook", path: "/tradebook", badge: "Free" },
+  { name: "Backtester", path: "/auditor" },
   { name: "Calendar", path: "/calendar", badge: "Live" },
-  { name: "Intelligence", path: "/intelligence" },
-  { name: "Journal", path: "/journal" },
-  { name: "Calculators", path: "/calculators", badge: "Math" },
-  { name: "Strategy Auditor", path: "/auditor", badge: "Free" },
+  { name: "Macro Wire", path: "/intelligence" },
+  { name: "Calculators", path: "/calculators" },
   { name: "Academy", path: "/academy" },
   { name: "Community", path: "/community" },
 ];
@@ -59,31 +59,11 @@ export const Navbar: React.FC = () => {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           
-          {/* Left: Brand Identity + Est 2018 Badge */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="relative h-10 w-10 shrink-0 overflow-visible bg-transparent transition-transform duration-300 group-hover:scale-[1.02] sm:h-11 sm:w-11">
-              <img
-                src="/logo.png"
-                alt="IFX Trades original brand mark"
-                width={1024}
-                height={1024}
-                fetchPriority="high"
-                className="absolute inset-0 h-full w-full object-contain object-center"
-              />
-            </div>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-black text-base text-[#D4AF37] tracking-[0.2em] uppercase">
-                  TRADES
-                </span>
-                <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
-                  EST. 2018
-                </span>
-              </div>
-              <span className="text-[8px] font-mono tracking-[0.18em] uppercase text-[#D4AF37]/80 font-bold">
-                Quant Trading &amp; Research
-              </span>
-            </div>
+          {/* Left: Pure Brand Identity */}
+          <Link to="/" className="flex items-center group" aria-label="TRADES">
+            <span className="font-sans font-black text-2xl tracking-wider text-[#D4AF37] hover:text-[#f8d878] transition-colors">
+              TRADES
+            </span>
           </Link>
 
           {/* Center: Desktop Navigation Links */}
@@ -146,7 +126,7 @@ export const Navbar: React.FC = () => {
                   onClick={() => openAuth("signup")}
                   className="px-4 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-wider text-xs flex items-center gap-1.5 shadow-md shadow-[#D4AF37]/20 transition-all cursor-pointer"
                 >
-                  <span>Free Pass</span>
+                  <span>Launch Free Terminal</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

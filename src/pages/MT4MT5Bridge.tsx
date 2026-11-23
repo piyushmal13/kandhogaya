@@ -194,7 +194,7 @@ export const MT4MT5Bridge = () => {
           </h3>
           <article className="prose prose-invert max-w-none text-xs sm:text-sm text-gray-400 leading-relaxed space-y-4">
             <p>
-              The <strong>IFX Trades Execution Bridge</strong> is an optimized high-throughput interface that connects trading systems to wholesale liquidity aggregates. By co-locating MT4/MT5 server modules directly inside primary financial exchanges (New York Equinix NY4, London Equinix LD4, Singapore Equinix SG1), execution paths are reduced to fiber-optic spans of less than 100 meters.
+              The <strong>IFX Trades Execution Bridge</strong> is an optimized high-throughput interface that connects trading systems to wholesale liquidity aggregates. By co-locating MT4/MT5 server modules directly inside primary financial datacenter nodes, execution paths are reduced to sub-millisecond fiber spans.
             </p>
             <p>
               Utilizing a custom-compiled C++ core, the bridge translates terminal execution packages into native FIX API packets. By bypassing translation layers that introduce slippage, the broker is aligned with raw institutional pricing. Additionally, our <strong>Smart Order Routing (SOR)</strong> engine queries price depth matrix tables dynamically to optimize partial fills, guaranteeing institutional execution standards for retail clients.

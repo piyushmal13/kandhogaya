@@ -32,14 +32,7 @@ export const educationalOrganizationSchema = () => ({
   url: "https://ifxtrades.com",
   logo: "https://ifxtrades.com/logo.png",
   description: "Premier global quantitative algorithmic trading education and research platform. Master quantitative analysis, systematic risk models, and bespoke MQL5 engineering.",
-  sameAs: [BRANDING.whatsappUrl],
-  address: [
-    {
-      "@type": "PostalAddress",
-      addressLocality: "Dubai",
-      addressCountry: "AE"
-    }
-  ]
+  sameAs: [BRANDING.whatsappUrl]
 });
 
 export const websiteSchema = () => ({

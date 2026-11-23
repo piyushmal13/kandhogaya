@@ -27,18 +27,10 @@ export const Footer: React.FC = () => {
         {/* Top Header Row: Brand + Global Presence Badges */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-12 border-b border-white/[0.08]">
           <div className="space-y-3 max-w-xl">
-            <Link to="/" className="flex items-center gap-3">
-              <div className="relative h-10 w-10 shrink-0 overflow-visible bg-transparent sm:h-11 sm:w-11">
-                <img src="/logo.png" alt="IFX Trades original brand mark" width={1024} height={1024} className="absolute inset-0 h-full w-full object-contain object-center" />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-black text-lg text-[#D4AF37] tracking-[0.2em] uppercase">
-                  TRADES
-                </span>
-                <span className="px-2 py-0.5 rounded text-[8.5px] font-black uppercase tracking-widest bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
-                  EST. 2018
-                </span>
-              </div>
+            <Link to="/" className="flex items-center gap-2" aria-label="TRADES">
+              <span className="font-sans font-black text-2xl tracking-wider text-[#D4AF37]">
+                TRADES
+              </span>
             </Link>
             <p className="text-xs text-[#CBD5E1] leading-relaxed font-normal">
               High-performance quantitative trading technology, systematic algorithmic strategy models, and live macroeconomic market telemetry.
@@ -210,7 +202,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/contact" className="hover:text-[#D4AF37] transition-colors">
-                  Institutional Inquiry
+                  Desk Inquiry
                 </Link>
               </li>
             </ul>
@@ -222,7 +214,7 @@ export const Footer: React.FC = () => {
         <div className="p-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] space-y-3">
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37]">
             <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
-            Permanent Institutional Compliance &amp; Technology Notice
+            Regulatory Compliance &amp; Technology Notice
           </div>
           <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
             <strong className="text-[#F8FAFC]">IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.</strong> All algorithmic systems, indicators, research briefs, and software products are deployed exclusively in self-hosted, user-controlled environments or through independent, third-party regulated execution brokerages.
@@ -235,7 +227,7 @@ export const Footer: React.FC = () => {
         {/* Base Copyright & Legal Links */}
         <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono text-white/40">
           <div>
-            &copy; {new Date().getFullYear()} IFXTrades International Ltd. All Rights Reserved. Est. 2018.
+            &copy; {new Date().getFullYear()} TRADES. All Rights Reserved.
           </div>
           <div className="flex flex-wrap items-center gap-6">
             <Link to="/privacy" className="hover:text-[#D4AF37] transition-colors">Privacy Policy</Link>
