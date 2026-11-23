@@ -53,7 +53,7 @@ export class LiveMarketFeedProvider implements MarketDataProvider {
     ]);
 
     const fxRates: Record<string, number> = (fxResult.status === 'fulfilled' && fxResult.value?.rates) ? fxResult.value.rates : {};
-    
+
     let goldPrice: number | null = null;
     let goldTimestamp = nowIso;
     if (goldResult.status === 'fulfilled' && goldResult.value && typeof goldResult.value.price === 'number') {

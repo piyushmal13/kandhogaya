@@ -4118,348 +4118,6 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import { createClient as createClient5 } from "@supabase/supabase-js";
 
-// ifx-os/website/market/twelveDataProvider.ts
-function finiteNumber(value) {
-  if (value === null || value === void 0 || value === "")
-    return null;
-  const number = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-function sourceTimestamp(detail) {
-  const unixSeconds = finiteNumber(detail.timestamp);
-  if (unixSeconds !== null && unixSeconds > 0) {
-    const date = new Date(unixSeconds * 1e3);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
-  if (typeof detail.datetime === "string" && detail.datetime.trim()) {
-    const date = new Date(detail.datetime);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
-  return null;
-}
-var TwelveDataProvider = class {
-  constructor(config3) {
-    this.providerId = "twelvedata";
-    this.displayName = "Twelve Data";
-    this.apiKey = config3.apiKey || "";
-    this.baseUrl = (config3.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
-    this.timeoutMs = config3.timeoutMs || 7e3;
-    this.delaySeconds = Math.max(0, config3.delaySeconds ?? (config3.isRealtimeTier ? 0 : 900));
-  }
-  async getQuotes(symbols) {
-    if (!this.apiKey || symbols.length === 0)
-      return [];
-    const requested = [...new Set(symbols.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))];
-    if (requested.length === 0)
-      return [];
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-    try {
-      const url = new URL(`${this.baseUrl}/quote`);
-      url.searchParams.set("symbol", requested.join(","));
-      url.searchParams.set("apikey", this.apiKey);
-      const response = await fetch(url.toString(), {
-        signal: controller.signal,
-        headers: { Accept: "application/json" }
-      });
-      if (!response.ok)
-        return [];
-      const data = await response.json();
-      if (!data || typeof data !== "object" || Array.isArray(data))
-        return [];
-      const root = data;
-      if (root.status === "error" || finiteNumber(root.code) === 429)
-        return [];
-      const entries = typeof root.symbol === "string" && requested.length === 1 ? [[root.symbol, root]] : Object.entries(root);
-      const requestedSet = new Set(requested);
-      const quotes = [];
-      for (const [symbolKey, value] of entries) {
-        if (!value || typeof value !== "object" || Array.isArray(value))
-          continue;
-        const detail = value;
-        const symbol = String(detail.symbol || symbolKey).trim().toUpperCase();
-        if (!requestedSet.has(symbol))
-          continue;
-        const price = finiteNumber(detail.close ?? detail.price);
-        const timestamp = sourceTimestamp(detail);
-        if (price === null || price <= 0 || !timestamp)
-          continue;
-        const change = finiteNumber(detail.percent_change);
-        const bid = finiteNumber(detail.bid);
-        const ask = finiteNumber(detail.ask);
-        const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1e3));
-        const effectiveDelay = Math.max(this.delaySeconds, ageSeconds);
-        const status = effectiveDelay === 0 ? "live" : "delayed";
-        quotes.push({
-          symbol,
-          price,
-          change_24h_pct: change,
-          bid: bid !== null && bid > 0 ? bid : null,
-          ask: ask !== null && ask > 0 ? ask : null,
-          status,
-          timestamp,
-          delay_seconds: effectiveDelay,
-          source: this.displayName
-        });
-      }
-      return quotes;
-    } catch {
-      return [];
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  async getQuote(symbol) {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0] || null;
-  }
-  async healthCheck() {
-    const start = Date.now();
-    if (!this.apiKey) {
-      return {
-        healthy: false,
-        latencyMs: 0,
-        message: "No server-side Twelve Data API key configured",
-        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-      };
-    }
-    const quote = await this.getQuote("EUR/USD");
-    return {
-      healthy: Boolean(quote),
-      latencyMs: Date.now() - start,
-      message: quote ? "Twelve Data source timestamp verified" : "Empty response, timeout, or provider limit",
-      lastChecked: (/* @__PURE__ */ new Date()).toISOString()
-    };
-  }
-};
-
-// ifx-os/website/market/marketAdapter.ts
-function createSupabaseMarketStore() {
-  const env = typeof process !== "undefined" && process.env ? process.env : {};
-  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || "";
-  if (!url || !serviceKey)
-    return void 0;
-  const request = async (path3, init = {}) => {
-    const response = await fetch(`${url}/rest/v1/${path3}`, {
-      ...init,
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-        ...init.headers || {}
-      }
-    });
-    if (!response.ok)
-      throw new Error(`Shared market store request failed (${response.status})`);
-    return response.status === 204 ? null : response.json();
-  };
-  return {
-    async loadQuotes(symbols) {
-      if (!symbols.length)
-        return [];
-      const filter = symbols.map((symbol) => encodeURIComponent(symbol)).join(",");
-      const rows = await request(`market_quote_cache?symbol=in.(${filter})&select=symbol,price,change_24h_pct,quote_timestamp,delay_seconds,source`);
-      return (Array.isArray(rows) ? rows : []).flatMap((row) => {
-        const price = Number(row.price);
-        const timestamp = String(row.quote_timestamp || "");
-        if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)))
-          return [];
-        return [{
-          symbol: String(row.symbol),
-          price,
-          change_24h_pct: row.change_24h_pct === null ? null : Number(row.change_24h_pct),
-          bid: null,
-          ask: null,
-          status: "stale_cache",
-          timestamp,
-          delay_seconds: Math.max(0, Number(row.delay_seconds) || 0),
-          source: String(row.source || "Supabase shared market cache")
-        }];
-      });
-    },
-    async claimRefresh(refreshIntervalMs) {
-      const result = await request("rpc/ifx_claim_market_quote_refresh", {
-        method: "POST",
-        body: JSON.stringify({ p_interval_seconds: Math.ceil(refreshIntervalMs / 1e3) })
-      });
-      return result === true || Array.isArray(result) && result[0] === true;
-    },
-    async saveQuotes(quotes) {
-      const rows = quotes.filter(
-        (quote) => quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(Date.parse(quote.timestamp))
-      ).map((quote) => ({
-        symbol: quote.symbol,
-        price: quote.price,
-        change_24h_pct: quote.change_24h_pct,
-        quote_timestamp: quote.timestamp,
-        delay_seconds: quote.delay_seconds,
-        source: quote.source
-      }));
-      if (!rows.length)
-        return;
-      await request("market_quote_cache?on_conflict=symbol", {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify(rows)
-      });
-    }
-  };
-}
-var MarketAdapter = class {
-  constructor(options = {}) {
-    this.cache = /* @__PURE__ */ new Map();
-    this.lastProviderRefreshAt = 0;
-    this.nextBatchOffset = 0;
-    this.providerConfigured = false;
-    this.publicDisplayAuthorized = false;
-    this.lastProviderRefreshFailed = false;
-    const env = typeof process !== "undefined" && process.env ? process.env : {};
-    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === "true";
-    const apiKey = this.publicDisplayAuthorized ? env.TWELVEDATA_API_KEY || "" : "";
-    const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
-    const configuredRefresh = Number(env.TWELVEDATA_REFRESH_INTERVAL_SECONDS ?? 900);
-    const configuredBatchSize = Number(env.TWELVEDATA_MAX_SYMBOLS_PER_REFRESH ?? 8);
-    const refreshInterval = options.refreshIntervalMs ?? (Number.isFinite(configuredRefresh) ? configuredRefresh * 1e3 : 15 * 60 * 1e3);
-    const batchSize = options.maxSymbolsPerRefresh ?? (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
-    this.sharedStore = options.sharedStore || createSupabaseMarketStore();
-    this.providerConfigured = Boolean(apiKey) || Boolean(options.primaryProvider);
-    this.primaryProvider = options.primaryProvider || new TwelveDataProvider({
-      apiKey,
-      delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
-    });
-    this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1e3;
-    this.refreshIntervalMs = Math.max(15 * 60 * 1e3, refreshInterval);
-    this.maxSymbolsPerRefresh = Math.min(8, Math.max(1, Math.floor(batchSize)));
-  }
-  setProvider(provider) {
-    this.primaryProvider = provider;
-    this.providerConfigured = true;
-    this.lastProviderRefreshAt = 0;
-    this.nextBatchOffset = 0;
-    this.lastProviderRefreshFailed = false;
-  }
-  normalizeSymbol(symbol) {
-    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
-    if (clean.includes("/"))
-      return clean;
-    if (clean.endsWith("USDT"))
-      return `${clean.slice(0, -4)}/USD`;
-    if (clean.length === 6)
-      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
-    return clean;
-  }
-  seedCache(quotes) {
-    for (const quote of quotes) {
-      const symbol = this.normalizeSymbol(quote.symbol);
-      const timestamp = new Date(quote.timestamp).getTime();
-      if (!Number.isFinite(timestamp) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0)
-        continue;
-      this.cache.set(symbol, { quote: { ...quote, symbol }, fetchedAt: 0 });
-    }
-  }
-  async getQuotes(symbols) {
-    const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
-    if (normalized.length === 0)
-      return [];
-    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
-      return normalized.map((symbol) => ({
-        symbol,
-        price: null,
-        change_24h_pct: null,
-        bid: null,
-        ask: null,
-        status: "unconfigured",
-        timestamp: "",
-        delay_seconds: 0,
-        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : "Provider key not configured"
-      }));
-    }
-    if (this.sharedStore) {
-      try {
-        this.seedCache(await this.sharedStore.loadQuotes(normalized));
-      } catch {
-      }
-    }
-    const now = Date.now();
-    let refreshDue = now - this.lastProviderRefreshAt >= this.refreshIntervalMs;
-    if (this.sharedStore) {
-      try {
-        refreshDue = await this.sharedStore.claimRefresh(this.refreshIntervalMs);
-      } catch {
-        refreshDue = false;
-      }
-    }
-    if (refreshDue) {
-      this.lastProviderRefreshAt = now;
-      const batchSize = Math.min(this.maxSymbolsPerRefresh, normalized.length);
-      const start = this.nextBatchOffset % normalized.length;
-      const providerSymbols = Array.from(
-        { length: batchSize },
-        (_, index) => normalized[(start + index) % normalized.length]
-      );
-      this.nextBatchOffset = (start + batchSize) % normalized.length;
-      try {
-        const providerQuotes = await this.primaryProvider.getQuotes(providerSymbols);
-        this.lastProviderRefreshFailed = providerQuotes.length === 0;
-        const acceptedQuotes = [];
-        for (const quote of providerQuotes) {
-          const symbol = this.normalizeSymbol(quote.symbol);
-          const timestamp = new Date(quote.timestamp).getTime();
-          if (!providerSymbols.includes(symbol) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0 || !Number.isFinite(timestamp) || timestamp > Date.now() + 6e4)
-            continue;
-          const ageSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1e3));
-          const valid = {
-            ...quote,
-            symbol,
-            status: quote.delay_seconds + ageSeconds > 0 ? "delayed" : "live",
-            delay_seconds: Math.max(quote.delay_seconds, ageSeconds)
-          };
-          this.cache.set(symbol, { quote: valid, fetchedAt: now });
-          acceptedQuotes.push(valid);
-        }
-        if (this.sharedStore && acceptedQuotes.length) {
-          try {
-            await this.sharedStore.saveQuotes(acceptedQuotes);
-          } catch {
-          }
-        }
-      } catch {
-        this.lastProviderRefreshFailed = true;
-      }
-    }
-    const checkedAt = Date.now();
-    return normalized.map((symbol) => {
-      const cached = this.cache.get(symbol);
-      const timestamp = cached ? new Date(cached.quote.timestamp).getTime() : NaN;
-      const sourceAge = checkedAt - timestamp;
-      if (cached && cached.quote.price !== null && Number.isFinite(cached.quote.price) && Number.isFinite(timestamp) && sourceAge >= 0 && sourceAge <= this.maxStaleMs) {
-        const cacheAge = checkedAt - cached.fetchedAt;
-        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs ? cached.quote : { ...cached.quote, status: "stale_cache" };
-      }
-      return {
-        symbol,
-        price: null,
-        change_24h_pct: null,
-        bid: null,
-        ask: null,
-        status: "unavailable",
-        timestamp: "",
-        delay_seconds: 0,
-        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
-      };
-    });
-  }
-  async getQuote(symbol) {
-    const quotes = await this.getQuotes([symbol]);
-    return quotes[0];
-  }
-  async healthCheck() {
-    return this.primaryProvider.healthCheck();
-  }
-};
-var websiteMarketAdapter = new MarketAdapter();
-
 // server-api/services/contentService.ts
 init_supabase();
 var ContentService = {
@@ -5221,6 +4879,348 @@ function assertNoInternalLeakage(data, path3 = "root") {
   }
 }
 
+// ifx-os/website/market/twelveDataProvider.ts
+function finiteNumber(value) {
+  if (value === null || value === void 0 || value === "")
+    return null;
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+function sourceTimestamp(detail) {
+  const unixSeconds = finiteNumber(detail.timestamp);
+  if (unixSeconds !== null && unixSeconds > 0) {
+    const date = new Date(unixSeconds * 1e3);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  if (typeof detail.datetime === "string" && detail.datetime.trim()) {
+    const date = new Date(detail.datetime);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  return null;
+}
+var TwelveDataProvider = class {
+  constructor(config3) {
+    this.providerId = "twelvedata";
+    this.displayName = "Twelve Data";
+    this.apiKey = config3.apiKey || "";
+    this.baseUrl = (config3.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
+    this.timeoutMs = config3.timeoutMs || 7e3;
+    this.delaySeconds = Math.max(0, config3.delaySeconds ?? (config3.isRealtimeTier ? 0 : 900));
+  }
+  async getQuotes(symbols) {
+    if (!this.apiKey || symbols.length === 0)
+      return [];
+    const requested = [...new Set(symbols.map((symbol) => symbol.trim().toUpperCase()).filter(Boolean))];
+    if (requested.length === 0)
+      return [];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      const url = new URL(`${this.baseUrl}/quote`);
+      url.searchParams.set("symbol", requested.join(","));
+      url.searchParams.set("apikey", this.apiKey);
+      const response = await fetch(url.toString(), {
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok)
+        return [];
+      const data = await response.json();
+      if (!data || typeof data !== "object" || Array.isArray(data))
+        return [];
+      const root = data;
+      if (root.status === "error" || finiteNumber(root.code) === 429)
+        return [];
+      const entries = typeof root.symbol === "string" && requested.length === 1 ? [[root.symbol, root]] : Object.entries(root);
+      const requestedSet = new Set(requested);
+      const quotes = [];
+      for (const [symbolKey, value] of entries) {
+        if (!value || typeof value !== "object" || Array.isArray(value))
+          continue;
+        const detail = value;
+        const symbol = String(detail.symbol || symbolKey).trim().toUpperCase();
+        if (!requestedSet.has(symbol))
+          continue;
+        const price = finiteNumber(detail.close ?? detail.price);
+        const timestamp = sourceTimestamp(detail);
+        if (price === null || price <= 0 || !timestamp)
+          continue;
+        const change = finiteNumber(detail.percent_change);
+        const bid = finiteNumber(detail.bid);
+        const ask = finiteNumber(detail.ask);
+        const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1e3));
+        const effectiveDelay = Math.max(this.delaySeconds, ageSeconds);
+        const status = effectiveDelay === 0 ? "live" : "delayed";
+        quotes.push({
+          symbol,
+          price,
+          change_24h_pct: change,
+          bid: bid !== null && bid > 0 ? bid : null,
+          ask: ask !== null && ask > 0 ? ask : null,
+          status,
+          timestamp,
+          delay_seconds: effectiveDelay,
+          source: this.displayName
+        });
+      }
+      return quotes;
+    } catch {
+      return [];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+  async healthCheck() {
+    const start = Date.now();
+    if (!this.apiKey) {
+      return {
+        healthy: false,
+        latencyMs: 0,
+        message: "No server-side Twelve Data API key configured",
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+    const quote = await this.getQuote("EUR/USD");
+    return {
+      healthy: Boolean(quote),
+      latencyMs: Date.now() - start,
+      message: quote ? "Twelve Data source timestamp verified" : "Empty response, timeout, or provider limit",
+      lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+    };
+  }
+};
+
+// ifx-os/website/market/marketAdapter.ts
+function createSupabaseMarketStore() {
+  const env = typeof process !== "undefined" && process.env ? process.env : {};
+  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || "";
+  if (!url || !serviceKey)
+    return void 0;
+  const request = async (path3, init = {}) => {
+    const response = await fetch(`${url}/rest/v1/${path3}`, {
+      ...init,
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+        ...init.headers || {}
+      }
+    });
+    if (!response.ok)
+      throw new Error(`Shared market store request failed (${response.status})`);
+    return response.status === 204 ? null : response.json();
+  };
+  return {
+    async loadQuotes(symbols) {
+      if (!symbols.length)
+        return [];
+      const filter = symbols.map((symbol) => encodeURIComponent(symbol)).join(",");
+      const rows = await request(`market_quote_cache?symbol=in.(${filter})&select=symbol,price,change_24h_pct,quote_timestamp,delay_seconds,source`);
+      return (Array.isArray(rows) ? rows : []).flatMap((row) => {
+        const price = Number(row.price);
+        const timestamp = String(row.quote_timestamp || "");
+        if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)))
+          return [];
+        return [{
+          symbol: String(row.symbol),
+          price,
+          change_24h_pct: row.change_24h_pct === null ? null : Number(row.change_24h_pct),
+          bid: null,
+          ask: null,
+          status: "stale_cache",
+          timestamp,
+          delay_seconds: Math.max(0, Number(row.delay_seconds) || 0),
+          source: String(row.source || "Supabase shared market cache")
+        }];
+      });
+    },
+    async claimRefresh(refreshIntervalMs) {
+      const result = await request("rpc/ifx_claim_market_quote_refresh", {
+        method: "POST",
+        body: JSON.stringify({ p_interval_seconds: Math.ceil(refreshIntervalMs / 1e3) })
+      });
+      return result === true || Array.isArray(result) && result[0] === true;
+    },
+    async saveQuotes(quotes) {
+      const rows = quotes.filter(
+        (quote) => quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(Date.parse(quote.timestamp))
+      ).map((quote) => ({
+        symbol: quote.symbol,
+        price: quote.price,
+        change_24h_pct: quote.change_24h_pct,
+        quote_timestamp: quote.timestamp,
+        delay_seconds: quote.delay_seconds,
+        source: quote.source
+      }));
+      if (!rows.length)
+        return;
+      await request("market_quote_cache?on_conflict=symbol", {
+        method: "POST",
+        headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(rows)
+      });
+    }
+  };
+}
+var MarketAdapter = class {
+  constructor(options = {}) {
+    this.cache = /* @__PURE__ */ new Map();
+    this.lastProviderRefreshAt = 0;
+    this.nextBatchOffset = 0;
+    this.providerConfigured = false;
+    this.publicDisplayAuthorized = false;
+    this.lastProviderRefreshFailed = false;
+    const env = typeof process !== "undefined" && process.env ? process.env : {};
+    this.publicDisplayAuthorized = env.TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED === "true";
+    const apiKey = this.publicDisplayAuthorized ? env.TWELVEDATA_API_KEY || "" : "";
+    const configuredDelay = Number(env.TWELVEDATA_DELAY_SECONDS ?? 900);
+    const configuredRefresh = Number(env.TWELVEDATA_REFRESH_INTERVAL_SECONDS ?? 900);
+    const configuredBatchSize = Number(env.TWELVEDATA_MAX_SYMBOLS_PER_REFRESH ?? 8);
+    const refreshInterval = options.refreshIntervalMs ?? (Number.isFinite(configuredRefresh) ? configuredRefresh * 1e3 : 15 * 60 * 1e3);
+    const batchSize = options.maxSymbolsPerRefresh ?? (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
+    this.sharedStore = options.sharedStore || createSupabaseMarketStore();
+    this.providerConfigured = Boolean(apiKey) || Boolean(options.primaryProvider);
+    this.primaryProvider = options.primaryProvider || new TwelveDataProvider({
+      apiKey,
+      delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
+    });
+    this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1e3;
+    this.refreshIntervalMs = Math.max(15 * 60 * 1e3, refreshInterval);
+    this.maxSymbolsPerRefresh = Math.min(8, Math.max(1, Math.floor(batchSize)));
+  }
+  setProvider(provider) {
+    this.primaryProvider = provider;
+    this.providerConfigured = true;
+    this.lastProviderRefreshAt = 0;
+    this.nextBatchOffset = 0;
+    this.lastProviderRefreshFailed = false;
+  }
+  normalizeSymbol(symbol) {
+    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
+    if (clean.includes("/"))
+      return clean;
+    if (clean.endsWith("USDT"))
+      return `${clean.slice(0, -4)}/USD`;
+    if (clean.length === 6)
+      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
+    return clean;
+  }
+  seedCache(quotes) {
+    for (const quote of quotes) {
+      const symbol = this.normalizeSymbol(quote.symbol);
+      const timestamp = new Date(quote.timestamp).getTime();
+      if (!Number.isFinite(timestamp) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0)
+        continue;
+      this.cache.set(symbol, { quote: { ...quote, symbol }, fetchedAt: 0 });
+    }
+  }
+  async getQuotes(symbols) {
+    const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
+    if (normalized.length === 0)
+      return [];
+    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
+      return normalized.map((symbol) => ({
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unconfigured",
+        timestamp: "",
+        delay_seconds: 0,
+        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : "Provider key not configured"
+      }));
+    }
+    if (this.sharedStore) {
+      try {
+        this.seedCache(await this.sharedStore.loadQuotes(normalized));
+      } catch {
+      }
+    }
+    const now = Date.now();
+    let refreshDue = now - this.lastProviderRefreshAt >= this.refreshIntervalMs;
+    if (this.sharedStore) {
+      try {
+        refreshDue = await this.sharedStore.claimRefresh(this.refreshIntervalMs);
+      } catch {
+        refreshDue = false;
+      }
+    }
+    if (refreshDue) {
+      this.lastProviderRefreshAt = now;
+      const batchSize = Math.min(this.maxSymbolsPerRefresh, normalized.length);
+      const start = this.nextBatchOffset % normalized.length;
+      const providerSymbols = Array.from(
+        { length: batchSize },
+        (_, index) => normalized[(start + index) % normalized.length]
+      );
+      this.nextBatchOffset = (start + batchSize) % normalized.length;
+      try {
+        const providerQuotes = await this.primaryProvider.getQuotes(providerSymbols);
+        this.lastProviderRefreshFailed = providerQuotes.length === 0;
+        const acceptedQuotes = [];
+        for (const quote of providerQuotes) {
+          const symbol = this.normalizeSymbol(quote.symbol);
+          const timestamp = new Date(quote.timestamp).getTime();
+          if (!providerSymbols.includes(symbol) || quote.price === null || !Number.isFinite(quote.price) || quote.price <= 0 || !Number.isFinite(timestamp) || timestamp > Date.now() + 6e4)
+            continue;
+          const ageSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1e3));
+          const valid = {
+            ...quote,
+            symbol,
+            status: quote.delay_seconds + ageSeconds > 0 ? "delayed" : "live",
+            delay_seconds: Math.max(quote.delay_seconds, ageSeconds)
+          };
+          this.cache.set(symbol, { quote: valid, fetchedAt: now });
+          acceptedQuotes.push(valid);
+        }
+        if (this.sharedStore && acceptedQuotes.length) {
+          try {
+            await this.sharedStore.saveQuotes(acceptedQuotes);
+          } catch {
+          }
+        }
+      } catch {
+        this.lastProviderRefreshFailed = true;
+      }
+    }
+    const checkedAt = Date.now();
+    return normalized.map((symbol) => {
+      const cached = this.cache.get(symbol);
+      const timestamp = cached ? new Date(cached.quote.timestamp).getTime() : NaN;
+      const sourceAge = checkedAt - timestamp;
+      if (cached && cached.quote.price !== null && Number.isFinite(cached.quote.price) && Number.isFinite(timestamp) && sourceAge >= 0 && sourceAge <= this.maxStaleMs) {
+        const cacheAge = checkedAt - cached.fetchedAt;
+        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs ? cached.quote : { ...cached.quote, status: "stale_cache" };
+      }
+      return {
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unavailable",
+        timestamp: "",
+        delay_seconds: 0,
+        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : this.providerConfigured ? this.primaryProvider.displayName : "Provider key not configured"
+      };
+    });
+  }
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0];
+  }
+  async healthCheck() {
+    return this.primaryProvider.healthCheck();
+  }
+};
+var websiteMarketAdapter = new MarketAdapter();
+
 // ifx-os/website/adapters/websiteAdapter.ts
 var WebsiteAdapter = class {
   constructor(config3 = {}) {
@@ -5832,24 +5832,32 @@ var IntelligenceController = class {
   static async getMarketQuotes(req, res) {
     try {
       const symbolsParam = req.query.symbols;
-      const symbols = symbolsParam ? symbolsParam.split(",").map((s) => s.trim()) : ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "BTC/USD"];
+      const symbols = symbolsParam ? symbolsParam.split(",").map((s) => s.trim()).filter(Boolean) : ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
       let quotes = await websiteMarketAdapter.getQuotes(symbols);
-      const hasMissing = quotes.some((q) => q.price === null || q.status === "unconfigured");
+      const hasMissing = quotes.length === 0 || quotes.some((q) => q.price === null || q.status === "unconfigured");
       if (hasMissing) {
         try {
           const liveProvider = new LiveMarketFeedProvider();
           const liveQuotes = await liveProvider.getQuotes(symbols);
-          const liveMap = new Map(liveQuotes.map((q) => [q.symbol.toUpperCase(), q]));
-          quotes = quotes.map((q) => {
-            if (q.price !== null && q.status !== "unconfigured")
-              return q;
-            const live = liveMap.get(q.symbol.toUpperCase());
-            return live || q;
-          });
+          const liveMap = /* @__PURE__ */ new Map();
+          for (const lq of liveQuotes) {
+            liveMap.set(lq.symbol.toUpperCase(), lq);
+            liveMap.set(lq.symbol.replace("/", "").toUpperCase(), lq);
+          }
+          if (quotes.length === 0) {
+            quotes = liveQuotes;
+          } else {
+            quotes = quotes.map((q) => {
+              if (q.price !== null && q.status !== "unconfigured")
+                return q;
+              const live = liveMap.get(q.symbol.toUpperCase()) || liveMap.get(q.symbol.replace("/", "").toUpperCase());
+              return live || q;
+            });
+          }
         } catch {
         }
       }
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=60");
+      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=15");
       res.status(200).json(quotes);
     } catch (err) {
       res.status(500).json({
@@ -9256,101 +9264,7 @@ app.get("/api/news", async (req, res) => {
     });
   }
 });
-var DEFAULT_MARKET_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
-app.get("/api/intelligence/market", async (req, res) => {
-  const requested = typeof req.query.symbols === "string" ? req.query.symbols.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean) : DEFAULT_MARKET_SYMBOLS;
-  const symbols = [...new Set(requested)].filter((value) => /^[A-Z0-9]{3,5}\/[A-Z0-9]{3,5}$/.test(value)).slice(0, 20);
-  if (!symbols.length)
-    return res.status(400).json({ success: false, error: "No valid symbols supplied" });
-  try {
-    try {
-      const db = getSupabase();
-      const lookupSymbols = [...new Set(symbols.flatMap((symbol) => [symbol, symbol.replace("/", "")]))];
-      let cacheRows = [];
-      let timestampField = "last_updated";
-      let changeField = "change_24h";
-      const currentCache = await db.from("market_data").select("symbol, price, change_24h, last_updated").in("symbol", lookupSymbols).order("last_updated", { ascending: false });
-      if (currentCache.error) {
-        const legacyCache = await db.from("market_data").select("symbol, price, change, created_at").in("symbol", lookupSymbols).order("created_at", { ascending: false });
-        if (!legacyCache.error && Array.isArray(legacyCache.data)) {
-          cacheRows = legacyCache.data;
-          timestampField = "created_at";
-          changeField = "change";
-        }
-      } else if (Array.isArray(currentCache.data)) {
-        cacheRows = currentCache.data;
-      }
-      if (cacheRows.length) {
-        const seen = /* @__PURE__ */ new Set();
-        const snapshots2 = cacheRows.flatMap((row) => {
-          const raw = String(row.symbol || "").trim().toUpperCase();
-          const symbol = raw.includes("/") ? raw : raw.length === 6 ? `${raw.slice(0, 3)}/${raw.slice(3)}` : raw;
-          const timestamp = typeof row[timestampField] === "string" ? row[timestampField] : "";
-          const price = Number(row.price);
-          const age = Date.now() - Date.parse(timestamp);
-          if (!symbols.includes(symbol) || seen.has(symbol) || !Number.isFinite(price) || price <= 0 || !Number.isFinite(Date.parse(timestamp)) || age < 0 || age > 60 * 60 * 1e3)
-            return [];
-          seen.add(symbol);
-          const rawChange = row[changeField];
-          const change = rawChange === null || rawChange === void 0 ? null : Number(rawChange);
-          return [{
-            symbol,
-            price,
-            change_24h_pct: change !== null && Number.isFinite(change) ? change : null,
-            bid: null,
-            ask: null,
-            status: "stale_cache",
-            timestamp,
-            delay_seconds: Math.floor(age / 1e3),
-            source: "Supabase shared market cache"
-          }];
-        });
-        websiteMarketAdapter.seedCache(snapshots2);
-      }
-    } catch {
-    }
-    const quotes = await websiteMarketAdapter.getQuotes(symbols);
-    const snapshots = quotes.filter((quote) => quote.price !== null && Number.isFinite(quote.price) && quote.price > 0 && typeof quote.timestamp === "string" && Number.isFinite(Date.parse(quote.timestamp)) && Date.parse(quote.timestamp) <= Date.now() + 6e4 && Date.now() - Date.parse(quote.timestamp) <= 60 * 60 * 1e3).map((quote) => ({
-      symbol: String(quote.symbol).replace("/", ""),
-      asset_class: /^(BTC|ETH)\//.test(quote.symbol) ? "Crypto" : /^(XAU|XAG)\//.test(quote.symbol) ? "Metals" : "Forex",
-      price: quote.price,
-      change_24h: quote.change_24h_pct,
-      last_updated: quote.timestamp
-    }));
-    if (snapshots.length) {
-      try {
-        const db = getSupabase();
-        const currentWrite = await db.from("market_data").upsert(snapshots, { onConflict: "symbol" });
-        if (currentWrite.error) {
-          const legacySnapshots = snapshots.map((snapshot) => ({
-            symbol: snapshot.symbol,
-            price: String(snapshot.price),
-            change: snapshot.change_24h === null || snapshot.change_24h === void 0 ? "\u2014" : String(snapshot.change_24h),
-            up: snapshot.change_24h === null || snapshot.change_24h === void 0 ? null : snapshot.change_24h >= 0,
-            created_at: snapshot.last_updated
-          }));
-          await db.from("market_data").upsert(legacySnapshots, { onConflict: "symbol" });
-        }
-      } catch {
-      }
-    }
-    res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=60");
-    return res.status(200).json(quotes);
-  } catch {
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(200).json(symbols.map((symbol) => ({
-      symbol,
-      price: null,
-      change_24h_pct: null,
-      bid: null,
-      ask: null,
-      status: "unavailable",
-      timestamp: "",
-      delay_seconds: 0,
-      source: "Market provider unavailable"
-    })));
-  }
-});
+app.get("/api/intelligence/market", IntelligenceController.getMarketQuotes);
 app.post("/api/audit-strategy", async (req, res) => {
   try {
     const { code, strategyType = "mql5", targetAccount = "prop_firm" } = req.body;

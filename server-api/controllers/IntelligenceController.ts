@@ -71,29 +71,37 @@ export class IntelligenceController {
     try {
       const symbolsParam = req.query.symbols as string;
       const symbols = symbolsParam
-        ? symbolsParam.split(',').map(s => s.trim())
-        : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'XAU/USD', 'BTC/USD'];
+        ? symbolsParam.split(',').map(s => s.trim()).filter(Boolean)
+        : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'XAU/USD', 'BTC/USD'];
 
       let quotes = await websiteMarketAdapter.getQuotes(symbols);
 
       // Enhance with live public rates if primary provider returns null/unconfigured
-      const hasMissing = quotes.some(q => q.price === null || q.status === 'unconfigured');
+      const hasMissing = quotes.length === 0 || quotes.some(q => q.price === null || q.status === 'unconfigured');
       if (hasMissing) {
         try {
           const liveProvider = new LiveMarketFeedProvider();
           const liveQuotes = await liveProvider.getQuotes(symbols);
-          const liveMap = new Map(liveQuotes.map(q => [q.symbol.toUpperCase(), q]));
-          quotes = quotes.map(q => {
-            if (q.price !== null && q.status !== 'unconfigured') return q;
-            const live = liveMap.get(q.symbol.toUpperCase());
-            return live || q;
-          });
+          const liveMap = new Map<string, any>();
+          for (const lq of liveQuotes) {
+            liveMap.set(lq.symbol.toUpperCase(), lq);
+            liveMap.set(lq.symbol.replace('/', '').toUpperCase(), lq);
+          }
+          if (quotes.length === 0) {
+            quotes = liveQuotes;
+          } else {
+            quotes = quotes.map(q => {
+              if (q.price !== null && q.status !== 'unconfigured') return q;
+              const live = liveMap.get(q.symbol.toUpperCase()) || liveMap.get(q.symbol.replace('/', '').toUpperCase());
+              return live || q;
+            });
+          }
         } catch {
           // Graceful fallback
         }
       }
 
-      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=900, stale-while-revalidate=60');
+      res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=15');
       res.status(200).json(quotes);
     } catch (err: any) {
       res.status(500).json({

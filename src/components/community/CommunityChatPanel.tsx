@@ -215,11 +215,10 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
               key={room}
               type="button"
               onClick={() => setActiveRoom(room)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${
-                activeRoom === room
-                  ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
-                  : "bg-white/[0.03] text-slate-400 hover:text-white hover:bg-white/[0.06] border border-white/[0.05]"
-              }`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${activeRoom === room
+                ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
+                : "bg-white/[0.03] text-slate-400 hover:text-white hover:bg-white/[0.06] border border-white/[0.05]"
+                }`}
             >
               <Hash className="w-3 h-3" />
               {room}
