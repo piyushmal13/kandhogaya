@@ -5,18 +5,8 @@ import {
   Search,
   ShieldCheck,
   ShieldAlert,
-  Cpu,
-  TrendingUp,
-  Lock,
   ExternalLink,
-  ArrowRight,
-  Server,
-  Zap,
-  CheckCircle2,
-  Gift,
-  Building,
-  HelpCircle,
-  Filter
+  Building
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { MarketplaceGrid } from "../components/institutional/MarketplaceGrid";
@@ -52,7 +42,6 @@ export const Marketplace: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [activeCategory, setActiveCategory] = useState("all");
-  const [filterRegion, setFilterRegion] = useState<string>("all");
 
   const { user } = useAuth();
   const { info, success } = useToast();
