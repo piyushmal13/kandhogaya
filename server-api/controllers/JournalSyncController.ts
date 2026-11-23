@@ -3,22 +3,26 @@ import crypto from 'node:crypto';
 import { supabaseAdmin } from '../utils/supabase';
 import { logger } from '../config';
 
-const SYNC_SECRET = process.env.ADMIN_SECRET_KEY || 'ifx_sync_secret_salt_institutional_2026';
+const getSyncSecret = (): string =>
+  (process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || '').trim();
 
 export function signSyncToken(userId: string): string {
-  const hmac = crypto.createHmac('sha256', SYNC_SECRET).update(`ifx_sync:${userId}`).digest('hex').slice(0, 32);
+  const secret = getSyncSecret();
+  if (!secret) throw new Error('JOURNAL_SYNC_SECRET is not configured');
+  const hmac = crypto.createHmac('sha256', secret).update(`ifx_sync:${userId}`).digest('hex').slice(0, 32);
   const encodedUser = Buffer.from(userId, 'utf-8').toString('base64url');
   return `ifx_st_${encodedUser}_${hmac}`;
 }
 
 export function verifySyncToken(token: string): string | null {
-  if (!token || !token.startsWith('ifx_st_')) return null;
+  const secret = getSyncSecret();
+  if (!secret || !token || !token.startsWith('ifx_st_')) return null;
   const parts = token.slice(7).split('_');
   if (parts.length !== 2) return null;
   const [encodedUser, signature] = parts;
   try {
     const userId = Buffer.from(encodedUser, 'base64url').toString('utf-8');
-    const expected = crypto.createHmac('sha256', SYNC_SECRET).update(`ifx_sync:${userId}`).digest('hex').slice(0, 32);
+    const expected = crypto.createHmac('sha256', secret).update(`ifx_sync:${userId}`).digest('hex').slice(0, 32);
     if (crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
       return userId;
     }
@@ -56,6 +60,11 @@ export class JournalSyncController {
           error: 'Unauthorized: Authentication required to generate Tradebook sync token',
           meta: {}
         });
+        return;
+      }
+
+      if (!getSyncSecret()) {
+        res.status(503).json({ success: false, data: null, error: 'Journal sync is not configured on this server', meta: {} });
         return;
       }
 
