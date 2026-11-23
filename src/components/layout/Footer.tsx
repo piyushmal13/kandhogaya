@@ -37,9 +37,6 @@ export const Footer: React.FC = () => {
             </p>
           </div>
 
-          <div className="max-w-xl text-sm leading-relaxed text-[#CBD5E1]">
-            Explore IFXTrades research, trading tools, education and business-facing technology pathways.
-          </div>
         </div>
 
         {/* 5-Pillar Navigation Grid */}
@@ -54,22 +51,22 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5">
               <li>
                 <Link to="/intelligence" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1">
-                  Macro Terminal <ArrowUpRight className="w-3 h-3 text-white/30" />
+                  Market intelligence <ArrowUpRight className="w-3 h-3 text-white/30" />
                 </Link>
               </li>
               <li>
                 <Link to="/intelligence#calendar" className="hover:text-[#D4AF37] transition-colors">
-                  Economic Calendar Shield
+                  Economic calendar
                 </Link>
               </li>
               <li>
                 <Link to="/research" className="hover:text-[#D4AF37] transition-colors">
-                  Central Bank Telemetry
+                  Research library
                 </Link>
               </li>
               <li>
                 <Link to="/blog" className="hover:text-[#D4AF37] transition-colors">
-                  Daily Desk Briefs
+                  Market articles
                 </Link>
               </li>
             </ul>
@@ -84,22 +81,22 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5">
               <li>
                 <Link to="/algorithms" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1">
-                  White-Box Algo Engine <ArrowUpRight className="w-3 h-3 text-white/30" />
+                  Algorithmic tools <ArrowUpRight className="w-3 h-3 text-white/30" />
                 </Link>
               </li>
               <li>
                 <Link to="/algorithms#gateway" className="hover:text-[#D4AF37] transition-colors">
-                  Token Gateway Bridge
+                  Gateway solutions
                 </Link>
               </li>
               <li>
                 <Link to="/solutions/bridge" className="hover:text-[#D4AF37] transition-colors">
-                  MT4/MT5 Bridge
+                  Platform integrations
                 </Link>
               </li>
               <li>
                 <Link to="/platforms" className="hover:text-[#D4AF37] transition-colors">
-                  Platform Suite
+                  Trading platforms
                 </Link>
               </li>
             </ul>
@@ -114,22 +111,22 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5">
               <li>
                 <Link to="/auditor" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1 font-bold text-[#F8FAFC]">
-                  Free Script Auditor <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
+                  Strategy auditor <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
                 </Link>
               </li>
               <li>
                 <Link to="/auditor#pine" className="hover:text-[#D4AF37] transition-colors">
-                  Pine Script Scanner
+                  Pine Script tools
                 </Link>
               </li>
               <li>
                 <Link to="/auditor#mql5" className="hover:text-[#D4AF37] transition-colors">
-                  MQL5 Drawdown Audit
+                  MQL5 risk review
                 </Link>
               </li>
               <li>
                 <Link to="/results" className="hover:text-[#D4AF37] transition-colors">
-                  Desk Track Records
+                  Results & methodology
                 </Link>
               </li>
             </ul>
@@ -144,22 +141,22 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5">
               <li>
                 <Link to="/partners" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1">
-                  Master-IB Portal <ArrowUpRight className="w-3 h-3 text-white/30" />
+                  Partner portal <ArrowUpRight className="w-3 h-3 text-white/30" />
                 </Link>
               </li>
               <li>
                 <Link to="/marketplace" className="hover:text-[#D4AF37] transition-colors">
-                  Vetted Broker Matrix
+                  Broker marketplace
                 </Link>
               </li>
               <li>
                 <Link to="/affiliate" className="hover:text-[#D4AF37] transition-colors">
-                  IB Rebate Calculator
+                  Rebate calculator
                 </Link>
               </li>
               <li>
                 <Link to="/pricing" className="hover:text-[#D4AF37] transition-colors">
-                  Rebate Subsidies ($0/mo)
+                  Pricing & programmes
                 </Link>
               </li>
             </ul>
@@ -174,7 +171,7 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2.5">
               <li>
                 <Link to="/academy" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1 font-bold text-[#D4AF37]">
-                  Sunday Live Webinar <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
+                  Webinars & events <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
                 </Link>
               </li>
               <li>
@@ -184,12 +181,12 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/brokers" className="hover:text-[#D4AF37] transition-colors">
-                  B2B Broker Growth Desk
+                  B2B solutions
                 </Link>
               </li>
               <li>
                 <Link to="/contact" className="hover:text-[#D4AF37] transition-colors">
-                  Desk Inquiry
+                  Contact IFXTrades
                 </Link>
               </li>
             </ul>
