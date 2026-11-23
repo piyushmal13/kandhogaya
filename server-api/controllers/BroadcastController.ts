@@ -13,7 +13,11 @@ export interface BroadcastPayload {
 }
 
 function authorizeAdmin(req: Request, res: Response): boolean {
-  const adminKey = (process.env.ADMIN_SECRET_KEY || "ifx-sovereign-admin-2026").trim();
+  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
+  if (!adminKey) {
+    res.status(503).json({ success: false, error: "Admin facility is not configured.", data: null });
+    return false;
+  }
   const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
   if (!provided || provided !== adminKey) {
     res.status(401).json({ success: false, error: "Unauthorized — invalid admin key.", data: null });
@@ -134,7 +138,7 @@ export class BroadcastController {
    */
   static async getStatus(req: Request, res: Response): Promise<void> {
     try {
-      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "9023338904:AAGz00D6Q40a8NzjSebhjPaV9G9dM5oRHyQ").trim();
+      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
       const tgChannel = ((req.query.target_override as string) || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
@@ -322,7 +326,7 @@ export class BroadcastController {
         whatsapp?: { sent: boolean; request_id?: string; mode?: string; direct_link?: string; error?: string };
       } = {};
 
-      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "9023338904:AAGz00D6Q40a8NzjSebhjPaV9G9dM5oRHyQ").trim();
+      const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
       const tgChannel = (target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;

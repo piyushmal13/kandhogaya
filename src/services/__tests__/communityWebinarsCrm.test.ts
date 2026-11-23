@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CommunityController } from "../../../server-api/controllers/CommunityController";
 import { WebinarController } from "../../../server-api/controllers/WebinarController";
 import { PromotionsController } from "../../../server-api/controllers/PromotionsController";
@@ -38,6 +38,10 @@ function createMockReqRes(options: {
 describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CRM Identify", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   // ── CommunityController ──────────────────────────────────────────────────
@@ -205,6 +209,7 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
     });
 
     it("enforces admin protection on promotion creation", async () => {
+      vi.stubEnv("ADMIN_SECRET_KEY", "unit-test-admin-secret");
       const { req: unauthReq, res: unauthRes } = createMockReqRes({
         body: { title: "New Broker Deal", offer_copy: "Free ECN Pass", cta_url: "/partners" },
         headers: {}
@@ -214,7 +219,7 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
 
       const { req: authReq, res: authRes } = createMockReqRes({
         body: { title: "New Broker Deal", offer_copy: "Free ECN Pass", cta_url: "/partners", placement: "top_bar" },
-        headers: { "x-admin-key": "ifx-admin-key-2026" }
+        headers: { "x-admin-key": "unit-test-admin-secret" }
       });
       await PromotionsController.createPromotion(authReq, authRes);
       expect(authRes.statusCode).toBe(201);

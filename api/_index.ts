@@ -61,7 +61,7 @@ const getSupabaseServiceKey = (): string | undefined =>
   getEnv("SUPABASE_SERVICE_ROLE_KEY") || 
   getEnv("SUPABASE_SERVICE_KEY") || 
   undefined;
-const getAdminSecretKey = (): string => (getEnv("ADMIN_SECRET_KEY") || "ifx-sovereign-admin-2026").trim();
+const getAdminSecretKey = (): string => (getEnv("ADMIN_SECRET_KEY") || "").trim();
 
 let supabaseInstance: SupabaseClient | null = null;
 
@@ -165,7 +165,7 @@ const authenticate = async (req: any, res: Response, next: NextFunction) => {
 const requireAdminKey = (req: Request, res: Response, next: NextFunction) => {
   const adminKey = getAdminSecretKey();
   if (!adminKey) return res.status(503).json({ success: false, error: "Admin authentication is not configured" });
-  const provided = req.headers["x-admin-key"] as string | undefined;
+  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
   if (!provided || provided !== adminKey) {
     return res.status(401).json({ success: false, error: "Unauthorized: Invalid Admin Clearance" });
   }

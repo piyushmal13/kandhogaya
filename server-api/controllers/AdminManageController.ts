@@ -4,7 +4,11 @@ import { logger } from "../config";
 
 /** Validates the x-admin-key header against ADMIN_SECRET_KEY env var */
 function authorizeAdmin(req: Request, res: Response): boolean {
-  const adminKey = (process.env.ADMIN_SECRET_KEY || "ifx-sovereign-admin-2026").trim();
+  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
+  if (!adminKey) {
+    res.status(503).json({ error: "Admin facility is not configured." });
+    return false;
+  }
   const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
   if (!provided || provided !== adminKey) {
     res.status(401).json({ error: "Unauthorized — invalid admin key." });

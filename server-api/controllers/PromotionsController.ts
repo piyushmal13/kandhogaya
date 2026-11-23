@@ -40,7 +40,7 @@ const DEFAULT_PROMOTIONS: CrmPromotion[] = [
 ];
 
 function isAuthorizedAdmin(req: Request): boolean {
-  const adminSecret = process.env.ADMIN_SECRET_KEY || "ifx-admin-key-2026";
+  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
   const authHeader = req.headers["x-admin-key"] || req.headers["authorization"];
   if (authHeader && (authHeader === adminSecret || authHeader === `Bearer ${adminSecret}`)) {
     return true;
