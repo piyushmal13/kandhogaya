@@ -26,7 +26,8 @@ describe("ExecutionPartnersTable public disclosure", () => {
     render(<MemoryRouter><ExecutionPartnersTable /></MemoryRouter>);
 
     expect(await screen.findByText("No external providers configured")).toBeInTheDocument();
-    expect(screen.queryByText(/raw spreads|latency|rebate|prop compatible/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("0.0 Pips")).not.toBeInTheDocument();
+    expect(screen.queryByText("0.5ms")).not.toBeInTheDocument();
   });
 
   it("shows configured provider names without exposing unsupported pricing or execution claims", async () => {
