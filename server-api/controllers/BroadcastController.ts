@@ -13,12 +13,12 @@ export interface BroadcastPayload {
 }
 
 function authorizeAdmin(req: Request, res: Response): boolean {
-  const adminKey = process.env.ADMIN_SECRET_KEY;
+  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
   if (!adminKey) {
-    res.status(503).json({ success: false, error: "Admin facility not configured on this node.", data: null });
+    res.status(503).json({ success: false, error: "Admin facility is not configured.", data: null });
     return false;
   }
-  const provided = req.headers["x-admin-key"] as string | undefined;
+  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
   if (!provided || provided !== adminKey) {
     res.status(401).json({ success: false, error: "Unauthorized — invalid admin key.", data: null });
     return false;
