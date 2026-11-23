@@ -12,7 +12,7 @@ interface UserProfile {
   id: string;
   email?: string;
   full_name?: string;
-  role: "user" | "admin" | "agent" | "sales_agent" | "support" | "analyst";
+  role: "user" | "admin" | "agent" | "sales_agent" | "support" | "analyst" | "moderator";
   isPro: boolean;
   referred_by?: string;
   avatar_url?: string;

@@ -1241,6 +1241,7 @@ app.post("/api/crm/events/dispatch", authenticateServerUser, CrmController.dispa
 // IFXTrades Community Chat — Multi-Room Trader Network
 app.get("/api/community/messages", CommunityController.getMessages);
 app.post("/api/community/messages", authenticateServerUser, CommunityController.postMessage);
+app.post("/api/community/moderate", authenticateServerUser, CommunityController.moderate);
 
 // Broker-Sponsored Webinars (Public with CRM Attribution)
 app.post("/api/webinars/:id/register", WebinarController.registerWebinar);

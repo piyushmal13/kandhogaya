@@ -8,7 +8,7 @@ export interface AuthenticatedRequest extends Request {
 }
 
 const normalizeRole = (role: unknown): string | null => {
-  const validRoles = ["user", "admin", "agent", "sales_agent", "support", "analyst"];
+  const validRoles = ["user", "admin", "agent", "sales_agent", "support", "analyst", "moderator"];
   return typeof role === "string" && validRoles.includes(role) ? role : null;
 };
 
@@ -21,7 +21,11 @@ const resolveUserRole = async (authUser: any, authedClient: any): Promise<string
       "resolveUserRole"
     );
 
-    return normalizeRole(data?.role) || appMetadataRole || "user";
+    const databaseRole = normalizeRole(data?.role);
+    // app_metadata is server-managed by Supabase; never trust user-editable user_metadata.
+    if (databaseRole === "admin") return "admin";
+    if (appMetadataRole === "moderator") return "moderator";
+    return databaseRole || appMetadataRole || "user";
   } catch (err) {
     logger.warn({ userId: authUser.id }, "Database role resolution failed, falling back to metadata");
     return appMetadataRole || "user";

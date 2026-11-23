@@ -4,14 +4,16 @@ import {
   ThumbsUp, 
   TrendingUp, 
   Filter, 
-  Plus, 
+ 
   ShieldCheck, 
   Tag, 
   Clock, 
   User, 
-  Send
+  Send,
+  Lock
 } from "lucide-react";
 import { CommunityChatPanel } from "../components/community/CommunityChatPanel";
+import { useAuth } from "../contexts/AuthContext";
 
 interface CommunityTopic {
   id: string;
@@ -62,35 +64,12 @@ const INITIAL_TOPICS: CommunityTopic[] = [
 ];
 
 export const Community: React.FC = () => {
+  const { user } = useAuth();
   const [topics, setTopics] = useState<CommunityTopic[]>(INITIAL_TOPICS);
   const [filter, setFilter] = useState<string>('ALL');
-  const [newTitle, setNewTitle] = useState('');
-  const [newSnippet, setNewSnippet] = useState('');
-  const [isPosting, setIsPosting] = useState(false);
-
   const filteredTopics = filter === 'ALL' ? topics : topics.filter(t => t.category === filter);
 
-  const handlePost = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
 
-    const newTopic: CommunityTopic = {
-      id: `t-${Date.now()}`,
-      category: 'trade_ideas',
-      title: newTitle,
-      author: 'Trader_Operator',
-      timeAgo: 'Just now',
-      upvotes: 1,
-      replies: 0,
-      snippet: newSnippet || 'Discussion opened.',
-      tags: ['Discussion']
-    };
-
-    setTopics([newTopic, ...topics]);
-    setNewTitle('');
-    setNewSnippet('');
-    setIsPosting(false);
-  };
 
   return (
     <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
@@ -112,54 +91,21 @@ export const Community: React.FC = () => {
             </p>
           </div>
 
-          <button
-            onClick={() => setIsPosting(!isPosting)}
-            className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            New Discussion
-          </button>
+          {user ? (
+            <a href="#discussion-room" className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 shrink-0">
+              <MessageSquare className="w-4 h-4" /> Open Discussion Room
+            </a>
+          ) : (
+            <a href="/login" className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 shrink-0">
+              <Lock className="w-4 h-4" /> Sign In to Join Discussion
+            </a>
+          )}
         </div>
 
         {/* Real-Time Multi-Room Trader Network Floor */}
-        <CommunityChatPanel initialRoom="general" />
-
-        {/* Modal / Post Form */}
-        {isPosting && (
-          <form onSubmit={handlePost} className="p-6 rounded-2xl bg-[#0D121D] border border-[#D4AF37]/40 space-y-4 shadow-2xl">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Start a New Discussion Thread</h3>
-            <input
-              type="text"
-              placeholder="Discussion Title / Question (e.g. EURUSD London Liquidity Target)"
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm focus:border-[#D4AF37] focus:outline-none"
-              required
-            />
-            <textarea
-              placeholder="Provide context, analysis, or your trade plan..."
-              value={newSnippet}
-              onChange={(e) => setNewSnippet(e.target.value)}
-              rows={3}
-              className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-xs focus:border-[#D4AF37] focus:outline-none"
-            />
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setIsPosting(false)}
-                className="px-4 py-2 rounded-xl bg-white/[0.04] text-white/60 font-mono text-xs hover:text-white cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-widest cursor-pointer"
-              >
-                Publish Thread
-              </button>
-            </div>
-          </form>
-        )}
+        <div id="discussion-room" className="scroll-mt-28">
+          <CommunityChatPanel initialRoom="general" />
+        </div>
 
         {/* Category Filters */}
         <div className="flex flex-wrap border-b border-white/[0.08] gap-4 sm:gap-6 text-xs font-mono">

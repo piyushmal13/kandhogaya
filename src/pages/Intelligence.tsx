@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { BlogComments } from "../components/blog/BlogComments";
+import { EconomicCalendarHub } from "../components/intelligence/EconomicCalendarHub";
 interface MacroNewsItem {
   id: string;
   headline: string;
@@ -203,6 +204,8 @@ export const Intelligence: React.FC = () => {
             </div>
           </div>
         </section>
+
+        <EconomicCalendarHub />
 
         {/* Wire Feed Section */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
