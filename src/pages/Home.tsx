@@ -52,7 +52,7 @@ export const Home: React.FC = () => (
           <div className="grid items-end gap-12 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <p className="ifx-kicker mb-7 flex items-center gap-3"><span className="h-px w-9 bg-[#a66b45]" /> Independent thinking. Clearer market decisions.</p>
-              <h1 className="ifx-display max-w-5xl text-6xl leading-[.94] sm:text-7xl lg:text-[6.6rem]">
+              <h1 className="ifx-display max-w-5xl text-5xl leading-[.98] sm:text-7xl lg:text-[6.6rem]">
                 A more considered way to navigate <span className="italic text-[#895638]">the markets.</span>
               </h1>
               <p className="mt-8 max-w-2xl text-base leading-8 text-[#555d62] sm:text-lg">
