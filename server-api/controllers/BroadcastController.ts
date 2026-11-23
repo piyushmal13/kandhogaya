@@ -38,7 +38,7 @@ function escapeHtml(value: string): string {
   });
 }
 
-function normalizeWhatsAppRecipient(value: string | undefined): string {
+export function normalizeWhatsAppRecipient(value: string | undefined): string {
   const digits = (value || "").replace(/\D/g, "");
   return /^[1-9]\d{7,14}$/.test(digits) ? digits : "";
 }
@@ -59,7 +59,7 @@ function safeCtaUrl(value: string | undefined, fallback: string): string {
   return fallback;
 }
 
-function validateBroadcastPayload(payload: Record<string, unknown>): string | null {
+export function validateBroadcastPayload(payload: Record<string, unknown>): string | null {
   const validChannels = ["ALL", "TELEGRAM", "WHATSAPP"];
   const validTypes = ["daily_brief", "macro_alert", "calendar_alert", "webinar_alert", "custom"];
   const validPriorities = ["HIGH", "MEDIUM", "LOW"];
