@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
+import { BRANDING } from "../../constants/branding";
 
 interface NavItem {
   name: string;
@@ -60,10 +61,11 @@ export const Navbar: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           
           {/* Left: Pure Brand Identity */}
-          <Link to="/" className="flex items-center group" aria-label="IFXTrades home">
-            <span className="font-sans text-xl font-semibold tracking-[-0.06em] text-[#D4AF37] transition-colors group-hover:text-[#f8d878]">
-              IFX<span className="font-normal">TRADES</span>
+          <Link to="/" className="ifx-brand-lockup" aria-label="IFXTrades home">
+            <span className="ifx-brand-mark" aria-hidden="true">
+              <img src={BRANDING.logoUrl} alt="" />
             </span>
+            <span className="ifx-brand-word">Trades</span>
           </Link>
 
           {/* Center: Desktop Navigation Links */}
