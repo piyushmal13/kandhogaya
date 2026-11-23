@@ -268,7 +268,7 @@ export const CommunityBroadcaster: React.FC = () => {
               </span>
             </div>
             <div className="text-white font-semibold text-sm">
-              {status?.telegram.bot_username || "@ifxtrades_official"}
+              {status?.telegram.bot_username || "Bot username not verified"}
             </div>
             <div className="text-[10px] text-slate-400">
               Target: <span className="text-[#C99A77]">{status?.telegram.target_channel || "@ifxtrades_official"}</span>
@@ -316,7 +316,7 @@ export const CommunityBroadcaster: React.FC = () => {
         </div>
       </div>
 
-      {/* Main 2-Column Grid: Composer + Live Smartphone Simulator */}
+      {/* Main 2-Column Grid: Composer + Messaging Preview · No dispatch */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Dispatch Controls & Presets */}
