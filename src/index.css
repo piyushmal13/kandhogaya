@@ -776,3 +776,61 @@ button,a{-webkit-tap-highlight-color:transparent}
 .site-pill:hover{border-color:rgba(212,175,55,.55);background:rgba(212,175,55,.08);box-shadow:0 15px 35px -5px rgba(212,175,55,.16),inset 0 1px 0 rgba(255,255,255,.1)}
 @media(max-width:640px){h1{line-height:1.02}h2{line-height:1.04}.container{padding-inline:1rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* IFXTrades sitewide experience baseline */
+:root {
+  --ifx-canvas: #080B10;
+  --ifx-surface: #10151D;
+  --ifx-surface-raised: #151C26;
+  --ifx-line: rgba(255,255,255,0.09);
+  --ifx-gold: #D6B46A;
+  --ifx-muted: #94A3B8;
+  --ifx-content-width: 1280px;
+}
+
+html {
+  scroll-padding-top: 7.5rem;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--ifx-canvas);
+  color: #F8FAFC;
+}
+
+.site-shell {
+  background-color: var(--ifx-canvas);
+}
+
+.site-shell main {
+  min-width: 0;
+}
+
+#market-desk {
+  scroll-margin-top: 7.5rem;
+}
+
+a, button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(214,180,106,0.9);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  input, textarea, select, button {
+    scroll-margin-block: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
