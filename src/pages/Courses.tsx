@@ -115,7 +115,7 @@ export const Courses: React.FC = () => {
   );
 
   return (
-    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <main className="min-h-screen bg-[#080B10] text-[#F5F2EB] pt-8 pb-16 md:pt-12 md:pb-20 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
         title="Structured Institutional Trading Curriculum | IFXTrades Academy"
         description="Comprehensive quantitative trading curriculum. Master MQL5 algorithmic systems, central bank telemetry, and institutional risk preservation frameworks."
