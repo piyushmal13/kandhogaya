@@ -27,8 +27,8 @@ export const mapWebinar = (raw: any): Webinar => {
   const now = new Date();
   const eventDate = raw.date_time || raw.scheduled_at;
   const sessionDate = eventDate ? new Date(eventDate) : null;
-  let status: "upcoming" | "live" | "past" = raw.event_status || raw.status || "upcoming";
-  if (status === "draft") status = "upcoming";
+  const rawStatus = String(raw.event_status || raw.status || "upcoming");
+  let status: "upcoming" | "live" | "past" = rawStatus === "live" || rawStatus === "past" ? rawStatus : "upcoming";
 
   if (status === "upcoming" && sessionDate && Number.isFinite(sessionDate.getTime()) && sessionDate < now) {
     const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
