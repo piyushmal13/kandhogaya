@@ -2626,18 +2626,14 @@ var init_jobRepository = __esm({
           return { ...claimed };
         }
         const supabase2 = getControlPlaneDb();
-        const { data, error } = await supabase2.from("ifx_jobs").update({
-          status: "CLAIMED",
-          claimed_at: (/* @__PURE__ */ new Date()).toISOString(),
-          lease_expires_at: new Date(Date.now() + 5 * 60 * 1e3).toISOString(),
-          lease_token: crypto.randomUUID(),
-          updated_at: (/* @__PURE__ */ new Date()).toISOString()
-        }).eq("job_id", jobId).in("status", ["QUEUED", "RETRYING"]).select().maybeSingle();
+        const { data, error } = await supabase2.rpc("ifx_claim_job_by_id", { p_job_id: jobId });
         if (error) {
           logger3.error("Failed to claim job by id:", { message: error.message, jobId });
           throw new Error(`JobClaimError: ${error.message}`);
         }
-        return data || null;
+        if (!data || data.length === 0)
+          return null;
+        return data[0];
       }
       static async markSucceeded(jobId, leaseToken) {
         if (process.env.NODE_ENV === "test") {
@@ -3641,7 +3637,8 @@ async function ingestSource(options) {
     cache = defaultFetchCache,
     deduplicator = defaultDeduplicator,
     healthTracker = defaultHealthTracker,
-    forceFetch = false
+    forceFetch = false,
+    persistence
   } = options;
   const sourceId = config3.id;
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -3777,6 +3774,27 @@ async function ingestSource(options) {
         warnings.push(`Item normalization failed: ${normErr.message}`);
       }
     }
+    if (!dryRun && persistence && acceptedItems.length > 0) {
+      const persisted = await persistence.persistIntakeRecords(acceptedItems);
+      logger3.info(`Persisted ingestion records for ${sourceId}`, {
+        sourceId,
+        accepted: persisted.accepted,
+        duplicates: persisted.duplicates
+      });
+    }
+    if (!dryRun && persistence) {
+      await persistence.persistSourceHealth({
+        sourceId,
+        contentChecksum: fetchResult.checksum,
+        lastCheckedAt: checkedAt,
+        lastSuccessAt: checkedAt,
+        consecutiveFailures: 0,
+        lastHttpStatus: fetchResult.statusCode,
+        latencyMs: fetchResult.durationMs,
+        itemsLastRun: acceptedItems.length,
+        healthState: "HEALTHY"
+      });
+    }
     healthTracker.recordSuccess(sourceId, fetchResult.statusCode, fetchResult.durationMs, acceptedItems.length);
     logger3.info(`Completed ingestion for ${sourceId}: ${acceptedItems.length} accepted, ${duplicateCount} duplicates`, {
       sourceId,
@@ -3810,6 +3828,22 @@ async function ingestSource(options) {
     }
     healthTracker.recordFailure(sourceId, statusCode, void 0, errorMsg);
     logger3.error(`Ingestion failed for ${sourceId}: ${errorMsg}`, { sourceId, error: errorMsg });
+    if (!dryRun && persistence) {
+      try {
+        await persistence.persistSourceHealth({
+          sourceId,
+          contentChecksum: "",
+          lastCheckedAt: checkedAt,
+          lastFailureAt: checkedAt,
+          consecutiveFailures: 1,
+          lastHttpStatus: statusCode,
+          healthState: "FAILING",
+          lastError: errorMsg
+        });
+      } catch (healthError) {
+        logger3.error(`Failed to persist source health for ${sourceId}: ${healthError.message}`, { sourceId });
+      }
+    }
     return {
       sourceId,
       checkedAt,
@@ -3990,6 +4024,143 @@ var init_distributionJobHandler = __esm({
   }
 });
 
+// ifx-os/engine/persistence/macroNewsRepository.ts
+function inferCategory(record) {
+  const text = `${record.headline} ${record.raw_excerpt}`.toLowerCase();
+  if (/gold|xau|bullion|silver|xag/.test(text))
+    return "gold";
+  if (/bitcoin|btc|ethereum|crypto|digital asset/.test(text))
+    return "crypto";
+  if (record.asset_hints.includes("forex") || /currency|fx | eur|usd|jpy|gbp|central bank/.test(text))
+    return "majors";
+  return "macro";
+}
+function inferPairs(assetHints) {
+  return assetHints.includes("forex") ? ["EUR/USD", "USD/JPY", "GBP/USD"] : [];
+}
+var MacroNewsRepository;
+var init_macroNewsRepository = __esm({
+  "ifx-os/engine/persistence/macroNewsRepository.ts"() {
+    init_controlPlaneDb();
+    MacroNewsRepository = class {
+      async persistIntakeRecords(records) {
+        if (records.length === 0)
+          return { accepted: 0, duplicates: 0 };
+        const db = getControlPlaneDb();
+        let accepted = 0;
+        let duplicates = 0;
+        for (const record of records) {
+          if (!record.canonical_url || !record.headline.trim()) {
+            throw new Error(`MacroNewsPersistenceError: malformed intake record from ${record.source_id}`);
+          }
+          const fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
+          const publishedAt = record.published_at || record.discovered_at;
+          const row = {
+            source_id: record.source_id,
+            external_id: record.external_id,
+            canonical_url: record.canonical_url,
+            source_url: record.canonical_url,
+            publisher_url: record.canonical_url,
+            headline: record.headline,
+            summary: record.raw_excerpt || record.headline,
+            permitted_excerpt: record.raw_excerpt,
+            category: inferCategory(record),
+            sentiment: "neutral",
+            impact_score: 1,
+            affected_pairs: inferPairs(record.asset_hints),
+            source_name: record.source_name,
+            source: record.source_name,
+            published_at: publishedAt,
+            fetched_at: fetchedAt,
+            checksum: record.raw_checksum,
+            language: "en",
+            processing_status: "verified"
+          };
+          const { data, error } = await db.from("macro_news").upsert(row, { onConflict: "source_id,external_id", ignoreDuplicates: true }).select("id");
+          if (error) {
+            throw new Error(`MacroNewsPersistenceError: ${error.message}`);
+          }
+          if (Array.isArray(data) && data.length > 0)
+            accepted++;
+          else
+            duplicates++;
+        }
+        return { accepted, duplicates };
+      }
+      async persistSourceHealth(entry) {
+        const db = getControlPlaneDb();
+        const { error } = await db.from("ifx_source_health").upsert({
+          source_id: entry.sourceId,
+          etag: entry.etag || null,
+          last_modified: entry.lastModified || null,
+          content_checksum: entry.contentChecksum,
+          last_checked_at: entry.lastCheckedAt,
+          last_success_at: entry.lastSuccessAt || null,
+          last_failure_at: entry.lastFailureAt || null,
+          consecutive_failures: entry.consecutiveFailures || 0,
+          last_http_status: entry.lastHttpStatus,
+          latency_ms: entry.latencyMs,
+          items_last_run: entry.itemsLastRun || 0,
+          health_state: entry.healthState || "UNKNOWN",
+          last_error: entry.lastError || null,
+          updated_at: (/* @__PURE__ */ new Date()).toISOString()
+        }, { onConflict: "source_id" });
+        if (error)
+          throw new Error(`SourceHealthPersistenceError: ${error.message}`);
+      }
+    };
+  }
+});
+
+// ifx-os/engine/ingest/persistentCache.ts
+var SupabaseFetchCache;
+var init_persistentCache = __esm({
+  "ifx-os/engine/ingest/persistentCache.ts"() {
+    init_controlPlaneDb();
+    SupabaseFetchCache = class {
+      async get(sourceId) {
+        const db = getControlPlaneDb();
+        const { data, error } = await db.from("ifx_source_health").select("source_id,etag,last_modified,content_checksum,last_checked_at,last_success_at").eq("source_id", sourceId).maybeSingle();
+        if (error)
+          throw new Error(`SourceCacheReadError: ${error.message}`);
+        if (!data)
+          return null;
+        return {
+          sourceId: data.source_id,
+          etag: data.etag,
+          lastModified: data.last_modified,
+          lastSuccessAt: data.last_success_at || data.last_checked_at,
+          lastCheckedAt: data.last_checked_at,
+          contentChecksum: data.content_checksum || ""
+        };
+      }
+      async set(sourceId, entry) {
+        const db = getControlPlaneDb();
+        const { error } = await db.from("ifx_source_health").upsert({
+          source_id: sourceId,
+          etag: entry.etag || null,
+          last_modified: entry.lastModified || null,
+          content_checksum: entry.contentChecksum,
+          last_checked_at: entry.lastCheckedAt,
+          last_success_at: entry.lastSuccessAt,
+          updated_at: (/* @__PURE__ */ new Date()).toISOString()
+        }, { onConflict: "source_id" });
+        if (error)
+          throw new Error(`SourceCacheWriteError: ${error.message}`);
+      }
+      async clear(sourceId) {
+        const db = getControlPlaneDb();
+        let query = db.from("ifx_source_health").delete();
+        if (sourceId)
+          query = query.eq("source_id", sourceId);
+        const { error } = await query;
+        if (error)
+          throw new Error(`SourceCacheClearError: ${error.message}`);
+      }
+    };
+  }
+});
+
 // ifx-os/engine/jobs/jobWorker.ts
 var jobWorker_exports = {};
 __export(jobWorker_exports, {
@@ -4003,6 +4174,8 @@ var init_jobWorker = __esm({
     init_registry();
     init_logging();
     init_distributionJobHandler();
+    init_macroNewsRepository();
+    init_persistentCache();
     JobWorker = class {
       constructor(options = {}) {
         this.isRunning = false;
@@ -4050,7 +4223,7 @@ var init_jobWorker = __esm({
               await new Promise((r) => setTimeout(r, this.pollIntervalMs));
             }
           } catch (err) {
-            logger3.error("Error in job poll loop:", err);
+            logger3.error("Error in job poll loop:", { error: err instanceof Error ? err.message : String(err) });
             await new Promise((r) => setTimeout(r, this.pollIntervalMs));
           }
         }
@@ -4060,7 +4233,7 @@ var init_jobWorker = __esm({
           try {
             await JobRepository.sweepExpiredLeases();
           } catch (err) {
-            logger3.error("Error in lease sweeper:", err);
+            logger3.error("Error in lease sweeper:", { error: err instanceof Error ? err.message : String(err) });
           }
           await new Promise((r) => setTimeout(r, 6e4));
         }
@@ -4094,9 +4267,10 @@ var init_jobWorker = __esm({
       async handleIngestScheduler(job) {
         const sources = getEnabledSources();
         for (const config3 of sources) {
+          const scheduleWindow = (/* @__PURE__ */ new Date()).toISOString().slice(0, 13);
           await JobRepository.enqueue({
             job_type: "INGEST_SOURCE",
-            idempotency_key: `ingest_${config3.id}_${Date.now()}`,
+            idempotency_key: `ingest_${config3.id}_${scheduleWindow}`,
             entity_id: config3.id,
             payload: { sourceId: config3.id, dryRun: job.payload.dryRun }
           });
@@ -4107,7 +4281,12 @@ var init_jobWorker = __esm({
         const config3 = getEnabledSources().find((s) => s.id === sourceId);
         if (!config3)
           throw new Error(`Source ${sourceId} not found`);
-        await ingestSource({ config: config3, dryRun: job.payload.dryRun });
+        await ingestSource({
+          config: config3,
+          dryRun: job.payload.dryRun,
+          cache: job.payload.dryRun ? void 0 : new SupabaseFetchCache(),
+          persistence: job.payload.dryRun ? void 0 : new MacroNewsRepository()
+        });
       }
     };
   }
@@ -7229,7 +7408,7 @@ var authenticate = async (req, res, next) => {
 // src/lib/supabase.ts
 import { createClient as createClient4 } from "@supabase/supabase-js";
 var getSupabaseConfig = () => {
-  const isNode = typeof globalThis.process !== "undefined" && globalThis.process.env;
+  const isNode = typeof globalThis.process !== "undefined" && !!globalThis.process.env;
   const envObj = isNode ? globalThis.process.env : import.meta?.env || {};
   const injectedUrl = globalThis._SUPABASE_URL || envObj.VITE_SUPABASE_URL || envObj.SUPABASE_URL;
   const injectedKey = globalThis._SUPABASE_ANON_KEY || envObj.VITE_SUPABASE_ANON_KEY || envObj.SUPABASE_ANON_KEY;
@@ -10938,111 +11117,13 @@ app.get("/api/config", (_req, res) => {
     supabaseAnonKey: getSupabaseAnonKey()
   });
 });
-var FALLBACK_SERVERLESS_NEWS = [
-  {
-    id: "fomc-policy-trajectory-2026",
-    headline: "Federal Reserve Signals Data-Dependent Neutral Rate Calibration Amid Persistent Services Inflation",
-    summary: "FOMC officials emphasize that policy rates will adjust strictly according to dual-mandate labor market health and Core PCE trajectories. Interest rate swap markets price a 25bps recalibration for Q1 2027.",
-    category: "macro",
-    impact: "HIGH",
-    source: "Federal Reserve & Institutional Wire",
-    sourceUrl: "https://www.federalreserve.gov",
-    timestamp: new Date(Date.now() - 45 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["EUR/USD", "USD/JPY", "DXY", "US10Y"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "xauusd-central-bank-all-time-highs",
-    headline: "Spot Gold (XAU/USD) Maintains Structural Floor Above $3,580/oz Driven by Sovereign Reserve Accumulation",
-    summary: "Global central banks report 14th consecutive month of net gold reserve expansion. Institutional demand for physical bullion and geopolitical hedging buffers gold prices against sovereign bond yield spikes.",
-    category: "gold",
-    impact: "HIGH",
-    source: "World Gold Council & Interbank Bullion Desk",
-    sourceUrl: "https://www.gold.org",
-    timestamp: new Date(Date.now() - 90 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["XAU/USD", "XAG/USD", "USD"],
-    bias: "BULLISH"
-  },
-  {
-    id: "boj-monetary-policy-yen-defense",
-    headline: "Bank of Japan Affirms Gradual Rate Normalization as Japanese Yen Pierces 158.50 Threshold",
-    summary: "Governor Ueda reiterates commitment to tapering JGB purchases as domestic wage-price spiraling takes hold. Tokyo Ministry of Finance warns speculative participants against one-sided currency swings.",
-    category: "majors",
-    impact: "HIGH",
-    source: "Bank of Japan Desk & Reuters Macro",
-    sourceUrl: "https://www.boj.or.jp",
-    timestamp: new Date(Date.now() - 140 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["USD/JPY", "EUR/JPY", "GBPJPY"],
-    bias: "BEARISH"
-  },
-  {
-    id: "ecb-lagarde-rate-cut-consensus",
-    headline: "European Central Bank Debates Terminal Rate Floor as Eurozone Manufacturing Shows Mixed Momentum",
-    summary: "ECB Governing Council members indicate headline inflation convergence toward 2.0% is on track, with services wage agreements decelerating across Germany and France.",
-    category: "majors",
-    impact: "MEDIUM",
-    source: "ECB Wire & Institutional Research",
-    sourceUrl: "https://www.ecb.europa.eu",
-    timestamp: new Date(Date.now() - 210 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["EUR/USD", "EUR/GBP", "EUR/CHF"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "crypto-institutional-etf-flows",
-    headline: "Institutional Bitcoin ETF Inflows Surpass $1.4B in Weekly Volume as CME Open Interest Surges",
-    summary: "Systematic trend-following funds and macro hedge funds increase digital asset allocations, reinforcing structural spot liquidity across premier Tier-1 custody venues.",
-    category: "crypto",
-    impact: "HIGH",
-    source: "Institutional Digital Assets Desk",
-    sourceUrl: "https://www.cme.com",
-    timestamp: new Date(Date.now() - 320 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["BTC/USD", "ETH/USD", "SOL/USD"],
-    bias: "BULLISH"
-  },
-  {
-    id: "boe-sterling-growth-dilemma",
-    headline: "Bank of England Holds Bank Rate at 4.75% Amid UK Fiscal Stimulus and Gilt Yield Fluctuations",
-    summary: "MPC voting patterns reveal a 7-2 split in favor of maintaining restrictive territory until private-sector wage growth drops sustainably below 4.0%.",
-    category: "majors",
-    impact: "MEDIUM",
-    source: "Bank of England & UK Treasury Desk",
-    sourceUrl: "https://www.bankofengland.co.uk",
-    timestamp: new Date(Date.now() - 410 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["GBP/USD", "EUR/GBP"],
-    bias: "BULLISH"
-  },
-  {
-    id: "crude-oil-opec-quota-adherence",
-    headline: "OPEC+ Reaffirms Voluntary Production Restraint to Defend $70 Brent Floor Through Q2",
-    summary: "Energy ministers from Saudi Arabia and UAE reiterate dynamic quota compliance. Canadian Dollar (USD/CAD) trades inversely to heavy sour crude differentials.",
-    category: "macro",
-    impact: "MEDIUM",
-    source: "Energy Intelligence & Commodity Desk",
-    sourceUrl: "https://www.opec.org",
-    timestamp: new Date(Date.now() - 520 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["USD/CAD", "WTI/USD", "BRENT/USD"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "cftc-cot-institutional-positioning",
-    headline: "CFTC Commitments of Traders Report: Asset Managers Extend Net Long Exposure on Spot Gold & British Pound",
-    summary: "Leveraged funds cut gross short positions in G10 currencies while expanding long exposure on US treasury futures ahead of Tier-1 non-farm payroll announcements.",
-    category: "macro",
-    impact: "HIGH",
-    source: "CFTC Official Regulatory Telemetry",
-    sourceUrl: "https://www.cftc.gov",
-    timestamp: new Date(Date.now() - 600 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["XAU/USD", "GBP/USD", "EUR/USD", "USD/JPY"],
-    bias: "BULLISH"
-  }
-];
 app.get("/api/news", async (req, res) => {
   try {
     const limit = Math.min(parseInt(req.query.limit) || 20, 50);
     const category = req.query.category;
     let items = [];
     if (!getSupabaseUrl().includes("placeholder")) {
-      let query = getSupabase().from("macro_news").select("*").gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1e3).toISOString()).order("published_at", { ascending: false }).limit(limit);
+      let query = getSupabase().from("macro_news").select("*").eq("processing_status", "verified").gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1e3).toISOString()).order("published_at", { ascending: false }).limit(limit);
       if (category && category !== "all" && category !== "high_impact" && category !== "high")
         query = query.eq("category", category);
       const { data, error } = await query;
@@ -11063,7 +11144,7 @@ app.get("/api/news", async (req, res) => {
       }
     }
     if (items.length === 0) {
-      items = FALLBACK_SERVERLESS_NEWS;
+      items = [];
     }
     if (category === "high_impact" || category === "high") {
       items = items.filter((item) => item.impact === "HIGH");
@@ -11075,22 +11156,15 @@ app.get("/api/news", async (req, res) => {
       count: items.length,
       data: items,
       news: items,
-      meta: { status: "available", source: "Institutional Wire" }
+      meta: { status: items.length > 0 ? "available" : "unavailable", source: "Verified database records" }
     });
   } catch {
-    let fallback = FALLBACK_SERVERLESS_NEWS;
-    const category = req.query.category;
-    if (category === "high_impact" || category === "high") {
-      fallback = fallback.filter((item) => item.impact === "HIGH");
-    } else if (category && category !== "all") {
-      fallback = fallback.filter((item) => item.category === category);
-    }
-    return res.status(200).json({
-      success: true,
-      count: fallback.length,
-      data: fallback,
-      news: fallback,
-      meta: { status: "fallback_active", warning: "Fallback news served." }
+    return res.status(503).json({
+      success: false,
+      count: 0,
+      data: [],
+      news: [],
+      meta: { status: "unavailable", warning: "Verified news feed unavailable." }
     });
   }
 });

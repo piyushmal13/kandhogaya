@@ -1,17 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 
 const getSupabaseConfig = () => {
-  const isNode = typeof globalThis.process !== 'undefined' && globalThis.process.env;
+  const isNode = typeof globalThis.process !== 'undefined' && !!globalThis.process.env;
   const envObj = isNode ? globalThis.process.env : ((import.meta as any)?.env || {});
 
-  const injectedUrl = 
-    (globalThis as any)._SUPABASE_URL || 
-    envObj.VITE_SUPABASE_URL || 
+  const injectedUrl =
+    (globalThis as any)._SUPABASE_URL ||
+    envObj.VITE_SUPABASE_URL ||
     envObj.SUPABASE_URL;
 
-  const injectedKey = 
-    (globalThis as any)._SUPABASE_ANON_KEY || 
-    envObj.VITE_SUPABASE_ANON_KEY || 
+  const injectedKey =
+    (globalThis as any)._SUPABASE_ANON_KEY ||
+    envObj.VITE_SUPABASE_ANON_KEY ||
     envObj.SUPABASE_ANON_KEY;
 
   if (typeof window !== "undefined") {
@@ -179,7 +179,7 @@ const FALLBACK_REVIEWS = [
     role: "Managing Director, UAE Capital",
     text: "The Alpha Grid model has revolutionized our execution flow. The drawdown protection is incredibly well-architected for institutional trading.",
     rating: 5,
-    region: "Global Macro Desk",
+    region: "Dubai, UAE",
     image_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200",
     target_id: "prod_1"
   },
@@ -189,7 +189,7 @@ const FALLBACK_REVIEWS = [
     role: "Senior FX Quant Portfolio Manager",
     text: "Gold Sovereign exploits intra-day trend persistence with extreme precision. It has been a primary component of our systematic desk.",
     rating: 5,
-    region: "Quantitative Desk",
+    region: "London, UK",
     image_url: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=200",
     target_id: "prod_2"
   },

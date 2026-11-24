@@ -7,6 +7,8 @@ import { getEnabledSources, getSourceConfig, SOURCE_REGISTRY } from './registry'
 import { ingestAll } from './ingestAll';
 import { ingestSource } from './ingestSource';
 import { defaultHealthTracker } from './health';
+import { MacroNewsRepository } from '../persistence/macroNewsRepository';
+import { SupabaseFetchCache } from './persistentCache';
 
 async function main() {
   const args = process.argv.slice(2);
@@ -50,7 +52,13 @@ async function main() {
     console.log('===============================================================');
 
     for (const config of targetSources) {
-      const singleOpts = { config, dryRun: isDryRun, forceFetch };
+      const singleOpts = {
+        config,
+        dryRun: isDryRun,
+        forceFetch,
+        cache: isDryRun ? undefined : new SupabaseFetchCache(),
+        persistence: isDryRun ? undefined : new MacroNewsRepository()
+      };
       const r = await ingestSource(singleOpts);
       
       if (r.status === 'success') successfulSources++;

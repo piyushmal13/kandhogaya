@@ -13,6 +13,7 @@ import { defaultHealthTracker, SourceHealthTracker } from './health';
 import { FetchCache, IngestionResult, NormalizedIntakeRecord, RawSourcePayload, SourceRegistryConfig } from './types';
 import { logger } from '../logging';
 import { IngestionError } from '../errors';
+import { MacroNewsRepository } from '../persistence/macroNewsRepository';
 
 export interface IngestSourceOptions {
   config: SourceRegistryConfig;
@@ -22,6 +23,7 @@ export interface IngestSourceOptions {
   deduplicator?: IntakeDeduplicator;
   healthTracker?: SourceHealthTracker;
   forceFetch?: boolean; // bypass conditional headers for test verification
+  persistence?: MacroNewsRepository;
 }
 
 /**
@@ -35,7 +37,8 @@ export async function ingestSource(options: IngestSourceOptions): Promise<Ingest
     cache = defaultFetchCache,
     deduplicator = defaultDeduplicator,
     healthTracker = defaultHealthTracker,
-    forceFetch = false
+    forceFetch = false,
+    persistence
   } = options;
 
   const sourceId = config.id;
@@ -200,6 +203,29 @@ export async function ingestSource(options: IngestSourceOptions): Promise<Ingest
       }
     }
 
+    if (!dryRun && persistence && acceptedItems.length > 0) {
+      const persisted = await persistence.persistIntakeRecords(acceptedItems);
+      logger.info(`Persisted ingestion records for ${sourceId}`, {
+        sourceId,
+        accepted: persisted.accepted,
+        duplicates: persisted.duplicates
+      });
+    }
+
+    if (!dryRun && persistence) {
+      await persistence.persistSourceHealth({
+        sourceId,
+        contentChecksum: fetchResult.checksum,
+        lastCheckedAt: checkedAt,
+        lastSuccessAt: checkedAt,
+        consecutiveFailures: 0,
+        lastHttpStatus: fetchResult.statusCode,
+        latencyMs: fetchResult.durationMs,
+        itemsLastRun: acceptedItems.length,
+        healthState: 'HEALTHY'
+      });
+    }
+
     healthTracker.recordSuccess(sourceId, fetchResult.statusCode, fetchResult.durationMs, acceptedItems.length);
 
     logger.info(`Completed ingestion for ${sourceId}: ${acceptedItems.length} accepted, ${duplicateCount} duplicates`, {
@@ -237,6 +263,23 @@ export async function ingestSource(options: IngestSourceOptions): Promise<Ingest
 
     healthTracker.recordFailure(sourceId, statusCode, undefined, errorMsg);
     logger.error(`Ingestion failed for ${sourceId}: ${errorMsg}`, { sourceId, error: errorMsg });
+
+    if (!dryRun && persistence) {
+      try {
+        await persistence.persistSourceHealth({
+          sourceId,
+          contentChecksum: '',
+          lastCheckedAt: checkedAt,
+          lastFailureAt: checkedAt,
+          consecutiveFailures: 1,
+          lastHttpStatus: statusCode,
+          healthState: 'FAILING',
+          lastError: errorMsg
+        });
+      } catch (healthError: any) {
+        logger.error(`Failed to persist source health for ${sourceId}: ${healthError.message}`, { sourceId });
+      }
+    }
 
     return {
       sourceId,

@@ -172,27 +172,13 @@ export class JobRepository {
     }
 
     const supabase = getControlPlaneDb();
-
-    const { data, error } = await supabase
-      .from('ifx_jobs')
-      .update({
-        status: 'CLAIMED',
-        claimed_at: new Date().toISOString(),
-        lease_expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-        lease_token: crypto.randomUUID(),
-        updated_at: new Date().toISOString()
-      })
-      .eq('job_id', jobId)
-      .in('status', ['QUEUED', 'RETRYING'])
-      .select()
-      .maybeSingle();
-
+    const { data, error } = await supabase.rpc('ifx_claim_job_by_id', { p_job_id: jobId });
     if (error) {
       logger.error('Failed to claim job by id:', { message: error.message, jobId });
       throw new Error(`JobClaimError: ${error.message}`);
     }
-
-    return (data as JobRecord) || null;
+    if (!data || data.length === 0) return null;
+    return data[0] as JobRecord;
   }
 
   static async markSucceeded(jobId: string, leaseToken: string): Promise<void> {

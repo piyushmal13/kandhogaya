@@ -146,7 +146,7 @@ export const Intelligence: React.FC = () => {
                   </span>
                   <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${news.length > 0 ? "bg-emerald-400" : "bg-amber-400"}`} />
-                    {news.length > 0 ? "SOURCE FEED ACTIVE" : "AWAITING SOURCE ITEMS"}
+                    {news.length > 0 ? "VERIFIED RECORDS AVAILABLE" : "AWAITING VERIFIED SOURCE ITEMS"}
                   </span>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">

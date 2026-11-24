@@ -3,6 +3,8 @@ import { ingestSource } from '../ingest/ingestSource';
 import { getEnabledSources } from '../ingest/registry';
 import { logger } from '../logging';
 import { handleDistributionJob } from '../distribution/distributionJobHandler';
+import { MacroNewsRepository } from '../persistence/macroNewsRepository';
+import { SupabaseFetchCache } from '../ingest/persistentCache';
 
 export class JobWorker {
   private isRunning = false;
@@ -58,7 +60,7 @@ export class JobWorker {
           await new Promise(r => setTimeout(r, this.pollIntervalMs));
         }
       } catch (err) {
-        logger.error('Error in job poll loop:', err);
+        logger.error('Error in job poll loop:', { error: err instanceof Error ? err.message : String(err) });
         await new Promise(r => setTimeout(r, this.pollIntervalMs));
       }
     }
@@ -69,7 +71,7 @@ export class JobWorker {
       try {
         await JobRepository.sweepExpiredLeases();
       } catch (err) {
-        logger.error('Error in lease sweeper:', err);
+        logger.error('Error in lease sweeper:', { error: err instanceof Error ? err.message : String(err) });
       }
       // Sweep every minute
       await new Promise(r => setTimeout(r, 60000));
@@ -112,9 +114,10 @@ export class JobWorker {
   private async handleIngestScheduler(job: JobRecord) {
     const sources = getEnabledSources();
     for (const config of sources) {
+      const scheduleWindow = new Date().toISOString().slice(0, 13); // UTC hour bucket
       await JobRepository.enqueue({
         job_type: 'INGEST_SOURCE',
-        idempotency_key: `ingest_${config.id}_${Date.now()}`,
+        idempotency_key: `ingest_${config.id}_${scheduleWindow}`,
         entity_id: config.id,
         payload: { sourceId: config.id, dryRun: job.payload.dryRun }
       });
@@ -128,6 +131,11 @@ export class JobWorker {
     const config = getEnabledSources().find(s => s.id === sourceId);
     if (!config) throw new Error(`Source ${sourceId} not found`);
     
-    await ingestSource({ config, dryRun: job.payload.dryRun });
+    await ingestSource({
+      config,
+      dryRun: job.payload.dryRun,
+      cache: job.payload.dryRun ? undefined : new SupabaseFetchCache(),
+      persistence: job.payload.dryRun ? undefined : new MacroNewsRepository()
+    });
   }
 }
