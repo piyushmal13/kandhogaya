@@ -31,6 +31,7 @@
 4. **Timer lifecycle:** audit interval-based UI refreshes for cleanup, visibility handling, and duplicate polling. Change only components with a reproducible lifecycle issue.
 5. **Tracked scratch utilities:** `scratch/` is ignored for new files but contains historical tracked scripts. Do not mass-delete; first prove whether each script is referenced by CI, docs, or operator workflows.
 6. **Dependency hygiene:** remove a dependency only after checking runtime imports, build tooling, lockfile consistency, and CI. The only dependency removed in this pass is the browser-only `crypto-js` helper dependency.
+7. **Destructive legacy script:** physically removed `scripts/seed-news-pipeline.ts` under ADR-007 after confirming it had no package-script or CI entry point. The script deleted public content rows and generated synthetic affiliate-filled posts; no production data was touched.
 
 ## Release gates
 
