@@ -28,7 +28,7 @@ const PILLARS: Pillar[] = [
     number: "01",
     title: "Market Intelligence",
     subtitle: "Macro Research & Volatility Monitor",
-    description: "Real-time economic event telemetry, central bank policy reaction scoring, and pre-news volatility shield algorithms that protect accounts from toxic liquidity spikes.",
+    description: "MT5 trade telemetry, account risk directives, and configurable strategy-level controls for transparent trading operations.",
     highlights: ["FOMC, ECB & BOJ Policy Telemetry", "Event Volatility Countdown Shield", "Disaggregated CFTC COT Positioning"],
     link: "/intelligence",
     badge: "Live Telemetry"
@@ -38,7 +38,7 @@ const PILLARS: Pillar[] = [
     title: "Algorithmic Technology",
     subtitle: "White-Box Algo Suite & Token Gateway",
     description: "Systematic MQL5 execution algorithms with prop-firm safe drawdown ceilings (<4.5%) and encrypted license gateway eliminating master-password sharing.",
-    highlights: ["Encrypted MT5 Gateway Bridge", "<4.5% Prop Firm Drawdown Ceiling", "Automated Macro News Kill-Switch"],
+    highlights: ["MT5 Trade Telemetry", "Cloud Risk Directives", "Trader-Controlled Execution"],
     link: "/algorithms",
     badge: "MQL5 / C++"
   },
