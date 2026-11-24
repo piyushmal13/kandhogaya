@@ -122,8 +122,9 @@ describe('Directive #23 Comprehensive Validation Matrix', () => {
 
       await repo.createEvent(unpublishedEvent);
       const home = await adapter.getHomepageIntelligence();
-      // Should serve canonical baseline instead of exposing draft/pending
-      expect(home.live_pulse.some(p => p.id === 'e-unpub-01')).toBe(false);
+      // Never manufacture a baseline when all stored events are unpublished.
+      expect(home.live_pulse).toHaveLength(0);
+      expect(home.top_driver).toBeNull();
     });
   });
 
