@@ -275,9 +275,9 @@ export const Intelligence: React.FC = () => {
               <div className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-2xl p-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37]/5 rounded-full blur-2xl pointer-events-none" />
                 <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] mb-2">
-                  <ShieldCheck className="w-4 h-4" /> Algorithmic News Kill-Switch
+                  <Calendar className="w-4 h-4" /> Event risk information
                 </div>
-                <h4 className="text-base font-bold text-white">Macro News Volatility Shield</h4>
+                <h4 className="text-base font-bold text-white">Scheduled market events</h4>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
                   This page is an informational research feed. It does not send trading instructions, control client terminals or automatically block execution around economic releases.
                 </p>
@@ -292,10 +292,10 @@ export const Intelligence: React.FC = () => {
                   </div>
                 </div>
                 <Link
-                  to="/algorithms"
+                  to="/calendar"
                   className="mt-5 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold uppercase tracking-wider transition-all"
                 >
-                  Inspect Execution Architecture <ArrowRight className="w-3.5 h-3.5" />
+                  Open economic calendar <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
@@ -306,7 +306,7 @@ export const Intelligence: React.FC = () => {
                 </span>
                 <h4 className="text-lg font-bold text-white mt-3">Strategy Risk Auditor</h4>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Paste your MQL5 or Pine Script code to check if it violates prop firm daily loss limits (&lt;4.5%) before risking capital.
+                  Review strategy code for configured risk checks and potential rule conflicts. Limits differ by firm and account type; an automated review is not a compliance guarantee.
                 </p>
                 <Link
                   to="/auditor"
@@ -319,7 +319,7 @@ export const Intelligence: React.FC = () => {
               {/* Research Desk Subscription */}
               <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                  <Calendar className="w-4 h-4 text-[#D4AF37]" /> Sunday Live Desk Briefing
+                  <Calendar className="w-4 h-4 text-[#D4AF37]" /> Research and education
                 </div>
                 <h4 className="text-base font-bold text-white">Research and learning</h4>
                 <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
