@@ -1,326 +1,233 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
-import {
-  FileText,
-  TrendingUp,
-  AlertTriangle,
-  Download,
-  ShieldCheck,
-  Send,
-  Globe2,
-  Calendar,
-  Layers,
-  ArrowUpRight,
-  ExternalLink,
-  Radar,
-  Activity,
-  CheckCircle2
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Clock3, Filter, Mail, Newspaper, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { getBlogPosts, subscribeToNewsletter } from "../services/apiHandlers";
 import { PageMeta } from "../components/site/PageMeta";
-import { useHomepageIntelligence } from "../hooks/useHomepageIntelligence";
-import { cn } from "../utils/cn";
+import { PageSection } from "../components/site/PageSection";
+import { Blog as BlogPost } from "../types";
+import { resolveBlogImage, stripHtml } from "../utils/blogUtils";
+
+const PAGE_SIZE = 9;
+const categories = ["All research", "Macro", "Forex", "Commodities", "Digital assets", "Technology"];
+
+const categoryMatches = (post: BlogPost, selected: string) => {
+  if (selected === "All research") return true;
+  const category = String(post.category || "").toLowerCase();
+  const tags = Array.isArray(post.metadata?.tags) ? post.metadata.tags.map((tag: string) => String(tag).toLowerCase()) : [];
+  const haystack = [category, ...tags].join(" ");
+  if (selected === "Macro") return /macro|econom|central bank|rates/.test(haystack);
+  if (selected === "Forex") return /forex|fx|currency|order flow/.test(haystack);
+  if (selected === "Commodities") return /gold|commodity|commodities|oil|energy/.test(haystack);
+  if (selected === "Digital assets") return /crypto|digital asset|bitcoin|blockchain/.test(haystack);
+  return /technology|quant|algorithm|fintech|platform/.test(haystack);
+};
 
 export const Research: React.FC = () => {
-  const { data: intelData, isLoading } = useHomepageIntelligence();
-  const [emailInput, setEmailInput] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
+  const [posts, setPosts] = useState<BlogPost[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All research");
+  const [email, setEmail] = useState("");
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscriptionMessage, setSubscriptionMessage] = useState("");
 
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailInput) return;
-    setSubscribed(true);
+  const loadPosts = useCallback(async (reset = false) => {
+    setLoading(true);
+    setError("");
+    const nextPage = reset ? 0 : page;
+    try {
+      const result = await getBlogPosts(nextPage, PAGE_SIZE, query.trim());
+      if (reset) {
+        setPosts(result);
+        setPage(0);
+      } else {
+        setPosts(current => nextPage === 0 ? result : [...current, ...result]);
+      }
+      setHasMore(result.length === PAGE_SIZE);
+      if (!reset) setPage(nextPage + 1);
+    } catch {
+      setError("The research archive could not be reached. Please retry in a moment.");
+    } finally {
+      setLoading(false);
+    }
+  }, [page, query]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    getBlogPosts(0, PAGE_SIZE, "").then(result => {
+      if (!active) return;
+      setPosts(result);
+      setPage(1);
+      setHasMore(result.length === PAGE_SIZE);
+    }).catch(() => {
+      if (active) setError("The research archive could not be reached. Please retry in a moment.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const filteredPosts = useMemo(
+    () => posts.filter(post => categoryMatches(post, activeCategory)),
+    [posts, activeCategory]
+  );
+
+  const featured = filteredPosts[0];
+  const archive = filteredPosts.slice(1);
+
+  const handleSearch = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPage(0);
+    setLoading(true);
+    setError("");
+    try {
+      const result = await getBlogPosts(0, PAGE_SIZE, query.trim());
+      setPosts(result);
+      setPage(1);
+      setHasMore(result.length === PAGE_SIZE);
+    } catch {
+      setError("Search is temporarily unavailable. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleSubscribe = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSubscribing(true);
+    setSubscriptionMessage("");
+    const result = await subscribeToNewsletter(email.trim());
+    setSubscriptionMessage(result.success ? "You're subscribed. Look out for the next IFXTrades research update." : result.error || "Subscription could not be completed. Please try again.");
+    setSubscribing(false);
+    if (result.success) setEmail("");
+  };
+
+  const excerpt = (post: BlogPost) => stripHtml(String((post as any).body || (post as any).content || (post.metadata as any)?.excerpt || "")).slice(0, 220);
 
   return (
     <>
       <PageMeta
-        title="Institutional Quantitative Macro Research Desk | IFX Trades"
-        description="Independent institutional macro intelligence platform. Access verified primary-source event telemetry, deterministic volatility scoring, and quantitative execution notes."
+        title="Market Research & Analysis | IFXTrades"
+        description="Explore published market research, macroeconomic analysis and trading technology coverage from IFXTrades. Articles link to their publication details."
         path="/research"
-        keywords={[
-          "IFX Trades research desk",
-          "institutional macro intelligence",
-          "central bank interest rate forecast",
-          "FOMC rate cut expectations",
-          "quantitative market research",
-          "deterministic economic calendar"
-        ]}
+        keywords={["market research", "forex analysis", "macroeconomic research", "commodities research", "trading technology"]}
       />
-
-      <div className="relative min-h-screen bg-[var(--ifx-bg)] text-[var(--ifx-text)] pb-24">
-        {/* Ambient Top Glow */}
-        <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[400px] bg-[radial-gradient(ellipse_at_top,rgba(0,163,255,0.12),transparent_70%)]" />
-
-        {/* ── HEADER ── */}
-        <section className="relative z-10 pt-10 pb-16 max-w-7xl mx-auto px-6 sm:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00a3ff]/30 bg-[#00a3ff]/10 text-[#63e6ff] text-[10px] font-black uppercase tracking-[0.25em] mb-4">
-            <Radar className="w-3.5 h-3.5" /> Quantitative Macro Intelligence Desk
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
-            Deterministic Macro Telemetry. <br />
-            <span className="text-shimmer">Zero Synthetic Journalism.</span>
-          </h1>
-
-          <p className="text-sm sm:text-base text-[var(--ifx-text-muted)] max-w-2xl mx-auto mt-4 leading-relaxed">
-            Our quantitative research desk ingests verified primary-source releases directly from central banks and statistical bureaus. Rigorous event classification, deterministic volatility impact scoring, and institutional strategy notes.
-          </p>
-        </section>
-
-        {/* ── TOP MACRO DRIVER OF THE WEEK ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 mb-16">
-          <div className="rounded-3xl border border-[#00a3ff]/30 bg-gradient-to-r from-[rgba(10,20,40,0.85)] to-[rgba(6,12,24,0.95)] backdrop-blur-2xl p-8 sm:p-12 shadow-2xl relative overflow-hidden">
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 border-b border-white/10 pb-6 mb-8">
+      <main className="min-h-screen bg-[#07101D] text-white">
+        <section className="relative overflow-hidden border-b border-white/10">
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_12%_0%,rgba(214,180,106,0.15),transparent_42%),linear-gradient(115deg,rgba(13,29,48,0.9),rgba(7,16,29,0.2)_65%)]" />
+          <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-12 sm:pt-20 pb-12 sm:pb-16">
+            <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#D6B46A]">
+              <span>IFXTrades</span><span className="text-white/30">/</span><span>Research & insights</span>
+            </div>
+            <div className="grid lg:grid-cols-[1.2fr_.8fr] gap-10 items-end mt-6">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#00a3ff] flex items-center gap-2">
-                  <Activity className="w-3.5 h-3.5" /> PRIMARY REGIME VOLATILITY DRIVER
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-                  {intelData?.top_driver?.headline || "Federal Reserve Monetary Policy & Global FX Divergence"}
-                </h2>
-              </div>
-              <div className="flex items-center gap-4 shrink-0 font-mono text-xs">
-                <div className="px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-bold flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4" /> IMPACT RATING: HIGH
-                </div>
-                <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/80">
-                  CONFIDENCE: 98.4%
+                <h1 className="max-w-3xl text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.05]">Research that puts the market in context.</h1>
+                <p className="max-w-2xl mt-6 text-sm sm:text-base leading-7 text-slate-300">Market coverage, macroeconomic context and trading technology research—organized for readers who want the source, the detail and the bigger picture.</p>
+                <div className="flex flex-wrap gap-3 mt-8">
+                  <Link to="/intelligence" className="inline-flex items-center gap-2 rounded-lg bg-[#D6B46A] px-5 py-3 text-xs font-bold text-[#101827] hover:bg-[#e7c985] transition-colors">Open market intelligence <ArrowUpRight className="w-4 h-4" /></Link>
+                  <Link to="/calendar" className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-xs font-semibold text-white hover:bg-white/5 transition-colors">Economic calendar <CalendarDays className="w-4 h-4" /></Link>
                 </div>
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-4 text-xs sm:text-sm text-[var(--ifx-text-muted)] leading-relaxed">
-                <p>
-                  {intelData?.top_driver?.why_it_matters ||
-                    intelData?.top_driver?.subheadline ||
-                    "Current macroeconomic telemetry indicates an intensifying divergence in central bank reaction functions between the Federal Reserve and the European Central Bank. Real yield differentials continue to anchor USD structural support across G10 crosses."}
-                </p>
-                <div className="p-4 rounded-xl border border-white/5 bg-white/[0.02] space-y-2">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-white">Affected Asset Regimes:</div>
-                  <div className="flex flex-wrap gap-2 font-mono text-xs">
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">EUR/USD: Bearish Bias</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">USD/JPY: High Sensitivity</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">XAU/USD: Sovereign Safe Haven</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">US500: Gamma Hedging</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Source Verification Box */}
-              <div className="p-6 rounded-2xl border border-white/10 bg-black/40 space-y-3 font-mono text-xs">
-                <div className="text-[10px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED PRIMARY SOURCES
-                </div>
-                <div className="space-y-2 text-white/70 text-[11px]">
-                  <div>• Federal Reserve FOMC Statement & Minutes</div>
-                  <div>• US Bureau of Labor Statistics (BLS) CPI / NFP</div>
-                  <div>• CME FedWatch Futures Probability Index</div>
-                  <div>• Eurostat Harmonized Index of Consumer Prices</div>
-                </div>
-                <div className="pt-2 border-t border-white/10 text-[10px] text-white/40">
-                  Zero LLM speculation. 100% deterministic government telemetry.
+              <div className="rounded-2xl border border-white/10 bg-[#0D1A2B]/80 p-6 sm:p-7">
+                <div className="flex items-center gap-2 text-[#D6B46A] text-[10px] font-bold uppercase tracking-[0.18em]"><ShieldCheck className="w-4 h-4" /> Editorial standards</div>
+                <h2 className="mt-4 text-xl font-semibold">Evidence before interpretation.</h2>
+                <p className="mt-3 text-sm leading-6 text-slate-300">Published articles are presented from the IFXTrades content archive. External market updates should retain their original publisher, publication time and source link. Analysis and opinion are identified as such.</p>
+                <div className="mt-5 pt-5 border-t border-white/10 grid grid-cols-2 gap-4">
+                  <div><div className="text-xs text-slate-400">Coverage</div><div className="mt-1 text-sm font-semibold">Macro · FX · Markets</div></div>
+                  <div><div className="text-xs text-slate-400">Archive</div><div className="mt-1 text-sm font-semibold">Published research</div></div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ── CENTRAL BANK MONETARY POLICY MATRIX ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 mb-16">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white">
-              G10 Central Bank Policy Tracker
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--ifx-text-muted)] mt-2">
-              Current policy rates, next meeting schedules, and market-implied futures rate expectations.
-            </p>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[rgba(10,16,28,0.7)] backdrop-blur-2xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-white/10 bg-white/[0.03] text-[9px] font-black uppercase tracking-[0.25em] text-[var(--ifx-text-muted)]">
-                    <th className="py-4 px-6">Central Bank</th>
-                    <th className="py-4 px-4">Current Benchmark Rate</th>
-                    <th className="py-4 px-4">Next Decision Date</th>
-                    <th className="py-4 px-4">Market Expectation</th>
-                    <th className="py-4 px-4 text-center">Policy Stance</th>
-                    <th className="py-4 px-6 text-right">Primary Source</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 font-mono">
-                  {[
-                    { bank: "Federal Reserve (Fed)", rate: "4.75% - 5.00%", date: "Nov 07, 2026", exp: "25 bps Rate Cut (88% Implied)", stance: "Dovish Pivot", stanceColor: "text-blue-400", source: "federalreserve.gov" },
-                    { bank: "European Central Bank (ECB)", rate: "3.25%", date: "Dec 12, 2026", exp: "25 bps Rate Cut (75% Implied)", stance: "Accommodative", stanceColor: "text-blue-400", source: "ecb.europa.eu" },
-                    { bank: "Bank of England (BOE)", rate: "5.00%", date: "Nov 07, 2026", exp: "Hold / 25 bps Cut (55% Split)", stance: "Neutral Stance", stanceColor: "text-amber-400", source: "bankofengland.co.uk" },
-                    { bank: "Bank of Japan (BOJ)", rate: "0.25%", date: "Dec 19, 2026", exp: "Possible 25 bps Hike (42% Implied)", stance: "Hawkish Normalization", stanceColor: "text-emerald-400", source: "boj.or.jp" },
-                    { bank: "Reserve Bank of Australia (RBA)", rate: "4.35%", date: "Nov 05, 2026", exp: "Hold at 4.35% (92% Implied)", stance: "Restrictive", stanceColor: "text-purple-400", source: "rba.gov.au" }
-                  ].map((row, i) => (
-                    <tr key={i} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-4 px-6 font-sans font-bold text-white flex items-center gap-2">
-                        <span>{row.bank}</span>
-                      </td>
-                      <td className="py-4 px-4 font-bold text-white">{row.rate}</td>
-                      <td className="py-4 px-4 text-white/80">{row.date}</td>
-                      <td className="py-4 px-4 text-[var(--ifx-text-soft)]">{row.exp}</td>
-                      <td className="py-4 px-4 text-center font-bold">
-                        <span className={cn("px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px]", row.stanceColor)}>
-                          {row.stance}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6 text-right">
-                        <a
-                          href={`https://${row.source}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[10px] text-[#00a3ff] hover:underline"
-                        >
-                          {row.source} <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* ── WEEKLY INSTITUTIONAL RESEARCH MEMOS ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 mb-20">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+        <PageSection className="pt-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-7">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
-                Institutional Research Notes
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--ifx-text-muted)] mt-1">
-                Executive macro briefings compiled by our senior quantitative desk.
-              </p>
+              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D6B46A]">The research desk</div>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">Latest research & perspectives</h2>
+              <p className="mt-2 text-sm text-slate-400">Browse the latest published work from the IFXTrades archive.</p>
             </div>
-            <Link
-              to="/blog"
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#00a3ff] hover:underline"
-            >
-              Browse Full Research Archive <ArrowUpRight className="w-4 h-4" />
-            </Link>
+            <form onSubmit={handleSearch} className="flex w-full lg:max-w-md">
+              <label htmlFor="research-search" className="sr-only">Search research</label>
+              <div className="flex flex-1 items-center gap-2 rounded-l-lg border border-white/15 bg-white/[0.04] px-3">
+                <Search className="w-4 h-4 text-slate-400" />
+                <input id="research-search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search topics or headlines" className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-slate-500" />
+              </div>
+              <button type="submit" className="rounded-r-lg bg-white/10 px-4 text-xs font-semibold hover:bg-white/15">Search</button>
+            </form>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                title: "Q4 Global FX Regime & Central Bank Divergence: USD vs EUR/JPY",
-                date: "October 2026",
-                category: "MACRO REGIMES",
-                readTime: "8 min read",
-                summary: "Examines real yield differentials, sovereign debt issuance pressures, and historical backtests of G10 currency trajectories during rate-cutting cycles."
-              },
-              {
-                title: "Gold (XAU/USD) Sovereign Reserve Accumulation & Real Yield Dynamics",
-                date: "October 2026",
-                category: "COMMODITIES",
-                readTime: "6 min read",
-                summary: "Quantitative analysis of non-Western central bank gold reserve purchases, physical bar settlement volumes, and correlation breaks against real US 10-year yields."
-              },
-              {
-                title: "Systematic Volatility Arbitrage: S&P 500 Gamma Imbalances & FOMC Risk",
-                date: "October 2026",
-                category: "QUANT ALGORITHMS",
-                readTime: "11 min read",
-                summary: "Detailed volatility surface modeling around scheduled Federal Reserve decisions, dealer gamma flipping points, and execution bridging parameters."
-              }
-            ].map((memo, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col justify-between p-6 rounded-2xl border border-white/10 bg-[rgba(14,20,40,0.5)] backdrop-blur-xl hover:border-[#00a3ff]/40 transition-all group"
-              >
-                <div>
-                  <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-widest text-[#00a3ff] mb-3">
-                    <span>{memo.category}</span>
-                    <span className="text-white/40">{memo.readTime}</span>
-                  </div>
-                  <h3 className="text-base font-bold text-white group-hover:text-[#00a3ff] transition-colors mb-2 leading-snug">
-                    {memo.title}
-                  </h3>
-                  <p className="text-xs text-[var(--ifx-text-muted)] leading-relaxed mb-6">
-                    {memo.summary}
-                  </p>
-                </div>
+          <div className="flex gap-2 overflow-x-auto pb-3 mb-6">
+            {categories.map(category => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${activeCategory === category ? "border-[#D6B46A] bg-[#D6B46A] text-[#101827]" : "border-white/15 text-slate-300 hover:border-white/35"}`}>{category}</button>)}
+          </div>
 
-                <div className="pt-4 border-t border-white/10 flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-white/40">{memo.date}</span>
-                  <Link
-                    to="/blog"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#63e6ff] hover:text-white transition-colors"
-                  >
-                    Read Note <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
+          {error && <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-rose-400/25 bg-rose-400/5 p-4 text-sm text-rose-200"><span>{error}</span><button onClick={() => void loadPosts(true)} className="inline-flex items-center gap-2 font-semibold"><RefreshCw className="w-4 h-4" /> Retry</button></div>}
+
+          {featured && (
+            <Link to={`/blog/${featured.slug}`} className="group grid lg:grid-cols-[1.05fr_.95fr] overflow-hidden rounded-2xl border border-white/10 bg-[#0D1A2B] hover:border-[#D6B46A]/50 transition-colors">
+              <div className="relative min-h-[240px] sm:min-h-[340px] bg-[#14243A]">
+                <img src={resolveBlogImage(featured, "thumb")} alt={featured.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/noise.png"; }} />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#07101D]/60 to-transparent" />
+                <div className="absolute left-5 bottom-5 rounded-full border border-white/20 bg-black/50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider">Featured research</div>
+              </div>
+              <div className="flex flex-col justify-center p-6 sm:p-9">
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#D6B46A]"><Newspaper className="w-4 h-4" /> {featured.category || "Research"}</div>
+                <h3 className="mt-4 text-2xl sm:text-3xl font-semibold leading-tight group-hover:text-[#E7C985] transition-colors">{featured.title}</h3>
+                <p className="mt-4 text-sm leading-7 text-slate-300">{excerpt(featured) || "Open this published article to read the full research and supporting context."}</p>
+                <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5 text-xs text-slate-400">
+                  <span className="inline-flex items-center gap-2"><CalendarDays className="w-4 h-4" />{featured.created_at ? new Date(featured.created_at).toLocaleDateString() : "Publication date not supplied"}</span>
+                  <span className="inline-flex items-center gap-2 font-semibold text-[#D6B46A]">Read research <ArrowRight className="w-4 h-4" /></span>
                 </div>
               </div>
+            </Link>
+          )}
+
+          <div className="mt-7 grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            {archive.map(post => (
+              <article key={post.id} className="group overflow-hidden rounded-xl border border-white/10 bg-[#0D1A2B] hover:border-[#D6B46A]/40 transition-colors">
+                <Link to={`/blog/${post.slug}`} className="block">
+                  <div className="relative aspect-[16/9] overflow-hidden bg-[#14243A]">
+                    <img src={resolveBlogImage(post, "thumb")} alt={post.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/noise.png"; }} />
+                  </div>
+                  <div className="p-5">
+                    <div className="flex items-center justify-between gap-3 text-[10px] uppercase tracking-wider text-[#D6B46A]"><span>{post.category || "Research"}</span><span className="text-slate-500">{post.created_at ? new Date(post.created_at).toLocaleDateString() : "Date unavailable"}</span></div>
+                    <h3 className="mt-3 text-lg font-semibold leading-snug text-white group-hover:text-[#E7C985]">{post.title}</h3>
+                    <p className="mt-3 text-sm leading-6 text-slate-400">{excerpt(post) || "Read the published article for the full analysis."}</p>
+                    <div className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#D6B46A]">Read article <ArrowUpRight className="w-4 h-4" /></div>
+                  </div>
+                </Link>
+              </article>
             ))}
           </div>
-        </section>
 
-        {/* ── DISPATCH SUBSCRIPTION & TELEGRAM CHANNEL ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8">
-          <div className="rounded-3xl border border-[#00a3ff]/30 bg-gradient-to-r from-[#030914] via-[#051426] to-[#030914] p-8 sm:p-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00a3ff]/10 text-[#63e6ff] text-[10px] font-black uppercase tracking-wider">
-                  <Send className="w-3.5 h-3.5" /> Realtime Institutional Dispatch
-                </div>
-                <h3 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white leading-tight">
-                  Receive Instant Macro Briefings On Telegram
-                </h3>
-                <p className="text-xs sm:text-sm text-[var(--ifx-text-muted)] leading-relaxed">
-                  Join our verified institutional research channel on Telegram for instantaneous event flashes, central bank statement releases, and morning market opening notes.
-                </p>
-                <div className="pt-2 flex items-center gap-4">
-                  <a
-                    href="https://t.me/ifxtrades"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#00a3ff] hover:bg-[#008bff] text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-[#00a3ff]/30 hover:scale-105 transition-all"
-                  >
-                    Join Telegram Dispatch Desk <ArrowUpRight className="w-4 h-4" />
-                  </a>
-                </div>
-              </div>
+          {!loading && filteredPosts.length === 0 && !error && <div className="rounded-2xl border border-white/10 bg-[#0D1A2B] py-16 text-center"><BookOpen className="mx-auto h-8 w-8 text-slate-500" /><h3 className="mt-4 text-lg font-semibold">No published research in this view</h3><p className="mt-2 text-sm text-slate-400">Try another category or search term. New articles appear here after publication.</p></div>}
+          {loading && <div className="py-10 text-center text-sm text-slate-400">Loading published research…</div>}
+          {!loading && hasMore && posts.length >= PAGE_SIZE && <div className="mt-8 text-center"><button onClick={() => void loadPosts(false)} className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-xs font-semibold hover:border-[#D6B46A]/60 hover:text-[#E7C985]"><RefreshCw className="w-4 h-4" /> Load more research</button></div>}
+        </PageSection>
 
-              {/* Email Briefing Form */}
-              <div className="lg:col-span-5 p-6 rounded-2xl border border-white/10 bg-black/40">
-                <div className="text-sm font-bold text-white mb-1">Weekly Executive Macro Memo</div>
-                <p className="text-xs text-[var(--ifx-text-muted)] mb-4">Delivered straight to your inbox every Sunday evening before Asia market open.</p>
-
-                {subscribed ? (
-                  <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" /> Subscribed successfully to Weekly Memo.
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubscribe} className="space-y-3">
-                    <input
-                      type="email"
-                      value={emailInput}
-                      onChange={(e) => setEmailInput(e.target.value)}
-                      placeholder="corporate.email@institution.com"
-                      required
-                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#00a3ff] transition-all"
-                    />
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
-                    >
-                      Subscribe To Research Memo
-                    </button>
-                  </form>
-                )}
-              </div>
+        <section className="max-w-7xl mx-auto px-5 sm:px-8 pb-16">
+          <div className="grid lg:grid-cols-[1fr_.8fr] gap-8 rounded-2xl border border-white/10 bg-[#0D1A2B] p-6 sm:p-9">
+            <div>
+              <div className="flex items-center gap-2 text-[#D6B46A] text-[10px] font-bold uppercase tracking-[0.18em]"><Mail className="w-4 h-4" /> Research updates</div>
+              <h2 className="mt-3 text-2xl font-semibold">Get new research in your inbox.</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">Subscribe for IFXTrades editorial updates. We only confirm your subscription when the request is successfully recorded.</p>
             </div>
+            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 self-center">
+              <label htmlFor="research-email" className="sr-only">Email address</label>
+              <input id="research-email" type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="Your email address" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/20 px-4 py-3 text-sm outline-none focus:border-[#D6B46A]" />
+              <button type="submit" disabled={subscribing} className="rounded-lg bg-[#D6B46A] px-5 py-3 text-xs font-bold text-[#101827] disabled:opacity-60">{subscribing ? "Submitting…" : "Subscribe"}</button>
+              {subscriptionMessage && <p role="status" className="basis-full text-xs text-slate-300">{subscriptionMessage}</p>}
+            </form>
           </div>
+          <p className="mt-5 text-[11px] leading-5 text-slate-500">Market research is informational and educational, not investment advice or a recommendation to trade. External sources remain the property of their respective publishers.</p>
         </section>
-      </div>
+      </main>
     </>
   );
 };
