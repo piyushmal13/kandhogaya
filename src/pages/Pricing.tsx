@@ -140,11 +140,11 @@ export const Pricing: React.FC = () => {
                       Free Intelligence Wire
                     </h3>
                     <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Essential daily macro calendar events and central bank summaries for active FX and commodity traders.
+                      Explore published market research and source-attributed economic information when available.
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#F5F2EB]">Terms agreed</span>
+                    <span className="text-4xl font-black text-[#F5F2EB]">$0</span>
                     <span className="text-xs text-white/40 uppercase font-mono">/ Forever</span>
                   </div>
 
