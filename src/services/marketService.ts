@@ -5,6 +5,15 @@ import { MarketPair } from "../types";
 // Eight instruments fit the documented free-tier refresh budget in a single batch.
 const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
 
+interface MarketCacheRow {
+  symbol?: unknown;
+  price?: unknown;
+  created_at?: unknown;
+  last_updated?: unknown;
+  change?: unknown;
+  change_24h?: unknown;
+}
+
 export interface MarketTickerItem extends MarketPair {
   rawPrice: number | null;
   bid: number | null;
@@ -15,26 +24,51 @@ export interface MarketTickerItem extends MarketPair {
   source: string;
 }
 
-function normalizeQuote(value: any): WebsiteMarketQuote | null {
-  if (!value || typeof value.symbol !== "string") return null;
-  const price = value.price === null ? null : Number(value.price);
-  const timestamp = typeof value.timestamp === "string" && Number.isFinite(Date.parse(value.timestamp))
-    ? value.timestamp
+const MARKET_STATUSES = new Set<WebsiteMarketQuote["status"]>([
+  "live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable"
+]);
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
     : null;
-  const status = ["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable"].includes(value.status)
-    ? value.status
+}
+
+function finiteNumber(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function normalizeMarketQuote(value: unknown): WebsiteMarketQuote | null {
+  const record = asRecord(value);
+  if (!record || typeof record.symbol !== "string" || !record.symbol.trim()) return null;
+
+  const price = finiteNumber(record.price);
+  const timestamp = typeof record.timestamp === "string" && Number.isFinite(Date.parse(record.timestamp))
+    ? record.timestamp
+    : "";
+  const status = typeof record.status === "string" && MARKET_STATUSES.has(record.status as WebsiteMarketQuote["status"])
+    ? record.status as WebsiteMarketQuote["status"]
     : "unavailable";
+  const delay = finiteNumber(record.delay_seconds);
+
+  const positiveOrNull = (input: unknown): number | null => {
+    const parsed = finiteNumber(input);
+    return parsed !== null && parsed > 0 ? parsed : null;
+  };
+
   return {
-    symbol: value.symbol,
-    price: price !== null && Number.isFinite(price) && price > 0 ? price : null,
-    change_24h_pct: value.change_24h_pct === null || value.change_24h_pct === undefined || !Number.isFinite(Number(value.change_24h_pct))
-      ? null : Number(value.change_24h_pct),
-    bid: value.bid === null || value.bid === undefined || !Number.isFinite(Number(value.bid)) ? null : Number(value.bid),
-    ask: value.ask === null || value.ask === undefined || !Number.isFinite(Number(value.ask)) ? null : Number(value.ask),
-    status: status as WebsiteMarketQuote["status"],
-    timestamp: timestamp || "",
-    delay_seconds: Number.isFinite(Number(value.delay_seconds)) ? Number(value.delay_seconds) : 0,
-    source: typeof value.source === "string" ? value.source : "Unknown provider"
+    symbol: record.symbol.trim(),
+    price: price !== null && price > 0 ? price : null,
+    change_24h_pct: finiteNumber(record.change_24h_pct),
+    bid: positiveOrNull(record.bid),
+    ask: positiveOrNull(record.ask),
+    status,
+    timestamp,
+    delay_seconds: delay === null ? 0 : Math.max(0, Math.floor(delay)),
+    source: typeof record.source === "string" && record.source.trim() ? record.source.trim() : "Unknown provider"
   };
 }
 
@@ -72,7 +106,7 @@ export const marketService = {
       });
       if (response.ok) {
         const payload: unknown = await response.json();
-        if (Array.isArray(payload)) quotes = payload.map(normalizeQuote).filter((quote): quote is WebsiteMarketQuote => quote !== null);
+        if (Array.isArray(payload)) quotes = payload.map(normalizeMarketQuote).filter((quote): quote is WebsiteMarketQuote => quote !== null);
       }
     } catch {
       // Database cache is the only fallback; never synthesize a market quote.
@@ -91,7 +125,7 @@ export const marketService = {
         // Query the live schema first to avoid 400 errors from missing change_24h column.
         let timestampColumn: "last_updated" | "created_at" = "created_at";
         let changeColumn: "change_24h" | "change" = "change";
-        let rows: any[] = [];
+        let rows: MarketCacheRow[] = [];
         const liveCacheResult = await supabase
           .from("market_data")
           .select("id, symbol, price, change, created_at")
@@ -105,14 +139,14 @@ export const marketService = {
             .in("symbol", databaseSymbols)
             .order("last_updated", { ascending: false });
           if (alternateCacheResult.error) throw alternateCacheResult.error;
-          rows = Array.isArray(alternateCacheResult.data) ? alternateCacheResult.data : [];
+          rows = Array.isArray(alternateCacheResult.data) ? alternateCacheResult.data as MarketCacheRow[] : [];
           timestampColumn = "last_updated";
           changeColumn = "change_24h";
         } else {
-          rows = Array.isArray(liveCacheResult.data) ? liveCacheResult.data : [];
+          rows = Array.isArray(liveCacheResult.data) ? liveCacheResult.data as MarketCacheRow[] : [];
         }
         for (const row of rows) {
-          const cacheRow = row as Record<string, unknown>;
+          const cacheRow = row;
           const rawSymbol = String(cacheRow.symbol || "").trim().toUpperCase();
           const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
           const existing = bySymbol.get(symbol);

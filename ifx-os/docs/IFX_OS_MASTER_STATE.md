@@ -76,6 +76,7 @@ All new iFXTrades OS subsystems reside strictly under `/ifx-os/`:
 | **ADR-004** | 2026-09-10 | Versioned Quantitative Impact Scoring (1.0–10.0) | Transparent scoring formula (`v1.0.0`) preserving historical audit integrity. | **Approved** |
 | **ADR-005** | 2026-09-10 | Strict Zod Schema Enforcement on AI Outputs | Rejects unformatted HTML or hallucinated financial metrics. | **Approved** |
 | **ADR-006** | 2026-09-10 | Permanent Quarantine of `seed-news-pipeline.ts` | Eliminates risk of automated database truncation. | **Approved** |
+| **ADR-007** | 2026-11-24 | Physical Removal of `seed-news-pipeline.ts` | Removes an unsafe executable after confirming no runtime entry point. | **Approved** |
 | **ADR-007** | 2026-09-10 | Elimination of Jitter Math & Fake Telemetry | Replace with genuine data and explicit offline indicators. | **Approved** |
 | **ADR-008** | 2026-09-10 | Decoupling Visual Generation from Text Engine | Fast text alerts (<5s) unaffected by 30s visual rendering queues. | **Approved** |
 | **ADR-009** | 2026-09-10 | SSRF-Hardened Ingestion Fetcher & Registry Enclave | Rejects private IP ranges, cloud metadata, and unregistered URLs. | **Approved** |

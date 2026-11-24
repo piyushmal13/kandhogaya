@@ -463,3 +463,11 @@
 - **Tradeoffs**: In-memory runtime override must be synchronized with persistent storage.
 - **Impact**: Instantaneous fail-safe mechanism against rogue automation.
 - **Reversibility**: Permanent operational safety feature.
+
+
+## ADR-007: Physical Removal of the Quarantined Legacy News Seeder
+- **Date**: 2026-11-24
+- **Status**: Approved
+- **Decision**: Delete `scripts/seed-news-pipeline.ts` from the repository rather than leave a destructive executable in a general-purpose scripts directory.
+- **Reason**: The script deleted all public content rows with a null author and generated 500 synthetic article variations with injected promotional content. It had no package-script or CI workflow entry point; repository references described it as quarantined and forbidden to execute.
+- **Safety**: This change removes source code only. It does not execute the script, access Supabase, delete database rows, or modify production content.
