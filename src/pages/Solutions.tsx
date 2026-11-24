@@ -54,7 +54,7 @@ const GROWTH_MODULES: GrowthModule[] = [
     id: "ib-network",
     badge: "Pillar 02",
     title: "IB Network Onboarding & Retention",
-    metric: "3.4x Higher 90-Day IB Volume Retention",
+    metric: "IB Volume & Retention Analytics",
     description:
       "Scale your Introducing Broker (IB) and affiliate infrastructure into an unstoppable regional distribution engine. We structure multi-tier rebate architectures, produce white-glove IB pitch decks, and build automated volume incentive programs that keep master IBs fiercely loyal to your brokerage.",
     deliverables: [
