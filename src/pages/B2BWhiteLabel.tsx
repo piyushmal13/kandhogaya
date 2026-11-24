@@ -74,7 +74,7 @@ export const B2BWhiteLabel = () => {
   };
 
   return (
-    <div className="bg-[#010203] text-white selection:bg-emerald-500 selection:text-black min-h-screen pt-36 pb-24 overflow-hidden relative">
+    <div className="bg-[#080B10] text-white selection:bg-[#D6B46A] selection:text-[#080B10] min-h-screen pt-8 pb-16 overflow-hidden relative">
       <PageMeta 
         title="B2B Turnkey White Label Solutions" 
         description="Launch your proprietary algorithmic brokerage inside 30 days. Complete turnkey solutions including branded consoles, custom logos, payment processing, and deep ECN aggregates."
