@@ -231,7 +231,7 @@ export const BlogDetail = () => {
 
   if (loading) {
     return (
-      <div className="pt-40 min-h-screen bg-[#010203] text-center text-white">
+      <div className="pt-8 min-h-screen bg-[#080B10] text-center text-white">
         <PageMeta title="Market Insight | IFX Trades" description="Loading IFXTrades market insight." path={pathname} />
         <motion.div 
           animate={{ rotate: 360 }}
@@ -247,7 +247,7 @@ export const BlogDetail = () => {
 
   if (!post) {
     return (
-      <div className="pt-40 min-h-screen bg-[#010203] text-center text-white">
+      <div className="pt-40 min-h-screen bg-[#080B10] text-center text-white">
         <PageMeta
           title="Insight Not Found"
           description="The requested IFXTrades market insight could not be found."
@@ -280,7 +280,7 @@ export const BlogDetail = () => {
   const sidebarPartner = DYNAMIC_PARTNERS[sidebarKey];
 
   return (
-    <div className="bg-[#010203] min-h-screen overflow-hidden selection:bg-blue-500/30 selection:text-white">
+    <div className="bg-[#080B10] min-h-screen overflow-hidden selection:bg-blue-500/30 selection:text-white">
       <PageMeta
         title={`${post.title} | Market Insight`}
         description={boldHeadline || (post.content || "").slice(0, 160)}
@@ -573,7 +573,7 @@ export const BlogDetail = () => {
       </div>
 
       {/* Footer Promo */}
-      <div className="bg-white/5 pt-32 pb-24 border-t border-white/5">
+      <div className="bg-white/5 pt-10 pb-16 border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4">
           <WebinarPromoInline />
         </div>
