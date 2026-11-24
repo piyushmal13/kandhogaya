@@ -231,6 +231,7 @@ export const Academy: React.FC = () => {
                         />
                       </div>
 
+                      {webinarError && <p role="alert" className="text-xs text-rose-300">{webinarError}</p>}
                       <button
                         type="submit"
                         disabled={isSubmittingWebinar}
@@ -397,9 +398,9 @@ export const Academy: React.FC = () => {
                     <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
                       <Check className="w-6 h-6" />
                     </div>
-                    <h3 className="text-xl font-bold text-white">Payment Submission Recorded</h3>
+                    <h3 className="text-xl font-bold text-white">Payment reference received</h3>
                     <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                      Our settlement system is scanning the blockchain for your transaction hash. Download links and your private app activation token will be delivered to <strong>{passEmail}</strong> within 1-3 minutes.
+                      Your transaction reference has been submitted for review. This form does not independently verify an on-chain payment or automatically activate access. The IFXTrades team will contact <strong>{passEmail}</strong> after reviewing the submission.
                     </p>
                     <button
                       onClick={() => setIsModalOpen(false)}
@@ -497,6 +498,7 @@ export const Academy: React.FC = () => {
                         />
                       </div>
 
+                      {orderError && <p role="alert" className="text-xs text-rose-300">{orderError}</p>}
                       <button
                         type="submit"
                         disabled={isSubmittingOrder || !passEmail || !txHash}
