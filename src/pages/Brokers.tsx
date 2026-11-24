@@ -184,25 +184,25 @@ export const Brokers: React.FC = () => {
           </div>
         </section>
 
-        {/* Section 2: White-Label MT5 Gateway Licensing */}
+        {/* Section 2: MT5 Telemetry & Risk Directive Integration */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-4">
-              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Algorithmic Broker Technology</span>
+              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">MT5 Integration Technology</span>
               <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
-                Custom White-Label Gateway <br />
-                <span className="text-[#38BDF8]">Directly On Your MT5 Server</span>
+                Custom MT5 Telemetry Integration <br />
+                <span className="text-[#38BDF8]">Connected Through HTTPS APIs</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
-                Equip your sales team with an institutional algorithmic offering. We brand our Named-Pipe Gateway with your brokerage name, logos, and server IP addresses. Traders connect effortlessly with cryptographic zero-password authentication.
+                Scope a trader-side MT5 Expert Advisor and HTTPS integration for trade telemetry and account risk directives. Broker-specific deployment, branding, permissions, and security requirements are assessed before any implementation commitment.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 {[
-                  "Branded MT5 Gateway (.ex5 & installer)",
-                  "Custom broker server IP whitelisting",
-                  "MT5 trade telemetry and risk-directive integration",
-                  "Real-time volume telemetry dashboard"
+                  "Trader-side MT5 Expert Advisor integration",
+                  "Account sync-token configuration",
+                  "Closed-trade telemetry ingestion",
+                  "Custom risk-directive integration (scoped separately)"
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -216,15 +216,15 @@ export const Brokers: React.FC = () => {
               <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center mx-auto mb-4">
                 <Server className="w-6 h-6" />
               </div>
-              <h4 className="text-base font-bold text-white uppercase tracking-wider">Enterprise MT5 Gateway</h4>
+              <h4 className="text-base font-bold text-white uppercase tracking-wider">MT5 Integration Project</h4>
               <p className="text-xs text-slate-400 mt-2">
-                Deployable within 72 hours across live MT5 broker infrastructure with full technical support.
+                Delivery timing depends on broker access, integration scope, testing, and security review.
               </p>
               <div className="mt-6 p-4 rounded-xl bg-[#06080D] border border-white/5 text-left text-xs font-mono space-y-1 text-slate-300">
-                <div className="text-slate-500">// Terminal Bridge Config</div>
-                <div>Broker: [Your Brokerage Brand]</div>
-                <div>Status: <span className="text-emerald-400">Online (Latency &lt;2ms)</span></div>
-                <div>Security: Encrypted Named Pipe SHA-256</div>
+                <div className="text-slate-500">// Integration Scope</div>
+                <div>Transport: HTTPS API</div>
+                <div>Status: <span className="text-amber-300">Configured per project</span></div>
+                <div>Execution: Trader-side MT5 terminal</div>
               </div>
             </div>
           </div>
