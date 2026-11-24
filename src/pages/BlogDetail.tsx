@@ -377,23 +377,19 @@ export const BlogDetail = () => {
 
             </motion.div>
 
-            {/* In-content Dynamic Broker Ad Banner (Pushed dynamically from Supabase if present) */}
-            {incontentBanner ? (
-              <BrokerAdBanner 
-                name={incontentBanner.title}
-                logoUrl={incontentBanner.image_url || activePartner.logoUrl}
-                referralUrl={incontentBanner.link_url || activePartner.referralUrl}
-                tagline={incontentBanner.metadata?.tagline || activePartner.tagline}
-                description={incontentBanner.description || activePartner.description}
-              />
-            ) : (
-              <BrokerAdBanner 
-                name={activePartner.name}
-                logoUrl={activePartner.logoUrl}
-                referralUrl={activePartner.referralUrl}
-                tagline={activePartner.tagline}
-                description={activePartner.description}
-              />
+
+            {/* Show sponsored content only when a configured banner record includes a destination. */}
+            {incontentBanner?.link_url && (
+              <a href={incontentBanner.link_url} target="_blank" rel="noopener noreferrer" className="my-10 block rounded-xl border border-white/10 bg-[#10151D] p-5 transition-colors hover:border-[#D6B46A]/30">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">Sponsored placement</div>
+                <div className="mt-3 flex items-center gap-4">
+                  {incontentBanner.image_url && <img src={incontentBanner.image_url} alt="" className="h-9 max-w-24 object-contain" />}
+                  <div>
+                    <div className="text-sm font-semibold text-white">{incontentBanner.title}</div>
+                    {incontentBanner.description && <p className="mt-1 text-xs leading-5 text-slate-400">{incontentBanner.description}</p>}
+                  </div>
+                </div>
+              </a>
             )}
 
             {/* Author Bio Footer */}
@@ -441,35 +437,18 @@ export const BlogDetail = () => {
           {/* Sidebar */}
           <div className="lg:col-span-4 space-y-12">
             <div className="lg:hidden">
-              <KeyInsightsCard insights={keyInsights} />
-            </div>
+      
+              {sidebarBanner?.link_url && (
+                <a href={sidebarBanner.link_url} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-white/10 bg-[#10151D] p-5 transition-colors hover:border-[#D6B46A]/30">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">Sponsored placement</div>
+                  {sidebarBanner.image_url && <img src={sidebarBanner.image_url} alt="" className="mt-4 h-9 max-w-28 object-contain" />}
+                  <h3 className="mt-4 text-base font-semibold text-white">{sidebarBanner.title}</h3>
+                  {sidebarBanner.description && <p className="mt-2 text-xs leading-5 text-slate-400">{sidebarBanner.description}</p>}
+                  <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#D6B46A]">Visit sponsor <ArrowUpRight className="h-3.5 w-3.5" /></span>
+                </a>
+              )}
 
-            <div className="sticky top-24 space-y-12">
-              
-              {/* Dynamic Mapped Sidebar Brand Promo Card (Pushed dynamically from Supabase if present) */}
-              <div className="p-[1px] bg-gradient-to-br from-blue-500/20 via-white/5 to-transparent rounded-[40px] border border-white/5">
-                <div className="bg-[#080B12]/80 backdrop-blur-xl p-10 rounded-[39px] relative overflow-hidden text-center">
-                  <div className="h-10 flex items-center justify-center mb-6">
-                    <img 
-                      src={sidebarBanner ? (sidebarBanner.image_url || sidebarPartner.logoUrl) : sidebarPartner.logoUrl} 
-                      className="h-8 max-w-[120px] object-contain grayscale opacity-60 filter brightness-0 invert" 
-                      alt={sidebarBanner ? sidebarBanner.title : sidebarPartner.name} 
-                    />
-                  </div>
-                  <h3 className="text-xl font-black text-white uppercase tracking-tighter mb-4 leading-none">
-                    {sidebarBanner ? sidebarBanner.title : sidebarPartner.name}
-                  </h3>
-                  <p className="text-gray-500 text-[10px] leading-relaxed mb-8 uppercase tracking-widest font-mono">
-                    {sidebarBanner ? (sidebarBanner.metadata?.tagline || sidebarPartner.tagline) : sidebarPartner.tagline}
-                  </p>
-                  <p className="text-gray-400 text-xs leading-relaxed mb-8 px-2 font-medium">
-                    {sidebarBanner ? (sidebarBanner.description || sidebarPartner.description) : sidebarPartner.description}
-                  </p>
-                  <a 
-                    href={sidebarBanner ? (sidebarBanner.link_url || sidebarPartner.referralUrl) : sidebarPartner.referralUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="block w-full py-4 bg-blue-500 hover:bg-blue-400 text-black text-center font-black text-[10px] uppercase tracking-widest rounded-2xl shadow-2xl transition-all font-mono"
+ition-all font-mono"
                   >
                     Launch Node
                   </a>
