@@ -119,16 +119,26 @@ export const AffiliateHub = () => {
           setReferredClients(leadsData);
         }
         
-        // Fetch commissions from DB
-        const { data: comms } = await supabase
-          .from("commissions")
-          .select("amount, status")
-          .filter("agent_id", "in", `(select id from agents where user_id = '${userProfile?.id}')`);
-          
-        if (comms) {
-           const total = comms.reduce((acc, c) => acc + (c.amount || 0), 0);
-           const pending = comms.filter(c => c.status === 'PENDING').reduce((acc, c) => acc + (c.amount || 0), 0);
-           setStats(prev => ({ ...prev, commissions: total, pendingPayouts: pending }));
+        // Resolve the agent ID first, then read only that agent's commission rows.
+        const { data: agent, error: agentError } = await supabase
+          .from("agents")
+          .select("id")
+          .eq("user_id", userProfile?.id)
+          .maybeSingle();
+        if (agentError) throw agentError;
+
+        if (agent?.id) {
+          const { data: comms, error: commissionsError } = await supabase
+            .from("commissions")
+            .select("amount, status")
+            .eq("agent_id", agent.id);
+          if (commissionsError) throw commissionsError;
+
+          const total = (comms || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const pending = (comms || [])
+            .filter((item) => item.status === "PENDING")
+            .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          setStats((previous) => ({ ...previous, commissions: total, pendingPayouts: pending }));
         }
       }
     } catch (err) {
