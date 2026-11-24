@@ -28,7 +28,7 @@ describe("IFXTrades company homepage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /market intelligence and trading technology for better decisions/i,
+        name: /a clearer view of the markets.*a more considered way to trade/i,
       }),
     ).toBeInTheDocument();
 
