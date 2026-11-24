@@ -2,7 +2,7 @@ name: IFX Trades CI/CD Pipeline
 
 on:
   push:
-    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish" ]
+    branches: [ "main", "staging", "feat/ui-design-and-frontend-polish", "feat/**" ]
   pull_request:
     branches: [ "main", "feat/ci-parity-and-qa-continuation" ]
   schedule:
