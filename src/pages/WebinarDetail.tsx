@@ -308,7 +308,7 @@ export const WebinarDetail = () => {
   };
 
   if (loading) return (
-    <div className="pt-32 text-center text-white bg-[#020203] min-h-screen flex items-center justify-center">
+    <div className="pt-8 text-center text-white bg-[#080B10] min-h-screen flex items-center justify-center">
       <div className="space-y-4">
         <div className="w-12 h-12 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">Retrieving Masterclass Node...</p>
