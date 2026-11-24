@@ -171,7 +171,7 @@ export const AffiliateHub = () => {
   // Loading indicator for authentication resolution
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#010203] flex items-center justify-center">
+      <div className="min-h-screen bg-[#080B10] flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
           <span className="text-[9px] font-black uppercase tracking-[0.3em] text-emerald-400">Authenticating Signal...</span>
@@ -184,7 +184,7 @@ export const AffiliateHub = () => {
   if (!userProfile) {
     const estimatedCommission = Math.floor(calcVolume * calcPlan * 0.10);
     return (
-      <div className="bg-[#010203] text-white selection:bg-emerald-500 selection:text-black min-h-screen pt-36 pb-24 overflow-hidden relative">
+      <div className="bg-[#080B10] text-white selection:bg-[#D6B46A] selection:text-[#080B10] min-h-screen pt-8 pb-16 overflow-hidden relative">
         <PageMeta 
           title="Elite Affiliate Program" 
           description="Become an institutional marketing partner. Earn 10% CPA standard commission sharing on premium algorithmic trades with sub-second transparency."
