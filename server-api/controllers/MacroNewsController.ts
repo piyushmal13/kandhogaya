@@ -21,7 +21,7 @@ export class MacroNewsController {
     const since = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
     try {
       const { data, error } = await supabase.from("macro_news")
-        .select("id, external_id, headline, title, summary, content, description, category, impact, impact_score, source_name, source, source_url, url, link, published_at, affected_pairs, related_symbols, symbols, sentiment, bias")
+        .select("*")
         .gte("published_at", since).order("published_at", { ascending: false }).limit(limit);
       if (error) throw error;
       let newsItems: MacroNewsItem[] = (Array.isArray(data) ? data : []).filter((item: any) =>

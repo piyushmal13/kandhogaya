@@ -59,16 +59,16 @@ export class LeadController {
         status: "new",
       };
 
-      // 1. Supabase upsert into new leads table
+      // Persist the enquiry or deliver it to an explicitly configured webhook before acknowledging receipt.
       let savedToDb = false;
+      let deliveredToWebhook = false;
       try {
         const { error } = await supabase.from("leads").insert([leadRecord]);
         if (!error) {
           savedToDb = true;
         } else {
-          logger.warn(`[LeadController] Supabase insert error: ${error.message} — attempting legacy table`);
-          // Graceful fallback to legacy consultations table
-          await supabase.from("consultations").insert([{
+          logger.warn(`[LeadController] Lead insert failed: ${error.message} — attempting legacy consultations table`);
+          const { error: legacyError } = await supabase.from("consultations").insert([{
             full_name,
             email,
             account_size: body.company || lead_type,
@@ -76,60 +76,42 @@ export class LeadController {
             status: "pending",
             metadata: leadRecord.metadata,
           }]);
-          savedToDb = true;
+          if (!legacyError) savedToDb = true;
+          else logger.warn(`[LeadController] Legacy lead insert failed: ${legacyError.message}`);
         }
       } catch (dbErr: any) {
         logger.warn(`[LeadController] DB save failed: ${dbErr.message}`);
       }
 
-      // 2. Fire primary n8n webhook
       const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
       if (n8nWebhookUrl) {
         try {
-          await fetch(n8nWebhookUrl, {
+          const webhookResponse = await fetch(n8nWebhookUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...leadRecord, _ifx_event: "lead.submitted" }),
           });
+          deliveredToWebhook = webhookResponse.ok;
         } catch (webhookErr: any) {
           logger.warn(`[LeadController] n8n webhook failed: ${webhookErr.message}`);
         }
       }
 
-      // 3. If sponsor has a webhook_forward_url, forward attribution there too
-      if (sponsor_id) {
-        try {
-          const { data: sponsorRow } = await supabase
-            .from("webinar_sponsors")
-            .select("webhook_forward_url")
-            .eq("id", sponsor_id)
-            .maybeSingle();
-
-          if (sponsorRow?.webhook_forward_url) {
-            await fetch(sponsorRow.webhook_forward_url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                email,
-                full_name,
-                lead_type,
-                source_channel,
-                sponsor_id,
-                _ifx_event: "sponsor.lead.attributed",
-              }),
-            });
-          }
-        } catch (sponsorErr: any) {
-          logger.warn(`[LeadController] Sponsor webhook failed: ${sponsorErr.message}`);
-        }
+      if (!savedToDb && !deliveredToWebhook) {
+        res.status(503).json({
+          success: false,
+          error: "The enquiry could not be stored or delivered. Please try again later."
+        });
+        return;
       }
 
       const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
       res.status(200).json({
         success: true,
-        message: "Institutional submission processed successfully.",
+        message: "Lead received.",
         lead_type,
         savedToDb,
+        deliveredToWebhook,
         referenceId: refId,
       });
     } catch (err: any) {

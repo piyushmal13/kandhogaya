@@ -87,15 +87,25 @@ export class WebsiteAdapter {
     // 1. Fetch canonical events from repository
     const rawEvents = await this.repository.listEvents({ limit: 20 });
     // Filter strictly to public/verified events (Directive #15)
+    const excludedDemoIds = new Set([
+      'e0000000-0000-0000-0000-000000000001',
+      'e0000000-0000-0000-0000-000000000002',
+      'e0000000-0000-0000-0000-000000000003'
+    ]);
+    const excludedDemoKeys = new Set([
+      'US:CENTRAL_BANK:FOMC_RATE_DECISION:2026-09',
+      'EU:CENTRAL_BANK:ECB_POLICY_STATEMENT:2026-09',
+      'US:ECONOMIC_RELEASE:CPI_PRINT:2026-09'
+    ]);
     let events = rawEvents.filter(ev => {
       const isContentReady = ev.content_status === 'ready';
       const isProcessingVerified = ev.processing_status === 'verified' || ev.processing_status === 'scored';
       const isNotRejected = (ev as any).status !== 'REJECTED' && ev.processing_status !== 'rejected' && ev.processing_status !== 'failed';
-      return isContentReady && isProcessingVerified && isNotRejected;
+      const isNotKnownDemo = !excludedDemoIds.has(ev.id) && !excludedDemoKeys.has(ev.event_key);
+      return isContentReady && isProcessingVerified && isNotRejected && isNotKnownDemo;
     });
 
-    // If repository has no public/verified events, seed with canonical macro baseline
-// 2. Fetch scores and intelligence for each event
+    // 2. Fetch scores and intelligence for each event
     const scoredEvents: Array<{ event: IfxEvent; score: IfxEventScore | null; rank: number }> = [];
 
     for (const ev of events) {

@@ -456,101 +456,84 @@ app.get("/api/journal/candles", JournalSyncController.getCandles);
 // ============================================================================
 
 app.post("/api/leads", async (req: Request, res: Response) => {
-  try {
-    const body = req.body;
-    const email = body.email?.trim();
+  const body = req.body || {};
+  const email = typeof body.email === "string" ? body.email.trim() : "";
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ success: false, error: "A valid email address is required." });
+  }
 
-    if (!email || !email.includes("@")) {
-      return res.status(400).json({ success: false, error: "A valid email address is required." });
-    }
+  const leadRecord = {
+    full_name: typeof body.full_name === "string" ? body.full_name.trim() : typeof body.name === "string" ? body.name.trim() : "",
+    email,
+    telegram_or_phone: typeof body.telegram_or_phone === "string" ? body.telegram_or_phone.trim() : typeof body.phone === "string" ? body.phone.trim() : null,
+    lead_type: typeof body.lead_type === "string" ? body.lead_type : typeof body.leadType === "string" ? body.leadType : "external",
+    source_channel: typeof body.source_channel === "string" ? body.source_channel : typeof body.channel === "string" ? body.channel : "direct",
+    campaign_slug: typeof body.campaign_slug === "string" ? body.campaign_slug : typeof body.campaign === "string" ? body.campaign : null,
+    sponsor_id: body.sponsor_id || null,
+    tx_hash: body.tx_hash || null,
+    metadata: {
+      ...(body.metadata && typeof body.metadata === "object" ? body.metadata : {}),
+      company: typeof body.company === "string" ? body.company.trim() : null,
+      notes: typeof body.notes === "string" ? body.notes.trim() : null,
+      userAgent: req.headers["user-agent"],
+      submittedAt: new Date().toISOString()
+    },
+    status: "new"
+  };
 
-    const leadRecord = {
-      full_name: body.full_name || body.name || "Institutional Contact",
-      email,
-      telegram_or_phone: body.telegram_or_phone || body.phone || null,
-      lead_type: body.lead_type || body.leadType || "external",
-      source_channel: body.source_channel || body.channel || "direct",
-      campaign_slug: body.campaign_slug || body.campaign || null,
-      sponsor_id: body.sponsor_id || null,
-      tx_hash: body.tx_hash || null,
-      metadata: {
-        ...(body.metadata || {}),
-        company: body.company || null,
-        notes: body.notes || null,
-        userAgent: req.headers["user-agent"],
-        ip: req.ip,
-        submittedAt: new Date().toISOString()
-      },
-      status: "new"
-    };
+  let savedToDb = false;
+  let deliveredToWebhook = false;
 
-    // 1. Supabase Persistence
-    if (!getSupabaseUrl().includes("placeholder")) {
-      try {
-        const { error } = await getSupabase().from("leads").insert([leadRecord]);
-        if (error) {
-          // Fallback to legacy consultations table
-          await getSupabase().from("consultations").insert([{
-            full_name: leadRecord.full_name,
-            email: leadRecord.email,
-            account_size: leadRecord.lead_type,
-            message: body.notes || `Lead type: ${leadRecord.lead_type}`,
-            status: "pending",
-            metadata: leadRecord.metadata
-          }]);
-        }
-      } catch (dbErr) {
-        console.warn("[Lead] Supabase save error:", dbErr);
+  if (!getSupabaseUrl().includes("placeholder")) {
+    try {
+      const { error } = await getSupabase().from("leads").insert([leadRecord]);
+      if (!error) {
+        savedToDb = true;
+      } else {
+        const { error: legacyError } = await getSupabase().from("consultations").insert([{
+          full_name: leadRecord.full_name,
+          email: leadRecord.email,
+          account_size: leadRecord.company || leadRecord.lead_type,
+          message: leadRecord.metadata.notes || "Lead type: " + leadRecord.lead_type,
+          status: "pending",
+          metadata: leadRecord.metadata
+        }]);
+        if (!legacyError) savedToDb = true;
       }
+    } catch (dbErr) {
+      console.error("[Lead] Persistence failed:", dbErr);
     }
+  }
 
-    // 2. n8n Primary Webhook Relay
-    const n8nWebhookUrl = getEnv("N8N_WEBHOOK_URL");
-    if (n8nWebhookUrl) {
-      fetch(n8nWebhookUrl, {
+  const n8nWebhookUrl = getEnv("N8N_WEBHOOK_URL");
+  if (n8nWebhookUrl) {
+    try {
+      const response = await fetch(n8nWebhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...leadRecord, _ifx_event: "lead.submitted" })
-      }).catch(err => console.warn("[Lead] n8n relay failed:", err));
+      });
+      deliveredToWebhook = response.ok;
+    } catch (webhookErr) {
+      console.warn("[Lead] Webhook delivery failed:", webhookErr);
     }
-
-    // 3. Sponsor Webhook Forwarding
-    if (leadRecord.sponsor_id && !getSupabaseUrl().includes("placeholder")) {
-      try {
-        const { data } = await getSupabase()
-          .from("webinar_sponsors")
-          .select("webhook_forward_url")
-          .eq("id", leadRecord.sponsor_id)
-          .maybeSingle();
-
-        if (data?.webhook_forward_url) {
-          fetch(data.webhook_forward_url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: leadRecord.email,
-              full_name: leadRecord.full_name,
-              lead_type: leadRecord.lead_type,
-              source_channel: leadRecord.source_channel,
-              sponsor_id: leadRecord.sponsor_id,
-              _ifx_event: "sponsor.lead.attributed"
-            })
-          }).catch(e => console.warn("[Lead] Sponsor forward failed:", e));
-        }
-      } catch (sponsorErr) {
-        console.warn("[Lead] Sponsor lookup skipped:", sponsorErr);
-      }
-    }
-
-    const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-    res.json({
-      success: true,
-      message: "Lead processed successfully.",
-      referenceId: refId
-    });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: "Failed to process lead inquiry", message: err.message });
   }
+
+  if (!savedToDb && !deliveredToWebhook) {
+    return res.status(503).json({
+      success: false,
+      error: "The enquiry could not be stored or delivered. Please try again later."
+    });
+  }
+
+  const refId = "IFX-" + Math.random().toString(36).substring(2, 9).toUpperCase();
+  return res.status(200).json({
+    success: true,
+    message: "Lead received.",
+    referenceId: refId,
+    savedToDb,
+    deliveredToWebhook
+  });
 });
 
 // ============================================================================
