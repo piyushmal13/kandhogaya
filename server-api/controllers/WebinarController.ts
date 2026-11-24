@@ -12,7 +12,7 @@ export class WebinarController {
     try {
       const { data, error } = await supabaseAdmin
         .from("webinar_events")
-        .select("id, title, slug, summary, speaker_name, sponsor_broker_name, sponsor_deal_id, scheduled_at, stream_or_join_url, is_published")
+        .select("id, title, slug, summary, speaker_name, speaker_role, speaker_image_url, cover_image_url, sponsor_broker_name, sponsor_deal_id, co_brand_name, co_brand_logo_url, co_brand_banner_url, scheduled_at, stream_or_join_url, recording_url, duration_minutes, event_status, price_amount, currency, is_paid, capacity, is_published, registration_open, learning_points, agenda, about_content")
         .eq("is_published", true)
         .order("scheduled_at", { ascending: true });
 
