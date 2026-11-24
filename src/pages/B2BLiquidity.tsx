@@ -117,10 +117,10 @@ export const B2BLiquidity = () => {
           <div className="lg:col-span-6 space-y-10">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-[8px] font-black uppercase tracking-[0.25em]">
-                Direct Market Sourcing
+                Technology & Provider Review
               </div>
               <h2 className="text-3xl font-black uppercase tracking-tight italic">
-                Trusted Liquidity Infrastructure.
+                Broker Connectivity Advisory.
               </h2>
             </div>
 
