@@ -86,7 +86,7 @@ export class CommunityController {
         res.status(401).json({
           success: false,
           data: null,
-          error: "Authentication is required to post a community message.",
+          error: "Authentication required to post a community message.",
           meta: {}
         });
         return;
