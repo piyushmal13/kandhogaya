@@ -158,7 +158,7 @@ export const BlogDetail = () => {
           className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full mx-auto" 
         />
         <p className="mt-8 text-gray-500 font-mono text-[10px] uppercase tracking-[0.3em]">
-          Decrypting Institutional Order Flow...
+          Loading article...
         </p>
       </div>
     );
@@ -166,15 +166,15 @@ export const BlogDetail = () => {
 
   if (!post) {
     return (
-      <div className="pt-40 min-h-screen bg-[#080B10] text-center text-white">
+      <div className="pt-8 min-h-screen bg-[#080B10] text-center text-white">
         <PageMeta
           title="Insight Not Found"
           description="The requested IFXTrades market insight could not be found."
           path={pathname}
           robots="noindex,follow"
         />
-        <h2 className="text-2xl font-black uppercase tracking-tighter mb-4">Signal Lost (404)</h2>
-        <Link to="/blog" className="text-blue-500 font-bold hover:underline font-mono text-xs uppercase tracking-widest">Return to Radar</Link>
+        <h2 className="text-2xl font-black uppercase tracking-tighter mb-4">Insight not found</h2>
+        <Link to="/blog" className="text-blue-500 font-bold hover:underline font-mono text-xs uppercase tracking-widest">Return to insights</Link>
       </div>
     );
   }
@@ -300,13 +300,13 @@ export const BlogDetail = () => {
                   <div className="text-white font-black text-xs uppercase tracking-widest">{authorName}</div>
                   <div className="flex items-center gap-4 text-[9px] text-gray-600 font-black uppercase tracking-[0.2em] mt-1.5 font-mono">
                     <span className="flex items-center gap-1.5"><Calendar className="w-3 h-3 text-blue-500/50" /> {new Date(post.created_at).toLocaleDateString()}</span>
-                    <span className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-cyan-500/50" /> {post.category === "Trader Gym" ? "8 Min Drill" : "5 Min Discovery"}</span>
+                    <span className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-cyan-500/50" /> {readingMinutes} min read</span>
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
-                <button className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white hover:border-white/10 transition-all text-[10px] font-black uppercase tracking-widest font-mono">
+                <button type="button" onClick={() => void handleShare()} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:border-white/20 hover:text-white">
                   <Share2 className="w-4 h-4" /> Share
                 </button>
               </div>
@@ -314,7 +314,7 @@ export const BlogDetail = () => {
           </div>
 
           <aside className="lg:col-span-4 hidden lg:block">
-            <KeyInsightsCard insights={keyInsights} />
+            {keyInsights.length > 0 && <KeyInsightsCard insights={keyInsights} />}
           </aside>
         </div>
       </div>
