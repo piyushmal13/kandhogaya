@@ -81,7 +81,7 @@ export const CalendarWidget: React.FC = () => {
         });
         if (active) {
           setEvents(mapped);
-          setFeedState(mapped.length > 0 ? "available" : "unavailable");
+          setFeedState("available");
         }
       } catch {
         if (active) { setEvents([]); setFeedState("unavailable"); }
@@ -318,7 +318,7 @@ export const CalendarWidget: React.FC = () => {
           </div>
           <span className={`text-[11px] font-mono flex items-center gap-1.5 ${feedState === "available" ? "text-emerald-400" : "text-amber-400"}`}>
             <span className={`h-2 w-2 rounded-full ${feedState === "available" ? "bg-emerald-400" : "bg-amber-400"}`} />
-            {feedState === "loading" ? "Checking source feed" : feedState === "available" ? "Source feed returned events" : "Source feed unavailable"}
+            {feedState === "loading" ? "Checking source feed" : feedState === "available" ? "Source feed connected" : "Source feed unavailable"}
           </span>
         </div>
 
