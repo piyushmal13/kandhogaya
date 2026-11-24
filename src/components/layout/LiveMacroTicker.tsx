@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { marketService, MarketTickerItem } from "../../services/marketService";
 
-type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status">;
+type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status" | "changePct" | "timestamp" | "source">;
 
 const STATUS_LABELS: Record<MarketTickerItem["status"], string> = {
   live: "LIVE",
@@ -27,7 +27,7 @@ export const LiveMacroTicker: React.FC = () => {
       try {
         const next = await marketService.getMarketPairs();
         if (active && Array.isArray(next)) {
-          setPairs(next.map(({ symbol, rawPrice, status }) => ({ symbol, rawPrice, status })));
+          setPairs(next.map(({ symbol, rawPrice, status, changePct, timestamp, source }) => ({ symbol, rawPrice, status, changePct, timestamp, source })));
         }
       } catch {
         if (active) {
@@ -72,6 +72,9 @@ export const LiveMacroTicker: React.FC = () => {
                 <span className="text-white font-semibold tracking-wide">{pair.symbol}</span>
                 <span className={`tabular-nums ${pair.rawPrice === null ? "text-white/35" : "text-[#D4AF37] font-medium"}`}>
                   {formatPrice(pair.symbol, pair.rawPrice)}
+                </span>
+                <span className={`tabular-nums text-[10px] ${pair.changePct === null ? "text-white/35" : pair.changePct >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                  {pair.changePct === null ? "—" : `${pair.changePct >= 0 ? "+" : ""}${pair.changePct.toFixed(2)}%`}
                 </span>
                 <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold border ${isLive ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-white/[0.04] text-white/45 border-white/10"}`}>
                   {STATUS_LABELS[displayStatus]}
