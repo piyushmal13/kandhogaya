@@ -15,12 +15,12 @@ export interface MacroEconomicEvent {
   title: string;
   country: string;
   currency: string;
-  impact: "high" | "medium" | "low";
+  impact: "high" | "medium" | "low" | "unknown";
   scheduled_at: string;
   actual?: string | null;
   forecast?: string | null;
   previous?: string | null;
-  category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment";
+  category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment" | "other";
   unit?: string;
 }
 
@@ -75,12 +75,12 @@ export const CalendarWidget: React.FC = () => {
             country: String(item.country || "—"),
             currency: String(item.currency || "—"),
             impact: (rawImpact === "extreme" || rawImpact === "high") ? "high"
-              : rawImpact === "medium" ? "medium" : "low",
+              : rawImpact === "medium" ? "medium" : rawImpact === "low" ? "low" : "unknown",
             scheduled_at: new Date(timestamp).toISOString(),
             actual: item.actual == null ? null : String(item.actual),
             forecast: item.forecast == null ? null : String(item.forecast),
             previous: item.previous == null ? null : String(item.previous),
-            category: categories.includes(rawCategory) ? rawCategory as MacroEconomicEvent["category"] : "growth"
+            category: categories.includes(rawCategory) ? rawCategory as MacroEconomicEvent["category"] : "other"
           }];
         });
         if (active) setEvents(mapped);
@@ -319,9 +319,9 @@ export const CalendarWidget: React.FC = () => {
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
             <span>Macroeconomic Event Wire ({filteredEvents.length} events scheduled)</span>
           </div>
-          <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            Institutional Telemetry Active
+          <span className={`text-[11px] font-mono flex items-center gap-1.5 ${events.length ? "text-emerald-400" : "text-amber-300"}`}>
+            <span className={`h-2 w-2 rounded-full ${events.length ? "bg-emerald-400" : "bg-amber-300"}`} />
+            {events.length ? "Verified Source Data" : "Awaiting Verified Source Data"}
           </span>
         </div>
 
