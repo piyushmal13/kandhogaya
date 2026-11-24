@@ -466,3 +466,24 @@
     animation-duration: .01ms !important;
   }
 }
+
+
+/* Retail trader calendar: editorial context around a focused market-data workspace. */
+.ifx-calendar-page { background: var(--ifx-editorial-paper); color: var(--ifx-editorial-ink); }
+.ifx-calendar-intro { padding: 3.5rem 0 3rem; border-bottom: 1px solid var(--ifx-editorial-line); }
+.ifx-calendar-kicker { display: inline-flex; align-items: center; gap: .6rem; color: var(--ifx-editorial-copper-dark); font-size: .66rem; font-weight: 800; letter-spacing: .18em; }
+.ifx-calendar-intro-note { padding: 1.5rem; border: 1px solid var(--ifx-editorial-line); background: rgba(255,255,255,.48); }
+.ifx-calendar-note-label { color: var(--ifx-editorial-copper-dark); font-size: .62rem; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
+.ifx-calendar-value-labels { display: flex; gap: 1rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--ifx-editorial-line); color: var(--ifx-editorial-muted); font-family: ui-monospace, monospace; font-size: .58rem; letter-spacing: .12em; }
+.ifx-calendar-button-primary, .ifx-calendar-button-secondary, .ifx-calendar-button-light { display: inline-flex; min-height: 2.9rem; align-items: center; justify-content: center; gap: .6rem; padding: .7rem 1rem; font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
+.ifx-calendar-button-primary { background: var(--ifx-editorial-ink); border: 1px solid var(--ifx-editorial-ink); color: var(--ifx-editorial-light); }
+.ifx-calendar-button-primary:hover { background: var(--ifx-editorial-copper-dark); border-color: var(--ifx-editorial-copper-dark); }
+.ifx-calendar-button-secondary { border: 1px solid var(--ifx-editorial-line); color: var(--ifx-editorial-ink); }
+.ifx-calendar-button-secondary:hover { border-color: var(--ifx-editorial-copper); color: var(--ifx-editorial-copper-dark); }
+.ifx-calendar-terminal { padding: 1rem; border: 1px solid rgba(23,26,29,.22); background: var(--ifx-editorial-night); box-shadow: 0 24px 60px rgba(23,26,29,.12); }
+.ifx-calendar-journal-cta { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 2rem; padding: 2rem; background: var(--ifx-editorial-night); }
+.ifx-calendar-button-light { flex: 0 0 auto; background: var(--ifx-editorial-light); border: 1px solid var(--ifx-editorial-light); color: var(--ifx-editorial-ink); }
+.ifx-calendar-button-light:hover { background: #e6d8ca; border-color: #e6d8ca; }
+.ifx-calendar-page a:focus-visible, .ifx-calendar-page button:focus-visible, .ifx-calendar-page select:focus-visible, .ifx-calendar-page input:focus-visible { outline: 2px solid var(--ifx-editorial-copper); outline-offset: 3px; }
+@media (min-width: 768px) { .ifx-calendar-terminal { padding: 1.5rem; } .ifx-calendar-journal-cta { flex-direction: row; align-items: center; padding: 2.5rem 3rem; } }
+@media (prefers-reduced-motion: reduce) { .ifx-calendar-page *, .ifx-calendar-page *::before, .ifx-calendar-page *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
