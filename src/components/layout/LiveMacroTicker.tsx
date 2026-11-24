@@ -62,6 +62,7 @@ export const LiveMacroTicker: React.FC = () => {
         <div className="animate-ticker-roam flex items-center">
           {displayList.map((pair, idx) => {
             const isLive = pair.status === "live" && pair.rawPrice !== null;
+            const displayStatus = isLive ? "live" : pair.status === "live" ? "unavailable" : pair.status;
             return (
               <div
                 key={`${pair.symbol}-${idx}`}
@@ -73,7 +74,7 @@ export const LiveMacroTicker: React.FC = () => {
                   {formatPrice(pair.symbol, pair.rawPrice)}
                 </span>
                 <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold border ${isLive ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-white/[0.04] text-white/45 border-white/10"}`}>
-                  {STATUS_LABELS[pair.status]}
+                  {STATUS_LABELS[displayStatus]}
                 </span>
                 <span className="text-white/20 pl-2">•</span>
               </div>
