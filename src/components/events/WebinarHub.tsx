@@ -9,6 +9,17 @@ interface WebinarItem {
   summary?: string | null;
   speaker_name?: string | null;
   sponsor_broker_name?: string | null;
+  co_brand_name?: string | null;
+  cover_image_url?: string | null;
+  speaker_role?: string | null;
+  speaker_image_url?: string | null;
+  duration_minutes?: number | null;
+  event_status?: string | null;
+  price_amount?: number | null;
+  currency?: string | null;
+  is_paid?: boolean;
+  registration_open?: boolean;
+  recording_url?: string | null;
   scheduled_at?: string | null;
   stream_or_join_url?: string | null;
   is_published?: boolean;
@@ -141,10 +152,12 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
           {webinars.map((webinar) => {
             const schedule = formatSchedule(webinar.scheduled_at);
             return (
-              <article key={webinar.id} className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-[#10151D] p-5 transition-colors hover:border-[#D6B46A]/30 sm:p-6">
+              <article key={webinar.id} className="flex min-w-0 flex-col border border-white/10 bg-[#10151D] transition-colors hover:border-[#D6B46A]/30">
+                {webinar.cover_image_url && <img src={webinar.cover_image_url} alt={webinar.title} loading="lazy" className="aspect-[16/9] w-full object-cover bg-[#151a20]" />}
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-medium text-slate-300">Published event</span>
-                  {webinar.sponsor_broker_name && <span className="rounded-md border border-[#D6B46A]/20 bg-[#D6B46A]/[0.06] px-2.5 py-1 text-[10px] font-medium text-[#D6B46A]">Sponsored by {webinar.sponsor_broker_name}</span>}
+                  {(webinar.sponsor_broker_name || webinar.co_brand_name) && <span className="rounded-md border border-[#D6B46A]/20 bg-[#D6B46A]/[0.06] px-2.5 py-1 text-[10px] font-medium text-[#D6B46A]">{webinar.sponsor_broker_name || webinar.co_brand_name}</span>}
                 </div>
                 <h3 className="mt-4 text-lg font-semibold leading-snug text-white">{webinar.title}</h3>
                 {webinar.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-400">{webinar.summary}</p>}
@@ -152,7 +165,7 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
                 <div className="mt-5 grid gap-3 border-t border-white/10 pt-4 text-xs text-slate-400 sm:grid-cols-2">
                   <div className="flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5 text-[#D6B46A]" />{schedule.date}</div>
                   <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-[#D6B46A]" />{schedule.time}</div>
-                  {webinar.speaker_name && <div className="flex items-center gap-2 sm:col-span-2"><UserRound className="h-3.5 w-3.5 text-slate-500" />{webinar.speaker_name}</div>}
+                  {webinar.speaker_name && <div className="flex items-center gap-2 sm:col-span-2">{webinar.speaker_image_url ? <img src={webinar.speaker_image_url} alt="" className="h-8 w-8 rounded-full object-cover" /> : <UserRound className="h-3.5 w-3.5 text-slate-500" />}<span>{webinar.speaker_name}{webinar.speaker_role ? <span className="block text-[11px] text-slate-500">{webinar.speaker_role}</span> : null}</span></div>}
                 </div>
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 mt-5">
@@ -160,6 +173,7 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
                   <button type="button" onClick={() => { setSelectedWebinar(webinar); setRegistration(null); setRegError(""); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2.5 text-xs font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">
                     Register <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
+                </div>
                 </div>
               </article>
             );
