@@ -381,9 +381,7 @@ Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, n
       fixes.push({
         title: "Replace Position Multipliers with Constant Fractional Volatility Sizing",
         recommendation: "Compute lot size dynamically based on 14-period Average True Range (ATR) risking strictly 0.25% - 0.50% of equity.",
-        codeSnippet: "double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;
-double atrValue = iATR(_Symbol, _Period, 14, 0);
-double lotSize = MathMin(MaxLot, NormalizeDouble(riskAmount / (atrValue * 100000), 2));"
+        codeSnippet: `double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;\ndouble atrValue = iATR(_Symbol, _Period, 14, 0);\ndouble lotSize = MathMin(MaxLot, NormalizeDouble(riskAmount / (atrValue * 100000), 2));`
       });
     }
 
@@ -397,8 +395,7 @@ double lotSize = MathMin(MaxLot, NormalizeDouble(riskAmount / (atrValue * 100000
       fixes.push({
         title: "Enforce Immediate StopLoss at OrderSend Ticket Creation",
         recommendation: "Never rely purely on software loops; submit stop-loss directly to broker matching engine on initial order fill.",
-        codeSnippet: "request.action = TRADE_ACTION_DEAL;
-request.sl = NormalizeDouble(price - (atr * 1.5), _Digits);"
+        codeSnippet: `request.action = TRADE_ACTION_DEAL;\nrequest.sl = NormalizeDouble(price - (atr * 1.5), _Digits);`
       });
     }
 
