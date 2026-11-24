@@ -21,7 +21,6 @@ import {
 import { PageMeta } from "../components/site/PageMeta";
 
 export const Algorithms: React.FC = () => {
-  const [selectedMode, setSelectedMode] = useState<"prop" | "compounding">("prop");
   const [activeStep, setActiveStep] = useState<number>(1);
 
   return (
