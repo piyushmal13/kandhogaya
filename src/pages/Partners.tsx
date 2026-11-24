@@ -270,9 +270,9 @@ export const Partners: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center mb-4">
                 <BarChart3 className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-white">3.4x Higher Retention</h3>
+              <h3 className="text-base font-bold text-white">Retention Analytics</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Because our execution engines incorporate a strict &lt;4.2% drawdown ceiling and news kill-switches, traders don't blow accounts in their first 30 days, generating lifetime lot commissions.
+                Measure onboarding quality, trading activity, and partner cohorts with transparent reporting. Retention outcomes depend on client behavior, market conditions, broker execution, and service quality.
               </p>
             </div>
 
