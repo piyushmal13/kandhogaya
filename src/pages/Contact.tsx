@@ -142,7 +142,7 @@ export const Contact = () => {
                   onClick={() => setStatus("idle")}
                   className="btn-ghost mt-10"
                 >
-                  New Transmission
+                  Send another message
                 </button>
               </div>
             ) : (
@@ -150,19 +150,19 @@ export const Contact = () => {
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
                     <label className="mb-3 block text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
-                      Operator Name
+                      Your name
                     </label>
                     <input
                       required
                       value={formData.name}
                       onChange={(event) => updateField("name", event.target.value)}
                       className="w-full rounded-xl border border-white/5 bg-white/[0.02] px-5 py-4 text-white outline-none focus:border-emerald-500/30 transition-all font-medium"
-                      placeholder="Enter identity..."
+                      placeholder="Your name"
                     />
                   </div>
                   <div>
                     <label className="mb-3 block text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
-                      Verified Email
+                      Email address
                     </label>
                     <input
                       required
