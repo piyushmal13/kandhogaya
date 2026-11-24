@@ -26,7 +26,7 @@ export const EconomicCalendar: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="min-h-screen bg-[#080B10] text-[#CBD5E1] pt-8 sm:pt-10 pb-16 sm:pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
           {/* Header Hero Section */}
@@ -35,7 +35,7 @@ export const EconomicCalendar: React.FC = () => {
               <Flame className="w-3.5 h-3.5 text-[#D4AF37]" />
               Economic events and market context
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black text-[#F8FAFC] tracking-tight uppercase">
+            <h1 className="text-3xl sm:text-5xl font-semibold text-[#F8FAFC] tracking-tight">
               Economic <br />
               <span className="italic font-serif text-[#D4AF37]">calendar &amp; releases.</span>
             </h1>
