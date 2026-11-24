@@ -1,12 +1,5 @@
 export const SiteBackdrop = () => (
-  <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-    <div className="absolute inset-0 bg-[#080a0d]" />
-    <div
-      className="absolute inset-0 opacity-[0.035]"
-      style={{
-        backgroundImage: "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
-        backgroundSize: "72px 72px"
-      }}
-    />
+  <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#080B10]">
+    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(214,180,106,0.035),transparent_55%)]" />
   </div>
 );
