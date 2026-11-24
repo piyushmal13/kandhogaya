@@ -292,13 +292,13 @@ export const Hiring = () => {
             <div className="max-w-3xl mx-auto">
               <div className="text-center space-y-4 mb-10">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-500/20 bg-blue-500/5 text-blue-400 text-[10px] font-black uppercase tracking-widest font-mono">
-                  SECURE INTERNAL CAREERS INGRESS // DESK VETTING
+                  CAREERS ENQUIRY
                 </span>
                 <h2 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight">
-                  IFX Quant Desk Application
+                  Application for a published role
                 </h2>
                 <p className="text-white/40 text-sm max-w-xl mx-auto leading-relaxed">
-                  Submit your credentials. We recruit continuously every month and day as our quantitative requirements expand.
+                  Submit an application for a role currently listed by IFXTrades. Please do not include sensitive personal information.
                 </p>
               </div>
 
@@ -308,10 +308,10 @@ export const Hiring = () => {
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
                   <h3 className="text-2xl font-bold text-white mb-2 uppercase tracking-wide">
-                    Application Document Ingested
+                    Application enquiry recorded
                   </h3>
                   <p className="text-white/60 text-sm leading-relaxed max-w-md mx-auto mb-8">
-                    Your details and CV have been uploaded to our secure database records. Our vetting committee will evaluate your track record.
+                    Your application enquiry has been recorded by IFXTrades. This receipt does not imply an interview, hiring decision or employment offer.
                   </p>
                   <div className="bg-black/40 border border-white/5 p-4 rounded-xl font-mono text-xs max-w-xs mx-auto">
                     <div className="text-[#849396] uppercase tracking-wider mb-1">Application ID</div>
