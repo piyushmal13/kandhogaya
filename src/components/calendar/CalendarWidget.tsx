@@ -134,9 +134,15 @@ export const CalendarWidget: React.FC = () => {
 
       // Time horizon
       if (timeHorizon === "TODAY") {
-        if (eventTime < now - oneDay || eventTime > now + oneDay) return false;
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+        if (eventTime < today.getTime() || eventTime >= tomorrow.getTime()) return false;
       } else if (timeHorizon === "TOMORROW") {
-        if (eventTime < now + oneDay || eventTime > now + 2 * oneDay) return false;
+        const tomorrow = new Date(); tomorrow.setHours(0, 0, 0, 0); tomorrow.setDate(tomorrow.getDate() + 1);
+        const nextDay = new Date(tomorrow); nextDay.setDate(nextDay.getDate() + 1);
+        if (eventTime < tomorrow.getTime() || eventTime >= nextDay.getTime()) return false;
+      } else if (timeHorizon === "WEEK" && (eventTime < now || eventTime > now + 7 * oneDay)) {
+        return false;
       }
 
       // Search query
@@ -310,17 +316,17 @@ export const CalendarWidget: React.FC = () => {
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
             <span>Macroeconomic Event Wire ({filteredEvents.length} events scheduled)</span>
           </div>
-          <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            Source-backed calendar
+          <span className={`text-[11px] font-mono flex items-center gap-1.5 ${feedState === "available" ? "text-emerald-400" : "text-amber-400"}`}>
+            <span className={`h-2 w-2 rounded-full ${feedState === "available" ? "bg-emerald-400" : "bg-amber-400"}`} />
+            {feedState === "loading" ? "Checking source feed" : feedState === "available" ? "Source feed returned events" : "Source feed unavailable"}
           </span>
         </div>
 
         {filteredEvents.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <ShieldAlert className="w-8 h-8 text-white/30 mx-auto" />
-            <h4 className="text-sm font-bold text-white">No Macro Events Matching Criteria</h4>
-            <p className="text-xs text-white/40">Try adjusting your currency or volatility filters above.</p>
+            <h4 className="text-sm font-bold text-white">{feedState === "loading" ? "Loading calendar events" : feedState === "unavailable" ? "Calendar source currently unavailable" : "No events match these filters"}</h4>
+            <p className="text-xs text-white/40">{feedState === "unavailable" ? "No sample events are substituted. Please try again when the connected source is available." : "Adjust the date, currency or impact filters to broaden your results."}</p>
           </div>
         ) : (
           <div className="divide-y divide-white/[0.04]">
@@ -407,7 +413,7 @@ export const CalendarWidget: React.FC = () => {
           <div className="space-y-1">
             <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#D4AF37] flex items-center gap-2">
               <ShieldAlert className="w-4 h-4" />
-              Automated News Volatility Protection
+              Plan around scheduled news
             </div>
             <p className="text-xs text-white/60">
               Review scheduled releases alongside your own trading plan. Event data and availability depend on the connected source.
