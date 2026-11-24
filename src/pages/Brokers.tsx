@@ -177,7 +177,7 @@ export const Brokers: React.FC = () => {
                   Provide your depositors with our proprietary MT5 Gateway and algorithmic risk controls, extending average account survival from 21 days to over 7 months.
                 </p>
                 <div className="mt-4 text-[11px] text-[#D4AF37] font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 3.4x Depositor Retention
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Depositor Retention Analytics
                 </div>
               </div>
             </div>
