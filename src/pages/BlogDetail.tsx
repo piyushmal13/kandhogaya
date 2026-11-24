@@ -403,45 +403,21 @@ export const BlogDetail = () => {
               </a>
             )}
 
-            {/* Author Bio Footer */}
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="mt-24 p-12 rounded-[40px] bg-white/[0.02] border border-white/5 flex flex-col md:flex-row items-center gap-10 relative overflow-hidden"
-            >
-              <div className="absolute top-0 left-0 p-8 opacity-[0.03] pointer-events-none">
-                <Globe className="w-40 h-40 text-blue-500" />
-              </div>
-              
-              <div className="w-24 h-24 rounded-3xl bg-zinc-900 flex items-center justify-center shrink-0 border border-white/5 overflow-hidden">
-                {authorAvatar ? (
-                  <img src={authorAvatar} alt={authorName} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                ) : (
-                  <User className="w-10 h-10 text-blue-500" />
+            {(authorAvatar || authorBio) && (
+              <section className="mt-12 flex flex-col gap-5 rounded-xl border border-white/10 bg-[#10151D] p-6 sm:flex-row sm:items-start sm:p-8">
+                {authorAvatar && (
+                  <img src={authorAvatar} alt={authorName} className="h-14 w-14 shrink-0 rounded-xl object-cover" referrerPolicy="no-referrer" />
                 )}
-              </div>
-              
-              <div className="relative z-10 text-center md:text-left">
-                <div className="flex items-center gap-3 mb-4 justify-center md:justify-start">
-                  <h3 className="text-xl font-black text-white uppercase tracking-tight font-sans">{authorName}</h3>
-                  <div className="px-2 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[8px] font-black uppercase tracking-widest font-mono">
-                    Verified Analyst
+                <div>
+                  <div className="text-base font-semibold text-white">{authorName}</div>
+                  {authorBio && <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">{authorBio}</p>}
+                  <div className="mt-4 flex items-center gap-5">
+                    <Link to="/about" className="text-xs font-medium text-[#D6B46A] hover:text-white">About IFXTrades</Link>
+                    <Link to="/blog" className="text-xs font-medium text-slate-400 hover:text-white">All insights</Link>
                   </div>
                 </div>
-                <p className="text-gray-400 text-sm leading-relaxed max-w-xl italic">
-                  "{authorBio}"
-                </p>
-                <div className="flex items-center gap-6 mt-8 justify-center md:justify-start">
-                  <button className="flex items-center gap-2 text-[10px] font-black text-blue-400 uppercase tracking-widest hover:text-blue-300 transition-colors font-mono">
-                    <ExternalLink className="w-3.5 h-3.5" /> Institutional Profile
-                  </button>
-                  <button className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-widest hover:text-white transition-colors font-mono">
-                     View All Research
-                  </button>
-                </div>
-              </div>
-            </motion.div>
+              </section>
+            )}
             <BlogComments postSlug={post.slug} />
           </div>
 
