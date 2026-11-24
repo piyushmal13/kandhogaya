@@ -126,6 +126,7 @@ export const WebinarScheduler: React.FC = () => {
 
       setWebinarForm({
         id: "",
+        slug: "",
         title: "",
         description: "",
         date_time: "",
@@ -397,7 +398,7 @@ export const WebinarScheduler: React.FC = () => {
             disabled={loading}
             className="flex-1 py-3 bg-[#00A3FF] hover:bg-[#008BE3] text-black font-black text-[10px] uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
           >
-            {isWebinarFormEditing ? "Update Webinar" : "Create Masterclass"}
+            {isWebinarFormEditing ? "Save event changes" : "Create event"}
           </button>
           {isWebinarFormEditing && (
             <button
@@ -406,6 +407,7 @@ export const WebinarScheduler: React.FC = () => {
                 setIsWebinarFormEditing(false);
                 setWebinarForm({
                   id: "",
+                  slug: "",
                   title: "",
                   description: "",
                   date_time: "",
@@ -446,13 +448,13 @@ export const WebinarScheduler: React.FC = () => {
               <div className="flex items-center justify-between">
                 <span className={cn(
                   "px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider border",
-                  item.status === "live" ? "text-red-400 bg-red-400/10 border-red-400/20" :
-                  item.status === "past" ? "text-gray-400 bg-zinc-800 border-zinc-700" :
+                  item.event_status === "live" ? "text-red-400 bg-red-400/10 border-red-400/20" :
+                  item.event_status === "past" ? "text-gray-400 bg-zinc-800 border-zinc-700" :
                   "text-emerald-400 bg-emerald-400/10 border-emerald-400/20"
                 )}>
-                  {item.status}
+                  {item.event_status}
                 </span>
-                <span className="text-[9px] text-gray-500 font-mono">{new Date(item.date_time).toLocaleDateString()}</span>
+                <span className="text-[9px] text-gray-500 font-mono">{new Date(item.scheduled_at).toLocaleDateString()}</span>
               </div>
               <div>
                 <div className="text-xs font-black text-white uppercase tracking-tight">{item.title}</div>
@@ -470,7 +472,7 @@ export const WebinarScheduler: React.FC = () => {
                   onClick={() => handleDeleteWebinar(item.id)}
                   className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-[10px] font-black uppercase text-red-400 transition-all disabled:opacity-50"
                 >
-                  Delete Event
+                  Unpublish
                 </button>
               </div>
             </div>
