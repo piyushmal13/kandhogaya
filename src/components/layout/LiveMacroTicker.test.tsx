@@ -46,7 +46,7 @@ describe("LiveMacroTicker", () => {
 
     render(<LiveMacroTicker />);
 
-    expect(await screen.findAllByText("LIVE")).toHaveLength(0);
-    expect(screen.getAllByText("LIVE").length).toBe(0);
+    expect(await screen.findAllByText("UNAVAILABLE")).toHaveLength(2);
+    expect(screen.queryAllByText("LIVE")).toHaveLength(0);
   });
 });
