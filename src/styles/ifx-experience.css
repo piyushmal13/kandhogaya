@@ -289,3 +289,18 @@ body { background-image:none !important; font-family:Inter,ui-sans-serif,system-
 .ifx-broker-process-grid p { margin:0; color:#647386; font-size:11px; line-height:1.75; }
 .ifx-broker-disclaimer { margin:22px 0 0; color:#7b8997 !important; font-size:10px !important; line-height:1.7 !important; }
 @media(max-width:760px) { .ifx-broker-business-intro { grid-template-columns:1fr; gap:22px; padding:22px; } .ifx-broker-service-grid,.ifx-broker-process-grid { grid-template-columns:1fr; } .ifx-broker-process { padding:22px; } }
+
+/* Business enquiry form on the light institutional surface */
+.ifx-broker-business .ifx-inquiry { background:#fff; border:1px solid #dfe5eb; }
+.ifx-broker-business .ifx-inquiry-intro h2 { color:#172c42; }
+.ifx-broker-business .ifx-inquiry-intro > p:last-child { color:#647386; }
+.ifx-broker-business .ifx-inquiry-form label { color:#405368; }
+.ifx-broker-business .ifx-inquiry-form input,.ifx-broker-business .ifx-inquiry-form textarea {
+  color:#172c42; background:#f7f9fa; border:1px solid #d7e0e7; border-radius:3px;
+}
+.ifx-broker-business .ifx-form-submit-row p { color:#718092; }
+.ifx-broker-business .ifx-form-submit-row button { background:#14283f; color:#fff; }
+.ifx-broker-business .ifx-form-error { color:#b33f3f; }
+.ifx-broker-business .ifx-inquiry-success h2 { color:#172c42; }
+.ifx-broker-business .ifx-inquiry-success p { color:#647386; }
+.ifx-broker-business .ifx-inquiry-success span { color:#147d78; }

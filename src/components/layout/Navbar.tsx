@@ -9,7 +9,8 @@ const NAV_GROUPS = [
     { label: "Market intelligence", path: "/intelligence", description: "Market context and available quotes" },
     { label: "Economic calendar", path: "/calendar", description: "Scheduled macroeconomic events" },
     { label: "Research desk", path: "/research", description: "Research and market commentary" },
-    { label: "Market updates", path: "/blog", description: "Latest published insights" }
+    { label: "Market updates", path: "/blog", description: "Latest published insights" },
+    { label: "Broker directory", path: "/marketplace", description: "Provider listings and due-diligence tools" }
   ]},
   { name: "Trader tools", links: [
     { label: "Trading journal", path: "/journal", description: "Record and review trading decisions" },
