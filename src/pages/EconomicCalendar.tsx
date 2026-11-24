@@ -14,8 +14,8 @@ export const EconomicCalendar: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Forex Economic Calendar & High-Impact Catalyst Wire | IFXTrades"
-        description="Real-time macroeconomic catalysts, central bank rate decisions, and high-impact employment & inflation releases with volatility forecasts and event timers."
+        title="Economic Calendar & Market Events | IFXTrades"
+        description="Follow scheduled macroeconomic releases and review event times, impact, actuals, forecasts and prior readings when supplied by the connected data feed."
         path="/calendar"
         keywords={[
           "forex economic calendar",
@@ -33,14 +33,14 @@ export const EconomicCalendar: React.FC = () => {
           <div className="space-y-4 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest">
               <Flame className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Macro Volatility &amp; Catalyst Engine
+              Economic events and market context
             </div>
             <h1 className="text-3xl sm:text-5xl font-black text-[#F8FAFC] tracking-tight uppercase">
-              Forex Economic <br />
-              <span className="italic font-serif text-[#D4AF37]">Calendar &amp; News Wire.</span>
+              Economic <br />
+              <span className="italic font-serif text-[#D4AF37]">calendar &amp; releases.</span>
             </h1>
             <p className="text-sm sm:text-base text-white/60 leading-relaxed font-normal">
-              Real-time macroeconomic catalysts, central bank rate decisions, and high-impact employment &amp; inflation data. Filtered specifically for G8 currency volatility and systematic risk management.
+              Review scheduled economic releases across major currencies. Event details and consensus readings appear when provided by the connected calendar feed; always check the source and release time before acting.
             </p>
           </div>
 
@@ -51,8 +51,8 @@ export const EconomicCalendar: React.FC = () => {
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs text-white/40 font-mono uppercase">Volatility Protection</div>
-                <div className="text-sm font-bold text-white">Automated Event Kill-Switch</div>
+                <div className="text-xs text-white/40 font-mono uppercase">Risk awareness</div>
+                <div className="text-sm font-bold text-white">Plan around scheduled events</div>
               </div>
             </div>
 
@@ -71,8 +71,8 @@ export const EconomicCalendar: React.FC = () => {
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs text-white/40 font-mono uppercase">Consensus &amp; Actuals</div>
-                <div className="text-sm font-bold text-white">Live Real-Time Variance Sourcing</div>
+                <div className="text-xs text-white/40 font-mono uppercase">Feed data</div>
+                <div className="text-sm font-bold text-white">Actuals and forecasts when supplied</div>
               </div>
             </div>
           </div>
@@ -87,7 +87,7 @@ export const EconomicCalendar: React.FC = () => {
                 Log Your Trades Around Macro News Releases
               </h3>
               <p className="text-xs text-white/60 max-w-xl">
-                Trading during NFP or CPI? Log your execution slippage and manage your risk exposure using the IFXTrades Tradebook.
+                Record your trades around scheduled releases and review your own execution notes in the IFXTrades journal.
               </p>
             </div>
             <Link

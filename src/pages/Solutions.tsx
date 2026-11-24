@@ -39,9 +39,9 @@ const GROWTH_MODULES: GrowthModule[] = [
     id: "acquisition",
     badge: "Pillar 01",
     title: "Client Acquisition Funnels",
-    metric: "Sub-$45 CPA on Qualified FTDs",
+    metric: "Acquisition strategy & funnel design",
     description:
-      "Bespoke high-conversion acquisition funnels tailored for multi-asset brokers. We engineer localized landing architectures, deposit friction reduction funnels, and performance paid media pipelines that convert retail, prop firm, and algorithmic traders into high-volume active accounts.",
+      "We help financial businesses assess acquisition journeys, landing-page structure, lead capture, attribution and campaign operations. Scope, channels and success measures are agreed against the client's market, budget and compliance requirements.",
     deliverables: [
       "Dynamic GEO-routed landing funnels (India, MENA, SEA)",
       "Prop-to-broker migration lead capture systems",
@@ -54,9 +54,9 @@ const GROWTH_MODULES: GrowthModule[] = [
     id: "ib-network",
     badge: "Pillar 02",
     title: "IB Network Onboarding & Retention",
-    metric: "3.4x Higher 90-Day IB Volume Retention",
+    metric: "IB operations & partner workflows",
     description:
-      "Scale your Introducing Broker (IB) and affiliate infrastructure into an unstoppable regional distribution engine. We structure multi-tier rebate architectures, produce white-glove IB pitch decks, and build automated volume incentive programs that keep master IBs fiercely loyal to your brokerage.",
+      "We support the review and design of Introducing Broker (IB) and affiliate workflows, including partner onboarding, commercial materials, reporting structures and retention communications. Any rebate or incentive model remains subject to the broker's own approvals and applicable rules.",
     deliverables: [
       "Multi-tiered IB rebate & spread markup matrix design",
       "Master IB recruitment kits & regional commercial decks",
@@ -69,9 +69,9 @@ const GROWTH_MODULES: GrowthModule[] = [
     id: "kol-influencer",
     badge: "Pillar 03",
     title: "KOL & Financial Influencer Operations",
-    metric: "60+ Vetted Financial Creators in Network",
+    metric: "Creator research & campaign operations",
     description:
-      "Stop burning marketing budgets on unaccountable retail influencers. We manage compliance-screened trading KOLs across YouTube, Telegram, and TradingView who possess genuine trading credibility. We structure performance-linked contracts, co-branded webinars, and live trading tournaments.",
+      "We help plan creator research, due diligence workflows, campaign briefs, co-branded education and performance reporting. Creator suitability, audience quality, disclosures and local advertising requirements should be reviewed before any campaign goes live.",
     deliverables: [
       "Rigorous influencer verification & trading authenticity audits",
       "Performance-linked CPA + lot-rebate creator agreements",
@@ -84,9 +84,9 @@ const GROWTH_MODULES: GrowthModule[] = [
     id: "social-media",
     badge: "Pillar 04",
     title: "Omnichannel Social Media & Desk Authority",
-    metric: "300% Lift in Organic Brand Authority",
+    metric: "Editorial strategy & channel operations",
     description:
-      "Transform your brokerage from an unknown white-label into a respected institutional market brand. Our quantitative analysts produce daily macro wire commentary, technical analysis reels, and manage VIP Telegram & Discord communities that establish your executives as trusted industry leaders.",
+      "We help financial brands plan editorial calendars, market-education content, social publishing workflows and community operations. Content scope, review ownership, publishing cadence and any required compliance approvals are agreed before delivery.",
     deliverables: [
       "Daily institutional market briefings & central bank alerts",
       "Short-form market breakdown video production (Reels, TikTok, X)",
@@ -157,13 +157,12 @@ export const Solutions: React.FC = () => {
 
       setInquiryId(generatedId);
       setSubmitted(true);
-      addToast("Executive Inquiry Logged. Our BD Lead will contact you within 4 business hours.", "success");
+      addToast("Your inquiry was submitted. Our team will review it and follow up using the contact details provided.", "success");
     } catch (err) {
-      console.warn("Supabase CRM Lead Capture fallback:", err);
-      // Fallback state ensures executive never faces a broken interface
-      setInquiryId(generatedId);
-      setSubmitted(true);
-      addToast("Inquiry recorded successfully. Desk reference issued.", "success");
+      console.error("CRM lead capture failed:", err);
+      setInquiryId("");
+      setSubmitted(false);
+      addToast("We could not submit your inquiry just now. Please try again in a moment.", "error");
     } finally {
       setLoading(false);
     }
@@ -405,7 +404,7 @@ export const Solutions: React.FC = () => {
                   <div>STATUS: <strong className="text-emerald-400">ASSIGNED TO BD PRINCIPAL</strong></div>
                 </div>
                 <p className="text-[10px] text-white/40 uppercase tracking-widest font-mono">
-                  Expect a direct message on your provided contact channel within 4 business hours.
+                  Our team will review your inquiry and follow up using the contact details provided.
                 </p>
               </motion.div>
             ) : (

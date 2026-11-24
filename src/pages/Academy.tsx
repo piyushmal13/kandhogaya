@@ -29,6 +29,7 @@ export const Academy: React.FC = () => {
   const [webinarEmail, setWebinarEmail] = useState("");
   const [webinarRegistered, setWebinarRegistered] = useState(false);
   const [isSubmittingWebinar, setIsSubmittingWebinar] = useState(false);
+  const [webinarError, setWebinarError] = useState("");
 
   // $10 Pass Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -37,6 +38,7 @@ export const Academy: React.FC = () => {
   const [txHash, setTxHash] = useState("");
   const [orderSubmitted, setOrderSubmitted] = useState(false);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [orderError, setOrderError] = useState("");
   const [copiedWallet, setCopiedWallet] = useState(false);
 
   const TRC20_WALLET = "TYDnP1aFv3J9z8e4b7x7G5k6UqP9r1m8Xs";
@@ -46,9 +48,10 @@ export const Academy: React.FC = () => {
     e.preventDefault();
     if (!webinarEmail || !webinarEmail.includes("@")) return;
     setIsSubmittingWebinar(true);
+    setWebinarError("");
 
     try {
-      await fetch("/api/leads", {
+      const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -58,9 +61,11 @@ export const Academy: React.FC = () => {
           notes: "Registered for Sunday Live Institutional Macro Briefing"
         })
       });
+      if (!response.ok) throw new Error(`Lead service returned ${response.status}`);
       setWebinarRegistered(true);
     } catch (err) {
-      setWebinarRegistered(true);
+      console.error("Webinar registration failed:", err);
+      setWebinarError("Registration could not be submitted. Please try again or contact support@ifxtrades.com.");
     } finally {
       setIsSubmittingWebinar(false);
     }
@@ -70,9 +75,10 @@ export const Academy: React.FC = () => {
     e.preventDefault();
     if (!passEmail || !passEmail.includes("@") || !txHash.trim()) return;
     setIsSubmittingOrder(true);
+    setOrderError("");
 
     try {
-      await fetch("/api/leads", {
+      const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -83,9 +89,11 @@ export const Academy: React.FC = () => {
           metadata: { network: paymentNetwork, txHash, priceUsd: 10 }
         })
       });
+      if (!response.ok) throw new Error(`Lead service returned ${response.status}`);
       setOrderSubmitted(true);
     } catch (err) {
-      setOrderSubmitted(true);
+      console.error("Manual purchase request failed:", err);
+      setOrderError("We could not submit the payment reference. Please try again or contact support@ifxtrades.com.");
     } finally {
       setIsSubmittingOrder(false);
     }
@@ -102,7 +110,7 @@ export const Academy: React.FC = () => {
     <>
       <PageMeta
         title="Institutional Trading Academy & Sunday Live Briefing | IFXTrades"
-        description="Master quantitative macroeconomic order flow, central bank liquidity models, and MQL5 algorithmic execution. Register for Sunday Live Briefings or unlock the $10 Survival Manual & App Pass."
+        description="Explore market education, trading workflows and structured learning resources. Register interest in upcoming sessions or review the available learning materials."
         path="/academy"
         keywords={[
           "institutional forex academy",
@@ -193,7 +201,7 @@ export const Academy: React.FC = () => {
                     <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
                       <Check className="w-6 h-6" />
                     </div>
-                    <h3 className="text-lg font-bold text-white">Your Seat is Confirmed</h3>
+                    <h3 className="text-lg font-bold text-white">Registration request received</h3>
                     <p className="text-xs text-slate-400 mt-2 leading-relaxed">
                       We have sent your exclusive private streaming access link and calendar invite to <strong>{webinarEmail}</strong>.
                     </p>
@@ -223,6 +231,7 @@ export const Academy: React.FC = () => {
                         />
                       </div>
 
+                      {webinarError && <p role="alert" className="text-xs text-rose-300">{webinarError}</p>}
                       <button
                         type="submit"
                         disabled={isSubmittingWebinar}
@@ -276,7 +285,7 @@ export const Academy: React.FC = () => {
                 title: "Algorithmic Risk Architecture",
                 desc: "Mathematical risk management models that pass prop firm evaluations. Position sizing based on ATR volatility instead of static fixed lots.",
                 hours: "14 Hours",
-                topics: ["Kelly Criterion Sizing", "Max 4.2% Drawdown Guard", "Automated News Kill-Switch"]
+                topics: ["Kelly Criterion Sizing", "Risk sizing and drawdown concepts", "Automated News Kill-Switch"]
               },
               {
                 module: "Module 04",
@@ -325,13 +334,13 @@ export const Academy: React.FC = () => {
                 </h2>
 
                 <p className="text-sm text-slate-300 mt-4 leading-relaxed font-sans max-w-2xl">
-                  For just <strong>$10 one-time</strong>, obtain the definitive 140-page institutional blueprint detailing central bank liquidity cycles, algorithmic risk code samples, plus 30-day full access to the IFX Private Terminal and Strategy Auditor.
+                  The one-time $10 learning pass provides access to the listed manual and digital learning resources. Review the current inclusions and payment instructions before submitting a payment reference.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
                   {[
-                    "140-Page Institutional PDF Manual",
-                    "30-Day Pass to IFX Terminal Telemetry",
+                    "Trading and market-structure learning manual",
+                    "Digital learning-resource access",
                     "Ready-to-Compile MQL5 ATR Risk Snippets",
                     "Direct Invitation to Closed Discord Desk"
                   ].map((item, idx) => (
@@ -389,9 +398,9 @@ export const Academy: React.FC = () => {
                     <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
                       <Check className="w-6 h-6" />
                     </div>
-                    <h3 className="text-xl font-bold text-white">Payment Submission Recorded</h3>
+                    <h3 className="text-xl font-bold text-white">Payment reference received</h3>
                     <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                      Our settlement system is scanning the blockchain for your transaction hash. Download links and your private app activation token will be delivered to <strong>{passEmail}</strong> within 1-3 minutes.
+                      Your transaction reference has been submitted for review. This form does not independently verify an on-chain payment or automatically activate access. The IFXTrades team will contact <strong>{passEmail}</strong> after reviewing the submission.
                     </p>
                     <button
                       onClick={() => setIsModalOpen(false)}
@@ -489,6 +498,7 @@ export const Academy: React.FC = () => {
                         />
                       </div>
 
+                      {orderError && <p role="alert" className="text-xs text-rose-300">{orderError}</p>}
                       <button
                         type="submit"
                         disabled={isSubmittingOrder || !passEmail || !txHash}
