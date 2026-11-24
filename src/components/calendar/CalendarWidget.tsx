@@ -22,6 +22,8 @@ export interface MacroEconomicEvent {
   previous?: string | null;
   category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment" | "other";
   unit?: string;
+  source?: string;
+  sourceUrl?: string;
 }
 
 const CURRENCY_FLAGS: Record<string, string> = {
@@ -80,6 +82,8 @@ export const CalendarWidget: React.FC = () => {
             actual: item.actual == null ? null : String(item.actual),
             forecast: item.forecast == null ? null : String(item.forecast),
             previous: item.previous == null ? null : String(item.previous),
+            source: String(item.source || item.source_id || ""),
+            sourceUrl: typeof item.source_url === "string" && (item.source_url.startsWith("https://") || item.source_url.startsWith("http://")) ? item.source_url : undefined,
             category: categories.includes(rawCategory) ? rawCategory as MacroEconomicEvent["category"] : "other"
           }];
         });
@@ -368,6 +372,12 @@ export const CalendarWidget: React.FC = () => {
                       <h4 className="text-sm font-bold text-white tracking-wide">
                         {event.title}
                       </h4>
+                      {event.source && (
+                        <div className="flex items-center gap-2 text-[10px] font-mono text-white/40">
+                          <span>Source ID: {event.source}</span>
+                          {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:text-white">Original release ↗</a>}
+                        </div>
+                      )}
                     </div>
                   </div>
 
