@@ -10,16 +10,6 @@ import { Request, Response } from "express";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
 
-interface CommunityMessage {
-  id: string;
-  room_slug: "general" | "xauusd" | "crypto" | "macro";
-  user_id: string | null;
-  display_name: string;
-  badge_role: "trader" | "analyst" | "desk_lead" | "partner";
-  message_text: string;
-  created_at: string;
-}
-
 // Anti-Spam timestamp cache per user
 const userLastPostMap = new Map<string, number>();
 
