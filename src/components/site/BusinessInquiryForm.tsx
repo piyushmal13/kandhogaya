@@ -17,6 +17,7 @@ export const BusinessInquiryForm: React.FC<BusinessInquiryFormProps> = ({
   const [busy, setBusy] = useState(false);
   const [reference, setReference] = useState("");
   const [error, setError] = useState("");
+  const [privacyConsent, setPrivacyConsent] = useState(false);
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -99,7 +100,7 @@ export const BusinessInquiryForm: React.FC<BusinessInquiryFormProps> = ({
               </label>
             </div>
             {error && <p className="ifx-form-error" role="alert"><AlertCircle size={15} />{error}</p>}
-            <div className="ifx-form-submit-row">
+            <label className="ifx-form-consent">\n              <input type="checkbox" required checked={privacyConsent} onChange={(event) => setPrivacyConsent(event.target.checked)} />\n              <span>I agree that IFXTrades may use these details to respond to this enquiry. I have read the <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>\n            </label>\n            <div className="ifx-form-submit-row">
               <p>Submitting this form sends your details to the IFXTrades website enquiry service.</p>
               <button type="submit" disabled={busy}>{busy ? "Sending…" : submitLabel}<ArrowRight size={15} /></button>
             </div>

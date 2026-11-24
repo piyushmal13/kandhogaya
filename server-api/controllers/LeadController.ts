@@ -8,7 +8,7 @@ export interface LeadSubmission {
   email: string;
   telegram_or_phone?: string;
   phone?: string;
-  lead_type: "webinar" | "manual_10_pass" | "auditor" | "partner_ib" | "broker_pilot" | "external" | "consultation";
+  lead_type: "webinar" | "manual_10_pass" | "auditor" | "partner_ib" | "broker_pilot" | "broker_partnership" | "business_solutions" | "partner_program" | "external" | "consultation";
   source_channel?: string;
   campaign_slug?: string;
   sponsor_id?: string;
@@ -26,13 +26,13 @@ export class LeadController {
       const body = req.body as LeadSubmission;
       const email = body.email?.trim();
 
-      if (!email || !email.includes("@")) {
+      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
         res.status(400).json({ success: false, error: "A valid email address is required." });
         return;
       }
 
       // Normalize field names (support both old & new API shapes)
-      const lead_type = (body.lead_type || body.leadType || "external") as string;
+      const lead_type = (body.lead_type || body.leadType || "external") as string;\n      const requiresPrivacyConsent = ["broker_partnership", "business_solutions", "partner_program"].includes(lead_type);\n      if (requiresPrivacyConsent && body.metadata?.privacy_notice_accepted !== true) {\n        res.status(400).json({ success: false, error: "Please confirm the privacy notice before submitting this business enquiry." });\n        return;\n      }
       const full_name = body.full_name || body.name || "Institutional Contact";
       const source_channel = body.source_channel || "direct";
       const campaign_slug = body.campaign_slug || null;
@@ -50,7 +50,7 @@ export class LeadController {
         sponsor_id,
         tx_hash,
         metadata: {
-          ...(body.metadata || {}),
+          ...(body.metadata || {}),\n          ...(requiresPrivacyConsent ? { privacy_notice_accepted: true, privacy_notice_accepted_at: new Date().toISOString() } : {}),
           company: body.company || null,
           notes: body.notes || null,
           userAgent: req.headers["user-agent"],

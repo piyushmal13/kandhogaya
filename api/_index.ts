@@ -461,19 +461,25 @@ app.post("/api/leads", async (req: Request, res: Response) => {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ success: false, error: "A valid email address is required." });
   }
+  const leadType = typeof body.lead_type === "string" ? body.lead_type : typeof body.leadType === "string" ? body.leadType : "external";
+  const metadataInput = body.metadata && typeof body.metadata === "object" ? body.metadata : {};
+  const requiresPrivacyConsent = ["broker_partnership", "business_solutions", "partner_program"].includes(leadType);
+  if (requiresPrivacyConsent && metadataInput.privacy_notice_accepted !== true) {
+    return res.status(400).json({ success: false, error: "Please confirm the privacy notice before submitting this business enquiry." });
+  }
 
   const refId = "IFX-" + Math.random().toString(36).substring(2, 9).toUpperCase();
   const leadRecord = {
     full_name: typeof body.full_name === "string" ? body.full_name.trim() : typeof body.name === "string" ? body.name.trim() : "",
     email,
     telegram_or_phone: typeof body.telegram_or_phone === "string" ? body.telegram_or_phone.trim() : typeof body.phone === "string" ? body.phone.trim() : null,
-    lead_type: typeof body.lead_type === "string" ? body.lead_type : typeof body.leadType === "string" ? body.leadType : "external",
+    lead_type: leadType,
     source_channel: typeof body.source_channel === "string" ? body.source_channel : typeof body.channel === "string" ? body.channel : "direct",
     campaign_slug: typeof body.campaign_slug === "string" ? body.campaign_slug : typeof body.campaign === "string" ? body.campaign : null,
     sponsor_id: body.sponsor_id || null,
     tx_hash: body.tx_hash || null,
     metadata: {
-      ...(body.metadata && typeof body.metadata === "object" ? body.metadata : {}),
+      ...metadataInput,\n      ...(requiresPrivacyConsent ? { privacy_notice_accepted: true, privacy_notice_accepted_at: new Date().toISOString() } : {}),
       company: typeof body.company === "string" ? body.company.trim() : null,
       notes: typeof body.notes === "string" ? body.notes.trim() : null,
       userAgent: req.headers["user-agent"],
