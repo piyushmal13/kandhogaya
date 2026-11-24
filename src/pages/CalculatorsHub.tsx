@@ -156,7 +156,6 @@ export const CalculatorsHub: React.FC = () => {
   const breakevenWinRate = rrRatio > 0 ? (1 / (1 + rrRatio)) * 100 : 50;
   const formatPipValue = (value: number | null) => value === null ? "—" : value.toFixed(2);
   const pipUnitLabel = cleanPair === "BTCUSD" ? "points" : cleanPair === "XAUUSD" ? "0.10 points" : "pips";
-  const breakevenWinRate = rrRatio > 0 ? (1 / (1 + rrRatio)) * 100 : 50;
 
   // Compounding calculations
   const calculateCompoundTrajectory = () => {

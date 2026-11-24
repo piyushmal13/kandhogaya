@@ -104,4 +104,10 @@ describe('Deterministic Forex Mathematics Engine', () => {
     expect(res.riskAmount).toBe(100.00);
     expect(res.lotSize).toBe(0.50);
   });
+
+  it('does not force a minimum lot that would exceed the requested risk', () => {
+    const res = calculateLotSize(100, 1.0, 1000, 10.0);
+    expect(res.riskAmount).toBe(1.00);
+    expect(res.lotSize).toBe(0.00);
+  });
 });
