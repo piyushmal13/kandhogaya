@@ -9,90 +9,9 @@ import { getBlogPostBySlug } from "../services/apiHandlers";
 import { bannerService, Banner } from "../services/bannerService";
 import { Blog } from "../types";
 import { KeyInsightsCard } from "../components/blog/KeyInsightsCard";
-import { BrokerAdBanner } from "../components/blog/BrokerAdBanner";
 import { BlogComments } from "../components/blog/BlogComments";
 import { resolveBlogImage } from "../utils/blogUtils";
 import { articleSchema, breadcrumbSchema } from "../utils/structuredData";
-
-// DYNAMIC PARTNER BRANDS FOR PAGE-SPECIFIC PROMOTION
-const DYNAMIC_PARTNERS: Record<string, {
-  name: string;
-  logoUrl: string;
-  referralUrl: string;
-  tagline: string;
-  description: string;
-}> = {
-  "retail-vs-institutional-forex": {
-    name: "Binance Institutional",
-    logoUrl: "/binance.png",
-    referralUrl: "https://accounts.binance.com/register?ref=IFXTRADES",
-    tagline: "Liquidity Node Partner",
-    description: "Access the world's deepest liquidity pools, sovereign OTC desks, and institutional-grade digital asset execution corridors."
-  },
-  "master-trading-psychology-gym": {
-    name: "TradingView Premium",
-    logoUrl: "/tradingview.png",
-    referralUrl: "https://www.tradingview.com",
-    tagline: "Institutional Charting Enclave",
-    description: "Map institutional order blocks, visualize advanced volume profiles, and deploy multi-timeframe market indicators with the gold-standard charting console."
-  },
-  "algorithmic-trading-software-forex": {
-    name: "MetaQuotes MT5",
-    logoUrl: "/metatrader5.png",
-    referralUrl: "https://www.metatrader5.com",
-    tagline: "Execution Bridge Architect",
-    description: "Deploy high-performance quantitative algorithms built on optimized C++ and Python cores directly on the world's most stable execution client."
-  },
-  "decoding-global-macroeconomic-analysis": {
-    name: "Bloomberg Professional",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/e/ee/Bloomberg_logo.svg",
-    referralUrl: "https://www.bloomberg.com",
-    tagline: "Macro Intelligence Sovereign",
-    description: "Analyze real-time geopolitical trends, central bank monetary policy updates, sovereign bond curves, and high-frequency news feeds."
-  },
-  "institutional-order-flow-analysis": {
-    name: "Interactive Brokers",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/1/12/Interactive_Brokers_Logo.svg",
-    referralUrl: "https://www.interactivebrokers.com",
-    tagline: "Direct Market Access (DMA) Desk",
-    description: "Execute trades directly inside deep bank ECN order books, enjoying tight institutional spreads and sub-millisecond execution synchronization."
-  },
-  "overcome-trading-anxiety": {
-    name: "Cortex Performance",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/b/b5/Cognizant_logo_2022.svg",
-    referralUrl: "https://www.headspace.com",
-    tagline: "Elite Mindset Partner",
-    description: "Rewire emotional anxiety, revenge trading impulses, and FOMO using clinically certified behavioral modification and stress-reduction protocols."
-  },
-  "pro-trading-infrastructure-home": {
-    name: "Equinix NY4 Enclave",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/7/77/Equinix_logo.svg",
-    referralUrl: "https://www.equinix.com",
-    tagline: "Low-Latency Infrastructure Node",
-    description: "Eliminate network latency by hosting your algorithms inside private server racks co-located adjacent to major tier-1 liquidity matching engines."
-  },
-  "speculative-to-institutional-consistency": {
-    name: "Swissquote Bank",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Swissquote_logo.svg",
-    referralUrl: "https://www.swissquote.com",
-    tagline: "Swiss Custody & Settlement",
-    description: "Experience the ultimate standard of capital preservation, Swiss banking privacy, and multi-asset margin optimization desks."
-  },
-  "future-fintech-forex-markets": {
-    name: "Stripe Connect",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg",
-    referralUrl: "https://stripe.com",
-    tagline: "API Payment Engine",
-    description: "Process lightning-fast cross-border billing and fund custom algorithmic subscription desks through the industry standard transaction API."
-  },
-  "hedge-fund-risk-management-protocols": {
-    name: "Coinbase Prime",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a2/Coinbase_Logo_2019.svg",
-    referralUrl: "https://www.coinbase.com/prime",
-    tagline: "Capital Protection Vault",
-    description: "Protect large quant reserves with offline cold-storage custody, high-volume OTC execution platforms, and audited capital security protocols."
-  }
-};
 
 import { supabase } from "../lib/supabase";
 
@@ -263,21 +182,12 @@ export const BlogDetail = () => {
   // Handle rich metadata
   const meta = post.metadata || {};
   const boldHeadline = meta.bold_headline || post.bold_headline;
-  const authorName = meta.author_name || post.author?.full_name || post.author_name || "IFX Analyst";
+  const authorName = meta.author_name || post.author?.full_name || post.author_name || "IFXTrades Editorial Team";
   const authorAvatar = meta.author_profile_url || post.author?.avatar_url || post.author_profile_url;
-  const authorBio = meta.author_bio || post.author_bio || "Expert market analyst at IFX Trades Institutional Desk.";
+  const authorBio = meta.author_bio || post.author_bio || "";
   const videoUrl = meta.video_url || post.video_url;
   const coverImage = resolveBlogImage(post);
-  const keyInsights = meta.key_insights || ["Institutional liquidity zones.", "Order block identification.", "Macro-structure alignment."];
-
-  // Resolve dynamic page-specific partner brand
-  const activePartner = DYNAMIC_PARTNERS[post.slug] || DYNAMIC_PARTNERS["retail-vs-institutional-forex"];
-
-  // Pick a completely different brand for the sidebar
-  const partnerKeys = Object.keys(DYNAMIC_PARTNERS);
-  const currentKeyIndex = partnerKeys.indexOf(post.slug);
-  const sidebarKey = partnerKeys[currentKeyIndex === -1 ? 1 : (currentKeyIndex + 1) % partnerKeys.length];
-  const sidebarPartner = DYNAMIC_PARTNERS[sidebarKey];
+  const keyInsights = Array.isArray(meta.key_insights) ? meta.key_insights.filter((item: unknown): item is string => typeof item === "string" && item.trim().length > 0) : [];
 
   return (
     <div className="bg-[#080B10] min-h-screen overflow-hidden selection:bg-blue-500/30 selection:text-white">
