@@ -96,13 +96,26 @@ class MockFailingProvider implements MarketDataProvider {
   }
 }
 
+function createIsolatedAdapter(options: ConstructorParameters<typeof MarketAdapter>[0] = {}): MarketAdapter {
+  return createIsolatedAdapter({
+    ...options,
+    // Unit tests must not depend on CI Supabase credentials, shared cache contents,
+    // or cross-run refresh locks. Exercise provider behavior with a deterministic store.
+    sharedStore: {
+      loadQuotes: async () => [],
+      claimRefresh: async () => true,
+      saveQuotes: async () => undefined
+    }
+  });
+}
+
 describe('MarketAdapter (Phase 7 Compliant)', () => {
   let adapter: MarketAdapter;
 
   beforeEach(() => {
     vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'true');
     vi.stubEnv('TWELVEDATA_API_KEY', 'test-provider-key');
-    adapter = new MarketAdapter();
+    adapter = createIsolatedAdapter();
   });
 
   afterEach(() => vi.unstubAllEnvs());
