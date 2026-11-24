@@ -182,8 +182,11 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
   });
 
   it('returns valid quotes with status DELAYED from a delayed provider', async () => {
-    adapter.setProvider(new MockDelayedProvider());
-    const quote = await adapter.getQuote('GBP/USD');
+    // Keep the test's freshness window wider than the 15-minute delayed fixture.
+    // This avoids a millisecond-boundary race as the quote ages during the assertion.
+    const delayedAdapter = new MarketAdapter({ refreshIntervalMs: 20 * 60 * 1000 });
+    delayedAdapter.setProvider(new MockDelayedProvider());
+    const quote = await delayedAdapter.getQuote('GBP/USD');
 
     expect(quote.symbol).toBe('GBP/USD');
     expect(quote.status).toBe('delayed');
