@@ -55,7 +55,7 @@ export class WebinarController {
         return;
       }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        res.status(400).json({ success: false, data: null, error: "Enter a valid email address.", meta: {} });
+        res.status(400).json({ success: false, data: null, error: "Valid email address is required.", meta: {} });
         return;
       }
 
