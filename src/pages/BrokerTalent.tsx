@@ -158,7 +158,7 @@ export const BrokerTalent = () => {
   };
 
   return (
-    <div className="relative overflow-hidden min-h-screen bg-[#010203] text-[#BAC9CC] font-sans pb-24">
+    <div className="relative overflow-hidden min-h-screen bg-[#080B10] text-[#BAC9CC] font-sans pb-24">
       <PageMeta
         title="Broker Talent Recruitment & Sourcing | B2B Services"
         description="Outsourced HR, talent acquisition, local training, and brokerage education programs for global partner brokerages."
@@ -171,7 +171,7 @@ export const BrokerTalent = () => {
       <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-cyan-500/5 rounded-full blur-[150px] pointer-events-none" />
 
       {/* Hero Section */}
-      <div className="relative pt-32 pb-16 md:pt-40 md:pb-20 border-b border-white/[0.03] bg-gradient-to-b from-[#010203] to-[#020203]">
+      <div className="relative pt-8 pb-12 md:pt-12 md:pb-16 border-b border-white/[0.03] bg-gradient-to-b from-[#080B10] to-[#080B10]">
         <div className="max-w-5xl mx-auto px-6 text-center">
           <Reveal delay={0.05}>
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-blue-500/20 bg-blue-500/10 text-blue-400 text-[10px] font-black uppercase tracking-[0.25em] mb-8 font-mono">
