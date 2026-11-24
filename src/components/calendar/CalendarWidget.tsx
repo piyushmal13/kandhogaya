@@ -25,112 +25,7 @@ export interface MacroEconomicEvent {
   volatilityPips?: string;
 }
 
-const DEFAULT_CALENDAR_EVENTS: MacroEconomicEvent[] = [
-  {
-    id: "evt-fomc-01",
-    title: "FOMC Federal Funds Rate Decision & Policy Statement",
-    country: "US",
-    currency: "USD",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 6).toISOString(),
-    forecast: "4.75%",
-    previous: "5.00%",
-    category: "central_bank",
-    volatilityPips: "60-120 pips"
-  },
-  {
-    id: "evt-us-cpi-02",
-    title: "US Core Consumer Price Index (MoM & YoY)",
-    country: "US",
-    currency: "USD",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 18).toISOString(),
-    forecast: "3.1%",
-    previous: "3.2%",
-    actual: null,
-    category: "inflation",
-    volatilityPips: "45-90 pips"
-  },
-  {
-    id: "evt-ecb-03",
-    title: "ECB Deposit Facility Rate Decision & Press Conference",
-    country: "EU",
-    currency: "EUR",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 28).toISOString(),
-    forecast: "3.25%",
-    previous: "3.50%",
-    actual: null,
-    category: "central_bank",
-    volatilityPips: "50-100 pips"
-  },
-  {
-    id: "evt-uk-gdp-04",
-    title: "UK Monthly GDP Estimate (3M/3M Change)",
-    country: "GB",
-    currency: "GBP",
-    impact: "medium",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 34).toISOString(),
-    forecast: "0.2%",
-    previous: "0.1%",
-    actual: null,
-    category: "growth",
-    volatilityPips: "30-55 pips"
-  },
-  {
-    id: "evt-us-nfp-05",
-    title: "US Non-Farm Payrolls & Unemployment Rate",
-    country: "US",
-    currency: "USD",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 52).toISOString(),
-    forecast: "165K",
-    previous: "142K",
-    actual: null,
-    category: "employment",
-    volatilityPips: "70-150 pips"
-  },
-  {
-    id: "evt-boj-06",
-    title: "Bank of Japan Policy Rate & Yield Curve Summary",
-    country: "JP",
-    currency: "JPY",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 64).toISOString(),
-    forecast: "0.25%",
-    previous: "0.25%",
-    actual: null,
-    category: "central_bank",
-    volatilityPips: "80-140 pips"
-  },
-  {
-    id: "evt-au-emp-07",
-    title: "Australia Employment Change & Participation Rate",
-    country: "AU",
-    currency: "AUD",
-    impact: "medium",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 76).toISOString(),
-    forecast: "25.0K",
-    previous: "47.5K",
-    actual: null,
-    category: "employment",
-    volatilityPips: "35-65 pips"
-  },
-  {
-    id: "evt-ca-cpi-08",
-    title: "Canada Consumer Price Index (CPI YoY)",
-    country: "CA",
-    currency: "CAD",
-    impact: "medium",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 88).toISOString(),
-    forecast: "2.4%",
-    previous: "2.5%",
-    actual: null,
-    category: "inflation",
-    volatilityPips: "30-60 pips"
-  }
-];
-
+const DEFAULT_CALENDAR_EVENTS: MacroEconomicEvent[] = [];
 const CURRENCY_FLAGS: Record<string, string> = {
   USD: "🇺🇸",
   EUR: "🇪🇺",
@@ -144,6 +39,7 @@ const CURRENCY_FLAGS: Record<string, string> = {
 
 export const CalendarWidget: React.FC = () => {
   const [events, setEvents] = useState<MacroEconomicEvent[]>(DEFAULT_CALENDAR_EVENTS);
+  const [feedStatus, setFeedStatus] = useState<"loading" | "available" | "unavailable">("loading");
   const [currencyFilter, setCurrencyFilter] = useState<string>("ALL");
   const [impactFilter, setImpactFilter] = useState<"ALL" | "high" | "medium" | "low">("ALL");
   const [timeHorizon, setTimeHorizon] = useState<"ALL" | "TODAY" | "TOMORROW" | "WEEK">("WEEK");
@@ -151,33 +47,40 @@ export const CalendarWidget: React.FC = () => {
   const [countdown, setCountdown] = useState<string>("00:00:00");
   const [nextHighEvent, setNextHighEvent] = useState<MacroEconomicEvent | null>(null);
 
-  // Fetch from backend intelligence calendar with fallback
+  // Load calendar records from the backend. Never fabricate future releases when the feed is empty.
   useEffect(() => {
     let active = true;
     const fetchCalendar = async () => {
       try {
         const res = await fetch("/api/intelligence/calendar");
-        if (res.ok) {
-          const data = await res.json();
-          if (active && Array.isArray(data) && data.length > 0) {
-            const mapped: MacroEconomicEvent[] = data.map((item: any, idx: number) => ({
-              id: item.id || `cal-${idx}`,
-              title: item.title || item.headline || "Economic Release",
-              country: item.country || "US",
-              currency: item.currency || "USD",
-              impact: (item.impact === "extreme" || item.impact === "high") ? "high" : item.impact === "medium" ? "medium" : "low",
-              scheduled_at: item.scheduled_at || item.published_at || new Date().toISOString(),
-              actual: item.actual !== undefined && item.actual !== null ? String(item.actual) : null,
-              forecast: item.forecast !== undefined && item.forecast !== null ? String(item.forecast) : null,
-              previous: item.previous !== undefined && item.previous !== null ? String(item.previous) : null,
-              category: "central_bank",
-              volatilityPips: "40-90 pips"
-            }));
-            setEvents(mapped);
-          }
+        if (!res.ok) throw new Error(`Calendar service returned ${res.status}`);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error("Calendar service returned an unexpected response");
+        const mapped: MacroEconomicEvent[] = data
+          .filter((item: any) => item && (item.title || item.headline) && item.scheduled_at && item.currency)
+          .map((item: any, idx: number) => ({
+            id: String(item.id || `cal-${idx}`),
+            title: String(item.title || item.headline),
+            country: String(item.country || "—"),
+            currency: String(item.currency),
+            impact: item.impact === "extreme" || item.impact === "high" ? "high" : item.impact === "medium" ? "medium" : "low",
+            scheduled_at: String(item.scheduled_at),
+            actual: item.actual !== undefined && item.actual !== null ? String(item.actual) : null,
+            forecast: item.forecast !== undefined && item.forecast !== null ? String(item.forecast) : null,
+            previous: item.previous !== undefined && item.previous !== null ? String(item.previous) : null,
+            category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "growth",
+            volatilityPips: item.volatilityPips ? String(item.volatilityPips) : undefined
+          }));
+        if (active) {
+          setEvents(mapped);
+          setFeedStatus("available");
         }
-      } catch {
-        // Fallback default events
+      } catch (error) {
+        console.error("Economic calendar feed unavailable:", error);
+        if (active) {
+          setEvents([]);
+          setFeedStatus("unavailable");
+        }
       }
     };
     void fetchCalendar();
@@ -283,7 +186,7 @@ export const CalendarWidget: React.FC = () => {
               </h2>
               <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-white/60">
                 <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} · {formatEventTime(nextHighEvent.scheduled_at)}</span>
-                <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips || "40-80 pips"}</span>
+                <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips}</span>
                 {nextHighEvent.forecast && <span>Forecast: <strong className="text-white">{nextHighEvent.forecast}</strong></span>}
                 {nextHighEvent.previous && <span>Prior: <strong className="text-white">{nextHighEvent.previous}</strong></span>}
               </div>
@@ -405,15 +308,15 @@ export const CalendarWidget: React.FC = () => {
           </div>
           <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            Institutional Telemetry Active
+            {feedStatus === "loading" ? "Checking calendar feed" : feedStatus === "available" ? "Feed connected" : "Feed unavailable"}
           </span>
         </div>
 
         {filteredEvents.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <ShieldAlert className="w-8 h-8 text-white/30 mx-auto" />
-            <h4 className="text-sm font-bold text-white">No Macro Events Matching Criteria</h4>
-            <p className="text-xs text-white/40">Try adjusting your currency or volatility filters above.</p>
+            <h4 className="text-sm font-bold text-white">{feedStatus === "loading" ? "Loading calendar events" : feedStatus === "unavailable" ? "Calendar feed is unavailable" : events.length === 0 ? "No sourced events are currently available" : "No events match these filters"}</h4>
+            <p className="text-xs text-white/40">{feedStatus === "unavailable" ? "The calendar service could not be reached. Please try again later." : events.length === 0 ? "Events will appear here when the connected calendar feed supplies scheduled releases." : "Try adjusting your currency or impact filters above."}</p>
           </div>
         ) : (
           <div className="divide-y divide-white/[0.04]">
