@@ -65,7 +65,7 @@ export const CourseDetail = () => {
   };
 
   if (loading) return (
-    <div className="pt-32 min-h-screen flex items-center justify-center">
+    <div className="pt-8 min-h-screen flex items-center justify-center">
       <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
     </div>
   );
@@ -85,7 +85,7 @@ export const CourseDetail = () => {
 
 
   return (
-    <div className="pt-32 pb-20 px-4 max-w-7xl mx-auto min-h-screen">
+    <div className="pt-8 pb-16 px-4 max-w-7xl mx-auto min-h-screen">
       <div className="flex justify-between items-center mb-8">
         <Link to="/academy" className="inline-flex items-center gap-2 text-emerald-500 font-bold hover:translate-x-[-4px] transition-transform">
           <ArrowLeft className="w-4 h-4" /> Back to Academy
