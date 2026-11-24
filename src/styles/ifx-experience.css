@@ -309,3 +309,19 @@ body { background-image:none !important; font-family:Inter,ui-sans-serif,system-
 .ifx-form-consent input { width:15px; height:15px; margin-top:2px; flex:0 0 auto; accent-color:#147d78; }
 .ifx-form-consent a { color:#147d78; font-weight:700; text-decoration:underline; text-underline-offset:2px; }
 .ifx-broker-business .ifx-form-consent { color:#647386; }
+
+.ifx-broker-search-panel{display:grid;grid-template-columns:minmax(240px,1fr) 180px 200px auto;gap:12px;align-items:end;margin:25px 0;padding:16px;background:#fff;border:1px solid #dfe5eb}
+.ifx-broker-search-panel label{display:flex;flex-direction:column;gap:6px;color:#617386;font-size:9px;font-weight:700}
+.ifx-broker-search-panel input,.ifx-broker-search-panel select{min-height:40px;padding:0 10px;color:#1d3044;background:#f7f9fa;border:1px solid #d8e0e7}
+.ifx-broker-search-input{position:relative}.ifx-broker-search-input svg{position:absolute;left:10px;bottom:11px}.ifx-broker-search-input input{padding-left:34px}
+.ifx-broker-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ifx-broker-profile-card{padding:20px;background:#fff;border:1px solid #dfe5eb}.ifx-broker-card-top,.ifx-broker-card-actions{display:flex;justify-content:space-between;gap:10px;color:#647386;font-size:9px}
+.ifx-broker-profile-card h2{color:#172c42;font-size:19px!important}.ifx-broker-profile-card dl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ifx-broker-profile-card dt{color:#8793a0;font-size:8px;text-transform:uppercase}.ifx-broker-profile-card dd{margin:3px 0;color:#405368;font-size:10px}
+.ifx-broker-card-actions{align-items:center;padding-top:14px;border-top:1px solid #edf0f3}.ifx-broker-card-actions button{color:#147d78;background:none;border:0;cursor:pointer;font-weight:700}.ifx-broker-card-actions label{display:flex;align-items:center;gap:5px}
+.ifx-broker-empty,.ifx-broker-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px;text-align:center;background:#fff;border:1px solid #dfe5eb}.ifx-broker-empty h2{color:#172c42;font-size:20px!important}.ifx-broker-empty p{max-width:560px;color:#647386;font-size:11px;line-height:1.8}
+.ifx-broker-compare,.ifx-broker-methodology{margin-top:26px;padding:20px;background:#fff;border:1px solid #dfe5eb}.ifx-broker-compare-scroll{overflow:auto}.ifx-broker-compare table{width:100%;border-collapse:collapse}.ifx-broker-compare td,.ifx-broker-compare th{padding:10px;border-bottom:1px solid #edf0f3;text-align:left;color:#405368;font-size:10px}
+.ifx-broker-methodology{display:flex;gap:16px;background:#14283f;color:#fff}.ifx-broker-methodology p{color:#d0dbe4;font-size:10px;line-height:1.8}
+.ifx-broker-modal-backdrop{position:fixed;z-index:120;inset:0;display:grid;place-items:center;padding:18px;background:#14283f99}.ifx-broker-profile-modal{width:min(740px,100%);max-height:85vh;overflow:auto;padding:24px;background:#fff}
+.ifx-broker-profile-modal header{display:flex;justify-content:space-between}.ifx-broker-profile-modal h2,.ifx-broker-profile-modal h3{color:#172c42}.ifx-broker-modal-content{color:#647386;font-size:11px;line-height:1.8}.ifx-broker-modal-content article{padding:12px 0;border-bottom:1px solid #e8edf1}
+@media(max-width:900px){.ifx-broker-search-panel{grid-template-columns:1fr 1fr}.ifx-broker-results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.ifx-broker-search-panel,.ifx-broker-results-grid{grid-template-columns:1fr}.ifx-broker-methodology{flex-direction:column}}

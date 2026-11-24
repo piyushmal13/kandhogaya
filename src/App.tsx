@@ -44,6 +44,7 @@ const CourseDetail = lazy(() => import("./pages/CourseDetail").then(m => ({ defa
 const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
 const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
 const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
+const BrokerResearch = lazy(() => import("./pages/BrokerResearch").then(m => ({ default: m.BrokerResearch })));
 const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m => ({ default: m.EconomicCalendar })));
 const TradingJournal = lazy(() => import("./pages/TradingJournal").then(m => ({ default: m.TradingJournal })));
 const SovereignQuantJournal = lazy(() => import("./pages/SovereignQuantJournal").then(m => ({ default: m.SovereignQuantJournal })));
@@ -122,6 +123,7 @@ const AnimatedRoutes = () => {
             <Route path="/academy" element={<Academy />} />
             <Route path="/partners" element={<Partners />} />
             <Route path="/brokers" element={<Brokers />} />
+            <Route path="/broker-research" element={<BrokerResearch />} />
             <Route path="/solutions" element={<Solutions />} />
             <Route path="/solutions/bridge" element={<MT4MT5Bridge />} />
             <Route path="/solutions/custom" element={<CustomRequestTerminal />} />
