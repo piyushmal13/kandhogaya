@@ -133,7 +133,7 @@
 | `scripts/indexnow.js` | Pings IndexNow API (Bing, Yandex) with updated routes. | **Production Safe** |
 | `scripts/altCheck.js` | Linter script verifying that all image tags possess descriptive `alt` attributes. | **Test Tool** |
 | `scripts/seed-news-pipeline.ts` | Destructive legacy news seeder; physically removed under ADR-007 after confirming no package-script or CI entry point. | **DECOMMISSIONED** |
-| `scripts/execute-cleanup.js` | Removes obsolete development artifacts. | **Use with Caution** |
+| `scripts/execute-cleanup.js` | Decommissioned: its wrapper directly executed a destructive database cleanup migration. The SQL migration remains preserved for migration-history integrity and requires independent schema review and backup before any application. | **REMOVED — DO NOT RESTORE** |
 | `n8n/n8n_blogs.json` | 2-hour cron workflow parsing ForexLive RSS, using local Ollama (`llama3`), and inserting to Supabase. | **Legacy Pipeline** |
 | `n8n/n8n_crm_onboarding.json` | Webhook workflow sending instant Telegram alerts when high-intent leads register. | **Operational** |
 
