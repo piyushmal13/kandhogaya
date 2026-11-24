@@ -32,6 +32,8 @@ interface PreviewSummary {
   netPnl: number;
   grossProfit: number;
   grossLoss: number;
+  commissions: number;
+  swaps: number;
   winRatePct: number;
   dateRange: string;
   tradesWithoutSL: number;
@@ -84,13 +86,16 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         throw new Error("No closed trade records found. Ensure your MT4/MT5 report includes closed deals.");
       }
 
-      // Calculate preview statistics
+      // Calculate preview statistics with exact fee & P&L reconciliation
       const wins = trades.filter((t) => t.pnl > 0);
       const losses = trades.filter((t) => t.pnl < 0);
-      const netPnl = trades.reduce((acc, t) => acc + t.pnl, 0);
       const grossProfit = wins.reduce((acc, t) => acc + t.pnl, 0);
       const grossLoss = Math.abs(losses.reduce((acc, t) => acc + t.pnl, 0));
-      const winRatePct = (wins.length / trades.length) * 100;
+      const commissions = trades.reduce((acc, t) => acc + (t.commission || 0), 0);
+      const swaps = trades.reduce((acc, t) => acc + (t.swap || 0), 0);
+      // Net PnL = Gross Profit - Gross Loss + Commissions + Swaps
+      const netPnl = grossProfit - grossLoss + commissions + swaps;
+      const winRatePct = trades.length > 0 ? (wins.length / trades.length) * 100 : 0;
 
       const riskAudit = evaluateTradeRisks(trades, 10000);
       const symbols = Array.from(new Set(trades.map((t) => t.symbol.toUpperCase()))).slice(0, 6);
@@ -112,6 +117,8 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         netPnl,
         grossProfit,
         grossLoss,
+        commissions,
+        swaps,
         winRatePct,
         dateRange: dateRangeStr,
         tradesWithoutSL: riskAudit.tradesWithoutStopLoss,
@@ -329,6 +336,30 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                   <div className="font-mono text-[10px] text-slate-500 mt-0.5">
                     {summary.tradesWithoutSL > 0 ? "Uncapped risk detected" : "All positions protected"}
                   </div>
+                </div>
+              </div>
+
+              {/* Financial Reconciliation Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl border border-white/5 bg-[#06080D] font-mono text-[11px]">
+                <div>
+                  <span className="text-white/40 block text-[9px] uppercase">Gross Profit</span>
+                  <span className="text-[#10B981] font-bold">+${summary.grossProfit.toFixed(2)}</span>
+                </div>
+                <div>
+                  <span className="text-white/40 block text-[9px] uppercase">Gross Loss</span>
+                  <span className="text-rose-400 font-bold">-${summary.grossLoss.toFixed(2)}</span>
+                </div>
+                <div>
+                  <span className="text-white/40 block text-[9px] uppercase">Fees (Commissions & Swaps)</span>
+                  <span className={(summary.commissions + summary.swaps) <= 0 ? "text-amber-300 font-bold" : "text-white/80 font-bold"}>
+                    {(summary.commissions + summary.swaps) >= 0 ? "+" : ""}${(summary.commissions + summary.swaps).toFixed(2)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-white/40 block text-[9px] uppercase">Reconciled Net Yield</span>
+                  <span className={summary.netPnl >= 0 ? "text-[#10B981] font-bold" : "text-rose-400 font-bold"}>
+                    {summary.netPnl >= 0 ? "+" : ""}${summary.netPnl.toFixed(2)}
+                  </span>
                 </div>
               </div>
 

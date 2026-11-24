@@ -123,7 +123,14 @@ export const TradingJournal: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    if (!user) { setTrades([]); setJournalLoading(false); setLogbookLoading(false); return; }
+    if (!user) {
+      setTrades([]);
+      setSyncToken(null);
+      setAccountId(null);
+      setJournalLoading(false);
+      setLogbookLoading(false);
+      return;
+    }
     setJournalLoading(true);
     void fetchOrCreateDefaultAccount()
       .then(async account => {

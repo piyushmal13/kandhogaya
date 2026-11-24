@@ -105,7 +105,7 @@ function findHeader(rows: string[][]): { index: number; columns: Record<string, 
     for (const [field, candidates] of Object.entries(aliases)) {
       columns[field] = headers.findIndex(header => candidates.includes(header));
     }
-    if (columns.ticket >= 0 && columns.symbol >= 0 && columns.direction >= 0 && columns.lots >= 0 &&
+    if (columns.symbol >= 0 && columns.direction >= 0 && columns.lots >= 0 &&
         columns.closeTime >= 0 && columns.profit >= 0) return { index, columns };
   }
   throw new Error("Could not identify MT5 trade-history columns. Expected Symbol, Type, Volume, Close Time and Profit.");
@@ -133,7 +133,7 @@ export function parseMt5Report(source: string): Mt5ParseResult {
   const { index, columns } = findHeader(rows);
   const legs: Leg[] = [];
 
-  for (const row of rows.slice(index + 1)) {
+  for (const [rowIdx, row] of rows.slice(index + 1).entries()) {
     const value = (field: string) => {
       const column = columns[field];
       return column >= 0 ? row[column] ?? "" : "";
@@ -142,7 +142,7 @@ export function parseMt5Report(source: string): Mt5ParseResult {
     const isSell = /^(sell|short|verkauf|venta|vendre|vente|продажа|продать)$/.test(rawDirection);
     const isBuy = /^(buy|long|kauf|compra|acheter|achat|покупка|купить)$/.test(rawDirection);
     if (!isBuy && !isSell) continue;
-    const ticket = value("ticket");
+    const ticket = columns.ticket >= 0 && value("ticket") ? value("ticket") : `SYN_${rowIdx + 1}`;
     if (!ticket) continue;
     const symbol = value("symbol").toUpperCase().replace(/\s+/g, "");
     const lots = numeric(value("lots"));

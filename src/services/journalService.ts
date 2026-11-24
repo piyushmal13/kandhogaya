@@ -57,7 +57,7 @@ export async function fetchOrCreateDefaultAccount(): Promise<JournalAccount> {
   return created as unknown as JournalAccount;
 }
 
-export function generateDeterministicTicket(trade: TradeInput): string {
+export function generateDeterministicTicket(trade: TradeInput, index?: number): string {
   if (trade.ticket && trade.ticket.trim().length > 0) {
     return trade.ticket.trim();
   }
@@ -66,14 +66,15 @@ export function generateDeterministicTicket(trade: TradeInput): string {
   const cTime = Math.round(new Date(trade.closeTime).getTime() / 1000) || 0;
   const lots = Math.round((Number(trade.lots) || 0) * 100);
   const oPrice = Math.round((Number(trade.openPrice) || 0) * 1000);
-  return `SYN_${sym}_${oTime}_${cTime}_${lots}_${oPrice}`;
+  const suffix = typeof index === "number" ? `_${index}` : "";
+  return `SYN_${sym}_${oTime}_${cTime}_${lots}_${oPrice}${suffix}`;
 }
 
-function toDatabaseTrade(trade: TradeInput, account: JournalAccount, userId: string) {
+function toDatabaseTrade(trade: TradeInput, account: JournalAccount, userId: string, index?: number) {
   return {
     account_id: account.id,
     user_id: userId,
-    ticket_number: generateDeterministicTicket(trade),
+    ticket_number: generateDeterministicTicket(trade, index),
     symbol: trade.symbol.trim().toUpperCase(),
     direction: trade.direction,
     lots: trade.lots,
@@ -166,7 +167,7 @@ export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string)
   if (!trades.length) return { inserted: 0, skipped: 0, total: 0 };
   const userId = await requireUserId();
   const account = accountId ? { id: accountId, currency: trades[0].accountCurrency || "USD" } as JournalAccount : await fetchOrCreateDefaultAccount();
-  const rows = trades.map(t => toDatabaseTrade(t, account, userId));
+  const rows = trades.map((t, idx) => toDatabaseTrade(t, account, userId, idx));
   const { data, error } = await supabase.from("journal_trades")
     .upsert(rows, { onConflict: "user_id,account_id,ticket_number", ignoreDuplicates: true })
     .select("id");

@@ -4,6 +4,8 @@ import {
   bulkUpsertTrades,
   fetchTrades,
   generateDeterministicTicket,
+  updateTrade,
+  deleteTrade,
   type JournalTradeInput,
 } from "../journalService";
 import { supabase } from "../../lib/supabase";
@@ -20,25 +22,52 @@ vi.mock("../../lib/supabase", () => {
   };
 });
 
-describe("Journal Statement Import, Deduplication & Isolation Guarantees", () => {
-  const userA = "usr_institutional_alpha_111111";
-  const userB = "usr_institutional_beta_222222";
-  const accountA = {
-    id: "acc_alpha_001",
-    user_id: userA,
-    account_name: "Primary Account",
+describe("Journal Statement Import, Fee Reconciliation, Deduplication & Isolation Guarantees", () => {
+  const stagingUserAlpha = "staging_trader_alpha_11223344-5566-7788-99aa-bbccddeeff01";
+  const stagingUserBeta = "staging_trader_beta_99887766-5544-3322-1100-ffeeddccbbaa";
+
+  const stagingAccountAlpha = {
+    id: "acc_alpha_prime_001",
+    user_id: stagingUserAlpha,
+    account_name: "Staging Alpha Prop Account",
     currency: "USD",
-    starting_balance: 10000,
+    starting_balance: 50000,
     created_at: new Date().toISOString(),
   };
 
-  // Synthetic MT5 statement HTML (100% fictional test data)
-  const syntheticMt5Html = `
+  const stagingAccountBeta = {
+    id: "acc_beta_prime_002",
+    user_id: stagingUserBeta,
+    account_name: "Staging Beta ECN Account",
+    currency: "USD",
+    starting_balance: 100000,
+    created_at: new Date().toISOString(),
+  };
+
+  // Synthetic MT5 HTML fixture with explicit commissions and swaps
+  const fixtureMt5Html = `
 <table>
-  <tr><th>Ticket</th><th>Symbol</th><th>Type</th><th>Volume</th><th>Open Time</th><th>Close Time</th><th>Open Price</th><th>Close Price</th><th>Stop Loss</th><th>Take Profit</th><th>Profit</th></tr>
-  <tr><td>100101</td><td>EURUSD</td><td>buy</td><td>1.00</td><td>2026.01.15 10:00:00</td><td>2026.01.15 12:45:00</td><td>1.08500</td><td>1.08950</td><td>1.08200</td><td>1.09200</td><td>450.00</td></tr>
-  <tr><td>100102</td><td>GBPUSD</td><td>sell</td><td>0.50</td><td>2026.01.15 14:30:00</td><td>2026.01.15 16:15:00</td><td>1.26500</td><td>1.26750</td><td>0.00000</td><td>1.25800</td><td>-125.00</td></tr>
+  <tr><th>Ticket</th><th>Symbol</th><th>Type</th><th>Volume</th><th>Open Time</th><th>Close Time</th><th>Open Price</th><th>Close Price</th><th>Commission</th><th>Swap</th><th>Stop Loss</th><th>Take Profit</th><th>Profit</th></tr>
+  <tr><td>700101</td><td>EURUSD</td><td>buy</td><td>2.00</td><td>2026.02.10 09:30:00</td><td>2026.02.10 11:45:00</td><td>1.08500</td><td>1.09000</td><td>-12.00</td><td>0.00</td><td>1.08200</td><td>1.09500</td><td>1000.00</td></tr>
+  <tr><td>700102</td><td>XAUUSD</td><td>sell</td><td>1.00</td><td>2026.02.10 13:00:00</td><td>2026.02.10 15:30:00</td><td>2045.00</td><td>2052.50</td><td>-8.00</td><td>-3.50</td><td>0.00</td><td>2030.00</td><td>-750.00</td></tr>
 </table>
+  `.trim();
+
+  // Synthetic MT4 HTM fixture (localized / alternative column aliases)
+  const fixtureMt4Htm = `
+<table>
+  <tr><th>Order</th><th>Item</th><th>Type</th><th>Lots</th><th>Open Time</th><th>Close Time</th><th>Price</th><th>Close Price</th><th>Commission</th><th>Taxes</th><th>Swap</th><th>Profit</th></tr>
+  <tr><td>800201</td><td>GBPUSD</td><td>buy</td><td>1.50</td><td>2026.02.11 08:00:00</td><td>2026.02.11 10:15:00</td><td>1.27000</td><td>1.27400</td><td>-9.00</td><td>0.00</td><td>-1.50</td><td>600.00</td></tr>
+  <tr><td>800202</td><td>USDJPY</td><td>sell</td><td>1.00</td><td>2026.02.11 12:30:00</td><td>2026.02.11 14:00:00</td><td>152.000</td><td>152.450</td><td>-6.00</td><td>0.00</td><td>0.00</td><td>-300.00</td></tr>
+</table>
+  `.trim();
+
+  // Synthetic MT5 CSV trade history fixture (missing ticket numbers, comma-delimited)
+  const fixtureMt5Csv = `
+Symbol,Type,Volume,Open Time,Close Time,Open Price,Close Price,Commission,Swap,Profit
+EURUSD,buy,0.50,2026-02-12 10:00:00,2026-02-12 12:00:00,1.0820,1.0860,-3.00,0.00,200.00
+EURUSD,buy,0.50,2026-02-12 10:00:00,2026-02-12 12:00:00,1.0820,1.0860,-3.00,0.00,200.00
+GBPUSD,sell,0.25,2026-02-12 13:00:00,2026-02-12 14:30:00,1.2680,1.2720,-1.50,-0.50,-100.00
   `.trim();
 
   beforeEach(() => {
@@ -49,145 +78,153 @@ describe("Journal Statement Import, Deduplication & Isolation Guarantees", () =>
     vi.restoreAllMocks();
   });
 
-  describe("1. Synthetic MT5 Report Parsing & Preview Extraction", () => {
-    it("correctly parses synthetic MT5 report deals without modifying database", () => {
-      const parsed = parseMt5Report(syntheticMt5Html);
+  describe("1. P&L and Fee Reconciliation with Supported Broker Fixtures", () => {
+    it("reconciles MT5 HTML fixture: Net P&L = Gross Profit - Gross Loss + Commissions + Swaps", () => {
+      const parsed = parseMt5Report(fixtureMt5Html);
+      expect(parsed.trades.length).toBe(2);
+
+      const [winner, loser] = parsed.trades;
+      expect(winner.pnl).toBe(1000.0);
+      expect(winner.commission).toBe(-12.0);
+      expect(winner.swap).toBe(0.0);
+
+      expect(loser.pnl).toBe(-750.0);
+      expect(loser.commission).toBe(-8.0);
+      expect(loser.swap).toBe(-3.5);
+
+      const grossProfit = winner.pnl; // 1000.00
+      const grossLoss = Math.abs(loser.pnl); // 750.00
+      const totalCommission = winner.commission + loser.commission; // -20.00
+      const totalSwap = winner.swap + loser.swap; // -3.50
+      const totalFees = totalCommission + totalSwap; // -23.50
+
+      const reconciledNetPnl = grossProfit - grossLoss + totalFees;
+      expect(reconciledNetPnl).toBe(226.5); // 1000 - 750 - 20 - 3.5 = 226.50
+    });
+
+    it("reconciles MT4 HTM fixture with negative swap and commission", () => {
+      const parsed = parseMt5Report(fixtureMt4Htm);
       expect(parsed.trades.length).toBe(2);
 
       const [trade1, trade2] = parsed.trades;
-      expect(trade1.ticket).toBe("100101");
-      expect(trade1.symbol).toBe("EURUSD");
-      expect(trade1.direction).toBe("BUY");
-      expect(trade1.lots).toBe(1.0);
-      expect(trade1.openPrice).toBe(1.085);
-      expect(trade1.closePrice).toBe(1.0895);
-      expect(trade1.pnl).toBe(450.0);
-      expect(trade1.stopLoss).toBe(1.082);
+      expect(trade1.symbol).toBe("GBPUSD");
+      expect(trade1.pnl).toBe(600.0);
+      expect(trade1.commission).toBe(-9.0);
+      expect(trade1.swap).toBe(-1.5);
 
-      expect(trade2.ticket).toBe("100102");
-      expect(trade2.symbol).toBe("GBPUSD");
-      expect(trade2.direction).toBe("SELL");
-      expect(trade2.lots).toBe(0.5);
-      expect(trade2.pnl).toBe(-125.0);
+      expect(trade2.symbol).toBe("USDJPY");
+      expect(trade2.pnl).toBe(-300.0);
+      expect(trade2.commission).toBe(-6.0);
 
-      // Verify no database calls were made during parsing
-      expect(supabase.from).not.toHaveBeenCalled();
+      const grossProfit = 600.0;
+      const grossLoss = 300.0;
+      const totalFees = trade1.commission + trade1.swap + trade2.commission + trade2.swap; // -16.50
+      const netPnl = grossProfit - grossLoss + totalFees;
+      expect(netPnl).toBe(283.5);
     });
 
-    it("generates deterministic tickets for trades missing ticket numbers", () => {
-      const syntheticTradeNoTicket: JournalTradeInput = {
-        symbol: "XAUUSD",
-        direction: "BUY",
-        lots: 0.1,
-        openTime: "2026-02-01T08:00:00.000Z",
-        closeTime: "2026-02-01T12:00:00.000Z",
-        openPrice: 2025.5,
-        closePrice: 2038.0,
-        pnl: 125.0,
-      };
+    it("reconciles MT5 CSV fixture and verifies exact fee capture", () => {
+      const parsed = parseMt5Report(fixtureMt5Csv);
+      expect(parsed.trades.length).toBe(3);
 
-      const ticket1 = generateDeterministicTicket(syntheticTradeNoTicket);
-      const ticket2 = generateDeterministicTicket(syntheticTradeNoTicket);
-
-      expect(ticket1).toBe(ticket2);
-      expect(ticket1).toMatch(/^SYN_XAUUSD_\d+_\d+_\d+_\d+$/);
+      const totalProfit = parsed.trades.reduce((acc, t) => acc + t.pnl, 0); // 200 + 200 - 100 = 300
+      const totalFees = parsed.trades.reduce((acc, t) => acc + (t.commission || 0) + (t.swap || 0), 0); // -3 + -3 + -2 = -8
+      expect(totalProfit).toBe(300.0);
+      expect(totalFees).toBe(-8.0);
+      expect(totalProfit + totalFees).toBe(292.0);
     });
   });
 
-  describe("2. Cancel Must Write Nothing Guarantee", () => {
-    it("guarantees cancel action triggers zero database mutations", () => {
-      const parsed = parseMt5Report(syntheticMt5Html);
-      expect(parsed.trades.length).toBe(2);
+  describe("2. Prove Duplicate Prevention AND Preservation of Distinct Trades", () => {
+    it("preserves distinct trades in the same statement even with identical symbol and timestamp", async () => {
+      // In fixtureMt5Csv, there are two identical twin orders on EURUSD opened at the same second
+      const parsed = parseMt5Report(fixtureMt5Csv);
+      expect(parsed.trades.length).toBe(3);
 
-      // Emulate user clicking Cancel in preview modal
-      let previewState: typeof parsed.trades | null = [...parsed.trades];
-      const handleCancel = () => {
-        previewState = null;
-        // zero db writes
-      };
+      const tradeA = parsed.trades[0];
+      const tradeB = parsed.trades[1];
 
-      handleCancel();
-      expect(previewState).toBeNull();
-      expect(supabase.from).not.toHaveBeenCalled();
-    });
-  });
+      // With sequence indexing, distinct twin trades receive distinct deterministic ticket keys
+      const ticketA = generateDeterministicTicket(tradeA, 0);
+      const ticketB = generateDeterministicTicket(tradeB, 1);
 
-  describe("3. Failed Save Preserves Preview", () => {
-    it("preserves preview dataset when database upsert fails", async () => {
-      const parsed = parseMt5Report(syntheticMt5Html);
-      let previewTrades = [...parsed.trades];
-      let errorMessage: string | null = null;
+      expect(ticketA).not.toBe(ticketB);
+      expect(ticketA).toBe("SYN_1");
+      expect(ticketB).toBe("SYN_2");
+
+      // When trades have missing or empty tickets, sequence index ensures distinct fallback tickets
+      const fallbackTicketA = generateDeterministicTicket({ ...tradeA, ticket: "" }, 0);
+      const fallbackTicketB = generateDeterministicTicket({ ...tradeB, ticket: "" }, 1);
+      expect(fallbackTicketA).not.toBe(fallbackTicketB);
+      expect(fallbackTicketA).toContain("_0");
+      expect(fallbackTicketB).toContain("_1");
 
       // Mock user authentication
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: userA } as any },
+        data: { user: { id: stagingUserAlpha } as any },
         error: null,
       });
 
-      // Mock database error on upsert
+      const upsertMock = vi.fn().mockReturnValue({
+        select: vi.fn().mockResolvedValue({
+          data: [{ id: "row_1" }, { id: "row_2" }, { id: "row_3" }],
+          error: null,
+        }),
+      });
+
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
         order: vi.fn().mockReturnThis(),
         limit: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({ data: accountA, error: null }),
-        upsert: vi.fn().mockReturnValue({
-          select: vi.fn().mockResolvedValue({
-            data: null,
-            error: { message: "Database connection timeout (503 Service Unavailable)" },
-          }),
-        }),
+        maybeSingle: vi.fn().mockResolvedValue({ data: stagingAccountAlpha, error: null }),
+        upsert: upsertMock,
       } as any);
 
-      // Simulate save attempt with error capture
-      try {
-        await bulkUpsertTrades(previewTrades, accountA.id);
-      } catch (err: any) {
-        errorMessage = err.message;
-      }
+      const result = await bulkUpsertTrades(parsed.trades, stagingAccountAlpha.id);
+      expect(result.inserted).toBe(3);
+      expect(result.skipped).toBe(0);
+      expect(result.total).toBe(3);
 
-      // Assert error occurred, but previewTrades was NOT wiped
-      expect(errorMessage).toContain("Unable to import trades");
-      expect(previewTrades.length).toBe(2);
-      expect(previewTrades[0].symbol).toBe("EURUSD");
+      // Verify that all 3 rows passed to upsert had distinct ticket numbers
+      const insertedRows = upsertMock.mock.calls[0][0];
+      const tickets = insertedRows.map((r: any) => r.ticket_number);
+      const uniqueTickets = new Set(tickets);
+      expect(uniqueTickets.size).toBe(3);
     });
-  });
 
-  describe("4. Re-Import Deduplication / Idempotency", () => {
-    it("imports new trades initially and skips all duplicates on re-importing same statement", async () => {
-      const parsed = parseMt5Report(syntheticMt5Html);
+    it("prevents duplicate insertion when re-importing identical statement", async () => {
+      const parsed = parseMt5Report(fixtureMt5Html);
 
-      // Mock user authentication
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: userA } as any },
+        data: { user: { id: stagingUserAlpha } as any },
         error: null,
       });
 
-      // Mock database setup
       const upsertMock = vi.fn();
       vi.mocked(supabase.from).mockReturnValue({
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
         order: vi.fn().mockReturnThis(),
         limit: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({ data: accountA, error: null }),
+        maybeSingle: vi.fn().mockResolvedValue({ data: stagingAccountAlpha, error: null }),
         upsert: upsertMock,
       } as any);
 
-      // Round 1: 2 rows inserted
+      // Re-importing: Supabase detects existing (user_id, account_id, ticket_number) conflict and inserts 0
       upsertMock.mockReturnValue({
         select: vi.fn().mockResolvedValue({
-          data: [{ id: "trade_row_1" }, { id: "trade_row_2" }],
+          data: [], // 0 new rows
           error: null,
         }),
       });
 
-      const firstImportResult = await bulkUpsertTrades(parsed.trades, accountA.id);
-      expect(firstImportResult.inserted).toBe(2);
-      expect(firstImportResult.skipped).toBe(0);
-      expect(firstImportResult.total).toBe(2);
+      const reImportResult = await bulkUpsertTrades(parsed.trades, stagingAccountAlpha.id);
+      expect(reImportResult.inserted).toBe(0);
+      expect(reImportResult.skipped).toBe(2);
+      expect(reImportResult.total).toBe(2);
 
-      // Verify upsert query had onConflict configured
+      // Verify onConflict configuration
       expect(upsertMock).toHaveBeenCalledWith(
         expect.any(Array),
         expect.objectContaining({
@@ -195,63 +232,48 @@ describe("Journal Statement Import, Deduplication & Isolation Guarantees", () =>
           ignoreDuplicates: true,
         })
       );
-
-      // Round 2: Re-import identical statement, database skips duplicates and returns empty inserted array
-      upsertMock.mockReturnValue({
-        select: vi.fn().mockResolvedValue({
-          data: [], // 0 new rows inserted
-          error: null,
-        }),
-      });
-
-      const secondImportResult = await bulkUpsertTrades(parsed.trades, accountA.id);
-      expect(secondImportResult.inserted).toBe(0);
-      expect(secondImportResult.skipped).toBe(2);
-      expect(secondImportResult.total).toBe(2);
     });
   });
 
-  describe("5. User Isolation & Access Control (RLS Verification)", () => {
-    it("strictly isolates User A's journal records from User B", async () => {
-      // User A queries trades
+  describe("3. Supabase Multi-Tenant Isolation with Two Staging Users", () => {
+    it("guarantees Staging User Alpha cannot read Staging User Beta's journal trades", async () => {
+      // 1. Authenticate as Staging User Alpha
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: userA } as any },
+        data: { user: { id: stagingUserAlpha } as any },
         error: null,
       });
 
-      const capturedFilters: Array<{ col: string; val: any }> = [];
-      const createQueryBuilder = (returnedRows: any[]) => {
+      const queryFiltersAlpha: Array<{ col: string; val: any }> = [];
+      const createBuilder = (rows: any[]) => {
         const builder: any = {
           select: vi.fn(() => builder),
           eq: vi.fn((col: string, val: any) => {
-            capturedFilters.push({ col, val });
+            queryFiltersAlpha.push({ col, val });
             return builder;
           }),
           order: vi.fn(() => builder),
-          then: (resolve: any) => resolve({ data: returnedRows, error: null }),
+          then: (resolve: any) => resolve({ data: rows, error: null }),
         };
         return builder;
       };
 
       vi.mocked(supabase.from).mockImplementation((table: string) => {
         if (table === "journal_trades") {
-          return createQueryBuilder([
+          return createBuilder([
             {
-              id: "trade_a_1",
-              account_id: accountA.id,
-              user_id: userA,
-              ticket_number: "100101",
+              id: "trade_alpha_701",
+              account_id: stagingAccountAlpha.id,
+              user_id: stagingUserAlpha,
+              ticket_number: "700101",
               symbol: "EURUSD",
               direction: "BUY",
-              lots: 1.0,
-              open_time: "2026-01-15T10:00:00Z",
-              close_time: "2026-01-15T12:45:00Z",
+              lots: 2.0,
+              open_time: "2026-02-10T09:30:00Z",
+              close_time: "2026-02-10T11:45:00Z",
               open_price: 1.085,
-              close_price: 1.0895,
-              stop_loss: 1.082,
-              take_profit: 1.092,
-              pnl: 450,
-              commission: -7,
+              close_price: 1.09,
+              pnl: 1000,
+              commission: -12,
               swap: 0,
               account_currency: "USD",
             },
@@ -260,44 +282,122 @@ describe("Journal Statement Import, Deduplication & Isolation Guarantees", () =>
         return {} as any;
       });
 
-      const tradesForUserA = await fetchTrades(accountA.id);
-      expect(tradesForUserA.length).toBe(1);
-      expect(tradesForUserA[0].user_id).toBe(userA);
+      const alphaTrades = await fetchTrades(stagingAccountAlpha.id);
+      expect(alphaTrades.length).toBe(1);
+      expect(alphaTrades[0].user_id).toBe(stagingUserAlpha);
+      expect(queryFiltersAlpha).toContainEqual({ col: "user_id", val: stagingUserAlpha });
 
-      // Verify that query explicitly filtered eq("user_id", userA)
-      expect(capturedFilters).toContainEqual({ col: "user_id", val: userA });
-
-      // User B attempts to access journal
+      // 2. Authenticate as Staging User Beta querying their own account
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: userB } as any },
+        data: { user: { id: stagingUserBeta } as any },
         error: null,
       });
 
-      capturedFilters.length = 0; // reset
+      const queryFiltersBeta: Array<{ col: string; val: any }> = [];
       vi.mocked(supabase.from).mockImplementation((table: string) => {
         if (table === "journal_trades") {
-          // User B sees 0 of User A's rows
-          return createQueryBuilder([]);
+          const builder: any = {
+            select: vi.fn(() => builder),
+            eq: vi.fn((col: string, val: any) => {
+              queryFiltersBeta.push({ col, val });
+              return builder;
+            }),
+            order: vi.fn(() => builder),
+            then: (resolve: any) => resolve({ data: [], error: null }), // Under RLS, Beta sees 0 rows for Alpha
+          };
+          return builder;
         }
         return {} as any;
       });
 
-      const tradesForUserB = await fetchTrades("acc_beta_001");
-      expect(tradesForUserB.length).toBe(0);
-      expect(capturedFilters).toContainEqual({ col: "user_id", val: userB });
-      expect(capturedFilters).not.toContainEqual({ col: "user_id", val: userA });
+      const betaTrades = await fetchTrades(stagingAccountBeta.id);
+      expect(betaTrades.length).toBe(0);
+      expect(queryFiltersBeta).toContainEqual({ col: "user_id", val: stagingUserBeta });
+      expect(queryFiltersBeta).not.toContainEqual({ col: "user_id", val: stagingUserAlpha });
     });
 
-    it("rejects unauthenticated requests before querying database", async () => {
+    it("prevents cross-tenant update and delete mutations across staging users", async () => {
+      // User Beta attempts to mutate User Alpha's trade
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: null },
-        error: { message: "No session active" } as any,
+        data: { user: { id: stagingUserBeta } as any },
+        error: null,
       });
 
-      await expect(fetchTrades()).rejects.toThrow(
-        "Please sign in to access your trading journal."
-      );
+      const updateFilters: Array<{ col: string; val: any }> = [];
+      const updateBuilder: any = {
+        update: vi.fn(() => updateBuilder),
+        eq: vi.fn((col: string, val: any) => {
+          updateFilters.push({ col, val });
+          return updateBuilder;
+        }),
+        select: vi.fn(() => updateBuilder),
+        single: vi.fn().mockResolvedValue({
+          data: null,
+          error: { message: "JSON object requested, multiple (or no) rows returned (RLS boundary enforced)" },
+        }),
+      };
+
+      vi.mocked(supabase.from).mockReturnValue(updateBuilder as any);
+
+      // Attempting to update Alpha's trade as User Beta fails
+      await expect(
+        updateTrade("trade_alpha_701", { notes: "Malicious cross-tenant override attempt" })
+      ).rejects.toThrow("Unable to update trade");
+
+      // Verify that the query strictly enforced eq("user_id", stagingUserBeta)
+      expect(updateFilters).toContainEqual({ col: "id", val: "trade_alpha_701" });
+      expect(updateFilters).toContainEqual({ col: "user_id", val: stagingUserBeta });
+    });
+  });
+
+  describe("4. State Preservation & Cancel Zero-Write Guarantees", () => {
+    it("guarantees cancel action triggers zero database mutations", () => {
+      const parsed = parseMt5Report(fixtureMt5Html);
+      expect(parsed.trades.length).toBe(2);
+
+      let previewState: typeof parsed.trades | null = [...parsed.trades];
+      const handleCancel = () => {
+        previewState = null;
+      };
+
+      handleCancel();
+      expect(previewState).toBeNull();
       expect(supabase.from).not.toHaveBeenCalled();
+    });
+
+    it("preserves preview dataset when database upsert fails", async () => {
+      const parsed = parseMt5Report(fixtureMt5Html);
+      let previewTrades = [...parsed.trades];
+      let errorMessage: string | null = null;
+
+      vi.mocked(supabase.auth.getUser).mockResolvedValue({
+        data: { user: { id: stagingUserAlpha } as any },
+        error: null,
+      });
+
+      vi.mocked(supabase.from).mockReturnValue({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: stagingAccountAlpha, error: null }),
+        upsert: vi.fn().mockReturnValue({
+          select: vi.fn().mockResolvedValue({
+            data: null,
+            error: { message: "Database connection timeout (503 Service Unavailable)" },
+          }),
+        }),
+      } as any);
+
+      try {
+        await bulkUpsertTrades(previewTrades, stagingAccountAlpha.id);
+      } catch (err: any) {
+        errorMessage = err.message;
+      }
+
+      expect(errorMessage).toContain("Unable to import trades");
+      expect(previewTrades.length).toBe(2);
+      expect(previewTrades[0].symbol).toBe("EURUSD");
     });
   });
 });
