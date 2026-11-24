@@ -27,17 +27,17 @@ const PILLARS: Pillar[] = [
   {
     number: "01",
     title: "Market Intelligence",
-    subtitle: "Macro Research & Volatility Monitor",
-    description: "MT5 trade telemetry, account risk directives, and configurable strategy-level controls for transparent trading operations.",
-    highlights: ["FOMC, ECB & BOJ Policy Telemetry", "Event Volatility Countdown Shield", "Disaggregated CFTC COT Positioning"],
+    subtitle: "Source-Linked Macro Research & Event Calendar",
+    description: "Source-attributed macro news, scheduled economic releases, and market context with timestamps and original-source links.",
+    highlights: ["Source-Linked Macro News", "Economic Release Calendar", "Market Context & Risk Notes"],
     link: "/intelligence",
-    badge: "Live Telemetry"
+    badge: "Market Research"
   },
   {
     number: "02",
     title: "Algorithmic Technology",
-    subtitle: "White-Box Algo Suite & Token Gateway",
-    description: "Systematic MQL5 execution algorithms with prop-firm safe drawdown ceilings (<4.5%) and encrypted license gateway eliminating master-password sharing.",
+    subtitle: "MT5 Trade Telemetry & Risk Directives",
+    description: "Trader-side MT5 integration for closed-trade telemetry over HTTPS and account risk-directive retrieval. Strategy execution remains under trader control.",
     highlights: ["MT5 Trade Telemetry", "Cloud Risk Directives", "Trader-Controlled Execution"],
     link: "/algorithms",
     badge: "MQL5 / C++"
