@@ -1,3 +1,5 @@
+import dotenv from "dotenv";
+dotenv.config();
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import pino from "pino";
 

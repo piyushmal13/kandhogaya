@@ -22,6 +22,7 @@ import jwt from "jsonwebtoken";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { ContentController } from "../server-api/controllers/ContentController";
 import { IntelligenceController } from "../server-api/controllers/IntelligenceController";
+import { MacroNewsController } from "../server-api/controllers/MacroNewsController";
 import { OperationsController } from "../server-api/controllers/OperationsController";
 import { AdminController } from "../server-api/controllers/AdminController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
@@ -166,69 +167,7 @@ app.get("/api/config", (_req: Request, res: Response) => {
 // INSTITUTIONAL MACRO NEWS WIRE (`/api/news`)
 // ============================================================================
 
-
-
-app.get("/api/news", async (req: Request, res: Response) => {
-  try {
-    const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
-    const category = req.query.category as string | undefined;
-
-    let items: any[] = [];
-    if (!getSupabaseUrl().includes("placeholder")) {
-      let query = getSupabase()
-        .from("macro_news")
-        .select("*")
-        .gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
-        .order("published_at", { ascending: false })
-        .limit(limit);
-      if (category && category !== "all" && category !== "high_impact" && category !== "high") query = query.eq("category", category);
-
-      const { data, error } = await query;
-      if (!error && Array.isArray(data) && data.length > 0) {
-        items = data
-          .filter((item: any) => typeof (item.headline || item.title) === "string" && (item.headline || item.title).trim())
-          .map((item: any) => ({
-            id: String(item.id || item.external_id || `${item.source_name || "feed"}-${item.published_at}`),
-            headline: String(item.headline || item.title),
-            summary: String(item.summary || item.content || item.description || ""),
-            category: item.category || "macro",
-            impact: ["HIGH", "MEDIUM", "LOW"].includes(String(item.impact || "").toUpperCase())
-              ? String(item.impact).toUpperCase()
-              : Number(item.impact_score ?? 1) >= 3 ? "HIGH" : Number(item.impact_score ?? 1) >= 2 ? "MEDIUM" : "LOW",
-            source: item.source_name || item.source || "Institutional Wire",
-            sourceUrl: item.source_url || item.url || item.link || "",
-            imageUrl: item.image_rights_status === "verified" ? (item.image_candidate_url || "") : "",
-            timestamp: item.published_at,
-            relatedSymbols: item.affected_pairs || item.related_symbols || item.symbols || [],
-            bias: String(item.sentiment || item.bias || "NEUTRAL").toUpperCase()
-          }));
-      }
-    }
-
-    if (category === "high_impact" || category === "high") {
-      items = items.filter((item: any) => item.impact === "HIGH");
-    } else if (category && category !== "all") {
-      items = items.filter((item: any) => item.category === category);
-    }
-
-    return res.status(200).json({
-      success: true,
-      count: items.length,
-      data: items,
-      news: items,
-      meta: { status: items.length > 0 ? "available" : "unavailable", source: "Supabase macro_news" }
-    });
-  } catch {
-    return res.status(503).json({
-      success: false,
-      count: 0,
-      data: [],
-      news: [],
-      error: "Market news is temporarily unavailable.",
-      meta: { status: "unavailable", source: "Supabase macro_news" }
-    });
-  }
-});
+app.get("/api/news", MacroNewsController.getNews);
 
 // ============================================================================
 // QUANTITATIVE STRATEGY RISK AUDITOR (`/api/audit-strategy`)

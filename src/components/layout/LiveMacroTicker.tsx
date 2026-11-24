@@ -9,7 +9,8 @@ const STATUS_LABELS: Record<MarketTickerItem["status"], string> = {
   stale_cache: "CACHED",
   unconfigured: "UNCONFIGURED",
   last_known: "LAST KNOWN",
-  unavailable: "UNAVAILABLE"
+  unavailable: "UNAVAILABLE",
+  reference_rate: "REF RATE"
 };
 
 const formatPrice = (symbol: string, value: number | null) => {

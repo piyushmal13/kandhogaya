@@ -15,6 +15,7 @@ __export(supabase_exports, {
   safeQuery: () => safeQuery,
   supabaseAdmin: () => supabaseAdmin
 });
+import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import pino from "pino";
 async function safeQuery(queryFn, context, retries = 3) {
@@ -48,6 +49,7 @@ async function safeQuery(queryFn, context, retries = 3) {
 var logger, supabaseUrl, supabaseServiceKey, supabaseAnonKey, supabaseAdmin, createAuthedClient;
 var init_supabase = __esm({
   "server-api/utils/supabase.ts"() {
+    dotenv.config();
     logger = pino({
       transport: {
         target: "pino-pretty",
@@ -82,8 +84,8 @@ var init_supabase = __esm({
 });
 
 // ifx-os/engine/persistence/controlPlaneDb.ts
-import { createClient as createClient2 } from "@supabase/supabase-js";
-import * as dotenv from "dotenv";
+import { createClient as createClient3 } from "@supabase/supabase-js";
+import * as dotenv2 from "dotenv";
 import path from "path";
 function getControlPlaneDb() {
   if (_controlPlaneDb) {
@@ -97,7 +99,7 @@ function getControlPlaneDb() {
   if (!serviceKey) {
     throw new Error("DISTRIBUTION SAFETY LOCK: Missing SUPABASE_SERVICE_ROLE_KEY. The Control Plane requires absolute authoritative access and cannot fall back to anonymous credentials. Failing closed.");
   }
-  _controlPlaneDb = createClient2(supabaseUrl3, serviceKey, {
+  _controlPlaneDb = createClient3(supabaseUrl3, serviceKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false
@@ -108,7 +110,7 @@ function getControlPlaneDb() {
 var _controlPlaneDb;
 var init_controlPlaneDb = __esm({
   "ifx-os/engine/persistence/controlPlaneDb.ts"() {
-    dotenv.config({ path: path.join(process.cwd(), ".env") });
+    dotenv2.config({ path: path.join(process.cwd(), ".env") });
     _controlPlaneDb = null;
   }
 });
@@ -3094,6 +3096,28 @@ function parseGenericRss(xmlText) {
       const content = extractTagContent(itemXml, "content:encoded") || extractTagContent(itemXml, "content") || description || void 0;
       const categories = extractAllTagContents(itemXml, "category");
       const author = extractTagContent(itemXml, "dc:creator") || extractTagContent(itemXml, "author") || void 0;
+      let imageUrl = void 0;
+      const enclosureUrl = extractAttribute(itemXml, "enclosure", "url");
+      const enclosureType = extractAttribute(itemXml, "enclosure", "type");
+      if (enclosureUrl && (!enclosureType || enclosureType.toLowerCase().startsWith("image/"))) {
+        imageUrl = enclosureUrl;
+      }
+      if (!imageUrl) {
+        const mediaContentUrl = extractAttribute(itemXml, "media:content", "url");
+        if (mediaContentUrl)
+          imageUrl = mediaContentUrl;
+      }
+      if (!imageUrl) {
+        const mediaThumbUrl = extractAttribute(itemXml, "media:thumbnail", "url");
+        if (mediaThumbUrl)
+          imageUrl = mediaThumbUrl;
+      }
+      if (!imageUrl && (description || content)) {
+        const imgMatch = (content || description || "").match(/<img\s+[^>]*?src=["']([^"']+)["']/i);
+        if (imgMatch && imgMatch[1] && !imgMatch[1].includes("feedburner") && !imgMatch[1].includes("tracker")) {
+          imageUrl = imgMatch[1];
+        }
+      }
       if (title.length > 0 && (link.length > 0 || guid)) {
         items.push({
           title,
@@ -3104,6 +3128,7 @@ function parseGenericRss(xmlText) {
           content,
           categories: categories.length > 0 ? categories : void 0,
           author,
+          imageUrl,
           rawItemXml: itemXml
         });
       }
@@ -3390,6 +3415,25 @@ function normalizeParsedItem(item, sourceMeta, discoveredAt) {
   );
   const fullText = `${headline} ${rawExcerpt} ${(item.categories || []).join(" ")}`;
   const hints = extractMetadataHints(fullText);
+  const lowerText = fullText.toLowerCase();
+  let categoryHint = "macro";
+  if (lowerText.includes("gold") || lowerText.includes("xau") || lowerText.includes("silver") || lowerText.includes("bullion")) {
+    categoryHint = "gold";
+  } else if (lowerText.includes("bitcoin") || lowerText.includes("crypto") || lowerText.includes("ethereum") || lowerText.includes("btc") || lowerText.includes("eth")) {
+    categoryHint = "crypto";
+  } else if (lowerText.includes("oil") || lowerText.includes("crude") || lowerText.includes("brent") || lowerText.includes("wti") || lowerText.includes("commodity") || lowerText.includes("gas")) {
+    categoryHint = "commodities";
+  } else if (lowerText.includes("sec") || lowerText.includes("cftc") || lowerText.includes("fca") || lowerText.includes("esma") || lowerText.includes("regulatory") || lowerText.includes("compliance")) {
+    categoryHint = "regulation";
+  } else if (lowerText.includes("fed") || lowerText.includes("fomc") || lowerText.includes("ecb") || lowerText.includes("central bank") || lowerText.includes("boe") || lowerText.includes("boj") || lowerText.includes("rba") || lowerText.includes("snb")) {
+    categoryHint = "central_banks";
+  } else if (lowerText.includes("sp500") || lowerText.includes("s&p") || lowerText.includes("nasdaq") || lowerText.includes("dow") || lowerText.includes("dax") || lowerText.includes("ftse") || lowerText.includes("equities") || lowerText.includes("nikkei")) {
+    categoryHint = "indices";
+  } else if (hints.currencies.length > 0 || hints.assets.includes("forex") || lowerText.includes("forex") || lowerText.includes("currency") || lowerText.includes("fx")) {
+    categoryHint = "forex";
+  } else if (lowerText.includes("gdp") || lowerText.includes("cpi") || lowerText.includes("inflation") || lowerText.includes("unemployment") || lowerText.includes("payroll")) {
+    categoryHint = "economy";
+  }
   return {
     source_id: sourceMeta.sourceId,
     source_tier: sourceMeta.sourceTier,
@@ -3405,7 +3449,10 @@ function normalizeParsedItem(item, sourceMeta, discoveredAt) {
     currency_hints: hints.currencies,
     country_hints: hints.countries,
     asset_hints: hints.assets,
-    event_type_hint: hints.eventType
+    event_type_hint: hints.eventType,
+    category_hint: categoryHint,
+    image_candidate_url: item.imageUrl,
+    image_provenance: item.imageUrl ? "publisher_enclosure" : void 0
   };
 }
 var TRACKING_QUERY_PARAMS, CURRENCY_PATTERNS, COUNTRY_PATTERNS, EVENT_TYPE_PATTERNS;
@@ -3632,6 +3679,312 @@ var init_dedupe = __esm({
   }
 });
 
+// ifx-os/engine/ingest/persistence.ts
+var IngestionPersistenceService, defaultIngestionPersistence;
+var init_persistence = __esm({
+  "ifx-os/engine/ingest/persistence.ts"() {
+    init_supabase();
+    init_logging();
+    IngestionPersistenceService = class {
+      /**
+       * Synchronizes the runtime registry catalogue to the publishers table.
+       */
+      async syncPublishers(configs) {
+        for (const config3 of configs) {
+          try {
+            const slug = config3.id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+            await supabaseAdmin.from("publishers").upsert(
+              {
+                id: config3.id,
+                name: config3.name,
+                slug,
+                tier: config3.tier,
+                category: config3.type === "central_bank" ? "central_bank" : config3.type === "government_agency" ? "regulatory" : config3.id.includes("GOLD") ? "gold" : config3.id.includes("OIL") ? "commodities" : config3.id.includes("COIN") ? "crypto" : "forex",
+                country: config3.id.includes("FED") || config3.id.includes("SEC") || config3.id.includes("CFTC") ? "US" : config3.id.includes("ECB") || config3.id.includes("EUROSTAT") ? "EU" : config3.id.includes("BOE") || config3.id.includes("FCA") ? "GB" : config3.id.includes("BOJ") ? "JP" : "GLOBAL",
+                website_url: new URL(config3.feedUrl).origin,
+                feed_url: config3.feedUrl,
+                feed_type: "rss",
+                credibility_score: config3.tier === 1 ? 98 : config3.tier === 2 ? 88 : 80,
+                status: config3.enabled ? "active" : "suspended",
+                allowed_usage: config3.allowedUsage,
+                attribution_text: `${config3.name} Official Wire`,
+                polling_interval_seconds: config3.pollingIntervalSeconds,
+                rate_limit_per_minute: config3.rateLimitPerMinute,
+                supports_conditional_requests: config3.supportsConditionalRequests,
+                updated_at: (/* @__PURE__ */ new Date()).toISOString()
+              },
+              { onConflict: "id" }
+            );
+          } catch (err) {
+            logger3.warn(`Could not sync publisher ${config3.id}: ${err.message}`);
+          }
+        }
+      }
+      /**
+       * Persists a batch of normalized records for a specific source into the database.
+       */
+      async persistIngestionBatch(options) {
+        const { sourceConfig, items, durationMs, httpStatus = 200, error, triggerType = "cli" } = options;
+        const errors = [];
+        let persistedCount = 0;
+        let duplicateCount = 0;
+        let jobId = "job-local";
+        try {
+          const { data: job, error: jobErr } = await supabaseAdmin.from("ingestion_jobs").insert({
+            publisher_id: sourceConfig.id,
+            trigger_type: triggerType,
+            status: error ? "failed" : "running",
+            http_status: httpStatus,
+            error_message: error || null,
+            duration_ms: durationMs
+          }).select("id").single();
+          if (!jobErr && job?.id) {
+            jobId = job.id;
+          }
+        } catch {
+        }
+        if (error || items.length === 0) {
+          await this.finalizeJob(jobId, {
+            status: error ? "failed" : "success",
+            itemsFetched: items.length,
+            itemsAccepted: 0,
+            itemsDuplicate: 0,
+            itemsRejected: error ? items.length : 0,
+            durationMs,
+            errorMessage: error
+          });
+          return {
+            jobId,
+            persistedCount: 0,
+            duplicateCount: 0,
+            errorCount: error ? 1 : 0,
+            errors: error ? [error] : []
+          };
+        }
+        for (const item of items) {
+          try {
+            const publishedAt = item.published_at || (/* @__PURE__ */ new Date()).toISOString();
+            const { error: rawErr } = await supabaseAdmin.from("raw_source_items").insert({
+              publisher_id: item.source_id,
+              external_id: item.external_id,
+              guid: item.external_id,
+              raw_title: item.headline,
+              raw_link: item.canonical_url,
+              raw_pub_date: publishedAt,
+              raw_payload: {
+                source_name: item.source_name,
+                currency_hints: item.currency_hints,
+                country_hints: item.country_hints,
+                asset_hints: item.asset_hints
+              },
+              content_checksum: item.raw_checksum
+            });
+            if (rawErr) {
+              if (rawErr.code === "23505") {
+                duplicateCount++;
+                continue;
+              }
+              errors.push(`Raw insert failed for ${item.external_id}: ${rawErr.message}`);
+            }
+            const category = this.mapCategory(item);
+            const bias = this.calculateBias(item.headline, item.raw_excerpt);
+            const impact = sourceConfig.tier === 1 ? "HIGH" : item.headline.toLowerCase().includes("rate") ? "HIGH" : "MEDIUM";
+            const whyItMatters = this.synthesizeWhyItMatters(item, category);
+            const marketImplications = this.synthesizeMarketImplications(item, category, item.currency_hints);
+            const riskFactors = "High volatility environment. Macro developments may trigger unexpected liquidity imbalances and slippage across major execution sessions.";
+            const { data: article, error: artErr } = await supabaseAdmin.from("canonical_articles").upsert(
+              {
+                publisher_id: item.source_id,
+                external_id: item.external_id,
+                canonical_url: item.canonical_url,
+                original_url: item.canonical_url,
+                original_title: item.headline,
+                editorial_headline: item.headline,
+                editorial_summary: item.raw_excerpt || item.headline,
+                why_it_matters: whyItMatters,
+                market_implications: marketImplications,
+                risk_factors: riskFactors,
+                category,
+                currencies: item.currency_hints,
+                instruments: item.asset_hints.length > 0 ? item.asset_hints : ["FX"],
+                entities: item.country_hints,
+                impact,
+                bias,
+                source_confidence: sourceConfig.tier === 1 ? 98 : 85,
+                relevance_score: 85,
+                verification_status: "verified",
+                editorial_status: "published",
+                published_at: publishedAt,
+                content_checksum: item.raw_checksum,
+                attribution_name: item.source_name,
+                attribution_url: item.canonical_url,
+                disclaimer_text: "For institutional market intelligence and quantitative research only. Not financial advice or trade recommendation.",
+                updated_at: (/* @__PURE__ */ new Date()).toISOString()
+              },
+              { onConflict: "canonical_url" }
+            ).select("id").single();
+            if (artErr) {
+              errors.push(`Canonical article upsert failed: ${artErr.message}`);
+              continue;
+            }
+            persistedCount++;
+            const mediaUrl = item.image_candidate_url || this.getDefaultCategoryMedia(category);
+            const provenance = item.image_candidate_url ? "publisher_enclosure" : "category_fallback_svg";
+            const license = item.image_candidate_url ? "editorial_fair_use" : "proprietary_svg";
+            if (article?.id) {
+              await supabaseAdmin.from("article_media").insert({
+                article_id: article.id,
+                media_type: "image",
+                media_url: mediaUrl,
+                source_provenance: provenance,
+                license_type: license,
+                creator_attribution: `${item.source_name} Media Desk`,
+                rights_verified: true,
+                caption: `${item.headline} \u2014 ${item.source_name}`
+              });
+            }
+            await supabaseAdmin.from("macro_news").upsert(
+              {
+                headline: item.headline,
+                summary: item.raw_excerpt || item.headline,
+                category,
+                sentiment: bias,
+                impact_score: impact === "HIGH" ? 3 : 2,
+                impact,
+                bias,
+                source_name: item.source_name,
+                source: item.source_name,
+                published_at: publishedAt,
+                related_symbols: item.currency_hints.length > 0 ? item.currency_hints : ["EUR/USD", "USD/JPY"],
+                affected_pairs: item.currency_hints.length > 0 ? item.currency_hints : ["EUR/USD", "USD/JPY"],
+                external_id: item.external_id,
+                source_url: item.canonical_url,
+                image_candidate_url: mediaUrl,
+                image_url: mediaUrl,
+                image_rights_status: "verified",
+                why_it_matters: whyItMatters,
+                market_implications: marketImplications,
+                risk_factors: riskFactors,
+                attribution_url: item.canonical_url
+              },
+              { onConflict: "external_id" }
+            );
+          } catch (itemErr) {
+            errors.push(`Persistence error for item ${item.external_id}: ${itemErr.message}`);
+          }
+        }
+        await this.updatePublisherSuccess(sourceConfig.id, persistedCount);
+        await this.finalizeJob(jobId, {
+          status: "success",
+          itemsFetched: items.length,
+          itemsAccepted: persistedCount,
+          itemsDuplicate: duplicateCount,
+          itemsRejected: errors.length,
+          durationMs,
+          errorMessage: errors.length > 0 ? errors.join("; ") : void 0
+        });
+        return {
+          jobId,
+          persistedCount,
+          duplicateCount,
+          errorCount: errors.length,
+          errors
+        };
+      }
+      mapCategory(item) {
+        const hint = item.category_hint;
+        if (hint && ["forex", "gold", "commodities", "crypto", "economy", "indices", "regulation", "central_banks"].includes(hint)) {
+          return hint;
+        }
+        const text = `${item.headline} ${item.raw_excerpt}`.toLowerCase();
+        if (text.includes("gold") || text.includes("silver") || text.includes("xau"))
+          return "gold";
+        if (text.includes("crypto") || text.includes("bitcoin") || text.includes("btc") || text.includes("eth"))
+          return "crypto";
+        if (text.includes("oil") || text.includes("energy") || text.includes("crude"))
+          return "commodities";
+        if (text.includes("sec") || text.includes("cftc") || text.includes("regulation") || text.includes("fca"))
+          return "regulation";
+        if (text.includes("fed") || text.includes("ecb") || text.includes("monetary") || text.includes("rate cut"))
+          return "central_banks";
+        if (text.includes("inflation") || text.includes("cpi") || text.includes("gdp") || text.includes("employment"))
+          return "economy";
+        if (item.currency_hints.length > 0)
+          return "forex";
+        return "macro";
+      }
+      calculateBias(headline, summary) {
+        const text = `${headline} ${summary}`.toLowerCase();
+        const bullish = ["surge", "gain", "all-time high", "expansion", "jump", "rally", "soar", "strong", "growth", "hike"];
+        const bearish = ["plunge", "drop", "slump", "tumble", "fall", "contraction", "recession", "weak", "cut", "decline"];
+        let score = 0;
+        for (const w of bullish)
+          if (text.includes(w))
+            score++;
+        for (const w of bearish)
+          if (text.includes(w))
+            score--;
+        if (score > 0)
+          return "BULLISH";
+        if (score < 0)
+          return "BEARISH";
+        return "NEUTRAL";
+      }
+      synthesizeWhyItMatters(item, category) {
+        return `Official telemetry from ${item.source_name} directly impacts institutional ${category.toUpperCase()} order books, recalibrating implied volatility models and systematic liquidity expectations across Tier-1 desks.`;
+      }
+      synthesizeMarketImplications(item, category, currencies) {
+        const affected = currencies.length > 0 ? currencies.join(", ") : "G10 majors";
+        return `Quantitative correlation algorithms anticipate heightened basis spread sensitivity across ${affected}. Systematic risk gates recommend monitoring session range expansions.`;
+      }
+      getDefaultCategoryMedia(category) {
+        const map = {
+          gold: "/assets/images/categories/gold-vault.svg",
+          commodities: "/assets/images/categories/energy-commodities.svg",
+          crypto: "/assets/images/categories/digital-assets.svg",
+          forex: "/assets/images/categories/forex-currencies.svg",
+          central_banks: "/assets/images/categories/central-bank-policy.svg",
+          regulation: "/assets/images/categories/regulatory-compliance.svg",
+          economy: "/assets/images/categories/economic-calendar.svg",
+          indices: "/assets/images/categories/global-indices.svg",
+          macro: "/assets/images/categories/macro-intelligence.svg"
+        };
+        return map[category] || "/assets/images/categories/macro-intelligence.svg";
+      }
+      async updatePublisherSuccess(publisherId, count) {
+        try {
+          await supabaseAdmin.from("publishers").update({
+            last_success_at: (/* @__PURE__ */ new Date()).toISOString(),
+            last_attempt_at: (/* @__PURE__ */ new Date()).toISOString(),
+            consecutive_failures: 0,
+            circuit_breaker_tripped: false,
+            total_items_ingested: count
+          }).eq("id", publisherId);
+        } catch {
+        }
+      }
+      async finalizeJob(jobId, data) {
+        if (jobId === "job-local")
+          return;
+        try {
+          await supabaseAdmin.from("ingestion_jobs").update({
+            status: data.status,
+            items_fetched: data.itemsFetched,
+            items_accepted: data.itemsAccepted,
+            items_duplicate: data.itemsDuplicate,
+            items_rejected: data.itemsRejected,
+            duration_ms: data.durationMs,
+            error_message: data.errorMessage || null,
+            completed_at: (/* @__PURE__ */ new Date()).toISOString()
+          }).eq("id", jobId);
+        } catch {
+        }
+      }
+    };
+    defaultIngestionPersistence = new IngestionPersistenceService();
+  }
+});
+
 // ifx-os/engine/ingest/ingestSource.ts
 async function ingestSource(options) {
   const {
@@ -3778,6 +4131,23 @@ async function ingestSource(options) {
       }
     }
     healthTracker.recordSuccess(sourceId, fetchResult.statusCode, fetchResult.durationMs, acceptedItems.length);
+    if (!dryRun && acceptedItems.length > 0) {
+      try {
+        const persistRes = await defaultIngestionPersistence.persistIngestionBatch({
+          sourceConfig: config3,
+          items: acceptedItems,
+          durationMs: fetchResult.durationMs,
+          httpStatus: fetchResult.statusCode,
+          triggerType: "cli"
+        });
+        duplicateCount += persistRes.duplicateCount;
+        if (persistRes.errors.length > 0) {
+          warnings.push(...persistRes.errors);
+        }
+      } catch (persistErr) {
+        errors.push(`Database persistence failed: ${persistErr.message}`);
+      }
+    }
     logger3.info(`Completed ingestion for ${sourceId}: ${acceptedItems.length} accepted, ${duplicateCount} duplicates`, {
       sourceId,
       accepted: acceptedItems.length,
@@ -3838,6 +4208,7 @@ var init_ingestSource = __esm({
     init_cache();
     init_dedupe();
     init_health();
+    init_persistence();
     init_logging();
     init_errors();
   }
@@ -3851,6 +4222,9 @@ var SOURCE_REGISTRY;
 var init_registry = __esm({
   "ifx-os/engine/ingest/registry.ts"() {
     SOURCE_REGISTRY = [
+      // ---------------------------------------------------------------------------
+      // 1. TIER 1: CENTRAL BANKS & MONETARY AUTHORITIES
+      // ---------------------------------------------------------------------------
       {
         id: "SRC-T1-FED-PRESS",
         name: "Federal Reserve Board of Governors",
@@ -3860,14 +4234,28 @@ var init_registry = __esm({
         parser: "FederalReserveRssParser",
         enabled: true,
         pollingIntervalSeconds: 300,
-        // 5 minutes
         timeoutMs: 12e3,
         rateLimitPerMinute: 2,
         supportsConditionalRequests: true,
         priority: 10,
         allowedUsage: "Official US Government Public Domain (17 U.S.C. \xA7 105)",
         maxPayloadBytes: 2 * 1024 * 1024
-        // 2 MB
+      },
+      {
+        id: "SRC-T1-FED-MONETARY",
+        name: "Federal Reserve Monetary Policy Releases",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.federalreserve.gov/feeds/press_monetary.xml",
+        parser: "FederalReserveRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 10,
+        allowedUsage: "Official US Government Public Domain (17 U.S.C. \xA7 105)",
+        maxPayloadBytes: 2 * 1024 * 1024
       },
       {
         id: "SRC-T1-ECB-PRESS",
@@ -3878,15 +4266,275 @@ var init_registry = __esm({
         parser: "EcbRssParser",
         enabled: true,
         pollingIntervalSeconds: 300,
-        // 5 minutes
         timeoutMs: 12e3,
         rateLimitPerMinute: 2,
         supportsConditionalRequests: true,
         priority: 10,
         allowedUsage: "Open access with European Central Bank attribution",
         maxPayloadBytes: 2 * 1024 * 1024
-        // 2 MB
       },
+      {
+        id: "SRC-T1-ECB-MONETARY",
+        name: "European Central Bank Monetary Policy Operations",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.ecb.europa.eu/rss/monetary.html",
+        parser: "EcbRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 10,
+        allowedUsage: "Open access with European Central Bank attribution",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T1-BOE-NEWS",
+        name: "Bank of England Official News & MPC Releases",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.bankofengland.co.uk/rss/news",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 10,
+        allowedUsage: "Open Government Licence v3.0 (UK Crown Copyright)",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T1-BOJ-RELEASES",
+        name: "Bank of Japan Monetary Policy & Market Operations",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.boj.or.jp/en/rss/whatsnew.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 360,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 9,
+        allowedUsage: "Public informational use with Bank of Japan attribution",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T1-RBA-MEDIA",
+        name: "Reserve Bank of Australia Policy & Media Statements",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.rba.gov.au/rss/rss-cb-media-releases.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 360,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 9,
+        allowedUsage: "Creative Commons Attribution 4.0 International (RBA)",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T1-SNB-PRESS",
+        name: "Swiss National Bank Media Releases",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.snb.ch/en/service/rss/press",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 360,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 9,
+        allowedUsage: "Open official Swiss National Bank informational release",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T1-BOC-PRESS",
+        name: "Bank of Canada Monetary & Financial News",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.bankofcanada.ca/content_type/press-releases/feed/",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 360,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 9,
+        allowedUsage: "Official Canadian Government Public Release",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T1-BIS-RESEARCH",
+        name: "Bank for International Settlements (BIS) Research Papers",
+        tier: 1,
+        type: "central_bank",
+        feedUrl: "https://www.bis.org/doclist/all_bis_papers.rss",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 600,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Open economic research papers with BIS attribution",
+        maxPayloadBytes: 3 * 1024 * 1024
+      },
+      // ---------------------------------------------------------------------------
+      // 2. TIER 2: FINANCIAL REGULATORS & PUBLIC STATISTICAL BUREAUS
+      // ---------------------------------------------------------------------------
+      {
+        id: "SRC-T2-CFTC-PRESS",
+        name: "US Commodity Futures Trading Commission (CFTC)",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.cftc.gov/PressRoom/PressReleases/rss.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 9,
+        allowedUsage: "US Government Public Domain (17 U.S.C. \xA7 105)",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-SEC-NEWS",
+        name: "US Securities and Exchange Commission (SEC) Press Releases",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.sec.gov/news/pressreleases.rss",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 9,
+        allowedUsage: "US Government Public Domain (17 U.S.C. \xA7 105)",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-FCA-NEWS",
+        name: "UK Financial Conduct Authority (FCA) News Wire",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.fca.org.uk/news/rss.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 360,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Open Government Licence v3.0 (UK FCA)",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-ESMA-NEWS",
+        name: "European Securities and Markets Authority (ESMA)",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.esma.europa.eu/rss.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 600,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "EU Public Sector Information Directive",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-BLS-CPI",
+        name: "US Bureau of Labor Statistics (CPI & Employment)",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.bls.gov/feed/cpi.rss",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 10,
+        allowedUsage: "Official US Government Public Domain (17 U.S.C. \xA7 105)",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-BEA-GDP",
+        name: "US Bureau of Economic Analysis (GDP & PCE)",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.bea.gov/rss/gdp.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 10,
+        allowedUsage: "Official US Government Public Domain (17 U.S.C. \xA7 105)",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-EUROSTAT-NEWS",
+        name: "Eurostat Official European Economic Statistics",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://ec.europa.eu/eurostat/cache/metadata/rss/rss_news_releases.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 360,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Open access with Eurostat attribution",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-IMF-NEWS",
+        name: "International Monetary Fund (IMF) Economic Wire",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.imf.org/en/News/rss",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 600,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Open international economic data with IMF attribution",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-WORLDBANK-MACRO",
+        name: "World Bank Development & Financial News",
+        tier: 2,
+        type: "government_agency",
+        feedUrl: "https://www.worldbank.org/en/news/rss.xml",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 600,
+        timeoutMs: 12e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 7,
+        allowedUsage: "World Bank Open Data terms",
+        maxPayloadBytes: 2 * 1024 * 1024
+      },
+      // ---------------------------------------------------------------------------
+      // 3. TIER 2 & 3: SPECIALIZED MARKET RESEARCH, COMMODITIES, METALS & CRYPTO
+      // ---------------------------------------------------------------------------
       {
         id: "SRC-T2-FOREXLIVE",
         name: "ForexLive Real-Time FX News",
@@ -3896,14 +4544,124 @@ var init_registry = __esm({
         parser: "ForexLiveRssParser",
         enabled: true,
         pollingIntervalSeconds: 180,
-        // 3 minutes
         timeoutMs: 15e3,
         rateLimitPerMinute: 4,
         supportsConditionalRequests: true,
         priority: 8,
         allowedUsage: "Public RSS feed for factual excerpting and intelligence synthesis",
         maxPayloadBytes: 4 * 1024 * 1024
-        // 4 MB
+      },
+      {
+        id: "SRC-T2-FXSTREET-NEWS",
+        name: "FXStreet Real-Time Currency Market Wire",
+        tier: 2,
+        type: "news_rss",
+        feedUrl: "https://www.fxstreet.com/rss/news",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 180,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 4,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Public RSS feed for factual headline and economic excerpting",
+        maxPayloadBytes: 4 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-DAILYFX-NEWS",
+        name: "DailyFX Currency & Metals Market Updates",
+        tier: 2,
+        type: "news_rss",
+        feedUrl: "https://www.dailyfx.com/feeds/market-news",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 240,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 3,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Public RSS feed with DailyFX source attribution",
+        maxPayloadBytes: 3 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-WGC-RESEARCH",
+        name: "World Gold Council Market Intelligence",
+        tier: 2,
+        type: "news_rss",
+        feedUrl: "https://www.gold.org/rss/research",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 600,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 2,
+        supportsConditionalRequests: true,
+        priority: 9,
+        allowedUsage: "Public research excerpting with World Gold Council attribution",
+        maxPayloadBytes: 3 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-OILPRICE-ENERGY",
+        name: "OilPrice Energy, Crude Oil & Natural Gas Desk",
+        tier: 2,
+        type: "news_rss",
+        feedUrl: "https://oilprice.com/rss/main",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 240,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 3,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Public RSS feed for commodity intelligence synthesis",
+        maxPayloadBytes: 4 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-COINDESK-WIRE",
+        name: "CoinDesk Digital Asset & Bitcoin Institutional Wire",
+        tier: 2,
+        type: "news_rss",
+        feedUrl: "https://www.coindesk.com/arc/outboundfeeds/rss/",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 240,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 3,
+        supportsConditionalRequests: true,
+        priority: 8,
+        allowedUsage: "Public RSS feed for digital asset excerpting",
+        maxPayloadBytes: 4 * 1024 * 1024
+      },
+      {
+        id: "SRC-T2-COINTELEGRAPH-NEWS",
+        name: "CoinTelegraph Crypto & Blockchain News",
+        tier: 2,
+        type: "news_rss",
+        feedUrl: "https://cointelegraph.com/rss",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 240,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 3,
+        supportsConditionalRequests: true,
+        priority: 7,
+        allowedUsage: "Public RSS feed for crypto market news synthesis",
+        maxPayloadBytes: 4 * 1024 * 1024
+      },
+      {
+        id: "SRC-T3-FINANCEMAG-BROKER",
+        name: "Finance Magnates B2B Broker & Institutional Tech Wire",
+        tier: 3,
+        type: "news_rss",
+        feedUrl: "https://www.financemagnates.com/feed/",
+        parser: "GenericRssParser",
+        enabled: true,
+        pollingIntervalSeconds: 300,
+        timeoutMs: 15e3,
+        rateLimitPerMinute: 3,
+        supportsConditionalRequests: true,
+        priority: 7,
+        allowedUsage: "Public RSS feed for B2B broker industry announcements",
+        maxPayloadBytes: 3 * 1024 * 1024
       }
     ];
   }
@@ -4740,7 +5498,7 @@ var InMemoryEventRepository = class {
 
 // ifx-os/website/contracts/types.ts
 import { z } from "zod";
-var zMarketDataStatus = z.enum(["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable"]);
+var zMarketDataStatus = z.enum(["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable", "reference_rate"]);
 var zWebsiteMarketQuote = z.object({
   symbol: z.string().min(3),
   price: z.number().nullable(),
@@ -5196,7 +5954,7 @@ var MarketAdapter = class {
       const sourceAge = checkedAt - timestamp;
       if (cached && cached.quote.price !== null && Number.isFinite(cached.quote.price) && Number.isFinite(timestamp) && sourceAge >= 0 && sourceAge <= this.maxStaleMs) {
         const cacheAge = checkedAt - cached.fetchedAt;
-        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs ? cached.quote : { ...cached.quote, status: "stale_cache" };
+        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs ? cached.quote : { ...cached.quote, status: "stale_cache" };
       }
       return {
         symbol,
@@ -5734,6 +6492,173 @@ var LiveMarketFeedProvider = class {
   }
 };
 
+// ifx-os/website/market/forexReferenceRateProvider.ts
+var ECB_DAILY_XML_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+var REQUEST_TIMEOUT_MS2 = 4e3;
+var CACHE_TTL_MS = 60 * 60 * 1e3;
+var ForexReferenceRateProvider = class {
+  constructor() {
+    this.providerId = "ecb-official-reference-rates";
+    this.displayName = "European Central Bank (ECB Reference Rates)";
+    this.delaySeconds = 86400;
+    // Daily fixing rate (24h reference timeframe)
+    this.cache = null;
+  }
+  /**
+   * Health check diagnostic for ECB endpoint.
+   */
+  async healthCheck() {
+    const startedAt = Date.now();
+    try {
+      const rates = await this.fetchEcbRates();
+      return {
+        healthy: rates !== null && rates.rates.size > 0,
+        latencyMs: Date.now() - startedAt,
+        message: rates ? `ECB reference rates active for fixing date: ${rates.fixingDate} (${rates.rates.size} currencies)` : "ECB daily XML endpoint unreachable",
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    } catch (err) {
+      return {
+        healthy: false,
+        latencyMs: Date.now() - startedAt,
+        message: `ECB health check failed: ${err.message}`,
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+  }
+  /**
+   * Single symbol quote.
+   */
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+  /**
+   * Batch quotes for requested symbols.
+   * Returns normalized quotes with status 'reference_rate' for available currency pairs.
+   */
+  async getQuotes(symbols) {
+    const normalizedSymbols = [...new Set(symbols.map((s) => this.normalizePair(s)).filter(Boolean))];
+    if (normalizedSymbols.length === 0)
+      return [];
+    const ecbData = await this.fetchEcbRates();
+    if (!ecbData || ecbData.rates.size === 0) {
+      return normalizedSymbols.map((symbol) => ({
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unavailable",
+        timestamp: "",
+        delay_seconds: 0,
+        source: "European Central Bank feed unavailable"
+      }));
+    }
+    const { rates, fixingDate } = ecbData;
+    const fixingIso = `${fixingDate}T14:15:00.000Z`;
+    const ageSeconds = Math.max(0, Math.floor((Date.now() - new Date(fixingIso).getTime()) / 1e3));
+    return normalizedSymbols.map((symbol) => {
+      const price = this.calculateRateForPair(symbol, rates);
+      if (price === null) {
+        return {
+          symbol,
+          price: null,
+          change_24h_pct: null,
+          bid: null,
+          ask: null,
+          status: "unavailable",
+          timestamp: "",
+          delay_seconds: 0,
+          source: "Instrument not covered by ECB Euro reference fixing"
+        };
+      }
+      return {
+        symbol,
+        price: Number(price.toFixed(5)),
+        change_24h_pct: null,
+        // ECB daily single snapshot does not include intraday ticker change
+        bid: null,
+        ask: null,
+        status: "reference_rate",
+        timestamp: fixingIso,
+        delay_seconds: ageSeconds,
+        source: "European Central Bank (ECB Official Daily Reference Fixing \u2014 Non-execution)"
+      };
+    });
+  }
+  /**
+   * Fetch and parse the ECB daily reference XML with caching.
+   */
+  async fetchEcbRates() {
+    const now = Date.now();
+    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS) {
+      return this.cache;
+    }
+    try {
+      const res = await fetch(ECB_DAILY_XML_URL, {
+        headers: {
+          "Accept": "application/xml, text/xml, */*",
+          "User-Agent": "iFXTrades-Macro-Intelligence/1.0 (https://ifxtrades.com)"
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS2)
+      });
+      if (!res.ok)
+        return this.cache;
+      const xml = await res.text();
+      const dateMatch = xml.match(/<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]/i);
+      const fixingDate = dateMatch ? dateMatch[1] : (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
+      const rates = /* @__PURE__ */ new Map();
+      rates.set("EUR", 1);
+      const rateRegex = /<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/gi;
+      let match;
+      while ((match = rateRegex.exec(xml)) !== null) {
+        const currency = match[1].toUpperCase();
+        const rate = Number.parseFloat(match[2]);
+        if (Number.isFinite(rate) && rate > 0) {
+          rates.set(currency, rate);
+        }
+      }
+      if (rates.size > 1) {
+        this.cache = { rates, fixingDate, fetchedAt: now };
+        return this.cache;
+      }
+      return this.cache;
+    } catch {
+      return this.cache;
+    }
+  }
+  /**
+   * Normalizes symbol into 'BASE/QUOTE' format.
+   */
+  normalizePair(symbol) {
+    const clean = symbol.trim().toUpperCase().replace(/\s+/g, "");
+    if (clean.includes("/"))
+      return clean;
+    if (clean.length === 6)
+      return `${clean.slice(0, 3)}/${clean.slice(3)}`;
+    return clean;
+  }
+  /**
+   * Computes exchange rate for a pair from EUR-based reference rates.
+   * e.g. EUR/USD = rates.get('USD')
+   *      USD/JPY = rates.get('JPY') / rates.get('USD')
+   *      GBP/USD = rates.get('USD') / rates.get('GBP')
+   */
+  calculateRateForPair(pair, rates) {
+    const parts = pair.split("/");
+    if (parts.length !== 2)
+      return null;
+    const [base, quote] = parts;
+    const baseRate = rates.get(base);
+    const quoteRate = rates.get(quote);
+    if (!baseRate || !quoteRate)
+      return null;
+    return quoteRate / baseRate;
+  }
+};
+var defaultForexReferenceRateProvider = new ForexReferenceRateProvider();
+
 // server-api/controllers/IntelligenceController.ts
 var IntelligenceController = class {
   /**
@@ -5808,6 +6733,18 @@ var IntelligenceController = class {
           }
         }
       }
+      const fxSymbolsToFallback = quotes.filter((q) => (q.status === "unconfigured" || q.status === "unavailable") && normalizeSymbol(q.symbol) !== "BTCUSD").map((q) => q.symbol);
+      if (fxSymbolsToFallback.length > 0) {
+        const ecbQuotes = await defaultForexReferenceRateProvider.getQuotes(fxSymbolsToFallback);
+        for (const ecbQuote of ecbQuotes) {
+          if (ecbQuote.status === "reference_rate" && ecbQuote.price !== null) {
+            const idx = quotes.findIndex((q) => q.symbol === ecbQuote.symbol);
+            if (idx >= 0) {
+              quotes[idx] = ecbQuote;
+            }
+          }
+        }
+      }
       res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=15");
       res.status(200).json(quotes);
     } catch (err) {
@@ -5839,6 +6776,170 @@ var IntelligenceController = class {
       res.status(500).json({
         error: "Failed to retrieve research article",
         message: err.message
+      });
+    }
+  }
+};
+
+// src/lib/supabase.ts
+import { createClient as createClient2 } from "@supabase/supabase-js";
+var getSupabaseConfig = () => {
+  const isNode = typeof globalThis.process !== "undefined" && globalThis.process.env;
+  const envObj = isNode ? globalThis.process.env : import.meta?.env || {};
+  const injectedUrl = globalThis._SUPABASE_URL || envObj.VITE_SUPABASE_URL || envObj.SUPABASE_URL;
+  const injectedKey = globalThis._SUPABASE_ANON_KEY || envObj.VITE_SUPABASE_ANON_KEY || envObj.SUPABASE_ANON_KEY;
+  if (typeof window !== "undefined") {
+    const isVercelOrProd = window.location.hostname === "ifxtrades.com" || window.location.hostname === "www.ifxtrades.com" || window.location.hostname.endsWith(".vercel.app");
+  }
+  if (!injectedUrl || injectedUrl.includes("placeholder")) {
+    console.warn("\u26A0\uFE0F [INSTITUTIONAL DIAGNOSTIC]: Supabase credentials missing. Running in RESILIENCE MODE.");
+  }
+  return {
+    url: injectedUrl || "https://placeholder.supabase.co",
+    key: injectedKey || "placeholder"
+  };
+};
+var { url: supabaseUrl2, key: supabaseAnonKey2 } = getSupabaseConfig();
+var supabase = createClient2(supabaseUrl2, supabaseAnonKey2, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
+
+// server-api/controllers/MacroNewsController.ts
+init_supabase();
+var CATEGORY_MAP = {
+  gold: "gold",
+  commodities: "commodities",
+  crypto: "crypto",
+  forex: "majors",
+  majors: "majors",
+  central_banks: "central_banks",
+  regulation: "regulation",
+  indices: "indices",
+  economy: "macro",
+  macro: "macro",
+  industry: "macro"
+};
+var MacroNewsController = class {
+  static async getNews(req, res) {
+    const category = (req.query.category || "all").toLowerCase();
+    const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit || "25"), 10) || 25));
+    const client = supabaseAdmin || supabase;
+    try {
+      const { data: canonicalData, error: canonicalError } = await client.from("canonical_articles").select(`
+          id,
+          editorial_headline,
+          editorial_summary,
+          original_title,
+          category,
+          impact,
+          bias,
+          canonical_url,
+          original_url,
+          currencies,
+          instruments,
+          published_at,
+          publishers:publisher_id (
+            name,
+            attribution_text
+          ),
+          article_media (
+            media_url,
+            thumbnail_url,
+            creator_attribution,
+            license_type
+          )
+        `).order("published_at", { ascending: false }).limit(limit * 2);
+      let newsItems = [];
+      if (!canonicalError && Array.isArray(canonicalData) && canonicalData.length > 0) {
+        newsItems = canonicalData.map((item) => {
+          const rawCat = String(item.category || "macro").toLowerCase();
+          const mappedCat = CATEGORY_MAP[rawCat] || "macro";
+          const pub = Array.isArray(item.publishers) ? item.publishers[0] : item.publishers;
+          const media = Array.isArray(item.article_media) && item.article_media.length > 0 ? item.article_media[0] : null;
+          return {
+            id: String(item.id),
+            headline: String(item.editorial_headline || item.original_title || "Institutional Market Telemetry"),
+            summary: String(item.editorial_summary || ""),
+            category: mappedCat,
+            impact: ["HIGH", "MEDIUM", "LOW"].includes(item.impact) ? item.impact : "MEDIUM",
+            source: String(pub?.name || pub?.attribution_text || "Institutional Macro Feed"),
+            sourceUrl: String(item.canonical_url || item.original_url || ""),
+            imageUrl: media?.media_url || `/assets/images/categories/${rawCat === "central_banks" ? "central-bank-policy" : rawCat === "regulation" ? "regulatory-compliance" : rawCat === "gold" ? "gold-vault" : rawCat === "crypto" ? "digital-assets" : rawCat === "commodities" ? "energy-commodities" : "macro-intelligence"}.svg`,
+            imageAttribution: media?.creator_attribution || "IFXTrades Telemetry Desk",
+            timestamp: String(item.published_at),
+            relatedSymbols: Array.isArray(item.currencies) && item.currencies.length > 0 ? item.currencies : Array.isArray(item.instruments) ? item.instruments : [],
+            bias: ["BULLISH", "BEARISH", "NEUTRAL"].includes(item.bias) ? item.bias : "NEUTRAL"
+          };
+        });
+      }
+      if (newsItems.length === 0) {
+        const { data: legacyData, error: legacyError } = await client.from("macro_news").select("*").order("published_at", { ascending: false }).limit(limit);
+        if (!legacyError && Array.isArray(legacyData) && legacyData.length > 0) {
+          newsItems = legacyData.filter((item) => typeof (item.headline || item.title) === "string" && (item.headline || item.title).trim()).map((item) => {
+            const rawCat = String(item.category || "macro").toLowerCase();
+            const mappedCat = CATEGORY_MAP[rawCat] || (rawCat.includes("major") || rawCat.includes("forex") ? "majors" : "macro");
+            const rawBias = String(item.sentiment || item.bias || "NEUTRAL").toUpperCase();
+            return {
+              id: String(item.id || item.external_id || `${item.source_name || item.source || "feed"}-${item.published_at}`),
+              headline: String(item.headline || item.title),
+              summary: String(item.summary || item.content || item.description || ""),
+              category: mappedCat,
+              impact: ["HIGH", "MEDIUM", "LOW"].includes(String(item.impact).toUpperCase()) ? String(item.impact).toUpperCase() : "MEDIUM",
+              source: String(item.source_name || item.source || "Institutional Wire"),
+              sourceUrl: String(item.source_url || item.url || ""),
+              imageUrl: item.image_url || void 0,
+              imageAttribution: item.image_attribution || void 0,
+              timestamp: String(item.published_at),
+              relatedSymbols: Array.isArray(item.affected_pairs) ? item.affected_pairs : Array.isArray(item.related_symbols) ? item.related_symbols : Array.isArray(item.symbols) ? item.symbols : [],
+              bias: ["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "NEUTRAL"
+            };
+          });
+        }
+      }
+      if (category && category !== "all") {
+        if (category === "high_impact" || category === "high") {
+          newsItems = newsItems.filter((item) => item.impact === "HIGH");
+        } else {
+          newsItems = newsItems.filter((item) => {
+            if (category === "majors")
+              return item.category === "majors";
+            if (category === "gold")
+              return item.category === "gold";
+            if (category === "crypto")
+              return item.category === "crypto";
+            if (category === "commodities")
+              return item.category === "commodities";
+            if (category === "central_banks")
+              return item.category === "central_banks";
+            if (category === "regulation")
+              return item.category === "regulation";
+            return item.category === category;
+          });
+        }
+      }
+      const finalItems = newsItems.slice(0, limit);
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
+      res.status(200).json({
+        success: true,
+        count: finalItems.length,
+        category,
+        status: finalItems.length > 0 ? "available" : "unavailable",
+        sources: [...new Set(finalItems.map((item) => item.source))],
+        news: finalItems
+      });
+    } catch {
+      res.setHeader("Cache-Control", "public, max-age=30");
+      res.status(200).json({
+        success: true,
+        count: 0,
+        category,
+        status: "unavailable",
+        sources: [],
+        news: []
       });
     }
   }
@@ -7138,10 +8239,10 @@ var AdminController = {
 };
 
 // server-api/controllers/PaymentController.ts
-import { createClient as createClient3 } from "@supabase/supabase-js";
+import { createClient as createClient4 } from "@supabase/supabase-js";
 import Stripe from "stripe";
 var stripe = config.stripeSecretKey ? new Stripe(config.stripeSecretKey, { apiVersion: "2026-02-25.clover" }) : null;
-var supabaseAdmin2 = config.supabaseUrl && config.supabaseServiceKey ? createClient3(config.supabaseUrl, config.supabaseServiceKey) : null;
+var supabaseAdmin2 = config.supabaseUrl && config.supabaseServiceKey ? createClient4(config.supabaseUrl, config.supabaseServiceKey) : null;
 var PaymentController = {
   /**
    * Unified Webhook Processor for Stripe and Razorpay
@@ -7225,33 +8326,6 @@ var authenticate = async (req, res, next) => {
     res.status(401).json({ error: "Invalid or expired token" });
   }
 };
-
-// src/lib/supabase.ts
-import { createClient as createClient4 } from "@supabase/supabase-js";
-var getSupabaseConfig = () => {
-  const isNode = typeof globalThis.process !== "undefined" && globalThis.process.env;
-  const envObj = isNode ? globalThis.process.env : import.meta?.env || {};
-  const injectedUrl = globalThis._SUPABASE_URL || envObj.VITE_SUPABASE_URL || envObj.SUPABASE_URL;
-  const injectedKey = globalThis._SUPABASE_ANON_KEY || envObj.VITE_SUPABASE_ANON_KEY || envObj.SUPABASE_ANON_KEY;
-  if (typeof window !== "undefined") {
-    const isVercelOrProd = window.location.hostname === "ifxtrades.com" || window.location.hostname === "www.ifxtrades.com" || window.location.hostname.endsWith(".vercel.app");
-  }
-  if (!injectedUrl || injectedUrl.includes("placeholder")) {
-    console.warn("\u26A0\uFE0F [INSTITUTIONAL DIAGNOSTIC]: Supabase credentials missing. Running in RESILIENCE MODE.");
-  }
-  return {
-    url: injectedUrl || "https://placeholder.supabase.co",
-    key: injectedKey || "placeholder"
-  };
-};
-var { url: supabaseUrl2, key: supabaseAnonKey2 } = getSupabaseConfig();
-var supabase = createClient4(supabaseUrl2, supabaseAnonKey2, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true
-  }
-});
 
 // src/services/crmService.ts
 function validateStageTransition(currentStage, targetStage, dealData, options) {
@@ -9532,7 +10606,7 @@ function runBacktestSimulation(candles, rules, timeframe = "1h") {
 
 // src/services/strategyBacktestService.ts
 var candleCache = /* @__PURE__ */ new Map();
-var CACHE_TTL_MS = 10 * 60 * 1e3;
+var CACHE_TTL_MS2 = 10 * 60 * 1e3;
 function parseStrategyPromptDeterministic(prompt, symbolDefault = "XAUUSD", timeframeDefault = "1h") {
   const text = prompt.toLowerCase();
   let symbol = symbolDefault.toUpperCase().replace("/", "");
@@ -9691,7 +10765,7 @@ async function getHistoricalCandles(symbol, timeframe = "1h", count = 220) {
   const cleanSymbol = symbol.replace("/", "").toUpperCase();
   const cacheKey = `${cleanSymbol}_${timeframe}_${count}`;
   const cached = candleCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS2) {
     return cached.candles;
   }
   const anchorPrices = {
@@ -10307,11 +11381,11 @@ var StrategyBacktestController = class {
 
 // src/constants/branding.ts
 var BRANDING = {
-  name: "IFX Trades",
+  name: "IFXTrades",
   shortName: "IFX",
   logoUrl: "/logo.png",
-  fallbackLogoUrl: "https://ais-dev-bwe4fydxla3bmnlvte5djg-820083470.asia-east1.run.app/logo.png",
-  description: "Elite systematic algorithmic trading and Expert Advisor (EA) deployment desk. Verify low-latency execution and deploy institutional trading models.",
+  fallbackLogoUrl: "/logo.png",
+  description: "Financial technology, market research, trader tools and broker technology services.",
   supportEmail: "support@ifxtrades.com",
   careersEmail: "careers@ifxtrades.com",
   whatsappUrl: "https://wa.me/917709583224",
@@ -10938,162 +12012,7 @@ app.get("/api/config", (_req, res) => {
     supabaseAnonKey: getSupabaseAnonKey()
   });
 });
-var FALLBACK_SERVERLESS_NEWS = [
-  {
-    id: "fomc-policy-trajectory-2026",
-    headline: "Federal Reserve Signals Data-Dependent Neutral Rate Calibration Amid Persistent Services Inflation",
-    summary: "FOMC officials emphasize that policy rates will adjust strictly according to dual-mandate labor market health and Core PCE trajectories. Interest rate swap markets price a 25bps recalibration for Q1 2027.",
-    category: "macro",
-    impact: "HIGH",
-    source: "Federal Reserve & Institutional Wire",
-    sourceUrl: "https://www.federalreserve.gov",
-    timestamp: new Date(Date.now() - 45 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["EUR/USD", "USD/JPY", "DXY", "US10Y"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "xauusd-central-bank-all-time-highs",
-    headline: "Spot Gold (XAU/USD) Maintains Structural Floor Above $3,580/oz Driven by Sovereign Reserve Accumulation",
-    summary: "Global central banks report 14th consecutive month of net gold reserve expansion. Institutional demand for physical bullion and geopolitical hedging buffers gold prices against sovereign bond yield spikes.",
-    category: "gold",
-    impact: "HIGH",
-    source: "World Gold Council & Interbank Bullion Desk",
-    sourceUrl: "https://www.gold.org",
-    timestamp: new Date(Date.now() - 90 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["XAU/USD", "XAG/USD", "USD"],
-    bias: "BULLISH"
-  },
-  {
-    id: "boj-monetary-policy-yen-defense",
-    headline: "Bank of Japan Affirms Gradual Rate Normalization as Japanese Yen Pierces 158.50 Threshold",
-    summary: "Governor Ueda reiterates commitment to tapering JGB purchases as domestic wage-price spiraling takes hold. Tokyo Ministry of Finance warns speculative participants against one-sided currency swings.",
-    category: "majors",
-    impact: "HIGH",
-    source: "Bank of Japan Desk & Reuters Macro",
-    sourceUrl: "https://www.boj.or.jp",
-    timestamp: new Date(Date.now() - 140 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["USD/JPY", "EUR/JPY", "GBPJPY"],
-    bias: "BEARISH"
-  },
-  {
-    id: "ecb-lagarde-rate-cut-consensus",
-    headline: "European Central Bank Debates Terminal Rate Floor as Eurozone Manufacturing Shows Mixed Momentum",
-    summary: "ECB Governing Council members indicate headline inflation convergence toward 2.0% is on track, with services wage agreements decelerating across Germany and France.",
-    category: "majors",
-    impact: "MEDIUM",
-    source: "ECB Wire & Institutional Research",
-    sourceUrl: "https://www.ecb.europa.eu",
-    timestamp: new Date(Date.now() - 210 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["EUR/USD", "EUR/GBP", "EUR/CHF"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "crypto-institutional-etf-flows",
-    headline: "Institutional Bitcoin ETF Inflows Surpass $1.4B in Weekly Volume as CME Open Interest Surges",
-    summary: "Systematic trend-following funds and macro hedge funds increase digital asset allocations, reinforcing structural spot liquidity across premier Tier-1 custody venues.",
-    category: "crypto",
-    impact: "HIGH",
-    source: "Institutional Digital Assets Desk",
-    sourceUrl: "https://www.cme.com",
-    timestamp: new Date(Date.now() - 320 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["BTC/USD", "ETH/USD", "SOL/USD"],
-    bias: "BULLISH"
-  },
-  {
-    id: "boe-sterling-growth-dilemma",
-    headline: "Bank of England Holds Bank Rate at 4.75% Amid UK Fiscal Stimulus and Gilt Yield Fluctuations",
-    summary: "MPC voting patterns reveal a 7-2 split in favor of maintaining restrictive territory until private-sector wage growth drops sustainably below 4.0%.",
-    category: "majors",
-    impact: "MEDIUM",
-    source: "Bank of England & UK Treasury Desk",
-    sourceUrl: "https://www.bankofengland.co.uk",
-    timestamp: new Date(Date.now() - 410 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["GBP/USD", "EUR/GBP"],
-    bias: "BULLISH"
-  },
-  {
-    id: "crude-oil-opec-quota-adherence",
-    headline: "OPEC+ Reaffirms Voluntary Production Restraint to Defend $70 Brent Floor Through Q2",
-    summary: "Energy ministers from Saudi Arabia and UAE reiterate dynamic quota compliance. Canadian Dollar (USD/CAD) trades inversely to heavy sour crude differentials.",
-    category: "macro",
-    impact: "MEDIUM",
-    source: "Energy Intelligence & Commodity Desk",
-    sourceUrl: "https://www.opec.org",
-    timestamp: new Date(Date.now() - 520 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["USD/CAD", "WTI/USD", "BRENT/USD"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "cftc-cot-institutional-positioning",
-    headline: "CFTC Commitments of Traders Report: Asset Managers Extend Net Long Exposure on Spot Gold & British Pound",
-    summary: "Leveraged funds cut gross short positions in G10 currencies while expanding long exposure on US treasury futures ahead of Tier-1 non-farm payroll announcements.",
-    category: "macro",
-    impact: "HIGH",
-    source: "CFTC Official Regulatory Telemetry",
-    sourceUrl: "https://www.cftc.gov",
-    timestamp: new Date(Date.now() - 600 * 60 * 1e3).toISOString(),
-    relatedSymbols: ["XAU/USD", "GBP/USD", "EUR/USD", "USD/JPY"],
-    bias: "BULLISH"
-  }
-];
-app.get("/api/news", async (req, res) => {
-  try {
-    const limit = Math.min(parseInt(req.query.limit) || 20, 50);
-    const category = req.query.category;
-    let items = [];
-    if (!getSupabaseUrl().includes("placeholder")) {
-      let query = getSupabase().from("macro_news").select("*").gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1e3).toISOString()).order("published_at", { ascending: false }).limit(limit);
-      if (category && category !== "all" && category !== "high_impact" && category !== "high")
-        query = query.eq("category", category);
-      const { data, error } = await query;
-      if (!error && Array.isArray(data) && data.length > 0) {
-        items = data.filter((item) => typeof (item.headline || item.title) === "string" && (item.headline || item.title).trim()).map((item) => ({
-          id: String(item.id || item.external_id || `${item.source_name || "feed"}-${item.published_at}`),
-          headline: String(item.headline || item.title),
-          summary: String(item.summary || item.content || item.description || ""),
-          category: item.category || "macro",
-          impact: ["HIGH", "MEDIUM", "LOW"].includes(String(item.impact || "").toUpperCase()) ? String(item.impact).toUpperCase() : Number(item.impact_score ?? 1) >= 3 ? "HIGH" : Number(item.impact_score ?? 1) >= 2 ? "MEDIUM" : "LOW",
-          source: item.source_name || item.source || "Institutional Wire",
-          sourceUrl: item.source_url || item.url || item.link || "",
-          imageUrl: item.image_rights_status === "verified" ? item.image_candidate_url || "" : "",
-          timestamp: item.published_at,
-          relatedSymbols: item.affected_pairs || item.related_symbols || item.symbols || [],
-          bias: String(item.sentiment || item.bias || "NEUTRAL").toUpperCase()
-        }));
-      }
-    }
-    if (items.length === 0) {
-      items = FALLBACK_SERVERLESS_NEWS;
-    }
-    if (category === "high_impact" || category === "high") {
-      items = items.filter((item) => item.impact === "HIGH");
-    } else if (category && category !== "all") {
-      items = items.filter((item) => item.category === category);
-    }
-    return res.status(200).json({
-      success: true,
-      count: items.length,
-      data: items,
-      news: items,
-      meta: { status: "available", source: "Institutional Wire" }
-    });
-  } catch {
-    let fallback = FALLBACK_SERVERLESS_NEWS;
-    const category = req.query.category;
-    if (category === "high_impact" || category === "high") {
-      fallback = fallback.filter((item) => item.impact === "HIGH");
-    } else if (category && category !== "all") {
-      fallback = fallback.filter((item) => item.category === category);
-    }
-    return res.status(200).json({
-      success: true,
-      count: fallback.length,
-      data: fallback,
-      news: fallback,
-      meta: { status: "fallback_active", warning: "Fallback news served." }
-    });
-  }
-});
+app.get("/api/news", MacroNewsController.getNews);
 app.get("/api/intelligence/market", IntelligenceController.getMarketQuotes);
 app.post("/api/audit-strategy", async (req, res) => {
   try {

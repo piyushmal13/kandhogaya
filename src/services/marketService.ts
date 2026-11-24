@@ -19,13 +19,13 @@ export interface MarketTickerItem extends MarketPair {
   bid: number | null;
   ask: number | null;
   changePct: number | null;
-  status: "live" | "delayed" | "stale_cache" | "unconfigured" | "last_known" | "unavailable";
+  status: "live" | "delayed" | "stale_cache" | "unconfigured" | "last_known" | "unavailable" | "reference_rate";
   timestamp: string | null;
   source: string;
 }
 
 const MARKET_STATUSES = new Set<WebsiteMarketQuote["status"]>([
-  "live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable"
+  "live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable", "reference_rate"
 ]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {

@@ -3,10 +3,13 @@
  * Location: /ifx-os/engine/ingest/cli.ts
  */
 
+import dotenv from 'dotenv';
+dotenv.config();
 import { getEnabledSources, getSourceConfig, SOURCE_REGISTRY } from './registry';
 import { ingestAll } from './ingestAll';
 import { ingestSource } from './ingestSource';
 import { defaultHealthTracker } from './health';
+import { defaultIngestionPersistence } from './persistence';
 
 async function main() {
   const args = process.argv.slice(2);
@@ -38,6 +41,12 @@ async function main() {
   console.log('---------------------------------------------------------------\n');
 
   try {
+    if (!isDryRun) {
+      console.log('Syncing source registry catalogue with public.publishers...');
+      await defaultIngestionPersistence.syncPublishers(targetSources);
+      console.log('✔ Publishers synchronized to database.\n');
+    }
+
     let successfulSources = 0;
     let notModifiedSources = 0;
     let failedSources = 0;

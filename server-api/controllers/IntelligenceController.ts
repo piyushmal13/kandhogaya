@@ -10,6 +10,7 @@ import { Request, Response } from 'express';
 import { websiteIntelligenceAdapter } from '../../ifx-os/website/adapters/websiteAdapter';
 import { websiteMarketAdapter } from '../../ifx-os/website/market/marketAdapter';
 import { LiveMarketFeedProvider } from '../../ifx-os/website/market/liveMarketFeedProvider';
+import { defaultForexReferenceRateProvider } from '../../ifx-os/website/market/forexReferenceRateProvider';
 
 export class IntelligenceController {
   /**
@@ -95,6 +96,23 @@ export class IntelligenceController {
             quotes[btcIndex] = { ...btcQuote, symbol: quotes[btcIndex].symbol };
           } else {
             quotes.push(btcQuote);
+          }
+        }
+      }
+
+      // ECB Official Euro Reference Rates for FX symbols when primary provider is unconfigured/unavailable
+      const fxSymbolsToFallback = quotes
+        .filter(q => (q.status === 'unconfigured' || q.status === 'unavailable') && normalizeSymbol(q.symbol) !== 'BTCUSD')
+        .map(q => q.symbol);
+
+      if (fxSymbolsToFallback.length > 0) {
+        const ecbQuotes = await defaultForexReferenceRateProvider.getQuotes(fxSymbolsToFallback);
+        for (const ecbQuote of ecbQuotes) {
+          if (ecbQuote.status === 'reference_rate' && ecbQuote.price !== null) {
+            const idx = quotes.findIndex(q => q.symbol === ecbQuote.symbol);
+            if (idx >= 0) {
+              quotes[idx] = ecbQuote;
+            }
           }
         }
       }
