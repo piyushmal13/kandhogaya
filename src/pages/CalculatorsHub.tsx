@@ -72,7 +72,7 @@ export const CalculatorsHub: React.FC = () => {
           setLiveQuotes(map);
         }
       } catch {
-        // Fallback to offline defaults
+        // Keep the labelled example inputs; do not invent a provider quote.
       } finally {
         if (active) setLoadingQuotes(false);
       }
@@ -148,7 +148,7 @@ export const CalculatorsHub: React.FC = () => {
     <>
       <PageMeta
         title="Forex Position Size, Pip Value & Compounding Calculators | IFXTrades"
-        description="Deterministic institutional forex calculators. Position sizing, pip conversions, margin requirements, prop-firm survival limits, risk-to-reward ratios, and compounding simulators."
+        description="Practical trading calculators for position sizing, pip value estimates, margin, risk-to-reward and hypothetical compounding. Results depend on your inputs and selected contract specifications."
         path="/calculators"
         keywords={[
           "forex lot size calculator",
@@ -174,7 +174,7 @@ export const CalculatorsHub: React.FC = () => {
               <span className="italic font-serif text-[#D4AF37]">&amp; Prop-Firm Risk Tools.</span>
             </h1>
             <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-normal">
-              Precision position sizing, tick-level pip conversions, margin requirements, risk-to-reward ratios, and prop firm survival thresholds. 100% deterministic arithmetic with live market telemetry.
+              Calculate position size, pip value estimates, margin, risk-to-reward and hypothetical compounding scenarios. Provider values may be delayed or reference-only; calculations are not execution quotes.
             </p>
           </div>
 
@@ -251,7 +251,7 @@ export const CalculatorsHub: React.FC = () => {
                   {liveQuotes[pair.replace('/', '').toUpperCase()] && (
                     <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
                       <Activity className="w-3 h-3" />
-                      Live: {liveQuotes[pair.replace('/', '').toUpperCase()].toFixed(pair.includes('JPY') ? 3 : 4)}
+                      Provider value: {liveQuotes[pair.replace('/', '').toUpperCase()].toFixed(pair.includes('JPY') ? 3 : 4)}
                     </span>
                   )}
                 </div>
@@ -437,7 +437,7 @@ export const CalculatorsHub: React.FC = () => {
                     <option value={30}>1:30 (FCA / CySEC Retail Cap)</option>
                     <option value={50}>1:50 (US Retail Cap)</option>
                     <option value={100}>1:100 (Standard ECN)</option>
-                    <option value={200}>1:200 (Institutional Tier)</option>
+                    <option value={200}>1:200 (Example leverage)</option>
                     <option value={500}>1:500 (Offshore / High Leverage)</option>
                   </select>
                 </div>
@@ -523,7 +523,7 @@ export const CalculatorsHub: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono font-bold hover:bg-sky-500/20 transition-colors cursor-pointer"
                   >
                     <RefreshCw className={`w-3 h-3 ${loadingQuotes ? 'animate-spin' : ''}`} />
-                    Sync Live Price
+                    Sync provider value
                   </button>
                 </div>
                 
@@ -623,7 +623,7 @@ export const CalculatorsHub: React.FC = () => {
                       <span className="text-base font-bold text-white">{breakevenWinRate.toFixed(1)}%</span>
                     </div>
                     <div className="text-[10px] text-white/40 mt-1">
-                      At a 1:{rrRatio.toFixed(2)} RR, winning at least {breakevenWinRate.toFixed(1)}% of your trades guarantees long-term profitability.
+                      At a 1:{rrRatio.toFixed(2)} RR, a win rate near {breakevenWinRate.toFixed(1)}% is the theoretical break-even level before spreads, commissions, slippage, swaps and execution effects.
                     </div>
                   </div>
                 </div>
@@ -760,7 +760,7 @@ export const CalculatorsHub: React.FC = () => {
                   Zero-Emotion Execution Machine
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
-                  Turn Deterministic Calculations into Institutional Profit.
+                  Use planning calculations to understand potential exposure—not to predict profits.
                 </h3>
                 <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-normal">
                   Never trade manual guesswork again. Log your position sizes directly into the IFX Tradebook, audit your prop-firm survival odds, or commission bespoke MQL5 algorithms.
