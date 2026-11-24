@@ -13,7 +13,6 @@ import {
   Activity,
   Zap,
   LayoutDashboard,
-  Trophy,
   ArrowRight,
   Calculator,
   Percent,
@@ -62,22 +61,7 @@ export const AffiliateHub = () => {
     }
   }, [realtimeLeads]);
 
-  const getTierDetails = () => {
-    const clicks = stats.clicks || 0;
-    const earnings = stats.commissions || 0;
-    if (clicks > 500 || earnings > 1000) {
-      return { name: "VIP Infinite", color: "from-amber-400/20 to-amber-600/20 border-amber-500/30 text-amber-300", glow: "shadow-[0_0_35px_rgba(245,158,11,0.25)]" };
-    }
-    if (clicks > 200 || earnings > 500) {
-      return { name: "Platinum Pro", color: "from-slate-400/20 to-slate-600/20 border-slate-400/30 text-slate-200", glow: "shadow-[0_0_25px_rgba(203,213,225,0.15)]" };
-    }
-    if (clicks > 100 || earnings > 200) {
-      return { name: "Gold Associate", color: "from-yellow-500/20 to-yellow-600/20 border-yellow-500/30 text-yellow-300", glow: "shadow-[0_0_20px_rgba(234,179,8,0.15)]" };
-    }
-    return { name: "Silver Elite", color: "from-zinc-500/20 to-zinc-600/20 border-zinc-500/30 text-zinc-300", glow: "" };
-  };
 
-  const tier = getTierDetails();
 
   useEffect(() => {
     if (userProfile?.id) {
@@ -252,31 +236,27 @@ export const AffiliateHub = () => {
               <div className="flex flex-wrap items-center gap-3 mb-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono tracking-widest uppercase">
                   <LayoutDashboard className="w-3 h-3" />
-                  Growth Protocol Active
+                  Referral account
                 </div>
                 <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r ${tier.color} border border-white/10 text-[9px] font-black uppercase tracking-widest ${tier.glow}`}>
-                  <Trophy className="w-3 h-3 text-emerald-400" />
-                  {tier.name}
+                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                  Account details
                 </div>
               </div>
               <h1 className="text-4xl md:text-6xl font-black text-white uppercase italic tracking-tighter leading-none">
                 Affiliate <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">Hub</span>
               </h1>
               <p className="text-gray-500 mt-4 max-w-xl text-sm font-bold uppercase tracking-widest leading-relaxed">
-                Scaled revenue through institutional partnership. Manage your referral network and withdraw commissions with sub-second transparency.
+                Review referrals and commission records returned for your account. Commercial terms and payout eligibility are governed by your written agreement.
               </p>
             </div>
 
             <div className="flex gap-4">
-               <button className="px-8 py-4 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-white uppercase tracking-widest hover:bg-white/10 transition-all flex items-center gap-2">
-                  <Activity className="w-4 h-4" />
-                  Live Feed
-               </button>
-               <button className="px-8 py-4 bg-emerald-500 text-black rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-400 transition-all flex items-center gap-2 shadow-xl shadow-emerald-500/20">
+               <Link to="/contact?subject=Commission%20payout%20enquiry" className="px-6 py-3 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black text-white uppercase tracking-widest hover:bg-white/10 transition-all flex items-center gap-2">
                   <Wallet className="w-4 h-4" />
-                  Request Commission Payout
+                  Payout enquiry
                   <ArrowUpRight className="w-4 h-4" />
-               </button>
+               </Link>
             </div>
           </motion.div>
         </div>
@@ -286,7 +266,7 @@ export const AffiliateHub = () => {
            {[
              { label: "Total Clicks", value: stats.clicks, icon: MousePointer2, color: "text-cyan-400", bg: "bg-cyan-500/10" },
              { label: "Registrations", value: stats.registrations, icon: Users, color: "text-emerald-400", bg: "bg-emerald-500/10" },
-             { label: "Total Earnings", value: `$${stats.commissions}`, icon: DollarSign, color: "text-emerald-400", bg: "bg-emerald-500/10" },
+             { label: "Recorded commissions", value: `${stats.commissions}`, icon: DollarSign, color: "text-emerald-400", bg: "bg-emerald-500/10" },
              { label: "Pending Payout", value: `$${stats.pendingPayouts}`, icon: TrendingUp, color: "text-amber-400", bg: "bg-amber-500/10" }
            ].map((stat, i) => (
              <motion.div 
@@ -356,7 +336,7 @@ export const AffiliateHub = () => {
                     <h3 className="text-sm font-black text-white uppercase tracking-widest italic">Commission Hierarchy</h3>
                     <div className="space-y-3">
                        <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-gray-500">
-                          <span>Standard Algorithms & Signals</span>
+                          <span>Agreed commission rate</span>
                           <span className="text-emerald-500">{commissionRate}% CPA Share</span>
                        </div>
                        <div className="w-full bg-white/5 h-1 rounded-full overflow-hidden">
@@ -366,14 +346,14 @@ export const AffiliateHub = () => {
                           />
                        </div>
                        <div className="text-[9px] text-gray-500 leading-relaxed font-bold uppercase tracking-wider">
-                         By default, your account starts at 10.00% CPA commission. Custom higher percentages are dynamically assigned from the central admin desk based on broker referral volumes.
+                         The displayed rate is read from your affiliate account. If no rate is configured, confirm the applicable terms with IFXTrades before promoting.
                        </div>
                     </div>
                  </div>
                  <div className="bg-emerald-500/5 border border-emerald-500/10 p-6 rounded-3xl">
                     <h3 className="text-sm font-black text-emerald-500 uppercase tracking-widest italic mb-2">Automated Payouts</h3>
                     <p className="text-[10px] text-gray-500 font-bold leading-relaxed uppercase tracking-widest transition-all">
-                       Commissions are audited every 48 hours. Withdrawal requests are processed instantly through your established settlement signal.
+                       Commission review, payout eligibility and settlement timing are governed by your written agreement. Contact IFXTrades if a recorded balance needs review.
                     </p>
                  </div>
               </div>
@@ -392,11 +372,11 @@ export const AffiliateHub = () => {
                
                <div className="space-y-6 flex-1">
                   {referredClients.slice(0, 4).map((client) => {
-                     const status = client.stage === 'CONVERTED' ? 'VERIFIED' : 'PENDING';
+                     const status = client.stage === 'CONVERTED' ? 'CONVERTED' : String(client.stage || 'PENDING').toUpperCase();
                      const time = new Date(client.created_at).toLocaleDateString();
                      return (
                        <div key={client.id} className="flex items-start gap-4 pb-6 border-b border-white/5 last:border-0 animate-in fade-in duration-300">
-                          <div className={`w-2 h-2 rounded-full mt-2 ${status === 'VERIFIED' ? 'bg-emerald-500 shadow-[0_0_8px_var(--color8)]' : 'bg-gray-700'}`} />
+                          <div className={`w-2 h-2 rounded-full mt-2 ${status === 'CONVERTED' ? 'bg-emerald-500' : 'bg-gray-700'}`} />
                           <div className="flex-1">
                              <div className="flex justify-between items-center mb-1">
                                 <span className="text-[11px] font-bold text-white uppercase tracking-widest truncate max-w-[120px]" title={client.email}>
@@ -406,7 +386,7 @@ export const AffiliateHub = () => {
                              </div>
                              <div className="flex justify-between items-center">
                                 <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest">{client.crm_metadata?.location || 'Global'}</span>
-                                <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${status === 'VERIFIED' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white/5 text-gray-600'}`}>{status}</span>
+                                <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${status === 'CONVERTED' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-white/5 text-gray-400'}`}>{status}</span>
                              </div>
                           </div>
                        </div>
@@ -419,9 +399,7 @@ export const AffiliateHub = () => {
                   )}
                </div>
 
-               <button className="w-full py-4 mt-8 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-gray-400 uppercase tracking-widest hover:text-white transition-all">
-                  View Historical Logs
-               </button>
+
             </motion.div>
          </div>
 
