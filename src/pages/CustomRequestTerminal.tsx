@@ -1,211 +1,119 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Navbar } from '../components/ui/Navbar';
-import { Footer } from '../components/ui/Footer';
-import { EliteButton } from '../components/ui/Button';
-import { logger } from '../core/logger';
-import { useToast } from '../contexts/ToastContext';
-import { CRMService } from '../core/crmService';
+import React from "react";
+import { PageMeta } from "../components/site/PageMeta";
+import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
+import { Cpu, FileText, CheckCircle2, Code2, BookOpen, Layers } from "lucide-react";
 
-/**
- * CustomRequestTerminal
- * 
- * A high-fidelity, terminal-inspired interface for institutional 
- * "Deep Coding" and custom engineering requests.
- */
 export const CustomRequestTerminal: React.FC = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    project_type: 'CPP_HFT',
-    description: '',
-    budget: '',
-    timeline: ''
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  const { success, error: toastError } = useToast();
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    
-    try {
-      const res = await CRMService.captureLead(
-        formData.email,
-        "Custom_Algo_Build_Inquiry",
-        `Bespoke Build: ${formData.project_type} with Budget ${formData.budget}`,
-        {
-          sender_name: formData.name,
-          project_type: formData.project_type,
-          description: formData.description,
-          budget: formData.budget,
-          timeline: formData.timeline
-        }
-      );
-      
-      if (res?.error) throw res.error;
-      
-      setIsSuccess(true);
-      success('Protocol Initiated: Request Transmitted');
-    } catch (err: any) {
-      logger.error('system', 'CustomRequestTerminal.handleSubmit Failure', { err: err.message });
-      toastError('Transmission Failure: Please check network status');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-[#050505] text-[#BAC9CC] font-sans">
-      <Navbar />
-      
-      <main className="max-w-4xl mx-auto px-6 py-24">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-[#0a0a0b] p-8 rounded-2xl shadow-2xl relative overflow-hidden gemini-border border border-white/5"
-        >
-          {/* Terminal Header Decor */}
-          <div className="absolute top-0 left-0 right-0 h-1 gemini-shading opacity-30" />
-          
-          <div className="mb-10">
-            <h1 className="text-3xl font-black gemini-text mb-2 tracking-tight">DEEP CODING TERMINAL</h1>
-            <p className="text-[10px] text-[#849396] uppercase tracking-[0.3em] font-bold">Institutional Engineering Fulfillment Protocol</p>
+    <>
+      <PageMeta
+        title="Custom Trading Algorithm Development | Project Review"
+        description="Have a trading strategy with rules you can explain? IFXTrades builds custom trading software around your requirements. Transparent process, written scope, and test criteria before development starts."
+        path="/solutions/custom"
+        keywords={[
+          "custom trading algorithm development",
+          "MQL5 development",
+          "MQL4 development",
+          "PineScript development",
+          "Python trading bot",
+          "cTrader cBot",
+          "FIX protocol execution",
+          "algorithmic trading engineering"
+        ]}
+      />
+
+      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24 pt-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header */}
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-[0.2em] mb-4">
+              <Cpu className="w-4 h-4" /> Bespoke Engineering Desk
+            </div>
+            <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white mb-4">
+              Custom Trading <br />
+              <span className="text-[#D4AF37]">Algorithm Development</span>
+            </h1>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Have a trading strategy with rules you can explain? We build custom trading software around your requirements. Before development starts, we agree on the platform, deliverables, and how the software will be tested.
+            </p>
           </div>
 
-          {isSuccess ? (
-            <div className="text-center py-20">
-              <motion.div 
-                initial={{ scale: 0.9 }}
-                animate={{ scale: 1 }}
-                className="mb-6 inline-block p-4 rounded-full bg-[#00E5FF]/10 text-[#00E5FF]"
-              >
-                <svg className="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M5 13l4 4L19 7" />
-                </svg>
-              </motion.div>
-              <h2 className="text-2xl font-bold text-white mb-4">REQUEST SECURED</h2>
-              <p className="text-[#849396] max-w-md mx-auto">
-                Your architectural requirements have been logged. A lead engineer will analyze your request and establish contact within 24 hours.
-              </p>
-              <button 
-                onClick={() => setIsSuccess(false)}
-                className="mt-10 text-[#00E5FF] hover:underline uppercase text-xs tracking-widest"
-              >
-                Submit another request
-              </button>
+          {/* 5-Step Process Summary Banner */}
+          <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6 sm:p-8 mb-12 shadow-xl">
+            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-[#D4AF37] mb-6 text-center">
+              The 5-Step Engineering Process
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {[
+                { step: "01", title: "Request a review", desc: "Submit your platform, market, and rule summary." },
+                { step: "02", title: "Clarify the rules", desc: "We review edge cases, indicators, and execution logic." },
+                { step: "03", title: "Scope & quote", desc: "Approve a fixed written scope, price, and milestones." },
+                { step: "04", title: "Build & test", desc: "Engineered and validated against agreed criteria." },
+                { step: "05", title: "Handover", desc: "Clean source code, compiled binaries, and setup guide." }
+              ].map((s) => (
+                <div key={s.step} className="bg-[#06080D]/60 border border-white/5 rounded-xl p-4 flex flex-col justify-between">
+                  <div className="text-xs font-mono font-bold text-[#D4AF37] mb-1">{s.step}</div>
+                  <div className="text-sm font-bold text-white mb-1">{s.title}</div>
+                  <div className="text-xs text-slate-400">{s.desc}</div>
+                </div>
+              ))}
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label htmlFor="full_name" className="block text-[9px] font-black tracking-widest text-[#849396] mb-1.5 uppercase">Full Name</label>
-                  <input 
-                    id="full_name"
-                    required
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="w-full bg-[#121214] border border-[#BAC9CC]/10 p-3.5 rounded-xl text-white focus:outline-none focus:border-[#8B5CF6]/50 focus:ring-1 focus:ring-[#8B5CF6]/40 transition-all font-mono text-xs"
-                    placeholder="IDENTIFY SENDER"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="email_address" className="block text-[9px] font-black tracking-widest text-[#849396] mb-1.5 uppercase">Email Address</label>
-                  <input 
-                    id="email_address"
-                    required
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({...formData, email: e.target.value})}
-                    className="w-full bg-[#121214] border border-[#BAC9CC]/10 p-3.5 rounded-xl text-white focus:outline-none focus:border-[#8B5CF6]/50 focus:ring-1 focus:ring-[#8B5CF6]/40 transition-all font-mono text-xs"
-                    placeholder="PROTOCOL CONTACT"
-                  />
-                </div>
-              </div>
+          </div>
 
-              <div>
-                <label htmlFor="project_domain" className="block text-[9px] font-black tracking-widest text-[#849396] mb-1.5 uppercase">Project Domain</label>
-                <select 
-                  id="project_domain"
-                  value={formData.project_type}
-                  onChange={(e) => setFormData({...formData, project_type: e.target.value})}
-                  className="w-full bg-[#121214] border border-[#BAC9CC]/10 p-3.5 rounded-xl text-white focus:outline-none focus:border-[#8B5CF6]/50 focus:ring-1 focus:ring-[#8B5CF6]/40 transition-all font-mono text-xs appearance-none"
+          {/* Concrete Deliverables Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-14">
+            <div className="bg-[#0D121D]/80 border border-white/5 rounded-xl p-5">
+              <FileText className="w-5 h-5 text-[#D4AF37] mb-2" />
+              <h3 className="text-sm font-bold text-white mb-1">Written Scope</h3>
+              <p className="text-xs text-slate-400">Exact technical specifications, parameters, and input configurations.</p>
+            </div>
+            <div className="bg-[#0D121D]/80 border border-white/5 rounded-xl p-5">
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 mb-2" />
+              <h3 className="text-sm font-bold text-white mb-1">Agreed Test Criteria</h3>
+              <p className="text-xs text-slate-400">Defined validation checklist across spreads, latency, and market sessions.</p>
+            </div>
+            <div className="bg-[#0D121D]/80 border border-white/5 rounded-xl p-5">
+              <Code2 className="w-5 h-5 text-[#38BDF8] mb-2" />
+              <h3 className="text-sm font-bold text-white mb-1">Software Deliverables</h3>
+              <p className="text-xs text-slate-400">Complete, commented source code and production-compiled files.</p>
+            </div>
+            <div className="bg-[#0D121D]/80 border border-white/5 rounded-xl p-5">
+              <BookOpen className="w-5 h-5 text-[#D4AF37] mb-2" />
+              <h3 className="text-sm font-bold text-white mb-1">Handover Docs</h3>
+              <p className="text-xs text-slate-400">Step-by-step installation instructions, parameter guide, and test runs.</p>
+            </div>
+          </div>
+
+          {/* Form Anchor & Component */}
+          <div id="project-review" className="max-w-4xl mx-auto">
+            <ProjectReviewIntake />
+          </div>
+
+          {/* Supported Platforms */}
+          <div className="mt-16 text-center">
+            <div className="text-xs font-mono uppercase tracking-[0.2em] text-slate-500 mb-4">
+              Supported Platforms &amp; Execution Environments
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {[
+                "MetaTrader 5 (MQL5)",
+                "MetaTrader 4 (MQL4)",
+                "TradingView (PineScript)",
+                "Python (Async/Websocket)",
+                "cTrader (cBot / C#)",
+                "FIX Protocol 4.4"
+              ].map((platform) => (
+                <span
+                  key={platform}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#0D121D] border border-white/10 text-xs font-medium text-slate-300"
                 >
-                  <option value="CPP_HFT">C++ High-Frequency Execution Systems</option>
-                  <option value="PYTHON_QUANT">Python Quantitative Infrastructure & Backtesting</option>
-                  <option value="MT5_SUITE">MetaTrader 5 Systematic Suite</option>
-                  <option value="NEURAL_RISK">Deep Neural Risk & Portfolio Optimizers</option>
-                  <option value="INSTITUTIONAL_DASHBOARD">Custom Institutional Dashboard & Telemetry</option>
-                  <option value="OTHER">Other Custom Quantitative Engineering</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="project_spec" className="block text-[9px] font-black tracking-widest text-[#849396] mb-1.5 uppercase">Project Specification</label>
-                <textarea 
-                  id="project_spec"
-                  required
-                  rows={5}
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  className="w-full bg-[#121214] border border-[#BAC9CC]/10 p-3.5 rounded-xl text-white focus:outline-none focus:border-[#8B5CF6]/50 focus:ring-1 focus:ring-[#8B5CF6]/40 transition-all font-mono text-xs resize-none"
-                  placeholder="Describe your architectural requirements..."
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label htmlFor="budget_alloc" className="block text-[9px] font-black tracking-widest text-[#849396] mb-1.5 uppercase">Budget Allocation (USD)</label>
-                  <input 
-                    id="budget_alloc"
-                    type="text"
-                    value={formData.budget}
-                    onChange={(e) => setFormData({...formData, budget: e.target.value})}
-                    className="w-full bg-[#121214] border border-[#BAC9CC]/10 p-3.5 rounded-xl text-white focus:outline-none focus:border-[#8B5CF6]/50 focus:ring-1 focus:ring-[#8B5CF6]/40 transition-all font-mono text-xs"
-                    placeholder="ESTIMATED RESOURCE COMMITMENT"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="timeline_req" className="block text-[9px] font-black tracking-widest text-[#849396] mb-1.5 uppercase">Timeline Requirement</label>
-                  <input 
-                    id="timeline_req"
-                    type="text"
-                    value={formData.timeline}
-                    onChange={(e) => setFormData({...formData, timeline: e.target.value})}
-                    className="w-full bg-[#121214] border border-[#BAC9CC]/10 p-3.5 rounded-xl text-white focus:outline-none focus:border-[#8B5CF6]/50 focus:ring-1 focus:ring-[#8B5CF6]/40 transition-all font-mono text-xs"
-                    placeholder="FULFILLMENT WINDOW"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-6">
-                <EliteButton 
-                  type="submit"
-                  disabled={isSubmitting}
-                  fluid
-                  variant="gemini"
-                  size="lg"
-                  glowEffect
-                >
-                  {isSubmitting ? 'TRANSMITTING...' : 'INITIATE PROTOCOL'}
-                </EliteButton>
-
-                <p className="text-[9px] text-white/25 text-center leading-normal mt-3 font-mono">
-                  By initiating protocol, you agree to our{" "}
-                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Terms</a>,{" "}
-                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Privacy</a>, and{" "}
-                  <a href="/risk" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Risk Disclosures</a>.
-                </p>
-              </div>
-            </form>
-          )}
-        </motion.div>
-      </main>
-
-      <Footer />
-    </div>
+                  {platform}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
   );
 };

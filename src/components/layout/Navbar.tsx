@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { BRANDING } from "../../constants/branding";
 
 const NAV_LINKS = [
+  { name: "Custom algorithms", path: "/algorithms" },
   { name: "Markets", path: "/calendar" },
   { name: "Research", path: "/intelligence" },
   { name: "Trader tools", path: "/journal" },
@@ -90,9 +91,9 @@ export const Navbar: React.FC = () => {
               <button type="button" onClick={() => openAuth("signin")} className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-white">
                 Sign in
               </button>
-              <button type="button" onClick={() => openAuth("signup")} className="inline-flex items-center gap-2 rounded-lg bg-[#D4AF37] px-4 py-2.5 text-sm font-semibold text-[#06080D] transition hover:bg-[#E8CC91]">
-                Open trader workspace <ArrowUpRight className="h-4 w-4" />
-              </button>
+              <Link to="/solutions/custom" className="inline-flex items-center gap-2 rounded-lg bg-[#D4AF37] px-4 py-2.5 text-sm font-semibold text-[#06080D] transition hover:bg-[#E8CC91]">
+                Request a project review <ArrowUpRight className="h-4 w-4" />
+              </Link>
             </>
           )}
         </div>

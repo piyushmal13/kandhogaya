@@ -5,6 +5,15 @@ import { BRANDING } from "../../constants/branding";
 
 const FOOTER_GROUPS = [
   {
+    title: "Custom algorithms",
+    links: [
+      { label: "Request a project review", to: "/solutions/custom" },
+      { label: "Bespoke algo engineering", to: "/algorithms" },
+      { label: "Risk auditor", to: "/auditor" },
+      { label: "MT4 / MT5 integrations", to: "/solutions/bridge" },
+    ],
+  },
+  {
     title: "Markets & research",
     links: [
       { label: "Economic calendar", to: "/calendar" },
@@ -17,27 +26,18 @@ const FOOTER_GROUPS = [
     title: "Trader tools",
     links: [
       { label: "Trading journal", to: "/journal" },
-      { label: "Risk auditor", to: "/auditor" },
       { label: "Calculators", to: "/calculators" },
+      { label: "Academy", to: "/academy" },
       { label: "Community", to: "/community" },
-    ],
-  },
-  {
-    title: "For businesses",
-    links: [
-      { label: "Broker services", to: "/brokers" },
-      { label: "Technology solutions", to: "/solutions" },
-      { label: "MT4 / MT5 integrations", to: "/solutions/bridge" },
-      { label: "Partnerships", to: "/partners" },
     ],
   },
   {
     title: "Company",
     links: [
       { label: "About IFXTrades", to: "/about" },
-      { label: "Academy", to: "/academy" },
+      { label: "Broker services", to: "/brokers" },
+      { label: "Partnerships", to: "/partners" },
       { label: "Contact", to: "/contact" },
-      { label: "Careers", to: "/careers" },
     ],
   },
 ];

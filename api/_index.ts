@@ -34,6 +34,7 @@ import { PromotionsController } from "../server-api/controllers/PromotionsContro
 import { JournalSyncController } from "../server-api/controllers/JournalSyncController";
 import { StrategyBacktestController } from "../server-api/controllers/StrategyBacktestController";
 import { BroadcastController } from "../server-api/controllers/BroadcastController";
+import { CustomAlgoProjectController } from "../server-api/controllers/CustomAlgoProjectController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -658,72 +659,17 @@ app.post("/api/tradebook/analyze", async (req: Request, res: Response) => {
 });
 
 // ============================================================================
-// BESPOKE ALGO ENGINEERING ORDERS (`/api/custom-orders` & `/api/custom-request`)
+// CUSTOM TRADING ALGORITHM DEVELOPMENT V1 (`/api/project-enquiries`, `/api/custom-orders`, `/api/custom-request`)
 // ============================================================================
 
-const handleCustomOrderSubmission = async (req: Request, res: Response) => {
-  try {
-    const email = (req.body.client_email || req.body.clientEmail || req.body.email || "")?.trim();
-    const brief = (req.body.strategy_brief || req.body.strategyBrief || req.body.strategyConcept || req.body.message || req.body.brief || "")?.trim();
-    const client_name = (req.body.client_name || req.body.clientName || req.body.name || req.body.full_name || "Institutional Client")?.trim();
-    const platform = req.body.platform || req.body.targetPlatform || "MT5";
-    const budget_tier = req.body.budget_tier || req.body.budgetRange || req.body.budget || "standard";
-    const risk_rules = req.body.risk_rules || req.body.riskRules || req.body.risk_profile || null;
-
-    if (!email || !brief) {
-      return res.status(400).json({
-        success: false,
-        error: "Client email and strategy brief are required."
-      });
-    }
-
-    const orderRecord = {
-      client_name,
-      client_email: email,
-      platform,
-      strategy_brief: brief,
-      risk_rules,
-      budget_tier,
-      status: "pending_scoping",
-      metadata: {
-        ...(req.body.metadata || {}),
-        telegram_handle: req.body.telegramHandle || req.body.telegram_handle || null,
-        userAgent: req.headers["user-agent"],
-        ip: req.ip,
-        submittedAt: new Date().toISOString()
-      }
-    };
-
-    if (!getSupabaseUrl().includes("placeholder")) {
-      try {
-        await getSupabase().from("custom_bot_orders").insert([orderRecord]);
-      } catch (dbErr) {
-        console.warn("[CustomOrders] Supabase insert skipped:", dbErr);
-      }
-    }
-
-    const n8nWebhookUrl = getEnv("N8N_WEBHOOK_URL");
-    if (n8nWebhookUrl) {
-      fetch(n8nWebhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...orderRecord, _ifx_event: "custom_bot_order.created" })
-      }).catch(err => console.warn("[CustomOrders] n8n alert failed:", err));
-    }
-
-    const orderId = `BOT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-    res.json({
-      success: true,
-      orderId,
-      message: "Custom engineering request received. Desk engineers will review and dispatch technical scope."
-    });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: "Failed to submit custom bot order", message: err.message });
-  }
-};
-
-app.post("/api/custom-orders", handleCustomOrderSubmission);
-app.post("/api/custom-request", handleCustomOrderSubmission);
+app.post("/api/project-enquiries", CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-orders", CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-request", CustomAlgoProjectController.submitEnquiry);
+app.get("/api/crm/algo-projects", authenticateServerUser, CustomAlgoProjectController.listProjects);
+app.get("/api/crm/algo-projects/staff-users", authenticateServerUser, CustomAlgoProjectController.getStaffUsers);
+app.get("/api/crm/algo-projects/:id", authenticateServerUser, CustomAlgoProjectController.getProjectById);
+app.patch("/api/crm/algo-projects/:id", authenticateServerUser, CustomAlgoProjectController.updateProject);
+app.post("/api/crm/algo-projects/:id/activities", authenticateServerUser, CustomAlgoProjectController.addActivity);
 
 // ============================================================================
 // ADMIN CONTROL PLANE (`/api/admin/manage/*`)

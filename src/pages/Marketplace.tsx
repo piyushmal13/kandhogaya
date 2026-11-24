@@ -380,6 +380,25 @@ export const Marketplace: React.FC = () => {
         {/* ── TAB 2: ALGORITHMIC SYSTEMS & MQL5 CATALOG ── */}
         {activeTab === "algos" && (
           <div className="space-y-12">
+            {/* Custom Engineering Banner */}
+            <div className="p-6 rounded-2xl border border-[#C6A85A]/30 bg-[#0F141D] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-black uppercase text-white tracking-wide">
+                  Have a strategy with rules you can explain?
+                </h3>
+                <p className="text-xs text-[#8A9AAB]">
+                  IFXTrades builds custom trading software around your requirements. Transparent process, written scope, and test criteria before development starts.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/solutions/custom")}
+                className="shrink-0 px-5 py-2.5 rounded-xl bg-[#C6A85A] text-[#0B0D10] font-black text-xs uppercase tracking-wider hover:bg-[#d8b96a] transition-all cursor-pointer"
+              >
+                Request a project review
+              </button>
+            </div>
+
             {/* Category filter pills */}
             <div className="flex items-center gap-3">
               {[

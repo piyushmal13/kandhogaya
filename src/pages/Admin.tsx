@@ -2,12 +2,13 @@ import React, { useState, useEffect } from "react";
 import {
   ShieldCheck, Users, Link2, BarChart3, LogOut, Plus, Pencil,
   Trash2, Copy, Check, Eye, Download, RefreshCw, Loader2,
-  Building2, Globe2, Radio
+  Building2, Globe2, Radio, Cpu
 } from "lucide-react";
 import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
 import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
+import { CustomAlgoProjectRegister } from "../components/crm/CustomAlgoProjectRegister";
 
-type Tab = "dashboard" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
+type Tab = "dashboard" | "algo_projects" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
 
 interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
 
@@ -236,6 +237,7 @@ export const Admin: React.FC = () => {
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-4 h-4" /> },
+    { id: "algo_projects", label: "Algo Projects", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "broadcast", label: "Broadcaster", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsors",  label: "Sponsors",  icon: <Building2 className="w-4 h-4" /> },
     { id: "partners",  label: "Partners",  icon: <Globe2 className="w-4 h-4" /> },
@@ -300,6 +302,9 @@ export const Admin: React.FC = () => {
               ))}
             </div>
           )}
+
+          {/* ALGO PROJECTS REGISTER */}
+          {tab === "algo_projects" && <CustomAlgoProjectRegister />}
 
           {/* BROADCASTER */}
           {tab === "broadcast" && <CommunityBroadcaster />}

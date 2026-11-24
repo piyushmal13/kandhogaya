@@ -97,7 +97,7 @@ export const Pricing: React.FC = () => {
                   : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
               }`}
             >
-              <Cpu className="w-4 h-4" /> Track B: Algo &amp; Bridge Licensing
+              <Cpu className="w-4 h-4" /> Track B: Custom Algo Engineering
             </button>
           </div>
         </div>
@@ -250,106 +250,69 @@ export const Pricing: React.FC = () => {
           </div>
         )}
 
-        {/* ── TRACK B: QUANTX ALGO & BRIDGE LICENSING ── */}
+        {/* ── TRACK B: BESPOKE CUSTOM ALGO ENGINEERING ── */}
         {activeCommercialTrack === "licensing" && (
           <div className="space-y-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-              
-              {/* Option 1: Direct Commercial License */}
-              <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
-                <div className="space-y-6">
-                  <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
-                    Direct Ownership
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      Direct Software License
-                    </h3>
-                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Deploy on any broker of your choice without account restrictions. Direct compiled binaries, source configuration sets, and private updates.
-                    </p>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#F5F2EB]">$990</span>
-                    <span className="text-xs text-white/40 uppercase font-mono">/ One-Time Perpetual</span>
-                  </div>
+            <div className="max-w-4xl mx-auto rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-12 relative shadow-2xl">
+              <div className="max-w-2xl space-y-4">
+                <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
+                  Bespoke Software Engineering
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                  Custom Trading Algorithm Development
+                </h3>
+                <p className="text-xs sm:text-sm text-[#8A9AAB] leading-relaxed">
+                  Have a trading strategy with rules you can explain? IFXTrades builds custom trading software around your requirements. Before development starts, we agree on the platform, deliverables, and how the software will be tested.
+                </p>
+              </div>
 
-                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8 pt-8 border-t border-white/[0.08]">
+                <div className="space-y-4">
+                  <h4 className="text-xs font-mono uppercase tracking-wider text-[#C6A85A] font-bold">
+                    Four Concrete Deliverables
+                  </h4>
+                  <div className="space-y-2.5">
                     {[
-                      "Compiled MT4/MT5 EX5 & EX4 algorithmic binaries",
-                      "Uncapped live trading accounts under licensee name",
-                      "Sub-millisecond socket bridge connectors",
-                      "Full parameter optimization sets (.set files)",
-                      "Lifetime algorithmic updates & bug fixes",
-                      "Private GitHub release repo & developer documentation"
-                    ].map((feature, i) => (
+                      "Written technical specification & parameter guide",
+                      "Agreed acceptance criteria (spreads, slippage, sessions)",
+                      "Commented source code & compiled executable binaries",
+                      "Handover documentation & installation walk-through"
+                    ].map((item, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>{feature}</span>
+                        <span>{item}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleStartCheckout("QuantX Direct Software License", 990)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
-                >
-                  Purchase Direct License <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="space-y-4">
+                  <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
+                    Supported Execution Platforms
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-[#8A9AAB] font-mono">
+                    <span className="p-2 rounded bg-white/5 border border-white/5">MT5 (MQL5)</span>
+                    <span className="p-2 rounded bg-white/5 border border-white/5">MT4 (MQL4)</span>
+                    <span className="p-2 rounded bg-white/5 border border-white/5">TradingView</span>
+                    <span className="p-2 rounded bg-white/5 border border-white/5">Python Async</span>
+                    <span className="p-2 rounded bg-white/5 border border-white/5">cTrader cBot</span>
+                    <span className="p-2 rounded bg-white/5 border border-white/5">FIX Protocol</span>
+                  </div>
+                </div>
               </div>
 
-              {/* Option 2: Sponsored Partner Broker Allocation */}
-              <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
-                <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Subsidized Institutional Path
+              <div className="mt-10 pt-8 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div>
+                  <div className="text-xs text-slate-400">Fixed Milestone Pricing</div>
+                  <div className="text-sm font-semibold text-white">Quoted per agreed technical specification</div>
                 </div>
-
-                <div className="space-y-6">
-                  <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
-                    Partner Broker Sponsored
-                  </div>
-                  <div>
-                    <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      Partner Broker Allocation
-                    </h3>
-                    <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Zero software license fee. Receive fully licensed QuantX algorithms sponsored by our vetted Tier-1 partner brokers upon account funding and active trading.
-                    </p>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#C6A85A]">$0</span>
-                    <span className="text-xs text-white/40 uppercase font-mono">
-                      Direct Fee (Fund &amp; Trade Active Volume)
-                    </span>
-                  </div>
-
-                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
-                    {[
-                      "Zero upfront software charge for QuantX algorithms",
-                      "Subsidized deployment on Vantage, IC Markets, or Markets4you",
-                      "Automated weekly IB rebate cashback on all traded lots",
-                      "Pre-configured NY4 co-located latency routing",
-                      "Continuous algorithmic maintenance & desk monitoring",
-                      "Complimentary IFX Pro Desk Research access while active"
-                    ].map((feature, i) => (
-                      <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
-                        <Check className="w-4 h-4 text-[#C6A85A] shrink-0" />
-                        <span>{feature}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
                 <Link
-                  to="/marketplace"
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
+                  to="/solutions/custom"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
                 >
-                  Deploy via Partner Broker <ArrowRight className="w-3.5 h-3.5" />
+                  Request a project review <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-
             </div>
           </div>
         )}

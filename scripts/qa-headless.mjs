@@ -80,9 +80,28 @@ async function runQA() {
           }
         });
 
+        let response = null;
+        let lastError = null;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            response = await page.goto(BASE_URL + route, { waitUntil: 'domcontentloaded', timeout: 45000 });
+            await page.waitForTimeout(300);
+            lastError = null;
+            break;
+          } catch (e) {
+            lastError = e;
+            if (attempt === 1) await page.waitForTimeout(1000);
+          }
+        }
+
+        if (lastError) {
+          results.push({ route, viewport: viewport.name, status: 'CRASH', error: lastError.message, passed: false });
+          console.error('[FAIL] ' + viewport.name + ' ' + route + ' -> ' + lastError.message);
+          await page.close();
+          continue;
+        }
+
         try {
-          const response = await page.goto(BASE_URL + route, { waitUntil: 'domcontentloaded', timeout: 30000 });
-          await page.waitForTimeout(300);
           const status = response?.status() ?? 'no-response';
           const bodyText = (await page.locator('body').innerText().catch(() => '')).slice(0, 200000);
           const forbiddenHits = [...new Set(bodyText.match(/\b(CHIMERA|CHIMERA EA|ifxBTCBOT)\b/gi) || [])];

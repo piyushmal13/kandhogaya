@@ -33,6 +33,7 @@ import { WebinarController } from "./server-api/controllers/WebinarController";
 import { PromotionsController } from "./server-api/controllers/PromotionsController";
 import { JournalSyncController } from "./server-api/controllers/JournalSyncController";
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
+import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -173,24 +174,15 @@ async function startServer() {
     }
   });
 
-  apiRouter.post(["/custom-orders", "/custom-request"], async (req, res) => {
-    const email = (req.body.client_email || req.body.clientEmail || req.body.email || "")?.trim();
-    const brief = (req.body.strategy_brief || req.body.strategyBrief || req.body.strategyConcept || req.body.message || req.body.brief || "")?.trim();
-    const client_name = (req.body.client_name || req.body.clientName || req.body.name || req.body.full_name || "Institutional Client")?.trim();
-    const platform = req.body.platform || req.body.targetPlatform || "MT5";
-    const budget_tier = req.body.budget_tier || req.body.budgetRange || req.body.budget || "standard";
-    const risk_rules = req.body.risk_rules || req.body.riskRules || req.body.risk_profile || null;
-
-    if (!email || !brief) {
-      return res.status(400).json({ success: false, error: "Client email and strategy brief are required." });
-    }
-    const orderId = `BOT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-    res.json({
-      success: true,
-      orderId,
-      message: "Custom engineering request received. Desk engineers will review and dispatch technical scope."
-    });
-  });
+  // Custom Trading Algorithm Development v1 — Canonical Intake & CRM Control Plane
+  apiRouter.post("/project-enquiries", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
+  apiRouter.post("/custom-orders", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
+  apiRouter.post("/custom-request", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
+  apiRouter.get("/crm/algo-projects", authenticate, CustomAlgoProjectController.listProjects);
+  apiRouter.get("/crm/algo-projects/staff-users", authenticate, CustomAlgoProjectController.getStaffUsers);
+  apiRouter.get("/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.getProjectById);
+  apiRouter.patch("/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.updateProject);
+  apiRouter.post("/crm/algo-projects/:id/activities", authenticate, CustomAlgoProjectController.addActivity);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
   
   // Zero-Touch Webhooks

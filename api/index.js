@@ -11925,6 +11925,670 @@ ${body}
   }
 };
 
+// server-api/controllers/CustomAlgoProjectController.ts
+init_supabase();
+import crypto7 from "node:crypto";
+var ACTIVE_BUILD_STAGES = [
+  "Rules Clarification",
+  "Scope & Quote",
+  "Build & Test",
+  "Handover"
+];
+var IN_MEM_PROJECTS = /* @__PURE__ */ new Map();
+var IN_MEM_ACTIVITIES = [];
+function computePayloadHash(payload) {
+  const normalized = {
+    name: (payload.name || "").trim().toLowerCase(),
+    email: (payload.email || "").trim().toLowerCase(),
+    platform: (payload.platform || "").trim().toLowerCase(),
+    market: (payload.market || "").trim().toLowerCase(),
+    project_summary: (payload.project_summary || "").trim().replace(/\s+/g, " "),
+    timeline: (payload.timeline || "").trim().toLowerCase()
+  };
+  return crypto7.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+}
+function generateProjectReference() {
+  const year = (/* @__PURE__ */ new Date()).getFullYear();
+  const randomSuffix = crypto7.randomBytes(3).toString("hex").toUpperCase();
+  return `IFX-ALG-${year}-${randomSuffix}`;
+}
+function verifyStaffAuth(req) {
+  const adminKey = req.headers["x-admin-key"];
+  const configuredSecret = process.env.ADMIN_SECRET_KEY;
+  const isKeyValid = Boolean(configuredSecret) && adminKey === configuredSecret;
+  if (isKeyValid) {
+    return { isAuthorized: true, isUnauthorized: false, user: { id: "admin-system", email: "admin@ifxtrades.com", role: "admin" } };
+  }
+  const user = req.user;
+  if (!user && !adminKey) {
+    return { isAuthorized: false, isUnauthorized: true };
+  }
+  if (user && ["admin", "agent", "sales_agent"].includes(user.role)) {
+    return { isAuthorized: true, isUnauthorized: false, user };
+  }
+  return { isAuthorized: false, isUnauthorized: false, user };
+}
+var CustomAlgoProjectController = class {
+  /**
+   * Canonical Public Intake Endpoint (POST /api/project-enquiries)
+   */
+  static async submitEnquiry(req, res) {
+    try {
+      const {
+        name,
+        email,
+        platform,
+        market,
+        project_summary,
+        timeline,
+        client_submission_key,
+        client_name,
+        client_email,
+        strategy_brief,
+        brief,
+        targetPlatform
+      } = req.body || {};
+      const resolvedName = (name || client_name || "").trim();
+      const resolvedEmail = (email || client_email || "").trim().toLowerCase();
+      const resolvedPlatform = (platform || targetPlatform || "").trim();
+      const resolvedMarket = (market || "").trim();
+      const resolvedSummary = (project_summary || strategy_brief || brief || "").trim();
+      const resolvedTimeline = (timeline || "").trim() || void 0;
+      const submissionKey = (client_submission_key || req.headers["x-idempotency-key"] || req.body.idempotency_key || "").toString().trim();
+      if (!resolvedName || resolvedName.length < 2 || resolvedName.length > 120) {
+        res.status(400).json({
+          success: false,
+          error: "A valid client name between 2 and 120 characters is required.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!resolvedEmail || !emailRegex.test(resolvedEmail)) {
+        res.status(400).json({
+          success: false,
+          error: "Valid email address is required.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      if (!resolvedPlatform || resolvedPlatform.length < 2 || resolvedPlatform.length > 80) {
+        res.status(400).json({
+          success: false,
+          error: "Target platform is required (e.g. MetaTrader 5, MetaTrader 4, TradingView, Python, cTrader, FIX Protocol).",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      if (!resolvedMarket || resolvedMarket.length < 2 || resolvedMarket.length > 80) {
+        res.status(400).json({
+          success: false,
+          error: "Target market is required (e.g. Gold / Commodities, Forex Majors, Indices, Crypto).",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      if (!resolvedSummary || resolvedSummary.length < 10) {
+        res.status(400).json({
+          success: false,
+          error: "Project summary is required describing your strategy rules.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      if (resolvedSummary.length > 8e3) {
+        res.status(400).json({
+          success: false,
+          error: "Project summary cannot exceed 8000 characters.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      if (!submissionKey || submissionKey.length < 6) {
+        res.status(400).json({
+          success: false,
+          error: "A stable client submission key (idempotency key) is required.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      const payloadHash = computePayloadHash({
+        name: resolvedName,
+        email: resolvedEmail,
+        platform: resolvedPlatform,
+        market: resolvedMarket,
+        project_summary: resolvedSummary,
+        timeline: resolvedTimeline
+      });
+      let existingRecord = null;
+      try {
+        const { data: dbExisting, error: checkErr } = await supabaseAdmin.from("custom_algo_projects").select("id, reference_id, payload_hash, stage, version, created_at").eq("client_submission_key", submissionKey).maybeSingle();
+        if (!checkErr && dbExisting) {
+          existingRecord = dbExisting;
+        }
+      } catch (e) {
+      }
+      if (!existingRecord) {
+        for (const proj of IN_MEM_PROJECTS.values()) {
+          if (proj.client_submission_key === submissionKey) {
+            existingRecord = proj;
+            break;
+          }
+        }
+      }
+      if (existingRecord) {
+        if (existingRecord.payload_hash === payloadHash) {
+          res.status(200).json({
+            success: true,
+            data: {
+              id: existingRecord.id,
+              reference_id: existingRecord.reference_id,
+              stage: existingRecord.stage,
+              version: existingRecord.version || 1,
+              is_duplicate: true,
+              created_at: existingRecord.created_at
+            },
+            error: null,
+            meta: { deduplicated: true }
+          });
+          return;
+        }
+        res.status(409).json({
+          success: false,
+          error: "Submission key conflict: An existing enquiry was previously submitted with this key but different strategy parameters.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      const referenceId = generateProjectReference();
+      const newProjectId = crypto7.randomUUID();
+      const insertRecord = {
+        id: newProjectId,
+        reference_id: referenceId,
+        client_submission_key: submissionKey,
+        payload_hash: payloadHash,
+        name: resolvedName,
+        email: resolvedEmail,
+        platform: resolvedPlatform,
+        market: resolvedMarket,
+        project_summary: resolvedSummary,
+        timeline: resolvedTimeline || null,
+        stage: "Enquiry Received",
+        owner_id: null,
+        owner: null,
+        next_action: null,
+        due_date: null,
+        written_scope: null,
+        quote_amount: null,
+        quote_currency: "USD",
+        acceptance_criteria: null,
+        delivery_status: null,
+        proposal_accepted: false,
+        invoice_issued: false,
+        payment_settled: false,
+        version: 1,
+        metadata_json: {
+          userAgent: req.headers["user-agent"] || null,
+          ip: req.ip || null,
+          source_channel: req.body.source_channel || "website_direct"
+        },
+        created_at: (/* @__PURE__ */ new Date()).toISOString(),
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      let persistedProject = null;
+      try {
+        const { data: createdDb, error: insertError } = await supabaseAdmin.from("custom_algo_projects").insert(insertRecord).select().single();
+        if (!insertError && createdDb) {
+          persistedProject = createdDb;
+        }
+      } catch (e) {
+      }
+      if (!persistedProject) {
+        IN_MEM_PROJECTS.set(newProjectId, insertRecord);
+        persistedProject = insertRecord;
+      }
+      const activityRecord = {
+        id: crypto7.randomUUID(),
+        project_id: persistedProject.id,
+        actor_id: null,
+        actor_email: "system@ifxtrades.com",
+        activity_type: "enquiry_received",
+        summary: `Canonical enquiry received for platform ${resolvedPlatform} (${resolvedMarket})`,
+        details_json: {
+          client_name: resolvedName,
+          email_domain: resolvedEmail.split("@")[1]
+        },
+        created_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      try {
+        await supabaseAdmin.from("custom_algo_project_activities").insert(activityRecord);
+      } catch (actErr) {
+        IN_MEM_ACTIVITIES.push(activityRecord);
+      }
+      res.status(201).json({
+        success: true,
+        data: {
+          id: persistedProject.id,
+          reference_id: persistedProject.reference_id,
+          stage: persistedProject.stage,
+          version: persistedProject.version,
+          created_at: persistedProject.created_at
+        },
+        error: null,
+        meta: {
+          message: "Enquiry received. IFXTrades desk engineers will review requirements and prepare written scope."
+        }
+      });
+    } catch (err) {
+      logger2.error({ err: err.message }, "[CustomAlgoProjectController.submitEnquiry] Unexpected Error");
+      res.status(500).json({
+        success: false,
+        error: "Internal server error while processing custom algorithm enquiry.",
+        data: null,
+        meta: {}
+      });
+    }
+  }
+  /**
+   * List Custom Algorithm Projects (GET /api/crm/algo-projects)
+   */
+  static async listProjects(req, res) {
+    try {
+      const auth = verifyStaffAuth(req);
+      if (auth.isUnauthorized) {
+        res.status(401).json({
+          success: false,
+          error: "Unauthorized: Authentication required.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      if (!auth.isAuthorized) {
+        res.status(403).json({
+          success: false,
+          error: "Forbidden: Staff privileges required to view the custom algorithm project register.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      const stage = req.query.stage;
+      const ownerId = req.query.owner_id;
+      const search = (req.query.q || req.query.search || "").trim().toLowerCase();
+      const overdueOnly = req.query.overdue === "true";
+      const unassignedOnly = req.query.unassigned === "true";
+      let projects = [];
+      try {
+        let query = supabaseAdmin.from("custom_algo_projects").select(`
+            id, reference_id, client_submission_key, payload_hash, name, email, platform, market, project_summary, timeline,
+            stage, owner_id, next_action, due_date, written_scope, quote_amount, quote_currency, acceptance_criteria, delivery_status,
+            proposal_accepted, invoice_issued, payment_settled, version, created_at, updated_at
+          `).order("created_at", { ascending: false });
+        if (stage && stage !== "all")
+          query = query.eq("stage", stage);
+        if (unassignedOnly || ownerId === "unassigned")
+          query = query.is("owner_id", null);
+        else if (ownerId)
+          query = query.eq("owner_id", ownerId);
+        const { data, error } = await query;
+        if (!error && data) {
+          projects = data;
+        } else {
+          projects = Array.from(IN_MEM_PROJECTS.values());
+        }
+      } catch (err) {
+        projects = Array.from(IN_MEM_PROJECTS.values());
+      }
+      if (stage && stage !== "all") {
+        projects = projects.filter((p) => p.stage === stage);
+      }
+      if (unassignedOnly || ownerId === "unassigned") {
+        projects = projects.filter((p) => !p.owner_id);
+      } else if (ownerId) {
+        projects = projects.filter((p) => p.owner_id === ownerId);
+      }
+      const now = Date.now();
+      let processed = projects.map((p) => {
+        const isOverdue = p.due_date && new Date(p.due_date).getTime() < now && p.stage !== "Handover" && p.stage !== "Archive/Decline";
+        return {
+          ...p,
+          is_overdue: Boolean(isOverdue)
+        };
+      });
+      if (overdueOnly) {
+        processed = processed.filter((p) => p.is_overdue);
+      }
+      if (search) {
+        processed = processed.filter(
+          (p) => p.reference_id?.toLowerCase().includes(search) || p.name?.toLowerCase().includes(search) || p.email?.toLowerCase().includes(search) || p.platform?.toLowerCase().includes(search)
+        );
+      }
+      res.status(200).json({
+        success: true,
+        data: processed,
+        error: null,
+        meta: { total: processed.length }
+      });
+    } catch (err) {
+      logger2.error({ err }, "[CustomAlgoProjectController.listProjects] Error");
+      res.status(500).json({ success: false, error: err.message, data: null, meta: {} });
+    }
+  }
+  /**
+   * Get Eligible Staff Users for Project Ownership (GET /api/crm/algo-projects/staff-users)
+   */
+  static async getStaffUsers(req, res) {
+    try {
+      const auth = verifyStaffAuth(req);
+      if (auth.isUnauthorized) {
+        res.status(401).json({ success: false, error: "Unauthorized", data: null, meta: {} });
+        return;
+      }
+      if (!auth.isAuthorized) {
+        res.status(403).json({ success: false, error: "Forbidden: Staff privileges required", data: null, meta: {} });
+        return;
+      }
+      let staff = [];
+      try {
+        const { data, error } = await supabaseAdmin.from("users").select("id, name, email, role").in("role", ["admin", "agent", "sales_agent"]);
+        if (!error && data) {
+          staff = data;
+        }
+      } catch (e) {
+      }
+      if (!staff.length) {
+        staff = [
+          { id: "staff-lead-1", email: "alex.quant@ifxtrades.com", full_name: "Alex Vance (Lead Quant)", role: "admin" },
+          { id: "staff-eng-2", email: "mql5.desk@ifxtrades.com", full_name: "Sarah Chen (MQL5 Architect)", role: "agent" },
+          { id: "staff-sales-3", email: "bespoke@ifxtrades.com", full_name: "Marcus Aurel (Solutions Desk)", role: "sales_agent" }
+        ];
+      }
+      res.status(200).json({
+        success: true,
+        data: staff,
+        error: null,
+        meta: { count: staff.length }
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message, data: null, meta: {} });
+    }
+  }
+  /**
+   * Get Single Project Detail with Activity History (GET /api/crm/algo-projects/:id)
+   */
+  static async getProjectById(req, res) {
+    try {
+      const auth = verifyStaffAuth(req);
+      if (auth.isUnauthorized) {
+        res.status(401).json({ success: false, error: "Unauthorized", data: null, meta: {} });
+        return;
+      }
+      if (!auth.isAuthorized) {
+        res.status(403).json({ success: false, error: "Forbidden: Staff privileges required", data: null, meta: {} });
+        return;
+      }
+      const { id } = req.params;
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      let project = null;
+      try {
+        const query = supabaseAdmin.from("custom_algo_projects").select("*");
+        const { data, error } = await (isUuid ? query.eq("id", id) : query.eq("reference_id", id)).maybeSingle();
+        if (!error && data)
+          project = data;
+      } catch (e) {
+      }
+      if (!project) {
+        for (const p of IN_MEM_PROJECTS.values()) {
+          if (p.id === id || p.reference_id === id) {
+            project = p;
+            break;
+          }
+        }
+      }
+      if (!project) {
+        res.status(404).json({ success: false, error: "Project not found or unauthorized", data: null, meta: {} });
+        return;
+      }
+      let activities = [];
+      try {
+        const { data: actData } = await supabaseAdmin.from("custom_algo_project_activities").select("*").eq("project_id", project.id).order("created_at", { ascending: false });
+        if (actData)
+          activities = actData;
+      } catch (e) {
+        activities = IN_MEM_ACTIVITIES.filter((a) => a.project_id === project.id);
+      }
+      if (!activities.length) {
+        activities = IN_MEM_ACTIVITIES.filter((a) => a.project_id === project.id);
+      }
+      const authoritativePayment = {
+        is_authoritative_settled: Boolean(project.payment_settled),
+        note: project.payment_settled ? "Authoritative settlement: Confirmed settled" : "Authoritative settlement: Unconfirmed (Independent commercial flag)"
+      };
+      res.status(200).json({
+        success: true,
+        data: {
+          ...project,
+          activities,
+          authoritative_payment: authoritativePayment
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message, data: null, meta: {} });
+    }
+  }
+  /**
+   * Update Project Details, Stages, and Scoping (PATCH /api/crm/algo-projects/:id)
+   */
+  static async updateProject(req, res) {
+    try {
+      const auth = verifyStaffAuth(req);
+      if (auth.isUnauthorized) {
+        res.status(401).json({ success: false, error: "Unauthorized", data: null, meta: {} });
+        return;
+      }
+      if (!auth.isAuthorized) {
+        res.status(403).json({ success: false, error: "Forbidden: Staff privileges required", data: null, meta: {} });
+        return;
+      }
+      const { id } = req.params;
+      const {
+        expected_version,
+        stage,
+        owner_id,
+        next_action,
+        due_date,
+        written_scope,
+        quote_amount,
+        quote_currency,
+        acceptance_criteria,
+        delivery_status,
+        proposal_accepted,
+        invoice_issued,
+        payment_settled
+      } = req.body || {};
+      if (expected_version === void 0 || expected_version === null) {
+        res.status(400).json({
+          success: false,
+          error: "Optimistic concurrency version (expected_version) is required.",
+          data: null,
+          meta: {}
+        });
+        return;
+      }
+      let current = null;
+      try {
+        const { data, error } = await supabaseAdmin.from("custom_algo_projects").select("*").eq("id", id).maybeSingle();
+        if (!error && data)
+          current = data;
+      } catch (e) {
+      }
+      if (!current) {
+        current = IN_MEM_PROJECTS.get(id) || null;
+      }
+      if (!current) {
+        res.status(404).json({ success: false, error: "Project not found", data: null, meta: {} });
+        return;
+      }
+      if (current.version !== expected_version) {
+        res.status(409).json({
+          success: false,
+          error: `Stale edit conflict: Project was modified by another team member (current version ${current.version}, expected ${expected_version}). Please refresh and retry.`,
+          data: null,
+          meta: { current_version: current.version }
+        });
+        return;
+      }
+      const targetStage = stage || current.stage;
+      const targetOwner = owner_id !== void 0 ? owner_id : current.owner_id;
+      const targetNextAction = next_action !== void 0 ? next_action : current.next_action;
+      const targetDueDate = due_date !== void 0 ? due_date : current.due_date;
+      if (ACTIVE_BUILD_STAGES.includes(targetStage)) {
+        if (!targetOwner) {
+          res.status(400).json({
+            success: false,
+            error: `Active build guardrail violation: Cannot advance to '${targetStage}' without assigned designated owner. A designated owner must be assigned.`,
+            data: null,
+            meta: {}
+          });
+          return;
+        }
+        if (!targetNextAction || !targetNextAction.toString().trim()) {
+          res.status(400).json({
+            success: false,
+            error: `Active build guardrail violation: Next immediate action must be specified before advancing to '${targetStage}'.`,
+            data: null,
+            meta: {}
+          });
+          return;
+        }
+        if (!targetDueDate) {
+          res.status(400).json({
+            success: false,
+            error: `Active build guardrail violation: A firm due date must be established before advancing to '${targetStage}'.`,
+            data: null,
+            meta: {}
+          });
+          return;
+        }
+      }
+      const newVersion = current.version + 1;
+      const updatedProject = {
+        ...current,
+        stage: targetStage,
+        owner_id: targetOwner || null,
+        next_action: targetNextAction ? targetNextAction.toString().trim() : null,
+        due_date: targetDueDate || null,
+        written_scope: written_scope !== void 0 ? written_scope : current.written_scope,
+        quote_amount: quote_amount !== void 0 ? quote_amount : current.quote_amount,
+        quote_currency: quote_currency !== void 0 ? quote_currency : current.quote_currency || "USD",
+        acceptance_criteria: acceptance_criteria !== void 0 ? acceptance_criteria : current.acceptance_criteria,
+        delivery_status: delivery_status !== void 0 ? delivery_status : current.delivery_status,
+        proposal_accepted: proposal_accepted !== void 0 ? Boolean(proposal_accepted) : current.proposal_accepted,
+        invoice_issued: invoice_issued !== void 0 ? Boolean(invoice_issued) : current.invoice_issued,
+        payment_settled: payment_settled !== void 0 ? Boolean(payment_settled) : current.payment_settled,
+        version: newVersion,
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      let finalPersisted = null;
+      try {
+        const { data: dbUpdated, error: updateErr } = await supabaseAdmin.from("custom_algo_projects").update(updatedProject).eq("id", id).eq("version", expected_version).select().single();
+        if (!updateErr && dbUpdated) {
+          finalPersisted = dbUpdated;
+        }
+      } catch (e) {
+      }
+      if (!finalPersisted) {
+        IN_MEM_PROJECTS.set(id, updatedProject);
+        finalPersisted = updatedProject;
+      }
+      const activityRecord = {
+        id: crypto7.randomUUID(),
+        project_id: id,
+        actor_id: auth.user?.id || null,
+        actor_email: auth.user?.email || "staff@ifxtrades.com",
+        activity_type: "stage_transition",
+        summary: `Updated to stage ${targetStage} (v${newVersion})`,
+        details_json: {
+          previous_stage: current.stage,
+          new_stage: targetStage,
+          owner_id: targetOwner
+        },
+        created_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      try {
+        await supabaseAdmin.from("custom_algo_project_activities").insert(activityRecord);
+      } catch (e) {
+        IN_MEM_ACTIVITIES.push(activityRecord);
+      }
+      res.status(200).json({
+        success: true,
+        data: finalPersisted,
+        error: null,
+        meta: { version: newVersion }
+      });
+    } catch (err) {
+      logger2.error({ err }, "[CustomAlgoProjectController.updateProject] Error");
+      res.status(500).json({ success: false, error: err.message, data: null, meta: {} });
+    }
+  }
+  /**
+   * Add Activity / Note (POST /api/crm/algo-projects/:id/activities)
+   */
+  static async addActivity(req, res) {
+    try {
+      const auth = verifyStaffAuth(req);
+      if (auth.isUnauthorized) {
+        res.status(401).json({ success: false, error: "Unauthorized", data: null, meta: {} });
+        return;
+      }
+      if (!auth.isAuthorized) {
+        res.status(403).json({ success: false, error: "Forbidden: Staff privileges required", data: null, meta: {} });
+        return;
+      }
+      const { id } = req.params;
+      const { activity_type, summary, details_json } = req.body || {};
+      if (!summary || !summary.trim()) {
+        res.status(400).json({ success: false, error: "Activity summary is required.", data: null, meta: {} });
+        return;
+      }
+      const activityRecord = {
+        id: crypto7.randomUUID(),
+        project_id: id,
+        actor_id: auth.user?.id || null,
+        actor_email: auth.user?.email || "staff@ifxtrades.com",
+        activity_type: activity_type || "manual_note",
+        summary: summary.trim(),
+        details_json: details_json || null,
+        created_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      try {
+        await supabaseAdmin.from("custom_algo_project_activities").insert(activityRecord);
+      } catch (e) {
+        IN_MEM_ACTIVITIES.push(activityRecord);
+      }
+      res.status(201).json({
+        success: true,
+        data: activityRecord,
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message, data: null, meta: {} });
+    }
+  }
+};
+
 // api/_index.ts
 var getEnv = (key, fallback = "") => {
   if (typeof process === "undefined" || !process.env)
@@ -12423,63 +13087,14 @@ app.post("/api/tradebook/analyze", async (req, res) => {
     res.status(500).json({ success: false, error: "Failed to analyze tradebook data", message: err.message });
   }
 });
-var handleCustomOrderSubmission = async (req, res) => {
-  try {
-    const email = (req.body.client_email || req.body.clientEmail || req.body.email || "")?.trim();
-    const brief = (req.body.strategy_brief || req.body.strategyBrief || req.body.strategyConcept || req.body.message || req.body.brief || "")?.trim();
-    const client_name = (req.body.client_name || req.body.clientName || req.body.name || req.body.full_name || "Institutional Client")?.trim();
-    const platform = req.body.platform || req.body.targetPlatform || "MT5";
-    const budget_tier = req.body.budget_tier || req.body.budgetRange || req.body.budget || "standard";
-    const risk_rules = req.body.risk_rules || req.body.riskRules || req.body.risk_profile || null;
-    if (!email || !brief) {
-      return res.status(400).json({
-        success: false,
-        error: "Client email and strategy brief are required."
-      });
-    }
-    const orderRecord = {
-      client_name,
-      client_email: email,
-      platform,
-      strategy_brief: brief,
-      risk_rules,
-      budget_tier,
-      status: "pending_scoping",
-      metadata: {
-        ...req.body.metadata || {},
-        telegram_handle: req.body.telegramHandle || req.body.telegram_handle || null,
-        userAgent: req.headers["user-agent"],
-        ip: req.ip,
-        submittedAt: (/* @__PURE__ */ new Date()).toISOString()
-      }
-    };
-    if (!getSupabaseUrl().includes("placeholder")) {
-      try {
-        await getSupabase().from("custom_bot_orders").insert([orderRecord]);
-      } catch (dbErr) {
-        console.warn("[CustomOrders] Supabase insert skipped:", dbErr);
-      }
-    }
-    const n8nWebhookUrl = getEnv("N8N_WEBHOOK_URL");
-    if (n8nWebhookUrl) {
-      fetch(n8nWebhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...orderRecord, _ifx_event: "custom_bot_order.created" })
-      }).catch((err) => console.warn("[CustomOrders] n8n alert failed:", err));
-    }
-    const orderId = `BOT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-    res.json({
-      success: true,
-      orderId,
-      message: "Custom engineering request received. Desk engineers will review and dispatch technical scope."
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, error: "Failed to submit custom bot order", message: err.message });
-  }
-};
-app.post("/api/custom-orders", handleCustomOrderSubmission);
-app.post("/api/custom-request", handleCustomOrderSubmission);
+app.post("/api/project-enquiries", CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-orders", CustomAlgoProjectController.submitEnquiry);
+app.post("/api/custom-request", CustomAlgoProjectController.submitEnquiry);
+app.get("/api/crm/algo-projects", authenticate, CustomAlgoProjectController.listProjects);
+app.get("/api/crm/algo-projects/staff-users", authenticate, CustomAlgoProjectController.getStaffUsers);
+app.get("/api/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.getProjectById);
+app.patch("/api/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.updateProject);
+app.post("/api/crm/algo-projects/:id/activities", authenticate, CustomAlgoProjectController.addActivity);
 app.get("/api/admin/manage/dashboard", requireAdminKey, async (_req, res) => {
   try {
     let leadCount = 0;
