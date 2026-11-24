@@ -26,7 +26,7 @@ export const Webinars = () => {
   }
 
   return (
-    <div className="relative pt-24 md:pt-32 pb-16 md:pb-24 min-h-screen overflow-hidden bg-[#07070a] text-white">
+    <div className="relative pt-8 md:pt-12 pb-16 md:pb-20 min-h-screen overflow-hidden bg-[#080B10] text-white">
       {/* Dynamic Ambient Background Glows */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[50%] bg-[radial-gradient(ellipse_at_top,rgba(0,113,227,0.06)_0%,transparent_60%)] blur-3xl opacity-80" />
