@@ -73,10 +73,6 @@ export const TheMarketDesk: React.FC = () => {
     [quotes, selectedSymbol]
   );
 
-  const availableSymbols = useMemo(() => {
-    const returned = new Set(quotes.map((quote) => quote.symbol.toUpperCase()));
-    return SYMBOLS.filter((symbol) => returned.has(symbol.toUpperCase()));
-  }, [quotes]);
 
   const quoteStatus = selectedQuote ? STATUS[selectedQuote.status] : null;
   const hasBidAsk = selectedQuote?.bid !== null && selectedQuote?.bid !== undefined && selectedQuote?.ask !== null && selectedQuote?.ask !== undefined;
