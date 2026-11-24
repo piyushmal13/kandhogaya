@@ -144,7 +144,7 @@ export const Pricing: React.FC = () => {
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#F5F2EB]">$0</span>
+                    <span className="text-4xl font-black text-[#F5F2EB]">Terms agreed</span>
                     <span className="text-xs text-white/40 uppercase font-mono">/ Forever</span>
                   </div>
 
@@ -180,19 +180,19 @@ export const Pricing: React.FC = () => {
                   to="/research"
                   className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                 >
-                  Access Live Research Wire <ArrowRight className="w-3.5 h-3.5" />
+                  Browse published research <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
               {/* Pro Desk Tier */}
               <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
                 <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Flagship Institutional Desk
+                  Pro research plan
                 </div>
 
                 <div className="space-y-6">
                   <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
-                    Proprietary Alpha Desk
+                    Research subscription
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
@@ -207,7 +207,7 @@ export const Pricing: React.FC = () => {
                       {billingPeriod === "annual" ? "$150" : "$199"}
                     </span>
                     <span className="text-xs text-white/40 uppercase font-mono">
-                      / month {billingPeriod === "annual" && "(Billed $1,800 annually)"}
+                      / month {billingPeriod === "annual" && "(billed annually at $1,800)"}
                     </span>
                   </div>
 
@@ -215,7 +215,7 @@ export const Pricing: React.FC = () => {
                   <div className="space-y-3 pt-4 border-t border-white/[0.05]">
                     {[
                       "Public market and research pages included",
-                      "Live order-flow data is not included in this plan (NY4 / LD4)",
+                      "No execution or order-flow feed is included",
                       "Any additional datasets are listed in the written subscription scope",
                       "Briefings only when scheduled and listed in the current plan",
                       "Any analyst sessions are confirmed separately in writing",
@@ -241,7 +241,7 @@ export const Pricing: React.FC = () => {
                   }
                   className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
                 >
-                  Activate Pro Desk Access <ArrowRight className="w-3.5 h-3.5" />
+                  Request research access <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -258,11 +258,11 @@ export const Pricing: React.FC = () => {
               <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
                 <div className="space-y-6">
                   <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
-                    Direct Ownership
+                    Licence enquiry
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      Direct Software License
+                      Software licence scope
                     </h3>
                     <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
                       A software licence request for the supported files and configuration listed in the written licence scope. Platform and broker compatibility must be confirmed before purchase.
@@ -292,22 +292,22 @@ export const Pricing: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => handleStartCheckout("QuantX Direct Software License", 990)}
+                  onClick={() => handleStartCheckout("QuantX Software licence scope", 990)}
                   className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                 >
-                  Purchase Direct License <ArrowRight className="w-3.5 h-3.5" />
+                  Discuss licence scope <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {/* Option 2: Sponsored Partner Broker Allocation */}
               <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
                 <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Subsidized Institutional Path
+                  Terms subject to agreement
                 </div>
 
                 <div className="space-y-6">
                   <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
-                    Partner Broker Sponsored
+                    Partnership enquiry
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
@@ -318,9 +318,9 @@ export const Pricing: React.FC = () => {
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#C6A85A]">$0</span>
+                    <span className="text-4xl font-black text-[#C6A85A]">Terms agreed</span>
                     <span className="text-xs text-white/40 uppercase font-mono">
-                      Direct Fee (Fund &amp; Trade Active Volume)
+                      Eligibility and terms confirmed in writing
                     </span>
                   </div>
 
@@ -342,10 +342,10 @@ export const Pricing: React.FC = () => {
                 </div>
 
                 <Link
-                  to="/marketplace"
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
+                  to="/contact?subject=Partner%20broker%20enquiry"
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25"
                 >
-                  Deploy via Partner Broker <ArrowRight className="w-3.5 h-3.5" />
+                  Discuss partner eligibility <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
@@ -362,9 +362,7 @@ export const Pricing: React.FC = () => {
             The current checkout accepts UPI and supported USDT networks. Payment receipts are submitted for manual review. Access or licence delivery is not automatic and begins only after approval and confirmation of the agreed deliverables.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase"></span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase"></span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-blue-500/30 text-blue-400 rounded-lg text-[9px] font-mono uppercase font-bold">UPI (PhonePe, GPay)</span>
+                        <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-blue-500/30 text-blue-400 rounded-lg text-[9px] font-mono uppercase font-bold">UPI</span>
             {USDT_NETWORKS.map((n) => (
               <span key={n.id} className={`px-3.5 py-1.5 bg-[#0B0D10] ${n.borderColor} border rounded-lg text-[9px] font-mono ${n.color} uppercase font-bold`}>
                 {n.name}
