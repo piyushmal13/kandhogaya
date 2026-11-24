@@ -68,7 +68,7 @@ export const B2BLiquidity = () => {
   };
 
   return (
-    <div className="bg-[#010203] text-white selection:bg-emerald-500 selection:text-black min-h-screen pt-36 pb-24 overflow-hidden relative">
+    <div className="bg-[#080B10] text-white selection:bg-[#D6B46A] selection:text-[#080B10] min-h-screen pt-8 pb-16 overflow-hidden relative">
       <PageMeta 
         title="Direct ECN Tier-1 Liquidity Integration & Co-Location" 
         description="Direct Prime-of-Prime multi-asset liquidity co-located adjacent to top liquidity providers in Equinix NY4 and LD4 fiber loops. FIX 4.4, MT4/MT5 bridges."
