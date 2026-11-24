@@ -203,7 +203,7 @@ export const Footer: React.FC = () => {
             Company &amp; Risk Notice
           </div>
           <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
-            <strong className="text-[#F8FAFC]">IFXTrades is a financial technology and market research company serving traders and financial businesses. We do not accept client deposits or hold client funds, execute retail orders, or operate as a broker-dealer.
+            <strong className="text-[#F8FAFC]">IFXTrades is a financial technology and market research company serving traders and financial businesses. We do not accept client deposits or hold client funds, execute retail orders, or operate as a broker-dealer.</strong>
           </p>
           <p className="text-[10px] text-white/40 leading-relaxed font-mono">
             High-Risk Investment Warning: Trading foreign exchange, CFDs, and digital assets carries significant risk and can result in total loss of invested capital. Simulated backtests and historical performance metrics are not guarantees of future performance.
