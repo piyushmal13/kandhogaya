@@ -34,7 +34,7 @@ export const Algorithms: React.FC = () => {
           "MQL5 expert advisor",
           "prop firm safe EA",
           "MT5 named pipe gateway",
-          "zero password sharing algo",
+          "MT5 trade telemetry gateway",
           "institutional algorithmic trading",
           "MT5 trade telemetry",
           "account risk directives"
