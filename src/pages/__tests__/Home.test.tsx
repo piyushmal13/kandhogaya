@@ -33,8 +33,10 @@ describe("IFXTrades company homepage", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByRole("link", { name: /trading journal/i }),
-    ).toHaveAttribute("href", "/journal");
+      screen.getAllByRole("link", { name: /trading journal/i }).every(
+        (link) => link.getAttribute("href") === "/journal",
+      ),
+    ).toBe(true);
     expect(
       screen.getAllByRole("link", { name: /business solutions/i }).every(
         (link) => link.getAttribute("href") === "/solutions",
