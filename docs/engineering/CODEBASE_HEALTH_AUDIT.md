@@ -13,6 +13,11 @@
 - Removed the obsolete client key from `.env.example`, removed the now-unused `crypto-js` dependency from `package.json` and `package-lock.json`, and added focused cache tests.
 - Legacy IndexedDB keys are deleted during profile refresh. Current authorization remains server-side; cached roles/entitlements must never authorize privileged API actions.
 
+### Market quote boundary hardening
+- Replaced the untyped provider payload parser with an `unknown` input boundary and explicit normalization for numeric values, status, timestamps, bid/ask, delay and source.
+- Added parser regression cases for malformed payloads, numeric strings and invalid quote fields.
+- Replaced the market cache's `any[]` rows with a narrow boundary interface. Database responses are still validated before becoming public ticker data.
+
 ## Verified follow-up work
 
 1. **Generated API bundle parity:** `api/index.js` is checked in and generated from `api/_index.ts`. Keep the build and `npm run verify:api-parity` in the quality gate; never hand-edit the generated bundle as the normal workflow.
