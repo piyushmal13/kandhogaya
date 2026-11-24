@@ -435,29 +435,22 @@ export const BlogDetail = () => {
           </div>
 
           {/* Sidebar */}
-          <div className="lg:col-span-4 space-y-12">
-            <div className="lg:hidden">
-      
-              {sidebarBanner?.link_url && (
-                <a href={sidebarBanner.link_url} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-white/10 bg-[#10151D] p-5 transition-colors hover:border-[#D6B46A]/30">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">Sponsored placement</div>
-                  {sidebarBanner.image_url && <img src={sidebarBanner.image_url} alt="" className="mt-4 h-9 max-w-28 object-contain" />}
-                  <h3 className="mt-4 text-base font-semibold text-white">{sidebarBanner.title}</h3>
-                  {sidebarBanner.description && <p className="mt-2 text-xs leading-5 text-slate-400">{sidebarBanner.description}</p>}
-                  <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#D6B46A]">Visit sponsor <ArrowUpRight className="h-3.5 w-3.5" /></span>
-                </a>
-              )}
-
-ition-all font-mono"
-                  >
-                    Launch Node
-                  </a>
-                </div>
+          <aside className="lg:col-span-4 space-y-8">
+            {keyInsights.length > 0 && (
+              <div className="lg:hidden">
+                <KeyInsightsCard insights={keyInsights} />
               </div>
-
-              {/* Fake metrics sidebars removed as per user request */}
-            </div>
-          </div>
+            )}
+            {sidebarBanner?.link_url && (
+              <a href={sidebarBanner.link_url} target="_blank" rel="noopener noreferrer" className="block rounded-xl border border-white/10 bg-[#10151D] p-5 transition-colors hover:border-[#D6B46A]/30">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">Sponsored placement</div>
+                {sidebarBanner.image_url && <img src={sidebarBanner.image_url} alt="" className="mt-4 h-9 max-w-28 object-contain" />}
+                <h3 className="mt-4 text-base font-semibold text-white">{sidebarBanner.title}</h3>
+                {sidebarBanner.description && <p className="mt-2 text-xs leading-5 text-slate-400">{sidebarBanner.description}</p>}
+                <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#D6B46A]">Visit sponsor <ArrowUpRight className="h-3.5 w-3.5" /></span>
+              </a>
+            )}
+          </aside>
         </div>
       </div>
 
