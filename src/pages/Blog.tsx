@@ -105,7 +105,7 @@ export const Blog = () => {
   });
 
   return (
-    <div className="relative overflow-hidden pb-24 bg-[#010203]">
+    <div className="relative overflow-hidden pb-24 bg-[#080B10]">
       <PageMeta
         title="Institutional Research & Alpha Intelligence"
         description="Deep-dive analysis on liquid currency pairs, gold market structure, and systemic macro developments from the IFX research desk. Strategically engineered for institutional decision makers."
