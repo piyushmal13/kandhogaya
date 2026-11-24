@@ -60,6 +60,54 @@ export const SOURCE_REGISTRY: SourceRegistryConfig[] = [
     allowedUsage: 'Public RSS feed for factual excerpting and intelligence synthesis',
     maxPayloadBytes: 4 * 1024 * 1024 // 4 MB
   }
+  {
+    id: 'SRC-T1-BOE-NEWS',
+    name: 'Bank of England News & Market Releases',
+    tier: 1,
+    type: 'central_bank',
+    feedUrl: 'https://www.bankofengland.co.uk/rss/news',
+    parser: 'GenericRssParser',
+    enabled: true,
+    pollingIntervalSeconds: 600,
+    timeoutMs: 12000,
+    rateLimitPerMinute: 2,
+    supportsConditionalRequests: true,
+    priority: 9,
+    allowedUsage: 'Official Bank of England public RSS; retain canonical URL, publisher attribution and publication timestamp',
+    maxPayloadBytes: 2 * 1024 * 1024
+  },
+  {
+    id: 'SRC-T1-BOJ-NEWS',
+    name: 'Bank of Japan Official Updates',
+    tier: 1,
+    type: 'central_bank',
+    feedUrl: 'https://www.boj.or.jp/en/rss/whatsnew.xml',
+    parser: 'GenericRssParser',
+    enabled: true,
+    pollingIntervalSeconds: 900,
+    timeoutMs: 12000,
+    rateLimitPerMinute: 2,
+    supportsConditionalRequests: true,
+    priority: 9,
+    allowedUsage: 'Official Bank of Japan RSS; retain canonical URL, publisher attribution and publication timestamp',
+    maxPayloadBytes: 2 * 1024 * 1024
+  },
+  {
+    id: 'SRC-T1-RBA-MEDIA',
+    name: 'Reserve Bank of Australia Media Releases',
+    tier: 1,
+    type: 'central_bank',
+    feedUrl: 'https://www.rba.gov.au/rss/rss-cb-media-releases.xml',
+    parser: 'GenericRssParser',
+    enabled: true,
+    pollingIntervalSeconds: 900,
+    timeoutMs: 12000,
+    rateLimitPerMinute: 2,
+    supportsConditionalRequests: true,
+    priority: 9,
+    allowedUsage: 'Official Reserve Bank of Australia RSS; retain canonical URL, publisher attribution and publication timestamp',
+    maxPayloadBytes: 2 * 1024 * 1024
+  }
 ];
 
 export function getSourceConfig(sourceId: string): SourceRegistryConfig | undefined {
