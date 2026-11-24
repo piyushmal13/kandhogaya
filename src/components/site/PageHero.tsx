@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 
 import { cn } from "../../utils/cn";
@@ -33,10 +32,10 @@ interface PageHeroProps {
 
 const ActionButton = ({ action }: { action: HeroAction }) => {
   const sharedClassName = cn(
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#D6B46A]",
     action.variant === "secondary"
-      ? "border border-white/10 bg-white/5 text-white hover:border-emerald-300/30 hover:bg-white/10"
-      : "bg-emerald-300 text-slate-950 shadow-[0_16px_40px_rgba(88,242,182,0.18)] hover:bg-emerald-200",
+      ? "border border-white/15 bg-white/[0.03] text-white hover:border-white/30 hover:bg-white/[0.07]"
+      : "bg-[#D6B46A] text-[#10151D] hover:bg-[#E6CA8B]",
   );
 
   const content = (
@@ -47,18 +46,10 @@ const ActionButton = ({ action }: { action: HeroAction }) => {
   );
 
   if (action.to) {
-    return (
-      <Link to={action.to} className={sharedClassName}>
-        {content}
-      </Link>
-    );
+    return <Link to={action.to} className={sharedClassName}>{content}</Link>;
   }
 
-  return (
-    <a href={action.href} className={sharedClassName}>
-      {content}
-    </a>
-  );
+  return <a href={action.href} className={sharedClassName}>{content}</a>;
 };
 
 export const PageHero = ({
@@ -70,68 +61,60 @@ export const PageHero = ({
   aside,
   className,
 }: PageHeroProps) => (
-  <section className={cn("relative overflow-hidden pt-24 pb-16 md:pt-40 md:pb-24", className)}>
-    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(88,242,182,0.18),transparent_32%),radial-gradient(circle_at_82%_14%,rgba(89,180,255,0.16),transparent_24%),linear-gradient(180deg,rgba(255,255,255,0.03),transparent_30%)]" />
-    <div className="site-grid pointer-events-none absolute inset-0 opacity-50" />
+  <section className={cn("relative overflow-hidden border-b border-white/[0.08] bg-[#080B10] py-10 sm:py-14 md:py-16", className)}>
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_0%,rgba(214,180,106,0.06),transparent_48%)]" />
 
-    <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className={cn("grid gap-12", aside ? "items-end lg:grid-cols-[minmax(0,1fr)_360px]" : "max-w-4xl")}>
+    <div className="relative mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
+      <div className={cn("grid gap-8 lg:gap-12", aside ? "items-end lg:grid-cols-[minmax(0,1fr)_360px]" : "max-w-4xl")}>
         <div>
           <Reveal>
-            <div className="site-pill mb-6 inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.35em] text-emerald-100/85">
+            <div className="mb-5 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D6B46A]" />
               {eyebrow}
             </div>
           </Reveal>
 
-          <Reveal delay={0.05}>
-            <h1 className="max-w-5xl text-4xl font-semibold leading-none tracking-[-0.04em] text-white md:text-7xl xl:text-[5.6rem]">
+          <Reveal delay={0.04}>
+            <h1 className="max-w-5xl text-3xl font-semibold leading-[1.04] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
               {title}
             </h1>
           </Reveal>
 
-          <Reveal delay={0.1}>
-            <p className="mt-6 max-w-3xl text-base leading-8 text-slate-300 md:text-xl">
+          <Reveal delay={0.08}>
+            <p className="mt-5 max-w-3xl text-sm leading-7 text-slate-300 sm:text-base sm:leading-8">
               {description}
             </p>
           </Reveal>
 
-          {actions.length ? (
-            <Reveal delay={0.15}>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                {actions.map((action) => (
-                  <ActionButton key={action.label} action={action} />
-                ))}
+          {actions.length > 0 && (
+            <Reveal delay={0.12}>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                {actions.map((action) => <ActionButton key={action.label} action={action} />)}
               </div>
             </Reveal>
-          ) : null}
+          )}
         </div>
 
-        {aside ? (
-          <Reveal delay={0.2} className="site-panel p-6 md:p-8">
-            {aside}
+        {aside && (
+          <Reveal delay={0.16}>
+            <div className="rounded-xl border border-white/10 bg-[#10151D] p-5 sm:p-6">{aside}</div>
           </Reveal>
-        ) : null}
+        )}
       </div>
 
-      {metrics.length ? (
-        <Reveal delay={0.25} className="mt-10 md:mt-14">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {metrics.length > 0 && (
+        <Reveal delay={0.2} className="mt-8 sm:mt-10">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {metrics.map((metric) => (
-              <motion.div
-                key={metric.label}
-                whileHover={{ y: -4 }}
-                className="site-panel-muted p-5"
-              >
-                <div className="text-sm uppercase tracking-[0.28em] text-slate-400">{metric.label}</div>
-                <div className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-white">
-                  {metric.value}
-                </div>
-                {metric.helper ? <div className="mt-2 text-sm text-slate-400">{metric.helper}</div> : null}
-              </motion.div>
+              <div key={metric.label} className="rounded-lg border border-white/10 bg-[#10151D] p-4 sm:p-5">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{metric.label}</div>
+                <div className="mt-2 text-2xl font-semibold tracking-tight text-white">{metric.value}</div>
+                {metric.helper && <div className="mt-1.5 text-xs leading-5 text-slate-400">{metric.helper}</div>}
+              </div>
             ))}
           </div>
         </Reveal>
-      ) : null}
+      )}
     </div>
   </section>
 );
