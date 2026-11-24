@@ -76,7 +76,7 @@ export const LiveMacroTicker: React.FC = () => {
             </span>
           );
         })}
-        {!isLoading && pairs.length === 0 && <span className="ifx-market-rail-empty">MARKET DATA UNAVAILABLE · no indicative prices displayed</span>}
+        {!isLoading && pairs.length === 0 && <span className="ifx-market-rail-empty">MARKET DATA UNAVAILABLE</span>}
         {isLoading && pairs.length === 0 && <span className="ifx-market-rail-empty">Connecting to market-data provider…</span>}
       </div>
     </div>

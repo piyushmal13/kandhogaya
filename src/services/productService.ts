@@ -13,68 +13,16 @@ export const productService = {
       const query = supabase
         .from("products")
         .select(`
-          id, name, description, price, category, video_explanation_url, image_url, created_at, 
-          performance_data, long_plan_offers, strategy_details, risk_profile, q_and_a, 
+          id, name, description, price, category, video_explanation_url, image_url, created_at,
+          performance_data, long_plan_offers, strategy_details, risk_profile, q_and_a,
           terms_and_conditions, strategy_graph_url, backtesting_result_url, metadata
         `)
         .order("created_at", { ascending: false });
 
       const data = await safeQuery<Product[]>(query);
-      return (data || []).map(p => {
-        const cat = p.category || (p as any).type;
-        if (cat === 'algorithm' || cat === 'trading_system' || !cat) {
-          const downloadUrl = p.metadata?.download_url || "/downloads/IFX_ATR_Regime.ex5";
-          
-          const nameLower = (p.name || "").toLowerCase();
-          let winRate = 78;
-          let monthlyReturn = 12.4;
-          let drawdown = 4.5;
-          let sharpe = 2.1;
-          
-          if (nameLower.includes("apex")) {
-            winRate = 92;
-            monthlyReturn = 18.5;
-            drawdown = 4.2;
-            sharpe = 2.8;
-          } else if (nameLower.includes("gold")) {
-            winRate = 78;
-            monthlyReturn = 12.4;
-            drawdown = 5.2;
-            sharpe = 2.4;
-          } else if (nameLower.includes("macro") || nameLower.includes("systematic")) {
-            winRate = 81;
-            monthlyReturn = 10.2;
-            drawdown = 3.8;
-            sharpe = 2.1;
-          } else if (nameLower.includes("quantflow") || nameLower.includes("hft")) {
-            winRate = 86;
-            monthlyReturn = 15.5;
-            drawdown = 5.5;
-            sharpe = 2.6;
-          }
-
-          return {
-            ...p,
-            metadata: {
-              ...p.metadata,
-              download_url: downloadUrl
-            },
-            performance: p.performance || {
-              id: p.id,
-              product_id: p.id,
-              win_rate: winRate,
-              monthly_return: monthlyReturn,
-              drawdown: drawdown,
-              total_trades: 1200,
-              is_live: true,
-              equity_curve: [100, 102, 105, 103, 107, 110],
-              last_updated: new Date().toISOString(),
-              sharpe_ratio: sharpe
-            } as any
-          };
-        }
-        return p;
-      });
+      // Do not infer a trading result, win rate, return, drawdown, or download entitlement.
+      // Those fields may only be rendered when a separately approved record supplies them.
+      return Array.isArray(data) ? data : [];
     } catch {
       return [];
     }
