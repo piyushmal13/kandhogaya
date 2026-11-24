@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import {  } from "lucide-react";
+import { ArrowUpRight, Share2, Calendar, Clock } from "lucide-react";
 import { motion, useScroll, useSpring } from "motion/react";
 
 import { PageMeta } from "../components/site/PageMeta";
