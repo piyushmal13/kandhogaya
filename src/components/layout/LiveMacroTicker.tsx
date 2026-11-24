@@ -66,6 +66,7 @@ export const LiveMacroTicker: React.FC = () => {
             return (
               <div
                 key={`${pair.symbol}-${idx}`}
+                title={pair.timestamp ? `${pair.source} · Updated ${new Date(pair.timestamp).toLocaleString()}` : pair.source}
                 className="flex items-center gap-2 px-4 whitespace-nowrap font-mono text-[11px]"
               >
                 <span className={`w-1.5 h-1.5 rounded-full inline-block ${isLive ? "bg-emerald-400 animate-pulse" : "bg-white/25"}`} />
