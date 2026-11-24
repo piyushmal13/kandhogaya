@@ -107,7 +107,7 @@ export const Research: React.FC = () => {
     if (result.success) setEmail("");
   };
 
-  const excerpt = (post: BlogPost) => stripHtml(String((post as any).body || (post as any).content || post.metadata?.excerpt || "")).slice(0, 220);
+  const excerpt = (post: BlogPost) => stripHtml(String((post as any).body || (post as any).content || (post.metadata as any)?.excerpt || "")).slice(0, 220);
 
   return (
     <>
