@@ -125,17 +125,17 @@ export const Home: React.FC = () => (
               FINANCIAL TECHNOLOGY · MARKET RESEARCH · BUSINESS SOLUTIONS
             </div>
             <h1 className="ifx-broker-title max-w-4xl text-5xl leading-[.98] sm:text-6xl lg:text-[5.25rem]">
-              Market intelligence and trading technology for <em>better decisions.</em>
+              A clearer view of the markets. <em>A more considered way to trade.</em>
             </h1>
             <p className="mt-7 max-w-2xl text-base leading-8 text-white/70 sm:text-lg">
-              IFXTrades is a financial technology and market research company. We bring together market intelligence, practical trading tools, quantitative workflow support, education and business technology pathways for active traders, brokers and financial firms.
+              Start with live market quotes, scheduled economic releases, research and practical trading tools. IFXTrades brings market context and structured workflows together for active retail traders, with separate technology pathways for brokers and financial firms.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to="/journal" className="ifx-broker-button-primary">
-                Explore the trader workspace <ArrowRight size={15} />
+                Open your trading journal <ArrowRight size={15} />
               </Link>
               <Link to="/solutions" className="ifx-broker-button-secondary">
-                Business & institutional solutions <ArrowUpRight size={15} />
+                For brokers & financial firms <ArrowUpRight size={15} />
               </Link>
             </div>
             <div className="mt-12 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/15 pt-5 text-[10px] font-semibold uppercase tracking-[.16em] text-white/50">
