@@ -12,8 +12,9 @@ Modification of these surfaces carries extreme risk to production stability, dat
 ### Production Supabase Tables (`leads`, `users`, `affiliate_codes`, etc.)
 - **Why it is protected:** These tables contain live PII, authentication states, and financial tracking data. Intelligence and distribution systems have absolutely no legitimate reason to mutate core user profiles or affiliate mappings.
 
-### Legacy Seed Pipeline (`scratch/seed-news-pipeline.ts`)
-- **Why it is protected:** This script contains destructive `TRUNCATE` commands that will permanently wipe production `content_posts` data. It is permanently quarantined. Execution of this script is strictly forbidden.
+### Legacy News Seed Pipeline (decommissioned)
+- **Why it was protected:** The former `scripts/seed-news-pipeline.ts` deleted every `content_posts` row with a null author, then generated hundreds of synthetic article variations with injected affiliate content.
+- **Disposition:** The executable script has been deleted from the repository. The production `content_posts` table remains protected; no table data or schema was changed.
 
 ## 2. Business Logic & Security
 
