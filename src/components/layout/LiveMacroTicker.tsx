@@ -51,22 +51,22 @@ export const LiveMacroTicker: React.FC = () => {
     };
   }, []);
 
-  const displayList = pairs.length > 0 ? [...pairs, ...pairs] : [];
+  const displayList = pairs;
 
   return (
     <div
       role="region"
       aria-label="Market rates ticker"
-      className="fixed top-0 inset-x-0 z-50 h-8 bg-[#06080D]/95 border-b border-white/[0.08] backdrop-blur-md overflow-hidden select-none flex items-center"
+      className="fixed top-0 inset-x-0 z-50 h-8 bg-[#080B10] border-b border-white/[0.08] overflow-x-auto overflow-y-hidden select-none flex items-center"
     >
       {displayList.length > 0 ? (
-        <div className="animate-ticker-roam flex items-center">
+        <div className="flex min-w-max items-center">
           {displayList.map((pair, idx) => {
             const isLive = pair.status === "live" && pair.rawPrice !== null;
             const displayStatus = isLive ? "live" : pair.status === "live" ? "unavailable" : pair.status;
             return (
               <div
-                key={`${pair.symbol}-${idx}`}
+                key={pair.symbol}
                 className="flex items-center gap-2 px-4 whitespace-nowrap font-mono text-[11px]"
               >
                 <span className={`w-1.5 h-1.5 rounded-full inline-block ${isLive ? "bg-emerald-400 animate-pulse" : "bg-white/25"}`} />
