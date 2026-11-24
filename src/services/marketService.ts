@@ -5,6 +5,15 @@ import { MarketPair } from "../types";
 // Eight instruments fit the documented free-tier refresh budget in a single batch.
 const SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD", "USD/CAD", "USD/CHF", "XAU/USD", "BTC/USD"];
 
+interface MarketCacheRow {
+  symbol?: unknown;
+  price?: unknown;
+  created_at?: unknown;
+  last_updated?: unknown;
+  change?: unknown;
+  change_24h?: unknown;
+}
+
 export interface MarketTickerItem extends MarketPair {
   rawPrice: number | null;
   bid: number | null;
@@ -116,7 +125,7 @@ export const marketService = {
         // Query the live schema first to avoid 400 errors from missing change_24h column.
         let timestampColumn: "last_updated" | "created_at" = "created_at";
         let changeColumn: "change_24h" | "change" = "change";
-        let rows: any[] = [];
+        let rows: MarketCacheRow[] = [];
         const liveCacheResult = await supabase
           .from("market_data")
           .select("id, symbol, price, change, created_at")
@@ -130,14 +139,14 @@ export const marketService = {
             .in("symbol", databaseSymbols)
             .order("last_updated", { ascending: false });
           if (alternateCacheResult.error) throw alternateCacheResult.error;
-          rows = Array.isArray(alternateCacheResult.data) ? alternateCacheResult.data : [];
+          rows = Array.isArray(alternateCacheResult.data) ? alternateCacheResult.data as MarketCacheRow[] : [];
           timestampColumn = "last_updated";
           changeColumn = "change_24h";
         } else {
-          rows = Array.isArray(liveCacheResult.data) ? liveCacheResult.data : [];
+          rows = Array.isArray(liveCacheResult.data) ? liveCacheResult.data as MarketCacheRow[] : [];
         }
         for (const row of rows) {
-          const cacheRow = row as Record<string, unknown>;
+          const cacheRow = row;
           const rawSymbol = String(cacheRow.symbol || "").trim().toUpperCase();
           const symbol = rawSymbol.includes("/") ? rawSymbol : rawSymbol.length === 6 ? rawSymbol.slice(0, 3) + "/" + rawSymbol.slice(3) : rawSymbol;
           const existing = bySymbol.get(symbol);
