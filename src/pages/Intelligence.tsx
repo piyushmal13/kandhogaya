@@ -147,9 +147,9 @@ export const Intelligence: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
+      <div className="min-h-screen bg-[#080B10] text-[#F8FAFC] pb-20">
         {/* Terminal Header */}
-        <section className="relative pt-12 pb-10 border-b border-white/5 overflow-hidden">
+        <section className="relative pt-8 pb-10 border-b border-white/5 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06),transparent_70%)] pointer-events-none" />
           
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -157,15 +157,15 @@ export const Intelligence: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 mb-3">
                   <span className="px-2.5 py-1 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-1.5">
-                    <Radar className="w-3.5 h-3.5" /> Macro Intelligence Wire
+                    <Radar className="w-3.5 h-3.5" /> Market intelligence
                   </span>
                   <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${feedStatus === "available" ? "bg-emerald-400" : feedStatus === "loading" ? "bg-amber-400 animate-pulse" : "bg-rose-400"}`} />
                     {feedStatus === "loading" ? "CHECKING SOURCES" : feedStatus === "available" ? "SOURCE ITEMS AVAILABLE" : "NO SOURCE ITEMS"}
                   </span>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
-                  Macro Wire & Regime Telemetry
+                <h1 className="text-3xl sm:text-4xl font-semibold text-white tracking-tight">
+                  Market intelligence
                 </h1>
                 <p className="text-sm text-slate-400 max-w-2xl mt-1.5 leading-relaxed">
                   Source-attributed market headlines and original institutional analysis from the feeds currently connected to the research desk.
