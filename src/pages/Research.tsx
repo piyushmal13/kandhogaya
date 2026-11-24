@@ -117,10 +117,10 @@ export const Research: React.FC = () => {
         path="/research"
         keywords={["market research", "forex analysis", "macroeconomic research", "commodities research", "trading technology"]}
       />
-      <main className="min-h-screen bg-[#07101D] text-white">
+      <main className="min-h-screen bg-[#080B10] text-white">
         <section className="relative overflow-hidden border-b border-white/10">
-          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_12%_0%,rgba(214,180,106,0.15),transparent_42%),linear-gradient(115deg,rgba(13,29,48,0.9),rgba(7,16,29,0.2)_65%)]" />
-          <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-12 sm:pt-20 pb-12 sm:pb-16">
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_18%_0%,rgba(214,180,106,0.075),transparent_48%)]" />
+          <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-8 sm:pt-10 pb-10 sm:pb-12">
             <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#D6B46A]">
               <span>IFXTrades</span><span className="text-white/30">/</span><span>Research & insights</span>
             </div>
@@ -133,7 +133,7 @@ export const Research: React.FC = () => {
                   <Link to="/calendar" className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-xs font-semibold text-white hover:bg-white/5 transition-colors">Economic calendar <CalendarDays className="w-4 h-4" /></Link>
                 </div>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-[#0D1A2B]/80 p-6 sm:p-7">
+              <div className="rounded-2xl border border-white/10 bg-[#10151D] p-6 sm:p-7">
                 <div className="flex items-center gap-2 text-[#D6B46A] text-[10px] font-bold uppercase tracking-[0.18em]"><ShieldCheck className="w-4 h-4" /> Editorial standards</div>
                 <h2 className="mt-4 text-xl font-semibold">Evidence before interpretation.</h2>
                 <p className="mt-3 text-sm leading-6 text-slate-300">Published articles are presented from the IFXTrades content archive. External market updates should retain their original publisher, publication time and source link. Analysis and opinion are identified as such.</p>
