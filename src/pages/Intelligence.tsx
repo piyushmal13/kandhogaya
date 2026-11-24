@@ -24,7 +24,7 @@ interface MacroNewsItem {
   id: string;
   headline: string;
   summary: string;
-  category: "gold" | "majors" | "crypto" | "macro" | "central_banks" | "commodities" | "regulation" | "indices";
+  category: "gold" | "majors" | "crypto" | "macro" | "central_banks" | "commodities" | "regulation" | "indices" | "other";
   impact?: "HIGH" | "MEDIUM" | "LOW";
   source: string;
   sourceUrl?: string;
@@ -35,7 +35,7 @@ interface MacroNewsItem {
   bias?: "BULLISH" | "BEARISH" | "NEUTRAL";
 }
 
-type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "central_banks" | "commodities" | "regulation" | "high_impact";
+type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "central_banks" | "commodities" | "regulation" | "other" | "high_impact";
 
 const macroCommentSlug = (item: MacroNewsItem): string => {
   const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -62,7 +62,7 @@ export const Intelligence: React.FC = () => {
       const json = await res.json();
       const rows = Array.isArray(json.news) ? json.news : Array.isArray(json.data) ? json.data : [];
       const normalized: MacroNewsItem[] = rows.map((item: any, index: number) => {
-        const rawCategory = String(item.category || "macro").toLowerCase();
+        const rawCategory = String(item.category || "").toLowerCase();
         const rawImpact = String(item.impact || "").toUpperCase();
         const rawBias = String(item.bias || item.sentiment || "").toUpperCase();
         return {
@@ -75,7 +75,7 @@ export const Intelligence: React.FC = () => {
             : rawCategory.includes("commodit") ? "commodities"
             : rawCategory.includes("regulat") ? "regulation"
             : rawCategory.includes("indic") ? "indices"
-            : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
+            : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : rawCategory.includes("macro") ? "macro" : "other",
           impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : undefined) as MacroNewsItem["impact"],
           source: String(item.source || item.source_name || "Source not identified"),
           sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
@@ -118,6 +118,20 @@ export const Intelligence: React.FC = () => {
         return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">MEDIUM</span>;
       case 'LOW':
         return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">LOW</span>;
+    }
+  };
+
+  const getCategoryTone = (category: MacroNewsItem["category"]) => {
+    switch (category) {
+      case "gold": return "bg-amber-50 text-amber-800 border border-amber-200";
+      case "majors": return "bg-sky-50 text-sky-800 border border-sky-200";
+      case "crypto": return "bg-violet-50 text-violet-800 border border-violet-200";
+      case "central_banks": return "bg-indigo-50 text-indigo-800 border border-indigo-200";
+      case "commodities": return "bg-orange-50 text-orange-800 border border-orange-200";
+      case "regulation": return "bg-rose-50 text-rose-800 border border-rose-200";
+      case "indices": return "bg-teal-50 text-teal-800 border border-teal-200";
+      case "macro": return "bg-slate-100 text-slate-700 border border-slate-200";
+      default: return "bg-stone-100 text-stone-700 border border-stone-200";
     }
   };
 
@@ -204,6 +218,7 @@ export const Intelligence: React.FC = () => {
                 { id: "commodities", label: "Commodities & Energy" },
                 { id: "crypto", label: "Crypto" },
                 { id: "regulation", label: "Regulation & Risk" },
+                { id: "other", label: "Other" },
                 { id: "high_impact", label: "High impact" }
               ].map((tab) => (
                 <button
@@ -235,7 +250,7 @@ export const Intelligence: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2">
                       {item.impact && getImpactBadge(item.impact)}
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-white/5 px-2 py-0.5 rounded">
+                      <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded ${getCategoryTone(item.category)}`}>
                         {item.category}
                       </span>
                     </div>
