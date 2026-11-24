@@ -112,15 +112,14 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
 
   // ── WebinarController ────────────────────────────────────────────────────
   describe("WebinarController", () => {
-    it("fetches published broker-sponsored webinars", async () => {
+    it("does not invent webinar records when the published schedule is unavailable", async () => {
       const { req, res } = createMockReqRes();
       await WebinarController.getWebinars(req, res);
 
-      expect(res.statusCode).toBe(200);
-      expect(res.data.success).toBe(true);
-      expect(Array.isArray(res.data.data)).toBe(true);
-      expect(res.data.data.length).toBeGreaterThan(0);
-      expect(res.data.data[0].sponsor_broker_name).toBeDefined();
+      expect(res.statusCode).toBe(503);
+      expect(res.data.success).toBe(false);
+      expect(res.data.data).toEqual([]);
+      expect(res.data.error).toContain("schedule is temporarily unavailable");
     });
 
     it("rejects webinar registration with missing or invalid email", async () => {
@@ -135,7 +134,7 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
       expect(res.data.error).toContain("Valid email address is required");
     });
 
-    it("registers attendee for webinar with sponsor attribution", async () => {
+    it("does not claim a registration was saved when the event source is unavailable", async () => {
       const { req, res } = createMockReqRes({
         params: { id: "sunday-live-macro-liquidity" },
         body: {
@@ -143,17 +142,16 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
           email: "alex.vance@fund.com",
           telegram_handle: "@alexvance_fx",
           trading_segment: "algo",
-          utm_source: "vantage_partner_link",
-          ref: "vantage-ecn"
+          utm_source: "publisher",
+          ref: "publisher-campaign"
         }
       });
       await WebinarController.registerWebinar(req, res);
 
-      expect(res.statusCode).toBe(200);
-      expect(res.data.success).toBe(true);
-      expect(res.data.data.attendee_email).toBe("alex.vance@fund.com");
-      expect(res.data.data.sponsor_broker_name).toBeDefined();
-      expect(res.data.data.status).toBe("confirmed");
+      expect(res.statusCode).toBe(503);
+      expect(res.data.success).toBe(false);
+      expect(res.data.error).toContain("webinar could not be checked");
+      expect(res.data.data).toBeNull();
     });
   });
 
