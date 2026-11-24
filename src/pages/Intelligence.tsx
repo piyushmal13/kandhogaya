@@ -24,17 +24,18 @@ interface MacroNewsItem {
   id: string;
   headline: string;
   summary: string;
-  category: "gold" | "majors" | "crypto" | "macro";
+  category: "gold" | "majors" | "crypto" | "macro" | "central_banks" | "commodities" | "regulation" | "indices";
   impact: "HIGH" | "MEDIUM" | "LOW";
   source: string;
   sourceUrl?: string;
   imageUrl?: string;
+  imageAttribution?: string;
   timestamp: string;
   relatedSymbols: string[];
   bias: "BULLISH" | "BEARISH" | "NEUTRAL";
 }
 
-type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "high_impact";
+type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "central_banks" | "commodities" | "regulation" | "high_impact";
 
 const macroCommentSlug = (item: MacroNewsItem): string => {
   const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -69,11 +70,16 @@ export const Intelligence: React.FC = () => {
           summary: String(item.summary || item.description || item.content || ""),
           category: rawCategory.includes("gold") ? "gold"
             : rawCategory.includes("crypto") ? "crypto"
+            : rawCategory.includes("central_bank") ? "central_banks"
+            : rawCategory.includes("commodit") ? "commodities"
+            : rawCategory.includes("regulat") ? "regulation"
+            : rawCategory.includes("indic") ? "indices"
             : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
           impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
           source: String(item.source || item.source_name || "Source not identified"),
           sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
           imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : "",
+          imageAttribution: typeof item.imageAttribution === "string" ? item.imageAttribution : typeof item.image_attribution === "string" ? item.image_attribution : "",
           timestamp: String(item.timestamp || item.published_at || item.created_at || ""),
           relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
             : Array.isArray(item.related_symbols) ? item.related_symbols
@@ -183,9 +189,12 @@ export const Intelligence: React.FC = () => {
               </span>
               {[
                 { id: "all", label: "All Telemetry" },
-                { id: "gold", label: "Gold (XAUUSD)" },
+                { id: "central_banks", label: "Central Banks" },
                 { id: "majors", label: "G10 Majors" },
+                { id: "gold", label: "Gold (XAUUSD)" },
+                { id: "commodities", label: "Commodities & Energy" },
                 { id: "crypto", label: "Digital Assets" },
+                { id: "regulation", label: "Regulation & Risk" },
                 { id: "high_impact", label: "High Volatility Only" }
               ].map((tab) => (
                 <button
@@ -229,7 +238,16 @@ export const Intelligence: React.FC = () => {
                     </div>
                   </div>
 
-                  {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" className="mb-4 mt-2 max-h-64 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />}
+                  {item.imageUrl && (
+                    <div className="mb-4 mt-2">
+                      <img src={item.imageUrl} alt="" loading="lazy" className="max-h-64 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />
+                      {item.imageAttribution && (
+                        <span className="block text-[10px] text-slate-500 font-mono mt-1 px-1">
+                          Provenance: {item.imageAttribution}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <h3 className="text-lg font-bold text-white group-hover:text-[#D4AF37] transition-colors leading-snug">
                     {item.headline}
                   </h3>

@@ -89,6 +89,8 @@ export interface ParsedSourceItem {
   categories?: string[];
   author?: string;
   rawItemXml?: string;
+  imageUrl?: string;
+  imageCaption?: string;
 }
 
 export interface SourceParser {
@@ -113,6 +115,9 @@ export interface NormalizedIntakeRecord {
   country_hints: string[];
   asset_hints: string[];
   event_type_hint?: string;
+  category_hint?: string;
+  image_candidate_url?: string;
+  image_provenance?: string;
 }
 
 export interface IngestionResult {

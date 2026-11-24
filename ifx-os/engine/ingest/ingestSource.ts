@@ -10,6 +10,7 @@ import { defaultRateLimiter, SourceRateLimiter } from './rateLimiter';
 import { defaultFetchCache } from './cache';
 import { defaultDeduplicator, IntakeDeduplicator } from './dedupe';
 import { defaultHealthTracker, SourceHealthTracker } from './health';
+import { defaultIngestionPersistence } from './persistence';
 import { FetchCache, IngestionResult, NormalizedIntakeRecord, RawSourcePayload, SourceRegistryConfig } from './types';
 import { logger } from '../logging';
 import { IngestionError } from '../errors';
@@ -201,6 +202,25 @@ export async function ingestSource(options: IngestSourceOptions): Promise<Ingest
     }
 
     healthTracker.recordSuccess(sourceId, fetchResult.statusCode, fetchResult.durationMs, acceptedItems.length);
+
+    // 8. Persist to PostgreSQL Database if not in dry-run
+    if (!dryRun && acceptedItems.length > 0) {
+      try {
+        const persistRes = await defaultIngestionPersistence.persistIngestionBatch({
+          sourceConfig: config,
+          items: acceptedItems,
+          durationMs: fetchResult.durationMs,
+          httpStatus: fetchResult.statusCode,
+          triggerType: 'cli'
+        });
+        duplicateCount += persistRes.duplicateCount;
+        if (persistRes.errors.length > 0) {
+          warnings.push(...persistRes.errors);
+        }
+      } catch (persistErr: any) {
+        errors.push(`Database persistence failed: ${persistErr.message}`);
+      }
+    }
 
     logger.info(`Completed ingestion for ${sourceId}: ${acceptedItems.length} accepted, ${duplicateCount} duplicates`, {
       sourceId,

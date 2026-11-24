@@ -208,6 +208,27 @@ export function normalizeParsedItem(
   const fullText = `${headline} ${rawExcerpt} ${(item.categories || []).join(' ')}`;
   const hints = extractMetadataHints(fullText);
 
+  // Determine category hint
+  const lowerText = fullText.toLowerCase();
+  let categoryHint = 'macro';
+  if (lowerText.includes('gold') || lowerText.includes('xau') || lowerText.includes('silver') || lowerText.includes('bullion')) {
+    categoryHint = 'gold';
+  } else if (lowerText.includes('bitcoin') || lowerText.includes('crypto') || lowerText.includes('ethereum') || lowerText.includes('btc') || lowerText.includes('eth')) {
+    categoryHint = 'crypto';
+  } else if (lowerText.includes('oil') || lowerText.includes('crude') || lowerText.includes('brent') || lowerText.includes('wti') || lowerText.includes('commodity') || lowerText.includes('gas')) {
+    categoryHint = 'commodities';
+  } else if (lowerText.includes('sec') || lowerText.includes('cftc') || lowerText.includes('fca') || lowerText.includes('esma') || lowerText.includes('regulatory') || lowerText.includes('compliance')) {
+    categoryHint = 'regulation';
+  } else if (lowerText.includes('fed') || lowerText.includes('fomc') || lowerText.includes('ecb') || lowerText.includes('central bank') || lowerText.includes('boe') || lowerText.includes('boj') || lowerText.includes('rba') || lowerText.includes('snb')) {
+    categoryHint = 'central_banks';
+  } else if (lowerText.includes('sp500') || lowerText.includes('s&p') || lowerText.includes('nasdaq') || lowerText.includes('dow') || lowerText.includes('dax') || lowerText.includes('ftse') || lowerText.includes('equities') || lowerText.includes('nikkei')) {
+    categoryHint = 'indices';
+  } else if (hints.currencies.length > 0 || hints.assets.includes('forex') || lowerText.includes('forex') || lowerText.includes('currency') || lowerText.includes('fx')) {
+    categoryHint = 'forex';
+  } else if (lowerText.includes('gdp') || lowerText.includes('cpi') || lowerText.includes('inflation') || lowerText.includes('unemployment') || lowerText.includes('payroll')) {
+    categoryHint = 'economy';
+  }
+
   return {
     source_id: sourceMeta.sourceId,
     source_tier: sourceMeta.sourceTier,
@@ -223,6 +244,9 @@ export function normalizeParsedItem(
     currency_hints: hints.currencies,
     country_hints: hints.countries,
     asset_hints: hints.assets,
-    event_type_hint: hints.eventType
+    event_type_hint: hints.eventType,
+    category_hint: categoryHint,
+    image_candidate_url: item.imageUrl,
+    image_provenance: item.imageUrl ? 'publisher_enclosure' : undefined
   };
 }

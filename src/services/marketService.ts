@@ -10,7 +10,7 @@ export interface MarketTickerItem extends MarketPair {
   bid: number | null;
   ask: number | null;
   changePct: number | null;
-  status: "live" | "delayed" | "stale_cache" | "unconfigured" | "last_known" | "unavailable";
+  status: "live" | "delayed" | "stale_cache" | "unconfigured" | "last_known" | "unavailable" | "reference_rate";
   timestamp: string | null;
   source: string;
 }
@@ -21,7 +21,7 @@ function normalizeQuote(value: any): WebsiteMarketQuote | null {
   const timestamp = typeof value.timestamp === "string" && Number.isFinite(Date.parse(value.timestamp))
     ? value.timestamp
     : null;
-  const status = ["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable"].includes(value.status)
+  const status = ["live", "delayed", "stale_cache", "unconfigured", "last_known", "unavailable", "reference_rate"].includes(value.status)
     ? value.status
     : "unavailable";
   return {

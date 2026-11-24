@@ -127,6 +127,28 @@ export function parseGenericRss(xmlText: string): ParsedSourceItem[] {
       // Author / Creator
       const author = extractTagContent(itemXml, 'dc:creator') || extractTagContent(itemXml, 'author') || undefined;
 
+      // Media Enclosures and Image Candidate Extraction
+      let imageUrl: string | undefined = undefined;
+      const enclosureUrl = extractAttribute(itemXml, 'enclosure', 'url');
+      const enclosureType = extractAttribute(itemXml, 'enclosure', 'type');
+      if (enclosureUrl && (!enclosureType || enclosureType.toLowerCase().startsWith('image/'))) {
+        imageUrl = enclosureUrl;
+      }
+      if (!imageUrl) {
+        const mediaContentUrl = extractAttribute(itemXml, 'media:content', 'url');
+        if (mediaContentUrl) imageUrl = mediaContentUrl;
+      }
+      if (!imageUrl) {
+        const mediaThumbUrl = extractAttribute(itemXml, 'media:thumbnail', 'url');
+        if (mediaThumbUrl) imageUrl = mediaThumbUrl;
+      }
+      if (!imageUrl && (description || content)) {
+        const imgMatch = (content || description || '').match(/<img\s+[^>]*?src=["']([^"']+)["']/i);
+        if (imgMatch && imgMatch[1] && !imgMatch[1].includes('feedburner') && !imgMatch[1].includes('tracker')) {
+          imageUrl = imgMatch[1];
+        }
+      }
+
       // Only accept items that possess at least a title and a link or GUID
       if (title.length > 0 && (link.length > 0 || guid)) {
         items.push({
@@ -138,6 +160,7 @@ export function parseGenericRss(xmlText: string): ParsedSourceItem[] {
           content,
           categories: categories.length > 0 ? categories : undefined,
           author,
+          imageUrl,
           rawItemXml: itemXml
         });
       }
