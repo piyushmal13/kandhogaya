@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { BRANDING } from "../../constants/branding";
 import {
   ShieldCheck,
   Globe,
@@ -16,7 +17,7 @@ import {
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="relative bg-[#06080D] border-t border-[#D4AF37]/20 pt-20 pb-12 overflow-hidden text-[#CBD5E1]">
+    <footer className="relative bg-[#06080D] border-t border-[#A66B45]/20 pt-20 pb-12 overflow-hidden text-[#CBD5E1]">
       {/* Background Ambience */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[1200px] h-[350px] bg-[radial-gradient(ellipse_at_bottom,rgba(212,175,55,0.05),transparent_70%)]" />
@@ -27,32 +28,17 @@ export const Footer: React.FC = () => {
         {/* Top Header Row: Brand + Global Presence Badges */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-12 border-b border-white/[0.08]">
           <div className="space-y-3 max-w-xl">
-            <Link to="/" className="flex items-center gap-2" aria-label="TRADES">
-              <span className="font-sans font-black text-2xl tracking-wider text-[#D4AF37]">
-                TRADES
+            <Link to="/" className="ifx-brand-lockup ifx-brand-lockup--dark" aria-label="IFXTrades home">
+              <span className="ifx-brand-mark" aria-hidden="true">
+                <img src={BRANDING.logoUrl} alt="" />
               </span>
+              <span className="ifx-brand-word">Trades</span>
             </Link>
             <p className="text-xs text-[#CBD5E1] leading-relaxed font-normal">
-              High-performance quantitative trading technology, systematic algorithmic strategy models, and live macroeconomic market telemetry.
+              IFXTrades is a financial technology and market research company connecting market information, trading tools, education and scoped business technology discussions for active traders and financial firms.
             </p>
           </div>
 
-          {/* Global Execution Protocols */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#D4AF37]/70">
-              Execution Architecture:
-            </span>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-              {["Sub-12ms LD4 Execution", "NY4 Cross-Connect", "Zero-Custody Architecture", "Direct Market Telemetry"].map((node) => (
-                <span
-                  key={node}
-                  className="px-3 py-1 rounded-full bg-[#0D121D] border border-[#D4AF37]/30 text-[#F8FAFC] font-semibold text-[10px]"
-                >
-                  {node}
-                </span>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* 5-Pillar Navigation Grid */}
@@ -60,29 +46,29 @@ export const Footer: React.FC = () => {
           
           {/* Pillar 1: Intelligence */}
           <div className="space-y-4">
-            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#D4AF37] flex items-center gap-1.5">
-              <Radar className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#A66B45] flex items-center gap-1.5">
+              <Radar className="w-3.5 h-3.5 text-[#C99A77]" />
               01. Intelligence
             </div>
             <ul className="space-y-2.5">
               <li>
-                <Link to="/intelligence" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1">
-                  Macro Terminal <ArrowUpRight className="w-3 h-3 text-white/30" />
+                <Link to="/intelligence" className="hover:text-[#A66B45] transition-colors flex items-center gap-1">
+                  Market intelligence <ArrowUpRight className="w-3 h-3 text-white/30" />
                 </Link>
               </li>
               <li>
-                <Link to="/intelligence#calendar" className="hover:text-[#D4AF37] transition-colors">
-                  Economic Calendar Shield
+                <Link to="/intelligence#calendar" className="hover:text-[#A66B45] transition-colors">
+                  Economic calendar
                 </Link>
               </li>
               <li>
-                <Link to="/research" className="hover:text-[#D4AF37] transition-colors">
-                  Central Bank Telemetry
+                <Link to="/research" className="hover:text-[#A66B45] transition-colors">
+                  Research library
                 </Link>
               </li>
               <li>
-                <Link to="/blog" className="hover:text-[#D4AF37] transition-colors">
-                  Daily Desk Briefs
+                <Link to="/blog" className="hover:text-[#A66B45] transition-colors">
+                  Market articles
                 </Link>
               </li>
             </ul>
@@ -90,29 +76,29 @@ export const Footer: React.FC = () => {
 
           {/* Pillar 2: Algorithmic Tech */}
           <div className="space-y-4">
-            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#D4AF37] flex items-center gap-1.5">
-              <Cpu className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#A66B45] flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5 text-[#C99A77]" />
               02. Technology
             </div>
             <ul className="space-y-2.5">
               <li>
-                <Link to="/algorithms" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1">
-                  White-Box Algo Engine <ArrowUpRight className="w-3 h-3 text-white/30" />
+                <Link to="/algorithms" className="hover:text-[#A66B45] transition-colors flex items-center gap-1">
+                  Algorithmic tools <ArrowUpRight className="w-3 h-3 text-white/30" />
                 </Link>
               </li>
               <li>
-                <Link to="/algorithms#gateway" className="hover:text-[#D4AF37] transition-colors">
-                  Token Gateway Bridge
+                <Link to="/algorithms#gateway" className="hover:text-[#A66B45] transition-colors">
+                  Gateway solutions
                 </Link>
               </li>
               <li>
-                <Link to="/solutions/bridge" className="hover:text-[#D4AF37] transition-colors">
-                  MT4/MT5 Bridge
+                <Link to="/solutions/bridge" className="hover:text-[#A66B45] transition-colors">
+                  Platform integrations
                 </Link>
               </li>
               <li>
-                <Link to="/platforms" className="hover:text-[#D4AF37] transition-colors">
-                  Platform Suite
+                <Link to="/platforms" className="hover:text-[#A66B45] transition-colors">
+                  Trading platforms
                 </Link>
               </li>
             </ul>
@@ -120,29 +106,29 @@ export const Footer: React.FC = () => {
 
           {/* Pillar 3: Risk Auditor */}
           <div className="space-y-4">
-            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#D4AF37] flex items-center gap-1.5">
-              <Terminal className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#A66B45] flex items-center gap-1.5">
+              <Terminal className="w-3.5 h-3.5 text-[#C99A77]" />
               03. Risk Auditor
             </div>
             <ul className="space-y-2.5">
               <li>
-                <Link to="/auditor" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1 font-bold text-[#F8FAFC]">
-                  Free Script Auditor <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
+                <Link to="/auditor" className="hover:text-[#A66B45] transition-colors flex items-center gap-1 font-bold text-[#F8FAFC]">
+                  Strategy auditor <ArrowUpRight className="w-3 h-3 text-[#A66B45]" />
                 </Link>
               </li>
               <li>
-                <Link to="/auditor#pine" className="hover:text-[#D4AF37] transition-colors">
-                  Pine Script Scanner
+                <Link to="/auditor#pine" className="hover:text-[#A66B45] transition-colors">
+                  Pine Script tools
                 </Link>
               </li>
               <li>
-                <Link to="/auditor#mql5" className="hover:text-[#D4AF37] transition-colors">
-                  MQL5 Drawdown Audit
+                <Link to="/auditor#mql5" className="hover:text-[#A66B45] transition-colors">
+                  MQL5 risk review
                 </Link>
               </li>
               <li>
-                <Link to="/results" className="hover:text-[#D4AF37] transition-colors">
-                  Desk Track Records
+                <Link to="/results" className="hover:text-[#A66B45] transition-colors">
+                  Results & methodology
                 </Link>
               </li>
             </ul>
@@ -150,29 +136,29 @@ export const Footer: React.FC = () => {
 
           {/* Pillar 4: Execution Partners */}
           <div className="space-y-4">
-            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#D4AF37] flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#A66B45] flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[#C99A77]" />
               04. Partners
             </div>
             <ul className="space-y-2.5">
               <li>
-                <Link to="/partners" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1">
-                  Master-IB Portal <ArrowUpRight className="w-3 h-3 text-white/30" />
+                <Link to="/partners" className="hover:text-[#A66B45] transition-colors flex items-center gap-1">
+                  Partnership enquiries <ArrowUpRight className="w-3 h-3 text-white/30" />
                 </Link>
               </li>
               <li>
-                <Link to="/marketplace" className="hover:text-[#D4AF37] transition-colors">
-                  Vetted Broker Matrix
+                <Link to="/marketplace" className="hover:text-[#A66B45] transition-colors">
+                  Broker marketplace
                 </Link>
               </li>
               <li>
-                <Link to="/affiliate" className="hover:text-[#D4AF37] transition-colors">
-                  IB Rebate Calculator
+                <Link to="/affiliate" className="hover:text-[#A66B45] transition-colors">
+                  Affiliate information
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="hover:text-[#D4AF37] transition-colors">
-                  Rebate Subsidies ($0/mo)
+                <Link to="/pricing" className="hover:text-[#A66B45] transition-colors">
+                  Pricing & programmes
                 </Link>
               </li>
             </ul>
@@ -180,29 +166,29 @@ export const Footer: React.FC = () => {
 
           {/* Pillar 5: Academy & B2B */}
           <div className="space-y-4">
-            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#D4AF37] flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-[#38BDF8]" />
-              05. Academy &amp; B2B
+            <div className="font-mono text-[10px] font-black uppercase tracking-[0.25em] text-[#A66B45] flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-[#C99A77]" />
+              05. Company
             </div>
             <ul className="space-y-2.5">
               <li>
-                <Link to="/academy" className="hover:text-[#D4AF37] transition-colors flex items-center gap-1 font-bold text-[#D4AF37]">
-                  Sunday Live Webinar <ArrowUpRight className="w-3 h-3 text-[#D4AF37]" />
+                <Link to="/academy" className="hover:text-[#A66B45] transition-colors flex items-center gap-1 font-bold text-[#A66B45]">
+                  Webinars & events <ArrowUpRight className="w-3 h-3 text-[#A66B45]" />
                 </Link>
               </li>
               <li>
-                <Link to="/academy#pass" className="hover:text-[#D4AF37] transition-colors">
-                  $10 Survival Manual &amp; App
+                <Link to="/academy#pass" className="hover:text-[#A66B45] transition-colors">
+                  Learning resources
                 </Link>
               </li>
               <li>
-                <Link to="/brokers" className="hover:text-[#D4AF37] transition-colors">
-                  B2B Broker Growth Desk
+                <Link to="/brokers" className="hover:text-[#A66B45] transition-colors">
+                  B2B solutions
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-[#D4AF37] transition-colors">
-                  Desk Inquiry
+                <Link to="/contact" className="hover:text-[#A66B45] transition-colors">
+                  Contact IFXTrades
                 </Link>
               </li>
             </ul>
@@ -211,28 +197,28 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Regulatory & Non-Broker Compliance Block */}
-        <div className="p-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] space-y-3">
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37]">
-            <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
-            Regulatory Compliance &amp; Technology Notice
+        <div className="p-6 rounded-2xl border border-[#A66B45]/30 bg-[#0D121D] space-y-3">
+          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#A66B45]">
+            <ShieldCheck className="w-4 h-4 text-[#A66B45]" />
+            Company &amp; Risk Notice
           </div>
           <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
-            <strong className="text-[#F8FAFC]">IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.</strong> All algorithmic systems, indicators, research briefs, and software products are deployed exclusively in self-hosted, user-controlled environments or through independent, third-party regulated execution brokerages.
+            <strong className="text-[#F8FAFC]">IFXTrades is a financial technology and market research company serving traders and financial businesses. We do not accept client deposits or hold client funds, execute retail orders, or operate as a broker-dealer.</strong>
           </p>
-          <p className="text-[10px] text-[#94A3B8] leading-relaxed font-mono">
+          <p className="text-[10px] text-white/40 leading-relaxed font-mono">
             High-Risk Investment Warning: Trading foreign exchange, CFDs, and digital assets carries significant risk and can result in total loss of invested capital. Simulated backtests and historical performance metrics are not guarantees of future performance.
           </p>
         </div>
 
         {/* Base Copyright & Legal Links */}
-        <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono text-[#94A3B8]">
+        <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono text-white/40">
           <div>
-            &copy; {new Date().getFullYear()} TRADES. All Rights Reserved.
+            &copy; {new Date().getFullYear()} IFXTrades. All Rights Reserved.
           </div>
           <div className="flex flex-wrap items-center gap-6">
-            <Link to="/privacy" className="hover:text-[#D4AF37] transition-colors">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-[#D4AF37] transition-colors">Terms of Service</Link>
-            <Link to="/risk" className="hover:text-[#D4AF37] transition-colors">Risk Disclosure</Link>
+            <Link to="/privacy" className="hover:text-[#A66B45] transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-[#A66B45] transition-colors">Terms of Service</Link>
+            <Link to="/risk" className="hover:text-[#A66B45] transition-colors">Risk Disclosure</Link>
           </div>
         </div>
 

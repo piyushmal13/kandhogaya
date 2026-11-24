@@ -1,4 +1,5 @@
 import React from "react";
+import { useLocation } from "react-router-dom";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
 import { LiveMacroTicker } from "../layout/LiveMacroTicker";
@@ -17,6 +18,8 @@ const ReferralHandler = () => {
 };
 
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
+  const location = useLocation();
+  const isEditorialHome = location.pathname === "/";
   const host = typeof window !== "undefined" ? window.location.hostname : "";
   const shouldLoadSpeedInsights =
     host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".vercel.app");
@@ -25,18 +28,19 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     <>
       <ScrollToTop />
       <ReferralHandler />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] text-[#F8FAFC]">
+      <div className={`site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] text-[#F8FAFC] ${isEditorialHome ? "ifx-home-shell" : ""}`}>
+        <a className="ifx-skip-link" href="#main-content">Skip to content</a>
         <div className="noise-overlay" />
         <SiteBackdrop />
 
-        {/* Live Macro Ticker - Seamless Roaming Rates Line */}
+        {/* Live ticker: source-verified quotes only; each instrument carries its own truthful status. */}
         <LiveMacroTicker />
 
         {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Content container adjusted for 32px ticker + 64px navbar */}
-        <main id="main-content" className="relative z-10 pt-20 md:pt-24">
+        {/* Shared content container below the 32px ticker and 64px navigation header */}
+        <main id="main-content" className="relative z-10 pt-24 md:pt-24">
           {children}
         </main>
 
