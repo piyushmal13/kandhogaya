@@ -47,7 +47,8 @@ export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
   const [isLoading, setIsLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState<string>("Awaiting source feed");
+  const [lastUpdated, setLastUpdated] = useState<string>("Not yet checked");
+  const [feedStatus, setFeedStatus] = useState<"loading" | "available" | "unavailable">("loading");
 
   const fetchNews = async (cat: CategoryFilter) => {
     setIsLoading(true);
@@ -82,9 +83,11 @@ export const Intelligence: React.FC = () => {
         };
       });
       setNews(normalized);
+      setFeedStatus(normalized.length > 0 ? "available" : "unavailable");
       setLastUpdated(new Date().toLocaleTimeString());
     } catch {
       setNews([]);
+      setFeedStatus("unavailable");
       setLastUpdated("Feed unavailable");
     } finally {
       setIsLoading(false);
@@ -94,6 +97,12 @@ export const Intelligence: React.FC = () => {
   useEffect(() => {
     fetchNews(activeFilter);
   }, [activeFilter]);
+
+  const sourceCount = new Set(news.map(item => item.source).filter(Boolean)).size;
+  const formatPublishedAt = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Publication time not supplied" : date.toLocaleString();
+  };
 
   const getImpactBadge = (impact: 'HIGH' | 'MEDIUM' | 'LOW') => {
     switch (impact) {
@@ -145,8 +154,8 @@ export const Intelligence: React.FC = () => {
                     <Radar className="w-3.5 h-3.5" /> Macro Intelligence Wire
                   </span>
                   <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${news.length > 0 ? "bg-emerald-400" : "bg-amber-400"}`} />
-                    {news.length > 0 ? "SOURCE FEED ACTIVE" : "AWAITING SOURCE ITEMS"}
+                    <span className={`w-1.5 h-1.5 rounded-full ${feedStatus === "available" ? "bg-emerald-400" : feedStatus === "loading" ? "bg-amber-400 animate-pulse" : "bg-rose-400"}`} />
+                    {feedStatus === "loading" ? "CHECKING SOURCES" : feedStatus === "available" ? "SOURCE ITEMS AVAILABLE" : "NO SOURCE ITEMS"}
                   </span>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
@@ -160,9 +169,9 @@ export const Intelligence: React.FC = () => {
               {/* Status Bar */}
               <div className="flex items-center gap-3 bg-[#0D121D] border border-white/10 rounded-xl p-3">
                 <div className="text-right">
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wider">Sync Status</div>
+                  <div className="text-[10px] text-slate-400 uppercase tracking-wider">Feed check · {sourceCount} publisher{sourceCount === 1 ? "" : "s"}</div>
                   <div className="text-xs font-mono font-bold text-[#38BDF8] flex items-center justify-end gap-1">
-                    <Activity className="w-3 h-3 animate-pulse" /> Updated: {lastUpdated}
+                    <Activity className="w-3 h-3 animate-pulse" /> Checked: {lastUpdated}
                   </div>
                 </div>
                 <button
@@ -224,7 +233,7 @@ export const Intelligence: React.FC = () => {
                     <div className="flex items-center gap-3">
                       {getBiasIcon(item.bias)}
                       <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {item.timestamp}
+                        <Clock className="w-3 h-3" /> {formatPublishedAt(item.timestamp)}
                       </span>
                     </div>
                   </div>
@@ -267,31 +276,24 @@ export const Intelligence: React.FC = () => {
 
             {/* Right 1 Col: Institutional Execution Shield & Manual Card */}
             <div className="space-y-6">
-              {/* Macro Shield Status */}
-              <div className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-2xl p-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37]/5 rounded-full blur-2xl pointer-events-none" />
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] mb-2">
-                  <ShieldCheck className="w-4 h-4" /> Algorithmic News Kill-Switch
+              {/* Research methodology and source transparency */}
+              <div className="bg-[#0D121D] border border-[#D4AF37]/25 rounded-2xl p-6">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] mb-3">
+                  <ShieldCheck className="w-4 h-4" /> Source transparency
                 </div>
-                <h4 className="text-base font-bold text-white">Macro News Volatility Shield</h4>
+                <h4 className="text-base font-bold text-white">Know where each update comes from.</h4>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Our proprietary token bridge automatically communicates upcoming tier-1 releases to client MT5 terminals, freezing entries 15 minutes before US CPI and NFP to prevent slippage.
+                  Publisher names and original links are shown when the connected feed supplies them. IFXTrades does not label an item as verified when its source details are missing.
                 </p>
-                <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Next Scheduled Release:</span>
-                    <span className="text-white font-mono font-bold">US NFP (Friday 13:30 GMT)</span>
-                  </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Algorithmic Shield:</span>
-                    <span className="text-emerald-400 font-bold">STANDBY ARMED</span>
+                <div className="mt-4 pt-4 border-t border-white/10">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500">Publishers represented in this view</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {Array.from(new Set(news.map(item => item.source).filter(Boolean))).slice(0, 6).map(source => <span key={source} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-slate-300">{source}</span>)}
+                    {sourceCount === 0 && <span className="text-xs text-slate-400">No publisher records available</span>}
                   </div>
                 </div>
-                <Link
-                  to="/algorithms"
-                  className="mt-5 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold uppercase tracking-wider transition-all"
-                >
-                  Inspect Execution Architecture <ArrowRight className="w-3.5 h-3.5" />
+                <Link to="/research" className="mt-5 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold transition-all">
+                  Research desk & editorial standards <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
