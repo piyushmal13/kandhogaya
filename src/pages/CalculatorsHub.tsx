@@ -65,7 +65,7 @@ export const CalculatorsHub: React.FC = () => {
         if (active && Array.isArray(pairs)) {
           const map: Record<string, number> = {};
           for (const p of pairs) {
-            if (p.rawPrice !== null) {
+            if (p.rawPrice !== null && (p.status === "live" || p.status === "delayed")) {
               map[p.symbol.replace('/', '').toUpperCase()] = p.rawPrice;
             }
           }
@@ -154,7 +154,8 @@ export const CalculatorsHub: React.FC = () => {
   const dollarRisk = currentPipVal === null ? null : riskDistance * currentPipVal * rrLots;
   const dollarReward = currentPipVal === null ? null : rewardDistance * currentPipVal * rrLots;
   const breakevenWinRate = rrRatio > 0 ? (1 / (1 + rrRatio)) * 100 : 50;
-  const formatPipValue = (value: number | null) => value === null ? "Awaiting conversion quote" : "$" + value.toFixed(2);
+  const formatPipValue = (value: number | null) => value === null ? "—" : value.toFixed(2);
+  const pipUnitLabel = cleanPair === "BTCUSD" ? "points" : cleanPair === "XAUUSD" ? "0.10 points" : "pips";
   const breakevenWinRate = rrRatio > 0 ? (1 / (1 + rrRatio)) * 100 : 50;
 
   // Compounding calculations
@@ -380,7 +381,7 @@ export const CalculatorsHub: React.FC = () => {
                     <ShieldCheck className="w-5 h-5 text-emerald-400" />
                     <span className="text-xs text-white/70">Prop Firm Risk Compliance Guard Active</span>
                   </div>
-                  <span className="text-xs font-mono text-emerald-400 font-bold">&lt;4.5% Cap OK</span>
+                  <span className="text-xs font-mono text-slate-400 font-bold">Firm rules not validated</span>
                 </div>
               </div>
             </div>
@@ -426,19 +427,19 @@ export const CalculatorsHub: React.FC = () => {
                 <div className="p-4 rounded-xl bg-[#06080D] border border-white/10">
                   <div className="text-[10px] text-white/40 uppercase">Standard (1.0 Lot)</div>
                   <div className="text-xl font-bold text-[#D4AF37] mt-1">
-                    ${formatPipValue(getPipValue(pipPair, 1.0))} / pip
+                    ${formatPipValue(getPipValue(pipPair, 1.0))} / {pipPair === "BTCUSD" ? "point" : pipPair === "XAUUSD" ? "0.10 point" : "pip"}
                   </div>
                 </div>
                 <div className="p-4 rounded-xl bg-[#06080D] border border-white/10">
                   <div className="text-[10px] text-white/40 uppercase">Custom ({pipLots} Lot)</div>
                   <div className="text-xl font-bold text-white mt-1">
-                    ${formatPipValue(getPipValue(pipPair, pipLots))} / pip
+                    ${formatPipValue(getPipValue(pipPair, pipLots))} / {pipPair === "BTCUSD" ? "point" : pipPair === "XAUUSD" ? "0.10 point" : "pip"}
                   </div>
                 </div>
                 <div className="p-4 rounded-xl bg-[#06080D] border border-white/10">
                   <div className="text-[10px] text-white/40 uppercase">Micro (0.01 Lot)</div>
                   <div className="text-xl font-bold text-white/70 mt-1">
-                    ${formatPipValue(getPipValue(pipPair, 0.01))} / pip
+                    ${formatPipValue(getPipValue(pipPair, 0.01))} / {pipPair === "BTCUSD" ? "point" : pipPair === "XAUUSD" ? "0.10 point" : "pip"}
                   </div>
                 </div>
               </div>
@@ -638,13 +639,13 @@ export const CalculatorsHub: React.FC = () => {
                     <div>
                       <div className="text-[11px] text-rose-400 uppercase">Potential Loss</div>
                       <div className="text-xl font-bold text-rose-400 mt-0.5">
-                        -${dollarRisk.toFixed(2)} ({riskDistance.toFixed(1)} pips)
+                        {dollarRisk === null ? "—" : "-$" + dollarRisk.toFixed(2)} ({riskDistance.toFixed(1)} {pipUnitLabel})
                       </div>
                     </div>
                     <div>
                       <div className="text-[11px] text-emerald-400 uppercase">Potential Profit</div>
                       <div className="text-xl font-bold text-emerald-400 mt-0.5">
-                        +${dollarReward.toFixed(2)} ({rewardDistance.toFixed(1)} pips)
+                        {dollarReward === null ? "—" : "+$" + dollarReward.toFixed(2)} ({rewardDistance.toFixed(1)} {pipUnitLabel})
                       </div>
                     </div>
                   </div>
@@ -655,7 +656,7 @@ export const CalculatorsHub: React.FC = () => {
                       <span className="text-base font-bold text-white">{breakevenWinRate.toFixed(1)}%</span>
                     </div>
                     <div className="text-[10px] text-white/40 mt-1">
-                      At a 1:{rrRatio.toFixed(2)} RR, winning at least {breakevenWinRate.toFixed(1)}% of your trades guarantees long-term profitability.
+                      This is a mathematical breakeven estimate before commissions, swaps, slippage, taxes and changing market conditions; it does not guarantee profitability.
                     </div>
                   </div>
                 </div>
@@ -686,7 +687,7 @@ export const CalculatorsHub: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-mono text-white/50 uppercase mb-2">Monthly Target (%)</label>
+                      <label className="block text-xs font-mono text-white/50 uppercase mb-2">Assumed monthly change (%)</label>
                       <input
                         type="number"
                         step="0.5"
@@ -718,17 +719,17 @@ export const CalculatorsHub: React.FC = () => {
                 </div>
               </div>
 
-              {/* Trajectory Output */}
+              {/* Hypothetical scenario output */}
               <div className="lg:col-span-7 space-y-6">
                 <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-[#D4AF37] uppercase tracking-widest">Compounding Trajectory</span>
+                    <span className="text-xs font-mono text-[#D4AF37] uppercase tracking-widest">Hypothetical compounding scenario</span>
                     <span className="text-xs font-mono text-slate-400 font-bold">Illustrative scenario · assumed return</span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 font-mono">
-                      <div className="text-[10px] text-white/40 uppercase">Projected Balance</div>
+                      <div className="text-[10px] text-white/40 uppercase">Scenario balance (not forecast)</div>
                       <div className="text-2xl font-black text-white mt-1">
                         ${compoundResult.finalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
@@ -742,7 +743,7 @@ export const CalculatorsHub: React.FC = () => {
                     </div>
 
                     <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 font-mono col-span-2 sm:col-span-1">
-                      <div className="text-[10px] text-white/40 uppercase">Duration</div>
+                      <div className="text-[10px] text-white/40 uppercase">Scenario duration</div>
                       <div className="text-2xl font-black text-[#D4AF37] mt-1">
                         {compMonths} Months
                       </div>
