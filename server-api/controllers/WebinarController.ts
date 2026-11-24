@@ -62,7 +62,7 @@ export class WebinarController {
       // Resolve only an event that an editor has actually published.
       let eventQuery = supabaseAdmin
         .from("webinar_events")
-        .select("id, title, slug, summary, speaker_name, sponsor_broker_name, sponsor_deal_id, scheduled_at, stream_or_join_url, is_published")
+        .select("id, title, slug, summary, speaker_name, sponsor_broker_name, sponsor_deal_id, scheduled_at, stream_or_join_url, is_published, registration_open, event_status")
         .eq("is_published", true);
 
       let webinarResult;
@@ -80,6 +80,10 @@ export class WebinarController {
       const webinar = webinarResult.data;
       if (!webinar) {
         res.status(404).json({ success: false, data: null, error: "This webinar is not currently published or registration is unavailable.", meta: {} });
+        return;
+      }
+      if (webinar.registration_open === false || webinar.event_status === "past" || webinar.event_status === "draft") {
+        res.status(409).json({ success: false, data: null, error: "Registration is closed for this event.", meta: {} });
         return;
       }
 
