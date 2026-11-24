@@ -8,6 +8,7 @@ const NAV_GROUPS = [
   { name: "Markets", links: [
     { label: "Market intelligence", path: "/intelligence", description: "Market context and available quotes" },
     { label: "Broker research", path: "/broker-research", description: "Evidence-led profiles and factual comparisons" },
+    { label: "Broker research", path: "/broker-research", description: "Evidence-led profiles and factual comparisons" },
     { label: "Economic calendar", path: "/calendar", description: "Scheduled macroeconomic events" },
     { label: "Research desk", path: "/research", description: "Research and market commentary" },
     { label: "Market updates", path: "/blog", description: "Latest published insights" },
