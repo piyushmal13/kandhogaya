@@ -276,7 +276,7 @@ export const Academy: React.FC = () => {
                 title: "Algorithmic Risk Architecture",
                 desc: "Mathematical risk management models that pass prop firm evaluations. Position sizing based on ATR volatility instead of static fixed lots.",
                 hours: "14 Hours",
-                topics: ["Kelly Criterion Sizing", "Max 4.2% Drawdown Guard", "Automated News Kill-Switch"]
+                topics: ["Kelly Criterion Sizing", "Max 4.2% Drawdown Guard", "Macro-Event Risk Planning"]
               },
               {
                 module: "Module 04",
