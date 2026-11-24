@@ -107,8 +107,8 @@ export const Blog = () => {
   return (
     <div className="relative overflow-hidden pb-24 bg-[#080B10]">
       <PageMeta
-        title="Institutional Research & Alpha Intelligence"
-        description="Deep-dive analysis on liquid currency pairs, gold market structure, and systemic macro developments from the IFX research desk. Strategically engineered for institutional decision makers."
+        title="Market Research & Insights | IFXTrades"
+        description="Read published IFXTrades market research, educational analysis and source-attributed perspectives on macroeconomic developments and financial markets."
         path="/research"
         keywords={["institutional forex research", "macro market analysis", "gold market structure", "macro research 2026", "quantitative trading insights"]}
         structuredData={breadcrumbSchema([
@@ -118,17 +118,14 @@ export const Blog = () => {
       />
 
       <PageHero
-        eyebrow="Elite Intelligence"
+        eyebrow="Market insights"
         title={
           <>
             Strategic research for <span className="site-title-gradient">institutional players.</span>
           </>
         }
-        description="Advanced analysis derived from macro capital flow, systemic liquidity shifts, and macroeconomic structural integrity. We prioritize technical alpha over content volume."
-        metrics={[
-          { label: "Alpha Depth", value: "High-Fidelity", helper: "Institutional-grade market framing" },
-          { label: "Desk Cadence", value: "Systematic Pulse", helper: "Daily live market intelligence" },
-        ]}
+        description="Explore the research and educational material currently published by IFXTrades. Article authorship, publication dates and source context are shown where available."
+
         aside={
           <div className="space-y-4 max-w-md w-full ml-auto">
             <form onSubmit={handleSearch} className="relative group">
@@ -141,7 +138,7 @@ export const Blog = () => {
                 className="w-full rounded-2xl border border-white/10 bg-black/40 py-3.5 pr-4 pl-12 text-xs text-white outline-none focus:border-blue-500/50 backdrop-blur-md transition-all font-mono"
               />
             </form>
-            <div className="text-[9px] font-black tracking-widest text-blue-500/50 uppercase font-mono">
+            <div className="text-[9px] font-black tracking-widest text-[#D6B46A] uppercase font-mono">
               SCAN INTEL MATRIX:
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -200,7 +197,7 @@ export const Blog = () => {
                 className="group"
               >
                 <Link to={`/blog/${post.slug}`} className="block h-full">
-                  <div className="relative h-full flex flex-col bg-[#040507]/40 backdrop-blur-xl border border-white/5 rounded-[2.5rem] overflow-hidden hover:border-[#D4AF37]/30 transition-all duration-500 hover:shadow-[0_0_50px_rgba(212,175,55,0.07)]">
+                  <div className="relative h-full flex flex-col bg-[#040507]/40 backdrop-blur-xl border border-white/5 rounded-xl overflow-hidden hover:border-[#D4AF37]/30 transition-all duration-500 hover:shadow-[0_0_50px_rgba(212,175,55,0.07)]">
                     {/* Image Section */}
                     <div className="relative aspect-[16/10] overflow-hidden">
                       <img
@@ -218,7 +215,7 @@ export const Blog = () => {
                       
                       {/* Floating Category Tag */}
                       <div className="absolute top-6 left-6">
-                        <div className="px-3.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-cyan-400 text-[8px] font-black uppercase tracking-widest font-mono">
+                        <div className="px-3.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[#D6B46A] text-[8px] font-black uppercase tracking-widest font-mono">
                           {post.category || "Research"}
                         </div>
                       </div>
@@ -234,7 +231,7 @@ export const Blog = () => {
                          </div>
                          <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.15em] text-white/40 bg-white/5 px-2 py-0.5 rounded-md font-mono">
                            <Clock className="h-2.5 w-2.5 text-cyan-400" />
-                           {post.category === "Trader Gym" ? "8 MIN" : "5 MIN"}
+                           {Math.max(1, Math.ceil(stripHtml(post.content || "").trim().split(/\\s+/).filter(Boolean).length / 220))} MIN READ
                          </div>
                       </div>
 
@@ -255,10 +252,10 @@ export const Blog = () => {
                               {(post.metadata?.author_name || (post as any).author?.full_name || "A").charAt(0)}
                            </div>
                            <span className="text-[9px] font-black uppercase tracking-widest text-gray-500 font-mono">
-                             {post.metadata?.author_name || (post as any).author?.full_name || "IFX ANALYST"}
+                             {post.metadata?.author_name || (post as any).author?.full_name || "IFXTrades Editorial Team"}
                            </span>
                         </div>
-                        <div className="w-9 h-9 rounded-xl border border-white/5 flex items-center justify-center bg-white/[0.02] group-hover:bg-blue-500 group-hover:border-blue-500 text-white group-hover:text-black transition-all duration-300 transform group-hover:translate-x-1">
+                        <div className="w-9 h-9 rounded-xl border border-white/5 flex items-center justify-center bg-white/[0.02] group-hover:bg-[#D6B46A] group-hover:border-[#D6B46A] text-white group-hover:text-black transition-all duration-300 transform group-hover:translate-x-1">
                           <ArrowRight className="h-4 w-4 text-white group-hover:text-black" />
                         </div>
                       </div>
