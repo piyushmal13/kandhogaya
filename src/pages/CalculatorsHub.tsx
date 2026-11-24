@@ -160,7 +160,7 @@ export const CalculatorsHub: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="min-h-screen bg-[#080B10] text-[#CBD5E1] pt-8 pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           
           {/* Header Hero Section */}
