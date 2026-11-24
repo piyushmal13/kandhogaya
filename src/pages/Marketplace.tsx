@@ -171,7 +171,7 @@ export const Marketplace: React.FC = () => {
   });
 
   return (
-    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <main className="min-h-screen bg-[#080B10] text-[#F5F2EB] selection:bg-[#D6B46A]/30 pt-8 pb-16 md:pt-12 md:pb-20 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
         title="Broker Directory & Algorithmic Registry | IFXTrades"
         description="Independent directory of third-party trading providers. Confirm current legal entities, regulation, fees, products and eligibility directly with each provider."
