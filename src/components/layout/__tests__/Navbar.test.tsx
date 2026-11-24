@@ -41,7 +41,7 @@ describe("IFXTrades navigation", () => {
     expect(mobileNavigation).toBeInTheDocument();
     expect(
       within(mobileNavigation).getByRole("link", { name: /business solutions/i }),
-    ).toHaveAttribute("href", "/b2b/liquidity");
+    ).toHaveAttribute("href", "/solutions");
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(
