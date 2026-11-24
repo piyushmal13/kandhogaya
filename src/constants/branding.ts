@@ -2,14 +2,14 @@ export const BRANDING = {
   name: "IFXTrades",
   shortName: "IFX",
   logoUrl: "/logo.png",
-  fallbackLogoUrl: "https://ais-dev-bwe4fydxla3bmnlvte5djg-820083470.asia-east1.run.app/logo.png",
+  fallbackLogoUrl: "/logo.png",
   description:
     "Trading tools, market research, education and technology pathways for retail traders and financial businesses.",
   supportEmail: "support@ifxtrades.com",
   careersEmail: "careers@ifxtrades.com",
   whatsappUrl: "https://wa.me/917709583224",
   whatsappCommunityUrl: "https://chat.whatsapp.com/invite/ifxtrades",
-  telegramChannelUrl: "https://t.me/ifxtrades_official",
+  telegramChannelUrl: "https://t.me/+rg9COtEYk2k3MTll",
   themeColor: "#A66B45",
 };
 
