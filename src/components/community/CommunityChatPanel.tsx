@@ -56,16 +56,21 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
     let active = true;
     setLoading(true);
     setErrorNotice(null);
+    setMessages([]);
 
     const loadMessages = async () => {
       try {
         const res = await fetch(`/api/community/messages?room_slug=${activeRoom}&limit=50`);
         const json = await res.json();
-        if (active && json.success && Array.isArray(json.data)) {
-          setMessages(json.data);
+        if (!res.ok || !json.success || !Array.isArray(json.data)) {
+          throw new Error(json.error || "Messages could not be loaded.");
         }
-      } catch (err: any) {
-        if (active) setErrorNotice("Messages could not be loaded. Please try again.");
+        if (active) setMessages(json.data);
+      } catch {
+        if (active) {
+          setMessages([]);
+          setErrorNotice("Messages could not be loaded. Please try again.");
+        }
       } finally {
         if (active) setLoading(false);
       }
