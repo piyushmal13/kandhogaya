@@ -97,7 +97,7 @@ class MockFailingProvider implements MarketDataProvider {
 }
 
 function createIsolatedAdapter(options: ConstructorParameters<typeof MarketAdapter>[0] = {}): MarketAdapter {
-  return createIsolatedAdapter({
+  return new MarketAdapter({
     ...options,
     // Unit tests must not depend on CI Supabase credentials, shared cache contents,
     // or cross-run refresh locks. Exercise provider behavior with a deterministic store.
