@@ -33,7 +33,7 @@ export const Algorithms: React.FC = () => {
           "White-Box Algo Engine",
           "MQL5 expert advisor",
           "prop firm safe EA",
-          "MT5 named pipe gateway",
+          "MT5 HTTPS telemetry gateway",
           "MT5 trade telemetry gateway",
           "institutional algorithmic trading",
           "MT5 trade telemetry",
