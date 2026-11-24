@@ -238,10 +238,6 @@ export const AffiliateHub = () => {
                   <LayoutDashboard className="w-3 h-3" />
                   Referral account
                 </div>
-                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r ${tier.color} border border-white/10 text-[9px] font-black uppercase tracking-widest ${tier.glow}`}>
-                  <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                  Account details
-                </div>
               </div>
               <h1 className="text-4xl md:text-6xl font-black text-white uppercase italic tracking-tighter leading-none">
                 Affiliate <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">Hub</span>
