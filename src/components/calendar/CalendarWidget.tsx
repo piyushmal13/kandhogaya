@@ -97,7 +97,7 @@ export const CalendarWidget: React.FC = () => {
       .filter(e => e.impact === "high" && new Date(e.scheduled_at).getTime() > Date.now())
       .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime());
 
-    const target = highEvents[0] || events[0];
+    const target = highEvents[0] || null;
     setNextHighEvent(target);
 
     const interval = setInterval(() => {
@@ -137,6 +137,8 @@ export const CalendarWidget: React.FC = () => {
         if (eventTime < now - oneDay || eventTime > now + oneDay) return false;
       } else if (timeHorizon === "TOMORROW") {
         if (eventTime < now + oneDay || eventTime > now + 2 * oneDay) return false;
+      } else if (timeHorizon === "WEEK") {
+        if (eventTime < now || eventTime > now + 7 * oneDay) return false;
       }
 
       // Search query
@@ -310,8 +312,8 @@ export const CalendarWidget: React.FC = () => {
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
             <span>Macroeconomic Event Wire ({filteredEvents.length} events scheduled)</span>
           </div>
-          <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className={`text-[11px] font-mono flex items-center gap-1.5 ${feedStatus === "available" ? "text-emerald-400" : feedStatus === "loading" ? "text-amber-300" : "text-rose-300"}`}>
+            <span className={`h-2 w-2 rounded-full ${feedStatus === "available" ? "bg-emerald-400" : feedStatus === "loading" ? "bg-amber-300 animate-pulse" : "bg-rose-300"}`} />
             {feedStatus === "loading" ? "Checking calendar feed" : feedStatus === "available" ? "Feed connected" : "Feed unavailable"}
           </span>
         </div>
