@@ -8328,6 +8328,13 @@ var authenticate = async (req, res, next) => {
 };
 
 // src/services/crmService.ts
+var StaleEditConflictError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.code = "STALE_EDIT_CONFLICT";
+    this.name = "StaleEditConflictError";
+  }
+};
 function validateStageTransition(currentStage, targetStage, dealData, options) {
   if (currentStage === targetStage) {
     return { valid: true };
@@ -8682,6 +8689,180 @@ var CrmService = class {
   }
   async getPipelineMetrics(ownerId) {
     return this.getMetrics(ownerId);
+  }
+  // ── Transient Retry Helper ───────────────────────────────────────────────
+  /**
+   * Executes an asynchronous operation with exponential backoff retry on transient network errors.
+   */
+  static async withRetry(operation, maxRetries = 3, baseDelayMs = 50) {
+    let attempt = 0;
+    while (true) {
+      try {
+        return await operation();
+      } catch (err) {
+        attempt++;
+        const isNetworkOrTransient = err?.code === "ECONNRESET" || err?.code === "ETIMEDOUT" || err?.message?.includes("fetch failed") || err?.message?.includes("network") || err?.message?.includes("timeout");
+        if (attempt >= maxRetries || !isNetworkOrTransient) {
+          throw err;
+        }
+        const delay = baseDelayMs * Math.pow(2, attempt - 1) + Math.random() * 20;
+        await new Promise((res) => setTimeout(res, delay));
+      }
+    }
+  }
+  // ── Deal Register & Follow-Up Management ─────────────────────────────────
+  /**
+   * Fetches the complete Deal Register for an owner with associated contact details,
+   * scheduled follow-up tasks, and pending action counts.
+   */
+  async listDealsRegister(ownerId, filter) {
+    const [deals, contacts, followups] = await Promise.all([
+      this.getDeals(ownerId, filter),
+      this.getContacts(ownerId),
+      this.getAllFollowUps(ownerId)
+    ]);
+    const contactMap = new Map(contacts.map((c) => [c.id, c]));
+    const followupsByDeal = /* @__PURE__ */ new Map();
+    for (const f of followups) {
+      const list = followupsByDeal.get(f.deal_id) || [];
+      list.push(f);
+      followupsByDeal.set(f.deal_id, list);
+    }
+    const items = deals.map((deal) => {
+      const dealFollowups = followupsByDeal.get(deal.id) || [];
+      const pendingCount = dealFollowups.filter((f) => f.status === "pending").length;
+      return {
+        ...deal,
+        contact: contactMap.get(deal.contact_id) || null,
+        followups: dealFollowups,
+        pending_followups_count: pendingCount
+      };
+    });
+    if (filter?.search && filter.search.trim()) {
+      const q = filter.search.trim().toLowerCase();
+      return items.filter(
+        (item) => item.title.toLowerCase().includes(q) || item.contact && item.contact.name.toLowerCase().includes(q) || item.contact && item.contact.email.toLowerCase().includes(q)
+      );
+    }
+    return items;
+  }
+  /**
+   * Fetches all follow-ups owned by the user.
+   */
+  async getAllFollowUps(ownerId) {
+    const { data, error } = await this.client.from("crm_deal_followups").select("*").eq("owner_id", ownerId).order("due_date", { ascending: true });
+    if (error)
+      throw new Error(`[CrmService.getAllFollowUps]: ${error.message}`);
+    return data || [];
+  }
+  /**
+   * Fetches all follow-ups for a specific deal owned by the user.
+   */
+  async getDealFollowUps(dealId, ownerId) {
+    const { data, error } = await this.client.from("crm_deal_followups").select("*").eq("deal_id", dealId).eq("owner_id", ownerId).order("due_date", { ascending: true });
+    if (error)
+      throw new Error(`[CrmService.getDealFollowUps]: ${error.message}`);
+    return data || [];
+  }
+  /**
+   * Fetches a single follow-up by ID scoped strictly to the authenticated owner.
+   */
+  async getFollowUpById(id, ownerId) {
+    const { data, error } = await this.client.from("crm_deal_followups").select("*").eq("id", id).eq("owner_id", ownerId).maybeSingle();
+    if (error)
+      throw new Error(`[CrmService.getFollowUpById]: ${error.message}`);
+    return data;
+  }
+  /**
+   * Creates a new deal follow-up task with owner-only isolation and auto-audit logging.
+   */
+  async createDealFollowUp(arg1, arg2) {
+    const ownerId = typeof arg1 === "string" ? arg1 : arg2;
+    const payload = typeof arg1 === "object" ? arg1 : arg2;
+    if (!payload.title || !payload.title.trim()) {
+      throw new Error("[CrmService.createDealFollowUp]: Follow-up title is required.");
+    }
+    if (!payload.deal_id) {
+      throw new Error("[CrmService.createDealFollowUp]: Associated deal_id is required.");
+    }
+    const record = {
+      deal_id: payload.deal_id,
+      owner_id: ownerId,
+      title: payload.title.trim(),
+      notes: payload.notes || null,
+      due_date: payload.due_date || null,
+      status: payload.status || "pending",
+      priority: payload.priority || "medium",
+      version: 1
+    };
+    const { data, error } = await this.client.from("crm_deal_followups").insert(record).select().single();
+    if (error)
+      throw new Error(`[CrmService.createDealFollowUp]: ${error.message}`);
+    try {
+      await this.createActivity(ownerId, {
+        deal_id: payload.deal_id,
+        activity_type: "milestone",
+        summary: `Scheduled follow-up: ${record.title}${record.due_date ? ` (Due: ${new Date(record.due_date).toLocaleDateString()})` : ""}`,
+        metadata_json: {
+          followup_id: data.id,
+          priority: record.priority,
+          status: record.status
+        }
+      });
+    } catch (auditErr) {
+      console.warn("[CrmService.createDealFollowUp]: Non-fatal activity logging error:", auditErr);
+    }
+    return data;
+  }
+  /**
+   * Updates an existing follow-up with optimistic concurrency control (stale-edit protection).
+   * Throws StaleEditConflictError if the expectedVersion does not match current DB version.
+   */
+  async updateDealFollowUp(id, arg1, arg2, expectedVersion) {
+    const ownerId = typeof arg1 === "string" ? arg1 : arg2;
+    const updates = typeof arg1 === "object" ? arg1 : arg2;
+    const current = await this.getFollowUpById(id, ownerId);
+    if (!current) {
+      throw new Error(`[CrmService.updateDealFollowUp]: Follow-up '${id}' not found or unauthorized for owner '${ownerId}'`);
+    }
+    if (current.version !== expectedVersion) {
+      throw new StaleEditConflictError(
+        `[CrmService.updateDealFollowUp]: Stale edit conflict detected. The follow-up has been modified by another operation. Expected version ${expectedVersion}, but found ${current.version}.`
+      );
+    }
+    const patch = {
+      ...updates,
+      version: current.version + 1,
+      updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const { data, error } = await this.client.from("crm_deal_followups").update(patch).eq("id", id).eq("owner_id", ownerId).eq("version", expectedVersion).select().single();
+    if (error)
+      throw new Error(`[CrmService.updateDealFollowUp]: ${error.message}`);
+    if (updates.status === "completed" && current.status !== "completed") {
+      try {
+        await this.createActivity(ownerId, {
+          deal_id: current.deal_id,
+          activity_type: "milestone",
+          summary: `Completed follow-up: ${current.title}`,
+          metadata_json: {
+            followup_id: id,
+            completed_at: (/* @__PURE__ */ new Date()).toISOString()
+          }
+        });
+      } catch (auditErr) {
+        console.warn("[CrmService.updateDealFollowUp]: Non-fatal activity logging error:", auditErr);
+      }
+    }
+    return data;
+  }
+  /**
+   * Deletes a follow-up scoped strictly to the authenticated owner.
+   */
+  async deleteDealFollowUp(id, ownerId) {
+    const { error } = await this.client.from("crm_deal_followups").delete().eq("id", id).eq("owner_id", ownerId);
+    if (error)
+      throw new Error(`[CrmService.deleteDealFollowUp]: ${error.message}`);
+    return true;
   }
 };
 var crmService = new CrmService();
