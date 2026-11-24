@@ -88,6 +88,7 @@ export const MarketSnapshot: React.FC = () => {
               <th scope="col">Last price</th>
               <th scope="col">24h change</th>
               <th scope="col">Status</th>
+              <th scope="col">Source / timestamp</th>
             </tr>
           </thead>
           <tbody>
@@ -100,7 +101,7 @@ export const MarketSnapshot: React.FC = () => {
                 ? new Date(quote.timestamp).toLocaleString()
                 : "Timestamp not supplied";
               return (
-                <tr key={quote.symbol} title={"Source: " + quote.source + " · " + sourceTime}>
+                <tr key={quote.symbol}>
                   <th scope="row">
                     <span className="ifx-instrument-name">{quote.symbol}</span>
                   </th>
@@ -112,11 +113,15 @@ export const MarketSnapshot: React.FC = () => {
                       {STATUS_LABELS[quote.status]}
                     </span>
                   </td>
+                  <td className="ifx-quote-provenance">
+                    <strong>{quote.source || "Provider not identified"}</strong>
+                    <span>{sourceTime}</span>
+                  </td>
                 </tr>
               );
             })}
             {isLoading && quotes.length === 0 && (
-              <tr><td colSpan={4} className="ifx-market-empty">Connecting to the configured market-data source…</td></tr>
+              <tr><td colSpan={5} className="ifx-market-empty">Connecting to the configured market-data source…</td></tr>
             )}
             {!isLoading && quotes.length === 0 && (
               <tr><td colSpan={4} className="ifx-market-empty">No quote response is currently available. No sample prices are shown.</td></tr>
@@ -126,7 +131,7 @@ export const MarketSnapshot: React.FC = () => {
       </div>
 
       <div className="ifx-market-snapshot-foot">
-        <span>Updated {updatedLabel}</span>
+        <span>Request checked {updatedLabel}</span>
         <span>Each instrument carries its own provider status and timestamp.</span>
         <a href="/intelligence" className="ifx-text-link">Market intelligence <ArrowUpRight size={13} /></a>
       </div>
