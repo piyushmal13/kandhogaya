@@ -1,0 +1,449 @@
+import React, { useState, useCallback } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  Loader2,
+  ShieldAlert,
+  ShieldCheck,
+  TrendingDown,
+  TrendingUp,
+  Upload,
+  X,
+} from "lucide-react";
+import type { TradeExecution } from "../../lib/forexMath";
+import { parseMt5Report } from "../../utils/mt5Parser";
+import { evaluateTradeRisks } from "../../utils/tradeRiskGuard";
+import { bulkUpsertTrades } from "../../services/journalService";
+
+export interface StatementImportModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: (result: { inserted: number; skipped: number; total: number }) => void;
+  accountId?: string;
+  userEmail?: string;
+}
+
+interface PreviewSummary {
+  fileName: string;
+  fileSizeKb: string;
+  totalTrades: number;
+  netPnl: number;
+  grossProfit: number;
+  grossLoss: number;
+  winRatePct: number;
+  dateRange: string;
+  tradesWithoutSL: number;
+  symbols: string[];
+}
+
+export const StatementImportModal: React.FC<StatementImportModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  accountId,
+  userEmail,
+}) => {
+  const [dragActive, setDragActive] = useState(false);
+  const [parsing, setParsing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Preview state - preserved on save failures
+  const [previewTrades, setPreviewTrades] = useState<TradeExecution[] | null>(null);
+  const [summary, setSummary] = useState<PreviewSummary | null>(null);
+
+  const resetState = useCallback(() => {
+    setPreviewTrades(null);
+    setSummary(null);
+    setErrorMessage(null);
+    setParsing(false);
+    setSaving(false);
+  }, []);
+
+  const handleCancel = useCallback(() => {
+    // Guaranteed: Cancel writes absolutely nothing to the database
+    resetState();
+    onClose();
+  }, [resetState, onClose]);
+
+  const processFileContent = (content: string, fileName: string, fileSize: number) => {
+    try {
+      setParsing(true);
+      setErrorMessage(null);
+
+      if (!content.trim()) {
+        throw new Error("The selected statement file is empty.");
+      }
+
+      const parseResult = parseMt5Report(content);
+      const trades = parseResult.trades;
+
+      if (!trades.length) {
+        throw new Error("No closed trade records found. Ensure your MT4/MT5 report includes closed deals.");
+      }
+
+      // Calculate preview statistics
+      const wins = trades.filter((t) => t.pnl > 0);
+      const losses = trades.filter((t) => t.pnl < 0);
+      const netPnl = trades.reduce((acc, t) => acc + t.pnl, 0);
+      const grossProfit = wins.reduce((acc, t) => acc + t.pnl, 0);
+      const grossLoss = Math.abs(losses.reduce((acc, t) => acc + t.pnl, 0));
+      const winRatePct = (wins.length / trades.length) * 100;
+
+      const riskAudit = evaluateTradeRisks(trades, 10000);
+      const symbols = Array.from(new Set(trades.map((t) => t.symbol.toUpperCase()))).slice(0, 6);
+
+      // Date range
+      const dates = trades
+        .map((t) => new Date(t.closeTime || t.openTime).getTime())
+        .filter((d) => Number.isFinite(d))
+        .sort((a, b) => a - b);
+
+      const dateRangeStr = dates.length >= 2
+        ? `${new Date(dates[0]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} — ${new Date(dates[dates.length - 1]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+        : "Single session";
+
+      setSummary({
+        fileName,
+        fileSizeKb: (fileSize / 1024).toFixed(1) + " KB",
+        totalTrades: trades.length,
+        netPnl,
+        grossProfit,
+        grossLoss,
+        winRatePct,
+        dateRange: dateRangeStr,
+        tradesWithoutSL: riskAudit.tradesWithoutStopLoss,
+        symbols,
+      });
+
+      // Populate preview trades for user confirmation
+      setPreviewTrades(trades);
+    } catch (err: any) {
+      setErrorMessage(err.message || "Failed to parse statement.");
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = String(event.target?.result || "");
+      processFileContent(content, file.name, file.size);
+    };
+    reader.onerror = () => {
+      setErrorMessage("Unable to read file from disk.");
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragActive(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = String(event.target?.result || "");
+      processFileContent(content, file.name, file.size);
+    };
+    reader.onerror = () => {
+      setErrorMessage("Unable to read dropped file.");
+    };
+    reader.readAsText(file);
+  };
+
+  const handleConfirmSave = async () => {
+    if (!previewTrades || !previewTrades.length || saving) return;
+
+    try {
+      setSaving(true);
+      setErrorMessage(null);
+
+      // Perform idempotent bulk upsert
+      const result = await bulkUpsertTrades(previewTrades, accountId);
+
+      // Reset local state and notify parent
+      resetState();
+      onSuccess(result);
+      onClose();
+    } catch (err: any) {
+      // Guaranteed: A failed save preserves the preview so user doesn't lose parsed data
+      setErrorMessage(err.message || "Database persistence failed. Your statement preview is preserved.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#06080D]/85 backdrop-blur-md">
+      <div className="relative flex flex-col max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37]">
+              <Upload className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-bold text-white">Import Broker Statement</h3>
+                <span className="rounded bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[#10B981]">
+                  Private Vault
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                {userEmail ? `Target Account: ${userEmail}` : "MetaTrader 5, MetaTrader 4, & cTrader Reports"}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleCancel}
+            aria-label="Close modal"
+            className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white transition"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* Error Banner */}
+          {errorMessage && (
+            <div className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-bold">Import Notice</div>
+                <div>{errorMessage}</div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 1: Upload Zone (shown when no preview exists) */}
+          {!previewTrades && (
+            <div className="space-y-4">
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragActive(true);
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={handleDrop}
+                className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center transition cursor-pointer ${
+                  dragActive
+                    ? "border-[#D4AF37] bg-[#D4AF37]/5"
+                    : "border-white/15 bg-[#06080D]/60 hover:border-[#D4AF37]/50 hover:bg-[#06080D]"
+                }`}
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D4AF37]/20 bg-[#D4AF37]/10 text-[#D4AF37] mb-4">
+                  {parsing ? (
+                    <Loader2 className="h-7 w-7 animate-spin" />
+                  ) : (
+                    <FileText className="h-7 w-7" />
+                  )}
+                </div>
+                <span className="text-sm font-semibold text-white">
+                  {parsing ? "Parsing trade records…" : "Drop your broker report here or click to browse"}
+                </span>
+                <span className="mt-1 font-mono text-xs text-slate-400">
+                  Accepts MT5/MT4 HTML, XML, or CSV trade history reports
+                </span>
+                <input
+                  type="file"
+                  accept=".htm,.html,.xml,.csv,.txt"
+                  onChange={handleFileInput}
+                  disabled={parsing}
+                  className="hidden"
+                />
+              </label>
+
+              {/* Security & Verification Callout */}
+              <div className="grid gap-3 sm:grid-cols-2 font-mono text-[11px] text-slate-400">
+                <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-[#06080D] p-3">
+                  <ShieldCheck className="h-4 w-4 text-[#10B981] shrink-0" />
+                  <span>Client-Side Parsing: Never sent to external third parties.</span>
+                </div>
+                <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-[#06080D] p-3">
+                  <CheckCircle2 className="h-4 w-4 text-[#D4AF37] shrink-0" />
+                  <span>Idempotent Sync: Re-importing ignores duplicates.</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Statement Preview (shown when parsed) */}
+          {previewTrades && summary && (
+            <div className="space-y-6">
+              {/* Summary Stats Grid */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
+                  <div className="font-mono text-[10px] uppercase text-slate-400">Total Executions</div>
+                  <div className="mt-1 font-mono text-xl font-bold text-white">
+                    {summary.totalTrades}
+                  </div>
+                  <div className="font-mono text-[10px] text-slate-500 mt-0.5 truncate">
+                    {summary.fileName}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
+                  <div className="font-mono text-[10px] uppercase text-slate-400">Net Realized P&L</div>
+                  <div
+                    className={`mt-1 font-mono text-xl font-bold ${
+                      summary.netPnl >= 0 ? "text-[#10B981]" : "text-rose-400"
+                    }`}
+                  >
+                    {summary.netPnl >= 0 ? "+" : ""}${summary.netPnl.toFixed(2)}
+                  </div>
+                  <div className="font-mono text-[10px] text-slate-500 mt-0.5">
+                    {summary.winRatePct.toFixed(1)}% Win Rate
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
+                  <div className="font-mono text-[10px] uppercase text-slate-400">Date Horizon</div>
+                  <div className="mt-1 font-mono text-xs font-semibold text-white">
+                    {summary.dateRange}
+                  </div>
+                  <div className="font-mono text-[10px] text-slate-500 mt-0.5">
+                    {summary.symbols.join(", ")}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#06080D] p-4">
+                  <div className="font-mono text-[10px] uppercase text-slate-400">Risk Guard Audit</div>
+                  <div
+                    className={`mt-1 font-mono text-xl font-bold ${
+                      summary.tradesWithoutSL > 0 ? "text-amber-400" : "text-[#10B981]"
+                    }`}
+                  >
+                    {summary.tradesWithoutSL > 0 ? `${summary.tradesWithoutSL} No-SL` : "Passed"}
+                  </div>
+                  <div className="font-mono text-[10px] text-slate-500 mt-0.5">
+                    {summary.tradesWithoutSL > 0 ? "Uncapped risk detected" : "All positions protected"}
+                  </div>
+                </div>
+              </div>
+
+              {/* No-SL Risk Warning Banner if present */}
+              {summary.tradesWithoutSL > 0 && (
+                <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
+                  <span>
+                    <strong>Behavioral Risk Warning:</strong> {summary.tradesWithoutSL} position(s) were closed without a stop loss order. Importing these will log them into your Behavioral Tilt risk matrix.
+                  </span>
+                </div>
+              )}
+
+              {/* Scrollable Trades Preview Table */}
+              <div className="rounded-xl border border-white/10 bg-[#06080D] overflow-hidden">
+                <div className="border-b border-white/10 px-4 py-2.5 flex items-center justify-between text-xs font-mono text-slate-400">
+                  <span>Parsed Statement Preview (First {Math.min(previewTrades.length, 25)} of {previewTrades.length})</span>
+                  <span>Review Before Saving</span>
+                </div>
+                <div className="max-h-60 overflow-y-auto">
+                  <table className="w-full text-left font-mono text-[11px]">
+                    <thead className="sticky top-0 bg-[#0A0E17] border-b border-white/10 text-slate-400">
+                      <tr>
+                        <th className="py-2 px-3">Ticket</th>
+                        <th className="py-2 px-3">Time</th>
+                        <th className="py-2 px-3">Symbol</th>
+                        <th className="py-2 px-3">Side</th>
+                        <th className="py-2 px-3">Lots</th>
+                        <th className="py-2 px-3">Open</th>
+                        <th className="py-2 px-3">Close</th>
+                        <th className="py-2 px-3 text-right">P&L</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-slate-300">
+                      {previewTrades.slice(0, 25).map((t, idx) => (
+                        <tr key={t.ticket || idx} className="hover:bg-white/[0.02]">
+                          <td className="py-2 px-3 text-slate-400">{t.ticket || "Auto-Gen"}</td>
+                          <td className="py-2 px-3 text-slate-400">
+                            {t.closeTime ? new Date(t.closeTime).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—"}
+                          </td>
+                          <td className="py-2 px-3 font-semibold text-white">{t.symbol}</td>
+                          <td className="py-2 px-3">
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                                t.direction === "BUY"
+                                  ? "bg-[#10B981]/15 text-[#10B981]"
+                                  : "bg-rose-500/15 text-rose-400"
+                              }`}
+                            >
+                              {t.direction}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3">{t.lots}</td>
+                          <td className="py-2 px-3">{t.openPrice}</td>
+                          <td className="py-2 px-3">{t.closePrice}</td>
+                          <td
+                            className={`py-2 px-3 text-right font-bold ${
+                              t.pnl >= 0 ? "text-[#10B981]" : "text-rose-400"
+                            }`}
+                          >
+                            {t.pnl >= 0 ? "+" : ""}${t.pnl.toFixed(2)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer Controls */}
+        <div className="flex items-center justify-between border-t border-white/10 bg-[#06080D] px-6 py-4">
+          <div className="font-mono text-[11px] text-slate-400">
+            {previewTrades
+              ? `${previewTrades.length} trades staged for confirmation.`
+              : "No statement selected."}
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Cancel Button: Guaranteed to write nothing */}
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={saving}
+              className="rounded-xl border border-white/15 px-5 py-2.5 font-mono text-xs font-semibold text-slate-300 hover:border-white/30 hover:text-white transition cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+
+            {/* Confirm & Save Button */}
+            {previewTrades && (
+              <button
+                type="button"
+                onClick={handleConfirmSave}
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] shadow-lg shadow-[#D4AF37]/20 hover:bg-[#E8CC91] transition cursor-pointer disabled:opacity-50"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Saving to Journal…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Confirm &amp; Save ({previewTrades.length} Trades)</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -57,11 +57,23 @@ export async function fetchOrCreateDefaultAccount(): Promise<JournalAccount> {
   return created as unknown as JournalAccount;
 }
 
+export function generateDeterministicTicket(trade: TradeInput): string {
+  if (trade.ticket && trade.ticket.trim().length > 0) {
+    return trade.ticket.trim();
+  }
+  const sym = trade.symbol.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const oTime = Math.round(new Date(trade.openTime).getTime() / 1000) || 0;
+  const cTime = Math.round(new Date(trade.closeTime).getTime() / 1000) || 0;
+  const lots = Math.round((Number(trade.lots) || 0) * 100);
+  const oPrice = Math.round((Number(trade.openPrice) || 0) * 1000);
+  return `SYN_${sym}_${oTime}_${cTime}_${lots}_${oPrice}`;
+}
+
 function toDatabaseTrade(trade: TradeInput, account: JournalAccount, userId: string) {
   return {
     account_id: account.id,
     user_id: userId,
-    ticket_number: trade.ticket?.trim() || null,
+    ticket_number: generateDeterministicTicket(trade),
     symbol: trade.symbol.trim().toUpperCase(),
     direction: trade.direction,
     lots: trade.lots,
@@ -100,9 +112,12 @@ function fromDatabaseTrade(row: any): JournalTrade {
 export async function fetchTrades(accountId?: string): Promise<JournalTrade[]> {
   const userId = await requireUserId();
   const account = accountId ? null : await fetchOrCreateDefaultAccount();
-  let query = supabase.from("journal_trades").select(tradeColumns).eq("user_id", userId)
+  const query = supabase
+    .from("journal_trades")
+    .select(tradeColumns)
+    .eq("user_id", userId)
+    .eq("account_id", accountId || account!.id)
     .order("close_time", { ascending: true });
-  query = query.eq("account_id", accountId || account!.id);
   const { data, error } = await query;
   if (error) throw new Error(`Unable to load journal trades: ${error.message}`);
   return (data || []).map(fromDatabaseTrade);
@@ -147,8 +162,8 @@ export async function deleteTrade(id: string): Promise<void> {
   if (error) throw new Error(`Unable to delete trade: ${error.message}`);
 }
 
-export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string): Promise<{ inserted: number; skipped: number }> {
-  if (!trades.length) return { inserted: 0, skipped: 0 };
+export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string): Promise<{ inserted: number; skipped: number; total: number }> {
+  if (!trades.length) return { inserted: 0, skipped: 0, total: 0 };
   const userId = await requireUserId();
   const account = accountId ? { id: accountId, currency: trades[0].accountCurrency || "USD" } as JournalAccount : await fetchOrCreateDefaultAccount();
   const rows = trades.map(t => toDatabaseTrade(t, account, userId));
@@ -157,7 +172,7 @@ export async function bulkUpsertTrades(trades: TradeInput[], accountId?: string)
     .select("id");
   if (error) throw new Error(`Unable to import trades: ${error.message}`);
   const inserted = data?.length ?? 0;
-  return { inserted, skipped: trades.length - inserted };
+  return { inserted, skipped: trades.length - inserted, total: trades.length };
 }
 
 export async function createAccount(input: {

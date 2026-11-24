@@ -81,20 +81,23 @@ export const EconomicCalendar: React.FC = () => {
           <CalendarWidget />
 
           {/* Bottom Context Banner: Connect Calendar to Trading Journal */}
-          <div className="p-8 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="p-8 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
             <div className="space-y-2 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#10B981]/10 border border-[#10B981]/30 text-[#10B981] font-mono text-[10px] font-bold uppercase tracking-widest">
+                Macro Execution Forensics
+              </div>
               <h3 className="text-lg font-bold text-white">
-                Log Your Trades Around Macro News Releases
+                Log &amp; Audit Your Trades Around Scheduled Macro Releases
               </h3>
               <p className="text-xs text-white/60 max-w-xl">
-                Record your trades around scheduled releases and review your own execution notes in the IFXTrades journal.
+                Import your MetaTrader or cTrader statement into your private Sovereign Quant Journal to inspect tick-level MAE/MFE and news event slippage.
               </p>
             </div>
             <Link
-              to="/tradebook"
-              className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer shrink-0"
+              to="/journal?source=calendar&action=import"
+              className="px-6 py-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-mono font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer shrink-0"
             >
-              Open Tradebook
+              <span>Import to Private Journal</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

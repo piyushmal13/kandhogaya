@@ -24,6 +24,7 @@ import { parseMt5Report } from "../utils/mt5Parser";
 import { calculateJournalAnalytics } from "../utils/journalAnalytics";
 import { evaluateTradeRisks, type TradeRiskAlert } from "../utils/tradeRiskGuard";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
+import { StatementImportModal } from "../components/journal/StatementImportModal";
 
 interface TradeDraft {
   ticket: string; symbol: string; direction: "BUY" | "SELL"; lots: string;
@@ -82,6 +83,7 @@ export const TradingJournal: React.FC = () => {
     }
     return "log";
   });
+  const [statementImportOpen, setStatementImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [dismissedAlerts, setDismissedAlerts] = useState<Record<string, boolean>>({});
 
@@ -455,11 +457,14 @@ export const TradingJournal: React.FC = () => {
           {/* Quick Import Button */}
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => openTradeForm()} className="px-5 py-2.5 rounded-xl border border-[#D4AF37]/50 text-[#D4AF37] font-bold text-xs uppercase tracking-widest hover:bg-[#D4AF37]/10">Add Trade</button>
-            <label className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setStatementImportOpen(true)}
+              className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer"
+            >
               <Upload className="w-4 h-4" />
               Import Statement
-              <input type="file" accept=".xml,.htm,.html" onChange={handleFileUpload} className="hidden" />
-            </label>
+            </button>
           </div>
         </div>
 
@@ -914,21 +919,19 @@ export const TradingJournal: React.FC = () => {
                 </div>
               </div>
 
-              <label className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-white/20 hover:border-[#D4AF37] bg-[#06080D]/60 hover:bg-[#06080D] transition-all cursor-pointer group">
+              <button
+                type="button"
+                onClick={() => setStatementImportOpen(true)}
+                className="w-full flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-white/20 hover:border-[#D4AF37] bg-[#06080D]/60 hover:bg-[#06080D] transition-all cursor-pointer group"
+              >
                 <Upload className="w-8 h-8 text-white/40 group-hover:text-[#D4AF37] mb-3 transition-colors" />
                 <span className="text-sm font-bold text-white group-hover:text-[#D4AF37] transition-colors">
-                  Drop Your MT5 / MT4 Statement Here or Click to Browse
+                  Open Statement Import Terminal (Preview Before Saving)
                 </span>
                 <span className="text-[11px] text-white/40 font-mono mt-1">
-                  Accepts .html, .htm, .xml, and .csv broker trade reports
+                  Accepts .html, .htm, .xml, and .csv broker trade reports with live preview &amp; deduplication
                 </span>
-                <input
-                  type="file"
-                  accept=".htm,.html,.xml,.csv,.txt"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
+              </button>
 
               <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 text-xs font-mono text-white/60 space-y-1">
                 <span className="text-[#D4AF37] font-bold uppercase tracking-wider block">
@@ -1079,6 +1082,21 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
           </div>
         )}
 
+
+        {/* Statement Import Modal with Preview and Risk Guard */}
+        <StatementImportModal
+          isOpen={statementImportOpen}
+          onClose={() => setStatementImportOpen(false)}
+          accountId={accountId || undefined}
+          userEmail={user?.email}
+          onSuccess={async (result) => {
+            setStatementImportOpen(false);
+            setImportNotice(`Import complete: ${result.inserted} trades saved, ${result.skipped} duplicate(s) skipped.`);
+            const refreshed = await fetchTrades(accountId || undefined);
+            setTrades(refreshed);
+            setActiveTab('log');
+          }}
+        />
 
       </div>
     </div>
