@@ -15,7 +15,7 @@ export interface MacroEconomicEvent {
   title: string;
   country: string;
   currency: string;
-  impact: "high" | "medium" | "low";
+  impact: "high" | "medium" | "low" | "unknown";
   scheduled_at: string;
   actual?: string | null;
   forecast?: string | null;
@@ -65,12 +65,12 @@ export const CalendarWidget: React.FC = () => {
             title: String(item.title || item.headline),
             country: String(item.country || "—"),
             currency: String(item.currency),
-            impact: item.impact === "extreme" || item.impact === "high" ? "high" : item.impact === "medium" ? "medium" : "low",
+            impact: item.impact === "extreme" || item.impact === "high" ? "high" : item.impact === "medium" ? "medium" : item.impact === "low" ? "low" : "unknown",
             scheduled_at: String(item.scheduled_at),
             actual: item.actual !== undefined && item.actual !== null ? String(item.actual) : null,
             forecast: item.forecast !== undefined && item.forecast !== null ? String(item.forecast) : null,
             previous: item.previous !== undefined && item.previous !== null ? String(item.previous) : null,
-            category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "growth",
+            category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "other",
             volatilityPips: item.volatilityPips ? String(item.volatilityPips) : undefined,
             source: item.source ? String(item.source) : undefined,
             sourceUrl: typeof item.source_url === "string" && /^https?:\/\//i.test(item.source_url) ? item.source_url : undefined
@@ -352,7 +352,7 @@ export const CalendarWidget: React.FC = () => {
                             ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
                             : "bg-slate-500/10 text-slate-400 border border-slate-500/20"
                           }`}>
-                          {event.impact}
+                          {event.impact === "unknown" ? "Not supplied" : event.impact}
                         </span>
                         {event.volatilityPips && (
                           <span className="text-[10px] font-mono text-[#D4AF37]/80 hidden md:inline">
