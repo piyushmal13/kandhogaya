@@ -194,17 +194,17 @@ export const Intelligence: React.FC = () => {
             {/* Filter Pills */}
             <div className="flex items-center gap-2 overflow-x-auto pt-8 pb-2 scrollbar-none">
               <span className="text-xs text-slate-400 flex items-center gap-1 mr-2 uppercase tracking-wider font-semibold">
-                <Filter className="w-3.5 h-3.5" /> Filter:
+                <Filter className="w-3.5 h-3.5" /> Markets:
               </span>
               {[
-                { id: "all", label: "All Telemetry" },
+                { id: "all", label: "All news" },
                 { id: "central_banks", label: "Central Banks" },
-                { id: "majors", label: "G10 Majors" },
+                { id: "majors", label: "Forex" },
                 { id: "gold", label: "Gold (XAUUSD)" },
                 { id: "commodities", label: "Commodities & Energy" },
-                { id: "crypto", label: "Digital Assets" },
+                { id: "crypto", label: "Crypto" },
                 { id: "regulation", label: "Regulation & Risk" },
-                { id: "high_impact", label: "High Volatility Only" }
+                { id: "high_impact", label: "High impact" }
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -230,7 +230,7 @@ export const Intelligence: React.FC = () => {
               {news.map((item, index) => (
                 <article
                   key={item.id}
-                  className="bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-xl p-5 sm:p-6 transition-all duration-200 group"
+                  className="border-b border-white/10 py-6 first:pt-0 group"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2">
@@ -267,12 +267,12 @@ export const Intelligence: React.FC = () => {
 
                   <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-white/5 text-xs text-slate-400 font-mono">
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-500">Source:</span>
+                      <span className="text-slate-500">Reporting source:</span>
                       <span className="text-slate-300 font-semibold">{item.source}</span>
                       {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:text-white">Original source ↗</a>}
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-500">Asset Skew:</span>
+                      <span className="text-slate-500">Related:</span>
                       {item.relatedSymbols.map((sym) => (
                         <span key={sym} className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-white font-bold text-[10px]">
                           {sym}
@@ -292,63 +292,27 @@ export const Intelligence: React.FC = () => {
               )}
             </div>
 
-            {/* Right 1 Col: Institutional Execution Shield & Manual Card */}
-            <div className="space-y-6">
-              {/* Research methodology and source transparency */}
-              <div className="bg-[#0D121D] border border-[#D4AF37]/25 rounded-2xl p-6">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] mb-3">
-                  <ShieldCheck className="w-4 h-4" /> Source transparency
+            <aside className="space-y-6">
+              <section className="border-t-2 border-[#D6B46A] bg-[#10151D] p-5">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">Editorial standards</div>
+                <h2 className="mt-3 text-xl font-semibold leading-tight text-white">Every update needs a source.</h2>
+                <p className="mt-3 text-sm leading-6 text-slate-300">We show the originating publisher, original link and publication time when supplied. IFXTrades commentary is kept distinct from publisher reporting. Missing source details are not guessed.</p>
+                <Link to="/research" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#D6B46A] hover:text-white">How we cover markets <ArrowRight className="h-4 w-4" /></Link>
+              </section>
+              <section className="border-t border-white/20 pt-5">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Trader community</div>
+                <h2 className="mt-3 text-xl font-semibold leading-tight text-white">Discuss what the news means.</h2>
+                <p className="mt-3 text-sm leading-6 text-slate-400">Join market discussions with other traders. Community opinions are separate from source reporting.</p>
+                <Link to="/community" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#D6B46A] hover:text-white">Open community <ArrowRight className="h-4 w-4" /></Link>
+              </section>
+              <section className="border-t border-white/20 pt-5">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Sources in this feed</div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {Array.from(new Set(news.map(item => item.source).filter(source => source && source !== "Source not identified"))).slice(0, 8).map(source => <span key={source} className="border border-white/10 px-2.5 py-1.5 text-xs text-slate-300">{source}</span>)}
+                  {sourceCount === 0 && <span className="text-sm text-slate-500">No publisher records in this feed response.</span>}
                 </div>
-                <h4 className="text-base font-bold text-white">Know where each update comes from.</h4>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Publisher names and original links are shown when the connected feed supplies them. IFXTrades does not label an item as verified when its source details are missing.
-                </p>
-                <div className="mt-4 pt-4 border-t border-white/10">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500">Publishers represented in this view</div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {Array.from(new Set(news.map(item => item.source).filter(Boolean))).slice(0, 6).map(source => <span key={source} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-slate-300">{source}</span>)}
-                    {sourceCount === 0 && <span className="text-xs text-slate-400">No publisher records available</span>}
-                  </div>
-                </div>
-                <Link to="/research" className="mt-5 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold transition-all">
-                  Research desk & editorial standards <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-              {/* Free Auditor Lead Magnet Banner */}
-              <div className="bg-gradient-to-br from-[#0D121D] to-[#0A1628] border border-sky-500/30 rounded-2xl p-6">
-                <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                  FREE QUANTITATIVE TOOL
-                </span>
-                <h4 className="text-lg font-bold text-white mt-3">Strategy Risk Auditor</h4>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Paste your MQL5 or Pine Script code to check if it violates prop firm daily loss limits (&lt;4.5%) before risking capital.
-                </p>
-                <Link
-                  to="/auditor"
-                  className="mt-4 inline-flex items-center gap-2 py-2.5 px-4 rounded-xl bg-[#38BDF8] text-[#06080D] font-black text-xs uppercase tracking-wider hover:bg-white transition-all w-full justify-center"
-                >
-                  <Zap className="w-3.5 h-3.5" /> Audit Your Strategy Free
-                </Link>
-              </div>
-
-              {/* Research Desk Subscription */}
-              <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                  <Calendar className="w-4 h-4 text-[#D4AF37]" /> Sunday Live Desk Briefing
-                </div>
-                <h4 className="text-base font-bold text-white">Join the Weekly Institutional Brief</h4>
-                <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  Every Sunday at 20:00 GMT, our quantitative desk reviews central bank balance sheet expansion, sovereign debt auctions, and weekly FX regime biases.
-                </p>
-                <Link
-                  to="/academy"
-                  className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#D4AF37] hover:underline"
-                >
-                  Reserve Your Seat <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
+              </section>
+            </aside>
           </div>
         </section>
       </div>
