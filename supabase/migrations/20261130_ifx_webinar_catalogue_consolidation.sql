@@ -80,4 +80,8 @@ WHERE title IN (
 
 -- Remove only the named fake sponsor examples attached to those demo webinars.
 DELETE FROM public.webinar_sponsors
-WHERE name IN ('Bullion Global', 'XAU Capital', 'Algo Labs', 'Quant Systems');
+WHERE webinar_id IN (
+  SELECT id FROM public.webinars
+  WHERE title IN ('Gold Market Outlook — Q3 2026', 'Algorithmic Trading Masterclass', 'Forex Macro Outlook')
+)
+AND name IN ('Bullion Global', 'XAU Capital', 'Algo Labs', 'Quant Systems');
