@@ -51,7 +51,7 @@ export const B2BLiquidity = () => {
       });
 
       if (result.success) {
-        success("B2B Liquidity Brief safely transmitted to institutional desk.");
+        success("Liquidity integration enquiry submitted.");
         setIsSuccess(true);
         setBrokerName("");
         setContactName("");
@@ -70,8 +70,8 @@ export const B2BLiquidity = () => {
   return (
     <div className="bg-[#080B10] text-white selection:bg-[#D6B46A] selection:text-[#080B10] min-h-screen pt-8 pb-16 overflow-hidden relative">
       <PageMeta 
-        title="Direct ECN Tier-1 Liquidity Integration & Co-Location" 
-        description="Direct Prime-of-Prime multi-asset liquidity co-located adjacent to top liquidity providers in Equinix NY4 and LD4 fiber loops. FIX 4.4, MT4/MT5 bridges."
+        title="Liquidity Connectivity & Integration Discovery | IFXTrades" 
+        description="Plan liquidity-provider connectivity, trading platform integration and technical requirements for financial businesses. Provider access, infrastructure and execution arrangements are subject to independent validation."
         path="/b2b/liquidity"
       />
 
@@ -84,25 +84,25 @@ export const B2BLiquidity = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-500/5 border border-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-[0.25em]">
             <Server className="w-3.5 h-3.5 animate-pulse" />
-            Sovereign Prime-of-Prime ECN Aggregation
+            Liquidity connectivity discovery
           </div>
-          <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-none italic">
-            Co-Located <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Equinix NY4</span> Aggregation.
+          <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            Plan your brokerage liquidity architecture.
           </h1>
           <p className="text-gray-400 text-sm leading-relaxed max-w-xl mx-auto font-medium">
-            Since 2019, we have provided global brokerages with direct, conflict-free connections to top-tier bank liquidity. With 6-7 years of trusted operational history, we aggregate pricing streams to help you deliver tight spreads and reliable trade executions to your clients.
+            For brokerages evaluating liquidity connectivity, we help document provider requirements, platform dependencies, integration options and operational checks. Provider relationships, pricing and delivery must be validated with the relevant vendors and agreed separately.
           </p>
         </div>
 
         {/* Dynamic Metric Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-5xl mx-auto mb-24">
           {[
-            { label: "Execution Latency", value: "< 0.05ms", desc: "Cross-connected fiber speed" },
-            { label: "Raw Spread Spacing", value: "0.0 Pips", desc: "No markups, direct feeds" },
-            { label: "Liquidity Depth", value: "20+ Nodes", desc: "Tier-1 bank ECN gateways" },
-            { label: "Aggregated Volume", value: "$12.4B+", desc: "Monthly operational flow" }
+            { label: "Provider model", value: "To be scoped", desc: "Based on your vendor requirements" },
+            { label: "Pricing", value: "Provider-led", desc: "Confirm terms with each provider" },
+            { label: "Connectivity", value: "To be reviewed", desc: "Depends on platform and provider" },
+            { label: "Protocols", value: "By agreement", desc: "Confirm version and implementation" }
           ].map((m, idx) => (
-            <div key={idx} className="p-6 rounded-[2rem] bg-white/[0.01] border border-white/5 text-center">
+            <div key={idx} className="p-6 rounded-xl bg-white/[0.01] border border-white/5 text-center">
               <span className="text-[8px] font-black uppercase tracking-widest text-emerald-400/60 block mb-2">{m.label}</span>
               <h3 className="text-2xl font-black text-white tracking-tighter mb-1 uppercase">{m.value}</h3>
               <span className="text-[8px] text-gray-500 font-bold uppercase tracking-widest">{m.desc}</span>
@@ -120,7 +120,7 @@ export const B2BLiquidity = () => {
                 Direct Market Sourcing
               </div>
               <h2 className="text-3xl font-black uppercase tracking-tight italic">
-                Trusted Liquidity Infrastructure.
+                Integration requirements to evaluate.
               </h2>
             </div>
 
@@ -128,18 +128,18 @@ export const B2BLiquidity = () => {
               {[
                 { 
                   icon: Cpu, 
-                  title: "OneZero Hub & PrimeXM Bridge Aggregation", 
-                  desc: "Connect your servers directly to the world's leading institutional hubs. Orders are routed to the best available bid and ask prices automatically, ensuring your clients get highly accurate execution." 
+                  title: "Third-party hub and bridge requirements", 
+                  desc: "Review the capabilities, access requirements and commercial dependencies of third-party hub and bridge providers before selecting an implementation." 
                 },
                 { 
                   icon: Layers, 
-                  title: "Deep Layer-2 Depth of Market", 
-                  desc: "Fill larger trading volumes smoothly and with minimal price disruption. Access aggregated liquidity streams across currencies, gold, indices, and energy nodes with zero conflicts of interest." 
+                  title: "Liquidity coverage and pricing", 
+                  desc: "Document the instruments, liquidity coverage, pricing model, market hours and execution policies offered by potential providers." 
                 },
                 { 
                   icon: Globe, 
-                  title: "NY4 & LD4 Co-Located Data Centers", 
-                  desc: "Minimize execution delays by bypassing public internet routes. Our servers are installed physically inside the primary Equinix NY4 (New York) and LD4 (London) secure facilities." 
+                  title: "Hosting and network requirements", 
+                  desc: "Map hosting, data-centre, network and security requirements. This enquiry does not imply that IFXTrades operates physical co-location or cross-connects." 
                 }
               ].map((prop, idx) => (
                 <div key={idx} className="flex gap-5">
@@ -157,12 +157,12 @@ export const B2BLiquidity = () => {
 
           {/* Right panel: Glassmorphic Request Form */}
           <div className="lg:col-span-6">
-            <div className="p-10 rounded-[3rem] bg-[#030508]/80 border border-white/10 backdrop-blur-3xl shadow-[0_30px_60px_rgba(0,0,0,0.5)]">
+            <div className="p-10 rounded-xl bg-[#030508]/80 border border-white/10 ">
               {!isSuccess ? (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
-                    <h3 className="text-xl font-black text-white uppercase italic tracking-tighter mb-2">Request Liquidity Setup</h3>
-                    <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Connect your server directly to our institutional feed.</p>
+                    <h3 className="text-xl font-black text-white uppercase italic tracking-tighter mb-2">Discuss liquidity integration</h3>
+                    <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Share your current platform, vendor and technical requirements. This form sends an enquiry; it does not activate a liquidity connection.</p>
                   </div>
 
                   {/* Broker Name */}
@@ -265,7 +265,7 @@ export const B2BLiquidity = () => {
                   </div>
                   <h4 className="text-white font-black text-xl uppercase tracking-tighter">Request Safely Logged</h4>
                   <p className="text-xs text-gray-400 leading-relaxed max-w-sm mx-auto">
-                    Your B2B Liquidity integration brief has been registered. An aggregation specialist will initiate communication with your secure email node within 12 business hours.
+                    Your enquiry was submitted successfully. The team will review the information supplied and respond using the email address you provided.
                   </p>
                   <button 
                     onClick={() => setIsSuccess(false)}
