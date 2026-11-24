@@ -166,7 +166,7 @@ export const Research: React.FC = () => {
                 {stories.map((story) => (
                   <article key={story.editorial_id} className="flex min-h-[290px] flex-col border border-[#dfe5eb] bg-white p-6">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[9px] font-bold uppercase tracking-[.14em] text-[#147d78]">{story.category || "Research"}</span>
+                      <span className="text-[9px] font-bold uppercase tracking-[.14em] text-[#147d78]">{"Research"}</span>
                       <span className="inline-flex items-center gap-1 text-[9px] text-[#84919d]"><Clock3 size={11} /> {story.reading_time_minutes} min</span>
                     </div>
                     <h3 className="mt-5 text-lg font-semibold leading-snug text-[#203950]">{story.headline}</h3>
