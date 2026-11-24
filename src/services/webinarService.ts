@@ -2,7 +2,7 @@ import { supabase } from "../lib/supabase";
 import { Webinar } from "../types";
 import { mapWebinar } from "../utils/dataMapper";
 
-const WEBINAR_EVENT_FIELDS = "id, title, slug, summary, speaker_name, sponsor_broker_name, sponsor_deal_id, scheduled_at, stream_or_join_url, is_published";
+const WEBINAR_EVENT_FIELDS = "id, title, slug, summary, speaker_name, speaker_role, speaker_image_url, cover_image_url, sponsor_broker_name, sponsor_deal_id, co_brand_name, co_brand_logo_url, co_brand_banner_url, scheduled_at, stream_or_join_url, recording_url, duration_minutes, event_status, price_amount, currency, is_paid, capacity, is_published, registration_open, learning_points, agenda, about_content";
 
 export const webinarService = {
   getWebinars: async (): Promise<Webinar[]> => {
