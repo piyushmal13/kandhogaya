@@ -39,6 +39,7 @@ export class LeadController {
       const sponsor_id = body.sponsor_id || null;
       const tx_hash = body.tx_hash || null;
 
+      const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
       const leadRecord = {
         full_name,
         email,
@@ -55,6 +56,7 @@ export class LeadController {
           userAgent: req.headers["user-agent"],
           ip: req.ip,
           submittedAt: new Date().toISOString(),
+          referenceId: refId,
         },
         status: "new",
       };
@@ -105,7 +107,6 @@ export class LeadController {
         return;
       }
 
-      const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
       res.status(200).json({
         success: true,
         message: "Lead received.",

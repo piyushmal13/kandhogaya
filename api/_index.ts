@@ -462,6 +462,7 @@ app.post("/api/leads", async (req: Request, res: Response) => {
     return res.status(400).json({ success: false, error: "A valid email address is required." });
   }
 
+  const refId = "IFX-" + Math.random().toString(36).substring(2, 9).toUpperCase();
   const leadRecord = {
     full_name: typeof body.full_name === "string" ? body.full_name.trim() : typeof body.name === "string" ? body.name.trim() : "",
     email,
@@ -476,7 +477,8 @@ app.post("/api/leads", async (req: Request, res: Response) => {
       company: typeof body.company === "string" ? body.company.trim() : null,
       notes: typeof body.notes === "string" ? body.notes.trim() : null,
       userAgent: req.headers["user-agent"],
-      submittedAt: new Date().toISOString()
+      submittedAt: new Date().toISOString(),
+      referenceId: refId
     },
     status: "new"
   };
@@ -493,7 +495,7 @@ app.post("/api/leads", async (req: Request, res: Response) => {
         const { error: legacyError } = await getSupabase().from("consultations").insert([{
           full_name: leadRecord.full_name,
           email: leadRecord.email,
-          account_size: leadRecord.company || leadRecord.lead_type,
+          account_size: leadRecord.metadata.company || leadRecord.lead_type,
           message: leadRecord.metadata.notes || "Lead type: " + leadRecord.lead_type,
           status: "pending",
           metadata: leadRecord.metadata
@@ -526,7 +528,6 @@ app.post("/api/leads", async (req: Request, res: Response) => {
     });
   }
 
-  const refId = "IFX-" + Math.random().toString(36).substring(2, 9).toUpperCase();
   return res.status(200).json({
     success: true,
     message: "Lead received.",

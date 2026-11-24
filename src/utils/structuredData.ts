@@ -21,7 +21,6 @@ export const organizationSchema = () => ({
     contactType: "customer support",
     availableLanguage: "English",
   },
-  sameAs: [BRANDING.whatsappUrl],
 });
 
 export const educationalOrganizationSchema = () => ({
