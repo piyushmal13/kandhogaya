@@ -53,7 +53,7 @@ export const Algorithms: React.FC = () => {
 
             <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
               White-Box Algo Engine <br />
-              <span className="text-[#D4AF37]">& Named-Pipe Token Bridge</span>
+              <span className="text-[#D4AF37]">&amp; Risk Directive Gateway</span>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
