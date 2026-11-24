@@ -66,7 +66,7 @@ export class IntelligenceController {
       const releases = (rows || []).filter(row => {
         const scheduledAt = Date.parse(String(row.scheduled_at || ''));
         const hasVerifiedSource = typeof row.source_id === 'string' && row.source_id.trim().length > 0
-          && typeof row.source_url === 'string' && /^https?:\\/\\//i.test(row.source_url);
+          && typeof row.source_url === 'string' && (row.source_url.startsWith('https://') || row.source_url.startsWith('http://'));
         return Boolean(row.id && row.event_name && row.country && row.currency)
           && Number.isFinite(scheduledAt) && hasVerifiedSource;
       }).map(row => ({
