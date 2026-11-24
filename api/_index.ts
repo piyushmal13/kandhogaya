@@ -1063,21 +1063,32 @@ app.get("/api/products", async (_req: Request, res: Response) => {
 });
 
 app.get("/api/webinars", async (_req: Request, res: Response) => {
-  const { data: webinars, error } = await getSupabase()
-    .from("webinars")
-    .select("*")
-    .order("date_time", { ascending: true });
+  const { data, error } = await getSupabase()
+    .from("webinar_events")
+    .select("id, title, slug, summary, speaker_name, sponsor_broker_name, sponsor_deal_id, scheduled_at, stream_or_join_url, is_published")
+    .eq("is_published", true)
+    .order("scheduled_at", { ascending: true });
 
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data: webinars });
+  if (error) {
+    return res.status(503).json({
+      success: false,
+      data: [],
+      error: "The webinar schedule is temporarily unavailable."
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    data: data || [],
+    meta: { count: data?.length || 0, source: "webinar_events" }
+  });
 });
 
-app.post("/api/webinars/register", authenticate, async (req: any, res: Response) => {
-  const { webinar_id, email } = req.body;
-  res.json({
-    success: true,
-    message: "Registered successfully for Sunday Live Session",
-    calendar_details: { title: "IFX Live Macro Briefing", webinar_id, email }
+app.post("/api/webinars/register", async (_req: Request, res: Response) => {
+  return res.status(410).json({
+    success: false,
+    data: null,
+    error: "This registration route is retired. Register against a published event using /api/webinars/:id/register."
   });
 });
 
