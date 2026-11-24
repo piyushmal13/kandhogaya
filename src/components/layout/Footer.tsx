@@ -219,13 +219,13 @@ export const Footer: React.FC = () => {
           <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
             <strong className="text-[#F8FAFC]">IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.</strong> All algorithmic systems, indicators, research briefs, and software products are deployed exclusively in self-hosted, user-controlled environments or through independent, third-party regulated execution brokerages.
           </p>
-          <p className="text-[10px] text-white/40 leading-relaxed font-mono">
+          <p className="text-[10px] text-[#94A3B8] leading-relaxed font-mono">
             High-Risk Investment Warning: Trading foreign exchange, CFDs, and digital assets carries significant risk and can result in total loss of invested capital. Simulated backtests and historical performance metrics are not guarantees of future performance.
           </p>
         </div>
 
         {/* Base Copyright & Legal Links */}
-        <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono text-white/40">
+        <div className="pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] font-mono text-[#94A3B8]">
           <div>
             &copy; {new Date().getFullYear()} TRADES. All Rights Reserved.
           </div>

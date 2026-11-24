@@ -19,14 +19,16 @@ import {
   Layers,
   ArrowUpRight,
   Flame,
-  FileText
+  FileText,
+  Download
 } from 'lucide-react';
 import { TradeReplayCanvas, ReplayTrade } from '../components/journal/TradeReplayCanvas';
 import { MaeMfeOptimizer } from '../components/journal/MaeMfeOptimizer';
 import { KillzoneLeakageMatrix } from '../components/journal/KillzoneLeakageMatrix';
 import { VerifiedRecordCard } from '../components/journal/VerifiedRecordCard';
+import { useAuth } from '../contexts/AuthContext';
 
-// Institutional Seed Trades for instant zero-lag fidelity
+// Institutional Seed Trades for instant zero-lag fidelity (25 multi-session trades)
 const SEED_TRADES: ReplayTrade[] = [
   {
     ticket: '7481920',
@@ -37,7 +39,7 @@ const SEED_TRADES: ReplayTrade[] = [
     close_price: 3628.90,
     stop_loss: 3600.00,
     take_profit: 3635.00,
-    open_time: new Date(Date.now() - 3600000 * 5).toISOString(),
+    open_time: new Date(Date.now() - 3600000 * 4).toISOString(),
     close_time: new Date(Date.now() - 3600000 * 2).toISOString(),
     pnl: 1650.00,
     pips: 165.0,
@@ -54,8 +56,8 @@ const SEED_TRADES: ReplayTrade[] = [
     close_price: 1.0940,
     stop_loss: 1.1010,
     take_profit: 1.0920,
-    open_time: new Date(Date.now() - 3600000 * 12).toISOString(),
-    close_time: new Date(Date.now() - 3600000 * 8).toISOString(),
+    open_time: new Date(Date.now() - 3600000 * 8).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 5).toISOString(),
     pnl: 900.00,
     pips: 45.0,
     mae_pips: 8.2,
@@ -71,8 +73,8 @@ const SEED_TRADES: ReplayTrade[] = [
     close_price: 61850.00,
     stop_loss: 60100.00,
     take_profit: 62200.00,
-    open_time: new Date(Date.now() - 3600000 * 24).toISOString(),
-    close_time: new Date(Date.now() - 3600000 * 18).toISOString(),
+    open_time: new Date(Date.now() - 3600000 * 14).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 10).toISOString(),
     pnl: 525.00,
     pips: 1050.0,
     mae_pips: 120.0,
@@ -88,8 +90,8 @@ const SEED_TRADES: ReplayTrade[] = [
     close_price: 1.3090,
     stop_loss: 1.3090,
     take_profit: 1.3180,
-    open_time: new Date(Date.now() - 3600000 * 36).toISOString(),
-    close_time: new Date(Date.now() - 3600000 * 34).toISOString(),
+    open_time: new Date(Date.now() - 3600000 * 20).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 17).toISOString(),
     pnl: -450.00,
     pips: -30.0,
     mae_pips: 30.0,
@@ -105,17 +107,358 @@ const SEED_TRADES: ReplayTrade[] = [
     close_price: 158.20,
     stop_loss: 159.30,
     take_profit: 157.90,
-    open_time: new Date(Date.now() - 3600000 * 48).toISOString(),
-    close_time: new Date(Date.now() - 3600000 * 42).toISOString(),
+    open_time: new Date(Date.now() - 3600000 * 26).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 22).toISOString(),
     pnl: 700.00,
     pips: 70.0,
     mae_pips: 14.0,
     mfe_pips: 85.0,
     capture_efficiency_ratio: 0.82
+  },
+  {
+    ticket: '7481925',
+    symbol: 'XAUUSD',
+    direction: 'SELL',
+    lots: 1.0,
+    open_price: 3632.00,
+    close_price: 3615.50,
+    stop_loss: 3640.00,
+    take_profit: 3610.00,
+    open_time: new Date(Date.now() - 3600000 * 32).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 28).toISOString(),
+    pnl: 1650.00,
+    pips: 165.0,
+    mae_pips: 15.0,
+    mfe_pips: 180.0,
+    capture_efficiency_ratio: 0.91
+  },
+  {
+    ticket: '7481926',
+    symbol: 'BTCUSD',
+    direction: 'SELL',
+    lots: 0.5,
+    open_price: 62400.00,
+    close_price: 61100.00,
+    stop_loss: 63100.00,
+    take_profit: 60800.00,
+    open_time: new Date(Date.now() - 3600000 * 38).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 35).toISOString(),
+    pnl: 650.00,
+    pips: 1300.0,
+    mae_pips: 180.0,
+    mfe_pips: 1450.0,
+    capture_efficiency_ratio: 0.89
+  },
+  {
+    ticket: '7481927',
+    symbol: 'XAUUSD',
+    direction: 'BUY',
+    lots: 1.2,
+    open_price: 3608.20,
+    close_price: 3618.70,
+    stop_loss: 3598.00,
+    take_profit: 3625.00,
+    open_time: new Date(Date.now() - 3600000 * 44).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 41).toISOString(),
+    pnl: 1260.00,
+    pips: 105.0,
+    mae_pips: 22.0,
+    mfe_pips: 140.0,
+    capture_efficiency_ratio: 0.75
+  },
+  {
+    ticket: '7481928',
+    symbol: 'EURUSD',
+    direction: 'BUY',
+    lots: 1.5,
+    open_price: 1.0920,
+    close_price: 1.0965,
+    stop_loss: 1.0895,
+    take_profit: 1.0980,
+    open_time: new Date(Date.now() - 3600000 * 50).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 46).toISOString(),
+    pnl: 675.00,
+    pips: 45.0,
+    mae_pips: 9.5,
+    mfe_pips: 52.0,
+    capture_efficiency_ratio: 0.865
+  },
+  {
+    ticket: '7481929',
+    symbol: 'BTCUSD',
+    direction: 'BUY',
+    lots: 0.4,
+    open_price: 59900.00,
+    close_price: 60750.00,
+    stop_loss: 59300.00,
+    take_profit: 61200.00,
+    open_time: new Date(Date.now() - 3600000 * 56).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 52).toISOString(),
+    pnl: 340.00,
+    pips: 850.0,
+    mae_pips: 140.0,
+    mfe_pips: 980.0,
+    capture_efficiency_ratio: 0.86
+  },
+  {
+    ticket: '7481930',
+    symbol: 'XAUUSD',
+    direction: 'BUY',
+    lots: 1.0,
+    open_price: 3615.00,
+    close_price: 3605.00,
+    stop_loss: 3605.00,
+    take_profit: 3632.00,
+    open_time: new Date(Date.now() - 3600000 * 62).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 60).toISOString(),
+    pnl: -1000.00,
+    pips: -100.0,
+    mae_pips: 100.0,
+    mfe_pips: 25.0,
+    capture_efficiency_ratio: 0.0
+  },
+  {
+    ticket: '7481931',
+    symbol: 'XAUUSD',
+    direction: 'BUY',
+    lots: 1.0,
+    open_price: 3602.50,
+    close_price: 3624.00,
+    stop_loss: 3592.00,
+    take_profit: 3630.00,
+    open_time: new Date(Date.now() - 3600000 * 68).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 64).toISOString(),
+    pnl: 2150.00,
+    pips: 215.0,
+    mae_pips: 16.0,
+    mfe_pips: 240.0,
+    capture_efficiency_ratio: 0.89
+  },
+  {
+    ticket: '7481932',
+    symbol: 'GBPUSD',
+    direction: 'SELL',
+    lots: 2.0,
+    open_price: 1.3150,
+    close_price: 1.3105,
+    stop_loss: 1.3180,
+    take_profit: 1.3090,
+    open_time: new Date(Date.now() - 3600000 * 74).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 70).toISOString(),
+    pnl: 900.00,
+    pips: 45.0,
+    mae_pips: 11.0,
+    mfe_pips: 50.0,
+    capture_efficiency_ratio: 0.90
+  },
+  {
+    ticket: '7481933',
+    symbol: 'BTCUSD',
+    direction: 'SELL',
+    lots: 0.5,
+    open_price: 61500.00,
+    close_price: 60200.00,
+    stop_loss: 62200.00,
+    take_profit: 59800.00,
+    open_time: new Date(Date.now() - 3600000 * 80).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 76).toISOString(),
+    pnl: 650.00,
+    pips: 1300.0,
+    mae_pips: 210.0,
+    mfe_pips: 1500.0,
+    capture_efficiency_ratio: 0.86
+  },
+  {
+    ticket: '7481934',
+    symbol: 'XAUUSD',
+    direction: 'SELL',
+    lots: 1.5,
+    open_price: 3645.00,
+    close_price: 3622.00,
+    stop_loss: 3655.00,
+    take_profit: 3615.00,
+    open_time: new Date(Date.now() - 3600000 * 86).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 82).toISOString(),
+    pnl: 3450.00,
+    pips: 230.0,
+    mae_pips: 19.0,
+    mfe_pips: 260.0,
+    capture_efficiency_ratio: 0.88
+  },
+  {
+    ticket: '7481935',
+    symbol: 'USDJPY',
+    direction: 'BUY',
+    lots: 2.0,
+    open_price: 157.60,
+    close_price: 158.45,
+    stop_loss: 157.10,
+    take_profit: 158.80,
+    open_time: new Date(Date.now() - 3600000 * 92).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 88).toISOString(),
+    pnl: 1070.00,
+    pips: 85.0,
+    mae_pips: 18.0,
+    mfe_pips: 95.0,
+    capture_efficiency_ratio: 0.89
+  },
+  {
+    ticket: '7481936',
+    symbol: 'BTCUSD',
+    direction: 'BUY',
+    lots: 0.6,
+    open_price: 58800.00,
+    close_price: 60100.00,
+    stop_loss: 58100.00,
+    take_profit: 60500.00,
+    open_time: new Date(Date.now() - 3600000 * 98).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 94).toISOString(),
+    pnl: 780.00,
+    pips: 1300.0,
+    mae_pips: 190.0,
+    mfe_pips: 1420.0,
+    capture_efficiency_ratio: 0.91
+  },
+  {
+    ticket: '7481937',
+    symbol: 'XAUUSD',
+    direction: 'BUY',
+    lots: 1.0,
+    open_price: 3620.00,
+    close_price: 3634.50,
+    stop_loss: 3610.00,
+    take_profit: 3640.00,
+    open_time: new Date(Date.now() - 3600000 * 104).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 100).toISOString(),
+    pnl: 1450.00,
+    pips: 145.0,
+    mae_pips: 14.5,
+    mfe_pips: 170.0,
+    capture_efficiency_ratio: 0.85
+  },
+  {
+    ticket: '7481938',
+    symbol: 'EURUSD',
+    direction: 'SELL',
+    lots: 1.5,
+    open_price: 1.1015,
+    close_price: 1.0970,
+    stop_loss: 1.1040,
+    take_profit: 1.0950,
+    open_time: new Date(Date.now() - 3600000 * 110).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 106).toISOString(),
+    pnl: 675.00,
+    pips: 45.0,
+    mae_pips: 7.8,
+    mfe_pips: 50.0,
+    capture_efficiency_ratio: 0.90
+  },
+  {
+    ticket: '7481939',
+    symbol: 'BTCUSD',
+    direction: 'SELL',
+    lots: 0.5,
+    open_price: 63200.00,
+    close_price: 63800.00,
+    stop_loss: 63800.00,
+    take_profit: 61900.00,
+    open_time: new Date(Date.now() - 3600000 * 116).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 113).toISOString(),
+    pnl: -300.00,
+    pips: -600.0,
+    mae_pips: 600.0,
+    mfe_pips: 80.0,
+    capture_efficiency_ratio: 0.0
+  },
+  {
+    ticket: '7481940',
+    symbol: 'XAUUSD',
+    direction: 'SELL',
+    lots: 1.0,
+    open_price: 3650.00,
+    close_price: 3632.00,
+    stop_loss: 3662.00,
+    take_profit: 3625.00,
+    open_time: new Date(Date.now() - 3600000 * 122).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 118).toISOString(),
+    pnl: 1800.00,
+    pips: 180.0,
+    mae_pips: 17.0,
+    mfe_pips: 210.0,
+    capture_efficiency_ratio: 0.85
+  },
+  {
+    ticket: '7481941',
+    symbol: 'BTCUSD',
+    direction: 'BUY',
+    lots: 0.5,
+    open_price: 60500.00,
+    close_price: 61950.00,
+    stop_loss: 59700.00,
+    take_profit: 62400.00,
+    open_time: new Date(Date.now() - 3600000 * 128).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 124).toISOString(),
+    pnl: 725.00,
+    pips: 1450.0,
+    mae_pips: 160.0,
+    mfe_pips: 1620.0,
+    capture_efficiency_ratio: 0.89
+  },
+  {
+    ticket: '7481942',
+    symbol: 'XAUUSD',
+    direction: 'BUY',
+    lots: 1.0,
+    open_price: 3595.00,
+    close_price: 3612.00,
+    stop_loss: 3585.00,
+    take_profit: 3620.00,
+    open_time: new Date(Date.now() - 3600000 * 134).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 130).toISOString(),
+    pnl: 1700.00,
+    pips: 170.0,
+    mae_pips: 21.0,
+    mfe_pips: 195.0,
+    capture_efficiency_ratio: 0.87
+  },
+  {
+    ticket: '7481943',
+    symbol: 'GBPUSD',
+    direction: 'BUY',
+    lots: 1.5,
+    open_price: 1.3060,
+    close_price: 1.3115,
+    stop_loss: 1.3025,
+    take_profit: 1.3140,
+    open_time: new Date(Date.now() - 3600000 * 140).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 136).toISOString(),
+    pnl: 825.00,
+    pips: 55.0,
+    mae_pips: 12.0,
+    mfe_pips: 65.0,
+    capture_efficiency_ratio: 0.84
+  },
+  {
+    ticket: '7481944',
+    symbol: 'XAUUSD',
+    direction: 'BUY',
+    lots: 1.2,
+    open_price: 3625.00,
+    close_price: 3648.00,
+    stop_loss: 3612.00,
+    take_profit: 3655.00,
+    open_time: new Date(Date.now() - 3600000 * 146).toISOString(),
+    close_time: new Date(Date.now() - 3600000 * 142).toISOString(),
+    pnl: 2760.00,
+    pips: 230.0,
+    mae_pips: 18.0,
+    mfe_pips: 250.0,
+    capture_efficiency_ratio: 0.92
   }
 ];
 
 export const SovereignQuantJournal: React.FC = () => {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'REPLAY' | 'OPTIMIZER' | 'KILLZONE' | 'DEBRIEF' | 'VERIFIED'>('REPLAY');
   const [selectedTrade, setSelectedTrade] = useState<ReplayTrade>(SEED_TRADES[0]);
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
@@ -161,9 +504,9 @@ export const SovereignQuantJournal: React.FC = () => {
       {/* Vault Mesh Header */}
       <div className="relative border-b border-[#D4AF37]/20 bg-[#06080D] overflow-hidden">
         <img
-          src="/assets/journal/vault-mesh.svg"
+          src="/assets/journal/vault-hero.webp"
           alt="Sovereign Vault Grid"
-          className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none select-none"
+          className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none select-none"
         />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
@@ -302,7 +645,7 @@ export const SovereignQuantJournal: React.FC = () => {
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs mt-1">
-                        <span className="text-white/40">#{t.ticket}</span>
+                        <span className="text-slate-300">#{t.ticket}</span>
                         <span className={`font-bold ${t.pnl >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
                           {t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(0)}
                         </span>
@@ -470,6 +813,27 @@ export const SovereignQuantJournal: React.FC = () => {
                 <div className="text-[10px] text-white/40 pt-2">
                   Header: <code className="text-[#D4AF37]">X-IFX-Sync-Token: {syncToken.slice(0, 16)}…</code>
                 </div>
+              </div>
+
+              {/* MQL5 Gateway EA Download Section */}
+              <div className="p-4 rounded-xl bg-[#06080D] border border-[#D4AF37]/30 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                    <span>IFXTradesGateway.mq5</span>
+                  </div>
+                  <div className="text-[10px] text-white/50 mt-0.5">
+                    Bidirectional MT5 EA with Tick MAE/MFE & Behavioral Tilt Breaker
+                  </div>
+                </div>
+                <a
+                  href="/downloads/IFXTradesGateway.mq5"
+                  download="IFXTradesGateway.mq5"
+                  className="px-3 py-1.5 rounded-lg bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#D4AF37] text-xs font-bold flex items-center gap-1 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download EA</span>
+                </a>
               </div>
             </div>
 

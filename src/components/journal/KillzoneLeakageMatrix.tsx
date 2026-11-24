@@ -58,7 +58,7 @@ export const KillzoneLeakageMatrix: React.FC<KillzoneLeakageMatrixProps> = ({
             <div className={`text-2xl font-black ${costOfTiltUsd > 0 ? 'text-[#EF4444]' : 'text-[#10B981]'}`}>
               {costOfTiltUsd > 0 ? `-$${Number(costOfTiltUsd).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '$0.00 Lost to Tilt'}
             </div>
-            <div className="text-[11px] text-white/40">
+            <div className="text-[11px] text-slate-300">
               {costOfTiltUsd > 0
                 ? `Lost across ${tiltTradeCount} trades violating Stop-Loss or revenge sizing rules.`
                 : '100% of trades adhered strictly to hard Stop-Loss parameters.'}
@@ -76,7 +76,7 @@ export const KillzoneLeakageMatrix: React.FC<KillzoneLeakageMatrixProps> = ({
         <h3 className="text-lg font-black text-[#F8FAFC] uppercase tracking-wide mt-1">
           Execution Edge by Killzone (UTC)
         </h3>
-        <p className="text-xs text-white/50 font-mono">
+        <p className="text-xs text-slate-300 font-mono">
           Isolate where your mathematical edge flourishes and where off-session slippage causes negative expectancy.
         </p>
       </div>
@@ -105,7 +105,7 @@ export const KillzoneLeakageMatrix: React.FC<KillzoneLeakageMatrixProps> = ({
                 <span className="text-xs font-bold text-[#F8FAFC]" style={{ color: s.color }}>
                   {s.label}
                 </span>
-                <span className="text-[9px] text-white/30">{data.trades} trades</span>
+                <span className="text-[9px] text-slate-300">{data.trades} trades</span>
               </div>
 
               <div className="text-[10px] text-white/40">{s.window}</div>

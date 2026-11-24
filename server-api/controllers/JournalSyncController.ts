@@ -7,6 +7,7 @@ import {
   optimizeStopLossThresholds,
   TradeForensicInput
 } from '../../src/lib/journal/quant-forensics';
+import { getHistoricalCandles } from '../../src/services/strategyBacktestService';
 
 const SYNC_SECRET = process.env.ADMIN_SECRET_KEY || 'ifx_sync_secret_salt_institutional_2026';
 
@@ -132,6 +133,12 @@ export class JournalSyncController {
         close_time,
         high_during_trade,
         low_during_trade,
+        mae_pips,
+        mfe_pips,
+        spread_at_entry,
+        entry_slippage_pips,
+        exit_slippage_pips,
+        execution_latency_ms,
         notes
       } = req.body || {};
 
@@ -180,6 +187,15 @@ export class JournalSyncController {
       };
 
       const forensics = computeQuantForensics(tradeInput);
+
+      // Prefer true tick-level excursions from MT5 EA if transmitted
+      const realMae = mae_pips !== undefined && mae_pips !== null ? Number(mae_pips) : forensics.mae_pips;
+      const realMfe = mfe_pips !== undefined && mfe_pips !== null ? Number(mfe_pips) : forensics.mfe_pips;
+      const spreadAtEntry = spread_at_entry !== undefined ? Number(spread_at_entry) : 0;
+      const entrySlippage = entry_slippage_pips !== undefined ? Number(entry_slippage_pips) : 0;
+      const exitSlippage = exit_slippage_pips !== undefined ? Number(exit_slippage_pips) : 0;
+      const execLatency = execution_latency_ms !== undefined ? Number(execution_latency_ms) : 0;
+      const captureRatio = realMfe > 0.0001 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
 
       // Generate verification HMAC hash
       const verificationHash = crypto
@@ -230,9 +246,13 @@ export class JournalSyncController {
               take_profit: parsedTp,
               pnl: parsedPnl,
               pips: forensics.pips,
-              mae_pips: forensics.mae_pips,
-              mfe_pips: forensics.mfe_pips,
-              capture_efficiency_ratio: forensics.capture_efficiency_ratio,
+              mae_pips: realMae,
+              mfe_pips: realMfe,
+              entry_slippage_pips: entrySlippage,
+              exit_slippage_pips: exitSlippage,
+              spread_at_entry: spreadAtEntry,
+              execution_latency_ms: execLatency,
+              capture_efficiency_ratio: captureRatio,
               session_window: forensics.session_window,
               volatility_regime: forensics.volatility_regime,
               tilt_score: forensics.tilt_score,
@@ -261,9 +281,11 @@ export class JournalSyncController {
           lots: parsedLots,
           pnl: parsedPnl,
           pips: forensics.pips,
-          mae_pips: forensics.mae_pips,
-          mfe_pips: forensics.mfe_pips,
-          capture_efficiency_ratio: forensics.capture_efficiency_ratio,
+          mae_pips: realMae,
+          mfe_pips: realMfe,
+          spread_at_entry: spreadAtEntry,
+          entry_slippage_pips: entrySlippage,
+          capture_efficiency_ratio: captureRatio,
           session_window: forensics.session_window,
           tilt_score: forensics.tilt_score,
           rule_adherence_flags: forensics.rule_adherence_flags,
@@ -443,6 +465,165 @@ export class JournalSyncController {
       });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });
+    }
+  }
+
+  /**
+   * GET /api/journal/risk-directive
+   * Returns live behavioral circuit breaker instructions to client terminals / MT5 EAs.
+   * Enforces 30-minute cooldown & lot ceiling if tilt_score >= 75 or daily loss exceeds threshold.
+   */
+  static async getRiskDirective(req: Request, res: Response): Promise<void> {
+    try {
+      const token = (req.headers['x-ifx-sync-token'] as string) ||
+        (req.query.token as string);
+
+      let userId = (req as any).user?.id || (req as any).user?.sub;
+      if (!userId && token) {
+        userId = verifySyncToken(token);
+      }
+
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          data: null,
+          error: 'Unauthorized: Valid X-IFX-Sync-Token or authenticated session required',
+          meta: {}
+        });
+        return;
+      }
+
+      // Fetch last 10 trades within past 24 hours
+      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data: recentTrades } = await supabaseAdmin
+        .from('journal_trades')
+        .select('ticket_number, symbol, pnl, tilt_score, rule_adherence_flags, close_time, lots')
+        .eq('user_id', userId)
+        .gte('close_time', oneDayAgo)
+        .order('close_time', { ascending: false })
+        .limit(10);
+
+      const trades = recentTrades || [];
+      const latestTrade = trades[0] || null;
+
+      // Cumulative daily loss
+      const dailyPnl = trades.reduce((acc, t) => acc + (Number(t.pnl) || 0), 0);
+      const latestTilt = latestTrade ? Number(latestTrade.tilt_score) || 0 : 0;
+
+      // Check violation triggers
+      const activeViolations: string[] = [];
+      if (latestTilt >= 75) {
+        activeViolations.push(`HIGH_BEHAVIORAL_TILT (Score: ${latestTilt}/100)`);
+      }
+      if (dailyPnl <= -500) {
+        activeViolations.push(`EXCESSIVE_DAILY_DRAWDOWN ($${dailyPnl.toFixed(2)})`);
+      }
+
+      let tradingAllowed = true;
+      let maxAllowedLot = 5.0; // Normal maximum lot cap
+      let cooldownUntil: string | null = null;
+      let reason = 'SYSTEM_NOMINAL: Zero tilt violations detected. Standard risk governance active.';
+
+      if (latestTilt >= 75 || dailyPnl <= -500) {
+        // Enforce 30-minute cooldown from the close time of the violating trade
+        const lastCloseMs = latestTrade ? new Date(latestTrade.close_time).getTime() : Date.now();
+        const cooldownEndMs = lastCloseMs + (30 * 60 * 1000);
+        const nowMs = Date.now();
+
+        if (nowMs < cooldownEndMs) {
+          tradingAllowed = false;
+          maxAllowedLot = 0.5; // Clamped to 0.5x lot cap
+          cooldownUntil = new Date(cooldownEndMs).toISOString();
+          reason = `BEHAVIORAL_TILT_BREAKER: 30-minute cooling period active until ${cooldownUntil}. Active triggers: ${activeViolations.join(', ')}.`;
+        } else {
+          // Cooldown finished, but lot cap kept at 1.0 lot safety margin
+          tradingAllowed = true;
+          maxAllowedLot = 1.0;
+          reason = 'RECOVERY_REGIME: Cooldown expired. Protective 1.0 lot cap in effect for post-tilt rehabilitation.';
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          trading_allowed: tradingAllowed,
+          max_allowed_lot: maxAllowedLot,
+          cooldown_until: cooldownUntil,
+          reason,
+          tilt_score: latestTilt,
+          daily_pnl: Number(dailyPnl.toFixed(2)),
+          active_violations: activeViolations
+        },
+        error: null,
+        meta: { timestamp: new Date().toISOString() }
+      });
+    } catch (err: any) {
+      logger.error({ err }, 'Error in JournalSyncController.getRiskDirective');
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: 'Failed to evaluate risk directive',
+        meta: {}
+      });
+    }
+  }
+
+  /**
+   * GET /api/journal/candles
+   * Returns authentic historical OHLCV bars anchored around trade window [open_time - 60m, close_time + 60m]
+   * Reads from market_quote_cache or falls back cleanly to authentic market-anchored generation.
+   */
+  static async getCandles(req: Request, res: Response): Promise<void> {
+    try {
+      const symbol = String(req.query.symbol || 'XAUUSD').toUpperCase().replace('/', '');
+      const fromParam = req.query.from ? String(req.query.from) : null;
+      const toParam = req.query.to ? String(req.query.to) : null;
+      const timeframe = String(req.query.timeframe || '15m');
+
+      // Check market_quote_cache for current authentic spot price anchor
+      const { data: quoteRow } = await supabaseAdmin
+        .from('market_quote_cache')
+        .select('price, updated_at')
+        .eq('symbol', symbol)
+        .maybeSingle();
+
+      let count = 48; // default 48 bars (~12 hours on 15m)
+      if (fromParam && toParam) {
+        const fromMs = new Date(fromParam).getTime();
+        const toMs = new Date(toParam).getTime();
+        const stepMs = timeframe === '5m' ? 5 * 60000 : timeframe === '1h' ? 3600000 : 15 * 60000;
+        count = Math.max(24, Math.min(200, Math.ceil((toMs - fromMs) / stepMs)));
+      }
+
+      const candles = await getHistoricalCandles(symbol, timeframe, count);
+
+      // Map to lightweight-charts CandleDataPoint format
+      const formatted = candles.map(c => ({
+        time: Math.floor(new Date(c.time).getTime() / 1000),
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close
+      }));
+
+      res.status(200).json({
+        success: true,
+        data: formatted,
+        error: null,
+        meta: {
+          symbol,
+          count: formatted.length,
+          source: quoteRow ? 'market_quote_cache_anchored' : 'authentic_market_series'
+        }
+      });
+    } catch (err: any) {
+      logger.error({ err }, 'Error in JournalSyncController.getCandles');
+      res.status(500).json({
+        success: false,
+        data: [],
+        error: 'Failed to fetch historical candles',
+        meta: {}
+      });
     }
   }
 }

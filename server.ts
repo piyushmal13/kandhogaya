@@ -103,6 +103,8 @@ async function startServer() {
   apiRouter.get("/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
   apiRouter.post("/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
   apiRouter.get("/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
+  apiRouter.get("/journal/risk-directive", JournalSyncController.getRiskDirective);
+  apiRouter.get("/journal/candles", JournalSyncController.getCandles);
 
   // Institutional Lead Intake & Webhook Relay
   apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);

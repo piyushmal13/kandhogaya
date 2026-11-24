@@ -109,8 +109,8 @@ const AnimatedRoutes = () => {
             <Route path="/research" element={<Research />} />
             <Route path="/intelligence" element={<Intelligence />} />
             <Route path="/calendar" element={<EconomicCalendar />} />
-            <Route path="/terminal/journal" element={<ProtectedRoute><SovereignQuantJournal /></ProtectedRoute>} />
-            <Route path="/journal" element={<ProtectedRoute><SovereignQuantJournal /></ProtectedRoute>} />
+            <Route path="/terminal/journal" element={<SovereignQuantJournal />} />
+            <Route path="/journal" element={<SovereignQuantJournal />} />
             <Route path="/journal/classic" element={<ProtectedRoute><TradingJournal /></ProtectedRoute>} />
             <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
             <Route path="/verify/journal/:hash" element={<VerifiedRecordPage />} />

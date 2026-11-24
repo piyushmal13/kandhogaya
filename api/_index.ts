@@ -612,6 +612,8 @@ app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
 app.get("/api/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
 app.post("/api/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
+app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
+app.get("/api/journal/candles", JournalSyncController.getCandles);
 
 // ============================================================================
 // UNIVERSAL LEAD INTAKE (`/api/leads`)

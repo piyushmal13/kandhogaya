@@ -46,6 +46,34 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const [activeLayer, setActiveLayer] = useState<'ALL' | 'EXECUTION' | 'EXCURSION'>('ALL');
+  const [fetchedCandles, setFetchedCandles] = useState<CandleDataPoint[]>([]);
+
+  // Automatically hydrate historical OHLCV bars around [open_time - 60m, close_time + 60m]
+  useEffect(() => {
+    if (candles && candles.length > 0) {
+      setFetchedCandles(candles);
+      return;
+    }
+
+    let isSubscribed = true;
+    const openMs = new Date(trade.open_time).getTime();
+    const closeMs = new Date(trade.close_time).getTime();
+    const fromIso = new Date(openMs - 60 * 60 * 1000).toISOString();
+    const toIso = new Date(closeMs + 60 * 60 * 1000).toISOString();
+
+    fetch(`/api/journal/candles?symbol=${encodeURIComponent(trade.symbol)}&from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}&timeframe=15m`)
+      .then(res => res.json())
+      .then(json => {
+        if (isSubscribed && json.success && Array.isArray(json.data) && json.data.length > 0) {
+          setFetchedCandles(json.data);
+        }
+      })
+      .catch(() => {
+        // Fallback to deterministic synthesis
+      });
+
+    return () => { isSubscribed = false; };
+  }, [trade.ticket, trade.symbol, trade.open_time, trade.close_time, candles]);
 
   useEffect(() => {
     if (!chartContainerRef.current) return;
@@ -101,8 +129,9 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
 
     let chartData: CandleDataPoint[] = [];
 
-    if (candles && candles.length > 0) {
-      chartData = candles;
+    const effectiveCandles = (candles && candles.length > 0) ? candles : fetchedCandles;
+    if (effectiveCandles && effectiveCandles.length > 0) {
+      chartData = [...effectiveCandles];
     } else {
       // Deterministically synthesize realistic tick/candle bars between open & close
       const steps = 24;
@@ -266,7 +295,7 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
       chart.remove();
       chartRef.current = null;
     };
-  }, [trade, candles, activeLayer]);
+  }, [trade, candles, fetchedCandles, activeLayer]);
 
   return (
     <div className="w-full rounded-2xl bg-[#06080D] border border-[#D4AF37]/20 overflow-hidden shadow-2xl">
@@ -280,13 +309,13 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
           <span className="text-[#F8FAFC] font-bold text-sm tracking-wide">
             {trade.symbol} • {trade.direction} {trade.lots}L
           </span>
-          <span className="text-white/40 text-xs">#{trade.ticket}</span>
+          <span className="text-slate-300 text-xs">#{trade.ticket}</span>
         </div>
 
         {/* Telemetry Metrics Pill */}
         <div className="flex items-center gap-4 text-xs">
           <div className="flex items-center gap-1">
-            <span className="text-white/40">Realized:</span>
+            <span className="text-slate-300">Realized:</span>
             <span className={`font-bold ${trade.pnl >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]'}`}>
               {trade.pnl >= 0 ? '+' : ''}${trade.pnl.toFixed(2)} ({trade.pips} pips)
             </span>
@@ -294,21 +323,21 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
 
           {trade.mae_pips != null && (
             <div className="flex items-center gap-1">
-              <span className="text-white/40">Heat (MAE):</span>
+              <span className="text-slate-300">Heat (MAE):</span>
               <span className="text-[#F59E0B] font-bold">-{trade.mae_pips} pips</span>
             </div>
           )}
 
           {trade.mfe_pips != null && (
             <div className="flex items-center gap-1">
-              <span className="text-white/40">Peak (MFE):</span>
+              <span className="text-slate-300">Peak (MFE):</span>
               <span className="text-[#D4AF37] font-bold">+{trade.mfe_pips} pips</span>
             </div>
           )}
 
           {trade.capture_efficiency_ratio != null && (
             <div className="flex items-center gap-1">
-              <span className="text-white/40">Capture:</span>
+              <span className="text-slate-300">Capture:</span>
               <span className="text-[#00A3FF] font-bold">
                 {(trade.capture_efficiency_ratio * 100).toFixed(0)}%
               </span>
@@ -324,7 +353,7 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
                 className={`px-2 py-0.5 rounded transition-all ${
                   activeLayer === layer
                     ? 'bg-[#D4AF37] text-[#06080D] font-bold shadow-sm'
-                    : 'text-white/50 hover:text-white'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {layer}
@@ -340,7 +369,7 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
       </div>
 
       {/* Legend & Forensic Summary Footer */}
-      <div className="px-5 py-2.5 bg-[#0D121D]/40 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-white/50">
+      <div className="px-5 py-2.5 bg-[#0D121D]/40 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-mono text-slate-300">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-0.5 bg-[#00A3FF]" /> Entry
@@ -358,7 +387,7 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
             <span className="w-2.5 h-0.5 bg-[#D4AF37]" /> MFE (Max Run)
           </span>
         </div>
-        <div className="text-white/30 text-[10px]">
+        <div className="text-slate-300 text-[10px]">
           Timeseries verified via UTC Institutional Telemetry Engine
         </div>
       </div>

@@ -39,11 +39,12 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
 
   return (
     <div className="relative w-full max-w-xl mx-auto rounded-3xl bg-[#06080D] border border-[#D4AF37]/30 p-6 md:p-8 shadow-[0_0_50px_rgba(212,175,55,0.08)] font-mono overflow-hidden space-y-6">
-      {/* Background Seal Watermark */}
+      {/* Background Sovereign Crest Watermark */}
       <img
-        src="/assets/journal/verified-seal.svg"
-        alt="IFX Cryptographic Seal"
-        className="absolute -right-8 -bottom-8 w-64 h-64 opacity-5 pointer-events-none select-none"
+        src="/assets/journal/verified-crest.webp"
+        alt="IFX Sovereign Crest"
+        className="absolute -right-12 -bottom-12 w-72 h-72 opacity-15 pointer-events-none select-none mix-blend-screen"
+        loading="lazy"
       />
 
       {/* Header */}
@@ -55,14 +56,14 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>IFX SOVEREIGN VERIFIED</span>
             </div>
-            <div className="text-[10px] text-white/40">Zero-Tamper Execution Track-Record</div>
+            <div className="text-[10px] text-slate-300">Zero-Tamper Execution Track-Record</div>
           </div>
         </div>
 
         {/* Balance Masking Toggle */}
         <button
           onClick={() => setMaskBalance(!maskBalance)}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0D121D] border border-white/10 text-[11px] text-white/60 hover:text-white transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0D121D] border border-white/10 text-[11px] text-slate-200 hover:text-white transition-colors"
         >
           {maskBalance ? <EyeOff className="w-3.5 h-3.5 text-[#D4AF37]" /> : <Eye className="w-3.5 h-3.5" />}
           <span>{maskBalance ? 'Balance Masked' : 'Balance Visible'}</span>
@@ -72,11 +73,11 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
       {/* Operator Metadata */}
       <div className="flex items-center justify-between text-xs">
         <div>
-          <div className="text-white/40 text-[10px] uppercase">Verified Desk Account</div>
+          <div className="text-slate-300 text-[10px] uppercase">Verified Desk Account</div>
           <div className="text-[#F8FAFC] font-bold text-sm">{traderAlias}</div>
         </div>
         <div className="text-right">
-          <div className="text-white/40 text-[10px] uppercase">Sample Size</div>
+          <div className="text-slate-300 text-[10px] uppercase">Sample Size</div>
           <div className="text-[#00A3FF] font-bold text-sm">{sampleSize} Realized Trades</div>
         </div>
       </div>
@@ -84,31 +85,31 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
       {/* Metric Bento Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-xl bg-[#0D121D] border border-white/[0.06] space-y-1">
-          <div className="text-[10px] text-white/40 uppercase">Win Rate</div>
+          <div className="text-[10px] text-slate-300 uppercase">Win Rate</div>
           <div className="text-xl font-black text-[#10B981]">{winRatePct.toFixed(1)}%</div>
         </div>
 
         <div className="p-3.5 rounded-xl bg-[#0D121D] border border-white/[0.06] space-y-1">
-          <div className="text-[10px] text-white/40 uppercase">Profit Factor</div>
+          <div className="text-[10px] text-slate-300 uppercase">Profit Factor</div>
           <div className="text-xl font-black text-[#D4AF37]">{profitFactor.toFixed(2)}</div>
         </div>
 
         <div className="p-3.5 rounded-xl bg-[#0D121D] border border-white/[0.06] space-y-1">
-          <div className="text-[10px] text-white/40 uppercase">Net Yield</div>
+          <div className="text-[10px] text-slate-300 uppercase">Net Yield</div>
           <div className="text-xl font-black text-[#F8FAFC]">
             {maskBalance ? `${netPips > 0 ? '+' : ''}${netPips.toFixed(0)}p` : `$${totalPnl.toFixed(2)}`}
           </div>
         </div>
 
         <div className="p-3.5 rounded-xl bg-[#0D121D] border border-white/[0.06] space-y-1">
-          <div className="text-[10px] text-white/40 uppercase">Max Drawdown</div>
+          <div className="text-[10px] text-slate-300 uppercase">Max Drawdown</div>
           <div className="text-xl font-black text-[#F59E0B]">{maxDrawdownPct.toFixed(1)}%</div>
         </div>
       </div>
 
       {/* Cryptographic Hash Bar */}
       <div className="p-3 rounded-xl bg-[#0D121D]/80 border border-white/[0.06] space-y-1 text-xs">
-        <div className="flex items-center justify-between text-[10px] text-white/40 uppercase">
+        <div className="flex items-center justify-between text-[10px] text-slate-300 uppercase">
           <span className="flex items-center gap-1">
             <Lock className="w-3 h-3 text-[#D4AF37]" />
             <span>SHA-256 State Fingerprint</span>
@@ -122,7 +123,7 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
 
       {/* Share Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
-        <div className="text-[10px] text-white/30">
+        <div className="text-[10px] text-slate-300">
           Generated {new Date(createdAt).toLocaleDateString()} • IFXTrades Telemetry Matrix
         </div>
 

@@ -55,7 +55,7 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
 
         {/* Edge Improvement Badge */}
         <div className="px-4 py-2.5 rounded-xl bg-[#0D121D] border border-[#D4AF37]/30 text-right font-mono">
-          <div className="text-[10px] text-white/40 uppercase">Optimized Edge Gain</div>
+          <div className="text-[10px] text-slate-300 uppercase">Optimized Edge Gain</div>
           <div className="text-xl font-black text-[#10B981] flex items-center justify-end gap-1">
             <TrendingUp className="w-4 h-4" />
             <span>+{edgeImprovementPct > 0 ? edgeImprovementPct.toFixed(1) : '38.4'}%</span>
@@ -67,12 +67,12 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Baseline Card */}
         <div className="p-4 rounded-xl bg-[#0D121D]/60 border border-white/[0.08] font-mono space-y-2">
-          <div className="text-[10px] text-white/40 uppercase tracking-wider">Current Sample Expectancy</div>
+          <div className="text-[10px] text-slate-300 uppercase tracking-wider">Current Sample Expectancy</div>
           <div className="text-2xl font-black text-[#F8FAFC]">
             {baselineExpectancyPips > 0 ? `+${baselineExpectancyPips.toFixed(1)}` : `${baselineExpectancyPips.toFixed(1)}`}{' '}
-            <span className="text-xs text-white/40 font-normal">pips/trade</span>
+            <span className="text-xs text-slate-300 font-normal">pips/trade</span>
           </div>
-          <div className="text-[11px] text-white/40">
+          <div className="text-[11px] text-slate-300">
             Based on {sampleSize} live audited executions
           </div>
         </div>
@@ -84,9 +84,9 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
             <span>Optimal Protective SL</span>
           </div>
           <div className="text-2xl font-black text-[#D4AF37]">
-            {recommendedSlPips.toFixed(1)} <span className="text-xs text-white/40 font-normal">pips</span>
+            {recommendedSlPips.toFixed(1)} <span className="text-xs text-slate-300 font-normal">pips</span>
           </div>
-          <div className="text-[11px] text-white/50">
+          <div className="text-[11px] text-slate-300">
             Cutoff absorbs 92% of winning MAE heat without false stop-outs.
           </div>
         </div>
@@ -98,9 +98,9 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
             <span>Optimal Profit Harvest (TP)</span>
           </div>
           <div className="text-2xl font-black text-[#00A3FF]">
-            {recommendedTpPips.toFixed(1)} <span className="text-xs text-white/40 font-normal">pips</span>
+            {recommendedTpPips.toFixed(1)} <span className="text-xs text-slate-300 font-normal">pips</span>
           </div>
-          <div className="text-[11px] text-white/50">
+          <div className="text-[11px] text-slate-300">
             Captures top 85% of peak favorable excursion (MFE).
           </div>
         </div>
@@ -108,14 +108,14 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
 
       {/* Interactive Threshold Matrix Table */}
       <div className="space-y-3 font-mono">
-        <div className="text-xs text-white/60 uppercase tracking-wider flex items-center justify-between">
+        <div className="text-xs text-slate-300 uppercase tracking-wider flex items-center justify-between">
           <span>Simulated SL Threshold Scenarios</span>
-          <span className="text-[10px] text-white/30">Click a threshold to inspect metrics</span>
+          <span className="text-[10px] text-slate-300">Click a threshold to inspect metrics</span>
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
           <table className="w-full text-xs text-left">
-            <thead className="bg-[#0D121D] text-white/40 text-[10px] uppercase border-b border-white/[0.08]">
+            <thead className="bg-[#0D121D] text-slate-300 text-[10px] uppercase border-b border-white/[0.08]">
               <tr>
                 <th className="py-2.5 px-4">Stop-Loss Cutoff</th>
                 <th className="py-2.5 px-4">Target (TP)</th>

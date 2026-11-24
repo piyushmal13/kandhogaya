@@ -57,7 +57,7 @@ export const VerifiedRecordPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <Link
             to="/terminal/journal"
-            className="flex items-center gap-2 text-xs text-white/50 hover:text-[#D4AF37] transition-colors"
+            className="flex items-center gap-2 text-xs text-slate-300 hover:text-[#D4AF37] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Return to Sovereign Quant Terminal</span>
@@ -78,7 +78,7 @@ export const VerifiedRecordPage: React.FC = () => {
           <h1 className="text-3xl md:text-4xl font-black text-[#F8FAFC] uppercase tracking-wide">
             Verified Trader Track Record
           </h1>
-          <p className="text-sm text-white/50 max-w-xl mx-auto">
+          <p className="text-sm text-slate-300 max-w-xl mx-auto">
             This performance record is mathematically anchored to genuine execution timestamps, excursion bounds (MAE/MFE), and zero-tamper telemetry.
           </p>
         </div>
@@ -100,10 +100,10 @@ export const VerifiedRecordPage: React.FC = () => {
 
         {/* Call to action */}
         <div className="p-8 rounded-2xl bg-[#0D121D] border border-[#D4AF37]/20 text-center space-y-4">
-          <h3 className="text-xl font-bold uppercase text-[#F8FAFC]">
+          <h2 className="text-xl font-bold uppercase text-[#F8FAFC]">
             Verify Your Own Trading Edge Free
-          </h3>
-          <p className="text-xs text-white/50 max-w-md mx-auto">
+          </h2>
+          <p className="text-xs text-slate-300 max-w-md mx-auto">
             Connect your MT5 terminal via personal webhook token. Analyze your MAE/MFE, eliminate tilt leakage, and earn your verified record.
           </p>
           <div>
