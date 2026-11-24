@@ -201,7 +201,7 @@ export const Brokers: React.FC = () => {
                 {[
                   "Branded MT5 Gateway (.ex5 & installer)",
                   "Custom broker server IP whitelisting",
-                  "Automated Tier-1 Macro News Kill-Switch",
+                  "MT5 trade telemetry and risk-directive integration",
                   "Real-time volume telemetry dashboard"
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
