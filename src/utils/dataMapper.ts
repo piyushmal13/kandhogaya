@@ -27,7 +27,8 @@ export const mapWebinar = (raw: any): Webinar => {
   const now = new Date();
   const eventDate = raw.date_time || raw.scheduled_at;
   const sessionDate = eventDate ? new Date(eventDate) : null;
-  let status: "upcoming" | "live" | "past" = raw.status || "upcoming";
+  let status: "upcoming" | "live" | "past" = raw.event_status || raw.status || "upcoming";
+  if (status === "draft") status = "upcoming";
 
   if (status === "upcoming" && sessionDate && Number.isFinite(sessionDate.getTime()) && sessionDate < now) {
     const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
@@ -42,17 +43,18 @@ export const mapWebinar = (raw: any): Webinar => {
     id: raw.id,
     title: raw.title || "Untitled session",
     description: raw.description || raw.summary || "",
+    summary: raw.summary || raw.description || "",
     speaker_name: raw.speaker_name || undefined,
     speaker_role: raw.speaker_role || undefined,
     date_time: raw.date_time || raw.scheduled_at || "",
-    speaker_profile_url: raw.speaker_profile_url || undefined,
+    speaker_profile_url: raw.speaker_profile_url || raw.speaker_image_url || undefined,
     brand_logo_url: raw.brand_logo_url || undefined,
-    webinar_image_url: raw.webinar_image_url || undefined,
+    webinar_image_url: raw.webinar_image_url || raw.cover_image_url || undefined,
     about_content: raw.about_content || raw.description || undefined,
     is_paid: raw.is_paid === true,
-    price: Number.isFinite(Number(raw.price)) ? Number(raw.price) : 0,
+    price: Number.isFinite(Number(raw.price_amount ?? raw.price)) ? Number(raw.price_amount ?? raw.price) : 0,
     status,
-    max_attendees: Number.isFinite(Number(raw.max_attendees)) ? Number(raw.max_attendees) : 0,
+    max_attendees: Number.isFinite(Number(raw.capacity ?? raw.max_attendees)) ? Number(raw.capacity ?? raw.max_attendees) : 0,
     registration_count: Number.isFinite(Number(raw.registration_count)) ? Number(raw.registration_count) : 0,
     sponsor_logos: Array.isArray(raw.sponsor_logos) ? raw.sponsor_logos : [],
     speaker_images: Array.isArray(raw.speaker_images) ? raw.speaker_images : [],
@@ -71,8 +73,8 @@ export const mapWebinar = (raw: any): Webinar => {
     })) : [],
     metadata: {
       ...(raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}),
-      ...(raw.sponsor_broker_name ? { partner_name: raw.sponsor_broker_name } : {}),
-      learning_points: Array.isArray(advancedFeatures.learning_points)
+      ...(raw.sponsor_broker_name || raw.co_brand_name ? { partner_name: raw.sponsor_broker_name || raw.co_brand_name } : {}),
+      learning_points: Array.isArray(raw.learning_points) ? raw.learning_points.filter((item: unknown) => typeof item === "string") : Array.isArray(advancedFeatures.learning_points)
         ? advancedFeatures.learning_points.filter((item: unknown) => typeof item === "string")
         : [],
       author_bio: typeof advancedFeatures.author_bio === "string"
