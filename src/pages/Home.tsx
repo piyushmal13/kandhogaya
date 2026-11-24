@@ -128,7 +128,7 @@ export const Home: React.FC = () => (
               A clearer view of the markets. <em>A more considered way to trade.</em>
             </h1>
             <p className="mt-7 max-w-2xl text-base leading-8 text-white/70 sm:text-lg">
-              Start with live market quotes, scheduled economic releases, research and practical trading tools. IFXTrades brings market context and structured workflows together for active retail traders, with separate technology pathways for brokers and financial firms.
+              Start with market quotes with visible source and freshness, scheduled economic releases, research and practical trading tools. IFXTrades brings market context and structured workflows together for active retail traders, with separate technology pathways for brokers and financial firms.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to="/journal" className="ifx-broker-button-primary">
