@@ -17,19 +17,19 @@ const BASE_KEYWORDS =
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
-    title: "IFX Trades | Institutional Trading & EA Deployment Desk",
+    title: "IFXTrades | Markets, trading tools and research",
     description:
-      "IFX Trades is the premier systematic algorithmic trading, MT4/MT5 execution bridging, and Expert Advisor (EA) co-location desk. Deploy low-latency FX models and quantitative algorithms.",
+      "Market information, trading tools, research and education for active traders, with separate business enquiries for brokers and financial firms.",
     keywords: `${BASE_KEYWORDS}, forex trading platform, live trading signals, automated trading bots`,
   },
   "/solutions": {
-    title: "Institutional Solutions | Bespoke Algorithmic Engineering | IFX Trades",
-    description: "Asia's #1 B2B quantitative engineering hub. Custom algorithmic development, systematic software licensing, and private strategic consulting.",
+    title: "Business solutions | IFXTrades",
+    description: "Discuss market information, trader technology, research and education requirements with IFXTrades.",
     keywords: `${BASE_KEYWORDS}, custom algorithmic trading bot, MT5 expert advisor development, private quant consulting`,
   },
   "/solutions/bridge": {
-    title: "MT4/MT5 Execution Bridging | Equinix NY4 Co-Location | IFX Trades",
-    description: "Deploy sub-millisecond MT4/MT5 execution bridges. Ultra-low latency FIX API routing co-located in Equinix NY4/LD4 fiber loops with smart order routing (SOR).",
+    title: "Trading platform integration enquiries | IFXTrades",
+    description: "Discuss MT4 and MT5 integration requirements with IFXTrades. Scope and dependencies are assessed individually.",
     keywords: "IFX Trades, IFX, FX, MT4 MT5 bridging, execution bridges, FIX API alignment, smart order routing, sub-millisecond latency profiling, Equinix NY4 cross-connection, broker server bridging",
   },
   "/solutions/custom": {
@@ -43,21 +43,21 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, SEO optimization, quantitative strategist, organic growth simulator`,
   },
   "/signals": {
-    title: "Live Signals | IFXTrades",
+    title: "Signal availability | IFXTrades",
     description:
-      "Access IFXTrades live signal workflows with exact entry, stop loss, and take profit levels. Join 12,000+ traders using institutional-grade setups.",
+      "Review the availability of approved signal and market information services from IFXTrades.",
     keywords: `${BASE_KEYWORDS}, forex signals, gold signals, XAUUSD signals, live trading signals, WhatsApp signals`,
   },
   "/marketplace": {
-    title: "Algorithm Marketplace | IFXTrades",
+    title: "Products and marketplace | IFXTrades",
     description:
-      "Explore IFXTrades trading algorithms. Automated MT5 strategies designed by our quantitative research desk for gold, forex, and indices.",
+      "Explore products and educational resources currently listed in the IFXTrades catalogue.",
     keywords: `${BASE_KEYWORDS}, trading algorithms, algo marketplace, MT5 trading bots, automated forex trading, EA trading`,
   },
   "/results": {
-    title: "Performance Independently Verified",
+    title: "Performance information | IFXTrades",
     description:
-      "Review IFXTrades performance metrics, equity growth, and institutional-grade transparency across signals and systematic trading workflows.",
+      "Review the evidence standards applied before IFXTrades publishes trading performance information.",
     keywords: `${BASE_KEYWORDS}, trading performance, forex results, trading win rate, equity curve`,
   },
   "/academy": {
@@ -81,13 +81,13 @@ export const routeMetaMap: Record<string, RouteMeta> = {
   "/blog": {
     title: "Market Insights | IFXTrades",
     description:
-      "Read IFXTrades research on forex, gold, macro structure, and execution workflows from the institutional analysis desk.",
+      "Read published market and trading research from IFXTrades, with publication dates and source context.",
     keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market insights, trading research`,
   },
   "/about": {
-    title: "About IFXTrades | Institutional Trading DNA",
+    title: "About IFXTrades",
     description:
-      "Learn how IFXTrades combines institutional market structure, trader education, and algorithmic systems into one execution-focused platform.",
+      "Learn about IFXTrades market information, trading tools, research, education and business enquiry pathways.",
     keywords: `${BASE_KEYWORDS}, about IFXTrades, institutional trading team, algorithmic trading firm`,
   },
   "/contact": {
