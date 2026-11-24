@@ -147,10 +147,10 @@ export const Intelligence: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#080B10] text-[#F8FAFC] pb-20">
+      <div className="min-h-screen bg-[#F4F2ED] text-[#17212B] pb-20">
         {/* Terminal Header */}
-        <section className="relative pt-8 pb-10 border-b border-white/5 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06),transparent_70%)] pointer-events-none" />
+        <section className="relative bg-white pt-8 pb-8 border-b border-[#dedbd4] overflow-hidden">
+          
           
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -164,10 +164,10 @@ export const Intelligence: React.FC = () => {
                     {feedStatus === "loading" ? "CHECKING SOURCES" : feedStatus === "available" ? "SOURCE ITEMS AVAILABLE" : "NO SOURCE ITEMS"}
                   </span>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-semibold text-white tracking-tight">
+                <h1 className="text-3xl sm:text-4xl font-semibold text-[#17212B] tracking-tight">
                   Market intelligence
                 </h1>
-                <p className="text-sm text-slate-400 max-w-2xl mt-1.5 leading-relaxed">
+                <p className="text-sm text-slate-600 max-w-2xl mt-1.5 leading-relaxed">
                   Source-attributed market headlines and original institutional analysis from the feeds currently connected to the research desk.
                 </p>
               </div>
@@ -176,14 +176,14 @@ export const Intelligence: React.FC = () => {
               <div className="flex items-center gap-3 bg-[#0D121D] border border-white/10 rounded-xl p-3">
                 <div className="text-right">
                   <div className="text-[10px] text-slate-400 uppercase tracking-wider">Sources in view · {sourceCount}</div>
-                  <div className="text-xs font-mono font-bold text-[#38BDF8] flex items-center justify-end gap-1">
+                  <div className="text-xs font-medium text-[#8c6833] flex items-center justify-end gap-1">
                     <Activity className="w-3 h-3 animate-pulse" /> Checked: {lastUpdated}
                   </div>
                 </div>
                 <button
                   onClick={() => fetchNews(activeFilter)}
                   disabled={isLoading}
-                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition-colors"
+                  className="p-2 rounded-lg bg-white hover:bg-[#f4f2ed] border border-[#dedbd4] text-slate-600 transition-colors"
                   title="Force Refresh"
                 >
                   <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-[#D4AF37]' : ''}`} />
@@ -211,8 +211,8 @@ export const Intelligence: React.FC = () => {
                   onClick={() => setActiveFilter(tab.id as CategoryFilter)}
                   className={`px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
                     activeFilter === tab.id
-                      ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20 font-black"
-                      : "bg-[#0D121D] text-slate-400 border border-white/5 hover:border-white/20 hover:text-white"
+                      ? "bg-[#17212B] text-white border border-[#17212B] font-semibold"
+                      : "bg-white text-slate-600 border border-[#dedbd4] hover:border-[#B08A4B] hover:text-[#17212B]"
                   }`}
                 >
                   {tab.label}
@@ -230,7 +230,7 @@ export const Intelligence: React.FC = () => {
               {news.map((item, index) => (
                 <article
                   key={item.id}
-                  className="border-b border-white/10 py-6 first:pt-0 group"
+                  className="border-b border-[#d9d6cf] py-6 first:pt-0 group"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2">
@@ -257,15 +257,15 @@ export const Intelligence: React.FC = () => {
                       )}
                     </div>
                   )}
-                  <h3 className="text-lg font-bold text-white group-hover:text-[#D4AF37] transition-colors leading-snug">
+                  <h3 className="text-lg font-semibold text-[#17212B] group-hover:text-[#9A7437] transition-colors leading-snug">
                     {item.headline}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-slate-300 mt-2.5 leading-relaxed font-sans">
+                  <p className="text-sm text-slate-600 mt-2.5 leading-relaxed font-sans">
                     {item.summary}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-white/5 text-xs text-slate-400 font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-4 mt-4 pt-4 border-t border-[#e4e0d8] text-xs text-slate-500">
                     <div className="flex items-center gap-2">
                       <span className="text-slate-500">Reporting source:</span>
                       <span className="text-slate-300 font-semibold">{item.source}</span>
@@ -285,7 +285,7 @@ export const Intelligence: React.FC = () => {
               ))}
 
               {news.length === 0 && (
-                <div className="text-center py-16 bg-[#0D121D] border border-white/5 rounded-2xl">
+                <div className="text-center py-16 bg-white border border-[#dedbd4]">
                   <Radar className="w-8 h-8 text-slate-500 mx-auto mb-3" />
                   <p className="text-slate-400 text-sm">No recent source-verified news is available. The wire will populate when the feed collector has fresh records.</p>
                 </div>
@@ -293,22 +293,22 @@ export const Intelligence: React.FC = () => {
             </div>
 
             <aside className="space-y-6">
-              <section className="border-t-2 border-[#D6B46A] bg-[#10151D] p-5">
+              <section className="border-t-2 border-[#B08A4B] bg-white p-5">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">Editorial standards</div>
-                <h2 className="mt-3 text-xl font-semibold leading-tight text-white">Every update needs a source.</h2>
-                <p className="mt-3 text-sm leading-6 text-slate-300">We show the originating publisher, original link and publication time when supplied. IFXTrades commentary is kept distinct from publisher reporting. Missing source details are not guessed.</p>
+                <h2 className="mt-3 text-xl font-semibold leading-tight text-[#17212B]">Every update needs a source.</h2>
+                <p className="mt-3 text-sm leading-6 text-slate-600">We show the originating publisher, original link and publication time when supplied. IFXTrades commentary is kept distinct from publisher reporting. Missing source details are not guessed.</p>
                 <Link to="/research" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#D6B46A] hover:text-white">How we cover markets <ArrowRight className="h-4 w-4" /></Link>
               </section>
-              <section className="border-t border-white/20 pt-5">
+              <section className="border-t border-[#dedbd4] pt-5">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Trader community</div>
                 <h2 className="mt-3 text-xl font-semibold leading-tight text-white">Discuss what the news means.</h2>
-                <p className="mt-3 text-sm leading-6 text-slate-400">Join market discussions with other traders. Community opinions are separate from source reporting.</p>
+                <p className="mt-3 text-sm leading-6 text-slate-600">Join market discussions with other traders. Community opinions are separate from source reporting.</p>
                 <Link to="/community" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#D6B46A] hover:text-white">Open community <ArrowRight className="h-4 w-4" /></Link>
               </section>
               <section className="border-t border-white/20 pt-5">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Sources in this feed</div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {Array.from(new Set(news.map(item => item.source).filter(source => source && source !== "Source not identified"))).slice(0, 8).map(source => <span key={source} className="border border-white/10 px-2.5 py-1.5 text-xs text-slate-300">{source}</span>)}
+                  {Array.from(new Set(news.map(item => item.source).filter(source => source && source !== "Source not identified"))).slice(0, 8).map(source => <span key={source} className="border border-[#dedbd4] bg-white px-2.5 py-1.5 text-xs text-slate-600">{source}</span>)}
                   {sourceCount === 0 && <span className="text-sm text-slate-500">No publisher records in this feed response.</span>}
                 </div>
               </section>
