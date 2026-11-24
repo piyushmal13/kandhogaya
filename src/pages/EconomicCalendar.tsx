@@ -40,7 +40,7 @@ export const EconomicCalendar: React.FC = () => {
               <span className="italic font-serif text-[#D4AF37]">Calendar &amp; News Wire.</span>
             </h1>
             <p className="text-sm sm:text-base text-white/60 leading-relaxed font-normal">
-              Real-time macroeconomic catalysts, central bank rate decisions, and high-impact employment &amp; inflation data. Filtered specifically for G8 currency volatility and systematic risk management.
+              Source-attributed macroeconomic releases, central bank decisions, and employment &amp; inflation data. Missing or unverified values remain clearly unavailable.
             </p>
           </div>
 
@@ -51,8 +51,8 @@ export const EconomicCalendar: React.FC = () => {
                 <ShieldAlert className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs text-white/40 font-mono uppercase">Volatility Protection</div>
-                <div className="text-sm font-bold text-white">Automated Event Kill-Switch</div>
+                <div className="text-xs text-white/40 font-mono uppercase">Event Risk Context</div>
+                <div className="text-sm font-bold text-white">Source-Verified Release Planning</div>
               </div>
             </div>
 
@@ -71,8 +71,8 @@ export const EconomicCalendar: React.FC = () => {
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs text-white/40 font-mono uppercase">Consensus &amp; Actuals</div>
-                <div className="text-sm font-bold text-white">Live Real-Time Variance Sourcing</div>
+                <div className="text-xs text-white/40 font-mono uppercase">Release Data</div>
+                <div className="text-sm font-bold text-white">Actuals &amp; Forecasts When Available</div>
               </div>
             </div>
           </div>
