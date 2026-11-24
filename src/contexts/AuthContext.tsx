@@ -1,6 +1,6 @@
 import React, { useState, useEffect, createContext, useContext, useMemo, useRef, useCallback } from "react";
 import { supabase } from "../lib/supabase";
-import { getSecureItem, setSecureItem, removeSecureItem } from "../lib/secureStore";
+import { getCachedItem, setCachedItem, removeCachedItem } from "../lib/profileCache";
 import type { User, Session } from "@supabase/supabase-js";
 import { getAccess, Entitlement } from "../core/accessEngine";
 import { clearCache } from "../utils/cache";
@@ -80,11 +80,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       lastFetchedId.current = userId;
 
       try {
-        const cachedProfile = await getSecureItem<UserProfile>('encrypted_profile');
+        // Remove legacy client-side ciphertext entries; the browser bundle key was never a security boundary.
+        await Promise.all([
+          removeCachedItem('encrypted_profile'),
+          removeCachedItem('encrypted_ents')
+        ]);
+        const cachedProfile = await getCachedItem<UserProfile>('profile_cache');
         if (cachedProfile?.id === userId && isMountedRef.current) {
            setUserProfile(cachedProfile);
            // Hydrate entitlements for access engine
-           const curEnts = (await getSecureItem<Entitlement[]>('encrypted_ents')) ?? [];
+           const curEnts = (await getCachedItem<Entitlement[]>('entitlements_cache')) ?? [];
            setEntitlements(curEnts);
         }
 
@@ -127,8 +132,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setUserProfile(profileData);
           
           // Secure Payload Persistence
-          await setSecureItem('encrypted_profile', profileData);
-          await setSecureItem('encrypted_ents', entitlementData);
+          await setCachedItem('profile_cache', profileData);
+          await setCachedItem('entitlements_cache', entitlementData);
         }
       } catch (err) {
         console.error("Institutional Identity Discovery Error (Recovery Active):", err);
@@ -138,8 +143,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setUserProfile(createFailClosedProfile(userId, email));
           setEntitlements([]);
           lastFetchedId.current = null;
-          await removeSecureItem('encrypted_profile');
-          await removeSecureItem('encrypted_ents');
+          await removeCachedItem('profile_cache');
+          await removeCachedItem('entitlements_cache');
         }
       } finally {
         isFetchingRef.current = false;
@@ -250,8 +255,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         lastFetchedId.current = null;
         
         // Secure wipe
-        removeSecureItem('encrypted_profile');
-        removeSecureItem('encrypted_ents');
+        removeCachedItem('profile_cache');
+        removeCachedItem('entitlements_cache');
         
         tracker.track("logout", { session: "terminated" });
         globalThis.dispatchEvent(new Event("app:logout"));
@@ -279,8 +284,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       clearCache();
       
       // Secure wipe
-      await removeSecureItem('encrypted_profile');
-      await removeSecureItem('encrypted_ents');
+      await removeCachedItem('profile_cache');
+      await removeCachedItem('entitlements_cache');
       
       globalThis.dispatchEvent(new Event("app:logout"));
       globalThis.location.href = "/login"; // Force full state purge
