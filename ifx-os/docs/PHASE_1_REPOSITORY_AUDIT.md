@@ -295,3 +295,14 @@ Before starting Phase 2, the following requirements must be met:
 1. Formal sign-off on Phase 1 Audit findings.
 2. Acceptance of the `/ifx-os/` boundary structure.
 3. Alignment on the AI Model & MCP Routing Registry.
+
+
+## 2026-11-24 Maintenance-script decommissioning addendum
+
+This addendum records verified changes after the 2026-09-10 point-in-time audit above; it does not rewrite the historical findings.
+
+- Removed six obsolete `scripts/search-*.js` utilities. They depended on machine-specific Windows paths under a local Gemini/Antigravity workspace, had no npm-script or CI entry point, and repository code search found no remaining consumers.
+- Removed `scripts/execute-cleanup.js`. Despite its old file-map description, it was not a safe development-artifact cleaner: it opened `DATABASE_URL` and directly executed `supabase/migrations/20261108_database_cleanup.sql`, which drops multiple public tables using `DROP TABLE ... CASCADE`.
+- Preserved `supabase/migrations/20261108_database_cleanup.sql` unchanged to avoid rewriting migration history. This migration is destructive; it must not be applied merely as a routine cleanup and requires an independent schema/dependency review, a verified backup, and explicit release approval.
+- No database connection was opened, no migration was executed, and no production data was changed as part of this decommissioning.
+- Tracked utilities under `scratch/` remain under separate review. They are not being mass-deleted; scripts that mutate database state need individual disposition and operator-workflow checks.
