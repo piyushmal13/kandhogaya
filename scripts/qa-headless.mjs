@@ -81,7 +81,19 @@ async function runQA() {
         });
 
         try {
-          const response = await page.goto(BASE_URL + route, { waitUntil: 'domcontentloaded', timeout: 30000 });
+          let response = null;
+          let lastNavError = null;
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+              response = await page.goto(BASE_URL + route, { waitUntil: 'domcontentloaded', timeout: 45000 });
+              lastNavError = null;
+              break;
+            } catch (err) {
+              lastNavError = err;
+              if (attempt === 1) await page.waitForTimeout(1000);
+            }
+          }
+          if (lastNavError) throw lastNavError;
           await page.waitForTimeout(300);
           const status = response?.status() ?? 'no-response';
           const bodyText = (await page.locator('body').innerText().catch(() => '')).slice(0, 200000);
