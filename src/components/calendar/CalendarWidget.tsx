@@ -73,7 +73,7 @@ export const CalendarWidget: React.FC = () => {
             category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "growth",
             volatilityPips: item.volatilityPips ? String(item.volatilityPips) : undefined,
             source: item.source ? String(item.source) : undefined,
-            sourceUrl: typeof item.source_url === "string" && /^https?:\\/\\//i.test(item.source_url) ? item.source_url : undefined
+            sourceUrl: typeof item.source_url === "string" && /^https?:\/\//i.test(item.source_url) ? item.source_url : undefined
           }));
         if (active) {
           setEvents(mapped);
