@@ -11,7 +11,7 @@ import { PageMeta } from "../components/site/PageMeta";
  */
 export const MT4MT5Bridge = () => {
   return (
-    <main className="min-h-screen bg-[#010203] text-white selection:bg-[#58F2B6] selection:text-black pt-36 pb-24 relative overflow-hidden">
+    <main className="min-h-screen bg-[#080B10] text-white selection:bg-[#D6B46A] selection:text-[#080B10] pt-8 pb-16 relative overflow-hidden">
       <PageMeta
         title="MT4/MT5 Execution Bridging | Equinix NY4 Co-Location"
         description="Deploy B2B institutional execution bridges co-located in Equinix NY4/LD4 hubs. Ultra-low latency FIX API routing with Smart Order Routing (SOR) and sub-millisecond sync."
