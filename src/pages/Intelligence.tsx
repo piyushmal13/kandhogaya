@@ -25,13 +25,13 @@ interface MacroNewsItem {
   headline: string;
   summary: string;
   category: "gold" | "majors" | "crypto" | "macro";
-  impact: "HIGH" | "MEDIUM" | "LOW";
+  impact: "HIGH" | "MEDIUM" | "LOW" | "UNCLASSIFIED";
   source: string;
   sourceUrl?: string;
   imageUrl?: string;
   timestamp: string;
   relatedSymbols: string[];
-  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL" | "NOT PROVIDED";
 }
 
 type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "high_impact";
@@ -61,27 +61,27 @@ export const Intelligence: React.FC = () => {
       const rows = Array.isArray(json.news) ? json.news : Array.isArray(json.data) ? json.data : [];
       const normalized: MacroNewsItem[] = rows.map((item: any, index: number) => {
         const rawCategory = String(item.category || "macro").toLowerCase();
-        const rawImpact = String(item.impact || "LOW").toUpperCase();
-        const rawBias = String(item.bias || item.sentiment || "NEUTRAL").toUpperCase();
+        const rawImpact = String(item.impact || "").toUpperCase();
+        const rawBias = String(item.bias || item.sentiment || "").toUpperCase();
         return {
           id: String(item.id || item.external_id || item.headline || `feed-item-${index}`),
-          headline: String(item.headline || item.title || "Untitled source item"),
+          headline: String(item.headline || item.title || "").trim(),
           summary: String(item.summary || item.description || item.content || ""),
           category: rawCategory.includes("gold") ? "gold"
             : rawCategory.includes("crypto") ? "crypto"
             : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
-          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
+          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "UNCLASSIFIED") as MacroNewsItem["impact"],
           source: String(item.source || item.source_name || "Source not identified"),
-          sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
+          sourceUrl: (() => { const candidate = typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : ""; try { const url = new URL(candidate); return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : ""; } catch { return ""; } })(),
           imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : "",
           timestamp: String(item.timestamp || item.published_at || item.created_at || ""),
           relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
             : Array.isArray(item.related_symbols) ? item.related_symbols
             : Array.isArray(item.affected_pairs) ? item.affected_pairs : [],
-          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "NEUTRAL") as MacroNewsItem["bias"]
+          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "NOT PROVIDED") as MacroNewsItem["bias"]
         };
       });
-      setNews(normalized);
+      setNews(normalized.filter((item) => item.headline.length > 0));
       setLastUpdated(new Date().toLocaleTimeString());
     } catch {
       setNews([]);
@@ -95,7 +95,7 @@ export const Intelligence: React.FC = () => {
     fetchNews(activeFilter);
   }, [activeFilter]);
 
-  const getImpactBadge = (impact: 'HIGH' | 'MEDIUM' | 'LOW') => {
+  const getImpactBadge = (impact: MacroNewsItem["impact"]) => {
     switch (impact) {
       case 'HIGH':
         return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">HIGH VOLATILITY</span>;
@@ -103,10 +103,12 @@ export const Intelligence: React.FC = () => {
         return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">MEDIUM</span>;
       case 'LOW':
         return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30">LOW</span>;
+      case 'UNCLASSIFIED':
+        return <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-white/5 text-slate-400 border border-white/10">IMPACT NOT PROVIDED</span>;
     }
   };
 
-  const getBiasIcon = (bias: 'BULLISH' | 'BEARISH' | 'NEUTRAL') => {
+  const getBiasIcon = (bias: MacroNewsItem["bias"]) => {
     switch (bias) {
       case 'BULLISH':
         return <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400"><TrendingUp className="w-3.5 h-3.5" /> BULLISH</span>;
@@ -114,6 +116,8 @@ export const Intelligence: React.FC = () => {
         return <span className="flex items-center gap-1 text-[11px] font-bold text-rose-400"><TrendingDown className="w-3.5 h-3.5" /> BEARISH</span>;
       case 'NEUTRAL':
         return <span className="flex items-center gap-1 text-[11px] font-bold text-slate-400"><Minus className="w-3.5 h-3.5" /> NEUTRAL</span>;
+      case 'NOT PROVIDED':
+        return <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500">BIAS NOT PROVIDED</span>;
     }
   };
 
@@ -144,9 +148,9 @@ export const Intelligence: React.FC = () => {
                   <span className="px-2.5 py-1 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-1.5">
                     <Radar className="w-3.5 h-3.5" /> Macro Intelligence Wire
                   </span>
-                  <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${news.length > 0 ? "bg-emerald-400" : "bg-amber-400"}`} />
-                    {news.length > 0 ? "SOURCE FEED ACTIVE" : "AWAITING SOURCE ITEMS"}
+                  <span className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px] font-bold ${news.length > 0 ? "bg-sky-500/10 border-sky-500/30 text-sky-300" : "bg-amber-500/10 border-amber-500/30 text-amber-300"}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${news.length > 0 ? "bg-sky-400" : "bg-amber-400"}`} />
+                    {news.length > 0 ? "SOURCE ITEMS LOADED" : "AWAITING SOURCE ITEMS"}
                   </span>
                 </div>
                 <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight uppercase">
@@ -224,7 +228,7 @@ export const Intelligence: React.FC = () => {
                     <div className="flex items-center gap-3">
                       {getBiasIcon(item.bias)}
                       <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
-                        <Clock className="w-3 h-3" /> {item.timestamp}
+                        <Clock className="w-3 h-3" /> {item.timestamp && Number.isFinite(Date.parse(item.timestamp)) ? new Date(item.timestamp).toLocaleString() : "Timestamp not supplied"}
                       </span>
                     </div>
                   </div>
@@ -245,7 +249,7 @@ export const Intelligence: React.FC = () => {
                       {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#D4AF37] hover:text-white">Original source ↗</a>}
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-500">Asset Skew:</span>
+                      <span className="text-slate-500">Related instruments:</span>
                       {item.relatedSymbols.map((sym) => (
                         <span key={sym} className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-white font-bold text-[10px]">
                           {sym}
@@ -275,16 +279,16 @@ export const Intelligence: React.FC = () => {
                 </div>
                 <h4 className="text-base font-bold text-white">Macro News Volatility Shield</h4>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Our proprietary token bridge automatically communicates upcoming tier-1 releases to client MT5 terminals, freezing entries 15 minutes before US CPI and NFP to prevent slippage.
+                  This page is an informational research feed. It does not send trading instructions, control client terminals or automatically block execution around economic releases.
                 </p>
                 <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Next Scheduled Release:</span>
-                    <span className="text-white font-mono font-bold">US NFP (Friday 13:30 GMT)</span>
+                    <span className="text-slate-400">Scheduled event data:</span>
+                    <span className="text-white font-mono font-bold">View economic calendar</span>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Algorithmic Shield:</span>
-                    <span className="text-emerald-400 font-bold">STANDBY ARMED</span>
+                    <span className="text-slate-400">Execution control:</span>
+                    <span className="text-slate-300 font-bold">Not connected on this page</span>
                   </div>
                 </div>
                 <Link
@@ -317,15 +321,15 @@ export const Intelligence: React.FC = () => {
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
                   <Calendar className="w-4 h-4 text-[#D4AF37]" /> Sunday Live Desk Briefing
                 </div>
-                <h4 className="text-base font-bold text-white">Join the Weekly Institutional Brief</h4>
+                <h4 className="text-base font-bold text-white">Research and learning</h4>
                 <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  Every Sunday at 20:00 GMT, our quantitative desk reviews central bank balance sheet expansion, sovereign debt auctions, and weekly FX regime biases.
+                  Browse published research and learning resources. Session dates and times will be displayed only when a specific event has been scheduled.
                 </p>
                 <Link
                   to="/academy"
                   className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#D4AF37] hover:underline"
                 >
-                  Reserve Your Seat <ArrowRight className="w-3 h-3" />
+                  Explore the Academy <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
             </div>
