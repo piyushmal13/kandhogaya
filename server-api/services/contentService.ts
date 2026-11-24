@@ -28,21 +28,67 @@ export const ContentService = {
 
   getWebinars: async () => {
     return safeQuery<any[]>(
-      async () => await supabaseAdmin.from('webinars').select('*').order('date_time', { ascending: true }),
+      async () => await supabaseAdmin
+        .from("webinar_events")
+        .select("id, title, slug, summary, speaker_name, sponsor_broker_name, sponsor_deal_id, scheduled_at, stream_or_join_url, is_published")
+        .eq("is_published", true)
+        .order("scheduled_at", { ascending: true }),
       "ContentService.getWebinars"
     );
   },
 
   registerForWebinar: async (webinarId: string, name: string, email: string) => {
-    // Lead acquisition simulation
-    console.log(`[SOVEREIGN LEAD] Confirming ${email} for session ${webinarId}`);
-    return { 
-      success: true, 
-      message: "Access Granted",
-      calendar_details: {
-        title: "IFX Intelligence Session",
-        reminder_sent: true
-      }
+    const identifier = typeof webinarId === "string" ? webinarId.trim() : "";
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const cleanName = typeof name === "string" && name.trim() ? name.trim().slice(0, 120) : cleanEmail.split("@")[0];
+
+    if (!identifier || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, error: "A published webinar and valid email address are required." };
+    }
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+    const eventResult = await supabaseAdmin
+      .from("webinar_events")
+      .select("id, title, scheduled_at, is_published")
+      .eq("is_published", true)
+      .match(isUuid ? { id: identifier } : { slug: identifier })
+      .maybeSingle();
+
+    if (eventResult.error) {
+      throw new Error("The webinar schedule could not be checked.");
+    }
+    if (!eventResult.data) {
+      return { success: false, error: "This webinar is not currently published." };
+    }
+
+    const saved = await supabaseAdmin
+      .from("webinar_registrations")
+      .upsert([{
+        webinar_id: eventResult.data.id,
+        contact_id: null,
+        full_name: cleanName,
+        email: cleanEmail,
+        trading_segment: "forex",
+        attended: false,
+        metadata_json: {}
+      }], { onConflict: "webinar_id,email" })
+      .select("id")
+      .single();
+
+    if (saved.error || !saved.data?.id) {
+      throw new Error("The webinar registration could not be saved.");
+    }
+
+    return {
+      success: true,
+      data: {
+        registration_id: saved.data.id,
+        webinar_id: eventResult.data.id,
+        webinar_title: eventResult.data.title,
+        scheduled_at: eventResult.data.scheduled_at,
+        status: "registered"
+      },
+      message: "Your registration details have been saved. No calendar invitation or email has been sent automatically."
     };
   },
 
