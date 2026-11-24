@@ -10,6 +10,7 @@ import { Request, Response } from 'express';
 import { websiteIntelligenceAdapter } from '../../ifx-os/website/adapters/websiteAdapter';
 import { websiteMarketAdapter } from '../../ifx-os/website/market/marketAdapter';
 import { LiveMarketFeedProvider } from '../../ifx-os/website/market/liveMarketFeedProvider';
+import { supabaseAdmin, safeQuery } from '../utils/supabase';
 
 export class IntelligenceController {
   /**
@@ -52,13 +53,47 @@ export class IntelligenceController {
    */
   static async getCalendar(_req: Request, res: Response): Promise<void> {
     try {
-      const home = await websiteIntelligenceAdapter.getHomepageIntelligence();
-      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
-      res.status(200).json(home.upcoming_releases);
+      // Read only persisted calendar records. Never substitute a demo baseline.
+      const rows = await safeQuery<any[]>(
+        () => supabaseAdmin
+          .from('ifx_economic_calendar')
+          .select('id,event_name,country,currency,scheduled_at,actual,forecast,previous,revised_previous,unit,impact,source_id,source_url,status,is_released,released_at')
+          .order('scheduled_at', { ascending: true })
+          .limit(100),
+        'intelligence.calendar'
+      );
+
+      const releases = (rows || []).filter(row => {
+        const scheduledAt = Date.parse(String(row.scheduled_at || ''));
+        const hasVerifiedSource = typeof row.source_id === 'string' && row.source_id.trim().length > 0
+          && typeof row.source_url === 'string' && (row.source_url.startsWith('https://') || row.source_url.startsWith('http://'));
+        return Boolean(row.id && row.event_name && row.country && row.currency)
+          && Number.isFinite(scheduledAt) && hasVerifiedSource;
+      }).map(row => ({
+        id: row.id,
+        event_name: row.event_name,
+        country: row.country,
+        currency: row.currency,
+        scheduled_at: new Date(row.scheduled_at).toISOString(),
+        actual: row.actual ?? null,
+        forecast: row.forecast ?? null,
+        previous: row.previous ?? null,
+        revised_previous: row.revised_previous ?? null,
+        unit: row.unit ?? null,
+        impact: row.impact,
+        source: row.source_id,
+        source_url: row.source_url,
+        status: row.status,
+        is_released: Boolean(row.is_released),
+        released_at: row.released_at ?? null
+      }));
+
+      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=60');
+      res.status(200).json(releases);
     } catch (err: any) {
-      res.status(500).json({
-        error: 'Failed to retrieve economic calendar',
-        message: err.message
+      res.status(503).json({
+        error: 'Economic calendar source unavailable',
+        message: 'Verified calendar data could not be retrieved. No placeholder releases were substituted.'
       });
     }
   }

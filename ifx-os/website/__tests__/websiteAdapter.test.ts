@@ -30,19 +30,42 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
     expect(recentScore).toBeCloseTo(94.0, 0);
   });
 
-  it('assembles a complete, valid HomepageIntelligence model', async () => {
+  it('returns an honest empty calendar and intelligence model when no verified records exist', async () => {
     const home = await adapter.getHomepageIntelligence();
 
     expect(home).toBeDefined();
-    expect(home.top_driver).toBeDefined();
-    expect(home.top_driver?.headline).toBeTruthy();
-    expect(home.top_driver?.impact_score).toBeGreaterThan(0);
-    expect(home.top_driver?.scenarios.length).toBeGreaterThan(0);
-
-    expect(home.live_pulse.length).toBeGreaterThan(0);
-    expect(home.upcoming_releases.length).toBeGreaterThan(0);
+    expect(home.top_driver).toBeNull();
+    expect(home.live_pulse).toHaveLength(0);
+    expect(home.upcoming_releases).toHaveLength(0);
     expect(home.market_snapshot.length).toBeGreaterThan(0);
     expect(typeof home.as_of).toBe('string');
+  });
+
+  it('publishes only persisted calendar releases with source provenance', async () => {
+    await repo.upsertEconomicEvent({
+      id: 'calendar-test-1',
+      event_name: 'Test CPI Release',
+      country: 'US',
+      currency: 'USD',
+      scheduled_time: '2026-12-10T13:30:00.000Z',
+      actual: undefined,
+      forecast: 2.4,
+      previous: 2.5,
+      revised_previous: undefined,
+      unit: '%',
+      impact: 'high',
+      source: 'U.S. Bureau of Labor Statistics',
+      source_url: 'https://www.bls.gov/',
+      status: 'scheduled',
+      is_released: false,
+      created_at: new Date().toISOString()
+    });
+
+    const home = await adapter.getHomepageIntelligence();
+    expect(home.upcoming_releases).toHaveLength(1);
+    expect(home.upcoming_releases[0].event_name).toBe('Test CPI Release');
+    expect(home.upcoming_releases[0].source).toBe('U.S. Bureau of Labor Statistics');
+    expect(home.upcoming_releases[0].forecast).toBe(2.4);
   });
 
   it('strictly excludes DRAFT or REJECTED editorial variants from public consumption', async () => {

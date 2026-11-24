@@ -234,6 +234,22 @@ export class PgEventRepository implements IfxEventRepository {
     return res.rows[0];
   }
 
+  public async listEconomicEvents(options?: { limit?: number }): Promise<IfxEconomicCalendarItem[]> {
+    const limit = Math.min(Math.max(options?.limit ?? 50, 1), 250);
+    const res = await this.client.query(
+      `SELECT * FROM public.ifx_economic_calendar
+       ORDER BY scheduled_at ASC
+       LIMIT $1;`,
+      [limit]
+    );
+    return res.rows.map(row => ({
+      ...row,
+      scheduled_time: row.scheduled_at ? new Date(row.scheduled_at).toISOString() : row.scheduled_time,
+      source: row.source || row.source_name || '',
+      is_released: Boolean(row.is_released)
+    })) as IfxEconomicCalendarItem[];
+  }
+
   public async findPotentialMatches(options?: FindCandidateOptions): Promise<CandidateEvent[]> {
     let query = `
       SELECT e.id, e.event_key, e.headline, e.canonical_url, e.event_type,

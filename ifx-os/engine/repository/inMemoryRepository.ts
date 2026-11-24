@@ -146,6 +146,12 @@ export class InMemoryEventRepository implements IfxEventRepository {
     return copy;
   }
 
+  public async listEconomicEvents(options?: { limit?: number }): Promise<IfxEconomicCalendarItem[]> {
+    const items = Array.from(this.economicCalendar.values())
+      .sort((a, b) => Date.parse(a.scheduled_time || a.scheduled_at || '') - Date.parse(b.scheduled_time || b.scheduled_at || ''));
+    return items.slice(0, options?.limit ?? items.length).map(item => JSON.parse(JSON.stringify(item)));
+  }
+
   public async findPotentialMatches(options?: FindCandidateOptions): Promise<CandidateEvent[]> {
     const candidates: CandidateEvent[] = [];
 

@@ -84,13 +84,6 @@ export class WebsiteAdapter {
       return isContentReady && isProcessingVerified && isNotRejected;
     });
 
-    // If repository has no public/verified events, seed with canonical macro baseline
-    if (events.length === 0) {
-      await this.seedCanonicalBaseline();
-      const freshEvents = await this.repository.listEvents({ limit: 20 });
-      events = freshEvents.filter(ev => ev.content_status === 'ready' && ev.processing_status === 'verified');
-    }
-
     // 2. Fetch scores and intelligence for each event
     const scoredEvents: Array<{ event: IfxEvent; score: IfxEventScore | null; rank: number }> = [];
 
@@ -196,7 +189,33 @@ export class WebsiteAdapter {
     });
 
     // 5. Construct Economic Releases
-    const upcomingReleases: EconomicRelease[] = this.buildCanonicalEconomicReleases();
+    const calendarItems = await this.repository.listEconomicEvents({ limit: 100 });
+    const upcomingReleases: EconomicRelease[] = calendarItems.flatMap(item => {
+      const scheduledTime = item.scheduled_time || item.scheduled_at || '';
+      const timestamp = Date.parse(scheduledTime);
+      if (!item.event_name || !item.country || !item.currency || !item.source || !Number.isFinite(timestamp)) {
+        return [];
+      }
+      const status = item.status === 'scheduled' || item.status === 'released' ||
+        item.status === 'revised' || item.status === 'cancelled'
+        ? item.status : 'unavailable';
+      return [{
+        id: item.id,
+        event_name: item.event_name,
+        country: item.country,
+        currency: item.currency,
+        scheduled_time: new Date(timestamp).toISOString(),
+        actual: item.actual ?? null,
+        forecast: item.forecast ?? null,
+        previous: item.previous ?? null,
+        revised_previous: item.revised_previous ?? null,
+        unit: item.unit ?? null,
+        impact: item.impact,
+        status,
+        is_released: Boolean(item.is_released),
+        source: item.source
+      }];
+    });
 
     // 6. Construct Featured Research (Phase 6 Published/Approved Only)
     const featuredResearch = await this.getApprovedEditorialStories();
@@ -310,217 +329,7 @@ export class WebsiteAdapter {
     return stories;
   }
 
-  /**
-   * Structured macroeconomic calendar items from canonical Phase 4 schema.
-   */
-  private buildCanonicalEconomicReleases(): EconomicRelease[] {
-    return [
-      {
-        id: 'ec-fomc-rate',
-        event_name: 'FOMC Federal Funds Rate Decision',
-        country: 'US',
-        currency: 'USD',
-        scheduled_time: new Date(Date.now() + 86400000 * 2).toISOString(),
-        actual: null,
-        forecast: 5.25,
-        previous: 5.50,
-        revised_previous: null,
-        unit: '%',
-        impact: 'extreme',
-        status: 'scheduled',
-        is_released: false,
-        source: 'Federal Reserve Board of Governors'
-      },
-      {
-        id: 'ec-us-cpi-yoy',
-        event_name: 'US Consumer Price Index (YoY)',
-        country: 'US',
-        currency: 'USD',
-        scheduled_time: new Date(Date.now() - 86400000).toISOString(),
-        actual: 3.1,
-        forecast: 3.2,
-        previous: 3.4,
-        revised_previous: 3.3,
-        unit: '%',
-        impact: 'high',
-        status: 'released',
-        is_released: true,
-        source: 'U.S. Bureau of Labor Statistics'
-      },
-      {
-        id: 'ec-ecb-rate',
-        event_name: 'ECB Main Refinancing Rate',
-        country: 'EU',
-        currency: 'EUR',
-        scheduled_time: new Date(Date.now() + 86400000 * 4).toISOString(),
-        actual: null,
-        forecast: 3.75,
-        previous: 4.00,
-        revised_previous: null,
-        unit: '%',
-        impact: 'high',
-        status: 'scheduled',
-        is_released: false,
-        source: 'European Central Bank'
-      },
-      {
-        id: 'ec-uk-gdp-mom',
-        event_name: 'UK Gross Domestic Product (MoM)',
-        country: 'GB',
-        currency: 'GBP',
-        scheduled_time: new Date(Date.now() - 86400000 * 3).toISOString(),
-        actual: 0.2,
-        forecast: 0.1,
-        previous: -0.1,
-        revised_previous: null,
-        unit: '%',
-        impact: 'medium',
-        status: 'released',
-        is_released: true,
-        source: 'Office for National Statistics'
-      },
-      {
-        id: 'ec-japan-cpi-tokyo',
-        event_name: 'Japan Tokyo Core CPI (YoY)',
-        country: 'JP',
-        currency: 'JPY',
-        scheduled_time: new Date(Date.now() + 86400000 * 5).toISOString(),
-        actual: null,
-        forecast: 2.2,
-        previous: 2.4,
-        revised_previous: null,
-        unit: '%',
-        impact: 'medium',
-        status: 'scheduled',
-        is_released: false,
-        source: 'Statistics Bureau of Japan'
-      }
-    ];
-  }
 
-  /**
-   * Seeds repository with canonical macro events if currently empty.
-   */
-  private async seedCanonicalBaseline(): Promise<void> {
-    const fomcEvent: IfxEvent = {
-      id: 'e0000000-0000-0000-0000-000000000001',
-      event_key: 'US:CENTRAL_BANK:FOMC_RATE_DECISION:2026-09',
-      headline: 'FOMC Holds Target Federal Funds Range; Signals Data-Dependent Path',
-      summary: 'The Federal Open Market Committee maintained its benchmark interest rate at 5.25%-5.50%, emphasizing continued monitoring of labor market conditions and core inflation persistence.',
-      category: 'central_bank',
-      event_type: 'interest_rate_decision',
-      country: 'US',
-      currency: 'USD',
-      currencies: ['USD', 'EUR', 'GBP', 'JPY'],
-      assets: ['forex', 'fixed_income'],
-      instruments: ['EURUSD', 'USDJPY'],
-      published_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-      detected_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-      canonical_url: 'https://www.federalreserve.gov/newsevents/pressreleases/monetary20260915a.htm',
-      facts: [],
-      impact_score: 9.5,
-      confidence_score: 0.96,
-      content_status: 'ready',
-      processing_status: 'verified',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-
-    const ecbEvent: IfxEvent = {
-      id: 'e0000000-0000-0000-0000-000000000002',
-      event_key: 'EU:CENTRAL_BANK:ECB_POLICY_STATEMENT:2026-09',
-      headline: 'ECB Reevaluates Disinflation Trajectory Amid Energy Cost Moderation',
-      summary: 'Governing Council indicates headline euro area inflation is aligning towards 2.0% medium-term target, leaving policy easing trajectory intact for Q4.',
-      category: 'central_bank',
-      event_type: 'central_bank_statement',
-      country: 'EU',
-      currency: 'EUR',
-      currencies: ['EUR', 'USD', 'CHF'],
-      assets: ['forex'],
-      instruments: ['EURUSD'],
-      published_at: new Date(Date.now() - 3600000 * 12).toISOString(),
-      detected_at: new Date(Date.now() - 3600000 * 12).toISOString(),
-      canonical_url: 'https://www.ecb.europa.eu/press/pr/date/2026/html/index.en.html',
-      facts: [],
-      impact_score: 8.6,
-      confidence_score: 0.92,
-      content_status: 'ready',
-      processing_status: 'verified',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-
-    const cpiEvent: IfxEvent = {
-      id: 'e0000000-0000-0000-0000-000000000003',
-      event_key: 'US:ECONOMIC_RELEASE:CPI_PRINT:2026-09',
-      headline: 'US Headline CPI Prints 3.1% YoY, Cooling Faster Than Consensus Forecasts',
-      summary: 'U.S. Consumer Price Index cooled to 3.1% annually against market forecasts of 3.2%, driven by declines in used vehicle prices and transport logistics costs.',
-      category: 'macro',
-      event_type: 'cpi',
-      country: 'US',
-      currency: 'USD',
-      currencies: ['USD', 'XAU', 'EUR'],
-      assets: ['forex', 'commodities'],
-      instruments: ['EURUSD', 'XAUUSD'],
-      published_at: new Date(Date.now() - 3600000 * 20).toISOString(),
-      detected_at: new Date(Date.now() - 3600000 * 20).toISOString(),
-      canonical_url: 'https://www.bls.gov/cpi/',
-      facts: [],
-      impact_score: 9.0,
-      confidence_score: 0.95,
-      content_status: 'ready',
-      processing_status: 'verified',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-
-    await this.repository.createEvent(fomcEvent);
-    await this.repository.createEvent(ecbEvent);
-    await this.repository.createEvent(cpiEvent);
-
-    // Attach scores with 1.0 - 10.0 impact_score
-    await this.repository.saveScore({
-      id: 'sc-00000000-0000-0000-0000-000000000001',
-      event_id: fomcEvent.id,
-      impact_score: 9.5,
-      source_confidence: 0.96,
-      market_relevance: 0.94,
-      currency_relevance: 0.95,
-      surprise_factor: 0.85,
-      central_bank_factor: 1.0,
-      cross_market_factor: 0.90,
-      scoring_version: 'v1.0.0',
-      created_at: new Date().toISOString()
-    });
-
-    await this.repository.saveScore({
-      id: 'sc-00000000-0000-0000-0000-000000000002',
-      event_id: ecbEvent.id,
-      impact_score: 8.6,
-      source_confidence: 0.92,
-      market_relevance: 0.85,
-      currency_relevance: 0.90,
-      surprise_factor: 0.80,
-      central_bank_factor: 1.0,
-      cross_market_factor: 0.85,
-      scoring_version: 'v1.0.0',
-      created_at: new Date().toISOString()
-    });
-
-    await this.repository.saveScore({
-      id: 'sc-00000000-0000-0000-0000-000000000003',
-      event_id: cpiEvent.id,
-      impact_score: 9.0,
-      source_confidence: 0.95,
-      market_relevance: 0.92,
-      currency_relevance: 0.88,
-      surprise_factor: 0.88,
-      central_bank_factor: 0.8,
-      cross_market_factor: 0.80,
-      scoring_version: 'v1.0.0',
-      created_at: new Date().toISOString()
-    });
-  }
 }
 
 // Global singleton instance for website

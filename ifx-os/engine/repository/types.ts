@@ -77,6 +77,9 @@ export interface IfxEventRepository {
    */
   upsertEconomicEvent(item: IfxEconomicCalendarItem): Promise<IfxEconomicCalendarItem>;
 
+  /** List persisted, source-backed economic calendar releases. */
+  listEconomicEvents(options?: { limit?: number }): Promise<IfxEconomicCalendarItem[]>;
+
   /**
    * Query candidate events for cross-source resolution.
    */
