@@ -25,7 +25,8 @@ export const mapSignal = (raw: any): Signal => ({
 
 export const mapWebinar = (raw: any): Webinar => {
   const now = new Date();
-  const sessionDate = raw.date_time ? new Date(raw.date_time) : null;
+  const eventDate = raw.date_time || raw.scheduled_at;
+  const sessionDate = eventDate ? new Date(eventDate) : null;
   let status: "upcoming" | "live" | "past" = raw.status || "upcoming";
 
   if (status === "upcoming" && sessionDate && Number.isFinite(sessionDate.getTime()) && sessionDate < now) {
@@ -40,10 +41,10 @@ export const mapWebinar = (raw: any): Webinar => {
   return {
     id: raw.id,
     title: raw.title || "Untitled session",
-    description: raw.description || "",
+    description: raw.description || raw.summary || "",
     speaker_name: raw.speaker_name || undefined,
     speaker_role: raw.speaker_role || undefined,
-    date_time: raw.date_time || "",
+    date_time: raw.date_time || raw.scheduled_at || "",
     speaker_profile_url: raw.speaker_profile_url || undefined,
     brand_logo_url: raw.brand_logo_url || undefined,
     webinar_image_url: raw.webinar_image_url || undefined,
@@ -60,7 +61,7 @@ export const mapWebinar = (raw: any): Webinar => {
     created_at: raw.created_at || raw.date_time || "",
     type: raw.type || (raw.is_paid === true ? "premium" : "free"),
     recording_url: raw.recording_url || undefined,
-    streaming_url: raw.streaming_url || undefined,
+    streaming_url: raw.streaming_url || raw.stream_or_join_url || undefined,
     sponsors: Array.isArray(raw.sponsors) ? raw.sponsors.map((s: any) => ({
       id: s.id,
       name: s.name,
@@ -70,6 +71,7 @@ export const mapWebinar = (raw: any): Webinar => {
     })) : [],
     metadata: {
       ...(raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}),
+      ...(raw.sponsor_broker_name ? { partner_name: raw.sponsor_broker_name } : {}),
       learning_points: Array.isArray(advancedFeatures.learning_points)
         ? advancedFeatures.learning_points.filter((item: unknown) => typeof item === "string")
         : [],
