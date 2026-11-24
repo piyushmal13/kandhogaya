@@ -23,8 +23,8 @@ export const CompetitiveMatrix: React.FC = () => {
       advantage: true
     },
     {
-      feature: "High-Impact Macro News Handling",
-      ifx: "Automated CPI / NFP Event Volatility Kill-Switch",
+      feature: "Trade Risk & Execution Telemetry",
+      ifx: "MT5 trade telemetry and account risk directives",
       legacy: "Trades blind through slippage and spread spikes",
       advantage: true
     },
