@@ -115,20 +115,20 @@ export const Brokers: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-[#D4AF37]">3.4x</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Average Depositor LTV</div>
+                <div className="text-xl sm:text-2xl font-mono font-black text-[#D4AF37]">LTV</div>
+                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Depositor Value Analytics</div>
               </div>
               <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-emerald-400">0.0 Pips</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Raw Spread Optimization</div>
+                <div className="text-xl sm:text-2xl font-mono font-black text-emerald-400">Spread</div>
+                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Pricing Benchmarking</div>
               </div>
               <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-[#38BDF8]">45,000+</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Regional Trader Network</div>
+                <div className="text-xl sm:text-2xl font-mono font-black text-[#38BDF8]">Regional</div>
+                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Trader Acquisition Programs</div>
               </div>
               <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-white">0 $</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Upfront Agency Retainer</div>
+                <div className="text-xl sm:text-2xl font-mono font-black text-white">Pilot</div>
+                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Scoped Engagement Model</div>
               </div>
             </div>
           </div>
