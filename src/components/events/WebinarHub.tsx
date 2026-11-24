@@ -1,17 +1,24 @@
-import React, { useState, useEffect } from "react";
-import { Calendar, Clock, Video, CheckCircle2, ShieldCheck, Sparkles, Building2, User, ArrowRight, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, UserRound, Video, X } from "lucide-react";
 import { getAttribution } from "../../lib/attribution";
 
-export interface WebinarItem {
+interface WebinarItem {
   id: string;
   title: string;
   slug: string;
-  summary: string;
-  speaker_name: string;
-  sponsor_broker_name: string;
-  scheduled_at: string;
-  stream_or_join_url?: string;
+  summary?: string | null;
+  speaker_name?: string | null;
+  sponsor_broker_name?: string | null;
+  scheduled_at?: string | null;
+  stream_or_join_url?: string | null;
   is_published?: boolean;
+}
+
+interface RegistrationResult {
+  registration_id: string;
+  webinar_title: string;
+  scheduled_at?: string | null;
+  stream_or_join_url?: string | null;
 }
 
 interface WebinarHubProps {
@@ -19,15 +26,24 @@ interface WebinarHubProps {
   compact?: boolean;
 }
 
+const formatSchedule = (value?: string | null) => {
+  if (!value) return { date: "Date to be confirmed", time: "Time to be confirmed" };
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return { date: "Date to be confirmed", time: "Time to be confirmed" };
+  return {
+    date: date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }),
+    time: date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", timeZoneName: "short" })
+  };
+};
+
 export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact = false }) => {
   const [webinars, setWebinars] = useState<WebinarItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [selectedWebinar, setSelectedWebinar] = useState<WebinarItem | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
-  const [registeredSuccess, setRegisteredSuccess] = useState(false);
-  const [regError, setRegError] = useState<string | null>(null);
-
-  // Form fields
+  const [registration, setRegistration] = useState<RegistrationResult | null>(null);
+  const [regError, setRegError] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [telegramHandle, setTelegramHandle] = useState("");
@@ -36,14 +52,17 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
   useEffect(() => {
     let active = true;
     const fetchWebinars = async () => {
+      setLoading(true);
+      setLoadError("");
       try {
-        const res = await fetch("/api/webinars");
-        const json = await res.json();
-        if (active && json.success && Array.isArray(json.data)) {
-          setWebinars(json.data);
+        const response = await fetch("/api/webinars");
+        const json = await response.json();
+        if (!response.ok || !json.success || !Array.isArray(json.data)) {
+          throw new Error(json.error || "The webinar schedule could not be loaded.");
         }
-      } catch {
-        // Fallback is handled inside controller
+        if (active) setWebinars(json.data.filter((item: WebinarItem) => item && item.is_published !== false));
+      } catch (error) {
+        if (active) setLoadError(error instanceof Error ? error.message : "The webinar schedule could not be loaded.");
       } finally {
         if (active) setLoading(false);
       }
@@ -52,29 +71,22 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
     return () => { active = false; };
   }, []);
 
-  const openRegistrationModal = (item: WebinarItem) => {
-    setSelectedWebinar(item);
-    setRegisteredSuccess(false);
-    setRegError(null);
-  };
-
   const closeRegistrationModal = () => {
     setSelectedWebinar(null);
-    setRegisteredSuccess(false);
-    setRegError(null);
+    setRegistration(null);
+    setRegError("");
   };
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRegisterSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!selectedWebinar || !email.trim()) return;
 
     setIsRegistering(true);
-    setRegError(null);
-
+    setRegError("");
     const attribution = getAttribution();
 
     try {
-      const res = await fetch(`/api/webinars/${selectedWebinar.id}/register`, {
+      const response = await fetch(`/api/webinars/${encodeURIComponent(selectedWebinar.id)}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -88,260 +100,137 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
           ref: attribution.ref
         })
       });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Unable to confirm registration");
+      const json = await response.json();
+      if (!response.ok || !json.success || !json.data?.registration_id) {
+        throw new Error(json.error || "Your registration could not be saved.");
       }
-
-      setRegisteredSuccess(true);
-    } catch (err: any) {
-      setRegError(err.message || "Failed to submit registration");
+      setRegistration(json.data as RegistrationResult);
+    } catch (error) {
+      setRegError(error instanceof Error ? error.message : "Your registration could not be saved. Please try again.");
     } finally {
       setIsRegistering(false);
     }
   };
 
   return (
-    <div className={`space-y-6 ${className}`}>
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section className={`space-y-6 ${className}`}>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest mb-2">
-            <Video className="w-3.5 h-3.5 text-[#D4AF37]" />
-            Broker-Sponsored Live Briefings
+          <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">
+            <Video className="h-3.5 w-3.5" /> IFXTrades events
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">
-            Institutional Webinars &amp; <span className="text-[#D4AF37] font-serif italic">Macro Desks</span>
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
-            Live sessions breakdown central bank policy shifts, order flow mechanics, and prop-firm compliance. 100% Free registration sponsored by vetted partner brokers.
-          </p>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Webinars and live sessions</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Only events published in the IFXTrades event schedule appear here. Speaker, sponsor and joining details are shown when the organiser has supplied them.</p>
         </div>
       </div>
 
-      {/* Webinar Cards Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {[1, 2].map(n => (
-            <div key={n} className="h-64 rounded-2xl bg-[#0D121D] border border-white/[0.08] animate-pulse" />
-          ))}
+        <div className="grid gap-4 md:grid-cols-2">
+          {[1, 2].map((item) => <div key={item} className="h-52 animate-pulse rounded-xl border border-white/10 bg-[#10151D]" />)}
+        </div>
+      ) : loadError ? (
+        <div role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.05] p-5 text-sm text-rose-200">{loadError}</div>
+      ) : webinars.length === 0 ? (
+        <div className="rounded-xl border border-white/10 bg-[#10151D] px-5 py-10 text-center sm:px-8">
+          <CalendarDays className="mx-auto h-8 w-8 text-slate-500" />
+          <h3 className="mt-4 text-lg font-semibold text-white">No sessions currently published</h3>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-400">There are no confirmed webinar dates to display right now. Check back when the event team publishes the next session.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {webinars.map(webinar => {
-            const date = new Date(webinar.scheduled_at);
-            const dateStr = Number.isFinite(date.getTime())
-              ? date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
-              : "Upcoming Sunday";
-            const timeStr = Number.isFinite(date.getTime())
-              ? date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" })
-              : "14:00 UTC";
-
+        <div className={`grid gap-4 ${compact ? "md:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-2"}`}>
+          {webinars.map((webinar) => {
+            const schedule = formatSchedule(webinar.scheduled_at);
             return (
-              <div
-                key={webinar.id || webinar.slug}
-                className="group relative rounded-2xl border border-white/[0.08] bg-[#0D121D] p-6 hover:border-[#D4AF37]/40 transition-all shadow-xl shadow-black/40 flex flex-col justify-between"
-              >
-                <div className="space-y-4">
-                  {/* Sponsor Broker Badge */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.08] text-[10px] font-mono font-bold text-slate-300">
-                      <Building2 className="w-3 h-3 text-[#D4AF37]" />
-                      Sponsor: {webinar.sponsor_broker_name || "Tier-1 Partner Desk"}
-                    </span>
-                    <span className="text-[10px] font-mono text-[#D4AF37] font-bold px-2 py-0.5 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/20 uppercase">
-                      100% Free Pass
-                    </span>
-                  </div>
+              <article key={webinar.id} className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-[#10151D] p-5 transition-colors hover:border-[#D6B46A]/30 sm:p-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-medium text-slate-300">Published event</span>
+                  {webinar.sponsor_broker_name && <span className="rounded-md border border-[#D6B46A]/20 bg-[#D6B46A]/[0.06] px-2.5 py-1 text-[10px] font-medium text-[#D6B46A]">Sponsored by {webinar.sponsor_broker_name}</span>}
+                </div>
+                <h3 className="mt-4 text-lg font-semibold leading-snug text-white">{webinar.title}</h3>
+                {webinar.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-400">{webinar.summary}</p>}
 
-                  {/* Title */}
-                  <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-[#D4AF37] transition-colors leading-snug">
-                    {webinar.title}
-                  </h3>
-
-                  {/* Summary */}
-                  <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">
-                    {webinar.summary}
-                  </p>
-
-                  {/* Date & Speaker info */}
-                  <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/[0.06] text-xs font-mono">
-                    <div className="flex items-center gap-2 text-slate-300">
-                      <Calendar className="w-3.5 h-3.5 text-[#D4AF37]" />
-                      <span>{dateStr}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-300">
-                      <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
-                      <span>{timeStr}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-400 col-span-2">
-                      <User className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Speaker: {webinar.speaker_name}</span>
-                    </div>
-                  </div>
+                <div className="mt-5 grid gap-3 border-t border-white/10 pt-4 text-xs text-slate-400 sm:grid-cols-2">
+                  <div className="flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5 text-[#D6B46A]" />{schedule.date}</div>
+                  <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-[#D6B46A]" />{schedule.time}</div>
+                  {webinar.speaker_name && <div className="flex items-center gap-2 sm:col-span-2"><UserRound className="h-3.5 w-3.5 text-slate-500" />{webinar.speaker_name}</div>}
                 </div>
 
-                {/* CTA */}
-                <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Direct Calendar Invite
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => openRegistrationModal(webinar)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-wider hover:bg-[#e6c86e] transition-all shadow-md shadow-[#D4AF37]/10 cursor-pointer"
-                  >
-                    Register 1-Click
-                    <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 mt-5">
+                  <span className="text-[11px] text-slate-500">Registration details saved by the event service</span>
+                  <button type="button" onClick={() => { setSelectedWebinar(webinar); setRegistration(null); setRegError(""); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2.5 text-xs font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">
+                    Register <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* 1-Click Registration Modal */}
       {selectedWebinar && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="webinar-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-        >
-          <div className="w-full max-w-lg rounded-2xl border border-[#D4AF37]/40 bg-[#0D121D] p-6 sm:p-8 shadow-2xl space-y-6 relative">
-            <button
-              type="button"
-              onClick={closeRegistrationModal}
-              className="absolute top-5 right-5 text-slate-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-5 h-5" />
+        <div role="dialog" aria-modal="true" aria-labelledby="webinar-modal-title" className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#10151D] p-6 shadow-2xl sm:p-8">
+            <button type="button" onClick={closeRegistrationModal} aria-label="Close registration" className="absolute right-5 top-5 rounded-lg p-1.5 text-slate-400 transition hover:bg-white/5 hover:text-white">
+              <X className="h-5 w-5" />
             </button>
 
-            {registeredSuccess ? (
-              <div className="text-center py-6 space-y-4">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="text-xl font-bold text-white uppercase">
-                  Seat Reserved Successfully
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed max-w-md mx-auto">
-                  You are confirmed for <strong className="text-white font-semibold">{selectedWebinar.title}</strong>. A calendar invite and direct stream access link have been attributed to <strong className="text-[#D4AF37]">{email}</strong>.
-                </p>
-                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] text-[11px] font-mono text-slate-400">
-                  Sponsor Broker: <span className="text-white">{selectedWebinar.sponsor_broker_name}</span> • Raw 0.0 Pip ECN Desk
-                </div>
-                <button
-                  type="button"
-                  onClick={closeRegistrationModal}
-                  className="w-full py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-widest hover:bg-[#e6c86e] transition-colors cursor-pointer"
-                >
-                  Done
-                </button>
+            {registration ? (
+              <div className="py-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300"><CheckCircle2 className="h-6 w-6" /></div>
+                <h3 className="mt-5 text-xl font-semibold text-white">Registration details saved</h3>
+                <p className="mt-3 text-sm leading-6 text-slate-400">Your registration for <strong className="text-white">{registration.webinar_title}</strong> has been saved for {email}. No calendar invitation or email has been sent automatically.</p>
+                {registration.stream_or_join_url && (
+                  <a href={registration.stream_or_join_url} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#D6B46A] hover:text-white">
+                    Open event link <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                )}
+                <p className="mt-5 text-[11px] text-slate-500">Reference: {registration.registration_id}</p>
+                <button type="button" onClick={closeRegistrationModal} className="mt-6 w-full rounded-lg bg-[#D6B46A] px-5 py-3 text-sm font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">Done</button>
               </div>
             ) : (
               <>
-                <div>
-                  <div className="text-[10px] uppercase font-mono font-bold tracking-widest text-[#D4AF37] mb-1">
-                    Free Sponsored Registration
-                  </div>
-                  <h3 id="webinar-modal-title" className="text-lg sm:text-xl font-bold text-white leading-snug">
-                    {selectedWebinar.title}
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1.5">
-                    Sponsored by <span className="text-white font-semibold">{selectedWebinar.sponsor_broker_name}</span>. Enter your details to receive the stream link and recording.
-                  </p>
+                <div className="pr-8">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">Event registration</div>
+                  <h3 id="webinar-modal-title" className="mt-3 text-xl font-semibold leading-snug text-white">{selectedWebinar.title}</h3>
+                  <p className="mt-2 text-xs leading-5 text-slate-400">Enter your details to save a registration. The event organiser will share any additional joining instructions separately.</p>
                 </div>
 
-                {regError && (
-                  <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 font-mono">
-                    {regError}
-                  </div>
-                )}
+                {regError && <div role="alert" className="mt-5 rounded-lg border border-rose-400/20 bg-rose-400/[0.05] p-3 text-xs text-rose-200">{regError}</div>}
 
-                <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                <form onSubmit={handleRegisterSubmit} className="mt-6 space-y-4">
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={e => setFullName(e.target.value)}
-                      placeholder="e.g. Alex Vance"
-                      className="w-full rounded-xl border border-white/[0.12] bg-[#06080D] px-3.5 py-2 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                    />
+                    <label htmlFor="webinar-full-name" className="mb-1.5 block text-xs font-medium text-slate-300">Full name</label>
+                    <input id="webinar-full-name" type="text" value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" className="w-full rounded-lg border border-white/10 bg-[#0B1017] px-3.5 py-3 text-sm text-white outline-none transition focus:border-[#D6B46A]/50" placeholder="Your name" />
                   </div>
-
                   <div>
-                    <label className="block text-xs font-mono text-slate-300 mb-1">
-                      Work / Trading Email
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                      placeholder="e.g. trader@desk.com"
-                      className="w-full rounded-xl border border-white/[0.12] bg-[#06080D] px-3.5 py-2 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                    />
+                    <label htmlFor="webinar-email" className="mb-1.5 block text-xs font-medium text-slate-300">Email address</label>
+                    <input id="webinar-email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="w-full rounded-lg border border-white/10 bg-[#0B1017] px-3.5 py-3 text-sm text-white outline-none transition focus:border-[#D6B46A]/50" placeholder="name@example.com" />
                   </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-mono text-slate-300 mb-1">
-                        Telegram Handle (optional)
-                      </label>
-                      <input
-                        type="text"
-                        value={telegramHandle}
-                        onChange={e => setTelegramHandle(e.target.value)}
-                        placeholder="@username"
-                        className="w-full rounded-xl border border-white/[0.12] bg-[#06080D] px-3.5 py-2 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-mono text-slate-300 mb-1">
-                        Primary Asset Track
-                      </label>
-                      <select
-                        value={tradingSegment}
-                        onChange={e => setTradingSegment(e.target.value as any)}
-                        className="w-full rounded-xl border border-white/[0.12] bg-[#06080D] px-3 py-2 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
-                      >
-                        <option value="forex">Forex Majors &amp; Minors</option>
-                        <option value="crypto">Crypto &amp; On-Chain</option>
-                        <option value="indices">Equity Indices (US30, NAS100)</option>
-                        <option value="algo">Algorithmic MQL5 / Python</option>
-                        <option value="ib">Introducing Broker (IB)</option>
-                      </select>
-                    </div>
+                  <div>
+                    <label htmlFor="webinar-telegram" className="mb-1.5 block text-xs font-medium text-slate-300">Telegram handle (optional)</label>
+                    <input id="webinar-telegram" type="text" value={telegramHandle} onChange={(event) => setTelegramHandle(event.target.value)} className="w-full rounded-lg border border-white/10 bg-[#0B1017] px-3.5 py-3 text-sm text-white outline-none transition focus:border-[#D6B46A]/50" placeholder="@username" />
                   </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="submit"
-                      disabled={isRegistering || !email.trim()}
-                      className="w-full py-3 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-widest hover:bg-[#e6c86e] disabled:opacity-50 transition-all shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
-                    >
-                      {isRegistering ? "Securing Seat & Attributing Sponsor…" : "Confirm Free Registration"}
-                    </button>
+                  <div>
+                    <label htmlFor="webinar-segment" className="mb-1.5 block text-xs font-medium text-slate-300">Area of interest</label>
+                    <select id="webinar-segment" value={tradingSegment} onChange={(event) => setTradingSegment(event.target.value as typeof tradingSegment)} className="w-full rounded-lg border border-white/10 bg-[#0B1017] px-3.5 py-3 text-sm text-white outline-none focus:border-[#D6B46A]/50">
+                      <option value="forex">Forex</option>
+                      <option value="crypto">Crypto</option>
+                      <option value="indices">Indices</option>
+                      <option value="algo">Algorithmic trading</option>
+                      <option value="ib">Introducing broker partnerships</option>
+                    </select>
                   </div>
-
-                  <div className="flex items-center justify-center gap-2 text-[10px] text-slate-500 font-mono">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    Zero spam. Direct calendar invite + sponsor ECN rebate pass included.
-                  </div>
+                  <button type="submit" disabled={isRegistering || !email.trim()} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#D6B46A] px-5 py-3 text-sm font-semibold text-[#10151D] transition hover:bg-[#E6CA8B] disabled:cursor-wait disabled:opacity-50">
+                    {isRegistering ? "Saving registration…" : "Save registration"}
+                  </button>
                 </form>
               </>
             )}
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 };
+
+export default WebinarHub;
