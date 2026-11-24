@@ -231,7 +231,7 @@ export const Blog = () => {
                          </div>
                          <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.15em] text-white/40 bg-white/5 px-2 py-0.5 rounded-md font-mono">
                            <Clock className="h-2.5 w-2.5 text-cyan-400" />
-                           {Math.max(1, Math.ceil(stripHtml(post.content || "").trim().split(/\\s+/).filter(Boolean).length / 220))} MIN READ
+                           {Math.max(1, Math.ceil(stripHtml(post.content || "").trim().split(/\s+/).filter(Boolean).length / 220))} MIN READ
                          </div>
                       </div>
 
