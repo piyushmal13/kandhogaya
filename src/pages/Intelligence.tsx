@@ -267,31 +267,31 @@ export const Intelligence: React.FC = () => {
 
             {/* Right 1 Col: Institutional Execution Shield & Manual Card */}
             <div className="space-y-6">
-              {/* Macro Shield Status */}
+              {/* MT5 Trade Telemetry & Risk Directive Integration */}
               <div className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-2xl p-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37]/5 rounded-full blur-2xl pointer-events-none" />
                 <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#D4AF37] mb-2">
-                  <ShieldCheck className="w-4 h-4" /> Algorithmic News Kill-Switch
+                  <ShieldCheck className="w-4 h-4" /> MT5 Risk Directive Gateway
                 </div>
-                <h4 className="text-base font-bold text-white">Macro News Volatility Shield</h4>
+                <h4 className="text-base font-bold text-white">Trade Telemetry &amp; Account Controls</h4>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Our proprietary token bridge automatically communicates upcoming tier-1 releases to client MT5 terminals, freezing entries 15 minutes before US CPI and NFP to prevent slippage.
+                  The IFXTrades Expert Advisor can transmit closed-trade telemetry and retrieve account risk directives over HTTPS when configured with a valid sync token. It does not currently pause entries automatically around calendar releases.
                 </p>
                 <div className="mt-4 pt-4 border-t border-white/10 space-y-2">
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Next Scheduled Release:</span>
-                    <span className="text-white font-mono font-bold">US NFP (Friday 13:30 GMT)</span>
+                    <span className="text-slate-400">Integration:</span>
+                    <span className="text-white font-mono font-bold">Trader-configured MT5 EA</span>
                   </div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-slate-400">Algorithmic Shield:</span>
-                    <span className="text-emerald-400 font-bold">STANDBY ARMED</span>
+                    <span className="text-slate-400">Calendar automation:</span>
+                    <span className="text-amber-300 font-bold">Not connected</span>
                   </div>
                 </div>
                 <Link
                   to="/algorithms"
                   className="mt-5 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold uppercase tracking-wider transition-all"
                 >
-                  Inspect Execution Architecture <ArrowRight className="w-3.5 h-3.5" />
+                  Inspect Gateway Architecture <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
