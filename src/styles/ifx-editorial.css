@@ -487,3 +487,26 @@
 .ifx-calendar-page a:focus-visible, .ifx-calendar-page button:focus-visible, .ifx-calendar-page select:focus-visible, .ifx-calendar-page input:focus-visible { outline: 2px solid var(--ifx-editorial-copper); outline-offset: 3px; }
 @media (min-width: 768px) { .ifx-calendar-terminal { padding: 1.5rem; } .ifx-calendar-journal-cta { flex-direction: row; align-items: center; padding: 2.5rem 3rem; } }
 @media (prefers-reduced-motion: reduce) { .ifx-calendar-page *, .ifx-calendar-page *::before, .ifx-calendar-page *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+
+/* Source-led research product: remove synthetic terminal decoration and surface provenance. */
+.ifx-research-page { background: var(--ifx-editorial-paper); color: var(--ifx-editorial-ink); }
+.ifx-research-intro { padding: 3.5rem 0 3rem; border-bottom: 1px solid var(--ifx-editorial-line); }
+.ifx-research-kicker { display: inline-flex; align-items: center; gap: .55rem; color: var(--ifx-editorial-copper-dark); font-size: .64rem; font-weight: 800; letter-spacing: .17em; }
+.ifx-research-asof, .ifx-research-meta { color: var(--ifx-editorial-muted); font-family: ui-monospace, monospace; font-size: .62rem; letter-spacing: .05em; }
+.ifx-research-impact { padding: .4rem .6rem; border: 1px solid rgba(166,107,69,.4); color: var(--ifx-editorial-copper-dark); font-size: .6rem; font-weight: 800; letter-spacing: .12em; }
+.ifx-research-driver { padding: 1.5rem; background: var(--ifx-editorial-night); color: var(--ifx-editorial-light); }
+.ifx-research-section-label { color: #d7aa88; font-size: .6rem; font-weight: 800; letter-spacing: .16em; }
+.ifx-research-source-panel { padding: 1.25rem; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.035); }
+.ifx-research-chip { padding: .4rem .65rem; border: 1px solid rgba(255,255,255,.16); color: rgba(245,242,235,.78); font-family: ui-monospace, monospace; font-size: .68rem; }
+.ifx-research-empty { display: flex; flex-direction: column; align-items: flex-start; padding: 2rem; border: 1px solid var(--ifx-editorial-line); background: rgba(255,255,255,.42); color: var(--ifx-editorial-muted); font-size: .85rem; line-height: 1.7; }
+.ifx-research-empty strong { color: var(--ifx-editorial-ink); }
+.ifx-research-story-grid { display: grid; grid-template-columns: repeat(1,minmax(0,1fr)); gap: 1rem; }
+.ifx-research-story { display: flex; flex-direction: column; align-items: flex-start; padding: 1.5rem; border: 1px solid var(--ifx-editorial-line); background: rgba(255,255,255,.42); }
+.ifx-research-story > a:last-child { margin-top: auto; }
+.ifx-research-link { display: inline-flex; align-items: center; gap: .55rem; color: var(--ifx-editorial-copper-dark); font-size: .65rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.ifx-research-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ifx-research-disclaimer { display: flex; gap: 1rem; padding: 1.5rem; background: var(--ifx-editorial-night); }
+.ifx-research-page a:focus-visible { outline: 2px solid var(--ifx-editorial-copper); outline-offset: 3px; }
+@media (min-width: 768px) { .ifx-research-story-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .ifx-research-driver { padding: 2.5rem; } }
+@media (min-width: 1100px) { .ifx-research-story-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
