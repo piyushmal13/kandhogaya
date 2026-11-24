@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Share2, Calendar, Clock, User, Shield, ExternalLink, Globe, TrendingUp, TrendingDown, Cpu, Layers } from "lucide-react";
+import {  } from "lucide-react";
 import { motion, useScroll, useSpring } from "motion/react";
 
 import { PageMeta } from "../components/site/PageMeta";
@@ -224,7 +224,7 @@ export const BlogDetail = () => {
       {/* Live Market Terminal Ticker removed as per user request */}
 
       {/* Hero Section */}
-      <div className="relative pt-16 pb-20 px-4">
+      <div className="relative pt-10 pb-12 px-5 sm:px-8">
         {/* Background Gradients */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full opacity-10 pointer-events-none">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,_rgba(59,130,246,0.1)_0%,_transparent_60%)]" />
@@ -253,7 +253,7 @@ export const BlogDetail = () => {
                 initial={{ opacity: 0, y: 20 }} 
                 animate={{ opacity: 1, y: 0 }} 
                 transition={{ delay: 0.1 }} 
-                className="text-4xl sm:text-5xl md:text-7xl font-black text-white tracking-tighter leading-[1] md:leading-[0.9] lg:max-w-4xl uppercase italic"
+                className="text-3xl sm:text-4xl md:text-5xl font-semibold text-white tracking-tight leading-[1.06] lg:max-w-4xl"
               >
                 {post.title}
               </motion.h1>
@@ -262,7 +262,7 @@ export const BlogDetail = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.12 }}
-                className="text-lg md:text-2xl text-cyan-400 font-bold tracking-tight uppercase font-mono"
+                className="text-sm sm:text-base text-[#D6B46A] font-medium tracking-tight"
               >
                 {post.metadata?.subtitle || `Institutional Analysis: ${post.category || "Market Insight"}`}
               </motion.p>
@@ -271,7 +271,7 @@ export const BlogDetail = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.15 }}
-                className="text-lg md:text-2xl text-gray-400 font-medium leading-relaxed tracking-tight max-w-3xl border-l-4 border-blue-500/50 pl-4 md:pl-8 py-2 font-sans"
+                className="text-base sm:text-lg text-slate-300 leading-7 max-w-3xl border-l-2 border-[#D6B46A]/50 pl-4 py-1 font-sans"
               >
                 {boldHeadline || `Decrypting institutional order flow and macro capital adjustments for ${post.title}.`}
               </motion.p>
@@ -320,12 +320,12 @@ export const BlogDetail = () => {
       </div>
 
       {/* Media Block */}
-      <div className="max-w-7xl mx-auto px-4 mb-20">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 mb-12">
         <motion.div 
           initial={{ opacity: 0, scale: 0.98 }} 
           animate={{ opacity: 1, scale: 1 }} 
           transition={{ delay: 0.3 }} 
-          className="rounded-[40px] overflow-hidden border border-white/10 bg-black aspect-video relative group shadow-[0_0_100px_rgba(0,0,0,0.5)]"
+          className="rounded-2xl overflow-hidden border border-white/10 bg-[#10151D] aspect-video relative group"
         >
           {videoUrl ? (
             <div className="w-full h-full">
@@ -340,21 +340,15 @@ export const BlogDetail = () => {
             <img 
               src={coverImage} 
               alt={post.title} 
-              className="w-full h-full object-cover transform scale-105 group-hover:scale-100 transition-transform duration-[2s]" 
+              className="w-full h-full object-cover" 
               referrerPolicy="no-referrer" 
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-10">
-            <div className="flex items-center gap-3">
-              <Shield className="w-5 h-5 text-blue-500" />
-              <span className="text-white text-xs font-black uppercase tracking-widest font-mono">Verified Multi-Asset Coverage</span>
-            </div>
-          </div>
         </motion.div>
       </div>
 
       {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-4 pb-32">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
           <div className="lg:col-span-8">
             {/* Content Container */}
@@ -374,7 +368,7 @@ export const BlogDetail = () => {
                 <div className="mt-16 space-y-6">
                   <h4 className="text-white font-black text-xs uppercase tracking-widest font-mono flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-                    Technical Analysis & Telemetry Charts
+                    Related images
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     {meta.additional_images.map((img: string, idx: number) => (
@@ -442,8 +436,8 @@ export const BlogDetail = () => {
       </div>
 
       {/* Footer Promo */}
-      <div className="bg-white/5 pt-10 pb-16 border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-4">
+      <div className="bg-[#090D13] pt-8 pb-12 border-t border-white/10">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
           <WebinarPromoInline />
         </div>
       </div>
