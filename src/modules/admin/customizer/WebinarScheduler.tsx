@@ -5,26 +5,24 @@ import { cn } from "../../../utils/cn";
 interface Webinar {
   id: string;
   title: string;
-  description: string;
-  date_time: string;
-  speaker_name: string;
+  slug: string;
+  summary: string;
+  scheduled_at: string;
+  speaker_name?: string;
   speaker_role?: string;
-  speaker_profile_url?: string;
-  webinar_image_url?: string;
-  status: string;
-  type: string;
-  price: number;
-  max_attendees: number;
+  speaker_image_url?: string;
+  cover_image_url?: string;
+  event_status: string;
+  price_amount: number;
+  is_paid: boolean;
+  capacity?: number;
   recording_url?: string;
-  streaming_url?: string;
+  stream_or_join_url?: string;
   co_brand_name?: string;
-  co_brand_logo?: string;
-  co_brand_banner?: string;
+  co_brand_logo_url?: string;
+  co_brand_banner_url?: string;
   about_content?: string;
-  advanced_features?: {
-    learning_points?: string[];
-  };
-  q_and_a?: any[];
+  learning_points?: string[];
 }
 
 export const WebinarScheduler: React.FC = () => {
@@ -34,6 +32,7 @@ export const WebinarScheduler: React.FC = () => {
   // Webinar Scheduler Form State
   const [webinarForm, setWebinarForm] = useState({
     id: "",
+    slug: "",
     title: "",
     description: "",
     date_time: "",
@@ -60,9 +59,9 @@ export const WebinarScheduler: React.FC = () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from("webinars")
+         .from("webinar_events")
         .select("*")
-        .order("date_time", { ascending: false });
+        .order("scheduled_at", { ascending: false });
       if (error) throw error;
       setWebinarsList(data || []);
     } catch (err) {
@@ -85,38 +84,42 @@ export const WebinarScheduler: React.FC = () => {
       learning_points: webinarForm.learning_points.filter(Boolean),
     };
 
+    const generatedSlug = webinarForm.slug.trim() || `${webinarForm.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Math.random().toString(36).slice(2, 7)}`;
     const payload = {
-      title: webinarForm.title,
-      description: webinarForm.description,
-      date_time: new Date(webinarForm.date_time).toISOString(),
-      speaker_name: webinarForm.speaker_name,
-      speaker_role: webinarForm.speaker_role,
-      status: webinarForm.status,
-      type: webinarForm.type,
-      price: webinarForm.price || 0,
+      title: webinarForm.title.trim(),
+      slug: generatedSlug,
+      summary: webinarForm.description.trim(),
+      scheduled_at: new Date(webinarForm.date_time).toISOString(),
+      speaker_name: webinarForm.speaker_name.trim() || null,
+      speaker_role: webinarForm.speaker_role.trim() || null,
+      speaker_image_url: webinarForm.speaker_profile_url.trim() || null,
+      cover_image_url: webinarForm.webinar_image_url.trim() || null,
+      event_status: webinarForm.status,
+      price_amount: webinarForm.type === "paid" ? Math.max(0, webinarForm.price || 0) : 0,
+      currency: "USD",
       is_paid: webinarForm.type === "paid",
-      max_attendees: webinarForm.max_attendees || 500,
-      recording_url: webinarForm.recording_url,
-      streaming_url: webinarForm.streaming_url,
-      co_brand_name: webinarForm.co_brand_name,
-      co_brand_logo: webinarForm.co_brand_logo,
-      co_brand_banner: webinarForm.co_brand_banner,
-      about_content: webinarForm.about_content,
-      speaker_profile_url: webinarForm.speaker_profile_url,
-      webinar_image_url: webinarForm.webinar_image_url,
-      advanced_features,
+      capacity: webinarForm.max_attendees > 0 ? webinarForm.max_attendees : null,
+      recording_url: webinarForm.recording_url.trim() || null,
+      stream_or_join_url: webinarForm.streaming_url.trim() || null,
+      co_brand_name: webinarForm.co_brand_name.trim() || null,
+      co_brand_logo_url: webinarForm.co_brand_logo.trim() || null,
+      co_brand_banner_url: webinarForm.co_brand_banner.trim() || null,
+      about_content: webinarForm.about_content.trim() || null,
+      learning_points: advanced_features.learning_points,
+      is_published: webinarForm.status !== "draft",
+      registration_open: webinarForm.status !== "draft" && webinarForm.status !== "past",
     };
 
     try {
       if (isWebinarFormEditing && webinarForm.id) {
         const { error } = await supabase
-          .from("webinars")
+          .from("webinar_events")
           .update(payload)
           .eq("id", webinarForm.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
-          .from("webinars")
+          .from("webinar_events")
           .insert([payload]);
         if (error) throw error;
       }
@@ -153,41 +156,42 @@ export const WebinarScheduler: React.FC = () => {
   };
 
   const handleEditWebinar = (web: Webinar) => {
-    const learningPts = web.advanced_features?.learning_points || ["", "", ""];
+    const learningPts = web.learning_points || ["", "", ""];
     while (learningPts.length < 3) learningPts.push("");
 
     setWebinarForm({
       id: web.id,
+      slug: web.slug || "",
       title: web.title,
-      description: web.description || "",
-      date_time: web.date_time ? new Date(web.date_time).toISOString().slice(0, 16) : "",
+      description: web.summary || "",
+      date_time: web.scheduled_at ? new Date(web.scheduled_at).toISOString().slice(0, 16) : "",
       speaker_name: web.speaker_name || "",
       speaker_role: web.speaker_role || "",
-      speaker_profile_url: web.speaker_profile_url || "",
-      webinar_image_url: web.webinar_image_url || "",
-      status: web.status || "upcoming",
-      type: web.type || "free",
-      price: web.price || 0,
-      max_attendees: web.max_attendees || 500,
+      speaker_profile_url: web.speaker_image_url || "",
+      webinar_image_url: web.cover_image_url || "",
+      status: web.event_status || "upcoming",
+      type: web.is_paid ? "paid" : "free",
+      price: web.price_amount || 0,
+      max_attendees: web.capacity || 0,
       recording_url: web.recording_url || "",
-      streaming_url: web.streaming_url || "",
+      streaming_url: web.stream_or_join_url || "",
       co_brand_name: web.co_brand_name || "",
-      co_brand_logo: web.co_brand_logo || "",
-      co_brand_banner: web.co_brand_banner || "",
+      co_brand_logo: web.co_brand_logo_url || "",
+      co_brand_banner: web.co_brand_banner_url || "",
       about_content: web.about_content || "",
       learning_points: learningPts,
-      q_and_a: web.q_and_a || []
+      q_and_a: []
     });
     setIsWebinarFormEditing(true);
   };
 
   const handleDeleteWebinar = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this webinar? This will remove all registrations and sponsors.")) return;
+    if (!confirm("Unpublish this event? Its registrations and CRM history will be retained.")) return;
     setLoading(true);
     try {
       const { error } = await supabase
-        .from("webinars")
-        .delete()
+        .from("webinar_events")
+        .update({ is_published: false, registration_open: false, updated_at: new Date().toISOString() })
         .eq("id", id);
       if (error) throw error;
       loadWebinars();
@@ -203,7 +207,7 @@ export const WebinarScheduler: React.FC = () => {
       {/* Webinar Event Form */}
       <form onSubmit={handleSaveWebinar} className="lg:col-span-6 space-y-4 bg-black/40 border border-white/5 p-6 rounded-3xl">
         <h4 className="text-xs font-black text-white uppercase tracking-wider">
-          {isWebinarFormEditing ? "Modify" : "Schedule"} Webinar Event
+          {isWebinarFormEditing ? "Edit" : "Create"} CRM webinar event
         </h4>
 
         <div className="space-y-1">
@@ -239,6 +243,7 @@ export const WebinarScheduler: React.FC = () => {
               <option value="upcoming">Upcoming</option>
               <option value="live">Live</option>
               <option value="past">Past / Archived</option>
+              <option value="draft">Draft (not public)</option>
             </select>
           </div>
         </div>
