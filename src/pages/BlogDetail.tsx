@@ -187,6 +187,17 @@ export const BlogDetail = () => {
   const authorBio = meta.author_bio || post.author_bio || "";
   const videoUrl = meta.video_url || post.video_url;
   const coverImage = resolveBlogImage(post);
+  const articleText = (post.body || post.content || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ");
+  const wordCount = articleText.trim() ? articleText.trim().split(/\s+/).length : 0;
+  const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
+  const handleShare = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: post.title, url: window.location.href });
+      else await navigator.clipboard.writeText(window.location.href);
+    } catch (error) {
+      if (import.meta.env.DEV) console.warn("Share action was not completed:", error);
+    }
+  };
   const keyInsights = Array.isArray(meta.key_insights) ? meta.key_insights.filter((item: unknown): item is string => typeof item === "string" && item.trim().length > 0) : [];
 
   return (
