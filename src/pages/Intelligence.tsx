@@ -25,14 +25,14 @@ interface MacroNewsItem {
   headline: string;
   summary: string;
   category: "gold" | "majors" | "crypto" | "macro" | "central_banks" | "commodities" | "regulation" | "indices";
-  impact: "HIGH" | "MEDIUM" | "LOW";
+  impact?: "HIGH" | "MEDIUM" | "LOW";
   source: string;
   sourceUrl?: string;
   imageUrl?: string;
   imageAttribution?: string;
   timestamp: string;
   relatedSymbols: string[];
-  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+  bias?: "BULLISH" | "BEARISH" | "NEUTRAL";
 }
 
 type CategoryFilter = "all" | "gold" | "majors" | "crypto" | "central_banks" | "commodities" | "regulation" | "high_impact";
@@ -63,8 +63,8 @@ export const Intelligence: React.FC = () => {
       const rows = Array.isArray(json.news) ? json.news : Array.isArray(json.data) ? json.data : [];
       const normalized: MacroNewsItem[] = rows.map((item: any, index: number) => {
         const rawCategory = String(item.category || "macro").toLowerCase();
-        const rawImpact = String(item.impact || "LOW").toUpperCase();
-        const rawBias = String(item.bias || item.sentiment || "NEUTRAL").toUpperCase();
+        const rawImpact = String(item.impact || "").toUpperCase();
+        const rawBias = String(item.bias || item.sentiment || "").toUpperCase();
         return {
           id: String(item.id || item.external_id || item.headline || `feed-item-${index}`),
           headline: String(item.headline || item.title || "Untitled source item"),
@@ -76,7 +76,7 @@ export const Intelligence: React.FC = () => {
             : rawCategory.includes("regulat") ? "regulation"
             : rawCategory.includes("indic") ? "indices"
             : rawCategory.includes("major") || rawCategory.includes("forex") ? "majors" : "macro",
-          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : "LOW") as MacroNewsItem["impact"],
+          impact: (["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact : undefined) as MacroNewsItem["impact"],
           source: String(item.source || item.source_name || "Source not identified"),
           sourceUrl: typeof item.sourceUrl === "string" ? item.sourceUrl : typeof item.source_url === "string" ? item.source_url : "",
           imageUrl: typeof item.imageUrl === "string" ? item.imageUrl : "",
@@ -85,7 +85,7 @@ export const Intelligence: React.FC = () => {
           relatedSymbols: Array.isArray(item.relatedSymbols) ? item.relatedSymbols
             : Array.isArray(item.related_symbols) ? item.related_symbols
             : Array.isArray(item.affected_pairs) ? item.affected_pairs : [],
-          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "NEUTRAL") as MacroNewsItem["bias"]
+          bias: (["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : undefined) as MacroNewsItem["bias"]
         };
       });
       setNews(normalized);
@@ -104,13 +104,13 @@ export const Intelligence: React.FC = () => {
     fetchNews(activeFilter);
   }, [activeFilter]);
 
-  const sourceCount = new Set(news.map(item => item.source).filter(Boolean)).size;
+  const sourceCount = new Set(news.map(item => item.source).filter(source => source && source !== "Source not identified")).size;
   const formatPublishedAt = (value: string) => {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "Publication time not supplied" : date.toLocaleString();
   };
 
-  const getImpactBadge = (impact: 'HIGH' | 'MEDIUM' | 'LOW') => {
+  const getImpactBadge = (impact: NonNullable<MacroNewsItem["impact"]>) => {
     switch (impact) {
       case 'HIGH':
         return <span className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">HIGH VOLATILITY</span>;
@@ -121,7 +121,7 @@ export const Intelligence: React.FC = () => {
     }
   };
 
-  const getBiasIcon = (bias: 'BULLISH' | 'BEARISH' | 'NEUTRAL') => {
+  const getBiasIcon = (bias: NonNullable<MacroNewsItem["bias"]>) => {
     switch (bias) {
       case 'BULLISH':
         return <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400"><TrendingUp className="w-3.5 h-3.5" /> BULLISH</span>;
@@ -175,7 +175,7 @@ export const Intelligence: React.FC = () => {
               {/* Status Bar */}
               <div className="flex items-center gap-3 bg-[#0D121D] border border-white/10 rounded-xl p-3">
                 <div className="text-right">
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wider">Feed check · {sourceCount} publisher{sourceCount === 1 ? "" : "s"}</div>
+                  <div className="text-[10px] text-slate-400 uppercase tracking-wider">Sources in view · {sourceCount}</div>
                   <div className="text-xs font-mono font-bold text-[#38BDF8] flex items-center justify-end gap-1">
                     <Activity className="w-3 h-3 animate-pulse" /> Checked: {lastUpdated}
                   </div>
@@ -227,20 +227,20 @@ export const Intelligence: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left 2 Cols: News Flow */}
             <div className="lg:col-span-2 space-y-4">
-              {news.map((item) => (
+              {news.map((item, index) => (
                 <article
                   key={item.id}
                   className="bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-xl p-5 sm:p-6 transition-all duration-200 group"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2">
-                      {getImpactBadge(item.impact)}
+                      {item.impact && getImpactBadge(item.impact)}
                       <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 bg-white/5 px-2 py-0.5 rounded">
                         {item.category}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      {getBiasIcon(item.bias)}
+                      {item.bias && getBiasIcon(item.bias)}
                       <span className="text-xs text-slate-500 font-mono flex items-center gap-1">
                         <Clock className="w-3 h-3" /> {formatPublishedAt(item.timestamp)}
                       </span>
