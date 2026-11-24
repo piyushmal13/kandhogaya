@@ -208,7 +208,7 @@ export class JournalSyncController {
 
       // Generate verification HMAC hash
       const verificationHash = crypto
-        .createHmac('sha256', SYNC_SECRET)
+        .createHmac('sha256', getSyncSecret() || 'ifx_sovereign_journal_default_key')
         .update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`)
         .digest('hex');
 

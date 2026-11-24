@@ -9915,7 +9915,7 @@ var JournalSyncController = class {
       const exitSlippage = exit_slippage_pips !== void 0 ? Number(exit_slippage_pips) : 0;
       const execLatency = execution_latency_ms !== void 0 ? Number(execution_latency_ms) : 0;
       const captureRatio = realMfe > 1e-4 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
-      const verificationHash = crypto6.createHmac("sha256", SYNC_SECRET).update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
+      const verificationHash = crypto6.createHmac("sha256", getSyncSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
       const { data: accounts } = await supabaseAdmin.from("journal_accounts").select("id").eq("user_id", userId).limit(1);
       let accountId = accounts?.[0]?.id;
       if (!accountId) {
