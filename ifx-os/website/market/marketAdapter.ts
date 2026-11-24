@@ -260,7 +260,7 @@ export class MarketAdapter {
         sourceAge <= this.maxStaleMs
       ) {
         const cacheAge = checkedAt - cached.fetchedAt;
-        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs && sourceAge <= this.refreshIntervalMs
+        return !this.lastProviderRefreshFailed && cacheAge <= this.refreshIntervalMs
           ? cached.quote
           : { ...cached.quote, status: 'stale_cache' as const };
       }
