@@ -1,23 +1,6 @@
 import React, { useState } from "react";
+import { ArrowUpRight, Building2, ClipboardList, Globe2, Network } from "lucide-react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
-import {
-  Building2,
-  TrendingUp,
-  ShieldCheck,
-  CheckCircle2,
-  ArrowRight,
-  Zap,
-  Layers,
-  Server,
-  Globe2,
-  Award,
-  Lock,
-  BarChart2,
-  Users2,
-  Check,
-  Briefcase
-} from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 
 export const Brokers: React.FC = () => {
@@ -25,331 +8,160 @@ export const Brokers: React.FC = () => {
     name: "",
     email: "",
     brokerName: "",
-    licenseJurisdiction: "FSA / Offshore",
-    targetRegions: "India / SEA",
-    inquiryType: "performance_pilot",
+    licenseJurisdiction: "",
+    targetRegions: "",
+    inquiryType: "technology_review",
     message: ""
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.email || !formData.brokerName) return;
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!formData.email.trim() || !formData.brokerName.trim()) return;
     setIsSubmitting(true);
-
+    setSubmitError(null);
     try {
-      await fetch("/api/leads", {
+      const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: formData.name || "Broker Principal",
-          email: formData.email,
-          company: formData.brokerName,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          company: formData.brokerName.trim(),
           leadType: "broker_pilot",
-          notes: `Jurisdiction: ${formData.licenseJurisdiction} | Regions: ${formData.targetRegions} | Details: ${formData.message}`,
+          notes: `Jurisdiction: ${formData.licenseJurisdiction || "Not specified"} | Regions: ${formData.targetRegions || "Not specified"} | Type: ${formData.inquiryType} | Details: ${formData.message.trim()}`,
           metadata: formData
         })
       });
+      if (!response.ok) throw new Error("Lead endpoint rejected the enquiry");
       setSubmitted(true);
-    } catch (err) {
-      setSubmitted(true);
+      setFormData({
+        name: "",
+        email: "",
+        brokerName: "",
+        licenseJurisdiction: "",
+        targetRegions: "",
+        inquiryType: "technology_review",
+        message: ""
+      });
+    } catch {
+      setSubmitError("We could not record your enquiry. Please try again later.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <>
+    <div className="ifx-editorial min-h-screen pb-24">
       <PageMeta
-        title="B2B Broker Growth Agency & White-Label Algo Infrastructure | IFXTrades"
-        description="Performance-driven client acquisition and white-label algorithmic infrastructure for retail forex brokers and liquidity providers. Zero-upfront pilot model across India, MENA, and SEA."
+        title="Broker and institutional enquiries | IFXTrades"
+        description="Discuss a potential technology, platform, research or business requirement with IFXTrades. Broker relationships, partner services, regulatory permissions and commercial scope are assessed individually."
         path="/brokers"
-        keywords={[
-          "B2B forex broker growth",
-          "broker client acquisition agency",
-          "white-label MT5 gateway",
-          "broker IB onboarding SEA",
-          "forex broker performance pilot"
-        ]}
+        keywords={["broker technology enquiry", "institutional trading technology", "broker integration review"]}
       />
-
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
-        {/* Header Hero */}
-        <section className="relative pt-16 pb-16 border-b border-white/5 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_70%)] pointer-events-none" />
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-[0.2em] mb-4">
-              <Building2 className="w-4 h-4" /> B2B Institutional Broker Desk
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
-              Institutional Growth Agency <br />
-              <span className="text-[#D4AF37]">For Global Brokerages</span>
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              We help regulated and emerging brokerages acquire high-LTV funded traders and onboarding regional Master-IB networks across India, MENA, and Southeast Asia. Powered by our proprietary algorithmic retention bridge.
+      <section className="px-6 sm:px-10 pt-16 md:pt-24 pb-16 border-b ifx-rule">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-[1.1fr_.9fr] gap-12 items-end">
+          <div>
+            <p className="ifx-kicker flex items-center gap-2 mb-6"><Building2 size={15} /> Broker and business enquiries</p>
+            <h1 className="ifx-display text-5xl sm:text-6xl lg:text-8xl leading-[.96] mb-8">Start with the operating requirement.</h1>
+            <p className="max-w-2xl text-base sm:text-lg leading-relaxed" style={{ color: "var(--ifx-editorial-muted)" }}>
+              Share a potential platform, technology, research or commercial requirement. Any brokerage relationship, service, integration, regional availability or commercial model is subject to independent diligence and written confirmation.
             </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
-              <a
-                href="#pilot-form"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-wider hover:bg-white transition-all shadow-lg shadow-[#D4AF37]/20"
-              >
-                <Zap className="w-4 h-4" /> Request Zero-Upfront Pilot
-              </a>
-              <a
-                href="#pillars"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D121D] text-white border border-white/10 hover:border-[#D4AF37]/40 font-bold text-xs uppercase tracking-wider transition-all"
-              >
-                Explore Growth Architecture <ArrowRight className="w-3.5 h-3.5" />
-              </a>
+            <div className="flex flex-wrap gap-3 mt-9">
+              <a href="#broker-enquiry" className="ifx-button-primary">Submit an enquiry <ArrowUpRight size={14} /></a>
+              <Link to="/solutions" className="ifx-button-secondary">Explore business solutions</Link>
             </div>
           </div>
-        </section>
-
-        {/* Commercial Highlights Bar */}
-        <section className="border-b border-white/5 bg-[#0A0E17]/60 py-8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-              <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-[#D4AF37]">3.4x</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Average Depositor LTV</div>
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-emerald-400">0.0 Pips</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Raw Spread Optimization</div>
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-[#38BDF8]">45,000+</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Regional Trader Network</div>
-              </div>
-              <div>
-                <div className="text-3xl sm:text-4xl font-mono font-black text-white">0 $</div>
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mt-1">Upfront Agency Retainer</div>
-              </div>
-            </div>
+          <div className="ifx-dark-panel p-8 sm:p-10">
+            <p className="ifx-kicker !text-[#d29a70] mb-4">Scope before claims</p>
+            <h2 className="ifx-display text-3xl mb-4">No assumed network or execution promise.</h2>
+            <p className="text-sm leading-7 text-white/70">Submitting an enquiry does not establish a broker partnership, liquidity relationship, execution route, regulatory approval, pilot, client acquisition outcome, retainer model or service-level commitment.</p>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Section 1: The Zero-Upfront Performance Pilot */}
-        <section id="pillars" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="bg-[#0D121D] border border-white/10 rounded-3xl p-8 sm:p-12 relative overflow-hidden">
-            <div className="max-w-3xl mb-12">
-              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Commercial Model</span>
-              <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight mt-1">
-                The Performance-Driven Growth Engine
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
-                Most agencies charge $10,000/mo upfront for vanity social media impressions. IFXTrades operates on a pure performance alignment model: we only win when your brokerage generates real funded trading volume.
-              </p>
+      <section className="px-6 sm:px-10 py-14 md:py-20">
+        <div className="max-w-7xl mx-auto grid md:grid-cols-3 gap-4">
+          {[
+            { icon: ClipboardList, title: "Commercial scope", text: "Clarify the intended service, audience, responsibilities, cost structure and contract requirements." },
+            { icon: Network, title: "Technology review", text: "Describe platform versions, integrations, data sources and operational constraints for technical assessment." },
+            { icon: Globe2, title: "Regional requirements", text: "Identify relevant markets and jurisdictions. Regulatory status and permission must be verified independently." }
+          ].map(item => {
+            const Icon = item.icon;
+            return (
+              <article key={item.title} className="ifx-panel p-7 sm:p-8">
+                <Icon size={22} strokeWidth={1.5} className="mb-8" />
+                <h3 className="text-xl font-semibold mb-3">{item.title}</h3>
+                <p className="text-sm leading-7" style={{ color: "var(--ifx-editorial-muted)" }}>{item.text}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section id="broker-enquiry" className="px-6 sm:px-10">
+        <div className="max-w-4xl mx-auto ifx-panel p-7 sm:p-10">
+          {submitted ? (
+            <div className="py-8 text-center" role="status">
+              <p className="ifx-kicker mb-3">Enquiry recorded</p>
+              <h2 className="ifx-display text-3xl mb-4">Thank you for contacting IFXTrades.</h2>
+              <p className="text-sm leading-7 max-w-2xl mx-auto" style={{ color: "var(--ifx-editorial-muted)" }}>The request was accepted by the enquiry service. This does not confirm a partnership, service availability, project acceptance or response timeframe.</p>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="bg-[#06080D] border border-white/10 rounded-2xl p-6">
-                <span className="text-2xl font-mono font-black text-[#D4AF37]">01</span>
-                <h3 className="text-base font-bold text-white mt-2">Zero-Upfront Risk Pilot</h3>
-                <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  We deploy our localized conversion funnels and KOL media kit for a 30-day proof-of-concept phase with zero fixed retainers.
-                </p>
-                <div className="mt-4 text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 100% Volume-Aligned
-                </div>
-              </div>
-
-              <div className="bg-[#06080D] border border-white/10 rounded-2xl p-6">
-                <span className="text-2xl font-mono font-black text-[#38BDF8]">02</span>
-                <h3 className="text-base font-bold text-white mt-2">Master-IB Onboarding</h3>
-                <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  Plug directly into vetted regional sub-IB and affiliate networks across UAE, India, Vietnam, and Malaysia with established volume flow.
-                </p>
-                <div className="mt-4 text-[11px] text-[#38BDF8] font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Rapid Multi-Region Scale
-                </div>
-              </div>
-
-              <div className="bg-[#06080D] border border-white/10 rounded-2xl p-6">
-                <span className="text-2xl font-mono font-black text-emerald-400">03</span>
-                <h3 className="text-base font-bold text-white mt-2">White-Label Algo Moat</h3>
-                <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  Provide your depositors with our proprietary MT5 Gateway and algorithmic risk controls, extending average account survival from 21 days to over 7 months.
-                </p>
-                <div className="mt-4 text-[11px] text-[#D4AF37] font-semibold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 3.4x Depositor Retention
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 2: White-Label MT5 Gateway Licensing */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Algorithmic Broker Technology</span>
-              <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
-                Custom White-Label Gateway <br />
-                <span className="text-[#38BDF8]">Directly On Your MT5 Server</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
-                Equip your sales team with an institutional algorithmic offering. We brand our Named-Pipe Gateway with your brokerage name, logos, and server IP addresses. Traders connect effortlessly with cryptographic zero-password authentication.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                {[
-                  "Branded MT5 Gateway (.ex5 & installer)",
-                  "Custom broker server IP whitelisting",
-                  "Automated Tier-1 Macro News Kill-Switch",
-                  "Real-time volume telemetry dashboard"
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 bg-[#0D121D] border border-white/10 rounded-2xl p-6 text-center">
-              <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center mx-auto mb-4">
-                <Server className="w-6 h-6" />
-              </div>
-              <h4 className="text-base font-bold text-white uppercase tracking-wider">Enterprise MT5 Gateway</h4>
-              <p className="text-xs text-slate-400 mt-2">
-                Deployable within 72 hours across live MT5 broker infrastructure with full technical support.
-              </p>
-              <div className="mt-6 p-4 rounded-xl bg-[#06080D] border border-white/5 text-left text-xs font-mono space-y-1 text-slate-300">
-                <div className="text-slate-500">// Terminal Bridge Config</div>
-                <div>Broker: [Your Brokerage Brand]</div>
-                <div>Status: <span className="text-emerald-400">Online (Latency &lt;2ms)</span></div>
-                <div>Security: Encrypted Named Pipe SHA-256</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 3: B2B Pilot Request Form */}
-        <section id="pilot-form" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
-          <div className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-3xl p-8 sm:p-10">
-            {submitted ? (
-              <div className="text-center py-8">
-                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
-                  <Check className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold text-white">Pilot Request Initiated</h3>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Our Managing Director of Institutional Partnerships will contact you via email to schedule a private briefing and review your server integration specs.
-                </p>
-              </div>
-            ) : (
-              <div>
-                <div className="text-center mb-8">
-                  <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Institutional Consultation</span>
-                  <h3 className="text-2xl font-black uppercase text-white mt-1">
-                    Request a Zero-Upfront Broker Pilot
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Confidential executive evaluation for licensed brokerages and liquidity providers.
-                  </p>
-                </div>
-
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Executive Name & Title
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="John Smith, Head of BD"
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Corporate Email Address
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="bd@brokerage.com"
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Brokerage Firm Name
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.brokerName}
-                        onChange={(e) => setFormData({ ...formData, brokerName: e.target.value })}
-                        placeholder="e.g. Apex Markets Ltd"
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Regulatory Jurisdiction
-                      </label>
-                      <select
-                        value={formData.licenseJurisdiction}
-                        onChange={(e) => setFormData({ ...formData, licenseJurisdiction: e.target.value })}
-                        className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
-                      >
-                        <option value="FCA / CySEC / ASIC (Tier 1)">FCA / CySEC / ASIC (Tier 1)</option>
-                        <option value="DFSA / FSRA (MENA Tier 1)">DFSA / FSRA (MENA Tier 1)</option>
-                        <option value="FSA Seychelles / Mauritius">FSA Seychelles / Mauritius</option>
-                        <option value="SVG / Offshore Entity">SVG / Offshore Entity</option>
-                      </select>
-                    </div>
-                  </div>
-
+          ) : (
+            <>
+              <p className="ifx-kicker mb-3">Broker and institutional form</p>
+              <h2 className="ifx-display text-3xl sm:text-4xl mb-7">Tell us about your requirement.</h2>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                      Target Growth Objectives & Message
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Outline target deposit volume, key regions (India, SEA, MENA), or white-label requirements..."
-                      className="w-full bg-[#06080D] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
-                    />
+                    <label htmlFor="broker-contact-name" className="block text-xs font-semibold mb-2">Name</label>
+                    <input id="broker-contact-name" value={formData.name} onChange={event => setFormData({ ...formData, name: event.target.value })} autoComplete="name" className="w-full min-h-12 px-4 border ifx-rule bg-white/50 text-[#171a1d] outline-none focus:ring-2 focus:ring-[#ad704b]" />
                   </div>
-
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50"
-                  >
-                    {isSubmitting ? "Submitting Pilot Request..." : "Request Executive Performance Pilot"}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-
-                  <p className="text-[10px] text-slate-500 text-center">
-                    All B2B inquiries are protected by institutional Non-Disclosure Agreements.
-                  </p>
-                </form>
-              </div>
-            )}
-          </div>
-        </section>
-      </div>
-    </>
+                  <div>
+                    <label htmlFor="broker-contact-email" className="block text-xs font-semibold mb-2">Business email</label>
+                    <input id="broker-contact-email" type="email" required value={formData.email} onChange={event => setFormData({ ...formData, email: event.target.value })} autoComplete="email" className="w-full min-h-12 px-4 border ifx-rule bg-white/50 text-[#171a1d] outline-none focus:ring-2 focus:ring-[#ad704b]" />
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="broker-firm-name" className="block text-xs font-semibold mb-2">Organisation / broker name</label>
+                    <input id="broker-firm-name" required value={formData.brokerName} onChange={event => setFormData({ ...formData, brokerName: event.target.value })} className="w-full min-h-12 px-4 border ifx-rule bg-white/50 text-[#171a1d] outline-none focus:ring-2 focus:ring-[#ad704b]" />
+                  </div>
+                  <div>
+                    <label htmlFor="broker-jurisdiction" className="block text-xs font-semibold mb-2">Regulatory jurisdiction (optional)</label>
+                    <input id="broker-jurisdiction" value={formData.licenseJurisdiction} onChange={event => setFormData({ ...formData, licenseJurisdiction: event.target.value })} placeholder="Enter the relevant jurisdiction" className="w-full min-h-12 px-4 border ifx-rule bg-white/50 text-[#171a1d] outline-none focus:ring-2 focus:ring-[#ad704b]" />
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="broker-regions" className="block text-xs font-semibold mb-2">Target markets (optional)</label>
+                    <input id="broker-regions" value={formData.targetRegions} onChange={event => setFormData({ ...formData, targetRegions: event.target.value })} placeholder="e.g. India, MENA, Europe" className="w-full min-h-12 px-4 border ifx-rule bg-white/50 text-[#171a1d] outline-none focus:ring-2 focus:ring-[#ad704b]" />
+                  </div>
+                  <div>
+                    <label htmlFor="broker-inquiry-type" className="block text-xs font-semibold mb-2">Enquiry type</label>
+                    <select id="broker-inquiry-type" value={formData.inquiryType} onChange={event => setFormData({ ...formData, inquiryType: event.target.value })} className="w-full min-h-12 px-4 border ifx-rule bg-white/50 text-[#171a1d] outline-none focus:ring-2 focus:ring-[#ad704b]">
+                      <option value="technology_review">Technology / integration review</option>
+                      <option value="research_collaboration">Research collaboration</option>
+                      <option value="commercial_discussion">Commercial discussion</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="broker-message" className="block text-xs font-semibold mb-2">Requirement details</label>
+                  <textarea id="broker-message" rows={5} maxLength={3000} value={formData.message} onChange={event => setFormData({ ...formData, message: event.target.value })} placeholder="Describe the systems, objective, dependencies and constraints you want to discuss." className="w-full px-4 py-3 border ifx-rule bg-white/50 text-[#171a1d] outline-none focus:ring-2 focus:ring-[#ad704b]" />
+                </div>
+                {submitError && <p role="alert" className="text-sm text-red-700">{submitError}</p>}
+                <button type="submit" disabled={isSubmitting} className="ifx-button-primary disabled:opacity-50">{isSubmitting ? "Submitting…" : "Submit broker enquiry"} <ArrowUpRight size={14} /></button>
+                <p className="text-xs leading-6" style={{ color: "var(--ifx-editorial-muted)" }}>Do not include account credentials, customer data or confidential personal information. See the <Link to="/privacy" className="underline">Privacy Policy</Link>.</p>
+              </form>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
   );
 };
 
