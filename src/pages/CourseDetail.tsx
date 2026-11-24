@@ -65,8 +65,9 @@ export const CourseDetail: React.FC = () => {
       navigate("/login");
       return;
     }
-    if (!course || course.price <= 0) {
-      info("This course does not have a paid enrolment price. Contact the learning team for access.");
+    if (!course) return;
+    if (course.price <= 0) {
+      navigate("/contact?subject=Free%20course%20access%20request");
       return;
     }
     setPurchaseOpen(true);
@@ -131,7 +132,7 @@ export const CourseDetail: React.FC = () => {
                       <p className="mt-4 text-sm font-medium text-white">{activeChapter ? "This lesson requires course access" : "No lesson selected"}</p>
                       {activeChapter && isChapterLocked(activeChapter) && (
                         <button type="button" onClick={handleEnrollClick} className="mt-4 rounded-lg bg-[#D6B46A] px-5 py-3 text-sm font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">
-                          Request course access · ${course.price}
+                          {course.price > 0 ? `Request course access · ${course.price}` : "Request free course access"}
                         </button>
                       )}
                     </div>
