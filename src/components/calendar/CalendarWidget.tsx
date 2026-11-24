@@ -36,10 +36,30 @@ const CURRENCY_FLAGS: Record<string, string> = {
   NZD: "🇳🇿"
 };
 
+const zonedDayStart = (date: Date, timeZone: string): number => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const part = (type: string) => Number(parts.find(item => item.type === type)?.value || 0);
+  const year = part("year");
+  const month = part("month");
+  const day = part("day");
+  const utcGuess = Date.UTC(year, month - 1, day);
+  const localAtGuess = new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(utcGuess));
+  const get = (type: string) => Number(localAtGuess.find(item => item.type === type)?.value || 0);
+  const representedAsUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  return utcGuess - (representedAsUtc - utcGuess);
+};
+
 export const CalendarWidget: React.FC = () => {
   const [events, setEvents] = useState<MacroEconomicEvent[]>([]);
   const [feedState, setFeedState] = useState<"loading" | "available" | "unavailable">("loading");
   const [currencyFilter, setCurrencyFilter] = useState<string>("ALL");
+  const [countryFilter, setCountryFilter] = useState<string>("ALL");
+  const [timezone, setTimezone] = useState<string>(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   const [impactFilter, setImpactFilter] = useState<"ALL" | "high" | "medium" | "low">("ALL");
   const [timeHorizon, setTimeHorizon] = useState<"ALL" | "TODAY" | "TOMORROW" | "WEEK">("WEEK");
   const [searchQuery, setSearchQuery] = useState("");
@@ -128,22 +148,18 @@ export const CalendarWidget: React.FC = () => {
 
       // Currency filter
       if (currencyFilter !== "ALL" && e.currency !== currencyFilter) return false;
+      if (countryFilter !== "ALL" && e.country !== countryFilter) return false;
 
       // Impact filter
       if (impactFilter !== "ALL" && e.impact !== impactFilter) return false;
 
       // Time horizon
-      if (timeHorizon === "TODAY") {
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-        if (eventTime < today.getTime() || eventTime >= tomorrow.getTime()) return false;
-      } else if (timeHorizon === "TOMORROW") {
-        const tomorrow = new Date(); tomorrow.setHours(0, 0, 0, 0); tomorrow.setDate(tomorrow.getDate() + 1);
-        const nextDay = new Date(tomorrow); nextDay.setDate(nextDay.getDate() + 1);
-        if (eventTime < tomorrow.getTime() || eventTime >= nextDay.getTime()) return false;
-      } else if (timeHorizon === "WEEK" && (eventTime < now || eventTime > now + 7 * oneDay)) {
-        return false;
-      }
+      const todayStart = zonedDayStart(new Date(), timezone);
+      const tomorrowStart = zonedDayStart(new Date(todayStart + 36 * 60 * 60 * 1000), timezone);
+      const nextDayStart = zonedDayStart(new Date(tomorrowStart + 36 * 60 * 60 * 1000), timezone);
+      if (timeHorizon === "TODAY" && (eventTime < todayStart || eventTime >= tomorrowStart)) return false;
+      if (timeHorizon === "TOMORROW" && (eventTime < tomorrowStart || eventTime >= nextDayStart)) return false;
+      if (timeHorizon === "WEEK" && (eventTime < now || eventTime > now + 7 * oneDay)) return false;
 
       // Search query
       if (searchQuery.trim()) {
@@ -157,12 +173,12 @@ export const CalendarWidget: React.FC = () => {
 
       return true;
     });
-  }, [events, currencyFilter, impactFilter, timeHorizon, searchQuery]);
+  }, [events, currencyFilter, countryFilter, impactFilter, timeHorizon, searchQuery, timezone]);
 
   const formatEventTime = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: timezone });
     } catch {
       return "—";
     }
@@ -171,7 +187,7 @@ export const CalendarWidget: React.FC = () => {
   const formatEventDate = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", timeZone: timezone });
     } catch {
       return "—";
     }
@@ -238,7 +254,12 @@ export const CalendarWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="calendar-timezone">Calendar timezone</label>
+            <select id="calendar-timezone" value={timezone} onChange={event => setTimezone(event.target.value)}
+              className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 text-xs text-white focus:border-[#D4AF37] focus:outline-none">
+              {[...new Set([timezone, "UTC", "Asia/Kolkata", "Europe/London", "America/New_York", "Asia/Tokyo"])].map(zone => <option key={zone} value={zone}>{zone === timezone ? `${zone} · selected` : zone}</option>)}
+            </select>
             {[
               { id: "TODAY", label: "Today" },
               { id: "TOMORROW", label: "Tomorrow" },
@@ -278,6 +299,15 @@ export const CalendarWidget: React.FC = () => {
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            <label className="text-[11px] font-mono text-white/40 mr-2" htmlFor="calendar-country">Country:</label>
+            <select id="calendar-country" value={countryFilter} onChange={event => setCountryFilter(event.target.value)}
+              className="rounded-md border border-white/10 bg-[#06080D] px-2.5 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none">
+              <option value="ALL">All countries</option>
+              {[...new Set(events.map(event => event.country).filter(country => country && country !== "—"))].sort().map(country => <option key={country} value={country}>{country}</option>)}
+            </select>
+          </div>
+
           {/* Impact Selector */}
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-mono text-white/40">Volatility Impact:</span>
@@ -303,6 +333,13 @@ export const CalendarWidget: React.FC = () => {
             >
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
               Medium
+            </button>
+            <button
+              onClick={() => setImpactFilter("low")}
+              className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold flex items-center gap-1 cursor-pointer ${impactFilter === "low" ? "bg-slate-500/20 text-slate-300 border border-slate-500/40" : "text-slate-400/60 hover:text-slate-300"}`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+              Low
             </button>
           </div>
         </div>
