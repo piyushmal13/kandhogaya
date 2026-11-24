@@ -46,24 +46,23 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
 
   // ── CommunityController ──────────────────────────────────────────────────
   describe("CommunityController", () => {
-    it("fetches room messages with fallback seed data for #general", async () => {
+    it("does not return sample messages when #general storage is unavailable", async () => {
       const { req, res } = createMockReqRes({ query: { room_slug: "general" } });
       await CommunityController.getMessages(req, res);
 
-      expect(res.statusCode).toBe(200);
-      expect(res.data.success).toBe(true);
-      expect(Array.isArray(res.data.data)).toBe(true);
-      expect(res.data.data.length).toBeGreaterThan(0);
-      expect(res.data.data[0].room_slug).toBe("general");
+      expect(res.statusCode).toBe(503);
+      expect(res.data.success).toBe(false);
+      expect(res.data.data).toEqual([]);
+      expect(res.data.error).toContain("Community messages are temporarily unavailable");
     });
 
-    it("fetches room messages for #xauusd", async () => {
+    it("does not fabricate #xauusd messages when storage is unavailable", async () => {
       const { req, res } = createMockReqRes({ query: { room_slug: "xauusd" } });
       await CommunityController.getMessages(req, res);
 
-      expect(res.statusCode).toBe(200);
-      expect(res.data.success).toBe(true);
-      expect(res.data.data[0].room_slug).toBe("xauusd");
+      expect(res.statusCode).toBe(503);
+      expect(res.data.success).toBe(false);
+      expect(res.data.data).toEqual([]);
     });
 
     it("rejects unauthenticated users trying to post a chat message", async () => {
@@ -96,17 +95,17 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
       expect(resEmpty.data.error).toContain("between 1 and 1000 characters");
     });
 
-    it("posts message successfully for authenticated trader", async () => {
+    it("does not simulate successful posting when database persistence fails", async () => {
       const { req, res } = createMockReqRes({
-        body: { room_slug: "macro", message_text: "Checking US10Y yields before London open", display_name: "MacroTrader_SG" },
+        body: { room_slug: "macro", message_text: "Checking US10Y yields before London open", display_name: "MacroTrader_SG", badge_role: "desk_lead" },
         user: { id: "user-456", email: "macro@ifxtrades.com", role: "trader" }
       });
       await CommunityController.postMessage(req, res);
 
-      expect([200, 201]).toContain(res.statusCode);
-      expect(res.data.success).toBe(true);
-      expect(res.data.data.message_text).toBe("Checking US10Y yields before London open");
-      expect(res.data.data.room_slug).toBe("macro");
+      expect(res.statusCode).toBe(503);
+      expect(res.data.success).toBe(false);
+      expect(res.data.data).toBeNull();
+      expect(res.data.error).toContain("message could not be saved");
     });
   });
 
