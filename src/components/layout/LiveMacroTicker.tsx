@@ -61,6 +61,7 @@ export const LiveMacroTicker: React.FC = () => {
         {pairs.map((pair) => {
           const hasPrice = pair.rawPrice !== null && Number.isFinite(pair.rawPrice);
           const live = pair.status === "live" && hasPrice;
+          const effectiveStatus = hasPrice ? pair.status : pair.status === "live" ? "unavailable" : pair.status;
           const change = pair.changePct;
           const changeText = change === null || !Number.isFinite(change) ? "—" : (change > 0 ? "+" : "") + change.toFixed(2) + "%";
           const changeClass = change === null ? "" : change > 0 ? "positive" : change < 0 ? "negative" : "";
@@ -71,11 +72,11 @@ export const LiveMacroTicker: React.FC = () => {
               <strong>{pair.symbol}</strong>
               <span className="ifx-market-rail-price">{formatPrice(pair.symbol, pair.rawPrice)}</span>
               <span className={"ifx-market-rail-change " + changeClass}>{changeText}</span>
-              <span className="ifx-market-rail-status">{STATUS_LABELS[pair.status]}</span>
+              <span className="ifx-market-rail-status">{STATUS_LABELS[effectiveStatus]}</span>
             </span>
           );
         })}
-        {!isLoading && pairs.length === 0 && <span className="ifx-market-rail-empty">Market data unavailable · no indicative prices displayed</span>}
+        {!isLoading && pairs.length === 0 && <span className="ifx-market-rail-empty">MARKET DATA UNAVAILABLE · no indicative prices displayed</span>}
         {isLoading && pairs.length === 0 && <span className="ifx-market-rail-empty">Connecting to market-data provider…</span>}
       </div>
     </div>

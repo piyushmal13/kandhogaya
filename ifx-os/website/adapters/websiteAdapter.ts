@@ -36,7 +36,8 @@ export interface WebsiteAdapterConfig {
 const sourceLabelFromUrl = (value?: string | null): string => {
   if (!value) return "Source not supplied";
   try {
-    return new URL(value).hostname.replace(/^www\\./, "");
+    const hostname = new URL(value).hostname;
+    return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
   } catch {
     return "Source not supplied";
   }
@@ -260,7 +261,15 @@ export class WebsiteAdapter {
       const canonical: any = editorial.editorial || editorial;
       const editorialId = editorial.id || (editorial as any).editorial_id;
       const editorialKey = editorial.editorial_key || canonical.editorial_key || 'editorial';
-      const validSources = Array.isArray(canonical.source_references) ? canonical.source_references.filter((source: any) => typeof source?.source_name === 'string' && typeof source?.url === 'string' && /^https?:\\/\\//i.test(source.url)) : [];
+      const validSources = Array.isArray(canonical.source_references) ? canonical.source_references.filter((source: any) => {
+        if (typeof source?.source_name !== "string" || typeof source?.url !== "string") return false;
+        try {
+          const url = new URL(source.url);
+          return url.protocol === "https:" || url.protocol === "http:";
+        } catch {
+          return false;
+        }
+      }) : [];
       if (typeof canonical.headline !== 'string' || canonical.headline.length < 10 || typeof canonical.summary !== 'string' || canonical.summary.length < 20 || validSources.length === 0 || !editorial.created_at) continue;
 
       // Check website variant
