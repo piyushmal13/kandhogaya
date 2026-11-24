@@ -18,6 +18,11 @@
 - Added parser regression cases for malformed payloads, numeric strings and invalid quote fields.
 - Replaced the market cache's `any[]` rows with a narrow boundary interface. Database responses are still validated before becoming public ticker data.
 
+### Ticker integrity
+- Removed hard-coded historical/demo prices that were initialized as live market quotes.
+- The ticker now starts in an unavailable state and displays `LIVE` only when the market service returns both a live status and a non-null price.
+- Added component tests for empty feeds, explicit live quotes and inconsistent live-without-price payloads.
+
 ## Verified follow-up work
 
 1. **Generated API bundle parity:** `api/index.js` is checked in and generated from `api/_index.ts`. Keep the build and `npm run verify:api-parity` in the quality gate; never hand-edit the generated bundle as the normal workflow.
