@@ -23,6 +23,8 @@ export interface MacroEconomicEvent {
   category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment";
   unit?: string;
   volatilityPips?: string;
+  source?: string;
+  sourceUrl?: string;
 }
 
 const DEFAULT_CALENDAR_EVENTS: MacroEconomicEvent[] = [];
@@ -69,7 +71,9 @@ export const CalendarWidget: React.FC = () => {
             forecast: item.forecast !== undefined && item.forecast !== null ? String(item.forecast) : null,
             previous: item.previous !== undefined && item.previous !== null ? String(item.previous) : null,
             category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "growth",
-            volatilityPips: item.volatilityPips ? String(item.volatilityPips) : undefined
+            volatilityPips: item.volatilityPips ? String(item.volatilityPips) : undefined,
+            source: item.source ? String(item.source) : undefined,
+            sourceUrl: typeof item.source_url === "string" && /^https?:\\/\\//i.test(item.source_url) ? item.source_url : undefined
           }));
         if (active) {
           setEvents(mapped);
@@ -186,7 +190,7 @@ export const CalendarWidget: React.FC = () => {
               </h2>
               <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-white/60">
                 <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} · {formatEventTime(nextHighEvent.scheduled_at)}</span>
-                <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips}</span>
+                {nextHighEvent.volatilityPips && <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips}</span>}
                 {nextHighEvent.forecast && <span>Forecast: <strong className="text-white">{nextHighEvent.forecast}</strong></span>}
                 {nextHighEvent.previous && <span>Prior: <strong className="text-white">{nextHighEvent.previous}</strong></span>}
               </div>
@@ -358,6 +362,8 @@ export const CalendarWidget: React.FC = () => {
                       <h4 className="text-sm font-bold text-white tracking-wide">
                         {event.title}
                       </h4>
+                      {event.source && <div className="text-[10px] text-white/40">Source: {event.source}</div>}
+                      {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noreferrer" className="text-[10px] text-[#D6B46A] hover:underline">Open source</a>}
                     </div>
                   </div>
 
