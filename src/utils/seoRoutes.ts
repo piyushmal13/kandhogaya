@@ -13,14 +13,14 @@ export interface RouteMeta {
 }
 
 const BASE_KEYWORDS =
-  "IFX Trades, IFX, FX, IFX trading, ifx trading, MT4 MT5 bridging, FX algorithmic trading, algo trading, algorithmic trading, forex signals, gold trading, market intelligence";
+  "IFXTrades, market intelligence, economic calendar, trading journal, trading tools, market research, trading education";
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
     title: "IFXTrades | Markets, trading tools and research",
     description:
       "Market information, trading tools, research and education for active traders, with separate business enquiries for brokers and financial firms.",
-    keywords: `${BASE_KEYWORDS}, forex trading platform, live trading signals, automated trading bots`,
+    keywords: BASE_KEYWORDS,
   },
   "/solutions": {
     title: "Business solutions | IFXTrades",
@@ -30,15 +30,15 @@ export const routeMetaMap: Record<string, RouteMeta> = {
   "/solutions/bridge": {
     title: "Trading platform integration enquiries | IFXTrades",
     description: "Discuss MT4 and MT5 integration requirements with IFXTrades. Scope and dependencies are assessed individually.",
-    keywords: "IFX Trades, IFX, FX, MT4 MT5 bridging, execution bridges, FIX API alignment, smart order routing, sub-millisecond latency profiling, Equinix NY4 cross-connection, broker server bridging",
+    keywords: `${BASE_KEYWORDS}, MT4 integration, MT5 integration`,
   },
   "/solutions/custom": {
-    title: "Custom Strategy Engineering | IFX Trades",
-    description: "Access the IFX Trades Custom Strategy Engineering Hub. Submit custom high-frequency execution and systematic algorithmic development specifications.",
+    title: "Custom Strategy Engineering | IFXTrades",
+    description: "Access the IFXTrades Custom Strategy Engineering Hub. Submit custom high-frequency execution and systematic algorithmic development specifications.",
     keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software, custom MT5 systems`,
   },
   "/solutions/seo-agent": {
-    title: "Strategic Growth Engine & Quantitative Advisor | IFX Trades",
+    title: "Strategic Growth Engine & Quantitative Advisor | IFXTrades",
     description: "Systematic market growth plans, keyword optimizations, and conversion intelligence in real-time.",
     keywords: `${BASE_KEYWORDS}, SEO optimization, quantitative strategist, organic growth simulator`,
   },
@@ -109,7 +109,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, trading careers, fintech jobs, quantitative analyst`,
   },
   "/broker-talent": {
-    title: "Broker Talent Sourcing & HR Services | IFXTrades",
+    title: "Broker talent enquiries | IFXTrades",
     description:
       "Global outsourced recruitment, margin education, and system developer staffing for broker partners.",
     keywords: `${BASE_KEYWORDS}, broker talent sourcing, brokerage HR support, training programs`,

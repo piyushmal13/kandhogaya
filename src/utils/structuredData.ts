@@ -31,7 +31,7 @@ export const educationalOrganizationSchema = () => ({
   name: "IFX Trades",
   url: "https://ifxtrades.com",
   logo: "https://ifxtrades.com/logo.png",
-  description: "Premier global quantitative algorithmic trading education and research platform. Master quantitative analysis, systematic risk models, and bespoke MQL5 engineering.",
+  description: "Market information, trading tools, research and educational resources for active traders.",
   sameAs: [BRANDING.whatsappUrl]
 });
 
@@ -54,30 +54,12 @@ export const websiteSchema = () => ({
 export const siteNavigationSchema = () => ({
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "SiteNavigationElement",
-      "name": "Algorithm Marketplace",
-      "description": "Explore institutional-grade MT5 trading systems and quantitative expert advisors (EAs).",
-      "url": `${SITE_URL}/marketplace`
-    },
-    {
-      "@type": "SiteNavigationElement",
-      "name": "Institutional Research",
-      "description": "Read deep-dive forex research, gold market structures, and systematic trading briefings.",
-      "url": `${SITE_URL}/blog`
-    },
-    {
-      "@type": "SiteNavigationElement",
-      "name": "MT4/MT5 Execution Bridging",
-      "description": "Deploy sub-millisecond FIX API bridging infrastructure co-located in Equinix NY4.",
-      "url": `${SITE_URL}/solutions/bridge`
-    },
-    {
-      "@type": "SiteNavigationElement",
-      "name": "Contact Support Portal",
-      "description": "Establish direct channels with quantitative analysts and licensing representatives.",
-      "url": `${SITE_URL}/contact`
-    }
+    { "@type": "SiteNavigationElement", "name": "Markets", "url": `${SITE_URL}/intelligence` },
+    { "@type": "SiteNavigationElement", "name": "Economic calendar", "url": `${SITE_URL}/calendar` },
+    { "@type": "SiteNavigationElement", "name": "Trading tools", "url": `${SITE_URL}/journal` },
+    { "@type": "SiteNavigationElement", "name": "Research", "url": `${SITE_URL}/research` },
+    { "@type": "SiteNavigationElement", "name": "Education", "url": `${SITE_URL}/courses` },
+    { "@type": "SiteNavigationElement", "name": "Business solutions", "url": `${SITE_URL}/solutions` }
   ]
 });
 
@@ -106,7 +88,7 @@ export const courseSchema = (course: {
   "@type": "Course",
   name: course.title,
   description: course.description,
-  url: `${SITE_URL}/academy/${course.id}`,
+  url: `${SITE_URL}/courses/${course.id}`,
   provider: {
     "@type": "Organization",
     name: BRANDING.name,
@@ -114,26 +96,6 @@ export const courseSchema = (course: {
   },
   educationalLevel: course.level || "Beginner",
   timeRequired: course.duration || "Self-paced",
-});
-
-export const goldAlgoCourseSchema = () => ({
-  "@context": "https://schema.org",
-  "@type": "Course",
-  name: "Gold Algo Masterclass",
-  description: "Master institutional algorithmic trading for Gold. Advanced quantitative analysis, risk management, and Python-based execution infrastructure.",
-  provider: {
-    "@type": "EducationalOrganization",
-    name: "IFX Trades",
-    url: "https://ifxtrades.com"
-  },
-  educationalLevel: "Advanced",
-  hasCourseInstance: {
-    "@type": "CourseInstance",
-    courseMode: "Online",
-    location: {
-      "@type": "VirtualLocation"
-    }
-  }
 });
 
 export const articleSchema = (article: {
@@ -148,7 +110,7 @@ export const articleSchema = (article: {
   metadata?: any;
 }) => {
   const meta = article.metadata || {};
-  const author = meta.author_name || article.author_name || BRANDING.name;
+  const authorName = meta.author_name || article.author_name;
   
   return {
     "@context": "https://schema.org",
