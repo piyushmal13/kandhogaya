@@ -76,13 +76,13 @@ export const B2BLiquidity = () => {
       />
 
       {/* Ambient background VFX */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[700px] bg-[radial-gradient(ellipse_at_center,rgba(16,185,129,0.06)_0%,transparent_70%)] pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[700px] bg-[radial-gradient(ellipse_at_center,rgba(214,180,106,0.045)_0%,transparent_70%)] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         
         {/* Header Block */}
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-500/5 border border-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-[0.25em]">
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#D6B46A]/[0.06] border border-[#D6B46A]/20 text-[#D6B46A] text-[10px] font-black uppercase tracking-[0.25em]">
             <Server className="w-3.5 h-3.5 animate-pulse" />
             Liquidity connectivity discovery
           </div>
@@ -103,7 +103,7 @@ export const B2BLiquidity = () => {
             { label: "Protocols", value: "By agreement", desc: "Confirm version and implementation" }
           ].map((m, idx) => (
             <div key={idx} className="p-6 rounded-xl bg-white/[0.01] border border-white/5 text-center">
-              <span className="text-[8px] font-black uppercase tracking-widest text-emerald-400/60 block mb-2">{m.label}</span>
+              <span className="text-[8px] font-semibold tracking-wide text-[#D6B46A]/75 block mb-2">{m.label}</span>
               <h3 className="text-2xl font-black text-white tracking-tighter mb-1 uppercase">{m.value}</h3>
               <span className="text-[8px] text-gray-500 font-bold uppercase tracking-widest">{m.desc}</span>
             </div>
@@ -116,10 +116,10 @@ export const B2BLiquidity = () => {
           {/* Left panel: Value Props */}
           <div className="lg:col-span-6 space-y-10">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-[8px] font-black uppercase tracking-[0.25em]">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D6B46A]/[0.06] border border-[#D6B46A]/20 text-[#D6B46A] text-[8px] font-black uppercase tracking-[0.25em]">
                 Direct Market Sourcing
               </div>
-              <h2 className="text-3xl font-black uppercase tracking-tight italic">
+              <h2 className="text-3xl font-semibold tracking-tight">
                 Integration requirements to evaluate.
               </h2>
             </div>
@@ -143,11 +143,11 @@ export const B2BLiquidity = () => {
                 }
               ].map((prop, idx) => (
                 <div key={idx} className="flex gap-5">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0 border border-emerald-500/20">
+                  <div className="w-12 h-12 rounded-2xl bg-[#D6B46A]/10 flex items-center justify-center text-[#D6B46A] shrink-0 border border-[#D6B46A]/20">
                     <prop.icon className="w-5 h-5" />
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-black uppercase text-white tracking-tight leading-none">{prop.title}</h3>
+                    <h3 className="text-base font-semibold text-white tracking-tight">{prop.title}</h3>
                     <p className="text-xs text-gray-400 leading-relaxed font-medium">{prop.desc}</p>
                   </div>
                 </div>
@@ -161,26 +161,26 @@ export const B2BLiquidity = () => {
               {!isSuccess ? (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
-                    <h3 className="text-xl font-black text-white uppercase italic tracking-tighter mb-2">Discuss liquidity integration</h3>
+                    <h3 className="text-xl font-semibold text-white tracking-tight mb-2">Discuss liquidity integration</h3>
                     <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Share your current platform, vendor and technical requirements. This form sends an enquiry; it does not activate a liquidity connection.</p>
                   </div>
 
                   {/* Broker Name */}
                   <div className="space-y-1.5">
-                    <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Brokerage / Company Name</label>
+                    <label className="text-xs font-medium text-slate-400">Brokerage / Company Name</label>
                     <input 
                       type="text" 
                       required 
                       value={brokerName}
                       onChange={(e) => setBrokerName(e.target.value)}
-                      placeholder="e.g. Sovereign Markets Corp"
-                      className="w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-emerald-500/30 transition-all font-medium"
+                      placeholder="e.g. Example Brokerage Ltd"
+                      className="w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-[#D6B46A]/50 transition-all font-medium"
                     />
                   </div>
 
                   {/* Contact Name */}
                   <div className="space-y-1.5">
-                    <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Authorized Contact Officer</label>
+                    <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Contact name</label>
                     <input 
                       type="text" 
                       required 
@@ -193,13 +193,13 @@ export const B2BLiquidity = () => {
 
                   {/* Business Email */}
                   <div className="space-y-1.5">
-                    <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Business Email Node</label>
+                    <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Business email</label>
                     <input 
                       type="email" 
                       required 
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. operations@sovereignmarkets.com"
+                      placeholder="e.g. name@example.com"
                       className="w-full bg-black/40 border border-white/5 rounded-xl py-3 px-4 text-xs text-white outline-none focus:border-emerald-500/30 transition-all font-mono"
                     />
                   </div>
@@ -207,7 +207,7 @@ export const B2BLiquidity = () => {
                   {/* Two column dropdown selectors */}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Est. Monthly Volume</label>
+                      <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Estimated monthly volume</label>
                       <select 
                         value={volume}
                         onChange={(e) => setVolume(e.target.value)}
@@ -221,7 +221,7 @@ export const B2BLiquidity = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Target Bridge Protocol</label>
+                      <label className="text-[8px] font-black uppercase tracking-widest text-emerald-400">Preferred integration method</label>
                       <select 
                         value={protocol}
                         onChange={(e) => setProtocol(e.target.value)}
@@ -239,7 +239,7 @@ export const B2BLiquidity = () => {
                   <button 
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-black rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                    className="w-full py-4 bg-[#D6B46A] hover:bg-[#E6CA8B] disabled:opacity-50 text-[#10151D] rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                   >
                     {isSubmitting ? (
                       <div className="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin" />
@@ -260,10 +260,10 @@ export const B2BLiquidity = () => {
                 </form>
               ) : (
                 <div className="text-center py-10 space-y-6">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto shadow-2xl">
+                  <div className="w-16 h-16 rounded-full bg-[#D6B46A]/10 border border-[#D6B46A]/20 text-[#D6B46A] flex items-center justify-center mx-auto shadow-2xl">
                     <ShieldCheck className="w-8 h-8 animate-pulse" />
                   </div>
-                  <h4 className="text-white font-black text-xl uppercase tracking-tighter">Request Safely Logged</h4>
+                  <h4 className="text-white font-black text-xl uppercase tracking-tighter">Request received</h4>
                   <p className="text-xs text-gray-400 leading-relaxed max-w-sm mx-auto">
                     Your enquiry was submitted successfully. The team will review the information supplied and respond using the email address you provided.
                   </p>
@@ -271,7 +271,7 @@ export const B2BLiquidity = () => {
                     onClick={() => setIsSuccess(false)}
                     className="px-6 py-2.5 border border-white/5 bg-white/[0.02] hover:bg-white/5 rounded-xl text-[9px] font-black uppercase tracking-widest text-gray-400 hover:text-white transition-all"
                   >
-                    Submit Another Brief
+                    Submit another enquiry
                   </button>
                 </div>
               )}
