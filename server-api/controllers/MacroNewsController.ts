@@ -86,5 +86,6 @@ export class MacroNewsController {
         sources: [],
         news: []
       });
+    }
   }
 }
