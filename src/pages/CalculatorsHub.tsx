@@ -355,7 +355,7 @@ export const CalculatorsHub: React.FC = () => {
                       {currentPipVal === null ? "—" : lotResult.lotSize} <span className="text-lg text-[#D4AF37]">Lots</span>
                     </div>
                     <div className="text-xs text-white/40 font-mono mt-1">
-                      Units: {(lotResult.lotSize * (pair === "XAUUSD" ? 100 : pair === "BTCUSD" ? 1 : 100000)).toLocaleString()} assumed contract units
+                      Units: {currentPipVal === null ? "—" : (lotResult.lotSize * (pair === "XAUUSD" ? 100 : pair === "BTCUSD" ? 1 : 100000)).toLocaleString()} assumed contract units
                     </div>
                   </div>
 
@@ -377,8 +377,8 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06] flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                    <span className="text-xs text-white/70">Prop Firm Risk Compliance Guard Active</span>
+                    <Activity className="w-5 h-5 text-slate-400" />
+                    <span className="text-xs text-white/70">Risk estimate only — firm rules are not checked</span>
                   </div>
                   <span className="text-xs font-mono text-slate-400 font-bold">Firm rules not validated</span>
                 </div>
