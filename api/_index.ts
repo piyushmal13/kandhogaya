@@ -567,9 +567,15 @@ Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, n
 // Strategy Backtest Simulation Engine
 app.post("/api/auditor/backtest", StrategyBacktestController.runBacktest);
 
-// Tradebook Webhook Sync & Real-Time EA Engine
+// Tradebook Webhook Sync & Sovereign Quant Engine
 app.post("/api/journal/sync-token", authenticate, JournalSyncController.getSyncToken);
-app.post("/api/journal/push-trade", JournalSyncController.pushTrade);
+app.post("/api/journal/push-trade", JournalSyncController.ingestMt5);
+app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
+app.get("/api/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
+app.post("/api/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
+app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
+app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
+app.get("/api/journal/candles", JournalSyncController.getCandles);
 
 // ============================================================================
 // UNIVERSAL LEAD INTAKE (`/api/leads`)

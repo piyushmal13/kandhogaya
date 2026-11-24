@@ -46,6 +46,8 @@ const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.P
 const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m => ({ default: m.EconomicCalendar })));
 const TradingJournal = lazy(() => import("./pages/TradingJournal").then(m => ({ default: m.TradingJournal })));
+const SovereignQuantJournal = lazy(() => import("./pages/SovereignQuantJournal").then(m => ({ default: m.SovereignQuantJournal })));
+const VerifiedRecordPage = lazy(() => import("./pages/VerifiedRecordPage").then(m => ({ default: m.VerifiedRecordPage })));
 const CalculatorsHub = lazy(() => import("./pages/CalculatorsHub").then(m => ({ default: m.CalculatorsHub })));
 const Community = lazy(() => import("./pages/Community").then(m => ({ default: m.Community })));
 
@@ -107,8 +109,11 @@ const AnimatedRoutes = () => {
             <Route path="/research" element={<Research />} />
             <Route path="/intelligence" element={<Intelligence />} />
             <Route path="/calendar" element={<EconomicCalendar />} />
-            <Route path="/journal" element={<ProtectedRoute><TradingJournal /></ProtectedRoute>} />
+            <Route path="/terminal/journal" element={<SovereignQuantJournal />} />
+            <Route path="/journal" element={<SovereignQuantJournal />} />
+            <Route path="/journal/classic" element={<ProtectedRoute><TradingJournal /></ProtectedRoute>} />
             <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
+            <Route path="/verify/journal/:hash" element={<VerifiedRecordPage />} />
             <Route path="/calculators" element={<CalculatorsHub />} />
             <Route path="/community" element={<Community />} />
             <Route path="/auditor" element={<Auditor />} />

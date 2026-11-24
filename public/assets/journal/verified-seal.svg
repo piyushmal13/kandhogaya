@@ -1,0 +1,24 @@
+<svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sealGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4AF37"/>
+      <stop offset="50%" stop-color="#AA8825"/>
+      <stop offset="100%" stop-color="#F3E5AB"/>
+    </linearGradient>
+    <radialGradient id="sealBg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0D121D"/>
+      <stop offset="100%" stop-color="#06080D"/>
+    </radialGradient>
+  </defs>
+  <!-- Outer Octagon / Hairline Borders -->
+  <circle cx="120" cy="120" r="110" fill="url(#sealBg)" stroke="#D4AF37" stroke-opacity="0.3" stroke-width="1"/>
+  <circle cx="120" cy="120" r="102" stroke="#D4AF37" stroke-opacity="0.15" stroke-width="1" stroke-dasharray="3 3"/>
+  <circle cx="120" cy="120" r="90" stroke="#D4AF37" stroke-opacity="0.4" stroke-width="1.5"/>
+
+  <!-- Sovereign Geometric Monogram -->
+  <path d="M120 45L165 90V150L120 195L75 150V90L120 45Z" stroke="url(#sealGold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M120 65L150 95V145L120 175L90 145V95L120 65Z" fill="#D4AF37" fill-opacity="0.05" stroke="#D4AF37" stroke-opacity="0.3" stroke-width="1"/>
+
+  <!-- Centered Verification Insignia -->
+  <path d="M105 120L116 131L136 111" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

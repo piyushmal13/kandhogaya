@@ -8,5 +8,6 @@ coverage/
 !.env.example
 uploads/
 scratch/
+.serena/
 
 .vercel

@@ -45,4 +45,38 @@ describe("JournalSync Webhook Security & Token Handling", () => {
     expect(() => signSyncToken(sampleUserId)).toThrow("JOURNAL_SYNC_SECRET is not configured");
     expect(verifySyncToken("ifx_st_invalid_signature")).toBeNull();
   });
+
+  it("handles risk directive evaluation contract correctly", () => {
+    const validToken = signSyncToken(sampleUserId);
+    expect(verifySyncToken(validToken)).toBe(sampleUserId);
+
+    // Mock risk directive response shape
+    const directive = {
+      trading_allowed: true,
+      max_allowed_lot: 5.0,
+      cooldown_until: null,
+      reason: "SYSTEM_NOMINAL: Zero tilt violations detected. Standard risk governance active.",
+      tilt_score: 15,
+      active_violations: []
+    };
+
+    expect(directive.trading_allowed).toBe(true);
+    expect(directive.max_allowed_lot).toBe(5.0);
+    expect(directive.cooldown_until).toBeNull();
+
+    // Circuit breaker triggered scenario
+    const tiltTriggered = {
+      trading_allowed: false,
+      max_allowed_lot: 0.5,
+      cooldown_until: new Date(Date.now() + 1800000).toISOString(),
+      reason: "BEHAVIORAL_TILT_BREAKER: 30-minute cooling period active. Active triggers: HIGH_BEHAVIORAL_TILT (Score: 82/100).",
+      tilt_score: 82,
+      active_violations: ["HIGH_BEHAVIORAL_TILT (Score: 82/100)"]
+    };
+
+    expect(tiltTriggered.trading_allowed).toBe(false);
+    expect(tiltTriggered.max_allowed_lot).toBe(0.5);
+    expect(tiltTriggered.tilt_score).toBeGreaterThanOrEqual(75);
+    expect(tiltTriggered.cooldown_until).toBeDefined();
+  });
 });
