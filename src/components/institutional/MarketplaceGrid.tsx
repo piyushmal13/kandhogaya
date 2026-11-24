@@ -13,7 +13,7 @@ export interface MarketplaceProduct {
   price: number;
   isPremium?: boolean;
   performance?: {
-    winRate: number;
+    winRate?: number;
     sharpe?: number;
     monthlyReturn?: number;
   };
@@ -115,13 +115,13 @@ export const MarketplaceGrid: React.FC<MarketplaceGridProps> = ({ products, isLo
                 {product.type === 'algorithm' && (
                   <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-black text-emerald-400 uppercase tracking-widest font-mono">
                     <Activity className="w-3 h-3" />
-                    Status: Verified
+                    Catalog listing · Not independently audited
                   </div>
                 )}
                 {product.category === 'course' && (
                   <div className="flex items-center gap-2 text-[9px] sm:text-[10px] font-black text-blue-400 uppercase tracking-widest font-mono">
                     <Code className="w-3 h-3" />
-                    Pine Script v5
+                    Education listing
                   </div>
                 )}
               </div>
@@ -141,32 +141,31 @@ export const MarketplaceGrid: React.FC<MarketplaceGridProps> = ({ products, isLo
               </h3>
               
               <p className={cn("text-white/40 leading-relaxed font-medium", isFeatured ? "text-sm sm:text-lg max-w-2xl" : "text-xs sm:text-base line-clamp-3")}>
-                {product.description || "Institutional grade execution model designed for liquid indices and global currency markets."}
+                {product.description || "Description not supplied by the publisher."}
               </p>
 
-              {/* Advanced Performance Analytics */}
+              {/* Publisher-supplied performance information; missing values remain absent. */}
               {product.type === 'algorithm' && product.performance && (
-                <div className={cn("grid gap-4 sm:gap-8 py-4 sm:py-6 border-y border-white/5 my-4 sm:my-8 bg-white/[0.01] px-4 sm:px-6 rounded-xl sm:rounded-3xl", isFeatured ? "grid-cols-3" : "grid-cols-2")}>
-                  <div className="space-y-1 sm:space-y-2">
-                    <span className="text-[8px] sm:text-[10px] font-black text-zinc-500 uppercase tracking-[0.25em]">Alpha Rate</span>
-                    <div className={cn("font-black text-emerald-400 font-mono tracking-tighter", isFeatured ? "text-3xl sm:text-5xl" : "text-xl sm:text-3xl")}>
-                      {product.performance.winRate}%
-                    </div>
-                  </div>
-                  <div className="space-y-1 sm:space-y-2">
-                    <span className="text-[8px] sm:text-[10px] font-black text-zinc-500 uppercase tracking-[0.25em]">Target CAGR</span>
-                    <div className={cn("font-black text-white font-mono tracking-tighter", isFeatured ? "text-3xl sm:text-5xl" : "text-xl sm:text-3xl")}>
-                      {product.performance.monthlyReturn || '12.4'}%
-                    </div>
-                  </div>
-                  {isFeatured && (
-                    <div className="space-y-1 sm:space-y-2 hidden sm:block">
-                      <span className="text-[8px] sm:text-[10px] font-black text-zinc-500 uppercase tracking-[0.25em]">Sharpe</span>
-                      <div className="text-3xl sm:text-5xl font-black text-white font-mono tracking-tighter">
-                        {product.performance.sharpe || '2.1'}
-                      </div>
+                <div className="grid grid-cols-2 gap-4 border-y border-white/10 bg-white/[0.02] px-4 py-5 sm:gap-6 sm:px-6">
+                  {typeof product.performance.winRate === "number" && Number.isFinite(product.performance.winRate) && (
+                    <div className="space-y-1">
+                      <span className="text-[8px] sm:text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Reported win rate</span>
+                      <div className="text-xl font-semibold text-white font-mono sm:text-3xl">{product.performance.winRate.toFixed(1)}%</div>
                     </div>
                   )}
+                  {typeof product.performance.monthlyReturn === "number" && Number.isFinite(product.performance.monthlyReturn) && (
+                    <div className="space-y-1">
+                      <span className="text-[8px] sm:text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Reported monthly return</span>
+                      <div className="text-xl font-semibold text-white font-mono sm:text-3xl">{product.performance.monthlyReturn.toFixed(1)}%</div>
+                    </div>
+                  )}
+                  {typeof product.performance.sharpe === "number" && Number.isFinite(product.performance.sharpe) && (
+                    <div className="space-y-1">
+                      <span className="text-[8px] sm:text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Reported Sharpe ratio</span>
+                      <div className="text-xl font-semibold text-white font-mono sm:text-3xl">{product.performance.sharpe.toFixed(2)}</div>
+                    </div>
+                  )}
+                  <p className="col-span-2 text-[9px] leading-4 text-white/45">Publisher-supplied figures. Verification status, sample period, methodology and live-account evidence must be checked independently.</p>
                 </div>
               )}
             </div>
@@ -174,7 +173,7 @@ export const MarketplaceGrid: React.FC<MarketplaceGridProps> = ({ products, isLo
             {/* Deployment Action */}
             <div className="mt-6 sm:mt-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6">
               <div className="flex flex-col">
-                <span className="text-[8px] sm:text-[9px] font-black text-white/20 uppercase tracking-widest mb-1 sm:mb-2">Base Allocation</span>
+                <span className="text-[8px] sm:text-[9px] font-semibold text-white/45 uppercase tracking-widest mb-1 sm:mb-2">Listed price</span>
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-lg font-black text-emerald-500">$</span>
                   <span className="text-2xl sm:text-4xl font-black text-white tracking-tighter">
@@ -200,7 +199,7 @@ export const MarketplaceGrid: React.FC<MarketplaceGridProps> = ({ products, isLo
                   className="w-full sm:w-auto rounded-xl sm:rounded-2xl px-5 sm:px-10 py-3.5 sm:py-6 h-auto text-[11px] sm:text-[11px] font-black uppercase tracking-[0.2em] shadow-glow-emerald"
                   onClick={() => onSelect?.(product)}
                 >
-                  {product.category === 'course' ? 'Purchase Script' : 'Deploy System'}
+                  {product.category === 'course' ? 'View course details' : 'View system details'}
                 </Button>
               </div>
             </div>

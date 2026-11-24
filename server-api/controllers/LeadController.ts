@@ -8,7 +8,7 @@ export interface LeadSubmission {
   email: string;
   telegram_or_phone?: string;
   phone?: string;
-  lead_type: "webinar" | "manual_10_pass" | "auditor" | "partner_ib" | "broker_pilot" | "external" | "consultation";
+  lead_type: "webinar" | "manual_10_pass" | "auditor" | "partner_ib" | "broker_pilot" | "broker_partnership" | "business_solutions" | "partner_program" | "external" | "consultation";
   source_channel?: string;
   campaign_slug?: string;
   sponsor_id?: string;
@@ -26,19 +26,25 @@ export class LeadController {
       const body = req.body as LeadSubmission;
       const email = body.email?.trim();
 
-      if (!email || !email.includes("@")) {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         res.status(400).json({ success: false, error: "A valid email address is required." });
         return;
       }
 
       // Normalize field names (support both old & new API shapes)
       const lead_type = (body.lead_type || body.leadType || "external") as string;
+      const requiresPrivacyConsent = ["broker_partnership", "business_solutions", "partner_program"].includes(lead_type);
+      if (requiresPrivacyConsent && body.metadata?.privacy_notice_accepted !== true) {
+        res.status(400).json({ success: false, error: "Please confirm the privacy notice before submitting this business enquiry." });
+        return;
+      }
       const full_name = body.full_name || body.name || "Institutional Contact";
       const source_channel = body.source_channel || "direct";
       const campaign_slug = body.campaign_slug || null;
       const sponsor_id = body.sponsor_id || null;
       const tx_hash = body.tx_hash || null;
 
+      const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
       const leadRecord = {
         full_name,
         email,
@@ -50,25 +56,27 @@ export class LeadController {
         tx_hash,
         metadata: {
           ...(body.metadata || {}),
+          ...(requiresPrivacyConsent ? { privacy_notice_accepted: true, privacy_notice_accepted_at: new Date().toISOString() } : {}),
           company: body.company || null,
           notes: body.notes || null,
           userAgent: req.headers["user-agent"],
           ip: req.ip,
           submittedAt: new Date().toISOString(),
+          referenceId: refId,
         },
         status: "new",
       };
 
-      // 1. Supabase upsert into new leads table
+      // Persist the enquiry or deliver it to an explicitly configured webhook before acknowledging receipt.
       let savedToDb = false;
+      let deliveredToWebhook = false;
       try {
         const { error } = await supabase.from("leads").insert([leadRecord]);
         if (!error) {
           savedToDb = true;
         } else {
-          logger.warn(`[LeadController] Supabase insert error: ${error.message} — attempting legacy table`);
-          // Graceful fallback to legacy consultations table
-          await supabase.from("consultations").insert([{
+          logger.warn(`[LeadController] Lead insert failed: ${error.message} — attempting legacy consultations table`);
+          const { error: legacyError } = await supabase.from("consultations").insert([{
             full_name,
             email,
             account_size: body.company || lead_type,
@@ -76,60 +84,41 @@ export class LeadController {
             status: "pending",
             metadata: leadRecord.metadata,
           }]);
-          savedToDb = true;
+          if (!legacyError) savedToDb = true;
+          else logger.warn(`[LeadController] Legacy lead insert failed: ${legacyError.message}`);
         }
       } catch (dbErr: any) {
         logger.warn(`[LeadController] DB save failed: ${dbErr.message}`);
       }
 
-      // 2. Fire primary n8n webhook
       const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
       if (n8nWebhookUrl) {
         try {
-          await fetch(n8nWebhookUrl, {
+          const webhookResponse = await fetch(n8nWebhookUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ...leadRecord, _ifx_event: "lead.submitted" }),
           });
+          deliveredToWebhook = webhookResponse.ok;
         } catch (webhookErr: any) {
           logger.warn(`[LeadController] n8n webhook failed: ${webhookErr.message}`);
         }
       }
 
-      // 3. If sponsor has a webhook_forward_url, forward attribution there too
-      if (sponsor_id) {
-        try {
-          const { data: sponsorRow } = await supabase
-            .from("webinar_sponsors")
-            .select("webhook_forward_url")
-            .eq("id", sponsor_id)
-            .maybeSingle();
-
-          if (sponsorRow?.webhook_forward_url) {
-            await fetch(sponsorRow.webhook_forward_url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                email,
-                full_name,
-                lead_type,
-                source_channel,
-                sponsor_id,
-                _ifx_event: "sponsor.lead.attributed",
-              }),
-            });
-          }
-        } catch (sponsorErr: any) {
-          logger.warn(`[LeadController] Sponsor webhook failed: ${sponsorErr.message}`);
-        }
+      if (!savedToDb && !deliveredToWebhook) {
+        res.status(503).json({
+          success: false,
+          error: "The enquiry could not be stored or delivered. Please try again later."
+        });
+        return;
       }
 
-      const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
       res.status(200).json({
         success: true,
-        message: "Institutional submission processed successfully.",
+        message: "Lead received.",
         lead_type,
         savedToDb,
+        deliveredToWebhook,
         referenceId: refId,
       });
     } catch (err: any) {

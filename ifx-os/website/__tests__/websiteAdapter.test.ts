@@ -30,18 +30,15 @@ describe('WebsiteAdapter (Phase 7 Compliant)', () => {
     expect(recentScore).toBeCloseTo(94.0, 0);
   });
 
-  it('assembles a complete, valid HomepageIntelligence model', async () => {
+  it('does not manufacture homepage intelligence when canonical sources are empty', async () => {
     const home = await adapter.getHomepageIntelligence();
 
     expect(home).toBeDefined();
-    expect(home.top_driver).toBeDefined();
-    expect(home.top_driver?.headline).toBeTruthy();
-    expect(home.top_driver?.impact_score).toBeGreaterThan(0);
-    expect(home.top_driver?.scenarios.length).toBeGreaterThan(0);
-
-    expect(home.live_pulse.length).toBeGreaterThan(0);
-    expect(home.upcoming_releases.length).toBeGreaterThan(0);
-    expect(home.market_snapshot.length).toBeGreaterThan(0);
+    expect(home.top_driver).toBeNull();
+    expect(home.live_pulse).toHaveLength(0);
+    expect(home.upcoming_releases).toHaveLength(0);
+    expect(home.featured_research).toHaveLength(0);
+    expect(Array.isArray(home.market_snapshot)).toBe(true);
     expect(typeof home.as_of).toBe('string');
   });
 

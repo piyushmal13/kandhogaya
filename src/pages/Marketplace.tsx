@@ -419,9 +419,9 @@ export const Marketplace: React.FC = () => {
                       isPremium: p.price > 1000,
                       performance: p.performance
                         ? {
-                            winRate: p.performance.win_rate || 72,
-                            monthlyReturn: p.performance.monthly_return || 12.4,
-                            sharpe: (p.performance as any).sharpe_ratio || 2.1,
+                            winRate: typeof p.performance.win_rate === "number" ? p.performance.win_rate : undefined,
+                            monthlyReturn: typeof p.performance.monthly_return === "number" ? p.performance.monthly_return : undefined,
+                            sharpe: typeof (p.performance as any).sharpe_ratio === "number" ? (p.performance as any).sharpe_ratio : undefined,
                           }
                         : undefined,
                     };

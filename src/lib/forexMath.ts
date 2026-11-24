@@ -202,8 +202,9 @@ export function calculateLotSize(
   const riskAmount = (accountBalance * (riskPercent / 100));
   const rawLotSize = riskAmount / (stopLossPips * pipValuePerStandardLot);
   
-  // Standard MT4/MT5 rounding to 2 decimal places (0.01 min lot)
-  const lotSize = Math.max(0.01, Math.floor(rawLotSize * 100) / 100);
+  // Round down to 0.01 lots without forcing a minimum that could exceed the requested risk.
+  // Broker-specific minimum volume and step size must be checked separately.
+  const lotSize = Math.max(0, Math.floor(rawLotSize * 100) / 100);
 
   return {
     lotSize,
