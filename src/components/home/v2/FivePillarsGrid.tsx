@@ -27,18 +27,18 @@ const PILLARS: Pillar[] = [
   {
     number: "01",
     title: "Market Intelligence",
-    subtitle: "Macro Research & Volatility Monitor",
-    description: "Real-time economic event telemetry, central bank policy reaction scoring, and pre-news volatility shield algorithms that protect accounts from toxic liquidity spikes.",
-    highlights: ["FOMC, ECB & BOJ Policy Telemetry", "Event Volatility Countdown Shield", "Disaggregated CFTC COT Positioning"],
+    subtitle: "Source-Linked Macro Research & Event Calendar",
+    description: "Source-attributed macro news, scheduled economic releases, and market context with timestamps and original-source links.",
+    highlights: ["Source-Linked Macro News", "Economic Release Calendar", "Market Context & Risk Notes"],
     link: "/intelligence",
-    badge: "Live Telemetry"
+    badge: "Market Research"
   },
   {
     number: "02",
     title: "Algorithmic Technology",
-    subtitle: "White-Box Algo Suite & Token Gateway",
-    description: "Systematic MQL5 execution algorithms with prop-firm safe drawdown ceilings (<4.5%) and encrypted license gateway eliminating master-password sharing.",
-    highlights: ["Encrypted MT5 Gateway Bridge", "<4.5% Prop Firm Drawdown Ceiling", "Automated Macro News Kill-Switch"],
+    subtitle: "MT5 Trade Telemetry & Risk Directives",
+    description: "Trader-side MT5 integration for closed-trade telemetry over HTTPS and account risk-directive retrieval. Strategy execution remains under trader control.",
+    highlights: ["MT5 Trade Telemetry", "Cloud Risk Directives", "Trader-Controlled Execution"],
     link: "/algorithms",
     badge: "MQL5 / C++"
   },
@@ -47,25 +47,25 @@ const PILLARS: Pillar[] = [
     title: "Broker Growth (B2B)",
     subtitle: "Master-IB Scaling & Depositor Retention",
     description: "Full-stack commercial revenue acceleration for brokerage principals, liquidity heads, and master-IB networks across India, the GCC, and Southeast Asia.",
-    highlights: ["Sub-$45 CPA Acquisition Funnels", "Multi-tier IB Rebate Architecture", "Turnkey Financial Creator (KOL) Ops"],
+    highlights: ["Performance-Based Acquisition Strategy", "Multi-Tier IB Program Design", "Financial Creator & KOL Operations"],
     link: "/brokers",
     badge: "Enterprise BD"
   },
   {
     number: "04",
     title: "Execution Partners",
-    subtitle: "Vetted Raw-Spread Liquidity Matrix",
-    description: "We audit and curate Tier-1 regulated multi-asset brokers with 0.0 pip spreads, Equinix NY4/LD4 cross-connects, and automated weekly IB rebate cashback.",
-    highlights: ["Raw ECN Spreads From 0.0 Pips", "Automated Weekly Volume Cash Rebates", "Sponsored $0/mo Algorithmic Licenses"],
+    subtitle: "Evidence-Led Broker Comparison",
+    description: "Compare broker entities, regulatory disclosures, platform access, pricing information, and partner terms. Conditions vary by jurisdiction, account type, and provider.",
+    highlights: ["Regulatory Entity & Jurisdiction Checks", "Source-Linked Pricing Information", "Transparent Partner Disclosures"],
     link: "/marketplace",
-    badge: "0.0 Pips ECN"
+    badge: "Evidence-Led"
   },
   {
     number: "05",
     title: "Institutional Academy",
     subtitle: "Sunday Live Webinars & $10 Survival Playbook",
-    description: "Non-discretionary quantitative education. Access weekly live London/NY market breakdowns and the comprehensive 140+ page Global Trader's Survival Manual.",
-    highlights: ["Weekly Live Sunday Market Breakdown", "$10 Global Trader's Survival Playbook", "Private Economic Calendar Web App"],
+    description: "Quantitative trading education with live market breakdowns, structured risk-management lessons, and practical trader resources.",
+    highlights: ["Sunday Market Breakdown Sessions", "Practical Trader Resources", "Economic Calendar & Market Research"],
     link: "/academy",
     badge: "Live Sessions"
   }

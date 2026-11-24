@@ -21,23 +21,23 @@ import {
 import { PageMeta } from "../components/site/PageMeta";
 
 export const Algorithms: React.FC = () => {
-  const [selectedMode, setSelectedMode] = useState<"prop" | "compounding">("prop");
   const [activeStep, setActiveStep] = useState<number>(1);
 
   return (
     <>
       <PageMeta
-        title="White-Box Algo Suite & Named-Pipe MT5 Gateway | IFXTrades"
-        description="Institutional MQL5 algorithmic execution engine with <4.2% maximum drawdown prop-firm mode and zero master-password sharing via local named-pipe token architecture."
+        title="MT5 Trade Telemetry & Risk Directive Gateway | IFXTrades"
+        description="IFXTradesGateway.mq5 sends closed-trade telemetry over HTTPS and retrieves account risk directives for trader-controlled MT5 strategy integrations."
         path="/algorithms"
         keywords={[
           "White-Box Algo Engine",
           "MQL5 expert advisor",
           "prop firm safe EA",
-          "MT5 named pipe gateway",
-          "zero password sharing algo",
+          "MT5 HTTPS telemetry gateway",
+          "MT5 trade telemetry gateway",
           "institutional algorithmic trading",
-          "automated news kill switch"
+          "MT5 trade telemetry",
+          "account risk directives"
         ]}
       />
 
@@ -53,11 +53,11 @@ export const Algorithms: React.FC = () => {
 
             <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
               White-Box Algo Engine <br />
-              <span className="text-[#D4AF37]">& Named-Pipe Token Bridge</span>
+              <span className="text-[#D4AF37]">&amp; Risk Directive Gateway</span>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              Designed for institutional accounts and strict prop-firm constraints. Featuring dynamic ATR volatility sizing, automated tier-1 macro news kill-switches, and <strong className="text-white">zero master-password sharing</strong>.
+              A trader-controlled MT5 integration that sends closed-trade execution telemetry to IFXTrades over HTTPS and retrieves account risk directives. The gateway does not place orders or currently pause trading automatically around economic releases.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
@@ -77,86 +77,41 @@ export const Algorithms: React.FC = () => {
           </div>
         </section>
 
-        {/* Mode Selector & Realtime Telemetry Grid */}
+        {/* Implementation-backed Gateway Capabilities */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight">
-              Select Execution Mode
+              Verified Gateway Capabilities
             </h2>
-            <p className="text-sm text-slate-400 mt-1">
-              Toggle between strict prop-firm evaluation constraints and institutional multi-asset compounding.
+            <p className="text-sm text-slate-400 mt-2">
+              The current gateway is a telemetry and risk-directive integration—not a cloud execution service.
             </p>
-
-            <div className="inline-flex items-center p-1.5 bg-[#0D121D] border border-white/10 rounded-2xl mt-6">
-              <button
-                onClick={() => setSelectedMode("prop")}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
-                  selectedMode === "prop"
-                    ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4" /> Prop Challenge Mode (&lt;4.2% Max DD)
-              </button>
-              <button
-                onClick={() => setSelectedMode("compounding")}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
-                  selectedMode === "compounding"
-                    ? "bg-[#38BDF8] text-[#06080D] shadow-md shadow-[#38BDF8]/20 font-black"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <TrendingUp className="w-4 h-4" /> Institutional Compounding Mode
-              </button>
-            </div>
           </div>
-
-          {/* Telemetry Display Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Max Drawdown Ceiling</div>
-              <div className={`text-3xl font-mono font-black mt-2 ${selectedMode === 'prop' ? 'text-emerald-400' : 'text-[#38BDF8]'}`}>
-                {selectedMode === 'prop' ? '< 3.8%' : '< 8.5%'}
-              </div>
-              <div className="text-xs text-slate-400 mt-2">
-                {selectedMode === 'prop' ? 'Guaranteed below 4.5% daily prop limits' : 'Optimized for high Sharpe ratio growth'}
-              </div>
+              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Trade Telemetry</div>
+              <div className="text-xl font-mono font-black text-white mt-3">Closed Deals</div>
+              <p className="text-xs text-slate-400 mt-2">Sends symbol, direction, volume, prices, P&amp;L, commission, swap, MAE/MFE and entry spread.</p>
             </div>
-
             <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Macro News Kill-Switch</div>
-              <div className="text-3xl font-mono font-black text-white mt-2 flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
-                {selectedMode === 'prop' ? 'T-15m / T+30m' : 'T-5m / T+10m'}
-              </div>
-              <div className="text-xs text-slate-400 mt-2">
-                Suspends order creation around US CPI, NFP & FOMC
-              </div>
+              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Risk Directives</div>
+              <div className="text-xl font-mono font-black text-emerald-400 mt-3">Account Policy</div>
+              <p className="text-xs text-slate-400 mt-2">Retrieves the account's trading permission and maximum lot ceiling when a valid sync token is configured.</p>
             </div>
-
             <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Position Sizing Logic</div>
-              <div className="text-xl font-mono font-bold text-[#D4AF37] mt-3">
-                {selectedMode === 'prop' ? '0.25% Fixed Risk / ATR' : 'Dynamic Volatility / Kelly'}
-              </div>
-              <div className="text-xs text-slate-400 mt-2">
-                Zero Martingale, zero uncapped grid scaling
-              </div>
+              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Macro Calendar</div>
+              <div className="text-xl font-mono font-black text-amber-300 mt-3">Not Connected</div>
+              <p className="text-xs text-slate-400 mt-2">Calendar releases are displayed separately. Automatic CPI, NFP or FOMC entry pauses are not currently wired into this gateway.</p>
             </div>
-
             <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
-              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Average Win Rate / Profit Factor</div>
-              <div className="text-3xl font-mono font-black text-white mt-2">
-                {selectedMode === 'prop' ? '1.82 PF' : '2.14 PF'}
-              </div>
-              <div className="text-xs text-slate-400 mt-2">
-                68.4% verified win rate across 10,000+ test trades
-              </div>
+              <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Order Execution</div>
+              <div className="text-xl font-mono font-black text-white mt-3">Trader-Controlled</div>
+              <p className="text-xs text-slate-400 mt-2">A strategy must call CheckRiskDirectiveBeforeOrder before sending an order. IFXTrades does not execute retail orders in the cloud.</p>
             </div>
           </div>
         </section>
 
-        {/* Competitive Moat: Zero Master-Password Sharing Architecture */}
+        {/* Security & Data Flow */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
           <div className="bg-gradient-to-br from-[#0D121D] via-[#090D15] to-[#0D121D] border border-[#D4AF37]/30 rounded-3xl p-8 sm:p-12 relative overflow-hidden">
             <div className="max-w-3xl mb-10">
@@ -164,11 +119,11 @@ export const Algorithms: React.FC = () => {
                 <Lock className="w-3.5 h-3.5" /> Security Moat
               </div>
               <h3 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight">
-                Zero Master-Password Sharing: <br />
+                Trader-Controlled MT5 Integration: <br />
                 The <span className="text-[#D4AF37]">IFXTradesGateway.mq5</span> Architecture
               </h3>
               <p className="text-sm text-slate-300 mt-3 leading-relaxed">
-                Unlike consumer bot SaaS platforms that demand your live MT5 broker login and master password to trade in the cloud, IFXTrades utilizes an encrypted local Named-Pipe bridge. Your capital and trading credentials never leave your local VPS or desktop.
+                The Expert Advisor runs inside the trader's MT5 terminal. It sends configured trade telemetry to IFXTrades over HTTPS using an account sync token and retrieves risk directives. IFXTrades does not request the broker master password or execute retail orders from the cloud.
               </p>
             </div>
 
@@ -180,10 +135,10 @@ export const Algorithms: React.FC = () => {
                 </div>
                 <h4 className="text-sm font-bold text-white uppercase tracking-wider">Client MT5 Terminal</h4>
                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  Runs directly on trader's machine or VPS. Holds broker credentials safely in Windows DPAPI vault.
+                  Runs on the trader's machine or VPS. Broker credentials remain inside the trader's MetaTrader environment.
                 </p>
                 <div className="mt-4 inline-block text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                  PASSWORD STAYS LOCAL
+                  LOCAL MT5 SESSION
                 </div>
               </div>
 
@@ -191,12 +146,12 @@ export const Algorithms: React.FC = () => {
                 <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] flex items-center justify-center mx-auto mb-4">
                   <Key className="w-6 h-6" />
                 </div>
-                <h4 className="text-sm font-bold text-white uppercase tracking-wider">IFX Local Named-Pipe</h4>
+                <h4 className="text-sm font-bold text-white uppercase tracking-wider">HTTPS Sync Token</h4>
                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  Encrypted IPC pipe receives strategy telemetry and verified license tokens via SHA-256 HMAC.
+                  The Expert Advisor calls the IFXTrades journal API over HTTPS and authenticates with the configured account sync token.
                 </p>
                 <div className="mt-4 inline-block text-[10px] font-mono font-bold text-[#D4AF37] bg-[#D4AF37]/10 px-2 py-0.5 rounded">
-                  ENCRYPTED LOCAL BRIDGE
+                  HTTPS API INTEGRATION
                 </div>
               </div>
 
@@ -206,10 +161,10 @@ export const Algorithms: React.FC = () => {
                 </div>
                 <h4 className="text-sm font-bold text-white uppercase tracking-wider">IFX Cloud Telemetry</h4>
                 <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                  Pushes macro news kill-switch triggers and regime volatility indicators to client terminals.
+                  Returns account risk directives. The connected strategy is responsible for checking the directive before submitting an order.
                 </p>
                 <div className="mt-4 inline-block text-[10px] font-mono font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded">
-                  ZERO ORDER INTERCEPTION
+                  NO CLOUD ORDER EXECUTION
                 </div>
               </div>
             </div>
@@ -249,7 +204,7 @@ export const Algorithms: React.FC = () => {
               </div>
               <h3 className="text-lg font-bold text-white">Generate License Token</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Input your partner account MT5 number in your dashboard to generate your instant cryptographically signed license token.
+                Generate or request the account sync token from your IFXTrades account and configure it in the Expert Advisor inputs.
               </p>
               <Link to="/contact" className="inline-flex items-center gap-1 text-xs text-[#D4AF37] font-bold mt-4 hover:underline">
                 Request License Token <ArrowRight className="w-3 h-3" />
@@ -263,10 +218,10 @@ export const Algorithms: React.FC = () => {
               </div>
               <h3 className="text-lg font-bold text-white">Attach to MT5 Chart</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Drag `IFX_ExecutionGateway.ex5` onto XAUUSD or EURUSD chart on M15 timeframe. The engine immediately validates token and arms the news kill-switch.
+                Compile `IFXTradesGateway.mq5` in MetaEditor, configure the sync token, allow the IFXTrades API URL in MT5 WebRequest settings, and connect your strategy to CheckRiskDirectiveBeforeOrder.
               </p>
               <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-bold mt-4">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Ready for Live Execution
+                <CheckCircle2 className="w-3.5 h-3.5" /> Integration Requires Configuration
               </span>
             </div>
           </div>

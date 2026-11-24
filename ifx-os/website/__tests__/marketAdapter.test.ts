@@ -96,13 +96,25 @@ class MockFailingProvider implements MarketDataProvider {
   }
 }
 
+function createIsolatedAdapter(options: ConstructorParameters<typeof MarketAdapter>[0] = {}): MarketAdapter {
+  // Unit tests must not depend on CI Supabase credentials or shared cache contents.
+  return new MarketAdapter({
+    ...options,
+    sharedStore: options.sharedStore || {
+      loadQuotes: async () => [],
+      claimRefresh: async () => true,
+      saveQuotes: async () => undefined
+    }
+  });
+}
+
 describe('MarketAdapter (Phase 7 Compliant)', () => {
   let adapter: MarketAdapter;
 
   beforeEach(() => {
     vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'true');
     vi.stubEnv('TWELVEDATA_API_KEY', 'test-provider-key');
-    adapter = new MarketAdapter();
+    adapter = createIsolatedAdapter();
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -116,9 +128,20 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
       }
     }
     const provider = new CountingProvider();
-    const quotaAdapter = new MarketAdapter({
+    let lastClaimAt = 0;
+    const quotaAdapter = createIsolatedAdapter({
       refreshIntervalMs: 15 * 60 * 1000,
-      maxSymbolsPerRefresh: 10
+      maxSymbolsPerRefresh: 10,
+      sharedStore: {
+        loadQuotes: async () => [],
+        claimRefresh: async (refreshIntervalMs: number) => {
+          const now = Date.now();
+          if (now - lastClaimAt < refreshIntervalMs) return false;
+          lastClaimAt = now;
+          return true;
+        },
+        saveQuotes: async () => undefined
+      }
     });
     quotaAdapter.setProvider(provider);
 
@@ -136,7 +159,7 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
 
   it('returns UNCONFIGURED with null prices when the key or redistribution authorization is absent', async () => {
     vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'false');
-    const unconfigured = new MarketAdapter();
+    const unconfigured = createIsolatedAdapter();
     const quote = await unconfigured.getQuote('EUR/USD');
     expect(quote.status).toBe('unconfigured');
     expect(quote.price).toBeNull();
@@ -145,13 +168,13 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
 
   it('transitions unconfigured to live to stale_cache without changing quote values', async () => {
     vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'false');
-    const stateful = new MarketAdapter();
+    const stateful = createIsolatedAdapter();
     const before = await stateful.getQuote('EUR/USD');
     expect(before.status).toBe('unconfigured');
     expect(before.price).toBeNull();
 
     vi.stubEnv('TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED', 'true');
-    const configured = new MarketAdapter({ primaryProvider: new MockLiveProvider() });
+    const configured = createIsolatedAdapter({ primaryProvider: new MockLiveProvider() });
     const live = await configured.getQuote('EUR/USD');
     expect(live.status).toBe('live');
     expect(live.price).toBe(1.0942);
@@ -250,7 +273,7 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
 
   it('marks cached data as UNAVAILABLE once it exceeds maxStaleMs', async () => {
     const expiredTime = new Date(Date.now() - 1000 * 60 * 120).toISOString(); // 2 hours old
-    const tightAdapter = new MarketAdapter({ maxStaleMs: 1000 * 60 * 60 }); // 1 hour max stale
+    const tightAdapter = createIsolatedAdapter({ maxStaleMs: 1000 * 60 * 60 }); // 1 hour max stale
     tightAdapter.seedCache([
       {
         symbol: 'EUR/USD',

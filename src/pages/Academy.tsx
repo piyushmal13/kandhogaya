@@ -276,14 +276,14 @@ export const Academy: React.FC = () => {
                 title: "Algorithmic Risk Architecture",
                 desc: "Mathematical risk management models that pass prop firm evaluations. Position sizing based on ATR volatility instead of static fixed lots.",
                 hours: "14 Hours",
-                topics: ["Kelly Criterion Sizing", "Max 4.2% Drawdown Guard", "Automated News Kill-Switch"]
+                topics: ["Kelly Criterion Sizing", "Max 4.2% Drawdown Guard", "Macro-Event Risk Planning"]
               },
               {
                 module: "Module 04",
-                title: "MQL5 & Named-Pipe Execution",
-                desc: "Deploy automated trading robots using MT5 local IPC pipes. Connect strategy logic to institutional brokers with zero master password exposure.",
+                title: "MQL5 & HTTPS Gateway Integration",
+                desc: "Build and configure MT5 Expert Advisors that send trade telemetry to an HTTPS endpoint. Order execution remains in the trader's MT5 terminal.",
                 hours: "18 Hours",
-                topics: ["MQL5 Execution Functions", "White-Box Algo Deployment", "Zero-Password Architecture"]
+                topics: ["MQL5 Execution Functions", "White-Box Algo Deployment", "Credential-Safe Integration"]
               }
             ].map((m, idx) => (
               <div key={idx} className="bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-2xl p-6 transition-all">
