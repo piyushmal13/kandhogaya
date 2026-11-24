@@ -280,8 +280,8 @@ export const Academy: React.FC = () => {
               },
               {
                 module: "Module 04",
-                title: "MQL5 & Named-Pipe Execution",
-                desc: "Deploy automated trading robots using MT5 local IPC pipes. Connect strategy logic to institutional brokers with zero master password exposure.",
+                title: "MQL5 & HTTPS Gateway Integration",
+                desc: "Build and configure MT5 Expert Advisors that send trade telemetry to an HTTPS endpoint. Order execution remains in the trader's MT5 terminal.",
                 hours: "18 Hours",
                 topics: ["MQL5 Execution Functions", "White-Box Algo Deployment", "Zero-Password Architecture"]
               }
