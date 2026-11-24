@@ -35,8 +35,8 @@ export const Navbar: React.FC = () => {
   return (
     <header className={`fixed top-8 inset-x-0 z-40 border-b transition-all duration-300 ${
       scrolled
-        ? "bg-[#07101D]/95 border-white/10 shadow-[0_12px_40px_rgba(0,0,0,.28)] backdrop-blur-2xl"
-        : "bg-[#07101D]/80 border-white/[0.07] backdrop-blur-xl"
+        ? "bg-[#06080D]/95 border-white/10 shadow-[0_12px_40px_rgba(0,0,0,.35)] backdrop-blur-2xl"
+        : "bg-[#06080D]/80 border-white/[0.07] backdrop-blur-xl"
     }`}>
       <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
         <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-3">
@@ -49,7 +49,7 @@ export const Navbar: React.FC = () => {
             }}
           />
           <span className="text-lg font-semibold tracking-[-0.04em] text-white">
-            IFX<span className="text-[#D6B46A]">Trades</span>
+            IFX<span className="text-[#D4AF37]">Trades</span>
           </span>
         </Link>
 
@@ -77,8 +77,8 @@ export const Navbar: React.FC = () => {
         <div className="hidden xl:flex items-center gap-3">
           {user ? (
             <>
-              <Link to="/journal" className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200 hover:border-[#D6B46A]/50">
-                <User className="h-4 w-4 text-[#D6B46A]" />
+              <Link to="/journal" className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200 hover:border-[#D4AF37]/50">
+                <User className="h-4 w-4 text-[#D4AF37]" />
                 <span className="max-w-[130px] truncate">{user.email?.split("@")[0] || "Account"}</span>
               </Link>
               <button type="button" onClick={() => void logout()} aria-label="Sign out" className="rounded-lg border border-white/10 p-2 text-slate-400 hover:text-white">
@@ -90,7 +90,7 @@ export const Navbar: React.FC = () => {
               <button type="button" onClick={() => openAuth("signin")} className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-white">
                 Sign in
               </button>
-              <button type="button" onClick={() => openAuth("signup")} className="inline-flex items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2.5 text-sm font-semibold text-[#111827] transition hover:bg-[#E8CC91]">
+              <button type="button" onClick={() => openAuth("signup")} className="inline-flex items-center gap-2 rounded-lg bg-[#D4AF37] px-4 py-2.5 text-sm font-semibold text-[#06080D] transition hover:bg-[#E8CC91]">
                 Open trader workspace <ArrowUpRight className="h-4 w-4" />
               </button>
             </>
