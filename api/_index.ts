@@ -174,7 +174,7 @@ app.get("/api/news", async (req: Request, res: Response) => {
   }
   try {
     let query = getSupabase().from("macro_news")
-      .select("id, external_id, headline, title, summary, content, description, category, impact, impact_score, source_name, source, source_url, url, link, image_candidate_url, image_rights_status, published_at, affected_pairs, related_symbols, symbols, sentiment, bias")
+      .select("*")
       .gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
       .order("published_at", { ascending: false }).limit(limit);
     if (category && category !== "all" && category !== "high_impact" && category !== "high") query = query.eq("category", category);

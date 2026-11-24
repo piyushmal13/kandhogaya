@@ -34,12 +34,12 @@ export const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/solutions/custom": {
     title: "Custom Strategy Engineering | IFXTrades",
-    description: "Access the IFXTrades Custom Strategy Engineering Hub. Submit custom high-frequency execution and systematic algorithmic development specifications.",
+    description: "Send a custom technology or trading-workflow requirement for review. Service scope and availability are confirmed individually.",
     keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software, custom MT5 systems`,
   },
   "/solutions/seo-agent": {
     title: "Strategic Growth Engine & Quantitative Advisor | IFXTrades",
-    description: "Systematic market growth plans, keyword optimizations, and conversion intelligence in real-time.",
+    description: "Contact the IFXTrades team about available business and website-related services.",
     keywords: `${BASE_KEYWORDS}, SEO optimization, quantitative strategist, organic growth simulator`,
   },
   "/signals": {
@@ -99,7 +99,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
   "/hiring": {
     title: "Careers | IFXTrades",
     description:
-      "Join the IFXTrades team. Explore careers in quantitative trading, development, market research, and operations.",
+      "Review career opportunities published by IFXTrades or send a career enquiry.",
     keywords: `${BASE_KEYWORDS}, trading careers, fintech jobs, quantitative analyst`,
   },
   "/careers": {
