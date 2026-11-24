@@ -59,7 +59,7 @@ export const SOURCE_REGISTRY: SourceRegistryConfig[] = [
     priority: 8,
     allowedUsage: 'Public RSS feed for factual excerpting and intelligence synthesis',
     maxPayloadBytes: 4 * 1024 * 1024 // 4 MB
-  }
+  },
   {
     id: 'SRC-T1-BOE-NEWS',
     name: 'Bank of England News & Market Releases',
