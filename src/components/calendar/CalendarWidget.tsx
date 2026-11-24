@@ -20,7 +20,7 @@ export interface MacroEconomicEvent {
   actual?: string | null;
   forecast?: string | null;
   previous?: string | null;
-  category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment";
+  category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment" | "other";
   unit?: string;
   volatilityPips?: string;
   source?: string;
@@ -259,8 +259,8 @@ export const CalendarWidget: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/[0.06]">
           {/* Currency Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-mono text-white/40 mr-2">G8 Currencies:</span>
-            {["ALL", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF"].map(c => (
+            <span className="text-[11px] font-mono text-white/40 mr-2">Currency:</span>
+            {["ALL", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD"].map(c => (
               <button
                 key={c}
                 onClick={() => setCurrencyFilter(c)}
