@@ -304,3 +304,8 @@ body { background-image:none !important; font-family:Inter,ui-sans-serif,system-
 .ifx-broker-business .ifx-inquiry-success h2 { color:#172c42; }
 .ifx-broker-business .ifx-inquiry-success p { color:#647386; }
 .ifx-broker-business .ifx-inquiry-success span { color:#147d78; }
+
+.ifx-form-consent { display:flex; align-items:flex-start; gap:10px; margin:18px 0 4px; color:#657487; font-size:11px; line-height:1.65; }
+.ifx-form-consent input { width:15px; height:15px; margin-top:2px; flex:0 0 auto; accent-color:#147d78; }
+.ifx-form-consent a { color:#147d78; font-weight:700; text-decoration:underline; text-underline-offset:2px; }
+.ifx-broker-business .ifx-form-consent { color:#647386; }
