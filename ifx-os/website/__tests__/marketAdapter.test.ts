@@ -97,19 +97,12 @@ class MockFailingProvider implements MarketDataProvider {
 }
 
 function createIsolatedAdapter(options: ConstructorParameters<typeof MarketAdapter>[0] = {}): MarketAdapter {
-  let lastClaimAt = 0;
+  // Unit tests must not depend on CI Supabase credentials or shared cache contents.
   return new MarketAdapter({
     ...options,
-    // Unit tests must not depend on CI Supabase credentials, shared cache contents,
-    // or cross-run refresh locks. Exercise provider behavior with a deterministic store.
-    sharedStore: {
+    sharedStore: options.sharedStore || {
       loadQuotes: async () => [],
-      claimRefresh: async (refreshIntervalMs: number) => {
-        const now = Date.now();
-        if (now - lastClaimAt < refreshIntervalMs) return false;
-        lastClaimAt = now;
-        return true;
-      },
+      claimRefresh: async () => true,
       saveQuotes: async () => undefined
     }
   });
@@ -135,9 +128,20 @@ describe('MarketAdapter (Phase 7 Compliant)', () => {
       }
     }
     const provider = new CountingProvider();
+    let lastClaimAt = 0;
     const quotaAdapter = createIsolatedAdapter({
       refreshIntervalMs: 15 * 60 * 1000,
-      maxSymbolsPerRefresh: 10
+      maxSymbolsPerRefresh: 10,
+      sharedStore: {
+        loadQuotes: async () => [],
+        claimRefresh: async (refreshIntervalMs: number) => {
+          const now = Date.now();
+          if (now - lastClaimAt < refreshIntervalMs) return false;
+          lastClaimAt = now;
+          return true;
+        },
+        saveQuotes: async () => undefined
+      }
     });
     quotaAdapter.setProvider(provider);
 
