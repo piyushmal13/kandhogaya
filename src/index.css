@@ -776,3 +776,374 @@ button,a{-webkit-tap-highlight-color:transparent}
 .site-pill:hover{border-color:rgba(212,175,55,.55);background:rgba(212,175,55,.08);box-shadow:0 15px 35px -5px rgba(212,175,55,.16),inset 0 1px 0 rgba(255,255,255,.1)}
 @media(max-width:640px){h1{line-height:1.02}h2{line-height:1.04}.container{padding-inline:1rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* IFXTrades public experience — coherent, source-led corporate system */
+:root {
+  --ifx-public-bg: #09131d;
+  --ifx-public-surface: #101e2b;
+  --ifx-public-raised: #172837;
+  --ifx-public-line: rgba(219, 229, 233, .13);
+  --ifx-public-text: #edf2f2;
+  --ifx-public-muted: #a9b7bd;
+  --ifx-public-gold: #c8a66a;
+  --ifx-public-teal: #8fbfba;
+}
+html, body { background: var(--ifx-public-bg) !important; }
+body { background-image: none !important; color: var(--ifx-public-text); }
+.ifx-public-shell {
+  min-height: 100vh;
+  background: var(--ifx-public-bg);
+  color: var(--ifx-public-text);
+  font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+.ifx-public-shell .noise-overlay,
+.ifx-public-shell .site-backdrop { display: none !important; }
+.ifx-skip-link {
+  position: fixed; z-index: 100; top: -4rem; left: 1rem;
+  padding: .7rem 1rem; background: #fff; color: #09131d; font-weight: 700;
+}
+.ifx-skip-link:focus { top: .5rem; }
+.ifx-public-main { padding-top: 108px; }
+.ifx-public-shell main h1,
+.ifx-public-shell main h2,
+.ifx-public-shell main h3 {
+  text-transform: none !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.08 !important;
+}
+.ifx-public-shell main h1 { font-size: clamp(2.6rem, 5vw, 4.7rem) !important; font-weight: 650 !important; }
+.ifx-public-shell main h2 { font-size: clamp(1.8rem, 3vw, 2.8rem) !important; font-weight: 620 !important; }
+.ifx-public-shell main h3 { font-size: clamp(1.15rem, 2vw, 1.5rem) !important; font-weight: 650 !important; }
+.ifx-public-shell main [class*="bg-gradient-to-"] {
+  background-image: none !important;
+  background-color: var(--ifx-public-surface) !important;
+}
+.ifx-public-shell main [class*="backdrop-blur"] {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.ifx-public-shell main [class*="shadow-"] { box-shadow: none !important; }
+.ifx-public-shell main [class*="rounded-3xl"],
+.ifx-public-shell main [class*="rounded-2xl"],
+.ifx-public-shell main [class*="rounded-[2.5rem]"],
+.ifx-public-shell main [class*="rounded-[2rem]"] { border-radius: 8px !important; }
+.ifx-public-shell main [class*="bg-[#06080D]"],
+.ifx-public-shell main [class*="bg-[#080a0d]"] { background-color: #0b1722 !important; }
+.ifx-public-shell main [class*="bg-[#0D121D]"],
+.ifx-public-shell main [class*="bg-[#0A0E17]"] { background-color: var(--ifx-public-surface) !important; }
+.ifx-public-shell main [class*="text-[#00A3FF]"],
+.ifx-public-shell main [class*="text-[#38BDF8]"],
+.ifx-public-shell main [class*="text-[#63e6ff]"],
+.ifx-public-shell main [class*="text-[#00E5FF]"] { color: var(--ifx-public-teal) !important; }
+.ifx-public-shell main [class*="border-[#00A3FF]"],
+.ifx-public-shell main [class*="border-[#D4AF37]"] { border-color: rgba(200, 166, 106, .3) !important; }
+.ifx-public-shell main [class*="animate-pulse"] { animation: none !important; }
+.ifx-public-shell main .text-shimmer,
+.ifx-public-shell main .gemini-text,
+.ifx-public-shell main .gemini-shading,
+.ifx-public-shell main .text-gradient-hero {
+  background: none !important; color: var(--ifx-public-gold) !important;
+  -webkit-text-fill-color: currentColor !important; animation: none !important;
+}
+.ifx-public-shell a:focus-visible,
+.ifx-public-shell button:focus-visible,
+.ifx-public-shell input:focus-visible,
+.ifx-public-shell select:focus-visible,
+.ifx-public-shell textarea:focus-visible {
+  outline: 2px solid var(--ifx-public-teal); outline-offset: 3px;
+}
+
+/* Global market rail */
+.ifx-market-rail {
+  position: fixed; z-index: 60; inset: 0 0 auto; height: 36px;
+  display: flex; align-items: stretch; gap: 18px; padding: 0 24px;
+  background: #050c12; border-bottom: 1px solid rgba(255,255,255,.1);
+  color: #dce5e8; overflow: hidden;
+}
+.ifx-market-rail-label {
+  flex: 0 0 auto; display: flex; align-items: center;
+  color: var(--ifx-public-gold); font-size: 9px; font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.ifx-market-rail-list {
+  display: flex; align-items: center; gap: 24px; overflow-x: auto;
+  scrollbar-width: none; min-width: 0; white-space: nowrap;
+}
+.ifx-market-rail-list::-webkit-scrollbar { display:none; }
+.ifx-market-rail-item {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 36px; font-family: "IBM Plex Mono", monospace; font-size: 10px;
+}
+.ifx-market-rail-item strong { color: #edf2f2; font-weight: 600; }
+.ifx-market-rail-price { color: #dfe8e8; font-variant-numeric: tabular-nums; }
+.ifx-market-rail-change { color: #9eacb2; font-variant-numeric: tabular-nums; }
+.ifx-market-rail-change.positive { color: #8fbfba; }
+.ifx-market-rail-change.negative { color: #d49a91; }
+.ifx-market-rail-status { color: #82939a; font-size: 8px; letter-spacing: .06em; }
+.ifx-market-rail-dot { width: 5px; height: 5px; border-radius: 50%; background: #74838a; }
+.ifx-market-rail-dot.is-live { background: #8fbfba; }
+.ifx-market-rail-empty { color: #a9b7bd; font-size: 10px; }
+
+/* Navigation */
+.ifx-site-header {
+  position: fixed; z-index: 50; inset: 36px 0 auto;
+  background: rgba(9,19,29,.97); border-bottom: 1px solid var(--ifx-public-line);
+}
+.ifx-site-header-inner {
+  min-height: 72px; max-width: 1400px; margin: 0 auto; padding: 0 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 28px;
+}
+.ifx-wordmark { display:inline-flex; align-items:center; gap:8px; flex:0 0 auto; text-decoration:none; }
+.ifx-wordmark img { width: 48px; height: 34px; object-fit: contain; }
+.ifx-wordmark span {
+  color: #f0f3f1; font: 650 19px/1 Georgia, "Times New Roman", serif;
+  letter-spacing: -.055em;
+}
+.ifx-primary-nav { display:flex; align-items:center; gap: clamp(12px,1.8vw,27px); }
+.ifx-primary-nav a {
+  color: #c0cbd0; font-size: 11px; font-weight: 650;
+  text-decoration:none; transition:color .15s ease;
+}
+.ifx-primary-nav a:hover,
+.ifx-primary-nav a.is-active { color: var(--ifx-public-gold); }
+.ifx-primary-nav a.is-active { box-shadow: inset 0 -1px 0 var(--ifx-public-gold); padding-bottom: 27px; margin-bottom: -27px; }
+.ifx-header-actions { display:flex; align-items:center; gap:18px; flex:0 0 auto; }
+.ifx-header-signin,
+.ifx-header-logout,
+.ifx-header-account {
+  border:0; background:transparent; color:#c0cbd0; font-size:11px;
+  font-weight:650; text-decoration:none; cursor:pointer;
+}
+.ifx-header-account { display:inline-flex; align-items:center; gap:7px; }
+.ifx-header-cta {
+  min-height:40px; padding:0 15px; display:inline-flex; align-items:center; gap:9px;
+  background:var(--ifx-public-gold); color:#17212a; text-decoration:none;
+  font-size:10px; font-weight:800; letter-spacing:.04em;
+}
+.ifx-header-cta:hover { background:#ddc18b; }
+.ifx-mobile-toggle { display:none; border:1px solid var(--ifx-public-line); background:transparent; color:#eff4f3; padding:9px; }
+.ifx-mobile-navigation { display:none; }
+
+/* Homepage */
+.ifx-home-page { color:var(--ifx-public-text); background:var(--ifx-public-bg); }
+.ifx-home-hero { background:#0b1823; border-bottom:1px solid var(--ifx-public-line); }
+.ifx-home-hero-inner {
+  max-width:1400px; margin:0 auto; padding:clamp(44px,6vw,82px) 28px 48px;
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(460px,.94fr);
+  gap:clamp(28px,4vw,64px); align-items:center;
+}
+.ifx-home-copy { max-width:700px; }
+.ifx-eyebrow {
+  display:flex; align-items:center; gap:8px; margin:0 0 18px;
+  color:var(--ifx-public-gold); font-size:10px; font-weight:800;
+  letter-spacing:.17em; line-height:1.5; text-transform:uppercase;
+}
+.ifx-home-copy h1 { margin:0; max-width:720px; color:#f2f5f3; }
+.ifx-home-copy h1 em { color:var(--ifx-public-teal); font-family:Georgia,serif; font-weight:400; }
+.ifx-home-lede {
+  max-width:620px; margin:24px 0 0; color:#c1cdd1;
+  font-size:15px; line-height:1.85;
+}
+.ifx-home-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:30px; }
+.ifx-button-primary,.ifx-button-secondary {
+  min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:12px;
+  padding:0 17px; border:1px solid transparent; text-decoration:none;
+  font-size:10px; font-weight:800; letter-spacing:.045em;
+}
+.ifx-button-primary { color:#0d1920; background:var(--ifx-public-gold); }
+.ifx-button-primary:hover { background:#dfc48e; }
+.ifx-button-secondary { color:#edf2f2; border-color:rgba(237,242,242,.25); background:transparent; }
+.ifx-button-secondary:hover { border-color:var(--ifx-public-teal); color:var(--ifx-public-teal); }
+.ifx-home-principles { display:flex; flex-wrap:wrap; gap:13px 20px; margin-top:32px; color:#a8b7bd; font-size:10px; }
+.ifx-home-principles span { display:inline-flex; align-items:center; gap:7px; }
+.ifx-home-principles svg { color:var(--ifx-public-teal); }
+.ifx-home-market { min-width:0; }
+.ifx-home-bottomline {
+  min-height:48px; padding:0 28px; display:flex; align-items:center; justify-content:space-between;
+  gap:14px; border-top:1px solid var(--ifx-public-line); color:#8fa0a7;
+  font:500 9px/1.5 "IBM Plex Mono",monospace; letter-spacing:.06em; text-transform:uppercase;
+}
+.ifx-market-snapshot { background:#101e2b; border:1px solid rgba(219,229,233,.15); }
+.ifx-market-snapshot-head {
+  min-height:76px; padding:15px 18px; display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid var(--ifx-public-line);
+}
+.ifx-market-snapshot-head .ifx-eyebrow { margin-bottom:4px; font-size:8px; }
+.ifx-market-snapshot-head h2 { margin:0; color:#f0f4f2; font-size:17px !important; letter-spacing:-.02em !important; }
+.ifx-icon-button { display:grid; place-items:center; width:34px; height:34px; color:#c4d1d3; border:1px solid var(--ifx-public-line); background:transparent; cursor:pointer; }
+.ifx-icon-button:disabled { opacity:.5; cursor:wait; }
+.ifx-spin { animation:ifx-spin 1s linear infinite; }
+@keyframes ifx-spin { to { transform:rotate(360deg); } }
+.ifx-market-table-wrap { overflow-x:auto; }
+.ifx-market-table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.ifx-market-table thead { background:#0c1822; }
+.ifx-market-table th,.ifx-market-table td { padding:12px 13px; text-align:right; border-bottom:1px solid rgba(219,229,233,.08); white-space:nowrap; }
+.ifx-market-table thead th { color:#8798a0; font-size:8px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+.ifx-market-table thead th:first-child,.ifx-market-table tbody th { text-align:left; }
+.ifx-market-table tbody th { color:#eef2f0; font-size:11px; font-weight:650; }
+.ifx-market-table tbody td { color:#d3dcdd; font:500 11px "IBM Plex Mono",monospace; }
+.ifx-quote-price { color:#eff3f0 !important; }
+.ifx-quote-change.is-positive { color:#8fbfba !important; }
+.ifx-quote-change.is-negative { color:#d49a91 !important; }
+.ifx-quote-status { display:inline-flex; align-items:center; gap:6px; color:#8fa0a7; font:600 8px "IBM Plex Mono",monospace; text-transform:uppercase; letter-spacing:.04em; }
+.ifx-quote-status span { width:5px; height:5px; border-radius:50%; background:#7d8d94; }
+.ifx-quote-status.is-live { color:#8fbfba; }
+.ifx-quote-status.is-live span { background:#8fbfba; }
+.ifx-market-empty { text-align:center !important; color:#a8b7bd !important; padding:28px !important; font:500 11px "IBM Plex Mono",monospace !important; }
+.ifx-market-snapshot-foot {
+  padding:11px 14px; display:flex; flex-wrap:wrap; gap:8px 15px; justify-content:space-between;
+  color:#8b9ca2; font-size:9px; border-top:1px solid var(--ifx-public-line);
+}
+.ifx-text-link,.ifx-product-link,.ifx-workflow-steps a,.ifx-business-links a,.ifx-home-research-links a {
+  display:inline-flex; align-items:center; gap:7px; color:var(--ifx-public-teal); text-decoration:none;
+}
+.ifx-text-link { font-size:9px; font-weight:700; }
+.ifx-section { max-width:1400px; margin:0 auto; padding:clamp(56px,7vw,92px) 28px; }
+.ifx-section-heading { display:flex; align-items:end; justify-content:space-between; gap:36px; margin-bottom:30px; }
+.ifx-section-heading h2,.ifx-workflow-intro h2,.ifx-business-panel h2,.ifx-home-research h2 {
+  max-width:700px; margin:0; color:#f1f4f2; font-size:clamp(27px,3vw,39px) !important;
+}
+.ifx-section-heading > p { max-width:390px; margin:0; color:#aab8bd; font-size:12px; line-height:1.8; }
+.ifx-product-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; border-top:1px solid var(--ifx-public-line); border-left:1px solid var(--ifx-public-line); }
+.ifx-product-card {
+  min-height:230px; padding:23px; display:flex; flex-direction:column; align-items:flex-start;
+  border-right:1px solid var(--ifx-public-line); border-bottom:1px solid var(--ifx-public-line);
+  color:inherit; text-decoration:none; background:#0d1923; transition:background .18s ease;
+}
+.ifx-product-card:hover { background:#132330; }
+.ifx-product-card-top { width:100%; display:flex; align-items:center; justify-content:space-between; color:#82949d; font:500 10px "IBM Plex Mono",monospace; }
+.ifx-product-card-top svg { color:var(--ifx-public-gold); }
+.ifx-product-detail { margin:25px 0 6px; color:var(--ifx-public-teal); font-size:8px; font-weight:800; text-transform:uppercase; letter-spacing:.13em; }
+.ifx-product-card h3 { margin:0; color:#f0f3f0; font-size:19px !important; }
+.ifx-product-description { margin:10px 0 21px; max-width:310px; color:#9eafb4; font-size:11px; line-height:1.75; }
+.ifx-product-link { margin-top:auto; font-size:10px; font-weight:700; }
+.ifx-workflow-section { background:#0d1923; border-top:1px solid var(--ifx-public-line); border-bottom:1px solid var(--ifx-public-line); }
+.ifx-workflow-inner { display:grid; grid-template-columns:.8fr 1.2fr; gap:60px; }
+.ifx-workflow-intro h2 { margin:0 0 14px; }
+.ifx-workflow-intro > p:last-child { max-width:440px; margin:0; color:#aab8bd; font-size:12px; line-height:1.85; }
+.ifx-workflow-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--ifx-public-line); }
+.ifx-workflow-steps article { padding:20px 17px 0; border-left:1px solid var(--ifx-public-line); }
+.ifx-workflow-steps article > span { color:var(--ifx-public-gold); font:600 9px "IBM Plex Mono",monospace; text-transform:uppercase; }
+.ifx-workflow-steps h3 { margin:20px 0 8px; color:#f0f4f2; font-size:16px !important; }
+.ifx-workflow-steps p { min-height:74px; margin:0 0 16px; color:#aab8bd; font-size:10px; line-height:1.8; }
+.ifx-workflow-steps a { font-size:10px; font-weight:700; }
+.ifx-business-panel {
+  display:grid; grid-template-columns:1fr 260px; gap:45px; align-items:center;
+  padding:35px; border:1px solid rgba(200,166,106,.35); background:#111f2b;
+}
+.ifx-business-panel h2 { margin:0 0 12px; }
+.ifx-business-panel > div:first-child p:last-child { max-width:670px; margin:0; color:#aab8bd; font-size:12px; line-height:1.85; }
+.ifx-business-links { display:flex; flex-direction:column; gap:15px; }
+.ifx-business-links a { justify-content:space-between; padding-bottom:10px; border-bottom:1px solid var(--ifx-public-line); font-size:11px; font-weight:650; }
+.ifx-home-research { display:grid; grid-template-columns:1fr 360px; gap:55px; align-items:center; border-top:1px solid var(--ifx-public-line); }
+.ifx-home-research h2 { margin:0 0 12px; }
+.ifx-home-research > div:first-child > p:last-child { max-width:650px; margin:0; color:#aab8bd; font-size:12px; line-height:1.85; }
+.ifx-home-research-links { display:flex; flex-direction:column; gap:0; border-top:1px solid var(--ifx-public-line); }
+.ifx-home-research-links a { padding:15px 0; border-bottom:1px solid var(--ifx-public-line); color:#dfe7e6; font-size:11px; }
+.ifx-home-research-links a svg:last-child { margin-left:auto; color:var(--ifx-public-teal); }
+
+/* Calendar surface */
+.ifx-page { max-width:1400px; margin:0 auto; padding:45px 28px 80px; }
+.ifx-page-heading { display:flex; justify-content:space-between; align-items:end; gap:40px; margin-bottom:34px; }
+.ifx-page-heading > div:first-child { max-width:760px; }
+.ifx-page-heading .ifx-eyebrow { margin-bottom:13px; }
+.ifx-page-heading h1 { color:#f1f4f2; margin:0; }
+.ifx-page-lede { max-width:700px; margin:17px 0 0; color:#aab8bd; font-size:13px; line-height:1.85; }
+.ifx-page-side-note { display:flex; align-items:flex-start; gap:10px; max-width:330px; padding:14px; border:1px solid var(--ifx-public-line); color:#aab8bd; font-size:10px; line-height:1.7; }
+.ifx-page-side-note svg { flex:0 0 auto; color:var(--ifx-public-gold); }
+.ifx-calendar-content { border:1px solid var(--ifx-public-line); background:#0b1722; padding:18px; }
+.ifx-calendar-widget { color:#dbe4e5; }
+.ifx-calendar-widget > div { border-radius:5px !important; box-shadow:none !important; }
+.ifx-calendar-widget input,
+.ifx-calendar-widget select { border-radius:4px !important; }
+.ifx-calendar-widget a { text-decoration:none; }
+.ifx-page-bottom-link { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:25px; padding-top:18px; border-top:1px solid var(--ifx-public-line); }
+.ifx-page-bottom-link p { margin:0; color:#aab8bd; font-size:11px; }
+.ifx-page-bottom-link a { display:inline-flex; align-items:center; gap:7px; color:var(--ifx-public-teal); font-size:10px; font-weight:700; text-decoration:none; white-space:nowrap; }
+
+/* Footer */
+.ifx-site-footer { border-top:1px solid var(--ifx-public-line); background:#060e15; color:#dce5e5; }
+.ifx-footer-main {
+  max-width:1400px; margin:0 auto; padding:55px 28px 48px;
+  display:grid; grid-template-columns:1.55fr repeat(4,minmax(0,1fr)); gap:35px;
+}
+.ifx-footer-intro { max-width:300px; }
+.ifx-wordmark-footer img { width:48px; height:34px; }
+.ifx-footer-intro > p { margin:18px 0 16px; color:#9eafb4; font-size:11px; line-height:1.85; }
+.ifx-footer-email { color:var(--ifx-public-teal); font-size:10px; text-decoration:none; }
+.ifx-footer-group h2 { margin:0 0 17px; color:#e8eeec; font-size:10px !important; font-weight:800 !important; letter-spacing:.08em !important; text-transform:uppercase !important; }
+.ifx-footer-group a { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 12px; color:#9eafb4; font-size:10px; text-decoration:none; }
+.ifx-footer-group a:hover { color:var(--ifx-public-teal); }
+.ifx-footer-group a svg { opacity:.5; }
+.ifx-footer-legal { max-width:1400px; margin:0 auto; padding:22px 28px 24px; border-top:1px solid var(--ifx-public-line); display:flex; align-items:center; justify-content:space-between; gap:18px 30px; flex-wrap:wrap; }
+.ifx-footer-legal p { max-width:620px; margin:0; color:#82949b; font-size:9px; line-height:1.8; }
+.ifx-footer-legal > span { color:#82949b; font:500 9px "IBM Plex Mono",monospace; }
+.ifx-footer-legal-links { display:flex; gap:15px; flex-wrap:wrap; }
+.ifx-footer-legal-links a { color:#b3c0c3; font-size:9px; text-decoration:none; }
+.ifx-footer-legal-links a:hover { color:var(--ifx-public-teal); }
+
+@media(max-width:1180px) {
+  .ifx-primary-nav { gap:13px; }
+  .ifx-primary-nav a { font-size:10px; }
+  .ifx-site-header-inner { padding-inline:20px; gap:16px; }
+  .ifx-home-hero-inner { grid-template-columns:1fr; max-width:920px; }
+  .ifx-home-copy { max-width:780px; }
+  .ifx-market-snapshot { max-width:850px; }
+  .ifx-footer-main { grid-template-columns:1.4fr repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:860px) {
+  .ifx-primary-nav,.ifx-header-actions { display:none; }
+  .ifx-mobile-toggle { display:grid; place-items:center; }
+  .ifx-mobile-navigation {
+    display:flex; flex-direction:column; position:absolute; top:72px; inset-inline:0;
+    padding:12px 22px 22px; background:#0b1722; border-bottom:1px solid var(--ifx-public-line);
+  }
+  .ifx-mobile-navigation a,.ifx-mobile-navigation button {
+    display:flex; justify-content:space-between; align-items:center; padding:14px 2px;
+    color:#e7eded; background:transparent; border:0; border-bottom:1px solid var(--ifx-public-line);
+    text-align:left; text-decoration:none; font-size:12px; font-weight:600;
+  }
+  .ifx-mobile-navigation a.is-active { color:var(--ifx-public-gold); }
+  .ifx-mobile-navigation .ifx-mobile-business-link { color:var(--ifx-public-teal); margin-top:8px; }
+  .ifx-workflow-inner { grid-template-columns:1fr; gap:28px; }
+  .ifx-page-heading { align-items:flex-start; flex-direction:column; }
+  .ifx-page-side-note { max-width:580px; }
+}
+@media(max-width:640px) {
+  .ifx-market-rail { padding-inline:12px; gap:12px; }
+  .ifx-market-rail-label { font-size:8px; }
+  .ifx-market-rail-list { gap:17px; }
+  .ifx-site-header-inner { min-height:64px; padding-inline:15px; }
+  .ifx-wordmark img { width:42px; height:30px; }
+  .ifx-wordmark span { font-size:17px; }
+  .ifx-public-main { padding-top:100px; }
+  .ifx-home-hero-inner { padding:42px 16px 26px; gap:30px; }
+  .ifx-home-copy h1 { font-size:clamp(2.35rem,11vw,3.45rem) !important; }
+  .ifx-home-lede { font-size:13px; }
+  .ifx-home-actions { flex-direction:column; }
+  .ifx-home-actions a { width:100%; }
+  .ifx-home-principles { display:grid; gap:10px; }
+  .ifx-home-bottomline { padding:12px 16px; flex-direction:column; align-items:flex-start; }
+  .ifx-section { padding:50px 16px; }
+  .ifx-section-heading { align-items:flex-start; flex-direction:column; gap:10px; }
+  .ifx-product-grid { grid-template-columns:1fr; }
+  .ifx-product-card { min-height:190px; padding:19px; }
+  .ifx-workflow-steps { grid-template-columns:1fr; }
+  .ifx-workflow-steps article { padding:17px 0 17px 14px; border-left:1px solid var(--ifx-public-line); border-bottom:1px solid var(--ifx-public-line); }
+  .ifx-workflow-steps p { min-height:0; }
+  .ifx-business-panel { grid-template-columns:1fr; gap:24px; padding:23px 18px; }
+  .ifx-home-research { grid-template-columns:1fr; gap:25px; }
+  .ifx-page { padding:32px 14px 55px; }
+  .ifx-page-heading h1 { font-size:2.55rem !important; }
+  .ifx-calendar-content { padding:8px; }
+  .ifx-page-bottom-link { align-items:flex-start; flex-direction:column; }
+  .ifx-footer-main { grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px 18px; padding:42px 16px; }
+  .ifx-footer-intro { grid-column:1/-1; max-width:none; }
+  .ifx-footer-legal { padding:20px 16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ifx-public-shell *, .ifx-public-shell *::before, .ifx-public-shell *::after {
+    scroll-behavior:auto !important; animation-duration:.01ms !important;
+    animation-iteration-count:1 !important; transition-duration:.01ms !important;
+  }
+}

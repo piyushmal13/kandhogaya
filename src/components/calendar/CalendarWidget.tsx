@@ -25,112 +25,6 @@ export interface MacroEconomicEvent {
   volatilityPips?: string;
 }
 
-const DEFAULT_CALENDAR_EVENTS: MacroEconomicEvent[] = [
-  {
-    id: "evt-fomc-01",
-    title: "FOMC Federal Funds Rate Decision & Policy Statement",
-    country: "US",
-    currency: "USD",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 6).toISOString(),
-    forecast: "4.75%",
-    previous: "5.00%",
-    category: "central_bank",
-    volatilityPips: "60-120 pips"
-  },
-  {
-    id: "evt-us-cpi-02",
-    title: "US Core Consumer Price Index (MoM & YoY)",
-    country: "US",
-    currency: "USD",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 18).toISOString(),
-    forecast: "3.1%",
-    previous: "3.2%",
-    actual: null,
-    category: "inflation",
-    volatilityPips: "45-90 pips"
-  },
-  {
-    id: "evt-ecb-03",
-    title: "ECB Deposit Facility Rate Decision & Press Conference",
-    country: "EU",
-    currency: "EUR",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 28).toISOString(),
-    forecast: "3.25%",
-    previous: "3.50%",
-    actual: null,
-    category: "central_bank",
-    volatilityPips: "50-100 pips"
-  },
-  {
-    id: "evt-uk-gdp-04",
-    title: "UK Monthly GDP Estimate (3M/3M Change)",
-    country: "GB",
-    currency: "GBP",
-    impact: "medium",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 34).toISOString(),
-    forecast: "0.2%",
-    previous: "0.1%",
-    actual: null,
-    category: "growth",
-    volatilityPips: "30-55 pips"
-  },
-  {
-    id: "evt-us-nfp-05",
-    title: "US Non-Farm Payrolls & Unemployment Rate",
-    country: "US",
-    currency: "USD",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 52).toISOString(),
-    forecast: "165K",
-    previous: "142K",
-    actual: null,
-    category: "employment",
-    volatilityPips: "70-150 pips"
-  },
-  {
-    id: "evt-boj-06",
-    title: "Bank of Japan Policy Rate & Yield Curve Summary",
-    country: "JP",
-    currency: "JPY",
-    impact: "high",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 64).toISOString(),
-    forecast: "0.25%",
-    previous: "0.25%",
-    actual: null,
-    category: "central_bank",
-    volatilityPips: "80-140 pips"
-  },
-  {
-    id: "evt-au-emp-07",
-    title: "Australia Employment Change & Participation Rate",
-    country: "AU",
-    currency: "AUD",
-    impact: "medium",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 76).toISOString(),
-    forecast: "25.0K",
-    previous: "47.5K",
-    actual: null,
-    category: "employment",
-    volatilityPips: "35-65 pips"
-  },
-  {
-    id: "evt-ca-cpi-08",
-    title: "Canada Consumer Price Index (CPI YoY)",
-    country: "CA",
-    currency: "CAD",
-    impact: "medium",
-    scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 88).toISOString(),
-    forecast: "2.4%",
-    previous: "2.5%",
-    actual: null,
-    category: "inflation",
-    volatilityPips: "30-60 pips"
-  }
-];
-
 const CURRENCY_FLAGS: Record<string, string> = {
   USD: "🇺🇸",
   EUR: "🇪🇺",
@@ -142,9 +36,30 @@ const CURRENCY_FLAGS: Record<string, string> = {
   NZD: "🇳🇿"
 };
 
+const zonedDayStart = (date: Date, timeZone: string): number => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const part = (type: string) => Number(parts.find(item => item.type === type)?.value || 0);
+  const year = part("year");
+  const month = part("month");
+  const day = part("day");
+  const utcGuess = Date.UTC(year, month - 1, day);
+  const localAtGuess = new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(utcGuess));
+  const get = (type: string) => Number(localAtGuess.find(item => item.type === type)?.value || 0);
+  const representedAsUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  return utcGuess - (representedAsUtc - utcGuess);
+};
+
 export const CalendarWidget: React.FC = () => {
-  const [events, setEvents] = useState<MacroEconomicEvent[]>(DEFAULT_CALENDAR_EVENTS);
+  const [events, setEvents] = useState<MacroEconomicEvent[]>([]);
+  const [feedState, setFeedState] = useState<"loading" | "available" | "unavailable">("loading");
   const [currencyFilter, setCurrencyFilter] = useState<string>("ALL");
+  const [countryFilter, setCountryFilter] = useState<string>("ALL");
+  const [timezone, setTimezone] = useState<string>(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
   const [impactFilter, setImpactFilter] = useState<"ALL" | "high" | "medium" | "low">("ALL");
   const [timeHorizon, setTimeHorizon] = useState<"ALL" | "TODAY" | "TOMORROW" | "WEEK">("WEEK");
   const [searchQuery, setSearchQuery] = useState("");
@@ -157,27 +72,39 @@ export const CalendarWidget: React.FC = () => {
     const fetchCalendar = async () => {
       try {
         const res = await fetch("/api/intelligence/calendar");
-        if (res.ok) {
-          const data = await res.json();
-          if (active && Array.isArray(data) && data.length > 0) {
-            const mapped: MacroEconomicEvent[] = data.map((item: any, idx: number) => ({
-              id: item.id || `cal-${idx}`,
-              title: item.title || item.headline || "Economic Release",
-              country: item.country || "US",
-              currency: item.currency || "USD",
-              impact: (item.impact === "extreme" || item.impact === "high") ? "high" : item.impact === "medium" ? "medium" : "low",
-              scheduled_at: item.scheduled_at || item.published_at || new Date().toISOString(),
-              actual: item.actual !== undefined && item.actual !== null ? String(item.actual) : null,
-              forecast: item.forecast !== undefined && item.forecast !== null ? String(item.forecast) : null,
-              previous: item.previous !== undefined && item.previous !== null ? String(item.previous) : null,
-              category: "central_bank",
-              volatilityPips: "40-90 pips"
-            }));
-            setEvents(mapped);
-          }
+        if (!res.ok) throw new Error(`Calendar feed returned ${res.status}`);
+        const payload = await res.json();
+        const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.events) ? payload.events : [];
+        const mapped: MacroEconomicEvent[] = rows.flatMap((item: any, idx: number) => {
+          const scheduledAt = typeof item?.scheduled_at === "string" ? item.scheduled_at
+            : typeof item?.date === "string" ? item.date : "";
+          const title = typeof item?.title === "string" ? item.title
+            : typeof item?.headline === "string" ? item.headline : "";
+          if (!title || !scheduledAt || !Number.isFinite(Date.parse(scheduledAt))) return [];
+          const rawImpact = String(item?.impact || "").toLowerCase();
+          const rawCategory = String(item?.category || "").toLowerCase();
+          const category: MacroEconomicEvent["category"] =
+            ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(rawCategory)
+              ? rawCategory as MacroEconomicEvent["category"] : "sentiment";
+          return [{
+            id: String(item?.id || `calendar-${idx}`), title,
+            country: String(item?.country || "—"), currency: String(item?.currency || "—"),
+            impact: rawImpact === "extreme" || rawImpact === "high" ? "high"
+              : rawImpact === "medium" ? "medium" : "low",
+            scheduled_at: scheduledAt,
+            actual: item?.actual == null ? null : String(item.actual),
+            forecast: item?.forecast == null ? null : String(item.forecast),
+            previous: item?.previous == null ? null : String(item.previous),
+            category,
+            ...(typeof item?.volatilityPips === "string" ? { volatilityPips: item.volatilityPips } : {})
+          }];
+        });
+        if (active) {
+          setEvents(mapped);
+          setFeedState("available");
         }
       } catch {
-        // Fallback default events
+        if (active) { setEvents([]); setFeedState("unavailable"); }
       }
     };
     void fetchCalendar();
@@ -190,7 +117,7 @@ export const CalendarWidget: React.FC = () => {
       .filter(e => e.impact === "high" && new Date(e.scheduled_at).getTime() > Date.now())
       .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime());
 
-    const target = highEvents[0] || events[0];
+    const target = highEvents[0] || null
     setNextHighEvent(target);
 
     const interval = setInterval(() => {
@@ -221,16 +148,18 @@ export const CalendarWidget: React.FC = () => {
 
       // Currency filter
       if (currencyFilter !== "ALL" && e.currency !== currencyFilter) return false;
+      if (countryFilter !== "ALL" && e.country !== countryFilter) return false;
 
       // Impact filter
       if (impactFilter !== "ALL" && e.impact !== impactFilter) return false;
 
       // Time horizon
-      if (timeHorizon === "TODAY") {
-        if (eventTime < now - oneDay || eventTime > now + oneDay) return false;
-      } else if (timeHorizon === "TOMORROW") {
-        if (eventTime < now + oneDay || eventTime > now + 2 * oneDay) return false;
-      }
+      const todayStart = zonedDayStart(new Date(), timezone);
+      const tomorrowStart = zonedDayStart(new Date(todayStart + 36 * 60 * 60 * 1000), timezone);
+      const nextDayStart = zonedDayStart(new Date(tomorrowStart + 36 * 60 * 60 * 1000), timezone);
+      if (timeHorizon === "TODAY" && (eventTime < todayStart || eventTime >= tomorrowStart)) return false;
+      if (timeHorizon === "TOMORROW" && (eventTime < tomorrowStart || eventTime >= nextDayStart)) return false;
+      if (timeHorizon === "WEEK" && (eventTime < now || eventTime > now + 7 * oneDay)) return false;
 
       // Search query
       if (searchQuery.trim()) {
@@ -244,12 +173,12 @@ export const CalendarWidget: React.FC = () => {
 
       return true;
     });
-  }, [events, currencyFilter, impactFilter, timeHorizon, searchQuery]);
+  }, [events, currencyFilter, countryFilter, impactFilter, timeHorizon, searchQuery, timezone]);
 
   const formatEventTime = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: timezone });
     } catch {
       return "—";
     }
@@ -258,14 +187,14 @@ export const CalendarWidget: React.FC = () => {
   const formatEventDate = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", timeZone: timezone });
     } catch {
       return "—";
     }
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-6 ifx-calendar-widget">
 
       {/* 1. Live Countdown Catalyst Hero */}
       {nextHighEvent && (
@@ -276,14 +205,14 @@ export const CalendarWidget: React.FC = () => {
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider">
                 <Flame className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-                Immediate High-Impact Catalyst
+                Next scheduled high-impact release
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 {CURRENCY_FLAGS[nextHighEvent.currency] || "🌐"} {nextHighEvent.currency} — {nextHighEvent.title}
               </h2>
               <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-white/60">
                 <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} · {formatEventTime(nextHighEvent.scheduled_at)}</span>
-                <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips || "40-80 pips"}</span>
+                {nextHighEvent.volatilityPips && <span className="text-[#D4AF37]">Source estimate: {nextHighEvent.volatilityPips}</span>}
                 {nextHighEvent.forecast && <span>Forecast: <strong className="text-white">{nextHighEvent.forecast}</strong></span>}
                 {nextHighEvent.previous && <span>Prior: <strong className="text-white">{nextHighEvent.previous}</strong></span>}
               </div>
@@ -291,14 +220,14 @@ export const CalendarWidget: React.FC = () => {
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
               <div className="px-5 py-3 rounded-xl bg-[#06080D]/90 border border-white/10 text-center">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-white/40">Catalyst Timer</div>
+                <div className="text-[10px] font-mono uppercase tracking-widest text-white/40">Time to release</div>
                 <div className="text-xl sm:text-2xl font-mono font-black text-[#D4AF37] tracking-wider">
                   {countdown}
                 </div>
               </div>
 
               <Link
-                to="/tradebook"
+                to="/journal"
                 className="px-5 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
               >
                 Log Pre-News SL
@@ -325,7 +254,12 @@ export const CalendarWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="calendar-timezone">Calendar timezone</label>
+            <select id="calendar-timezone" value={timezone} onChange={event => setTimezone(event.target.value)}
+              className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 text-xs text-white focus:border-[#D4AF37] focus:outline-none">
+              {[...new Set([timezone, "UTC", "Asia/Kolkata", "Europe/London", "America/New_York", "Asia/Tokyo"])].map(zone => <option key={zone} value={zone}>{zone === timezone ? `${zone} · selected` : zone}</option>)}
+            </select>
             {[
               { id: "TODAY", label: "Today" },
               { id: "TOMORROW", label: "Tomorrow" },
@@ -365,6 +299,15 @@ export const CalendarWidget: React.FC = () => {
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            <label className="text-[11px] font-mono text-white/40 mr-2" htmlFor="calendar-country">Country:</label>
+            <select id="calendar-country" value={countryFilter} onChange={event => setCountryFilter(event.target.value)}
+              className="rounded-md border border-white/10 bg-[#06080D] px-2.5 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none">
+              <option value="ALL">All countries</option>
+              {[...new Set(events.map(event => event.country).filter(country => country && country !== "—"))].sort().map(country => <option key={country} value={country}>{country}</option>)}
+            </select>
+          </div>
+
           {/* Impact Selector */}
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-mono text-white/40">Volatility Impact:</span>
@@ -391,6 +334,13 @@ export const CalendarWidget: React.FC = () => {
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
               Medium
             </button>
+            <button
+              onClick={() => setImpactFilter("low")}
+              className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold flex items-center gap-1 cursor-pointer ${impactFilter === "low" ? "bg-slate-500/20 text-slate-300 border border-slate-500/40" : "text-slate-400/60 hover:text-slate-300"}`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+              Low
+            </button>
           </div>
         </div>
 
@@ -401,19 +351,19 @@ export const CalendarWidget: React.FC = () => {
         <div className="p-4 border-b border-white/[0.06] bg-[#06080D]/60 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white">
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
-            <span>Macroeconomic Event Wire ({filteredEvents.length} events scheduled)</span>
+            <span>Scheduled economic releases ({filteredEvents.length} events scheduled)</span>
           </div>
-          <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            Institutional Telemetry Active
+          <span className={`text-[11px] font-mono flex items-center gap-1.5 ${feedState === "available" ? "text-emerald-400" : "text-amber-400"}`}>
+            <span className={`h-2 w-2 rounded-full ${feedState === "available" ? "bg-emerald-400" : "bg-amber-400"}`} />
+            {feedState === "loading" ? "Checking source feed" : feedState === "available" ? "Calendar endpoint responding" : "Source feed unavailable"}
           </span>
         </div>
 
         {filteredEvents.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <ShieldAlert className="w-8 h-8 text-white/30 mx-auto" />
-            <h4 className="text-sm font-bold text-white">No Macro Events Matching Criteria</h4>
-            <p className="text-xs text-white/40">Try adjusting your currency or volatility filters above.</p>
+            <h4 className="text-sm font-bold text-white">{feedState === "loading" ? "Loading calendar events" : feedState === "unavailable" ? "Calendar source currently unavailable" : events.length === 0 ? "No events in the source response" : "No events match these filters"}</h4>
+            <p className="text-xs text-white/40">{feedState === "unavailable" ? "No sample events are substituted. Please try again when the connected source is available." : events.length === 0 ? "The connected endpoint returned no events. Sample releases are never inserted." : "Adjust the date, currency or impact filters to broaden your results."}</p>
           </div>
         ) : (
           <div className="divide-y divide-white/[0.04]">
@@ -500,24 +450,24 @@ export const CalendarWidget: React.FC = () => {
           <div className="space-y-1">
             <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#D4AF37] flex items-center gap-2">
               <ShieldAlert className="w-4 h-4" />
-              Automated News Volatility Protection
+              Plan around scheduled news
             </div>
             <p className="text-xs text-white/60">
-              Need automated algorithms that suspend execution 15 minutes before High-Impact FOMC &amp; NFP releases?
+              Review scheduled releases alongside your own trading plan. Event data and availability depend on the connected source.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <Link
-              to="/algorithms"
+              to="/journal"
               className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-mono text-xs uppercase tracking-wider font-bold transition-all"
             >
-              Custom Algos
+              Trading Journal
             </Link>
             <Link
-              to="/webinars"
+              to="/research"
               className="px-4 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-mono text-xs uppercase tracking-wider font-black hover:bg-[#e6c86e] transition-all shadow-md shadow-[#D4AF37]/20"
             >
-              Sunday Webinar
+              Read Research
             </Link>
           </div>
         </div>
