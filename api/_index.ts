@@ -14,7 +14,7 @@
  * - Content, Products, Webinars, and License Verification
  * 
  * @module api/index
- * @license Proprietary - IFXTrades Quantitative Systems (Est. 2018)
+ * @license Proprietary - IFXTrades
  */
 
 import express, { Request, Response, NextFunction } from "express";
@@ -166,174 +166,48 @@ app.get("/api/config", (_req: Request, res: Response) => {
 // INSTITUTIONAL MACRO NEWS WIRE (`/api/news`)
 // ============================================================================
 
-const FALLBACK_SERVERLESS_NEWS = [
-  {
-    id: "fomc-policy-trajectory-2026",
-    headline: "Federal Reserve Signals Data-Dependent Neutral Rate Calibration Amid Persistent Services Inflation",
-    summary: "FOMC officials emphasize that policy rates will adjust strictly according to dual-mandate labor market health and Core PCE trajectories. Interest rate swap markets price a 25bps recalibration for Q1 2027.",
-    category: "macro",
-    impact: "HIGH",
-    source: "Federal Reserve & Institutional Wire",
-    sourceUrl: "https://www.federalreserve.gov",
-    timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
-    relatedSymbols: ["EUR/USD", "USD/JPY", "DXY", "US10Y"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "xauusd-central-bank-all-time-highs",
-    headline: "Spot Gold (XAU/USD) Maintains Structural Floor Above $3,580/oz Driven by Sovereign Reserve Accumulation",
-    summary: "Global central banks report 14th consecutive month of net gold reserve expansion. Institutional demand for physical bullion and geopolitical hedging buffers gold prices against sovereign bond yield spikes.",
-    category: "gold",
-    impact: "HIGH",
-    source: "World Gold Council & Interbank Bullion Desk",
-    sourceUrl: "https://www.gold.org",
-    timestamp: new Date(Date.now() - 90 * 60 * 1000).toISOString(),
-    relatedSymbols: ["XAU/USD", "XAG/USD", "USD"],
-    bias: "BULLISH"
-  },
-  {
-    id: "boj-monetary-policy-yen-defense",
-    headline: "Bank of Japan Affirms Gradual Rate Normalization as Japanese Yen Pierces 158.50 Threshold",
-    summary: "Governor Ueda reiterates commitment to tapering JGB purchases as domestic wage-price spiraling takes hold. Tokyo Ministry of Finance warns speculative participants against one-sided currency swings.",
-    category: "majors",
-    impact: "HIGH",
-    source: "Bank of Japan Desk & Reuters Macro",
-    sourceUrl: "https://www.boj.or.jp",
-    timestamp: new Date(Date.now() - 140 * 60 * 1000).toISOString(),
-    relatedSymbols: ["USD/JPY", "EUR/JPY", "GBPJPY"],
-    bias: "BEARISH"
-  },
-  {
-    id: "ecb-lagarde-rate-cut-consensus",
-    headline: "European Central Bank Debates Terminal Rate Floor as Eurozone Manufacturing Shows Mixed Momentum",
-    summary: "ECB Governing Council members indicate headline inflation convergence toward 2.0% is on track, with services wage agreements decelerating across Germany and France.",
-    category: "majors",
-    impact: "MEDIUM",
-    source: "ECB Wire & Institutional Research",
-    sourceUrl: "https://www.ecb.europa.eu",
-    timestamp: new Date(Date.now() - 210 * 60 * 1000).toISOString(),
-    relatedSymbols: ["EUR/USD", "EUR/GBP", "EUR/CHF"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "crypto-institutional-etf-flows",
-    headline: "Institutional Bitcoin ETF Inflows Surpass $1.4B in Weekly Volume as CME Open Interest Surges",
-    summary: "Systematic trend-following funds and macro hedge funds increase digital asset allocations, reinforcing structural spot liquidity across premier Tier-1 custody venues.",
-    category: "crypto",
-    impact: "HIGH",
-    source: "Institutional Digital Assets Desk",
-    sourceUrl: "https://www.cme.com",
-    timestamp: new Date(Date.now() - 320 * 60 * 1000).toISOString(),
-    relatedSymbols: ["BTC/USD", "ETH/USD", "SOL/USD"],
-    bias: "BULLISH"
-  },
-  {
-    id: "boe-sterling-growth-dilemma",
-    headline: "Bank of England Holds Bank Rate at 4.75% Amid UK Fiscal Stimulus and Gilt Yield Fluctuations",
-    summary: "MPC voting patterns reveal a 7-2 split in favor of maintaining restrictive territory until private-sector wage growth drops sustainably below 4.0%.",
-    category: "majors",
-    impact: "MEDIUM",
-    source: "Bank of England & UK Treasury Desk",
-    sourceUrl: "https://www.bankofengland.co.uk",
-    timestamp: new Date(Date.now() - 410 * 60 * 1000).toISOString(),
-    relatedSymbols: ["GBP/USD", "EUR/GBP"],
-    bias: "BULLISH"
-  },
-  {
-    id: "crude-oil-opec-quota-adherence",
-    headline: "OPEC+ Reaffirms Voluntary Production Restraint to Defend $70 Brent Floor Through Q2",
-    summary: "Energy ministers from Saudi Arabia and UAE reiterate dynamic quota compliance. Canadian Dollar (USD/CAD) trades inversely to heavy sour crude differentials.",
-    category: "macro",
-    impact: "MEDIUM",
-    source: "Energy Intelligence & Commodity Desk",
-    sourceUrl: "https://www.opec.org",
-    timestamp: new Date(Date.now() - 520 * 60 * 1000).toISOString(),
-    relatedSymbols: ["USD/CAD", "WTI/USD", "BRENT/USD"],
-    bias: "NEUTRAL"
-  },
-  {
-    id: "cftc-cot-institutional-positioning",
-    headline: "CFTC Commitments of Traders Report: Asset Managers Extend Net Long Exposure on Spot Gold & British Pound",
-    summary: "Leveraged funds cut gross short positions in G10 currencies while expanding long exposure on US treasury futures ahead of Tier-1 non-farm payroll announcements.",
-    category: "macro",
-    impact: "HIGH",
-    source: "CFTC Official Regulatory Telemetry",
-    sourceUrl: "https://www.cftc.gov",
-    timestamp: new Date(Date.now() - 600 * 60 * 1000).toISOString(),
-    relatedSymbols: ["XAU/USD", "GBP/USD", "EUR/USD", "USD/JPY"],
-    bias: "BULLISH"
-  }
-];
-
 app.get("/api/news", async (req: Request, res: Response) => {
+  const limit = Math.min(Math.max(Number.parseInt(String(req.query.limit || "20"), 10) || 20, 1), 50);
+  const category = typeof req.query.category === "string" ? req.query.category.toLowerCase() : "all";
+  if (getSupabaseUrl().includes("placeholder")) {
+    return res.status(503).json({ success: false, count: 0, data: [], news: [], meta: { status: "unavailable", reason: "Market news database is not configured." } });
+  }
   try {
-    const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
-    const category = req.query.category as string | undefined;
-
-    let items: any[] = [];
-    if (!getSupabaseUrl().includes("placeholder")) {
-      let query = getSupabase()
-        .from("macro_news")
-        .select("*")
-        .gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
-        .order("published_at", { ascending: false })
-        .limit(limit);
-      if (category && category !== "all" && category !== "high_impact" && category !== "high") query = query.eq("category", category);
-
-      const { data, error } = await query;
-      if (!error && Array.isArray(data) && data.length > 0) {
-        items = data
-          .filter((item: any) => typeof (item.headline || item.title) === "string" && (item.headline || item.title).trim())
-          .map((item: any) => ({
-            id: String(item.id || item.external_id || `${item.source_name || "feed"}-${item.published_at}`),
-            headline: String(item.headline || item.title),
-            summary: String(item.summary || item.content || item.description || ""),
-            category: item.category || "macro",
-            impact: ["HIGH", "MEDIUM", "LOW"].includes(String(item.impact || "").toUpperCase())
-              ? String(item.impact).toUpperCase()
-              : Number(item.impact_score ?? 1) >= 3 ? "HIGH" : Number(item.impact_score ?? 1) >= 2 ? "MEDIUM" : "LOW",
-            source: item.source_name || item.source || "Institutional Wire",
-            sourceUrl: item.source_url || item.url || item.link || "",
-            imageUrl: item.image_rights_status === "verified" ? (item.image_candidate_url || "") : "",
-            timestamp: item.published_at,
-            relatedSymbols: item.affected_pairs || item.related_symbols || item.symbols || [],
-            bias: String(item.sentiment || item.bias || "NEUTRAL").toUpperCase()
-          }));
-      }
-    }
-
-    if (items.length === 0) {
-      items = FALLBACK_SERVERLESS_NEWS;
-    }
-
-    if (category === "high_impact" || category === "high") {
-      items = items.filter((item: any) => item.impact === "HIGH");
-    } else if (category && category !== "all") {
-      items = items.filter((item: any) => item.category === category);
-    }
-
-    return res.status(200).json({
-      success: true,
-      count: items.length,
-      data: items,
-      news: items,
-      meta: { status: "available", source: "Institutional Wire" }
+    let query = getSupabase().from("macro_news")
+      .select("id, external_id, headline, title, summary, content, description, category, impact, impact_score, source_name, source, source_url, url, link, image_candidate_url, image_rights_status, published_at, affected_pairs, related_symbols, symbols, sentiment, bias")
+      .gte("published_at", new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString())
+      .order("published_at", { ascending: false }).limit(limit);
+    if (category && category !== "all" && category !== "high_impact" && category !== "high") query = query.eq("category", category);
+    const { data, error } = await query;
+    if (error) throw error;
+    let items = (Array.isArray(data) ? data : []).filter((item: any) =>
+      typeof (item.headline || item.title) === "string" && (item.headline || item.title).trim() &&
+      typeof item.published_at === "string" && Number.isFinite(Date.parse(item.published_at))
+    ).map((item: any) => {
+      const rawImpact = String(item.impact || "").toUpperCase();
+      const score = Number(item.impact_score);
+      const impact = ["HIGH", "MEDIUM", "LOW"].includes(rawImpact) ? rawImpact :
+        Number.isFinite(score) ? (score >= 3 ? "HIGH" : score >= 2 ? "MEDIUM" : "LOW") : "UNRATED";
+      const rawBias = String(item.sentiment || item.bias || "").toUpperCase();
+      return {
+        id: String(item.id || item.external_id || item.published_at),
+        headline: String(item.headline || item.title),
+        summary: String(item.summary || item.content || item.description || ""),
+        category: item.category || "macro",
+        impact,
+        source: item.source_name || item.source || "",
+        sourceUrl: item.source_url || item.url || item.link || "",
+        imageUrl: item.image_rights_status === "verified" ? (item.image_candidate_url || "") : "",
+        timestamp: item.published_at,
+        relatedSymbols: Array.isArray(item.affected_pairs) ? item.affected_pairs : Array.isArray(item.related_symbols) ? item.related_symbols : Array.isArray(item.symbols) ? item.symbols : [],
+        bias: ["BULLISH", "BEARISH", "NEUTRAL"].includes(rawBias) ? rawBias : "UNRATED"
+      };
     });
-  } catch {
-    let fallback = FALLBACK_SERVERLESS_NEWS;
-    const category = req.query.category as string | undefined;
-    if (category === "high_impact" || category === "high") {
-      fallback = fallback.filter((item: any) => item.impact === "HIGH");
-    } else if (category && category !== "all") {
-      fallback = fallback.filter((item: any) => item.category === category);
-    }
-    return res.status(200).json({
-      success: true,
-      count: fallback.length,
-      data: fallback,
-      news: fallback,
-      meta: { status: "fallback_active", warning: "Fallback news served." }
-    });
+    if (category === "high_impact" || category === "high") items = items.filter((item: any) => item.impact === "HIGH");
+    return res.status(200).json({ success: true, count: items.length, data: items, news: items, meta: { status: items.length ? "available" : "empty", source: "macro_news" } });
+  } catch (error) {
+    console.error("[MacroNews] Source query failed:", error);
+    return res.status(503).json({ success: false, count: 0, data: [], news: [], meta: { status: "unavailable", reason: "The configured macro news source could not be queried." } });
   }
 });
 
