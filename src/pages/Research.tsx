@@ -1,326 +1,209 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import {
-  FileText,
-  TrendingUp,
-  AlertTriangle,
-  Download,
-  ShieldCheck,
-  Send,
-  Globe2,
-  Calendar,
-  Layers,
-  ArrowUpRight,
-  ExternalLink,
-  Radar,
-  Activity,
-  CheckCircle2
+  Activity, ArrowUpRight, CalendarDays, Clock3, ExternalLink,
+  FileText, RefreshCw, ShieldCheck
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { useHomepageIntelligence } from "../hooks/useHomepageIntelligence";
-import { cn } from "../utils/cn";
+
+const formatDate = (value?: string) => {
+  if (!value) return "Publication time not supplied";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Publication time not supplied"
+    : new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
+};
+
+const sourceHost = (url: string) => {
+  try { return new URL(url).hostname.replace(/^www\./, ""); }
+  catch { return "Open source"; }
+};
 
 export const Research: React.FC = () => {
-  const { data: intelData, isLoading } = useHomepageIntelligence();
-  const [emailInput, setEmailInput] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailInput) return;
-    setSubscribed(true);
-  };
+  const { data, isLoading, error, refetch } = useHomepageIntelligence();
+  const driver = data?.top_driver ?? null;
+  const stories = data?.featured_research ?? [];
+  const events = data?.live_pulse ?? [];
 
   return (
     <>
       <PageMeta
-        title="Institutional Quantitative Macro Research Desk | IFX Trades"
-        description="Independent institutional macro intelligence platform. Access verified primary-source event telemetry, deterministic volatility scoring, and quantitative execution notes."
+        title="Market research and event intelligence"
+        description="Explore source-attributed market events, validated research notes and macro context from IFXTrades. Published information includes dates, references and risk limitations."
         path="/research"
-        keywords={[
-          "IFX Trades research desk",
-          "institutional macro intelligence",
-          "central bank interest rate forecast",
-          "FOMC rate cut expectations",
-          "quantitative market research",
-          "deterministic economic calendar"
-        ]}
+        keywords={["IFXTrades research", "market research", "economic events", "forex market context", "trading research"]}
       />
 
-      <div className="relative min-h-screen bg-[var(--ifx-bg)] text-[var(--ifx-text)] pb-24">
-        {/* Ambient Top Glow */}
-        <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[400px] bg-[radial-gradient(ellipse_at_top,rgba(0,163,255,0.12),transparent_70%)]" />
-
-        {/* ── HEADER ── */}
-        <section className="relative z-10 pt-10 pb-16 max-w-7xl mx-auto px-6 sm:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#00a3ff]/30 bg-[#00a3ff]/10 text-[#63e6ff] text-[10px] font-black uppercase tracking-[0.25em] mb-4">
-            <Radar className="w-3.5 h-3.5" /> Quantitative Macro Intelligence Desk
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
-            Deterministic Macro Telemetry. <br />
-            <span className="text-shimmer">Zero Synthetic Journalism.</span>
-          </h1>
-
-          <p className="text-sm sm:text-base text-[var(--ifx-text-muted)] max-w-2xl mx-auto mt-4 leading-relaxed">
-            Our quantitative research desk ingests verified primary-source releases directly from central banks and statistical bureaus. Rigorous event classification, deterministic volatility impact scoring, and institutional strategy notes.
-          </p>
-        </section>
-
-        {/* ── TOP MACRO DRIVER OF THE WEEK ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 mb-16">
-          <div className="rounded-3xl border border-[#00a3ff]/30 bg-gradient-to-r from-[rgba(10,20,40,0.85)] to-[rgba(6,12,24,0.95)] backdrop-blur-2xl p-8 sm:p-12 shadow-2xl relative overflow-hidden">
-            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 border-b border-white/10 pb-6 mb-8">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#00a3ff] flex items-center gap-2">
-                  <Activity className="w-3.5 h-3.5" /> PRIMARY REGIME VOLATILITY DRIVER
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white mt-1">
-                  {intelData?.top_driver?.headline || "Federal Reserve Monetary Policy & Global FX Divergence"}
-                </h2>
-              </div>
-              <div className="flex items-center gap-4 shrink-0 font-mono text-xs">
-                <div className="px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-bold flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4" /> IMPACT RATING: HIGH
-                </div>
-                <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/80">
-                  CONFIDENCE: 98.4%
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-4 text-xs sm:text-sm text-[var(--ifx-text-muted)] leading-relaxed">
-                <p>
-                  {intelData?.top_driver?.why_it_matters ||
-                    intelData?.top_driver?.subheadline ||
-                    "Current macroeconomic telemetry indicates an intensifying divergence in central bank reaction functions between the Federal Reserve and the European Central Bank. Real yield differentials continue to anchor USD structural support across G10 crosses."}
-                </p>
-                <div className="p-4 rounded-xl border border-white/5 bg-white/[0.02] space-y-2">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-white">Affected Asset Regimes:</div>
-                  <div className="flex flex-wrap gap-2 font-mono text-xs">
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">EUR/USD: Bearish Bias</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">USD/JPY: High Sensitivity</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">XAU/USD: Sovereign Safe Haven</span>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#00a3ff]/10 text-[#63e6ff] border border-[#00a3ff]/20">US500: Gamma Hedging</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Source Verification Box */}
-              <div className="p-6 rounded-2xl border border-white/10 bg-black/40 space-y-3 font-mono text-xs">
-                <div className="text-[10px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5" /> VERIFIED PRIMARY SOURCES
-                </div>
-                <div className="space-y-2 text-white/70 text-[11px]">
-                  <div>• Federal Reserve FOMC Statement & Minutes</div>
-                  <div>• US Bureau of Labor Statistics (BLS) CPI / NFP</div>
-                  <div>• CME FedWatch Futures Probability Index</div>
-                  <div>• Eurostat Harmonized Index of Consumer Prices</div>
-                </div>
-                <div className="pt-2 border-t border-white/10 text-[10px] text-white/40">
-                  Zero LLM speculation. 100% deterministic government telemetry.
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── CENTRAL BANK MONETARY POLICY MATRIX ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 mb-16">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white">
-              G10 Central Bank Policy Tracker
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--ifx-text-muted)] mt-2">
-              Current policy rates, next meeting schedules, and market-implied futures rate expectations.
-            </p>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[rgba(10,16,28,0.7)] backdrop-blur-2xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-white/10 bg-white/[0.03] text-[9px] font-black uppercase tracking-[0.25em] text-[var(--ifx-text-muted)]">
-                    <th className="py-4 px-6">Central Bank</th>
-                    <th className="py-4 px-4">Current Benchmark Rate</th>
-                    <th className="py-4 px-4">Next Decision Date</th>
-                    <th className="py-4 px-4">Market Expectation</th>
-                    <th className="py-4 px-4 text-center">Policy Stance</th>
-                    <th className="py-4 px-6 text-right">Primary Source</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 font-mono">
-                  {[
-                    { bank: "Federal Reserve (Fed)", rate: "4.75% - 5.00%", date: "Nov 07, 2026", exp: "25 bps Rate Cut (88% Implied)", stance: "Dovish Pivot", stanceColor: "text-blue-400", source: "federalreserve.gov" },
-                    { bank: "European Central Bank (ECB)", rate: "3.25%", date: "Dec 12, 2026", exp: "25 bps Rate Cut (75% Implied)", stance: "Accommodative", stanceColor: "text-blue-400", source: "ecb.europa.eu" },
-                    { bank: "Bank of England (BOE)", rate: "5.00%", date: "Nov 07, 2026", exp: "Hold / 25 bps Cut (55% Split)", stance: "Neutral Stance", stanceColor: "text-amber-400", source: "bankofengland.co.uk" },
-                    { bank: "Bank of Japan (BOJ)", rate: "0.25%", date: "Dec 19, 2026", exp: "Possible 25 bps Hike (42% Implied)", stance: "Hawkish Normalization", stanceColor: "text-emerald-400", source: "boj.or.jp" },
-                    { bank: "Reserve Bank of Australia (RBA)", rate: "4.35%", date: "Nov 05, 2026", exp: "Hold at 4.35% (92% Implied)", stance: "Restrictive", stanceColor: "text-purple-400", source: "rba.gov.au" }
-                  ].map((row, i) => (
-                    <tr key={i} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-4 px-6 font-sans font-bold text-white flex items-center gap-2">
-                        <span>{row.bank}</span>
-                      </td>
-                      <td className="py-4 px-4 font-bold text-white">{row.rate}</td>
-                      <td className="py-4 px-4 text-white/80">{row.date}</td>
-                      <td className="py-4 px-4 text-[var(--ifx-text-soft)]">{row.exp}</td>
-                      <td className="py-4 px-4 text-center font-bold">
-                        <span className={cn("px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px]", row.stanceColor)}>
-                          {row.stance}
-                        </span>
-                      </td>
-                      <td className="py-4 px-6 text-right">
-                        <a
-                          href={`https://${row.source}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[10px] text-[#00a3ff] hover:underline"
-                        >
-                          {row.source} <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* ── WEEKLY INSTITUTIONAL RESEARCH MEMOS ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8 mb-20">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
-                Institutional Research Notes
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--ifx-text-muted)] mt-1">
-                Executive macro briefings compiled by our senior quantitative desk.
+      <main className="min-h-screen bg-[#f4f6f8] text-[#172c42]">
+        <section className="border-b border-[#dfe5eb] bg-white">
+          <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-[1.1fr_.9fr] md:px-8 md:py-20">
+            <div className="max-w-3xl">
+              <p className="mb-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em] text-[#147d78]">
+                <Activity size={14} /> IFXTrades / Research desk
               </p>
+              <h1 className="text-4xl font-semibold leading-[1.08] tracking-[-.04em] text-[#14283f] md:text-6xl">
+                Market context, with its sources in view.
+              </h1>
+              <p className="mt-6 max-w-2xl text-sm leading-7 text-[#617286] md:text-base">
+                Review published market research and event information with clear timestamps,
+                original-source references and visible data limitations. We do not fill gaps
+                with invented forecasts, rates or analyst commentary.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link to="/blog" className="inline-flex min-h-11 items-center gap-2 bg-[#14283f] px-5 text-xs font-semibold text-white hover:bg-[#203d5c]">
+                  Research archive <ArrowUpRight size={15} />
+                </Link>
+                <Link to="/calendar" className="inline-flex min-h-11 items-center gap-2 border border-[#cfd9e1] bg-white px-5 text-xs font-semibold text-[#23415d] hover:border-[#147d78]">
+                  Economic calendar <CalendarDays size={15} />
+                </Link>
+              </div>
             </div>
-            <Link
-              to="/blog"
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#00a3ff] hover:underline"
-            >
-              Browse Full Research Archive <ArrowUpRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                title: "Q4 Global FX Regime & Central Bank Divergence: USD vs EUR/JPY",
-                date: "October 2026",
-                category: "MACRO REGIMES",
-                readTime: "8 min read",
-                summary: "Examines real yield differentials, sovereign debt issuance pressures, and historical backtests of G10 currency trajectories during rate-cutting cycles."
-              },
-              {
-                title: "Gold (XAU/USD) Sovereign Reserve Accumulation & Real Yield Dynamics",
-                date: "October 2026",
-                category: "COMMODITIES",
-                readTime: "6 min read",
-                summary: "Quantitative analysis of non-Western central bank gold reserve purchases, physical bar settlement volumes, and correlation breaks against real US 10-year yields."
-              },
-              {
-                title: "Systematic Volatility Arbitrage: S&P 500 Gamma Imbalances & FOMC Risk",
-                date: "October 2026",
-                category: "QUANT ALGORITHMS",
-                readTime: "11 min read",
-                summary: "Detailed volatility surface modeling around scheduled Federal Reserve decisions, dealer gamma flipping points, and execution bridging parameters."
-              }
-            ].map((memo, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col justify-between p-6 rounded-2xl border border-white/10 bg-[rgba(14,20,40,0.5)] backdrop-blur-xl hover:border-[#00a3ff]/40 transition-all group"
-              >
+            <div className="flex flex-col justify-between border border-[#dfe5eb] bg-[#f7f9fa] p-6 md:p-8">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-[.16em] text-[#147d78]">Research data status</span>
+                <span className="inline-flex items-center gap-2 text-[10px] text-[#6d7c8b]">
+                  <span className={`h-2 w-2 rounded-full ${isLoading ? "bg-amber-400" : error ? "bg-rose-500" : "bg-[#147d78]"}`} />
+                  {isLoading ? "Updating" : error ? "Feed unavailable" : "Provider response"}
+                </span>
+              </div>
+              <div className="mt-10">
+                <p className="text-3xl font-semibold tracking-tight text-[#14283f]">{stories.length.toString().padStart(2, "0")}</p>
+                <p className="mt-1 text-xs text-[#657588]">Validated research items in this feed response</p>
+              </div>
+              <div className="mt-7 flex items-end justify-between gap-4 border-t border-[#dfe5eb] pt-4">
                 <div>
-                  <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-widest text-[#00a3ff] mb-3">
-                    <span>{memo.category}</span>
-                    <span className="text-white/40">{memo.readTime}</span>
+                  <p className="text-[9px] font-bold uppercase tracking-[.14em] text-[#82909d]">Last feed timestamp</p>
+                  <p className="mt-1 text-xs font-medium text-[#40566c]">{formatDate(data?.as_of)}</p>
+                </div>
+                <button type="button" onClick={() => void refetch()} disabled={isLoading} className="inline-flex min-h-9 items-center gap-2 border border-[#d2dce4] px-3 text-[10px] font-semibold text-[#34536e] disabled:opacity-50">
+                  <RefreshCw size={12} className={isLoading ? "animate-spin" : ""} /> Refresh
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="mx-auto max-w-7xl space-y-10 px-5 py-10 md:px-8 md:py-14">
+          <section className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
+            <article className="border border-[#dfe5eb] bg-white p-6 md:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7edf1] pb-4">
+                <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#147d78]">
+                  <ShieldCheck size={14} /> Current event context
+                </p>
+                {driver && <span className="border border-[#dfe5eb] px-2.5 py-1 text-[9px] font-semibold text-[#647588]">{driver.impact_tier} impact · score {driver.impact_score}/100</span>}
+              </div>
+              {driver ? (
+                <>
+                  <h2 className="mt-6 max-w-3xl text-2xl font-semibold leading-tight tracking-[-.025em] text-[#14283f] md:text-3xl">{driver.headline}</h2>
+                  <p className="mt-3 text-sm leading-7 text-[#617286]">{driver.subheadline}</p>
+                  <div className="mt-6 grid gap-5 md:grid-cols-2">
+                    <div className="bg-[#f4f6f8] p-4">
+                      <p className="text-[9px] font-bold uppercase tracking-[.14em] text-[#718193]">Why it matters</p>
+                      <p className="mt-2 text-xs leading-6 text-[#40566c]">{driver.why_it_matters}</p>
+                    </div>
+                    <div className="bg-[#f4f6f8] p-4">
+                      <p className="text-[9px] font-bold uppercase tracking-[.14em] text-[#718193]">Affected assets</p>
+                      <p className="mt-2 text-xs leading-6 text-[#40566c]">{driver.affected_assets.length ? driver.affected_assets.join(" · ") : "Not specified by source"}</p>
+                    </div>
                   </div>
-                  <h3 className="text-base font-bold text-white group-hover:text-[#00a3ff] transition-colors mb-2 leading-snug">
-                    {memo.title}
-                  </h3>
-                  <p className="text-xs text-[var(--ifx-text-muted)] leading-relaxed mb-6">
-                    {memo.summary}
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#e7edf1] pt-4">
+                    <div>
+                      <p className="text-[10px] font-semibold text-[#40566c]">{driver.source_name}</p>
+                      <p className="mt-1 text-[10px] text-[#84919d]">{formatDate(driver.published_at)}</p>
+                    </div>
+                    <a href={driver.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-semibold text-[#147d78] hover:underline">
+                      View original source <ExternalLink size={13} />
+                    </a>
+                  </div>
+                </>
+              ) : (
+                <div className="py-12">
+                  <h2 className="text-xl font-semibold text-[#14283f]">{isLoading ? "Checking the research feed…" : "No current event context is available."}</h2>
+                  <p className="mt-3 max-w-xl text-sm leading-7 text-[#6b7b8c]">
+                    {error ? "The intelligence service did not return a usable response. Retry the feed or use the calendar and published archive." : "A lead event will appear here only when the connected source returns a validated item. No sample event is substituted."}
                   </p>
                 </div>
+              )}
+            </article>
 
-                <div className="pt-4 border-t border-white/10 flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-white/40">{memo.date}</span>
-                  <Link
-                    to="/blog"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#63e6ff] hover:text-white transition-colors"
-                  >
-                    Read Note <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+            <aside className="border border-[#dfe5eb] bg-white p-6">
+              <div className="flex items-center justify-between border-b border-[#e7edf1] pb-4">
+                <h2 className="text-sm font-semibold text-[#14283f]">Event pulse</h2>
+                <Link to="/calendar" className="text-[10px] font-semibold text-[#147d78] hover:underline">Full calendar ↗</Link>
               </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── DISPATCH SUBSCRIPTION & TELEGRAM CHANNEL ── */}
-        <section className="relative z-10 max-w-7xl mx-auto px-6 sm:px-8">
-          <div className="rounded-3xl border border-[#00a3ff]/30 bg-gradient-to-r from-[#030914] via-[#051426] to-[#030914] p-8 sm:p-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00a3ff]/10 text-[#63e6ff] text-[10px] font-black uppercase tracking-wider">
-                  <Send className="w-3.5 h-3.5" /> Realtime Institutional Dispatch
+              {events.length ? (
+                <div className="divide-y divide-[#e7edf1]">
+                  {events.slice(0, 5).map((event) => (
+                    <div key={event.id} className="py-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-[#147d78]">{event.currency || event.country}</span>
+                        <span className="text-[9px] text-[#7b8997]">{event.impact_tier} impact</span>
+                      </div>
+                      <p className="mt-2 text-xs font-semibold leading-5 text-[#263e55]">{event.title}</p>
+                      <p className="mt-1 line-clamp-2 text-[10px] leading-5 text-[#718193]">{event.summary}</p>
+                      <a href={event.source_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[9px] font-semibold text-[#147d78]">Source: {event.source_name} <ExternalLink size={10} /></a>
+                    </div>
+                  ))}
                 </div>
-                <h3 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white leading-tight">
-                  Receive Instant Macro Briefings On Telegram
-                </h3>
-                <p className="text-xs sm:text-sm text-[var(--ifx-text-muted)] leading-relaxed">
-                  Join our verified institutional research channel on Telegram for instantaneous event flashes, central bank statement releases, and morning market opening notes.
+              ) : (
+                <p className="py-8 text-xs leading-6 text-[#718193]">No validated event items were returned in this response.</p>
+              )}
+            </aside>
+          </section>
+
+          <section>
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#147d78]">Published analysis</p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#14283f]">Research notes and briefings</h2>
+                <p className="mt-2 text-xs leading-6 text-[#718193]">Items appear only after passing the public editorial validation pipeline.</p>
+              </div>
+              <Link to="/blog" className="inline-flex items-center gap-2 text-xs font-semibold text-[#147d78] hover:underline">Browse archive <ArrowUpRight size={14} /></Link>
+            </div>
+            {stories.length ? (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {stories.map((story) => (
+                  <article key={story.editorial_id} className="flex min-h-[290px] flex-col border border-[#dfe5eb] bg-white p-6">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[9px] font-bold uppercase tracking-[.14em] text-[#147d78]">{story.category || "Research"}</span>
+                      <span className="inline-flex items-center gap-1 text-[9px] text-[#84919d]"><Clock3 size={11} /> {story.reading_time_minutes} min</span>
+                    </div>
+                    <h3 className="mt-5 text-lg font-semibold leading-snug text-[#203950]">{story.headline}</h3>
+                    <p className="mt-3 flex-1 text-xs leading-6 text-[#6a7a8b]">{story.summary}</p>
+                    <div className="mt-5 border-t border-[#e7edf1] pt-4">
+                      <p className="text-[9px] text-[#8794a1]">{formatDate(story.published_at)}</p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-[9px] text-[#718193]">{story.source_references.length} source reference(s)</span>
+                        <Link to={`/blog/${story.slug}`} className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#147d78] hover:underline">Read research <ArrowUpRight size={12} /></Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="border border-dashed border-[#cfd9e1] bg-white px-6 py-12 text-center">
+                <FileText size={22} className="mx-auto text-[#82909d]" />
+                <h3 className="mt-4 text-sm font-semibold text-[#30485f]">{isLoading ? "Loading validated research" : "No published research items in this feed"}</h3>
+                <p className="mx-auto mt-2 max-w-lg text-xs leading-6 text-[#718193]">When an item is approved for public distribution, it will appear here with its publication date and source references. You can also browse the independently published archive.</p>
+                <Link to="/blog" className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#147d78] hover:underline">Open research archive <ArrowUpRight size={13} /></Link>
+              </div>
+            )}
+          </section>
+
+          <section className="border border-[#dfe5eb] bg-[#eaf0f3] p-6 md:p-8">
+            <div className="flex items-start gap-4">
+              <ShieldCheck size={20} className="mt-1 shrink-0 text-[#147d78]" />
+              <div>
+                <h2 className="text-sm font-semibold text-[#203950]">Research and risk notice</h2>
+                <p className="mt-2 max-w-4xl text-xs leading-6 text-[#617286]">
+                  Market information and commentary are provided for general informational and educational purposes. They are not personal investment advice, an offer, a solicitation or a recommendation to transact. Data may be delayed, incomplete or revised. Verify material facts with the linked original source and consider your own circumstances and risk controls.
                 </p>
-                <div className="pt-2 flex items-center gap-4">
-                  <a
-                    href="https://t.me/ifxtrades"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#00a3ff] hover:bg-[#008bff] text-white text-xs font-black uppercase tracking-widest shadow-xl shadow-[#00a3ff]/30 hover:scale-105 transition-all"
-                  >
-                    Join Telegram Dispatch Desk <ArrowUpRight className="w-4 h-4" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Email Briefing Form */}
-              <div className="lg:col-span-5 p-6 rounded-2xl border border-white/10 bg-black/40">
-                <div className="text-sm font-bold text-white mb-1">Weekly Executive Macro Memo</div>
-                <p className="text-xs text-[var(--ifx-text-muted)] mb-4">Delivered straight to your inbox every Sunday evening before Asia market open.</p>
-
-                {subscribed ? (
-                  <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" /> Subscribed successfully to Weekly Memo.
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubscribe} className="space-y-3">
-                    <input
-                      type="email"
-                      value={emailInput}
-                      onChange={(e) => setEmailInput(e.target.value)}
-                      placeholder="corporate.email@institution.com"
-                      required
-                      className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#00a3ff] transition-all"
-                    />
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-black uppercase tracking-wider transition-all cursor-pointer"
-                    >
-                      Subscribe To Research Memo
-                    </button>
-                  </form>
-                )}
               </div>
             </div>
-          </div>
-        </section>
-      </div>
+          </section>
+        </div>
+      </main>
     </>
   );
 };
