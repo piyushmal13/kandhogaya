@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { supabase } from "../../src/lib/supabase";
+import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
 
 /** Validates the x-admin-key header against ADMIN_SECRET_KEY env var */
@@ -53,6 +54,83 @@ function crmObject(value: unknown): Record<string, unknown> {
 }
 
 export const AdminManageController = {
+
+  // ── SITE BANNERS & PROMOTIONS ─────────────────────────────────────────────
+  getBanners: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("banners").select("*").order("priority", { ascending: false }).order("created_at", { ascending: false });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  },
+
+  createBanner: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const placement = typeof body.placement === "string" ? body.placement : "";
+      const allowed = ["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"];
+      if (!title || title.length > 140) return res.status(400).json({ success: false, error: "Banner title is required (maximum 140 characters)." });
+      if (!allowed.includes(placement)) return res.status(400).json({ success: false, error: "Unsupported banner placement." });
+      const record = {
+        name: title, title,
+        description: typeof body.description === "string" ? body.description.trim().slice(0, 1000) : "",
+        placement,
+        image_url: typeof body.image_url === "string" ? body.image_url.trim() : null,
+        link_url: typeof body.link_url === "string" ? body.link_url.trim() : null,
+        is_active: body.is_active !== false,
+        priority: Number.isFinite(Number(body.priority)) ? Math.trunc(Number(body.priority)) : 0,
+        metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
+        start_at: body.start_at || null,
+        end_at: body.end_at || null
+      };
+      const { data, error } = await supabaseAdmin.from("banners").insert(record).select("*").single();
+      if (error) throw error;
+      return res.status(201).json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  updateBanner: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const updates: Record<string, unknown> = {};
+      if (typeof body.title === "string") { const title = body.title.trim(); if (!title || title.length > 140) return res.status(400).json({ success: false, error: "Banner title is invalid." }); updates.title = title; updates.name = title; }
+      if (typeof body.description === "string") updates.description = body.description.trim().slice(0, 1000);
+      if (typeof body.placement === "string") { if (!["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"].includes(body.placement)) return res.status(400).json({ success: false, error: "Unsupported banner placement." }); updates.placement = body.placement; }
+      if (typeof body.image_url === "string" || body.image_url === null) updates.image_url = body.image_url;
+      if (typeof body.link_url === "string" || body.link_url === null) updates.link_url = body.link_url;
+      if (typeof body.is_active === "boolean") updates.is_active = body.is_active;
+      if (body.priority !== undefined && Number.isFinite(Number(body.priority))) updates.priority = Math.trunc(Number(body.priority));
+      if (body.metadata && typeof body.metadata === "object") updates.metadata = body.metadata;
+      if (body.start_at !== undefined) updates.start_at = body.start_at || null;
+      if (body.end_at !== undefined) updates.end_at = body.end_at || null;
+      updates.updated_at = new Date().toISOString();
+      const { data, error } = await supabaseAdmin.from("banners").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Banner not found." });
+      return res.json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  deleteBanner: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { error } = await supabaseAdmin.from("banners").delete().eq("id", req.params.id);
+      if (error) throw error;
+      return res.json({ success: true });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
 
   // ── WEBINAR SPONSORS ──────────────────────────────────────────────────────
   getSponsors: async (req: Request, res: Response) => {
