@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
   ShieldCheck, Users, Link2, BarChart3, LogOut, Plus, Pencil,
   Trash2, Copy, Check, Eye, Download, RefreshCw, Loader2,
-  Building2, Globe2, Radio, Cpu
+  Building2, Globe2, Radio, Cpu, Video, FileText, Megaphone
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
@@ -10,8 +10,23 @@ import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 import { CustomAlgoProjectRegister } from "../components/crm/CustomAlgoProjectRegister";
 import { DualKanbanCrm } from "../components/crm/DualKanbanCrm";
 import { AdminAiAndTeamOps } from "../components/crm/AdminAiAndTeamOps";
+import { SponsorAdDealsManager } from "../components/crm/SponsorAdDealsManager";
+import { WebinarCrmManager } from "../components/crm/WebinarCrmManager";
+import { BlogEditorialCms } from "../components/crm/BlogEditorialCms";
 
-type Tab = "dashboard" | "kanban_crm" | "ai_ops" | "algo_projects" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
+type Tab =
+  | "dashboard"
+  | "kanban_crm"
+  | "sponsor_deals"
+  | "webinars_cms"
+  | "blogs_cms"
+  | "ai_ops"
+  | "algo_projects"
+  | "broadcast"
+  | "sponsors"
+  | "partners"
+  | "campaigns"
+  | "leads";
 
 interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
 
@@ -46,7 +61,7 @@ function AdminGate({ onAuth }: { onAuth: () => void }) {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-black uppercase tracking-widest">
             <Radio className="w-3 h-3" /> Control Plane
           </div>
-          <h1 className="text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">IFX Admin<br/>
+          <h1 className="text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">IFX Admin<br />
             <span className="text-[#D4AF37] italic font-serif text-xl normal-case">Command Center</span>
           </h1>
           <p className="text-xs text-white/40 font-mono">Stealth Access — Not linked in public navigation</p>
@@ -136,7 +151,7 @@ function SponsorForm({ onSave }: { onSave: () => void }) {
   });
   return (
     <form onSubmit={save} className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-[#0D121D] border border-[#D4AF37]/20">
-      {[["brand_name","Brand Name *"],["tagline","Tagline *"],["logo_url","Logo URL"],["offer_badge","Offer Badge"],["cta_text","CTA Text"],["cta_url","CTA URL *"],["webhook_forward_url","Webhook Forward URL"]].map(([k,l]) => (
+      {[["brand_name", "Brand Name *"], ["tagline", "Tagline *"], ["logo_url", "Logo URL"], ["offer_badge", "Offer Badge"], ["cta_text", "CTA Text"], ["cta_url", "CTA URL *"], ["webhook_forward_url", "Webhook Forward URL"]].map(([k, l]) => (
         <div key={k}>
           <label className="block text-[9px] text-white/40 uppercase tracking-wider mb-1">{l}</label>
           <input {...F(k as keyof typeof form)} required={l.includes("*")} className="w-full px-3 py-2 rounded-lg bg-[#06080D] border border-white/10 text-[#F8FAFC] text-xs font-mono focus:outline-none focus:border-[#D4AF37]/40" />
@@ -166,16 +181,16 @@ function CampaignForm({ onSave }: { onSave: () => void }) {
   return (
     <form onSubmit={save} className="space-y-3 p-4 rounded-2xl bg-[#0D121D] border border-[#38BDF8]/20">
       <div className="grid grid-cols-2 gap-3">
-        {([["slug","Link Slug (e.g. yt-gold-bot) *"], ["partner_or_brand","Partner / Brand"], ["destination_path","Destination Path"]] as [string,string][]).map(([k,l]) => (
+        {([["slug", "Link Slug (e.g. yt-gold-bot) *"], ["partner_or_brand", "Partner / Brand"], ["destination_path", "Destination Path"]] as [string, string][]).map(([k, l]) => (
           <div key={k}>
             <label className="block text-[9px] text-white/40 uppercase tracking-wider mb-1">{l}</label>
-            <input value={(form as any)[k]} onChange={e => setForm(f => ({...f,[k]:e.target.value}))} required={l.includes("*")} className="w-full px-3 py-2 rounded-lg bg-[#06080D] border border-white/10 text-[#F8FAFC] text-xs font-mono focus:outline-none" />
+            <input value={(form as any)[k]} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} required={l.includes("*")} className="w-full px-3 py-2 rounded-lg bg-[#06080D] border border-white/10 text-[#F8FAFC] text-xs font-mono focus:outline-none" />
           </div>
         ))}
         <div>
           <label className="block text-[9px] text-white/40 uppercase tracking-wider mb-1">Channel</label>
-          <select value={form.channel} onChange={e => setForm(f => ({...f,channel:e.target.value}))} className="w-full px-3 py-2 rounded-lg bg-[#06080D] border border-white/10 text-[#F8FAFC] text-xs font-mono focus:outline-none">
-            {["youtube","instagram","telegram","sponsor","expo","direct"].map(c => <option key={c} value={c}>{c}</option>)}
+          <select value={form.channel} onChange={e => setForm(f => ({ ...f, channel: e.target.value }))} className="w-full px-3 py-2 rounded-lg bg-[#06080D] border border-white/10 text-[#F8FAFC] text-xs font-mono focus:outline-none">
+            {["youtube", "instagram", "telegram", "sponsor", "expo", "direct"].map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
       </div>
@@ -243,14 +258,17 @@ export const Admin: React.FC = () => {
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-4 h-4" /> },
-    { id: "kanban_crm", label: "Dual Kanban & Ad Ops", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "ai_ops", label: "Team, AI, News & n8n", icon: <Cpu className="w-4 h-4 text-[#38BDF8]" /> },
+    { id: "kanban_crm", label: "Dual Kanban & Ad ROI", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "sponsor_deals", label: "Ad Deals & Inventory", icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "webinars_cms", label: "Webinars & Emailer", icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
+    { id: "blogs_cms", label: "Blogs & Research", icon: <FileText className="w-4 h-4 text-emerald-400" /> },
+    { id: "ai_ops", label: "24/7 Crons, AI & Team", icon: <Cpu className="w-4 h-4 text-[#38BDF8]" /> },
     { id: "algo_projects", label: "Algo Projects", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "broadcast", label: "Broadcaster", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "sponsors",  label: "Sponsors",  icon: <Building2 className="w-4 h-4" /> },
+    { id: "sponsors",  label: "Legacy Sponsors",  icon: <Building2 className="w-4 h-4" /> },
     { id: "partners",  label: "Partners",  icon: <Globe2 className="w-4 h-4" /> },
     { id: "campaigns", label: "Campaigns", icon: <Link2 className="w-4 h-4" /> },
-    { id: "leads",     label: "Leads Register",     icon: <Users className="w-4 h-4" /> },
+    { id: "leads", label: "Leads Register", icon: <Users className="w-4 h-4" /> },
   ];
 
   return (
@@ -274,11 +292,10 @@ export const Admin: React.FC = () => {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`w-full shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all ${
-                tab === t.id
-                  ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/25"
-                  : "text-white/50 hover:text-white/80 hover:bg-white/[0.04]"
-              }`}
+              className={`w-full shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all ${tab === t.id
+                ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/25"
+                : "text-white/50 hover:text-white/80 hover:bg-white/[0.04]"
+                }`}
             >
               {t.icon}{t.label}
             </button>
@@ -314,7 +331,16 @@ export const Admin: React.FC = () => {
           {/* DUAL KANBAN CRM & AD TELEMETRY */}
           {tab === "kanban_crm" && <DualKanbanCrm />}
 
-          {/* TEAM, AI WATERFALL, NOTEBOOKLM, AUTO-IMAGE, RSS & N8N OPS */}
+          {/* DEAL-BASED PERFORMANCE SPONSOR INVENTORY */}
+          {tab === "sponsor_deals" && <SponsorAdDealsManager />}
+
+          {/* WEEKEND WEBINAR CMS & 1-CLICK EMAILER */}
+          {tab === "webinars_cms" && <WebinarCrmManager />}
+
+          {/* EDITORIAL BLOGS CMS WITH CLOUDINARY & UNSPLASH */}
+          {tab === "blogs_cms" && <BlogEditorialCms />}
+
+          {/* TEAM, AI WATERFALL, NOTEBOOKLM, AUTO-IMAGE, RSS & 24/7 CRONS */}
           {tab === "ai_ops" && <AdminAiAndTeamOps />}
 
           {/* ALGO PROJECTS REGISTER */}
@@ -330,11 +356,11 @@ export const Admin: React.FC = () => {
               <DataTable
                 rows={sponsors}
                 columns={[
-                  {key:"brand_name",label:"Brand"},{key:"tagline",label:"Tagline"},
-                  {key:"offer_badge",label:"Badge"},{key:"cta_url",label:"CTA URL"},
-                  {key:"is_active",label:"Active"},{key:"session_date",label:"Session Date"}
+                  { key: "brand_name", label: "Brand" }, { key: "tagline", label: "Tagline" },
+                  { key: "offer_badge", label: "Badge" }, { key: "cta_url", label: "CTA URL" },
+                  { key: "is_active", label: "Active" }, { key: "session_date", label: "Session Date" }
                 ]}
-                onDelete={async id => { await adminFetch(`/api/admin/manage/sponsors/${id}`, {method:"DELETE"}); load("sponsors"); }}
+                onDelete={async id => { await adminFetch(`/api/admin/manage/sponsors/${id}`, { method: "DELETE" }); load("sponsors"); }}
               />
             </div>
           )}
@@ -344,9 +370,9 @@ export const Admin: React.FC = () => {
             <DataTable
               rows={partners}
               columns={[
-                {key:"broker_name",label:"Broker"},{key:"regulation_tier",label:"Regulation"},
-                {key:"min_spread",label:"Spread"},{key:"avg_latency",label:"Latency"},
-                {key:"rebate_per_lot",label:"Rebate/Lot"},{key:"is_active",label:"Active"}
+                { key: "broker_name", label: "Broker" }, { key: "regulation_tier", label: "Regulation" },
+                { key: "min_spread", label: "Spread" }, { key: "avg_latency", label: "Latency" },
+                { key: "rebate_per_lot", label: "Rebate/Lot" }, { key: "is_active", label: "Active" }
               ]}
             />
           )}
@@ -358,11 +384,11 @@ export const Admin: React.FC = () => {
               <DataTable
                 rows={campaigns}
                 columns={[
-                  {key:"slug",label:"Slug"},{key:"channel",label:"Channel"},
-                  {key:"partner_or_brand",label:"Partner"},{key:"destination_path",label:"Destination"},
-                  {key:"clicks",label:"Clicks"},{key:"is_active",label:"Active"}
+                  { key: "slug", label: "Slug" }, { key: "channel", label: "Channel" },
+                  { key: "partner_or_brand", label: "Partner" }, { key: "destination_path", label: "Destination" },
+                  { key: "clicks", label: "Clicks" }, { key: "is_active", label: "Active" }
                 ]}
-                onDelete={async id => { await adminFetch(`/api/admin/manage/campaigns/${id}`, {method:"DELETE"}); load("campaigns"); }}
+                onDelete={async id => { await adminFetch(`/api/admin/manage/campaigns/${id}`, { method: "DELETE" }); load("campaigns"); }}
               />
             </div>
           )}
@@ -374,7 +400,7 @@ export const Admin: React.FC = () => {
                 <a
                   href={`data:text/csv;charset=utf-8,${encodeURIComponent(
                     ["full_name,email,lead_type,source_channel,campaign_slug,tx_hash,status,created_at",
-                     ...leads.map(r => [r.full_name,r.email,r.lead_type,r.source_channel,r.campaign_slug,r.tx_hash,r.status,r.created_at].join(","))
+                      ...leads.map(r => [r.full_name, r.email, r.lead_type, r.source_channel, r.campaign_slug, r.tx_hash, r.status, r.created_at].join(","))
                     ].join("\n")
                   )}`}
                   download="ifx_leads.csv"

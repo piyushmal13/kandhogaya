@@ -68,9 +68,9 @@ export const siteNavigationSchema = () => ({
     },
     {
       "@type": "SiteNavigationElement",
-      "name": "MT4/MT5 Execution Bridging",
-      "description": "Deploy sub-millisecond FIX API bridging infrastructure co-located in Equinix NY4.",
-      "url": `${SITE_URL}/solutions/bridge`
+      "name": "Custom Algorithm Engineering",
+      "description": "Commission bespoke client-specified MT4/MT5 and Python execution algorithms with transparent test criteria.",
+      "url": `${SITE_URL}/algorithms`
     },
     {
       "@type": "SiteNavigationElement",

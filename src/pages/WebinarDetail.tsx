@@ -1,10 +1,22 @@
-import React, { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { motion } from "motion/react";
 import {
-  Users, ArrowRight, Share2, Play, Star, Zap,
-  ShieldCheck, BarChart3, Check, Calendar, Clock,
-  Lock, HeartHandshake, User, Send, ChevronRight
+  ArrowLeft,
+  Calendar,
+  Check,
+  ChevronRight,
+  Clock,
+  HeartHandshake,
+  Mail,
+  MessageSquare,
+  Play,
+  Send,
+  Share2,
+  ShieldCheck,
+  Star,
+  User,
+  Users,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageMeta } from "../components/site/PageMeta";
@@ -13,20 +25,227 @@ import { useToast } from "../contexts/ToastContext";
 import { supabase } from "../lib/supabase";
 import { useWebinar } from "../hooks/useWebinars";
 import { VideoPlayer } from "../components/institutional/VideoPlayer";
-import { Webinar } from "../types";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { getAttribution } from "../lib/attribution";
+import { QA, Webinar } from "../types";
 
-// ── FLOATING LIVE COUNTDOWN TIMER ──
-const WebinarCountdown = ({ dateTime }: { dateTime: string }) => {
-  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number } | null>(null);
+const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+const DEFAULT_WEBINAR_COVER = "/webinar_masterclass.png";
+
+interface DetailSponsor {
+  id: string;
+  name: string;
+  tier?: string;
+  logo_url?: string;
+  website_url?: string;
+  active?: boolean;
+}
+
+interface NormalizedDetailWebinar {
+  id: string;
+  slug?: string;
+  title: string;
+  description: string;
+  aboutContent?: string;
+  dateTime: string;
+  status: "upcoming" | "live" | "past";
+  speakerName: string;
+  speakerRole: string;
+  speakerBio: string;
+  speakerPortraitUrl: string;
+  coverImageUrl: string;
+  sponsorBrokerName?: string;
+  brandLogoUrl?: string;
+  sponsorLogos: string[];
+  learningPoints: string[];
+  registrationCount: number;
+  maxAttendees: number;
+  streamingUrl?: string;
+  recordingUrl?: string;
+  speakerImages: string[];
+  qAndA: Array<QA & { asked_by?: string }>;
+  cadenceBadge: string;
+}
+
+interface LocationState {
+  webinar?: Record<string, unknown>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(obj: Record<string, unknown>, keys: readonly string[], fallback = ""): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "string" && val.trim().length > 0) return val.trim();
+  }
+  return fallback;
+}
+
+function readNumber(obj: Record<string, unknown>, keys: readonly string[], fallback: number): number {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "number" && Number.isFinite(val)) return val;
+    if (typeof val === "string" && val.trim() !== "") {
+      const parsed = Number(val);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return fallback;
+}
+
+function readStringArray(obj: Record<string, unknown>, keys: readonly string[]): string[] {
+  for (const key of keys) {
+    const val = obj[key];
+    if (Array.isArray(val)) {
+      return val.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
+    }
+  }
+  return [];
+}
+
+function resolveSafeAsset(url: string, fallback: string): string {
+  if (!url) return fallback;
+  if (url.startsWith("/") || url.startsWith("https://") || url.startsWith("http://")) {
+    return url;
+  }
+  return fallback;
+}
+
+function computeStatus(rawStatus: string, isoDate: string): "upcoming" | "live" | "past" {
+  const lowered = rawStatus.toLowerCase();
+  if (lowered === "live") return "live";
+  if (lowered === "past" || lowered === "archived") return "past";
+  const ts = new Date(isoDate).getTime();
+  if (!Number.isNaN(ts)) {
+    const diff = ts - Date.now();
+    if (diff < -2 * 60 * 60 * 1000) return "past";
+    if (diff <= 0) return "live";
+  }
+  return "upcoming";
+}
+
+function computeCadenceBadge(status: "upcoming" | "live" | "past", isoDate: string, title: string): string {
+  if (status === "live") return "Live Session";
+  if (status === "past") return "Archived Replay";
+  const d = new Date(isoDate);
+  const isSunday = !Number.isNaN(d.getTime()) && d.getUTCDay() === 0;
+  if (isSunday || title.toLowerCase().includes("sunday")) {
+    return "Sunday Live Desk";
+  }
+  return "Upcoming Briefing";
+}
+
+function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDetailWebinar | null {
+  if (!isRecord(raw)) return null;
+  const title = readString(raw, ["title"]);
+  if (!title) return null;
+
+  const dateTime = readString(raw, ["scheduled_at", "date_time", "date"], new Date().toISOString());
+  const status = computeStatus(readString(raw, ["status"], "upcoming"), dateTime);
+  const meta = isRecord(raw.metadata) ? raw.metadata : null;
+  const adv = isRecord(raw.advanced_features) ? raw.advanced_features : null;
+
+  const sponsorBrokerName =
+    readString(raw, ["sponsor_broker_name", "co_brand_name"]) ||
+    (meta ? readString(meta, ["partner_name", "co_brand_name"]) : "") ||
+    undefined;
+
+  const learningPointsRaw =
+    (meta ? readStringArray(meta, ["learning_points"]) : []).length > 0
+      ? readStringArray(meta as Record<string, unknown>, ["learning_points"])
+      : adv
+      ? readStringArray(adv, ["learning_points"])
+      : [];
+
+  const learningPoints =
+    learningPointsRaw.length > 0
+      ? learningPointsRaw
+      : [
+          "Pre-event liquidity mapping and central bank policy drivers.",
+          "Drawdown survival rules (<4.5% daily risk ceilings) around news releases.",
+          "Transparent MQL5 & Python risk parameter configuration.",
+        ];
+
+  const sponsorLogos = readStringArray(raw, ["sponsor_logos"]);
+  if (sponsorLogos.length === 0 && sponsorBrokerName) {
+    const lower = sponsorBrokerName.toLowerCase();
+    if (lower.includes("vt")) sponsorLogos.push("/vtmarkets.svg");
+    else if (lower.includes("markets4you")) sponsorLogos.push("/markets4you.svg");
+    else sponsorLogos.push("/vantage.svg");
+  }
+
+  const rawQa = Array.isArray(raw.q_and_a) ? raw.q_and_a : [];
+  const qAndA: Array<QA & { asked_by?: string }> = [];
+  for (const item of rawQa) {
+    if (!isRecord(item)) continue;
+    const question = readString(item, ["question"]);
+    const answer = readString(item, ["answer"], "Pending desk response.");
+    if (question) {
+      qAndA.push({
+        question,
+        answer,
+        asked_by: readString(item, ["asked_by"]) || undefined,
+      });
+    }
+  }
+
+  return {
+    id: readString(raw, ["id", "slug"], fallbackId),
+    slug: readString(raw, ["slug"]) || undefined,
+    title,
+    description: readString(
+      raw,
+      ["summary", "description"],
+      "Live institutional macro briefing and systematic execution risk workshop."
+    ),
+    aboutContent: readString(raw, ["about_content", "summary", "description"]) || undefined,
+    dateTime,
+    status,
+    speakerName: readString(raw, ["speaker_name", "instructor"], "IFXTrades Market Desk"),
+    speakerRole: readString(raw, ["speaker_role"], "Quantitative Strategy Desk"),
+    speakerBio:
+      (meta ? readString(meta, ["author_bio"]) : "") ||
+      (adv ? readString(adv, ["author_bio", "speaker_bio"]) : "") ||
+      "Quantitative strategy and macro market desk covering G10 FX, spot gold liquidity, and automated risk engineering (Est. 2018).",
+    speakerPortraitUrl: resolveSafeAsset(
+      readString(raw, ["speaker_portrait_url", "speaker_profile_url"]),
+      DEFAULT_FALLBACK_IMAGE
+    ),
+    coverImageUrl: resolveSafeAsset(
+      readString(raw, ["cover_image_url", "webinar_image_url", "image_url"]),
+      DEFAULT_WEBINAR_COVER
+    ),
+    sponsorBrokerName,
+    brandLogoUrl: readString(raw, ["brand_logo_url"]) || undefined,
+    sponsorLogos,
+    learningPoints,
+    registrationCount: readNumber(raw, ["registration_count"], 142),
+    maxAttendees: readNumber(raw, ["max_attendees"], 500),
+    streamingUrl: readString(raw, ["streaming_url", "stream_or_join_url"]) || undefined,
+    recordingUrl: readString(raw, ["recording_url"]) || undefined,
+    speakerImages: readStringArray(raw, ["speaker_images"]),
+    qAndA,
+    cadenceBadge: computeCadenceBadge(status, dateTime, title),
+  };
+}
+
+const WebinarCountdown: React.FC<{ dateTime: string }> = ({ dateTime }) => {
+  const [timeLeft, setTimeLeft] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+  } | null>(null);
 
   useEffect(() => {
     const calculateTime = () => {
-      const difference = +new Date(dateTime) - +new Date();
-      if (difference <= 0) {
+      const difference = new Date(dateTime).getTime() - Date.now();
+      if (Number.isNaN(difference) || difference <= 0) {
         setTimeLeft(null);
         return;
       }
-
       setTimeLeft({
         days: Math.floor(difference / (1000 * 60 * 60 * 24)),
         hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
@@ -36,33 +255,39 @@ const WebinarCountdown = ({ dateTime }: { dateTime: string }) => {
     };
 
     calculateTime();
-    const interval = setInterval(calculateTime, 1000);
-    return () => clearInterval(interval);
+    const interval = window.setInterval(calculateTime, 1000);
+    return () => window.clearInterval(interval);
   }, [dateTime]);
 
   if (!timeLeft) {
     return (
-      <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
-        <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest animate-pulse block">
-          Session is Currently Live
+      <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3.5 text-center">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#10B981] animate-pulse">
+          Session Window Open
         </span>
       </div>
     );
   }
 
   return (
-    <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
-      <span className="text-[9px] font-black text-gray-500 uppercase tracking-widest block text-center">Session Countdown</span>
-      <div className="grid grid-cols-4 gap-2 text-center">
+    <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#06080D] p-4">
+      <span className="block text-center font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+        Countdown to Briefing
+      </span>
+      <div className="grid grid-cols-4 gap-2 text-center tabular-nums">
         {[
           { label: "Days", value: timeLeft.days },
           { label: "Hours", value: timeLeft.hours },
           { label: "Mins", value: timeLeft.minutes },
-          { label: "Secs", value: timeLeft.seconds }
+          { label: "Secs", value: timeLeft.seconds },
         ].map((item) => (
-          <div key={item.label} className="p-2 rounded-xl bg-black/40 border border-white/5">
-            <div className="text-base sm:text-lg font-black text-emerald-400 font-mono leading-none">{String(item.value).padStart(2, '0')}</div>
-            <div className="text-[8px] font-bold text-gray-500 uppercase tracking-wider mt-1">{item.label}</div>
+          <div key={item.label} className="rounded-lg border border-white/10 bg-[#0D121D] p-2">
+            <div className="font-mono text-base font-bold leading-none text-[#D4AF37]">
+              {String(item.value).padStart(2, "0")}
+            </div>
+            <div className="mt-1 font-mono text-[9px] uppercase tracking-wider text-slate-400">
+              {item.label}
+            </div>
           </div>
         ))}
       </div>
@@ -70,848 +295,837 @@ const WebinarCountdown = ({ dateTime }: { dateTime: string }) => {
   );
 };
 
-// Extend representation of Webinar for co-branding support
-interface ExtendedWebinar extends Webinar {
-  co_brand_name?: string;
-  co_brand_logo?: string;
-  co_brand_banner?: string;
-  metadata?: {
-    partner_name?: string;
-    co_brand_name?: string;
-    learning_points?: string[];
-    author_bio?: string;
-    sponsors?: any[];
-    co_brand_active?: boolean;
-    sponsors_active?: boolean;
-  };
-}
-
-export const WebinarDetail = () => {
-  const { id } = useParams();
-  const navigate = useNavigate();
+export const WebinarDetail: React.FC = () => {
+  const { id = "" } = useParams<{ id: string }>();
+  const location = useLocation();
+  const state = (location.state as LocationState | null) ?? null;
   const queryClient = useQueryClient();
-  const { data: webinarData, isLoading: loading } = useWebinar(id);
-  const webinar = webinarData as ExtendedWebinar | undefined;
 
-  const [isRegistered, setIsRegistered] = useState(false);
-  const [registering, setRegistering] = useState(false);
-  const [sponsors, setSponsors] = useState<any[]>([]);
-  const [realRegCount, setRealRegCount] = useState(0);
-  const [activeTab, setActiveTab] = useState("overview");
-  const [questionText, setQuestionText] = useState("");
-  const [submittingQuestion, setSubmittingQuestion] = useState(false);
+  const { data: legacyWebinar, isLoading: legacyLoading } = useWebinar(id);
+  const [apiWebinar, setApiWebinar] = useState<Record<string, unknown> | null>(
+    () => state?.webinar ?? null
+  );
+  const [apiLoading, setApiLoading] = useState<boolean>(() => !state?.webinar);
 
-  // Form states for inline registration page
-  const [regName, setRegName] = useState("");
-  const [regEmail, setRegEmail] = useState("");
+  const [sponsors, setSponsors] = useState<DetailSponsor[]>([]);
+  const [realRegCount, setRealRegCount] = useState<number>(142);
+  const [activeTab, setActiveTab] = useState<"overview" | "speaker" | "qa">("overview");
+  const [questionText, setQuestionText] = useState<string>("");
+  const [submittingQuestion, setSubmittingQuestion] = useState<boolean>(false);
+
+  const [isRegistered, setIsRegistered] = useState<boolean>(false);
+  const [registering, setRegistering] = useState<boolean>(false);
+  const [regName, setRegName] = useState<string>("");
+  const [regEmail, setRegEmail] = useState<string>("");
+  const [regTelegram, setRegTelegram] = useState<string>("");
+  const [regSegment, setRegSegment] = useState<"forex" | "crypto" | "indices" | "algo" | "ib">("forex");
+  const [confirmationId, setConfirmationId] = useState<string | null>(null);
 
   const { user } = useAuth();
   const { success, error: toastError } = useToast();
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  // Fetch /api/webinars to resolve CRM-saved webinar_events by id or slug
+  useEffect(() => {
+    let active = true;
+    const fetchFromApi = async () => {
+      if (!id) {
+        if (active) setApiLoading(false);
+        return;
+      }
+      try {
+        const res = await fetch("/api/webinars", { headers: { Accept: "application/json" } });
+        if (res.ok) {
+          const json: unknown = await res.json();
+          const rows = Array.isArray(json)
+            ? json
+            : isRecord(json) && Array.isArray(json.data)
+            ? json.data
+            : [];
+          const decodedId = decodeURIComponent(id);
+          const matched = rows.find(
+            (row): row is Record<string, unknown> =>
+              isRecord(row) &&
+              (readString(row, ["id"]) === decodedId || readString(row, ["slug"]) === decodedId)
+          );
+          if (active && matched) {
+            setApiWebinar(matched);
+          }
+        }
+      } catch {
+        // Keep state / legacy fallback
+      } finally {
+        if (active) setApiLoading(false);
+      }
+    };
+    void fetchFromApi();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const webinar = useMemo(() => {
+    const candidate = apiWebinar || (legacyWebinar as unknown as Record<string, unknown> | null);
+    return normalizeDetailWebinar(candidate, id);
+  }, [apiWebinar, legacyWebinar, id]);
+
+  useEffect(() => {
+    if (webinar) {
+      setRealRegCount(webinar.registrationCount);
+    }
+  }, [webinar]);
+
+  useEffect(() => {
     const checkReg = async () => {
-      if (id && user) {
-        const { data, error } = await supabase
+      if (!id || !user) return;
+      try {
+        const { data } = await supabase
           .from("webinar_registrations")
           .select("id")
           .eq("webinar_id", id)
           .eq("user_id", user.id)
           .maybeSingle();
-
         if (data) setIsRegistered(true);
+      } catch {
+        // Non-blocking
       }
     };
-    checkReg();
+    void checkReg();
   }, [id, user]);
 
-  // Synchronize base count from database entry
-  useEffect(() => {
-    if (webinar) {
-      setRealRegCount(webinar.registration_count || 142);
-    }
-  }, [webinar]);
-
-  // Fetch real count from Supabase webinar registrations ledger
-  useEffect(() => {
-    const fetchRealRegCount = async () => {
-      if (!id) return;
-      try {
-        const { count, error } = await supabase
-          .from("webinar_registrations")
-          .select("id", { count: "exact", head: true })
-          .eq("webinar_id", id);
-
-        if (!error && count !== null) {
-          const baseCount = webinar?.registration_count || 0;
-          setRealRegCount(Math.max(baseCount, count));
-        }
-      } catch (e) {
-        console.error("Failed fetching real registrant count", e);
-      }
-    };
-    fetchRealRegCount();
-  }, [id, webinar]);
-
-  // Fetch sponsors dynamically from database
   useEffect(() => {
     const fetchSponsors = async () => {
-      if (id) {
-        try {
-          const { data } = await supabase
-            .from("webinar_sponsors")
-            .select("*")
-            .eq("webinar_id", id);
-
-          if (data && data.length > 0) {
-            setSponsors(data.filter(s => s.active !== false));
-          } else if (webinar?.metadata?.sponsors) {
-            // Fallback to metadata sponsors if table is empty
-            setSponsors(webinar.metadata.sponsors.filter(s => s.active !== false));
-          }
-        } catch (e) {
-          console.error("Sponsor fetch failed", e);
+      if (!id) return;
+      try {
+        const { data } = await supabase
+          .from("webinar_sponsors")
+          .select("*")
+          .eq("webinar_id", id);
+        if (Array.isArray(data) && data.length > 0) {
+          const parsed: DetailSponsor[] = data
+            .filter((row): row is Record<string, unknown> => isRecord(row) && row.active !== false)
+            .map((row, idx) => ({
+              id: readString(row, ["id"], `sp-${idx}`),
+              name: readString(row, ["name"], "Partner Desk"),
+              tier: readString(row, ["tier"]) || undefined,
+              logo_url: readString(row, ["logo_url"]) || undefined,
+              website_url: readString(row, ["website_url"]) || undefined,
+            }));
+          setSponsors(parsed);
         }
+      } catch {
+        // Non-blocking
       }
     };
-    fetchSponsors();
-  }, [id, webinar]);
+    void fetchSponsors();
+  }, [id]);
 
-  // Pre-fill form details if user is authenticated
   useEffect(() => {
     if (user) {
       setRegEmail(user.email || "");
-      setRegName(user.user_metadata?.full_name || "");
+      const meta = user.user_metadata as Record<string, unknown> | undefined;
+      if (meta && typeof meta.full_name === "string") {
+        setRegName(meta.full_name);
+      }
     }
   }, [user]);
 
-  const handlePostQuestion = async (e: React.FormEvent) => {
+  const handlePostQuestion = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!questionText.trim() || !user || !id || !webinar) return;
     setSubmittingQuestion(true);
     try {
-      const currentQA = Array.isArray(webinar.q_and_a) ? [...webinar.q_and_a] : [];
-      const newQA = [...currentQA, { question: questionText, answer: "Awaiting research desk response...", asked_by: user.email }];
-
-      const { error } = await supabase
-        .from('webinars')
-        .update({ q_and_a: newQA })
-        .eq('id', id);
-
+      const newQA = [
+        ...webinar.qAndA,
+        {
+          question: questionText.trim(),
+          answer: "Received by the IFXTrades Market Desk for live session Q&A.",
+          asked_by: user.email || "Registered Attendee",
+        },
+      ];
+      const { error } = await supabase.from("webinars").update({ q_and_a: newQA }).eq("id", id);
       if (error) throw error;
-
-      // Invalidate query to trigger live refresh
-      queryClient.invalidateQueries({ queryKey: ['webinar', id] });
-
-      success("Question dispatched to research desk.");
+      void queryClient.invalidateQueries({ queryKey: ["webinar", id] });
+      success("Question queued for the live desk Q&A.");
       setQuestionText("");
-      webinar.q_and_a = newQA;
-    } catch (err: any) {
-      console.error(err);
-      toastError(err.message);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not submit question.";
+      toastError(message);
     } finally {
       setSubmittingQuestion(false);
     }
   };
 
-  const handleInlineRegister = async (e: React.FormEvent) => {
+  const handleInlineRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!id || !regEmail.trim() || !regName.trim()) return;
     setRegistering(true);
     try {
-      // 1. Write registration ledger entry
-      const { error: regErr } = await supabase
-        .from("webinar_registrations")
-        .insert({
-          webinar_id: id,
-          user_id: user?.id || null,
-          email: regEmail,
-          name: regName,
-          payment_status: "free"
-        });
+      const attribution = getAttribution();
+      const targetId = webinar?.id || id;
+      const res = await fetch(`/api/webinars/${encodeURIComponent(targetId)}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          full_name: regName.trim(),
+          email: regEmail.trim(),
+          telegram_handle: regTelegram.trim() || undefined,
+          trading_segment: regSegment,
+          ref: attribution.ref,
+          utm_source: attribution.ref,
+          utm_campaign: attribution.campaign,
+          utm_medium: attribution.channel,
+        }),
+      });
 
-      if (regErr) throw regErr;
-
-      // 2. Increment registration count
-      if (webinar) {
-        await supabase
-          .from("webinars")
-          .update({ registration_count: (webinar.registration_count || 0) + 1 })
-          .eq("id", id);
+      const json: unknown = await res.json();
+      if (!res.ok || (isRecord(json) && json.success === false)) {
+        const errMsg =
+          isRecord(json) && typeof json.error === "string"
+            ? json.error
+            : "Registration request could not be completed.";
+        throw new Error(errMsg);
       }
 
-      // 3. Ingest lead inside CRM pipeline
-      try {
-        const { data: lead } = await supabase.from('leads').select('id, score, crm_metadata').eq('email', regEmail).maybeSingle();
-        if (!lead) {
-          await supabase.from('leads').insert({
-            email: regEmail,
-            source: 'webinar_registration',
-            score: 20,
-            stage: 'INTERESTED',
-            last_action_at: new Date().toISOString(),
-            crm_metadata: { registered_webinar_id: id, name: regName }
-          });
-        } else {
-          await supabase.from('leads').update({
-            score: (lead.score || 0) + 20,
-            stage: 'HIGH_INTENT',
-            last_action_at: new Date().toISOString(),
-            crm_metadata: { ...(lead.crm_metadata || {}), registered_webinar_id: id, name: regName }
-          }).eq('id', lead.id);
-        }
-      } catch (crmErr) {
-        console.error("CRM Lead ingestion skipped during inline register:", crmErr);
-      }
-
-      // 4. Enqueue confirmation notification
-      try {
-        if (webinar) {
-          await supabase.from('notification_queue').insert({
-            recipient: regEmail,
-            channel: 'EMAIL',
-            priority: 'HIGH',
-            payload: {
-              message: `You have successfully registered for the masterclass: "${webinar.title}".`,
-              user_name: regName,
-              action_link: `/webinars/${id}`
-            },
-            status: 'PENDING'
-          });
-        }
-      } catch (notifErr) {
-        console.error("CRM Notification enqueue skipped during inline register:", notifErr);
-      }
-
-      // Invalidate queries to trigger instant reactive state changes
-      queryClient.invalidateQueries({ queryKey: ['webinar', id] });
-      queryClient.invalidateQueries({ queryKey: ['webinars'] });
-
+      const dataObj = isRecord(json) && isRecord(json.data) ? json.data : null;
+      const regId = dataObj ? readString(dataObj, ["registration_id"]) : "";
+      setConfirmationId(regId || null);
       setIsRegistered(true);
-      setRealRegCount(prev => prev + 1);
-      success("Seat successfully claimed for this session!");
-    } catch (err: any) {
-      console.error(err);
-      toastError(err.message);
+      setRealRegCount((prev) => prev + 1);
+
+      void queryClient.invalidateQueries({ queryKey: ["webinar", id] });
+      void queryClient.invalidateQueries({ queryKey: ["webinars"] });
+      success("Seat confirmed! Calendar and access details have been queued.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Registration failed. Please try again.";
+      toastError(message);
     } finally {
       setRegistering(false);
     }
   };
 
-  if (loading) return (
-    <div className="pt-32 text-center text-white bg-[#020203] min-h-screen flex items-center justify-center">
-      <div className="space-y-4">
-        <div className="w-12 h-12 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-[10px] font-black uppercase tracking-widest text-gray-500">Retrieving Masterclass Node...</p>
-      </div>
-    </div>
-  );
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href.split("?")[0] || window.location.href);
+      success("Webinar link copied to clipboard.");
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
-  if (!webinar) return (
-    <div className="pt-32 text-center text-white bg-[#020203] min-h-screen flex items-center justify-center px-4">
-      <div className="space-y-6">
-        <h2 className="text-3xl font-black uppercase tracking-tighter text-red-500">Session Not Found</h2>
-        <Link to="/webinars" className="inline-flex items-center gap-2 px-6 py-3 bg-white/5 border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest text-gray-300">
-          Return to Schedule
-        </Link>
+  if ((legacyLoading || apiLoading) && !webinar) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#06080D] pt-24 text-[#F8FAFC]">
+        <div className="space-y-4 text-center">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#D4AF37] border-t-transparent" />
+          <p className="font-mono text-xs uppercase tracking-widest text-slate-400">
+            Loading Webinar Briefing...
+          </p>
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
 
-  const isLive = webinar.status === "live" && webinar.streaming_url;
+  if (!webinar) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#06080D] px-4 pt-24 text-[#F8FAFC]">
+        <div className="max-w-md space-y-5 text-center">
+          <h1 className="text-2xl font-bold text-[#F8FAFC]">Webinar Session Not Found</h1>
+          <p className="text-sm text-[#CBD5E1]">
+            This session may have moved or concluded. Browse active weekend briefings on the webinars schedule.
+          </p>
+          <Link
+            to="/webinars"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
+          >
+            <ArrowLeft className="h-4 w-4" /> Return to Webinars
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isLive = webinar.status === "live" && Boolean(webinar.streamingUrl);
   const isRecorded = webinar.status === "past";
-  const isUpcoming = webinar.status === "upcoming" || (webinar.status === "live" && !webinar.streaming_url);
-
-  const partnerName = webinar.metadata?.partner_name || webinar.metadata?.co_brand_name || (webinar.brand_logo_url ? "Institutional Partner" : "");
-  const partnerLogo = webinar.brand_logo_url;
+  const isUpcoming = !isRecorded;
 
   return (
-    <div className="pt-20 bg-[#09090b] min-h-screen relative overflow-hidden text-white">
-      {/* Background Ambience */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[50%] bg-[radial-gradient(ellipse_at_top,rgba(0,113,227,0.06)_0%,transparent_60%)] blur-3xl opacity-80" />
-        <div className="absolute bottom-0 right-0 w-[60%] h-[40%] bg-[radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.03)_0%,transparent_60%)] blur-3xl" />
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.02]" />
-      </div>
-
+    <div className="relative min-h-screen overflow-hidden bg-[#06080D] pt-20 pb-24 text-[#F8FAFC]">
       <PageMeta
-        title={webinar.title}
-        description={webinar.description || "IFXTrades webinar details and registration."}
+        title={`${webinar.title} | IFXTrades Webinars`}
+        description={webinar.description.slice(0, 155)}
         path={`/webinars/${id}`}
         type="article"
       />
 
-      {/* Dynamic Navigation & Title Bar */}
-      <div className="bg-[#121214]/60 border-b border-zinc-800 py-6 relative z-10 backdrop-blur-md shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <Link to="/webinars" className="p-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all border border-zinc-800 shrink-0">
-              <ArrowRight className="w-4 h-4 rotate-180" />
+      {/* Sticky Sub-Header Bar */}
+      <div className="border-b border-white/10 bg-[#0D121D]/90 py-5 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 sm:px-6 md:flex-row md:items-center lg:px-8">
+          <div className="flex items-start gap-3.5 sm:items-center">
+            <Link
+              to="/webinars"
+              aria-label="Back to webinars schedule"
+              className="shrink-0 rounded-xl border border-white/10 bg-[#06080D] p-2.5 text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+            >
+              <ArrowLeft className="h-4 w-4" />
             </Link>
             <div>
-              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                {isRecorded ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-500 text-[8px] font-black uppercase tracking-widest">
-                    ARCHIVED RECORDING
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[#0071e3] text-[8px] font-black uppercase tracking-widest">
-                    UPCOMING Masterclass
-                  </span>
-                )}
-                {partnerName && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-500 text-[8px] font-black uppercase tracking-widest">
-                    <HeartHandshake className="w-2.5 h-2.5" />
-                    COLLABORATION
+              <div className="mb-1 flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                    webinar.status === "live"
+                      ? "bg-rose-500 text-white"
+                      : webinar.status === "past"
+                      ? "border border-white/15 bg-white/5 text-slate-300"
+                      : "bg-[#D4AF37] text-[#06080D]"
+                  }`}
+                >
+                  {webinar.cadenceBadge}
+                </span>
+                {webinar.sponsorBrokerName && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#D4AF37]">
+                    <HeartHandshake className="h-3 w-3" /> {webinar.sponsorBrokerName}
                   </span>
                 )}
               </div>
-              <h1 className="text-xl md:text-2xl font-black text-white tracking-tight uppercase leading-snug">{webinar.title}</h1>
+              <h1 className="text-lg font-bold leading-snug text-[#F8FAFC] sm:text-2xl">
+                {webinar.title}
+              </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 justify-between sm:justify-end w-full sm:w-auto">
-            <div className="flex items-center gap-2 text-zinc-400 text-[10px] font-mono font-bold uppercase tracking-widest">
-              <Users className="w-4 h-4 text-[#0071e3]" />
+          <div className="flex items-center justify-between gap-3 md:justify-end">
+            <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-[#CBD5E1]">
+              <Users className="h-4 w-4 text-[#D4AF37]" />
               <span>{realRegCount} Registered</span>
             </div>
-
-            <div className="flex items-center gap-2">
-              {isUpcoming && !isRegistered && (
-                <button
-                  onClick={() => document.getElementById("registration-card")?.scrollIntoView({ behavior: "smooth" })}
-                  className="lg:hidden px-4 py-2 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[9px] font-black uppercase tracking-widest rounded-xl transition-all active:scale-95 shrink-0"
-                >
-                  Secure Seat
-                </button>
-              )}
-
-              <button
-                onClick={() => {
-                  const url = globalThis.location.href.split('?')[0];
-                  navigator.clipboard.writeText(url);
-                  success("Attribution link copied to clipboard!");
-                }}
-                className="p-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all border border-zinc-800"
-                title="Copy Attributable Link"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => void handleCopyLink()}
+              title="Copy session link"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#06080D] px-3 py-2 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+            >
+              <Share2 className="h-3.5 w-3.5" /> Share
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 relative z-10">
+      {/* Main Content */}
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-8 sm:px-6 lg:px-8">
+        {/* CRM Sponsor Banner */}
+        <BrokerSponsorSlot placement="webinar_sponsor_banner" />
 
-        {/* Dynamic co-branding partner block (High Visual Priority) */}
-        {partnerName && webinar.metadata?.co_brand_active !== false && (
-          <div className="mb-8 p-8 md:p-10 rounded-3xl bg-gradient-to-r from-amber-500/[0.02] to-transparent border border-amber-500/15 relative overflow-hidden group shadow-2xl">
-            <div className="absolute top-0 right-0 p-8 opacity-[0.02] pointer-events-none">
-              <HeartHandshake className="w-40 h-40 text-amber-500" />
-            </div>
-            <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-              <div className="space-y-3 text-center md:text-left">
-                <span className="text-[9px] font-black text-amber-500 uppercase tracking-widest block font-mono">Exclusive Brand Partnership</span>
-                <h3 className="text-xl md:text-2xl font-black text-white tracking-tight uppercase leading-none">
-                  IFX Trades <span className="text-amber-500">&amp;</span> {partnerName}
-                </h3>
-                <p className="text-[11px] text-zinc-500 max-w-xl leading-relaxed">
-                  A co-branded institutional masterclass engineered for professional clients and brokers. Integrated analysis pipelines and premium execution algorithms.
-                </p>
-              </div>
-              {partnerLogo && (
-                <div className="p-4 bg-zinc-950/80 border border-zinc-800 rounded-2xl shrink-0 shadow-lg">
-                  <img src={partnerLogo} alt={partnerName} className="h-8 w-auto object-contain opacity-90" />
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-10">
-
-          {/* LEFT: Main Content & Media (8 cols) */}
-          <div className="lg:col-span-8 space-y-10">
-
-            {/* Dynamic Media Section */}
-            <div className="relative aspect-video bg-zinc-950 rounded-3xl overflow-hidden border border-zinc-800 shadow-[0_20px_50px_rgba(0,0,0,0.6)] group ring-1 ring-white/5">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Left 8 Cols: Stage, Sponsor Logos, Tabs */}
+          <div className="space-y-8 lg:col-span-8">
+            {/* Video / Cover Stage */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] shadow-2xl"
+            >
               {(() => {
-                if (isLive) {
-                  const url = webinar.streaming_url || "";
-                  const isEmbed = url.includes("youtube.com") || url.includes("youtu.be") || url.includes("embed") || url.includes("vimeo.com");
-
+                if (isLive && webinar.streamingUrl) {
+                  const url = webinar.streamingUrl;
+                  const isEmbed =
+                    url.includes("youtube.com") ||
+                    url.includes("youtu.be") ||
+                    url.includes("embed") ||
+                    url.includes("vimeo.com");
                   if (isEmbed) {
                     return (
-                      <div className="aspect-video bg-black w-full h-full flex items-center justify-center">
-                        <iframe
-                          src={url}
-                          title={webinar.title}
-                          className="w-full h-full border-none"
-                          allowFullScreen
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        />
-                      </div>
+                      <iframe
+                        src={url.includes("watch?v=") ? url.replace("watch?v=", "embed/") : url}
+                        title={webinar.title}
+                        className="h-full w-full border-none"
+                        allowFullScreen
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      />
                     );
                   }
-
-                  return (
-                    <VideoPlayer
-                      src={url}
-                      title={webinar.title}
-                      isLive={true}
-                    />
-                  );
+                  return <VideoPlayer src={url} title={webinar.title} isLive />;
                 }
+
                 if (isRecorded) {
                   return (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center bg-zinc-950 overflow-hidden">
-                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(0,113,227,0.03),transparent_75%)] pointer-events-none" />
-                      <div className="relative z-10 space-y-6">
-                        <div className="w-16 h-16 bg-zinc-900 rounded-full flex items-center justify-center mb-4 border border-zinc-800 mx-auto shadow-xl">
-                          <BarChart3 className="w-6 h-6 text-[#0071e3]" />
-                        </div>
-                        <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight uppercase leading-none">
-                          Masterclass Archive <br />
-                          <span className="text-[#0071e3]">Clearance Granted</span>
+                    <div className="relative flex h-full w-full flex-col items-center justify-center p-8 text-center">
+                      <img
+                        src={webinar.coverImageUrl}
+                        alt={webinar.title}
+                        className="absolute inset-0 h-full w-full object-cover opacity-25"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
+                        }}
+                      />
+                      <div className="relative z-10 max-w-md space-y-4">
+                        <span className="inline-block rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                          Session Replay Available
+                        </span>
+                        <h2 className="text-2xl font-bold text-[#F8FAFC]">
+                          Archived Desk Recording
                         </h2>
-                        <p className="text-[11px] text-zinc-500 max-w-sm mx-auto leading-relaxed">
-                          Click below to stream the recorded session directly from the secure archival desks.
+                        <p className="text-sm text-[#CBD5E1]">
+                          Review the full market structure walkthrough and Q&amp;A transcript from this session.
                         </p>
-                        {webinar.recording_url ? (
+                        {webinar.recordingUrl ? (
                           <button
-                            onClick={() => globalThis.open(webinar.recording_url, '_blank')}
-                            className="inline-flex items-center gap-2 px-8 py-3.5 bg-white text-black font-black text-[10px] uppercase tracking-wider rounded-xl hover:bg-zinc-200 transition-all shadow-xl"
+                            type="button"
+                            onClick={() => globalThis.open(webinar.recordingUrl, "_blank")}
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
                           >
-                            Analyze Recording
-                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <Play className="h-4 w-4 fill-current" /> Watch Recording
                           </button>
                         ) : (
-                          <div className="text-[10px] text-amber-500 font-mono uppercase tracking-wider">Archived Signal Transmitted Successfully.</div>
+                          <p className="font-mono text-xs text-[#D4AF37]">
+                            Recording link is distributed to registered attendees.
+                          </p>
                         )}
                       </div>
                     </div>
                   );
                 }
 
-                // Upcoming Cover Display
                 return (
-                  <img 
-                    src={webinar.webinar_image_url || "/webinar_masterclass.png"} 
-                    alt={webinar.title} 
+                  <img
+                    src={webinar.coverImageUrl}
+                    alt={webinar.title}
+                    className="h-full w-full object-cover"
+                    referrerPolicy="no-referrer"
                     onError={(e) => {
-                      e.currentTarget.src = "/webinar_masterclass.png";
+                      const target = e.currentTarget;
+                      target.onerror = null;
+                      target.src = DEFAULT_FALLBACK_IMAGE;
                     }}
-                    className="w-full h-full object-cover opacity-90 transition-transform duration-700 ease-out group-hover:scale-102" 
                   />
                 );
               })()}
-            </div>
+            </motion.div>
 
-            {/* Dynamic Sponsor Banner space */}
-            {sponsors.length > 0 && webinar.metadata?.sponsors_active !== false && (
-              <div className="p-6 rounded-3xl bg-neutral-900/40 border border-zinc-800 space-y-5">
-                <span className="text-[8px] font-black text-zinc-500 uppercase tracking-widest block text-center font-mono">Masterclass Headline Sponsors</span>
-                <div className="flex flex-wrap items-center justify-center gap-6">
-                  {sponsors.map((sponsor) => (
+            {/* Sponsor Logos Strip */}
+            {(sponsors.length > 0 || webinar.sponsorLogos.length > 0 || webinar.sponsorBrokerName) && (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0D121D] px-5 py-4">
+                <div>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                    Session Co-Host &amp; Execution Sponsors
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#CBD5E1]">
+                    {webinar.sponsorBrokerName || "Vetted Multi-Regulated Execution Partners"}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-4">
+                  {sponsors.map((sp) => (
                     <a
-                      key={sponsor.id}
-                      href={sponsor.website_url || "#"}
+                      key={sp.id}
+                      href={sp.website_url || "#"}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-4 py-3 bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 rounded-xl transition-all flex items-center gap-2.5 group"
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#06080D] px-3 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/40"
                     >
-                      {sponsor.logo_url ? (
-                        <img src={sponsor.logo_url} alt={sponsor.name} className="h-5 w-auto object-contain opacity-60 group-hover:opacity-100 transition-opacity" />
-                      ) : (
-                        <span className="text-[9px] font-black text-white uppercase tracking-wider">{sponsor.name}</span>
-                      )}
-                      <span className="text-[7.5px] font-black uppercase tracking-widest text-[#0071e3] opacity-60 group-hover:opacity-100">{sponsor.tier}</span>
+                      {sp.logo_url ? (
+                        <img
+                          src={sp.logo_url}
+                          alt={sp.name}
+                          className="h-4 w-auto object-contain"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                      ) : null}
+                      <span>{sp.name}</span>
                     </a>
                   ))}
+                  {sponsors.length === 0 &&
+                    webinar.sponsorLogos.map((logo, idx) => (
+                      <div
+                        key={`${logo}-${idx}`}
+                        className="rounded-xl border border-white/10 bg-[#06080D] px-3.5 py-2"
+                      >
+                        <img
+                          src={logo}
+                          alt={`${webinar.sponsorBrokerName || "Session Sponsor"} logo`}
+                          className="h-5 w-auto object-contain opacity-90"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                        />
+                      </div>
+                    ))}
                 </div>
               </div>
             )}
 
-            {/* Dynamic Tabs (Overview, Speaker, Q&A) */}
+            {/* Tabs: Overview, Speaker, Q&A */}
             <div className="space-y-6">
-              <ul className="flex border-b border-zinc-800 overflow-x-auto hide-scrollbar gap-2" role="tablist">
-                {["Overview", "Speaker", "Q&A"].map((tab) => {
-                  const isActive = activeTab === tab.toLowerCase();
+              <div className="flex gap-2 border-b border-white/10" role="tablist">
+                {(
+                  [
+                    { id: "overview", label: "Overview" },
+                    { id: "speaker", label: "Speaker" },
+                    { id: "qa", label: "Q&A" },
+                  ] as const
+                ).map((tab) => {
+                  const isActive = activeTab === tab.id;
                   return (
-                    <li key={tab}>
-                      <button
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => setActiveTab(tab.toLowerCase())}
-                        className={`px-5 py-3 text-[10px] font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${isActive ? "text-[#0071e3]" : "text-zinc-500 hover:text-zinc-300"
-                          }`}
-                      >
-                        {tab}
-                        {isActive && <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0071e3] shadow-[0_0_8px_rgba(0,113,227,0.5)]" />}
-                      </button>
-                    </li>
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`relative px-5 py-3 text-xs font-bold uppercase tracking-wider transition ${
+                        isActive ? "text-[#D4AF37]" : "text-slate-400 hover:text-[#F8FAFC]"
+                      }`}
+                    >
+                      {tab.label}
+                      {isActive && (
+                        <motion.div
+                          layoutId="activeTabDetail"
+                          className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#D4AF37]"
+                        />
+                      )}
+                    </button>
                   );
                 })}
-              </ul>
+              </div>
 
-              <div className="prose prose-invert max-w-none">
-                {activeTab === "overview" && (
-                  <div className="text-zinc-400 leading-relaxed animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
-                    <p className="text-sm md:text-base text-zinc-300 font-medium leading-relaxed">{webinar.description}</p>
-                    {webinar.about_content && (
-                      <p className="text-[11.5px] text-zinc-400 leading-relaxed whitespace-pre-line bg-zinc-900/20 border border-zinc-800 p-5 rounded-2xl font-medium">{webinar.about_content}</p>
+              {activeTab === "overview" && (
+                <div className="space-y-6">
+                  <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-6">
+                    <h2 className="mb-3 text-base font-bold text-[#F8FAFC]">Session Briefing</h2>
+                    <p className="text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
+                      {webinar.description}
+                    </p>
+                    {webinar.aboutContent && webinar.aboutContent !== webinar.description && (
+                      <p className="mt-4 whitespace-pre-line border-t border-white/10 pt-4 text-sm leading-relaxed text-[#CBD5E1]">
+                        {webinar.aboutContent}
+                      </p>
                     )}
+                  </div>
 
-                    {/* Bento Box Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-                      {/* Box 1: Outcomes */}
-                      <div className="p-6 rounded-3xl bg-neutral-900/40 border border-zinc-800 backdrop-blur-md flex flex-col justify-between hover:border-zinc-700 transition-all duration-300">
-                        <div>
-                          <h4 className="text-white font-black text-[10px] uppercase tracking-widest mb-4 flex items-center gap-2 font-mono">
-                            <Star className="w-4 h-4 text-emerald-400" />
-                            Core Systematic Syllabus
-                          </h4>
-                          <ul className="space-y-3">
-                            {webinar.metadata?.learning_points && webinar.metadata.learning_points.length > 0 ? (
-                              webinar.metadata.learning_points.map((pt: string, i: number) => (
-                                <li key={i} className="flex items-start gap-2.5 text-[11px] text-zinc-400">
-                                  <Check className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
-                                  <span className="leading-relaxed font-medium">{pt}</span>
-                                </li>
-                              ))
-                            ) : (
-                              <li className="flex items-start gap-2.5 text-[11px] text-zinc-500 italic">
-                                <span>Learning points not yet specified for this session.</span>
-                              </li>
-                            )}
-                          </ul>
-                        </div>
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-6">
+                      <h3 className="mb-4 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+                        <Star className="h-4 w-4" /> Core Curriculum
+                      </h3>
+                      <ul className="space-y-3">
+                        {webinar.learningPoints.map((pt, i) => (
+                          <li key={`pt-${i}`} className="flex items-start gap-2.5 text-sm text-[#CBD5E1]">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                            <span>{pt}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D121D] p-6">
+                      <div>
+                        <h3 className="mb-3 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                          <ShieldCheck className="h-4 w-4" /> Educational Compliance
+                        </h3>
+                        <p className="text-sm leading-relaxed text-[#CBD5E1]">
+                          All live briefings focus strictly on macro liquidity frameworks, transparent white-box MQL5/Python engineering, and risk containment (&lt;4.5% drawdown thresholds). Zero client custody or managed-fund claims.
+                        </p>
                       </div>
-
-                      {/* Box 2: Sovereign Compliance */}
-                      <div className="p-6 rounded-3xl bg-neutral-900/40 border border-zinc-800 backdrop-blur-md flex flex-col justify-between hover:border-zinc-700 transition-all duration-300">
-                        <div>
-                          <h4 className="text-white font-black text-[10px] uppercase tracking-widest mb-4 flex items-center gap-2 font-mono">
-                            <ShieldCheck className="w-4 h-4 text-[#0071e3]" />
-                            Sovereign Risk Protocol
-                          </h4>
-                          <p className="text-[11px] leading-relaxed text-zinc-400 font-medium">
-                            Every algorithmic execution flow, indicator structure, and backtesting scenario conforms strictly to global B2B tier-1 risk frameworks. Zero-custody client protocols are enforced across all signals.
-                          </p>
-                        </div>
-                        <div className="mt-4 pt-3 border-t border-zinc-800/40 text-[8.5px] font-mono text-zinc-500 uppercase tracking-wider">
-                          Audited By: IFX Risk Desk
-                        </div>
-                      </div>
-
-                      {/* Box 3: Attendee Profit & Commercial ROI */}
-                      <div className="p-6 rounded-3xl bg-neutral-900/40 border border-zinc-800 backdrop-blur-md flex flex-col justify-between hover:border-zinc-700 transition-all duration-300">
-                        <div>
-                          <h4 className="text-white font-black text-[10px] uppercase tracking-widest mb-4 flex items-center gap-2 font-mono">
-                            <Zap className="w-4 h-4 text-amber-500" />
-                            Attendee Commercial ROI
-                          </h4>
-                          <ul className="space-y-3 text-[11px] text-zinc-400 font-medium">
-                            <li className="flex items-start gap-2">
-                              <span className="text-[#0071e3] font-black font-mono mt-0.5">•</span>
-                              <span><strong>Yield Edge</strong>: 12-15% reduction in slippage overhead utilizing matching engine prioritization models.</span>
-                            </li>
-                            <li className="flex items-start gap-2">
-                              <span className="text-[#0071e3] font-black font-mono mt-0.5">•</span>
-                              <span><strong>MT5 Binaries</strong>: Direct handover of compiled EX5 files for live client server testing.</span>
-                            </li>
-                            <li className="flex items-start gap-2">
-                              <span className="text-[#0071e3] font-black font-mono mt-0.5">•</span>
-                              <span><strong>Latency Edge</strong>: Optimization scripts designed for latency benchmarks &lt;1.2ms.</span>
-                            </li>
-                          </ul>
-                        </div>
-                        <div className="mt-4 pt-3 border-t border-zinc-800/40 text-[8.5px] font-mono text-amber-500 uppercase tracking-wider">
-                          Est. Value: $1,499.00 / Seat
-                        </div>
+                      <div className="mt-4 border-t border-white/10 pt-3 font-mono text-[11px] text-slate-400">
+                        IFXTrades Market Desk · Est. 2018
                       </div>
                     </div>
                   </div>
-                )}
+                </div>
+              )}
 
-                {activeTab === "speaker" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-8">
-                    <div className="flex flex-col md:flex-row gap-8 md:gap-10 items-center bg-neutral-900/40 border border-zinc-800 rounded-3xl p-8">
-                      <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl overflow-hidden shrink-0 border border-zinc-800 shadow-xl relative group">
-                        <img 
-                          src={webinar.speaker_profile_url || "/assets/images/categories/macro-intelligence.svg"} 
-                          alt={webinar.speaker_name}
-                          onError={(e) => {
-                            e.currentTarget.src = "/assets/images/categories/macro-intelligence.svg";
-                          }}
-                          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
-                        />
-                      </div>
-                      <div className="text-center md:text-left space-y-3">
-                        <div>
-                          <h3 className="text-lg md:text-xl font-black text-white uppercase">{webinar.speaker_name}</h3>
-                          {webinar.speaker_role && (
-                            <p className="text-[#0071e3] font-black uppercase tracking-widest text-[8.5px] mt-1 font-mono">{webinar.speaker_role}</p>
-                          )}
-                        </div>
-                        {webinar.metadata?.author_bio && (
-                          <p className="text-[11.5px] text-zinc-400 leading-relaxed max-w-xl">
-                            {webinar.metadata.author_bio}
-                          </p>
-                        )}
-                      </div>
+              {activeTab === "speaker" && (
+                <div className="space-y-6">
+                  <div className="flex flex-col items-center gap-6 rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:flex-row sm:items-start sm:p-8">
+                    <img
+                      src={webinar.speakerPortraitUrl}
+                      alt={webinar.speakerName}
+                      className="h-24 w-24 shrink-0 rounded-2xl border border-white/15 object-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        target.onerror = null;
+                        target.src = DEFAULT_FALLBACK_IMAGE;
+                      }}
+                    />
+                    <div className="space-y-2 text-center sm:text-left">
+                      <h2 className="text-xl font-bold text-[#F8FAFC]">{webinar.speakerName}</h2>
+                      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
+                        {webinar.speakerRole}
+                      </p>
+                      <p className="text-sm leading-relaxed text-[#CBD5E1]">{webinar.speakerBio}</p>
                     </div>
-
-                    {/* Additional Speaker Showcase Images */}
-                    {Array.isArray(webinar.speaker_images) && webinar.speaker_images.length > 0 && (
-                      <div className="space-y-4">
-                        <h4 className="text-[8.5px] font-black text-zinc-500 font-mono uppercase tracking-widest">Speaker Showcase &amp; Telemetry</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                          {webinar.speaker_images.map((imgUrl, idx) => (
-                            <div key={idx} className="aspect-square rounded-2xl overflow-hidden border border-zinc-800 bg-neutral-900/20 group hover:border-zinc-700 transition-all duration-300">
-                              <img
-                                src={imgUrl}
-                                alt={`${webinar.speaker_name} showcase ${idx + 1}`}
-                                className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity duration-300"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
-                )}
 
-                {activeTab === "qa" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-8">
-                    <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-                      <h3 className="text-[9px] font-black text-white uppercase tracking-widest font-mono">Intelligence Dispatch Feed</h3>
-                      <span className="text-[7.5px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full uppercase tracking-wider font-mono">
-                        Secure Desks Live
-                      </span>
-                    </div>
-
-                    {user ? (
-                      <form onSubmit={handlePostQuestion} className="p-5 rounded-2xl bg-neutral-900/40 border border-zinc-800 space-y-4">
-                        <span className="text-[8px] font-black text-zinc-500 uppercase tracking-widest block font-mono">Submit strategy transmission to quantitative desk</span>
-                        <div className="flex gap-4">
-                          <input
-                            type="text"
-                            placeholder="State your systematic trading query..."
-                            value={questionText}
-                            onChange={(e) => setQuestionText(e.target.value)}
-                            disabled={submittingQuestion}
-                            className="flex-1 bg-black border border-zinc-800 rounded-xl px-4 py-3 text-xs text-white outline-none focus:border-zinc-700 transition-all placeholder:text-zinc-600"
+                  {webinar.speakerImages.length > 0 && (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                      {webinar.speakerImages.map((imgUrl, idx) => (
+                        <div
+                          key={`${imgUrl}-${idx}`}
+                          className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#0D121D]"
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`${webinar.speakerName} exhibit ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
+                            }}
                           />
-                          <button
-                            type="submit"
-                            disabled={submittingQuestion || !questionText.trim()}
-                            className="px-6 py-3 bg-white hover:bg-zinc-200 text-black text-[10px] font-black uppercase tracking-widest rounded-xl disabled:opacity-50 transition-all flex items-center gap-2 shrink-0"
-                          >
-                            {submittingQuestion ? "Transmitting..." : "Submit Question"}
-                            <Send className="w-3 h-3" />
-                          </button>
                         </div>
-                      </form>
-                    ) : (
-                      <div className="p-6 rounded-2xl bg-neutral-900/20 border border-zinc-800 text-center">
-                        <p className="text-[10px] text-zinc-500 uppercase font-black tracking-widest font-mono">Establish client session to transmit strategy queries.</p>
-                      </div>
-                    )}
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-                    <div className="space-y-4">
-                      {Array.isArray(webinar.q_and_a) && webinar.q_and_a.length > 0 ? webinar.q_and_a.map((qa: any, idx: number) => (
-                        <div key={`${qa.question}-${idx}`} className="p-5 rounded-2xl bg-neutral-900/40 border border-zinc-800 hover:border-zinc-700 transition-all duration-300">
-                          <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                            <h4 className="text-white font-black uppercase text-[11px] flex items-start gap-2.5">
-                              <span className="text-[#0071e3] font-mono">Q.</span>
+              {activeTab === "qa" && (
+                <div className="space-y-6">
+                  {user ? (
+                    <form
+                      onSubmit={handlePostQuestion}
+                      className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5"
+                    >
+                      <label className="block font-mono text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
+                        Submit a Strategy Question for Live Q&amp;A
+                      </label>
+                      <div className="flex flex-col gap-3 sm:flex-row">
+                        <input
+                          type="text"
+                          placeholder="Ask about macro scenarios, risk sizing, or EA news filters..."
+                          value={questionText}
+                          onChange={(e) => setQuestionText(e.target.value)}
+                          disabled={submittingQuestion}
+                          className="flex-1 rounded-xl border border-white/10 bg-[#06080D] px-4 py-2.5 text-sm text-[#F8FAFC] placeholder-slate-500 outline-none focus:border-[#D4AF37]"
+                        />
+                        <button
+                          type="submit"
+                          disabled={submittingQuestion || !questionText.trim()}
+                          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e] disabled:opacity-50"
+                        >
+                          {submittingQuestion ? "Submitting..." : "Submit"} <Send className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 text-center">
+                      <p className="text-xs text-[#CBD5E1]">
+                        Sign in to submit live Q&amp;A questions ahead of the broadcast.
+                      </p>
+                    </div>
+                  )}
+
+                  {webinar.qAndA.length > 0 ? (
+                    <div className="space-y-3">
+                      {webinar.qAndA.map((qa, idx) => (
+                        <div
+                          key={`${qa.question}-${idx}`}
+                          className="rounded-2xl border border-white/10 bg-[#0D121D] p-5"
+                        >
+                          <div className="mb-2 flex items-start justify-between gap-3">
+                            <h3 className="text-sm font-bold text-[#F8FAFC]">
+                              <span className="mr-2 font-mono text-[#D4AF37]">Q.</span>
                               {qa.question}
-                            </h4>
-                            {qa.asked_by && (
-                              <span className="text-[7.5px] font-mono text-zinc-600 uppercase">Signature: {qa.asked_by.slice(0, 10)}</span>
-                            )}
+                            </h3>
                           </div>
-                          <p className="text-zinc-400 leading-relaxed text-[11px] flex items-start gap-2.5 ml-3">
-                            <span className="text-emerald-400 font-bold font-mono">A.</span>
+                          <p className="text-sm leading-relaxed text-[#CBD5E1]">
+                            <span className="mr-2 font-mono font-bold text-[#10B981]">A.</span>
                             {qa.answer}
                           </p>
                         </div>
-                      )) : (
-                        <div className="py-10 text-center border border-dashed border-zinc-800 rounded-2xl bg-neutral-900/20">
-                          <p className="text-[9px] text-zinc-600 font-black uppercase tracking-widest font-mono">No strategy queries logged for this cycle.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT: Embedded Registration Page Card (4 cols) */}
-          <div id="registration-card" className="lg:col-span-4">
-            <div className="bg-[#121214]/80 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 shadow-[0_10px_30px_rgba(0,0,0,0.5)] relative overflow-hidden space-y-6 ring-1 ring-white/5">
-              <div className="absolute top-0 right-0 p-6 opacity-[0.01] pointer-events-none transform translate-x-4 -translate-y-4">
-                <ShieldCheck className="w-40 h-40 text-emerald-500" />
-              </div>
-
-              {/* Dynamic Countdown Timer */}
-              {(isUpcoming || isLive) && (
-                <WebinarCountdown dateTime={webinar.date_time} />
-              )}
-
-              {isUpcoming || isLive ? (
-                <>
-                  {!isRegistered ? (
-                    // EMBEDDED REGISTRATION INTERFACE
-                    <div className="space-y-5">
-                      <div className="space-y-2">
-                        <span className="text-[7.5px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-                          Seat Allocation Active
-                        </span>
-                        <h3 className="text-lg font-black text-white uppercase tracking-tight">Claim Briefing Seat</h3>
-                        <p className="text-[11px] text-zinc-500 leading-relaxed">
-                          Complete details to generate execution keys for this masterclass cycle.
-                        </p>
-                      </div>
-
-                      <form onSubmit={handleInlineRegister} className="space-y-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[8.5px] font-black text-zinc-500 uppercase tracking-widest block font-mono">Full Name</label>
-                          <div className="relative">
-                            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600" />
-                            <input
-                              type="text"
-                              required
-                              placeholder="Sarah Jenkins"
-                              value={regName}
-                              onChange={(e) => setRegName(e.target.value)}
-                              className="w-full bg-black border border-zinc-800 rounded-xl py-3 pl-10 pr-4 text-xs text-white outline-none focus:border-zinc-700 transition-all placeholder:text-zinc-700"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-[8.5px] font-black text-zinc-500 uppercase tracking-widest block font-mono">Corporate Email Address</label>
-                          <div className="relative">
-                            <Send className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600" />
-                            <input
-                              type="email"
-                              required
-                              placeholder="s.jenkins@brokerage.com"
-                              value={regEmail}
-                              onChange={(e) => setRegEmail(e.target.value)}
-                              className="w-full bg-black border border-zinc-800 rounded-xl py-3 pl-10 pr-4 text-xs text-white outline-none focus:border-zinc-700 transition-all placeholder:text-zinc-700"
-                            />
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={registering}
-                          className="w-full py-3.5 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[10px] font-black uppercase tracking-[0.15em] rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-1 group"
-                        >
-                          {registering ? "Processing Seat..." : "Establish Clearance Keys"}
-                          <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                        </button>
-                      </form>
+                      ))}
                     </div>
                   ) : (
-                    // TICKETING AND CLEARANCE CONFIRMED STATE
-                    <div className="space-y-5 text-center py-4">
-                      <>
-                        <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-2">
-                          <Check className="w-6 h-6 text-emerald-400" />
-                        </div>
-                        <div className="space-y-2">
-                          <span className="text-[8px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-                            Seat Verified
-                          </span>
-                          <h3 className="text-base font-black text-white uppercase tracking-tight">Access Confirmed</h3>
-                          <p className="text-[11px] text-zinc-500 leading-relaxed">
-                            Your seat is successfully reserved. Use the live stream dispatch bridge below to connect.
-                          </p>
-                        </div>
-
-                        <div className="p-4 bg-black/40 border border-zinc-800 rounded-2xl text-left space-y-2.5 text-[10px]">
-                          <div className="text-zinc-500 font-bold uppercase tracking-wider text-[8px] font-mono">Client Credentials:</div>
-                          <div className="text-zinc-400 flex justify-between">
-                            <span className="text-zinc-600">Client:</span>
-                            <span className="font-mono">{regName || user?.email}</span>
-                          </div>
-                          <div className="text-zinc-400 flex justify-between">
-                            <span className="text-zinc-600">Schedule:</span>
-                            <span>{new Date(webinar.date_time).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
-                          </div>
-                          <div className="text-zinc-400 flex justify-between">
-                            <span className="text-zinc-600">Lead Strategist:</span>
-                            <span>{webinar.speaker_name}</span>
-                          </div>
-                        </div>
-
-                        {isLive && webinar.streaming_url && (
-                          <a
-                            href={webinar.streaming_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-full py-3.5 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[10px] font-black uppercase tracking-[0.15em] rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-1.5 group animate-pulse"
-                          >
-                            Join Live Stream Now
-                            <Play className="w-3.5 h-3.5 fill-current" />
-                          </a>
-                        )}
-                      </>
+                    <div className="rounded-2xl border border-dashed border-white/10 bg-[#0D121D]/50 py-10 text-center">
+                      <p className="text-xs text-slate-400">
+                        No attendee questions submitted yet for this briefing.
+                      </p>
                     </div>
-                  )}
-                </>
-              ) : (
-                // PAST/RECORDED MASTERCLASS DATA
-                <div className="space-y-5">
-                  <div className="space-y-2">
-                    <span className="text-[8px] font-black text-zinc-500 bg-zinc-900 border border-zinc-850 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-                      Session Concluded
-                    </span>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight">Archived Session</h3>
-                    <p className="text-[11px] text-zinc-500 leading-relaxed">
-                      This masterclass cycle has fully ended. Archive streaming link is active on the left stage.
-                    </p>
-                  </div>
-
-                  {webinar.recording_url && (
-                    <button
-                      onClick={() => globalThis.open(webinar.recording_url, '_blank')}
-                      className="w-full py-3.5 bg-zinc-800 hover:bg-zinc-700 text-white text-[10px] font-black uppercase tracking-[0.15em] rounded-xl transition-all flex items-center justify-center gap-1.5 group"
-                    >
-                      Analyze Recording
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                    </button>
                   )}
                 </div>
               )}
-
-              {/* General Technical Specifications block */}
-              <div className="pt-5 border-t border-zinc-800/80 space-y-4">
-                <h4 className="text-[8.5px] font-black text-white uppercase tracking-widest font-mono">Specifications</h4>
-                <div className="space-y-2.5 text-[9px] text-zinc-500 uppercase tracking-wider font-bold">
-                  <div className="flex justify-between">
-                    <span className="text-zinc-600 font-mono">Format</span>
-                    <span className="text-emerald-400 font-mono">Online Stream</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-600 font-mono">Capacity</span>
-                    <span>{webinar.max_attendees} Slots</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-zinc-600 font-mono">Q&amp;A Panel</span>
-                    <span>Interactive</span>
-                  </div>
-                </div>
-              </div>
-
             </div>
           </div>
 
+          {/* Right 4 Cols: Registration Card */}
+          <aside id="registration-card" className="lg:col-span-4">
+            <div className="sticky top-24 space-y-5 rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-6 shadow-2xl">
+              {isUpcoming && <WebinarCountdown dateTime={webinar.dateTime} />}
+
+              <div className="space-y-2 rounded-xl border border-white/10 bg-[#06080D]/60 p-4 font-mono text-xs tabular-nums">
+                <div className="flex items-center justify-between text-[#CBD5E1]">
+                  <span className="inline-flex items-center gap-1.5 text-slate-400">
+                    <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" /> Date
+                  </span>
+                  <span>
+                    {new Date(webinar.dateTime).toLocaleDateString("en-US", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[#CBD5E1]">
+                  <span className="inline-flex items-center gap-1.5 text-slate-400">
+                    <Clock className="h-3.5 w-3.5 text-[#38BDF8]" /> Time
+                  </span>
+                  <span>
+                    {new Date(webinar.dateTime).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[#CBD5E1]">
+                  <span className="inline-flex items-center gap-1.5 text-slate-400">
+                    <Users className="h-3.5 w-3.5 text-[#10B981]" /> Capacity
+                  </span>
+                  <span>
+                    {realRegCount} / {webinar.maxAttendees}
+                  </span>
+                </div>
+              </div>
+
+              {isUpcoming ? (
+                !isRegistered ? (
+                  <form onSubmit={handleInlineRegister} className="space-y-4">
+                    <div>
+                      <span className="inline-block rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
+                        Free Registration Open
+                      </span>
+                      <h2 className="mt-2 text-lg font-bold text-[#F8FAFC]">Reserve Your Seat</h2>
+                      <p className="mt-1 text-xs leading-relaxed text-[#CBD5E1]">
+                        Receive the calendar invite and live desk stream link prior to broadcast.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Alex Morgan"
+                          value={regName}
+                          onChange={(e) => setRegName(e.target.value)}
+                          className="w-full rounded-xl border border-white/10 bg-[#06080D] py-2.5 pr-4 pl-10 text-sm text-[#F8FAFC] placeholder-slate-500 outline-none focus:border-[#D4AF37]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                        <input
+                          type="email"
+                          required
+                          placeholder="name@domain.com"
+                          value={regEmail}
+                          onChange={(e) => setRegEmail(e.target.value)}
+                          className="w-full rounded-xl border border-white/10 bg-[#06080D] py-2.5 pr-4 pl-10 text-sm text-[#F8FAFC] placeholder-slate-500 outline-none focus:border-[#D4AF37]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Telegram Handle (Optional)
+                      </label>
+                      <div className="relative">
+                        <MessageSquare className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                        <input
+                          type="text"
+                          placeholder="@handle"
+                          value={regTelegram}
+                          onChange={(e) => setRegTelegram(e.target.value)}
+                          className="w-full rounded-xl border border-white/10 bg-[#06080D] py-2.5 pr-4 pl-10 text-sm text-[#F8FAFC] placeholder-slate-500 outline-none focus:border-[#D4AF37]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Primary Market Focus
+                      </label>
+                      <select
+                        value={regSegment}
+                        onChange={(e) =>
+                          setRegSegment(
+                            e.target.value as "forex" | "crypto" | "indices" | "algo" | "ib"
+                          )
+                        }
+                        className="w-full rounded-xl border border-white/10 bg-[#06080D] px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none focus:border-[#D4AF37]"
+                      >
+                        <option value="forex">G10 Forex &amp; Spot Gold</option>
+                        <option value="algo">MQL5 / Automated Risk Systems</option>
+                        <option value="indices">Global Equity Indices</option>
+                        <option value="crypto">Digital Assets</option>
+                        <option value="ib">Broker / IB Partnership Desk</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={registering}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] py-3 text-xs font-bold uppercase tracking-wider text-[#06080D] shadow-lg shadow-[#D4AF37]/20 transition hover:bg-[#e6c86e] disabled:opacity-50"
+                    >
+                      {registering ? "Confirming Seat..." : "Confirm Webinar Seat"}
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </form>
+                ) : (
+                  <div className="space-y-4 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-5 text-center">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#10B981]/20 text-[#10B981]">
+                      <Check className="h-6 w-6" />
+                    </div>
+                    <h3 className="text-base font-bold text-[#F8FAFC]">Seat Confirmed</h3>
+                    <p className="text-xs leading-relaxed text-[#CBD5E1]">
+                      Your registration has been recorded
+                      {confirmationId ? ` (${confirmationId})` : ""}. Watch your inbox for the broadcast join link.
+                    </p>
+                    {isLive && webinar.streamingUrl && (
+                      <a
+                        href={webinar.streamingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
+                      >
+                        <Play className="h-4 w-4 fill-current" /> Join Live Stream
+                      </a>
+                    )}
+                  </div>
+                )
+              ) : (
+                <div className="space-y-3 text-center">
+                  <span className="inline-block rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                    Session Concluded
+                  </span>
+                  <h3 className="text-base font-bold text-[#F8FAFC]">Archived Replay</h3>
+                  <p className="text-xs leading-relaxed text-[#CBD5E1]">
+                    This broadcast has concluded. Access the recording directly on the stage player.
+                  </p>
+                </div>
+              )}
+
+              <p className="border-t border-white/10 pt-3 text-[11px] leading-relaxed text-slate-400">
+                IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+              </p>
+            </div>
+          </aside>
         </div>
       </div>
     </div>

@@ -28,9 +28,9 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, custom algorithmic trading bot, MT5 expert advisor development, private quant consulting`,
   },
   "/solutions/bridge": {
-    title: "MT4/MT5 Execution Bridging | Equinix NY4 Co-Location | IFX Trades",
-    description: "Deploy sub-millisecond MT4/MT5 execution bridges. Ultra-low latency FIX API routing co-located in Equinix NY4/LD4 fiber loops with smart order routing (SOR).",
-    keywords: "IFX Trades, IFX, FX, MT4 MT5 bridging, execution bridges, FIX API alignment, smart order routing, sub-millisecond latency profiling, Equinix NY4 cross-connection, broker server bridging",
+    title: "MT4/MT5 Custom Algo Engineering & Bridge Integration | IFXTrades",
+    description: "Custom MQL4/MQL5 and Python execution systems built to client specifications with automated drawdown and slippage guardrails.",
+    keywords: "IFXTrades, MT4 MT5 custom coding, MQL5 engineering, execution diagnostics, custom algorithm development",
   },
   "/solutions/custom": {
     title: "Custom Strategy Engineering | IFX Trades",

@@ -1,0 +1,46 @@
+name: IFXTrades 24/7 Autonomous Cloud Crons
+
+on:
+  schedule:
+    # Run every 15 minutes 24/7 (zero local PC required)
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-ifx-autonomous-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sync Live News, Photos & Readback Verify
+        env:
+          IFX_BASE_URL: ${{ secrets.IFX_BASE_URL || 'https://www.ifxtrades.com' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_URL="${IFX_BASE_URL:-https://www.ifxtrades.com}"
+          echo "Triggering 24/7 news+media sync against ${BASE_URL}"
+          curl -sfS -m 25 -H "Authorization: Bearer ${CRON_SECRET}" "${BASE_URL}/api/cron/sync-news-media" || echo "::warning::News sync skipped or deferred"
+
+      - name: Sync Weekly Live Economic Calendar
+        env:
+          IFX_BASE_URL: ${{ secrets.IFX_BASE_URL || 'https://www.ifxtrades.com' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_URL="${IFX_BASE_URL:-https://www.ifxtrades.com}"
+          curl -sfS -m 25 -H "Authorization: Bearer ${CRON_SECRET}" "${BASE_URL}/api/cron/sync-calendar" || echo "::warning::Calendar sync skipped or deferred"
+
+      - name: Run Live Broadcaster (Kill-Switch & Approval Enforced)
+        env:
+          IFX_BASE_URL: ${{ secrets.IFX_BASE_URL || 'https://www.ifxtrades.com' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_URL="${IFX_BASE_URL:-https://www.ifxtrades.com}"
+          curl -sfS -m 25 -H "Authorization: Bearer ${CRON_SECRET}" "${BASE_URL}/api/cron/live-broadcaster" || echo "::warning::Broadcaster skipped or deferred"
+
+      - name: CRM SLA Digest & Telemetry Rollup (Every Top of Hour)
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.schedule, '0 ')
+        env:
+          IFX_BASE_URL: ${{ secrets.IFX_BASE_URL || 'https://www.ifxtrades.com' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_URL="${IFX_BASE_URL:-https://www.ifxtrades.com}"
+          curl -sfS -m 25 -H "Authorization: Bearer ${CRON_SECRET}" "${BASE_URL}/api/cron/crm-sla-digest" || echo "::warning::SLA digest skipped"

@@ -30,8 +30,8 @@ const Webinars = lazy(() => import("./pages/Webinars").then(m => ({ default: m.W
 const WebinarDetail = lazy(() => import("./pages/WebinarDetail").then(m => ({ default: m.WebinarDetail })));
 const Blog = lazy(() => import("./pages/Blog").then(m => ({ default: m.Blog })));
 const BlogDetail = lazy(() => import("./pages/BlogDetail").then(m => ({ default: m.BlogDetail })));
-const Research = lazy(() => import("./pages/Research").then(m => ({ default: m.Research })));
 const Intelligence = lazy(() => import("./pages/Intelligence").then(m => ({ default: m.Intelligence })));
+const NewsArticleDetail = lazy(() => import("./pages/NewsArticleDetail").then(m => ({ default: m.NewsArticleDetail })));
 const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m => ({ default: m.EconomicCalendar })));
 const CalculatorsHub = lazy(() => import("./pages/CalculatorsHub").then(m => ({ default: m.CalculatorsHub })));
 const Community = lazy(() => import("./pages/Community").then(m => ({ default: m.Community })));
@@ -91,8 +91,9 @@ const AnimatedRoutes = () => {
 
               {/* Markets, Intelligence, Calendar, Research & Blog */}
               <Route path="/intelligence" element={<Intelligence />} />
+              <Route path="/intelligence/:id" element={<NewsArticleDetail />} />
               <Route path="/calendar" element={<EconomicCalendar />} />
-              <Route path="/research" element={<Research />} />
+              <Route path="/research" element={<Navigate to="/blog" replace />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogDetail />} />
               <Route path="/search" element={<SearchRedirect />} />

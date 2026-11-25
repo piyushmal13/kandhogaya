@@ -81,8 +81,8 @@ export const Pricing: React.FC = () => {
             <button
               onClick={() => setActiveCommercialTrack("research")}
               className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${activeCommercialTrack === "research"
-                  ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
-                  : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
+                ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
+                : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
                 }`}
             >
               <Building className="w-4 h-4" /> Track A: Pro Desk Research
@@ -91,8 +91,8 @@ export const Pricing: React.FC = () => {
             <button
               onClick={() => setActiveCommercialTrack("licensing")}
               className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${activeCommercialTrack === "licensing"
-                  ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
-                  : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
+                ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
+                : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
                 }`}
             >
               <Cpu className="w-4 h-4" /> Track B: Custom Algo Engineering

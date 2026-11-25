@@ -1,80 +1,157 @@
+import type { JSX } from "react";
+import { Link } from "react-router-dom";
 import { LegalDocument } from "../../components/site/LegalDocument";
 
-export const RiskDisclosure = () => (
+const SECTION_CLS = "space-y-4 border-b border-white/10 pb-8 last:border-b-0 last:pb-0";
+const H2_CLS = "text-xl sm:text-2xl font-bold tracking-tight text-[#F8FAFC] leading-snug";
+const P_CLS = "text-sm sm:text-[15px] leading-7 text-[#CBD5E1]";
+const UL_CLS = "list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-7 text-[#CBD5E1]";
+const STRONG_CLS = "font-semibold text-[#F8FAFC]";
+const LINK_CLS =
+  "font-medium text-[#D4AF37] underline decoration-[#D4AF37]/40 underline-offset-4 transition-colors hover:text-[#F8FAFC]";
+
+export const RiskDisclosure = (): JSX.Element => (
   <LegalDocument
-    title="Institutional Risk Disclosure & Software Agreement"
-    description="This document governs the operational scope of IFXTrades, detailing leverage risks, algorithmic execution risks, licensing limits, and client risk attribution."
+    title="Risk Disclosure & Non-Advisory Notice"
+    description="Mandatory risk disclosures covering leveraged FX and CFD markets, Tradebook analytics, Strategy Risk Auditor diagnostics, custom algorithm engineering, on-chain stablecoin settlement, and commercial broker sponsorships."
     path="/risk"
-    updated="June 2026"
+    updated="November 2026"
   >
-    <section>
-      <h2>Clause 1: Corporate Status & Software Development Scope</h2>
-      <blockquote>
-        IFXTrades operates strictly as a quantitative software development laboratory. We design, compile, and configure customized automated trading bots and indicators for clients based on their unique project specifications and parameters.
-      </blockquote>
-      <p>
-        Our services are purely technical. We do not hold client funds, manage accounts, or act as an authorized financial advisor or broker-dealer.
-      </p>
-    </section>
+    <div className="space-y-8">
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>1. Independent Publisher Status &amp; Non-Advisory Notice</h2>
+        <blockquote className="rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] px-5 py-4 text-sm leading-7 text-[#F8FAFC]">
+          IFXTrades (Est. 2018) operates strictly as an independent digital financial software and market research publisher (
+          <a href="mailto:support@ifxtrades.com" className={LINK_CLS}>
+            support@ifxtrades.com
+          </a>
+          ) without retail brokerage branches or client fund custody. We do not hold client funds, accept trading deposits, execute retail orders, or act as a broker-dealer, asset manager, or investment advisor.
+        </blockquote>
+        <p className={P_CLS}>
+          No market briefing, economic calendar note, webinar session, Tradebook metric, Risk Auditor report, calculator output, or custom software deliverable published on IFXTrades constitutes financial, legal, tax, or investment advice, nor does it create a fiduciary relationship.
+        </p>
+      </section>
 
-    <section>
-      <h2>Clause 2: Leverage and CFD High-Risk Warning</h2>
-      <p>
-        Trading Contracts for Difference (CFDs) on margin carries a high level of risk and may not be suitable for all investors. Leveraged products amplify both gains and losses:
-      </p>
-      <ul>
-        <li><strong>Rapid Capital Depletion:</strong> High leverage can cause you to lose your entire trading balance within seconds or minutes in volatile market conditions.</li>
-        <li><strong>Margin Calls and Liquidation:</strong> If your account equity falls below the broker's margin requirements, your positions will be automatically liquidated (stopped out), and you will suffer permanent capital loss.</li>
-        <li><strong>No Capital Guarantees:</strong> You should never trade with capital you cannot afford to lose. There is zero guarantee that any trading system, indicator, or automated bot will generate profit or avoid drawdown.</li>
-      </ul>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>2. High-Risk Warning: Leveraged Foreign Exchange, CFDs &amp; Digital Assets</h2>
+        <p className={P_CLS}>
+          Trading foreign exchange (FX), Contracts for Difference (CFDs), commodities, indices, and digital assets on margin involves a high degree of financial risk and is not suitable for every market participant:
+        </p>
+        <ul className={UL_CLS}>
+          <li>
+            <strong className={STRONG_CLS}>Magnified Losses via Leverage:</strong> Small adverse price movements or spread expansions around macroeconomic announcements can deplete margin equity rapidly and result in losses exceeding initial expectations.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Margin Calls &amp; Forced Liquidation:</strong> If account equity breaches a broker&apos;s maintenance margin threshold, open positions may be liquidated automatically without prior notice, crystallizing permanent capital loss.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>No Profit or Drawdown Guarantees:</strong> Never allocate risk capital you cannot afford to lose. No quantitative indicator, automated script, or research framework can guarantee profits or protect against sudden market gaps.
+          </li>
+        </ul>
+      </section>
 
-    <section>
-      <h2>Clause 3: Algorithmic and Systematic Execution Risks</h2>
-      <p>
-        Automated and systematic trading algorithms depend heavily on technological infrastructure and server connectivity. By deploying our software, you acknowledge the following inherent risks:
-      </p>
-      <ul>
-        <li><strong>Execution Lags & Slippage:</strong> Market volatility, broker routing latency, and server delays can cause orders to be filled at prices significantly different from those expected (slippage).</li>
-        <li><strong>Code and Loop Anomalies:</strong> Algorithmic systems are subject to bugs, execution conflicts, or loops where trades may execute repeatedly. Extreme spreads or abnormal broker data feeds can trigger unintended position sizing.</li>
-        <li><strong>Infrastructure Outages:</strong> VPS server downtime, broker API disconnects, internet latency, and socket errors can block algorithm execution or prevent stop-loss orders from triggering.</li>
-      </ul>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>3. Analytical, Simulation &amp; Tradebook Tool Limitations</h2>
+        <p className={P_CLS}>
+          Tools provided across IFXTrades are analytical aids subject to structural limitations:
+        </p>
+        <ul className={UL_CLS}>
+          <li>
+            <strong className={STRONG_CLS}>Hypothetical Testing &amp; Strategy Risk Auditor:</strong> Audits, drawdown rules (such as 4.5% evaluation thresholds), and historical OHLCV simulations on{" "}
+            <Link to="/auditor" className={LINK_CLS}>
+              /auditor
+            </Link>{" "}
+            evaluate historical or rule-based patterns with the benefit of hindsight. Simulated or historical test metrics cannot replicate live order-book depth, variable spread widening, dealer requotes, overnight swap costs, or psychological execution factors. Past performance is never indicative of future results.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>$10 Tradebook &amp; Execution Diary:</strong> Statement previews and analytics parsed from MT4, MT5, HTML, XML, or CSV uploads on{" "}
+            <Link to="/journal" className={LINK_CLS}>
+              /journal
+            </Link>{" "}
+            rely entirely on historical trade logs supplied by the user without brokerage custody or investor password storage. Missing tickets, partial broker exports, or mismatched account currencies directly affect computed statistics.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Quantitative Calculators &amp; Market Intelligence:</strong> Outputs from{" "}
+            <Link to="/calculators" className={LINK_CLS}>
+              /calculators
+            </Link>
+            ,{" "}
+            <Link to="/intelligence" className={LINK_CLS}>
+              /intelligence
+            </Link>
+            ,{" "}
+            <Link to="/calendar" className={LINK_CLS}>
+              /calendar
+            </Link>
+            , and{" "}
+            <Link to="/webinars" className={LINK_CLS}>
+              /webinars
+            </Link>{" "}
+            are informational and educational only; always verify contract specifications, tick values, and margin rates directly on your broker&apos;s terminal prior to trading.
+          </li>
+        </ul>
+      </section>
 
-    <section>
-      <h2>Clause 4: Zero Advisory & No Fiduciary Relationship</h2>
-      <p>
-        All indicators, charts, webinars, signals, and code files are provided for research, testing, and execution optimization purposes. IFXTrades does not provide investment, trading, or financial advice. Every live trade execution is made at the sole risk and discretion of the account holder.
-      </p>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>4. Custom Algorithm Engineering &amp; Automated Execution Risks</h2>
+        <p className={P_CLS}>
+          Clients commissioning bespoke MQL4, MQL5, Python, or Pine Script software through{" "}
+          <Link to="/algorithms" className={LINK_CLS}>
+            /algorithms
+          </Link>{" "}
+          or{" "}
+          <Link to="/solutions/custom" className={LINK_CLS}>
+            /solutions/custom
+          </Link>{" "}
+          acknowledge that automated execution introduces distinct operational and technical hazards:
+        </p>
+        <ul className={UL_CLS}>
+          <li>
+            <strong className={STRONG_CLS}>Execution Latency &amp; Slippage:</strong> Volatile order flow, liquidity gaps, and broker routing latency can cause market or stop orders to execute at prices materially worse than modeled parameters.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Infrastructure &amp; Connectivity Interruptions:</strong> Local hardware failures, third-party hosting outages, broker API disconnections, or terminal restarts can delay order placement, prevent stop-loss modification, or leave positions unmanaged.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Specification &amp; Parameter Responsibility:</strong> Custom software executes deterministic logic specified by the client under a written scope. You remain 100% responsible for demo testing, validating lot-sizing and maximum-drawdown constraints, monitoring live operation, and adhering to your broker&apos;s or prop firm&apos;s rules.
+          </li>
+        </ul>
+      </section>
 
-    <section>
-      <h2>Clause 5: Hardware binding & HWID Locks</h2>
-      <p>
-        To prevent pirated redistribution, licensed binaries are bound to specific virtual environments:
-      </p>
-      <ul>
-        <li><strong>IP & HWID Binding:</strong> Every licensed bot is bound to a single virtual private server IP address or Hardware ID (HWID Lock).</li>
-        <li><strong>Duplicate Prevention:</strong> If duplicate execution requests are detected on the same license key across multiple IPs, the key is automatically blacklisted.</li>
-      </ul>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>5. Non-Custodial On-Chain Stablecoin Settlement Risks</h2>
+        <p className={P_CLS}>
+          Where IFXTrades accepts peer-to-peer on-chain stablecoin settlement (such as USDT on TRC20/BEP20 or USDC on Polygon) for software passes or agreed custom engineering milestones, transfers occur directly on public blockchains without custodial intermediaries. Digital asset transfers are irreversible once broadcast. Sending assets over an unsupported blockchain network, entering an inaccurate wallet address, or underpaying gas fees may result in permanent, unrecoverable loss of funds.
+        </p>
+      </section>
 
-    <section>
-      <h2>Clause 6: Thailand SEC & BOT Compliance Warnings</h2>
-      <p>
-        For users in the Kingdom of Thailand, trading in foreign currency exchange (Forex) and derivatives (CFDs) involves risks regulated by the Securities and Exchange Commission (Thai SEC) and the Bank of Thailand (BOT).
-      </p>
-      <ul>
-        <li><strong>No Local Solicitation:</strong> IFXTrades does not have a physical presence or derivatives licensing inside Thailand. We do not solicit Thai retail investors.</li>
-        <li><strong>Capital Controls:</strong> Thai residents are advised that outward remittances of foreign exchange for derivatives or forex trading are subject to the Emergency Decree on Foreign Exchange B.E. 2485 and BOT regulations. Compliance is entirely the user's responsibility.</li>
-      </ul>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>6. Sponsored Content, Broker Directory &amp; Affiliate / Master-IB Disclosure</h2>
+        <p className={P_CLS}>
+          Consistent with FTC and FCA transparency standards, broker comparison entries on{" "}
+          <Link to="/brokers" className={LINK_CLS}>
+            /brokers
+          </Link>
+          , co-branded{" "}
+          <Link to="/webinars" className={LINK_CLS}>
+            /webinars
+          </Link>{" "}
+          sponsorships, and partner referrals on{" "}
+          <Link to="/partners" className={LINK_CLS}>
+            /partners
+          </Link>{" "}
+          may involve commercial sponsorships, marketing fees, affiliate commissions, or Introducing Broker (Master-IB) volume compensation. Commercial placements never alter objective calculator math, Risk Auditor diagnostics, or Tradebook analytics, and do not constitute an endorsement of any broker&apos;s solvency, execution quality, or regulatory eligibility in your jurisdiction. Conduct independent regulatory and counterparty due diligence before depositing funds with any third-party broker.
+        </p>
+      </section>
 
-    <section className="mt-8 p-6 rounded-2xl bg-red-500/5 border border-red-500/10">
-      <h3 className="text-red-500 font-bold uppercase text-xs mb-2">Absolute Client Risk Statement</h3>
-      <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
-        CLIENT ABSOLUTE RISK STATEMENT: ALL SYSTEMATIC TRADING RISK RESTS 100% AT THE CLIENT'S END. IFX TRADES OPERATES SOLELY AS A SOFTWARE TECHNOLOGY PROVIDER. THE COMPANY IS NOT AN AUTHORIZED ADVISOR OR BROKER-DEALER, AND IS NOWHERE RESPONSIBLE OR LIABLE FOR ANY CAPITAL LOSS, MARGIN EXHAUSTION, ACCOUNT LIQUIDATION, OR SLIPPAGE OCCURRED DURING PLATFORM USAGE.
-      </p>
-    </section>
+      <section className="rounded-xl border border-red-500/25 bg-red-500/5 p-6">
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-red-400">
+          Absolute Client Risk &amp; Non-Custody Statement
+        </h3>
+        <p className="font-mono text-xs leading-relaxed text-[#CBD5E1]">
+          All market participation, margin allocation, prop-firm evaluation compliance, and automated software deployment decisions rest 100% at the user&apos;s sole risk. IFXTrades acts exclusively as an independent digital financial software and research publisher with zero brokerage custody and assumes no liability for trading losses, slippage, margin exhaustion, or third-party broker defaults.
+        </p>
+      </section>
+    </div>
   </LegalDocument>
 );

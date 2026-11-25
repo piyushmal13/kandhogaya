@@ -39,6 +39,7 @@ import { OgImageController } from "../server-api/controllers/OgImageController";
 import { SponsorSlotController } from "../server-api/controllers/SponsorSlotController";
 import { CrmOffloadController } from "../server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "../server-api/controllers/AdminAiOpsController";
+import { CronController } from "../server-api/controllers/CronController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -51,20 +52,20 @@ const getEnv = (key: string, fallback = ""): string => {
 
 const getIsProduction = (): boolean => getEnv("NODE_ENV") === "production";
 const getJwtSecret = (): string => getEnv("JWT_SECRET") || getEnv("SUPABASE_JWT_SECRET") || (getIsProduction() ? "" : "dev-only-jwt-secret");
-const getSupabaseUrl = (): string => 
-  getEnv("VITE_SUPABASE_URL") || 
-  getEnv("SUPABASE_URL") || 
-  getEnv("NEXT_PUBLIC_SUPABASE_URL") || 
+const getSupabaseUrl = (): string =>
+  getEnv("VITE_SUPABASE_URL") ||
+  getEnv("SUPABASE_URL") ||
+  getEnv("NEXT_PUBLIC_SUPABASE_URL") ||
   "https://placeholder.supabase.co";
-const getSupabaseAnonKey = (): string => 
-  getEnv("VITE_SUPABASE_ANON_KEY") || 
-  getEnv("SUPABASE_ANON_KEY") || 
-  getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || 
-  getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || 
+const getSupabaseAnonKey = (): string =>
+  getEnv("VITE_SUPABASE_ANON_KEY") ||
+  getEnv("SUPABASE_ANON_KEY") ||
+  getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") ||
+  getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") ||
   "placeholder";
-const getSupabaseServiceKey = (): string | undefined => 
-  getEnv("SUPABASE_SERVICE_ROLE_KEY") || 
-  getEnv("SUPABASE_SERVICE_KEY") || 
+const getSupabaseServiceKey = (): string | undefined =>
+  getEnv("SUPABASE_SERVICE_ROLE_KEY") ||
+  getEnv("SUPABASE_SERVICE_KEY") ||
   undefined;
 const getAdminSecretKey = (): string => (getEnv("ADMIN_SECRET_KEY") || "").trim();
 
@@ -110,7 +111,7 @@ const FALLBACK_EXECUTION_PARTNERS: any[] = [];
 // ============================================================================
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "12mb" }));
 
 // ── Authentication Middleware ────────────────────────────────────────────────
 const authenticate = async (req: any, res: Response, next: NextFunction) => {
@@ -173,6 +174,7 @@ app.get("/api/config", (_req: Request, res: Response) => {
 // ============================================================================
 
 app.get("/api/news", MacroNewsController.getNews);
+app.get("/api/news/:id", MacroNewsController.getNewsById);
 
 // ============================================================================
 // QUANTITATIVE STRATEGY RISK AUDITOR (`/api/audit-strategy`)
@@ -181,6 +183,9 @@ app.get("/api/news", MacroNewsController.getNews);
 // Server-side market quote proxy. Provider credentials never enter the browser bundle.
 // Uses IntelligenceController with LiveMarketFeedProvider fallback for 100% serverless uptime.
 app.get("/api/intelligence/market", IntelligenceController.getMarketQuotes);
+app.get("/api/intelligence/candles", IntelligenceController.getCandles);
+app.get("/api/intelligence/market-board", IntelligenceController.getMarketBoard);
+app.post("/api/intelligence/explain-event", IntelligenceController.explainEvent);
 
 app.post("/api/audit-strategy", async (req: Request, res: Response) => {
   try {
@@ -330,7 +335,7 @@ Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, n
 
     const hasMartingale = lower.includes("martingale") || lower.includes("multiplier") || lower.includes("* 2") || lower.includes("grid_step");
     const hasMissingStopLoss = (strategyType === "mql5" && (lower.includes("sl = 0") || lower.includes("stoploss = 0") || !lower.includes("stoploss"))) ||
-                               (strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss"));
+      (strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss"));
     const hasNewsFilter = lower.includes("news") || lower.includes("calendar") || lower.includes("nfp") || lower.includes("cpi");
     const hasSlippageCheck = lower.includes("slippage") || lower.includes("deviation") || lower.includes("spread");
 
@@ -574,7 +579,7 @@ app.get("/go/:slug", async (req: Request, res: Response) => {
         try {
           const { data } = await getSupabase().from("campaigns").select("id, clicks").eq("slug", slug).maybeSingle();
           if (data) await getSupabase().from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
-        } catch {}
+        } catch { }
       }
 
       const { data } = await getSupabase()
@@ -1021,24 +1026,10 @@ app.get("/api/products", async (_req: Request, res: Response) => {
   });
 });
 
-app.get("/api/webinars", async (_req: Request, res: Response) => {
-  const { data: webinars, error } = await getSupabase()
-    .from("webinars")
-    .select("*")
-    .order("date_time", { ascending: true });
+app.get("/api/webinars", WebinarController.getWebinars);
+app.get("/api/webinars/:id", WebinarController.getWebinarById);
 
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data: webinars });
-});
-
-app.post("/api/webinars/register", authenticate, async (req: any, res: Response) => {
-  const { webinar_id, email } = req.body;
-  res.json({
-    success: true,
-    message: "Registered successfully for Sunday Live Session",
-    calendar_details: { title: "IFX Live Macro Briefing", webinar_id, email }
-  });
-});
+app.post("/api/webinars/register", authenticate, ContentController.registerWebinar);
 
 app.post("/api/license/validate", async (req: Request, res: Response) => {
   const { license_key, account_id, hardware_id } = req.body;
@@ -1107,6 +1098,22 @@ app.post("/api/admin/ops/notebooklm-import", AdminAiOpsController.importNotebook
 app.post("/api/admin/ops/auto-image", AdminAiOpsController.generateImagePreview);
 app.post("/api/admin/ops/webhook-ping", AdminAiOpsController.pingWebhook);
 app.get("/api/admin/ops/n8n/:filename", AdminAiOpsController.downloadN8nWorkflow);
+app.post("/api/admin/ops/media/upload", AdminAiOpsController.uploadMedia);
+app.get("/api/admin/ops/media/unsplash", AdminAiOpsController.searchUnsplash);
+app.get("/api/admin/ops/blogs", AdminAiOpsController.listAdminBlogs);
+app.post("/api/admin/ops/blogs", AdminAiOpsController.saveAdminBlog);
+app.delete("/api/admin/ops/blogs/:id", AdminAiOpsController.deleteAdminBlog);
+app.get("/api/admin/ops/sponsor-deals", SponsorSlotController.adminListDeals);
+app.post("/api/admin/ops/sponsor-deals", SponsorSlotController.adminUpsertDeal);
+app.patch("/api/admin/ops/sponsor-deals/:id", SponsorSlotController.adminUpsertDeal);
+app.patch("/api/admin/ops/sponsor-deals/:id/toggle", SponsorSlotController.adminToggleDeal);
+app.delete("/api/admin/ops/sponsor-deals/:id", SponsorSlotController.adminDeleteDeal);
+app.get("/api/admin/ops/webinars", WebinarController.adminListWebinars);
+app.post("/api/admin/ops/webinars", WebinarController.adminSaveWebinar);
+app.patch("/api/admin/ops/webinars/:id", WebinarController.adminSaveWebinar);
+app.delete("/api/admin/ops/webinars/:id", WebinarController.adminDeleteWebinar);
+app.get("/api/admin/ops/webinars/:id/registrations", WebinarController.adminListRegistrations);
+app.post("/api/admin/ops/webinars/:id/notify", WebinarController.adminNotifyRegistrants);
 app.get("/api/admin/stats", authenticateServerUser, AdminController.getDashboardStats);
 app.get("/api/admin/agents", authenticateServerUser, AdminController.getAgents);
 app.post("/api/admin/licenses", authenticateServerUser, AdminController.createLicense);
@@ -1176,6 +1183,16 @@ app.get("/api/broadcast/preview", BroadcastController.getPreview);
 app.get("/api/broadcast/history", BroadcastController.getHistory);
 app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
-app.get("/api/cron/live-broadcaster", BroadcastController.cronAutoBroadcast);
+app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
+app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
+app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);
+app.post("/api/cron/sync-news-media", CronController.syncNewsMedia);
+app.get("/api/cron/sync-calendar", CronController.syncCalendar);
+app.post("/api/cron/sync-calendar", CronController.syncCalendar);
+app.get("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
+app.post("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
+app.get("/api/cron/health-status", CronController.getHealthStatus);
+app.get("/api/n8n/bridge", CronController.n8nPullBridge);
+app.post("/api/n8n/bridge", CronController.n8nPushBridge);
 
 export default app;

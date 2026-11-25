@@ -6,12 +6,13 @@ import { useAuth } from "../../contexts/AuthContext";
 import { BRANDING } from "../../constants/branding";
 
 const NAV_LINKS = [
-  { name: "Markets & Wire", path: "/intelligence" },
+  { name: "Markets & News", path: "/intelligence" },
   { name: "Calendar", path: "/calendar" },
   { name: "Tradebook", path: "/journal" },
-  { name: "Calculators", path: "/calculators" },
+  { name: "Webinars", path: "/webinars" },
+  { name: "Research & Blogs", path: "/blog" },
   { name: "Brokers", path: "/brokers" },
-  { name: "Research", path: "/blog" },
+  { name: "Calculators", path: "/calculators" },
   { name: "Custom Algos", path: "/algorithms" },
   { name: "Community", path: "/community" },
 ];
@@ -61,7 +62,9 @@ export const Navbar: React.FC = () => {
           {NAV_LINKS.map((item) => {
             const active =
               location.pathname === item.path ||
+              (item.path === "/intelligence" && location.pathname.startsWith("/intelligence")) ||
               (item.path === "/journal" && location.pathname.startsWith("/journal")) ||
+              (item.path === "/webinars" && location.pathname.startsWith("/webinars")) ||
               (item.path === "/blog" && (location.pathname.startsWith("/blog") || location.pathname === "/research")) ||
               (item.path === "/calculators" && location.pathname.startsWith("/calculators"));
             return (

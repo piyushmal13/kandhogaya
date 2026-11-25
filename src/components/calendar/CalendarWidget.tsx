@@ -1,14 +1,22 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { 
-  Calendar as CalendarIcon, 
-  Flame, 
-  Search, 
-  ShieldAlert, 
-  ArrowUpRight, 
-  RefreshCw,
-  ChevronRight
+import { motion } from "motion/react";
+import {
+  Calendar as CalendarIcon,
+  Flame,
+  Search,
+  ShieldAlert,
+  ArrowUpRight,
+  ChevronRight,
 } from "lucide-react";
+import { ExplainWithAiButton } from "../intelligence/AiEventExplainerModal";
+import { BrokerSponsorSlot } from "../ads/BrokerSponsorSlot";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+type TimeHorizon = "ALL" | "TODAY" | "TOMORROW" | "WEEK";
 
 export interface MacroEconomicEvent {
   id: string;
@@ -44,7 +52,7 @@ export const CalendarWidget: React.FC = () => {
   const [feedStatus, setFeedStatus] = useState<"loading" | "available" | "unavailable">("loading");
   const [currencyFilter, setCurrencyFilter] = useState<string>("ALL");
   const [impactFilter, setImpactFilter] = useState<"ALL" | "high" | "medium" | "low">("ALL");
-  const [timeHorizon, setTimeHorizon] = useState<"ALL" | "TODAY" | "TOMORROW" | "WEEK">("WEEK");
+  const [timeHorizon, setTimeHorizon] = useState<TimeHorizon>("WEEK");
   const [searchQuery, setSearchQuery] = useState("");
   const [countdown, setCountdown] = useState<string>("00:00:00");
   const [nextHighEvent, setNextHighEvent] = useState<MacroEconomicEvent | null>(null);
@@ -56,25 +64,67 @@ export const CalendarWidget: React.FC = () => {
       try {
         const res = await fetch("/api/intelligence/calendar");
         if (!res.ok) throw new Error(`Calendar service returned ${res.status}`);
-        const data = await res.json();
+        const data: unknown = await res.json();
         if (!Array.isArray(data)) throw new Error("Calendar service returned an unexpected response");
-        const mapped: MacroEconomicEvent[] = data
-          .filter((item: any) => item && (item.title || item.headline) && item.scheduled_at && item.currency)
-          .map((item: any, idx: number) => ({
-            id: String(item.id || `cal-${idx}`),
-            title: String(item.title || item.headline),
-            country: String(item.country || "—"),
-            currency: String(item.currency),
-            impact: item.impact === "extreme" || item.impact === "high" ? "high" : item.impact === "medium" ? "medium" : "low",
-            scheduled_at: String(item.scheduled_at),
+        const validCategories = new Set<MacroEconomicEvent["category"]>([
+          "inflation",
+          "employment",
+          "central_bank",
+          "growth",
+          "sentiment",
+        ]);
+        const mapped: MacroEconomicEvent[] = [];
+        for (let idx = 0; idx < data.length; idx += 1) {
+          const item = data[idx];
+          if (!isRecord(item)) continue;
+          const title = typeof item.title === "string" && item.title.trim()
+            ? item.title.trim()
+            : typeof item.headline === "string" && item.headline.trim()
+            ? item.headline.trim()
+            : typeof item.event_name === "string" && item.event_name.trim()
+            ? item.event_name.trim()
+            : "";
+          const scheduledAt = typeof item.scheduled_at === "string"
+            ? item.scheduled_at
+            : typeof item.scheduled_time === "string"
+            ? item.scheduled_time
+            : "";
+          const currency = typeof item.currency === "string" ? item.currency.trim() : "";
+          if (!title || !scheduledAt || !currency) continue;
+
+          const impactStr = typeof item.impact === "string" ? item.impact.toLowerCase() : "low";
+          const impact: MacroEconomicEvent["impact"] =
+            impactStr === "extreme" || impactStr === "high"
+              ? "high"
+              : impactStr === "medium"
+              ? "medium"
+              : "low";
+          const catStr = typeof item.category === "string" ? item.category : "growth";
+          const category: MacroEconomicEvent["category"] = validCategories.has(
+            catStr as MacroEconomicEvent["category"]
+          )
+            ? (catStr as MacroEconomicEvent["category"])
+            : "growth";
+
+          mapped.push({
+            id: typeof item.id === "string" && item.id ? item.id : `cal-${idx}`,
+            title,
+            country: typeof item.country === "string" && item.country ? item.country : "—",
+            currency,
+            impact,
+            scheduled_at: scheduledAt,
             actual: item.actual !== undefined && item.actual !== null ? String(item.actual) : null,
             forecast: item.forecast !== undefined && item.forecast !== null ? String(item.forecast) : null,
             previous: item.previous !== undefined && item.previous !== null ? String(item.previous) : null,
-            category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "growth",
+            category,
             volatilityPips: item.volatilityPips ? String(item.volatilityPips) : undefined,
-            source: item.source ? String(item.source) : undefined,
-            sourceUrl: typeof item.source_url === "string" && /^https?:\/\//i.test(item.source_url) ? item.source_url : undefined
-          }));
+            source: typeof item.source === "string" && item.source ? item.source : undefined,
+            sourceUrl:
+              typeof item.source_url === "string" && /^https?:\/\//i.test(item.source_url)
+                ? item.source_url
+                : undefined,
+          });
+        }
         if (active) {
           setEvents(mapped);
           setFeedStatus("available");
@@ -178,7 +228,12 @@ export const CalendarWidget: React.FC = () => {
 
       {/* 1. Live Countdown Catalyst Hero */}
       {nextHighEvent && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#090D15] to-[#0D121D] border border-[#D4AF37]/30 p-6 shadow-2xl">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#090D15] to-[#0D121D] border border-[#D4AF37]/30 p-6 shadow-2xl"
+        >
           <div className="absolute top-0 right-0 w-96 h-96 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
 
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
@@ -190,7 +245,7 @@ export const CalendarWidget: React.FC = () => {
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 {CURRENCY_FLAGS[nextHighEvent.currency] || "🌐"} {nextHighEvent.currency} — {nextHighEvent.title}
               </h2>
-              <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-white/60">
+              <div className="flex flex-wrap items-center gap-4 text-xs font-mono tabular-nums text-[#CBD5E1]">
                 <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} · {formatEventTime(nextHighEvent.scheduled_at)}</span>
                 {nextHighEvent.volatilityPips && <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips}</span>}
                 {nextHighEvent.forecast && <span>Forecast: <strong className="text-white">{nextHighEvent.forecast}</strong></span>}
@@ -198,13 +253,27 @@ export const CalendarWidget: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <div className="px-5 py-3 rounded-xl bg-[#06080D]/90 border border-white/10 text-center">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-white/40">Catalyst Timer</div>
-                <div className="text-xl sm:text-2xl font-mono font-black text-[#D4AF37] tracking-wider">
+                <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400">Catalyst Timer</div>
+                <div className="text-xl sm:text-2xl font-mono font-black tabular-nums text-[#D4AF37] tracking-wider">
                   {countdown}
                 </div>
               </div>
+
+              <ExplainWithAiButton
+                title={nextHighEvent.title}
+                eventName={nextHighEvent.title}
+                currency={nextHighEvent.currency}
+                impact={nextHighEvent.impact}
+                forecast={nextHighEvent.forecast}
+                previous={nextHighEvent.previous}
+                actual={nextHighEvent.actual}
+                scheduledTime={nextHighEvent.scheduled_at}
+                sourceName={nextHighEvent.source || "IFXTrades Market Desk"}
+                label="Explain With AI Desk"
+                size="md"
+              />
 
               <Link
                 to="/tradebook"
@@ -215,7 +284,7 @@ export const CalendarWidget: React.FC = () => {
               </Link>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* 2. Controls & Filter Bar */}
@@ -234,16 +303,17 @@ export const CalendarWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            {[
+          <div className="flex flex-wrap items-center gap-2">
+            {([
               { id: "TODAY", label: "Today" },
               { id: "TOMORROW", label: "Tomorrow" },
               { id: "WEEK", label: "This Week" },
               { id: "ALL", label: "All Releases" }
-            ].map(tab => (
+            ] as const satisfies ReadonlyArray<{ id: TimeHorizon; label: string }>).map(tab => (
               <button
                 key={tab.id}
-                onClick={() => setTimeHorizon(tab.id as any)}
+                type="button"
+                onClick={() => setTimeHorizon(tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${timeHorizon === tab.id
                   ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
                   : "bg-white/[0.03] text-white/60 hover:text-white hover:bg-white/[0.06]"
@@ -305,9 +375,12 @@ export const CalendarWidget: React.FC = () => {
 
       </div>
 
+      {/* Calendar CRM Sponsor Banner */}
+      <BrokerSponsorSlot placement="calendar_banner" />
+
       {/* 3. Event Schedule Feed Table */}
       <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] overflow-hidden shadow-2xl">
-        <div className="p-4 border-b border-white/[0.06] bg-[#06080D]/60 flex items-center justify-between">
+        <div className="p-4 border-b border-white/[0.06] bg-[#06080D]/60 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white">
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
             <span>Macroeconomic Event Wire ({filteredEvents.length} events scheduled)</span>
@@ -333,17 +406,17 @@ export const CalendarWidget: React.FC = () => {
               return (
                 <div
                   key={event.id}
-                  className="p-4 sm:p-5 hover:bg-white/[0.02] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-4 sm:p-5 hover:bg-white/[0.02] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   {/* Left: Timing & Event Details */}
                   <div className="flex items-start gap-4">
-                    <div className="w-20 shrink-0 text-left">
+                    <div className="w-20 shrink-0 text-left tabular-nums">
                       <div className="text-xs font-bold text-white font-mono">{formatEventTime(event.scheduled_at)}</div>
-                      <div className="text-[10px] text-white/40 font-mono">{formatEventDate(event.scheduled_at)}</div>
+                      <div className="text-[10px] text-white/50 font-mono">{formatEventDate(event.scheduled_at)}</div>
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-base">{CURRENCY_FLAGS[event.currency] || "🌐"}</span>
                         <span className="text-xs font-bold font-mono text-white/90">{event.currency}</span>
                         <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-black uppercase tracking-wider ${isHigh
@@ -364,14 +437,20 @@ export const CalendarWidget: React.FC = () => {
                       <h4 className="text-sm font-bold text-white tracking-wide">
                         {event.title}
                       </h4>
-                      {event.source && <div className="text-[10px] text-white/40">Source: {event.source}</div>}
-                      {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noreferrer" className="text-[10px] text-[#D6B46A] hover:underline">Open source</a>}
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                        <span>{event.source ? `Source: ${event.source}` : "IFXTrades Market Desk"}</span>
+                        {event.sourceUrl && (
+                          <a href={event.sourceUrl} target="_blank" rel="noreferrer" className="text-[#D4AF37] hover:underline">
+                            Open reference
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Right: Actual / Forecast / Prior & Action */}
-                  <div className="flex items-center gap-6 self-end sm:self-center shrink-0">
-                    <div className="grid grid-cols-3 gap-3 text-right font-mono text-xs">
+                  {/* Right: Actual / Forecast / Prior, AI Explainer & Action */}
+                  <div className="flex flex-wrap items-center justify-end gap-4 self-end lg:self-center shrink-0">
+                    <div className="grid grid-cols-3 gap-3 text-right font-mono text-xs tabular-nums">
                       <div>
                         <div className="text-[9px] uppercase tracking-wider text-white/40">Actual</div>
                         <div className={`font-bold ${event.actual ? "text-emerald-400" : "text-white/40"}`}>
@@ -391,6 +470,20 @@ export const CalendarWidget: React.FC = () => {
                         </div>
                       </div>
                     </div>
+
+                    <ExplainWithAiButton
+                      title={event.title}
+                      eventName={event.title}
+                      currency={event.currency}
+                      impact={event.impact}
+                      forecast={event.forecast}
+                      previous={event.previous}
+                      actual={event.actual}
+                      scheduledTime={event.scheduled_at}
+                      sourceName={event.source || "IFXTrades Market Desk"}
+                      label="Explain With AI"
+                      size="xs"
+                    />
 
                     <Link
                       to="/tradebook"

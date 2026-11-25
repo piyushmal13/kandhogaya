@@ -3,6 +3,55 @@ import { ContentService } from "../services/contentService";
 import { readServerMdxBlogBySlug, readServerMdxBlogs } from "../services/mdxRepository";
 import { logger } from "../config";
 import { RedisService } from "../services/redisService";
+import { getOffloadClient } from "../../src/lib/db/client";
+
+async function readPublishedTursoBlogs(search: string) {
+  const client = getOffloadClient();
+  if (!client) return [];
+  try {
+    const res = await client.execute(
+      `SELECT id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at FROM generated_blog_drafts WHERE status = 'published' ORDER BY created_at DESC LIMIT 30`
+    );
+    return (res.rows || [])
+      .filter((r: any) => {
+        if (!search) return true;
+        const q = search.toLowerCase();
+        return String(r.title || "").toLowerCase().includes(q) || String(r.category || "").toLowerCase().includes(q);
+      })
+      .map((r: any) => {
+        let meta: Record<string, unknown> = {};
+        try {
+          meta = JSON.parse(String(r.remotion_props_json || "{}"));
+        } catch {
+          meta = {};
+        }
+        const body = String(r.markdown_body || "");
+        return {
+          id: String(r.id),
+          slug: String(r.slug),
+          title: String(r.title),
+          bold_headline: String(r.title),
+          subtitle: body.replace(/[#>*_`]/g, "").slice(0, 140),
+          category: String(r.category || "Macro Research"),
+          content_type: "blog",
+          status: "published",
+          published_at: String(r.created_at),
+          reading_time: `${Math.max(2, Math.ceil(body.split(/\s+/).length / 200))} min read`,
+          author: typeof meta.author === "string" ? meta.author : "IFXTrades Research Desk",
+          image_url: String(r.cover_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
+          excerpt: body.replace(/[#>*_`]/g, "").slice(0, 200),
+          body,
+          metadata: {
+            symbol: typeof meta.symbol === "string" ? meta.symbol : "XAUUSD",
+            key_insights: Array.isArray(meta.insights) ? meta.insights : [],
+            source: "cms_turso",
+          },
+        };
+      });
+  } catch {
+    return [];
+  }
+}
 
 function mdxToPostRecord(m: ReturnType<typeof readServerMdxBlogs>[number]) {
   return {
@@ -39,7 +88,7 @@ export const ContentController = {
       const p = Number(page || 1);
       const l = Number(limit || 9);
       const s = search as string || "";
-      
+
       const cacheKey = `content_posts:${t}:page_${p}:limit_${l}:search_${encodeURIComponent(s)}`;
       const cached = await RedisService.get(cacheKey);
       if (cached) {
@@ -51,19 +100,23 @@ export const ContentController = {
         .filter((m) => !s || `${m.title} ${m.excerpt} ${m.category} ${m.tags.join(" ")}`.toLowerCase().includes(s.toLowerCase()))
         .map(mdxToPostRecord);
 
-      let dbPosts: any[] = [];
-      try {
-        const fetched = await ContentService.getPosts(t, p, l, s);
-        if (Array.isArray(fetched)) dbPosts = fetched;
-      } catch {
-        dbPosts = [];
-      }
+      const [tursoPosts, fetchedDb] = await Promise.all([
+        t === "blog" ? readPublishedTursoBlogs(s) : Promise.resolve([]),
+        ContentService.getPosts(t, p, l, s).catch(() => []),
+      ]);
+      const dbPosts = Array.isArray(fetchedDb) ? fetchedDb : [];
 
-      const seenSlugs = new Set(mdxPosts.map((m) => m.slug));
-      const merged = p <= 1 ? [...mdxPosts, ...dbPosts.filter((d) => !seenSlugs.has(d.slug))].slice(0, l) : dbPosts;
+      const seenSlugs = new Set<string>();
+      const combined = [...tursoPosts, ...mdxPosts, ...dbPosts].filter((item) => {
+        const slug = String(item.slug || item.id || "").toLowerCase();
+        if (!slug || seenSlugs.has(slug)) return false;
+        seenSlugs.add(slug);
+        return true;
+      });
+      const merged = p <= 1 ? combined.slice(0, l) : dbPosts;
 
       await RedisService.set(cacheKey, merged, 60);
-      
+
       res.set('X-Cache', 'MISS');
       res.json(merged);
     } catch (err: any) {
@@ -78,12 +131,19 @@ export const ContentController = {
   getPostBySlug: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { slug } = req.params;
-      
+
       const cacheKey = `content_slug:${slug}`;
       const cached = await RedisService.get(cacheKey);
       if (cached) {
         res.set('X-Cache', 'HIT');
         return res.json(cached);
+      }
+
+      const tursoMatch = (await readPublishedTursoBlogs("")).find((p) => p.slug === slug);
+      if (tursoMatch) {
+        await RedisService.set(cacheKey, tursoMatch, 300);
+        res.set("X-Cache", "MISS");
+        return res.json(tursoMatch);
       }
 
       const mdx = readServerMdxBlogBySlug(slug);
@@ -96,9 +156,9 @@ export const ContentController = {
 
       const post = await ContentService.getPostBySlug(slug);
       if (!post) return res.status(404).json({ error: "Intelligence post not found" });
-      
+
       await RedisService.set(cacheKey, post, 900);
-      
+
       res.set('X-Cache', 'MISS');
       res.json(post);
     } catch (err: any) {

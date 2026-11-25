@@ -2,57 +2,496 @@
  * iFXTrades OS — Macro News Controller
  * Location: /server-api/controllers/MacroNewsController.ts
  *
- * Implements Sections 1, 7, 8 & 9 of Master Engineering Directive:
- * - Queries real, verified canonical articles from PostgreSQL/Supabase
- * - Categorizes and enriches with authentic attribution, licenses, and media
- * - Strictly zero synthetic fallbacks (never hallucinates news items)
- * - Returns truthful status: 'available' or 'unavailable'
+ * Merges live multi-source wire intelligence (`refreshFreeNewsWire`) with verified
+ * Supabase canonical/macro articles, guarantees validated editorial photography
+ * (zero SVG category placeholders), rich `fullBody` / `paragraphs`, `primarySymbol`,
+ * and single-article lookup via `GET /api/news/:id`.
  */
 
-import { Request, Response } from 'express';
-import { supabase } from '../../src/lib/supabase';
-import { supabaseAdmin } from '../utils/supabase';
+import { Request, Response } from "express";
+import { supabase } from "../../src/lib/supabase";
+import { supabaseAdmin } from "../utils/supabase";
+import {
+  refreshFreeNewsWire,
+  getWireItemById,
+  type WireItem,
+  type PrimaryMarketSymbol,
+} from "../services/freeNewsWireService";
+import { resolveTopicEditorialImage } from "../services/mediaAssetService";
+import {
+  sanitizeEditorialText,
+  stripForbiddenTerms,
+  containsForbiddenBranding,
+} from "../services/validationPipeline";
+
+export type MacroNewsCategory =
+  | "gold"
+  | "majors"
+  | "crypto"
+  | "macro"
+  | "commodities"
+  | "indices"
+  | "central_banks"
+  | "regulation";
 
 export interface MacroNewsItem {
   id: string;
   headline: string;
   summary: string;
-  category: 'gold' | 'majors' | 'crypto' | 'macro' | 'commodities' | 'indices' | 'central_banks' | 'regulation';
-  impact: 'HIGH' | 'MEDIUM' | 'LOW';
+  fullBody: string;
+  paragraphs: string[];
+  category: MacroNewsCategory;
+  impact: "HIGH" | "MEDIUM" | "LOW";
   source: string;
   sourceUrl?: string;
-  imageUrl?: string;
+  imageUrl: string;
   imageAttribution?: string;
+  attributionNote?: string;
+  attributionUrl?: string;
   timestamp: string;
   relatedSymbols: string[];
-  bias: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+  primarySymbol: PrimaryMarketSymbol;
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
 }
 
-const CATEGORY_MAP: Record<string, MacroNewsItem['category']> = {
-  gold: 'gold',
-  commodities: 'commodities',
-  crypto: 'crypto',
-  forex: 'majors',
-  majors: 'majors',
-  central_banks: 'central_banks',
-  regulation: 'regulation',
-  indices: 'indices',
-  economy: 'macro',
-  macro: 'macro',
-  industry: 'macro'
+const SUPABASE_QUERY_TIMEOUT_MS = 4000;
+const MAX_FULL_BODY_CHARS = 2400;
+
+const CATEGORY_MAP: Readonly<Record<string, MacroNewsCategory>> = {
+  gold: "gold",
+  commodities: "commodities",
+  crypto: "crypto",
+  forex: "majors",
+  majors: "majors",
+  central_bank: "central_banks",
+  central_banks: "central_banks",
+  regulation: "regulation",
+  indices: "indices",
+  index: "indices",
+  equities: "indices",
+  economy: "macro",
+  macro: "macro",
+  industry: "macro",
 };
 
-export class MacroNewsController {
-  static async getNews(req: Request, res: Response): Promise<void> {
-    const category = (req.query.category as string || 'all').toLowerCase();
-    const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit || '25'), 10) || 25));
-    const client = supabaseAdmin || supabase;
+const BLOCKED_IMAGE_PATTERNS: ReadonlyArray<string> = [
+  "/assets/images/categories/",
+  ".svg",
+  "picsum.photos",
+  "wikimedia.org",
+  "placeholder.com",
+  ".supabase.co/storage",
+];
 
-    try {
-      // 1. First attempt: Query canonical_articles with publishers and article_media
-      const { data: canonicalData, error: canonicalError } = await client
-        .from('canonical_articles')
-        .select(`
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(obj: Record<string, unknown>, key: string): string {
+  const val = obj[key];
+  return typeof val === "string" ? val.trim() : "";
+}
+
+function readStringArray(obj: Record<string, unknown>, key: string): string[] {
+  const val = obj[key];
+  if (!Array.isArray(val)) return [];
+  return val
+    .filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
+    .map((entry) => entry.trim());
+}
+
+function isAcceptableExternalOrLocalImage(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  const lower = trimmed.toLowerCase();
+  for (const blocked of BLOCKED_IMAGE_PATTERNS) {
+    if (lower.includes(blocked)) return false;
+  }
+  return trimmed.startsWith("https://") || trimmed.startsWith("/generated/");
+}
+
+function normalizeCategory(rawCategory: string, headline: string): MacroNewsCategory {
+  const lower = rawCategory.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const mapped = CATEGORY_MAP[lower];
+  if (mapped === "commodities" && /\b(gold|bullion|xau|xauusd)\b/i.test(headline)) {
+    return "gold";
+  }
+  if (mapped) return mapped;
+
+  if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline)) return "gold";
+  if (/\b(fed|fomc|ecb|boe|boj|central bank|rate decision)\b/i.test(headline)) {
+    return "central_banks";
+  }
+  if (/\b(bitcoin|btc|ethereum|eth|crypto)\b/i.test(headline)) return "crypto";
+  if (/\b(oil|crude|brent|wti|opec|silver|copper)\b/i.test(headline)) return "commodities";
+  if (/\b(s&p|spx|nasdaq|ndx|stocks|equities)\b/i.test(headline)) return "indices";
+  if (/\b(sec|cftc|fca|mica|regulation|regulatory)\b/i.test(headline)) return "regulation";
+  if (/\b(eurusd|gbpusd|usdjpy|forex|fx|currency)\b/i.test(headline)) return "majors";
+
+  return "macro";
+}
+
+function inferPrimarySymbol(
+  headline: string,
+  summary: string,
+  relatedSymbols: string[],
+  category: MacroNewsCategory
+): PrimaryMarketSymbol {
+  const text = `${headline} ${summary}`.toUpperCase();
+
+  if (/\b(XAUUSD|XAU\/USD|XAU|GOLD|BULLION)\b/.test(text)) return "XAUUSD";
+  if (/\b(BTCUSD|BTC\/USD|BTC|BITCOIN|ETH|ETHEREUM|CRYPTO)\b/.test(text)) return "BTCUSD";
+  if (/\b(WTI|CRUDE|BRENT|OPEC|OIL)\b/.test(text)) return "WTI";
+  if (/\b(S&P|SPX|NASDAQ|NDX|EQUITIES|STOCKS)\b/.test(text)) return "SPX";
+  if (/\b(GBPUSD|GBP\/USD|GBP|STERLING|POUND|BOE)\b/.test(text)) return "GBPUSD";
+  if (/\b(USDJPY|USD\/JPY|JPY|YEN|BOJ)\b/.test(text)) return "USDJPY";
+  if (/\b(EURUSD|EUR\/USD|EUR|EURO|ECB)\b/.test(text)) return "EURUSD";
+
+  for (const sym of relatedSymbols) {
+    const clean = sym.toUpperCase().replace(/\//g, "");
+    if (
+      clean === "XAUUSD" ||
+      clean === "EURUSD" ||
+      clean === "GBPUSD" ||
+      clean === "USDJPY" ||
+      clean === "BTCUSD" ||
+      clean === "SPX" ||
+      clean === "WTI"
+    ) {
+      return clean;
+    }
+    if (clean === "XAU" || clean === "GOLD") return "XAUUSD";
+    if (clean === "BTC" || clean === "ETH") return "BTCUSD";
+    if (clean === "GBP") return "GBPUSD";
+    if (clean === "JPY") return "USDJPY";
+    if (clean === "EUR") return "EURUSD";
+  }
+
+  if (category === "gold") return "XAUUSD";
+  if (category === "crypto") return "BTCUSD";
+  if (category === "commodities") return "WTI";
+  if (category === "indices") return "SPX";
+  return "EURUSD";
+}
+
+function inferBias(headline: string, summary: string, explicitBias?: string): MacroNewsItem["bias"] {
+  const upperExplicit = (explicitBias || "").trim().toUpperCase();
+  if (upperExplicit === "BULLISH" || upperExplicit === "BEARISH" || upperExplicit === "NEUTRAL") {
+    return upperExplicit;
+  }
+
+  const text = `${headline} ${summary}`.toLowerCase();
+  const bullishMatches =
+    text.match(/\b(rally|surge|soar|gain|climb|jump|hawkish|beat|upside|rebound|advance|record high)\b/g)
+      ?.length || 0;
+  const bearishMatches =
+    text.match(/\b(drop|plunge|fall|slump|decline|tumble|dovish|miss|downside|selloff|weakens)\b/g)
+      ?.length || 0;
+
+  if (bullishMatches > bearishMatches) return "BULLISH";
+  if (bearishMatches > bullishMatches) return "BEARISH";
+  return "NEUTRAL";
+}
+
+function normalizeImpact(raw: string): MacroNewsItem["impact"] {
+  const upper = raw.trim().toUpperCase();
+  if (upper === "HIGH" || upper === "MEDIUM" || upper === "LOW") return upper;
+  return "MEDIUM";
+}
+
+function buildParagraphsAndBody(rawBody: string, fallbackSummary: string): {
+  paragraphs: string[];
+  fullBody: string;
+} {
+  const cleanText = stripForbiddenTerms(sanitizeEditorialText(rawBody || fallbackSummary, MAX_FULL_BODY_CHARS));
+  if (!cleanText) {
+    return { paragraphs: [], fullBody: "" };
+  }
+
+  const parts = rawBody
+    .split(/\n{2,}/)
+    .map((chunk) => stripForbiddenTerms(sanitizeEditorialText(chunk, 800)))
+    .filter((chunk) => chunk.length >= 20);
+
+  const paragraphs =
+    parts.length > 0
+      ? parts
+      : cleanText
+          .split(/(?<=[.!?])\s+(?=[A-Z])/)
+          .reduce<string[]>((acc, sentence) => {
+            const last = acc[acc.length - 1];
+            if (!last || last.length > 220) {
+              acc.push(sentence);
+            } else {
+              acc[acc.length - 1] = `${last} ${sentence}`;
+            }
+            return acc;
+          }, []);
+
+  const kept: string[] = [];
+  let lengthSum = 0;
+  for (const p of paragraphs) {
+    const sep = kept.length > 0 ? 2 : 0;
+    if (lengthSum + sep + p.length <= MAX_FULL_BODY_CHARS) {
+      kept.push(p);
+      lengthSum += sep + p.length;
+    } else if (kept.length === 0) {
+      kept.push(sanitizeEditorialText(p, MAX_FULL_BODY_CHARS));
+      break;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    paragraphs: kept,
+    fullBody: kept.join("\n\n").slice(0, MAX_FULL_BODY_CHARS).trim(),
+  };
+}
+
+async function resolveSafeImage(
+  candidateUrl: string,
+  candidateAttribution: string,
+  category: MacroNewsCategory,
+  headline: string,
+  sourceName: string,
+  sourceUrl?: string
+): Promise<{
+  imageUrl: string;
+  imageAttribution: string;
+  attributionUrl?: string;
+}> {
+  if (isAcceptableExternalOrLocalImage(candidateUrl)) {
+    return {
+      imageUrl: candidateUrl.trim(),
+      imageAttribution: candidateAttribution || `Source: ${sourceName}`,
+      attributionUrl: sourceUrl || undefined,
+    };
+  }
+
+  const resolved = await resolveTopicEditorialImage(category, headline);
+  return {
+    imageUrl: resolved.imageUrl,
+    imageAttribution: resolved.attribution || `${sourceName} / Editorial Desk`,
+    attributionUrl: resolved.attributionUrl || sourceUrl || undefined,
+  };
+}
+
+async function mapWireItemToMacroNews(wire: WireItem): Promise<MacroNewsItem> {
+  const category = normalizeCategory(wire.category, wire.headline);
+  const headline = stripForbiddenTerms(sanitizeEditorialText(wire.headline, 240));
+  const summary = stripForbiddenTerms(sanitizeEditorialText(wire.summary, 320)) || headline;
+  const paragraphs =
+    wire.paragraphs.length > 0
+      ? wire.paragraphs
+      : buildParagraphsAndBody(wire.full_body, summary).paragraphs;
+  const fullBody =
+    wire.full_body && wire.full_body.length > 0
+      ? wire.full_body.slice(0, MAX_FULL_BODY_CHARS)
+      : paragraphs.join("\n\n").slice(0, MAX_FULL_BODY_CHARS);
+
+  const image = await resolveSafeImage(
+    wire.image_url,
+    wire.image_attribution,
+    category,
+    headline,
+    wire.source_name,
+    wire.attribution_url || wire.source_url
+  );
+
+  return {
+    id: wire.id,
+    headline,
+    summary,
+    fullBody,
+    paragraphs,
+    category,
+    impact: wire.impact,
+    source: wire.source_name,
+    sourceUrl: wire.source_url,
+    imageUrl: image.imageUrl,
+    imageAttribution: image.imageAttribution,
+    attributionNote: image.imageAttribution,
+    attributionUrl: image.attributionUrl,
+    timestamp: wire.published_at,
+    relatedSymbols: wire.currency_exposure,
+    primarySymbol: wire.primary_symbol,
+    bias: inferBias(headline, summary),
+  };
+}
+
+async function mapCanonicalRowToMacroNews(row: Record<string, unknown>): Promise<MacroNewsItem | null> {
+  const id = readString(row, "id");
+  const rawHeadline = readString(row, "editorial_headline") || readString(row, "original_title");
+  const rawSummary = readString(row, "editorial_summary");
+  if (!id || !rawHeadline || containsForbiddenBranding(rawHeadline)) {
+    return null;
+  }
+
+  const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240));
+  const summary = stripForbiddenTerms(sanitizeEditorialText(rawSummary, 320)) || headline;
+  const category = normalizeCategory(readString(row, "category") || "macro", headline);
+
+  const rawPublishers = row.publishers;
+  const pubObj = Array.isArray(rawPublishers)
+    ? isRecord(rawPublishers[0])
+      ? rawPublishers[0]
+      : null
+    : isRecord(rawPublishers)
+      ? rawPublishers
+      : null;
+
+  const sourceName =
+    (pubObj ? readString(pubObj, "name") || readString(pubObj, "attribution_text") : "") ||
+    "Institutional Macro Desk";
+
+  const rawMedia = row.article_media;
+  const mediaObj = Array.isArray(rawMedia)
+    ? isRecord(rawMedia[0])
+      ? rawMedia[0]
+      : null
+    : isRecord(rawMedia)
+      ? rawMedia
+      : null;
+
+  const candidateImage = mediaObj
+    ? readString(mediaObj, "media_url") || readString(mediaObj, "thumbnail_url")
+    : "";
+  const candidateAttr = mediaObj ? readString(mediaObj, "creator_attribution") : "";
+  const sourceUrl = readString(row, "canonical_url") || readString(row, "original_url") || undefined;
+
+  const currencies = readStringArray(row, "currencies");
+  const instruments = readStringArray(row, "instruments");
+  const relatedSymbols = currencies.length > 0 ? currencies : instruments;
+  const primarySymbol = inferPrimarySymbol(headline, summary, relatedSymbols, category);
+
+  const { paragraphs, fullBody } = buildParagraphsAndBody(rawSummary, summary);
+  const image = await resolveSafeImage(
+    candidateImage,
+    candidateAttr,
+    category,
+    headline,
+    sourceName,
+    sourceUrl
+  );
+
+  return {
+    id,
+    headline,
+    summary,
+    fullBody,
+    paragraphs,
+    category,
+    impact: normalizeImpact(readString(row, "impact")),
+    source: sourceName,
+    sourceUrl,
+    imageUrl: image.imageUrl,
+    imageAttribution: image.imageAttribution,
+    attributionNote: image.imageAttribution,
+    attributionUrl: image.attributionUrl,
+    timestamp: readString(row, "published_at") || new Date().toISOString(),
+    relatedSymbols,
+    primarySymbol,
+    bias: inferBias(headline, summary, readString(row, "bias")),
+  };
+}
+
+async function mapLegacyRowToMacroNews(row: Record<string, unknown>): Promise<MacroNewsItem | null> {
+  const rawHeadline = readString(row, "headline") || readString(row, "title");
+  if (!rawHeadline || containsForbiddenBranding(rawHeadline)) return null;
+
+  const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240));
+  const rawBody =
+    readString(row, "full_body") ||
+    readString(row, "content") ||
+    readString(row, "description") ||
+    readString(row, "summary");
+  const summary = stripForbiddenTerms(sanitizeEditorialText(rawBody, 320)) || headline;
+  const source = readString(row, "source_name") || readString(row, "source") || "Institutional Wire";
+  const timestamp =
+    readString(row, "published_at") || readString(row, "created_at") || new Date().toISOString();
+  const id =
+    readString(row, "id") ||
+    readString(row, "external_id") ||
+    `${source.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${timestamp}`;
+
+  const category = normalizeCategory(readString(row, "category") || "macro", headline);
+  const relatedSymbols = (() => {
+    const affected = readStringArray(row, "affected_pairs");
+    if (affected.length > 0) return affected;
+    const rel = readStringArray(row, "related_symbols");
+    if (rel.length > 0) return rel;
+    return readStringArray(row, "symbols");
+  })();
+
+  const primarySymbol = inferPrimarySymbol(headline, summary, relatedSymbols, category);
+  const sourceUrl = readString(row, "source_url") || readString(row, "url") || undefined;
+  const candidateImage = readString(row, "image_url");
+  const candidateAttr = readString(row, "image_attribution");
+  const { paragraphs, fullBody } = buildParagraphsAndBody(rawBody, summary);
+  const image = await resolveSafeImage(
+    candidateImage,
+    candidateAttr,
+    category,
+    headline,
+    source,
+    sourceUrl
+  );
+
+  return {
+    id,
+    headline,
+    summary,
+    fullBody,
+    paragraphs,
+    category,
+    impact: normalizeImpact(readString(row, "impact")),
+    source,
+    sourceUrl,
+    imageUrl: image.imageUrl,
+    imageAttribution: image.imageAttribution,
+    attributionNote: image.imageAttribution,
+    attributionUrl: image.attributionUrl,
+    timestamp,
+    relatedSymbols,
+    primarySymbol,
+    bias: inferBias(headline, summary, readString(row, "sentiment") || readString(row, "bias")),
+  };
+}
+
+interface SupabaseQueryResult {
+  data: unknown;
+  error: unknown;
+}
+
+async function runSupabaseQueryWithTimeout(
+  query: PromiseLike<SupabaseQueryResult>,
+  timeoutMs: number
+): Promise<SupabaseQueryResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(query),
+      new Promise<SupabaseQueryResult>((resolve) => {
+        timer = setTimeout(
+          () => resolve({ data: null, error: new Error("Supabase query timeout") }),
+          timeoutMs
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function fetchSupabaseMacroItems(limit: number): Promise<MacroNewsItem[]> {
+  const client = supabaseAdmin || supabase;
+  try {
+    const canonicalResult = await runSupabaseQueryWithTimeout(
+      client
+        .from("canonical_articles")
+        .select(
+          `
           id,
           editorial_headline,
           editorial_summary,
@@ -75,117 +514,292 @@ export class MacroNewsController {
             creator_attribution,
             license_type
           )
-        `)
-        .order('published_at', { ascending: false })
-        .limit(limit * 2);
+        `
+        )
+        .order("published_at", { ascending: false })
+        .limit(limit * 2),
+      SUPABASE_QUERY_TIMEOUT_MS
+    );
 
-      let newsItems: MacroNewsItem[] = [];
+    const rawCanonical: unknown = canonicalResult.data;
+    if (!canonicalResult.error && Array.isArray(rawCanonical) && rawCanonical.length > 0) {
+      const mapped = await Promise.all(
+        rawCanonical
+          .filter(isRecord)
+          .map((row) => mapCanonicalRowToMacroNews(row))
+      );
+      const valid = mapped.filter((item): item is MacroNewsItem => item !== null);
+      if (valid.length > 0) return valid;
+    }
 
-      if (!canonicalError && Array.isArray(canonicalData) && canonicalData.length > 0) {
-        newsItems = canonicalData.map((item: any) => {
-          const rawCat = String(item.category || 'macro').toLowerCase();
-          const mappedCat = CATEGORY_MAP[rawCat] || 'macro';
-          const pub = Array.isArray(item.publishers) ? item.publishers[0] : item.publishers;
-          const media = Array.isArray(item.article_media) && item.article_media.length > 0
-            ? item.article_media[0]
-            : null;
+    const legacyResult = await runSupabaseQueryWithTimeout(
+      client
+        .from("macro_news")
+        .select("*")
+        .order("published_at", { ascending: false })
+        .limit(limit),
+      SUPABASE_QUERY_TIMEOUT_MS
+    );
 
-          return {
-            id: String(item.id),
-            headline: String(item.editorial_headline || item.original_title || 'Institutional Market Telemetry'),
-            summary: String(item.editorial_summary || ''),
-            category: mappedCat,
-            impact: (['HIGH', 'MEDIUM', 'LOW'].includes(item.impact) ? item.impact : 'MEDIUM') as MacroNewsItem['impact'],
-            source: String(pub?.name || pub?.attribution_text || 'Institutional Macro Feed'),
-            sourceUrl: String(item.canonical_url || item.original_url || ''),
-            imageUrl: media?.media_url || `/assets/images/categories/${rawCat === 'central_banks' ? 'central-bank-policy' : rawCat === 'regulation' ? 'regulatory-compliance' : rawCat === 'gold' ? 'gold-vault' : rawCat === 'crypto' ? 'digital-assets' : rawCat === 'commodities' ? 'energy-commodities' : 'macro-intelligence'}.svg`,
-            imageAttribution: media?.creator_attribution || 'IFXTrades Telemetry Desk',
-            timestamp: String(item.published_at),
-            relatedSymbols: Array.isArray(item.currencies) && item.currencies.length > 0
-              ? item.currencies
-              : Array.isArray(item.instruments)
-              ? item.instruments
-              : [],
-            bias: (['BULLISH', 'BEARISH', 'NEUTRAL'].includes(item.bias) ? item.bias : 'NEUTRAL') as MacroNewsItem['bias']
-          };
-        });
+    const rawLegacy: unknown = legacyResult.data;
+    if (!legacyResult.error && Array.isArray(rawLegacy) && rawLegacy.length > 0) {
+      const mapped = await Promise.all(
+        rawLegacy
+          .filter(isRecord)
+          .map((row) => mapLegacyRowToMacroNews(row))
+      );
+      return mapped.filter((item): item is MacroNewsItem => item !== null);
+    }
+
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+function filterItemsByCategory(items: MacroNewsItem[], rawCategory: string): MacroNewsItem[] {
+  const category = rawCategory.trim().toLowerCase();
+  if (!category || category === "all") return items;
+
+  if (category === "high_impact" || category === "high") {
+    return items.filter((item) => item.impact === "HIGH");
+  }
+
+  const normalizedFilter =
+    category === "forex"
+      ? "majors"
+      : category === "central_bank"
+        ? "central_banks"
+        : category;
+
+  return items.filter((item) => item.category === normalizedFilter);
+}
+
+export class MacroNewsController {
+  static async getNews(req: Request, res: Response): Promise<void> {
+    const category =
+      typeof req.query.category === "string"
+        ? req.query.category.trim().toLowerCase()
+        : "all";
+    const parsedLimit = Number.parseInt(
+      typeof req.query.limit === "string" ? req.query.limit : "25",
+      10
+    );
+    const limit = Math.min(50, Math.max(1, Number.isFinite(parsedLimit) ? parsedLimit : 25));
+
+    try {
+      const [wireOutcome, supabaseOutcome] = await Promise.allSettled([
+        refreshFreeNewsWire(false),
+        fetchSupabaseMacroItems(limit),
+      ]);
+
+      const wireRaw = wireOutcome.status === "fulfilled" ? wireOutcome.value : [];
+      const supabaseItems = supabaseOutcome.status === "fulfilled" ? supabaseOutcome.value : [];
+
+      const wireItems = await Promise.all(wireRaw.map((item) => mapWireItemToMacroNews(item)));
+
+      // Merge Supabase canonical articles + live wire items without duplicates
+      const combined = [...supabaseItems, ...wireItems];
+      const deduplicated: MacroNewsItem[] = [];
+      const seenHeadlines = new Set<string>();
+      const seenUrls = new Set<string>();
+
+      combined.sort(
+        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      );
+
+      for (const item of combined) {
+        const headlineKey = item.headline
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim()
+          .slice(0, 72);
+        const urlKey = (item.sourceUrl || "").trim().toLowerCase();
+
+        if (!headlineKey || seenHeadlines.has(headlineKey)) continue;
+        if (urlKey && seenUrls.has(urlKey)) continue;
+
+        seenHeadlines.add(headlineKey);
+        if (urlKey) seenUrls.add(urlKey);
+        deduplicated.push(item);
       }
 
-      // 2. If canonical_articles returned nothing, fallback to macro_news table
-      if (newsItems.length === 0) {
-        const { data: legacyData, error: legacyError } = await client
-          .from('macro_news')
-          .select('*')
-          .order('published_at', { ascending: false })
-          .limit(limit);
+      const filtered = filterItemsByCategory(deduplicated, category);
+      const finalItems = filtered.slice(0, limit);
 
-        if (!legacyError && Array.isArray(legacyData) && legacyData.length > 0) {
-          newsItems = legacyData
-            .filter((item: any) => typeof (item.headline || item.title) === 'string' && (item.headline || item.title).trim())
-            .map((item: any) => {
-              const rawCat = String(item.category || 'macro').toLowerCase();
-              const mappedCat = CATEGORY_MAP[rawCat] || (rawCat.includes('major') || rawCat.includes('forex') ? 'majors' : 'macro');
-              const rawBias = String(item.sentiment || item.bias || 'NEUTRAL').toUpperCase();
-              return {
-                id: String(item.id || item.external_id || `${item.source_name || item.source || 'feed'}-${item.published_at}`),
-                headline: String(item.headline || item.title),
-                summary: String(item.summary || item.content || item.description || ''),
-                category: mappedCat,
-                impact: (['HIGH', 'MEDIUM', 'LOW'].includes(String(item.impact).toUpperCase())
-                  ? String(item.impact).toUpperCase()
-                  : 'MEDIUM') as MacroNewsItem['impact'],
-                source: String(item.source_name || item.source || 'Institutional Wire'),
-                sourceUrl: String(item.source_url || item.url || ''),
-                imageUrl: item.image_url || undefined,
-                imageAttribution: item.image_attribution || undefined,
-                timestamp: String(item.published_at),
-                relatedSymbols: Array.isArray(item.affected_pairs) ? item.affected_pairs
-                  : Array.isArray(item.related_symbols) ? item.related_symbols
-                  : Array.isArray(item.symbols) ? item.symbols : [],
-                bias: (['BULLISH', 'BEARISH', 'NEUTRAL'].includes(rawBias) ? rawBias : 'NEUTRAL') as MacroNewsItem['bias']
-              };
-            });
-        }
-      }
-
-      // 3. Category filtering
-      if (category && category !== 'all') {
-        if (category === 'high_impact' || category === 'high') {
-          newsItems = newsItems.filter(item => item.impact === 'HIGH');
-        } else {
-          newsItems = newsItems.filter(item => {
-            if (category === 'majors') return item.category === 'majors';
-            if (category === 'gold') return item.category === 'gold';
-            if (category === 'crypto') return item.category === 'crypto';
-            if (category === 'commodities') return item.category === 'commodities';
-            if (category === 'central_banks') return item.category === 'central_banks';
-            if (category === 'regulation') return item.category === 'regulation';
-            return item.category === category;
-          });
-        }
-      }
-
-      const finalItems = newsItems.slice(0, limit);
-
-      res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=120');
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
       res.status(200).json({
         success: true,
         count: finalItems.length,
         category,
-        status: finalItems.length > 0 ? 'available' : 'unavailable',
-        sources: [...new Set(finalItems.map(item => item.source))],
-        news: finalItems
+        status: finalItems.length > 0 ? "available" : "unavailable",
+        sources: [...new Set(finalItems.map((item) => item.source))],
+        news: finalItems,
+        data: finalItems,
+        error: null,
+        meta: {
+          count: finalItems.length,
+          category,
+        },
       });
     } catch {
-      // Truthful error state: Never return mock data
-      res.setHeader('Cache-Control', 'public, max-age=30');
+      res.setHeader("Cache-Control", "public, max-age=30");
       res.status(200).json({
         success: true,
         count: 0,
         category,
-        status: 'unavailable',
+        status: "unavailable",
         sources: [],
-        news: []
+        news: [],
+        data: [],
+        error: null,
+        meta: {
+          count: 0,
+          category,
+        },
+      });
+    }
+  }
+
+  static async getNewsById(req: Request, res: Response): Promise<void> {
+    const rawId = typeof req.params.id === "string" ? req.params.id.trim() : "";
+    if (!rawId) {
+      res.status(400).json({
+        success: false,
+        data: null,
+        error: "Article id parameter is required",
+        meta: {},
+      });
+      return;
+    }
+
+    try {
+      // 1. Check live news wire cache / feed first
+      const wireItem = await getWireItemById(rawId).catch(() => null);
+      if (wireItem) {
+        const mapped = await mapWireItemToMacroNews(wireItem);
+        res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+        res.status(200).json({
+          success: true,
+          data: mapped,
+          news: mapped,
+          error: null,
+          meta: { source: "live_wire" },
+        });
+        return;
+      }
+
+      const client = supabaseAdmin || supabase;
+
+      // 2. Check Supabase canonical_articles by id
+      const canonicalLookup = await runSupabaseQueryWithTimeout(
+        client
+          .from("canonical_articles")
+          .select(
+            `
+            id,
+            editorial_headline,
+            editorial_summary,
+            original_title,
+            category,
+            impact,
+            bias,
+            canonical_url,
+            original_url,
+            currencies,
+            instruments,
+            published_at,
+            publishers:publisher_id (
+              name,
+              attribution_text
+            ),
+            article_media (
+              media_url,
+              thumbnail_url,
+              creator_attribution,
+              license_type
+            )
+          `
+          )
+          .eq("id", rawId)
+          .limit(1),
+        SUPABASE_QUERY_TIMEOUT_MS
+      );
+
+      const canonicalRows: unknown = canonicalLookup.data;
+      if (
+        !canonicalLookup.error &&
+        Array.isArray(canonicalRows) &&
+        canonicalRows.length > 0 &&
+        isRecord(canonicalRows[0])
+      ) {
+        const mapped = await mapCanonicalRowToMacroNews(canonicalRows[0]);
+        if (mapped) {
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).json({
+            success: true,
+            data: mapped,
+            news: mapped,
+            error: null,
+            meta: { source: "canonical_articles" },
+          });
+          return;
+        }
+      }
+
+      // 3. Check Supabase macro_news by id (or external_id)
+      const legacyById = await runSupabaseQueryWithTimeout(
+        client.from("macro_news").select("*").eq("id", rawId).limit(1),
+        SUPABASE_QUERY_TIMEOUT_MS
+      );
+
+      let legacyRow: Record<string, unknown> | null =
+        !legacyById.error && Array.isArray(legacyById.data) && isRecord(legacyById.data[0])
+          ? legacyById.data[0]
+          : null;
+
+      if (!legacyRow) {
+        const legacyByExt = await runSupabaseQueryWithTimeout(
+          client.from("macro_news").select("*").eq("external_id", rawId).limit(1),
+          SUPABASE_QUERY_TIMEOUT_MS
+        );
+        if (
+          !legacyByExt.error &&
+          Array.isArray(legacyByExt.data) &&
+          isRecord(legacyByExt.data[0])
+        ) {
+          legacyRow = legacyByExt.data[0];
+        }
+      }
+
+      if (legacyRow) {
+        const mapped = await mapLegacyRowToMacroNews(legacyRow);
+        if (mapped) {
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).json({
+            success: true,
+            data: mapped,
+            news: mapped,
+            error: null,
+            meta: { source: "macro_news" },
+          });
+          return;
+        }
+      }
+
+      res.status(404).json({
+        success: false,
+        data: null,
+        error: "News article not found",
+        meta: { id: rawId },
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed to fetch news article";
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: message,
+        meta: { id: rawId },
       });
     }
   }

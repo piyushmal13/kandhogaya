@@ -1,0 +1,558 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { motion } from "motion/react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  ExternalLink,
+  Flame,
+  Minus,
+  Share2,
+  ShieldCheck,
+  TrendingDown,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
+import { PageMeta } from "../components/site/PageMeta";
+import { InteractiveSymbolChart } from "../components/charts/InteractiveSymbolChart";
+import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { BlogComments } from "../components/blog/BlogComments";
+import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
+
+const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+
+interface LocationState {
+  article?: MacroNewsArticle;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(obj: Record<string, unknown>, keys: readonly string[], fallback = ""): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "string" && val.trim().length > 0) return val.trim();
+  }
+  return fallback;
+}
+
+function readStringArray(obj: Record<string, unknown>, keys: readonly string[]): string[] {
+  for (const key of keys) {
+    const val = obj[key];
+    if (Array.isArray(val)) {
+      return val.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
+    }
+  }
+  return [];
+}
+
+function normalizeCategory(raw: string): NewsCategory {
+  const lower = raw.toLowerCase();
+  if (lower.includes("gold") || lower.includes("xau")) return "gold";
+  if (lower.includes("indic") || lower.includes("spx") || lower.includes("equit")) return "indices";
+  if (lower.includes("commodit") || lower.includes("oil") || lower.includes("energy")) return "commodities";
+  if (lower.includes("crypto") || lower.includes("btc")) return "crypto";
+  if (lower.includes("central_bank") || lower.includes("central bank") || lower.includes("fed") || lower.includes("ecb")) {
+    return "central_banks";
+  }
+  if (lower.includes("regulat")) return "regulation";
+  if (lower.includes("major") || lower.includes("forex") || lower.includes("fx")) return "majors";
+  return "macro";
+}
+
+function toChartSymbol(symbol: string): string {
+  const clean = symbol.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (clean.includes("XAU") || clean.includes("GOLD")) return "XAUUSD";
+  if (clean.includes("EURUSD")) return "EURUSD";
+  if (clean.includes("GBPUSD")) return "GBPUSD";
+  if (clean.includes("USDJPY")) return "USDJPY";
+  if (clean.includes("BTC")) return "BTCUSD";
+  if (clean.includes("SP500") || clean.includes("SPX") || clean.includes("US500")) return "SPX";
+  return clean || "XAUUSD";
+}
+
+function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | null {
+  if (!isRecord(raw)) return null;
+  const headline = readString(raw, ["headline", "title", "editorial_headline", "original_title"]);
+  if (!headline) return null;
+
+  const category = normalizeCategory(readString(raw, ["category"], "macro"));
+  const rawImpact = readString(raw, ["impact", "impact_tier"], "MEDIUM").toUpperCase();
+  const impact: MacroNewsArticle["impact"] =
+    rawImpact === "HIGH" || rawImpact === "EXTREME"
+      ? "HIGH"
+      : rawImpact === "LOW"
+      ? "LOW"
+      : "MEDIUM";
+  const rawBias = readString(raw, ["bias", "sentiment"], "NEUTRAL").toUpperCase();
+  const bias: MacroNewsArticle["bias"] =
+    rawBias === "BULLISH" || rawBias === "BEARISH" ? rawBias : "NEUTRAL";
+
+  const relatedSymbols = readStringArray(raw, [
+    "relatedSymbols",
+    "related_symbols",
+    "affected_pairs",
+    "currencies",
+    "instruments",
+    "symbols",
+  ]);
+  const paragraphs = readStringArray(raw, ["paragraphs", "bodyParagraphs"]);
+  const fullBody = readString(raw, ["fullBody", "full_body", "content", "body"]);
+  const summary = readString(raw, ["summary", "description", "editorial_summary"], headline);
+  const rawImg = readString(raw, ["imageUrl", "image_url", "thumbnailUrl", "thumbnail_url", "coverImage"]);
+  const imageUrl =
+    rawImg && (rawImg.startsWith("http://") || rawImg.startsWith("https://") || rawImg.startsWith("/"))
+      ? rawImg
+      : DEFAULT_FALLBACK_IMAGE;
+  const primarySymbol =
+    readString(raw, ["primarySymbol", "primary_symbol"]) ||
+    toChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
+
+  return {
+    id: readString(raw, ["id", "external_id"], fallbackId),
+    headline,
+    summary,
+    fullBody: fullBody || undefined,
+    paragraphs: paragraphs.length > 0 ? paragraphs : undefined,
+    category,
+    impact,
+    source: readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk"),
+    sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
+    imageUrl,
+    imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
+    timestamp: readString(raw, ["timestamp", "published_at", "created_at"], new Date().toISOString()),
+    relatedSymbols,
+    primarySymbol,
+    bias,
+  };
+}
+
+function isValidHttpUrl(url: string | undefined): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url));
+}
+
+export const NewsArticleDetail: React.FC = () => {
+  const { id = "" } = useParams<{ id: string }>();
+  const location = useLocation();
+  const state = (location.state as LocationState | null) ?? null;
+
+  const [article, setArticle] = useState<MacroNewsArticle | null>(() => state?.article ?? null);
+  const [relatedStories, setRelatedStories] = useState<MacroNewsArticle[]>([]);
+  const [loading, setLoading] = useState<boolean>(() => !state?.article);
+  const [copied, setCopied] = useState<boolean>(false);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  useEffect(() => {
+    if (state?.article && state.article.id === id) {
+      setArticle(state.article);
+      setLoading(false);
+    }
+  }, [id, state]);
+
+  useEffect(() => {
+    let active = true;
+    const decodedId = decodeURIComponent(id);
+
+    const fetchDetail = async () => {
+      if (!state?.article) setLoading(true);
+      try {
+        // 1. Direct article endpoint
+        const res = await fetch(`/api/news/${encodeURIComponent(decodedId)}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (res.ok) {
+          const json: unknown = await res.json();
+          const candidate = isRecord(json)
+            ? json.data ?? json.article ?? json.news ?? json
+            : json;
+          const parsed = normalizeArticle(candidate, decodedId);
+          if (active && parsed) {
+            setArticle(parsed);
+          }
+        }
+
+        // 2. Also fetch recent news list for related rail & fallback hydration
+        const listRes = await fetch("/api/news?limit=20", {
+          headers: { Accept: "application/json" },
+        });
+        if (listRes.ok) {
+          const listJson: unknown = await listRes.json();
+          const rows = isRecord(listJson)
+            ? Array.isArray(listJson.news)
+              ? listJson.news
+              : Array.isArray(listJson.data)
+              ? listJson.data
+              : []
+            : Array.isArray(listJson)
+            ? listJson
+            : [];
+          const normalized = rows
+            .map((row, idx) => normalizeArticle(row, `wire-${idx}`))
+            .filter((item): item is MacroNewsArticle => item !== null);
+
+          if (active) {
+            if (!state?.article) {
+              const matched = normalized.find((item) => item.id === decodedId);
+              if (matched) {
+                setArticle((prev) => prev ?? matched);
+              }
+            }
+            setRelatedStories(normalized.filter((item) => item.id !== decodedId).slice(0, 4));
+          }
+        }
+      } catch {
+        // Preserve state.article if present
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    if (id) {
+      void fetchDetail();
+    } else {
+      setLoading(false);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [id, state]);
+
+  const readableParagraphs = useMemo(() => {
+    if (!article) return [];
+    if (article.paragraphs && article.paragraphs.length > 0) {
+      return article.paragraphs;
+    }
+    if (article.fullBody) {
+      const cleaned = article.fullBody.replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
+      const blocks = cleaned
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      if (blocks.length > 0) return blocks;
+    }
+    return [article.summary];
+  }, [article]);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  if (loading && !article) {
+    return (
+      <div className="min-h-screen bg-[#06080D] pt-28 pb-20 text-[#F8FAFC]">
+        <PageMeta
+          title="Loading Market Briefing | IFXTrades"
+          description="Loading market intelligence briefing from the IFXTrades Market Desk."
+          path={`/intelligence/${id}`}
+        />
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl space-y-5">
+            <div className="h-5 w-40 animate-pulse rounded bg-white/10" />
+            <div className="h-10 w-full animate-pulse rounded bg-white/10" />
+            <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/5" />
+            <div className="h-24 w-full animate-pulse rounded bg-white/5" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!article) {
+    return (
+      <div className="min-h-screen bg-[#06080D] pt-32 pb-20 text-[#F8FAFC]">
+        <PageMeta
+          title="Briefing Unavailable | IFXTrades"
+          description="This market briefing could not be found."
+          path={`/intelligence/${id}`}
+          robots="noindex,follow"
+        />
+        <div className="mx-auto max-w-2xl px-4 text-center">
+          <h1 className="text-2xl font-bold text-[#F8FAFC]">Market Briefing Unavailable</h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
+            The requested briefing may have expired from the active wire cache. Return to the live market intelligence feed to browse current releases.
+          </p>
+          <Link
+            to="/intelligence"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
+          >
+            <ArrowLeft className="h-4 w-4" /> Return to Market Wire
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const chartSymbol = article.primarySymbol || toChartSymbol(article.relatedSymbols[0] || "XAUUSD");
+  const primaryCurrency = article.relatedSymbols[0] || chartSymbol;
+
+  return (
+    <>
+      <PageMeta
+        title={`${article.headline} | IFXTrades Market Desk`}
+        description={article.summary.slice(0, 155)}
+        path={`/intelligence/${id}`}
+        type="article"
+        keywords={[article.category, ...article.relatedSymbols, "IFXTrades Market Desk"]}
+      />
+
+      <div className="min-h-screen bg-[#06080D] pt-24 pb-24 text-[#F8FAFC]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Breadcrumb Navigation */}
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <Link
+              to="/intelligence"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0D121D] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-[#D4AF37]" /> Back to Market Wire
+            </Link>
+
+            <span className="font-mono text-[11px] text-slate-400">
+              IFXTrades Market Desk · Est. 2018
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            {/* Main Editorial Reader Column (max-w-3xl) */}
+            <main className="lg:col-span-8">
+              <motion.article
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+                className="max-w-3xl space-y-6"
+              >
+                {/* Badges & Timestamp */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="rounded bg-[#D4AF37]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                    {article.category.replace("_", " ")}
+                  </span>
+                  {article.impact === "HIGH" ? (
+                    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                      <Flame className="h-3 w-3" /> High Impact
+                    </span>
+                  ) : (
+                    <span className="rounded border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                      {article.impact} Impact
+                    </span>
+                  )}
+                  {article.bias === "BULLISH" ? (
+                    <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#10B981]">
+                      <TrendingUp className="h-3.5 w-3.5" /> Bullish Skew
+                    </span>
+                  ) : article.bias === "BEARISH" ? (
+                    <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-rose-400">
+                      <TrendingDown className="h-3.5 w-3.5" /> Bearish Skew
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#CBD5E1]">
+                      <Minus className="h-3.5 w-3.5" /> Neutral
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
+                    <Clock className="h-3.5 w-3.5" />
+                    {new Date(article.timestamp).toLocaleString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+
+                {/* Headline */}
+                <h1 className="text-3xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-4xl">
+                  {article.headline}
+                </h1>
+
+                {/* Action Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/10 py-3.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <ExplainWithAiButton
+                      title={article.headline}
+                      headline={article.headline}
+                      summary={article.summary}
+                      category={article.category}
+                      currency={primaryCurrency}
+                      impact={article.impact}
+                      publishedAt={article.timestamp}
+                      sourceName="IFXTrades Market Desk"
+                      label="Explain With AI Desk"
+                      size="sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyLink()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0D121D] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Share2 className="h-3.5 w-3.5" />}
+                      {copied ? "Link Copied" : "Share Briefing"}
+                    </button>
+                  </div>
+
+                  {article.relatedSymbols.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {article.relatedSymbols.map((sym) => (
+                        <span
+                          key={sym}
+                          className="rounded border border-white/10 bg-[#0D121D] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#CBD5E1]"
+                        >
+                          {sym}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Hero Photography with Quiet Corner Credit */}
+                <figure className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
+                  <img
+                    src={article.imageUrl}
+                    alt={article.headline}
+                    className="h-full w-full object-cover"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      target.onerror = null;
+                      target.src = DEFAULT_FALLBACK_IMAGE;
+                    }}
+                  />
+                  <figcaption
+                    title={article.imageAttribution || `IFXTrades Market Desk · ${article.source}`}
+                    className="absolute right-3 bottom-2.5 rounded-md bg-[#06080D]/80 px-2.5 py-1 text-[10px] text-slate-500 backdrop-blur-sm transition-opacity group-hover:text-slate-300"
+                  >
+                    {article.imageAttribution ? `Media: ${article.imageAttribution}` : "IFXTrades Market Desk"}
+                  </figcaption>
+                </figure>
+
+                {/* Full Readable Editorial Analysis */}
+                <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0D121D]/70 p-6 sm:p-8">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
+                    Market Desk Briefing
+                  </div>
+                  {readableParagraphs.map((paragraph, index) => (
+                    <p
+                      key={`${article.id}-p-${index}`}
+                      className="text-base leading-relaxed text-[#CBD5E1]"
+                    >
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+
+                {/* Live Interactive Symbol Chart (with built-in PNG Screenshot Export) */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-bold text-[#F8FAFC]">
+                      Live Price Action &amp; Chart Telemetry ({chartSymbol})
+                    </h2>
+                    <span className="font-mono text-[11px] text-slate-400">
+                      Interactive OHLCV · Export PNG via camera button
+                    </span>
+                  </div>
+                  <InteractiveSymbolChart defaultSymbol={chartSymbol} height={340} />
+                </div>
+
+                {/* Inline CRM Broker Sponsor Unit */}
+                <BrokerSponsorSlot placement="news_article_inline" />
+
+                {/* External Reference Attribution & Compliance */}
+                <footer className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-[10px] text-slate-500">
+                      Editorial Desk: IFXTrades Market Desk · Source reference: {article.source}
+                    </span>
+                    {isValidHttpUrl(article.sourceUrl) && (
+                      <a
+                        href={article.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37] hover:underline"
+                      >
+                        Read Original Reference <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
+                  <p className="border-t border-white/10 pt-3 text-[11px] leading-relaxed text-slate-400">
+                    IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+                  </p>
+                </footer>
+
+                {/* Reader Commentary */}
+                <BlogComments postSlug={`news-${id}`} />
+              </motion.article>
+            </main>
+
+            {/* Right Rail */}
+            <aside className="space-y-6 lg:col-span-4">
+              <div className="sticky top-24 space-y-6">
+                <BrokerSponsorSlot placement="news_sidebar_rail" />
+
+                {/* Related Desk Briefings */}
+                {relatedStories.length > 0 && (
+                  <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5">
+                    <h3 className="mb-4 border-b border-white/10 pb-3 text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                      Latest Desk Briefings
+                    </h3>
+                    <div className="divide-y divide-white/5">
+                      {relatedStories.map((story) => (
+                        <Link
+                          key={story.id}
+                          to={`/intelligence/${encodeURIComponent(story.id)}`}
+                          state={{ article: story }}
+                          className="group block py-3 first:pt-0 last:pb-0"
+                        >
+                          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] text-slate-400">
+                            <span className="uppercase text-[#38BDF8]">{story.category.replace("_", " ")}</span>
+                            <span>{new Date(story.timestamp).toLocaleDateString()}</span>
+                          </div>
+                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37]">
+                            {story.headline}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Strategy Risk Auditor Callout */}
+                <div className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-br from-[#0D121D] to-[#081322] p-5">
+                  <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                    <ShieldCheck className="h-4 w-4" /> Automated Risk Guard
+                  </div>
+                  <h3 className="mt-2.5 text-base font-bold text-[#F8FAFC]">
+                    Protect Strategies Ahead of Releases
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+                    Audit your MQL5 or Pine Script rules for drawdown caps (&lt;4.5%) and high-impact news pause windows.
+                  </p>
+                  <Link
+                    to="/auditor"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#F8FAFC]"
+                  >
+                    <Zap className="h-3.5 w-3.5" /> Run Strategy Audit <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default NewsArticleDetail;

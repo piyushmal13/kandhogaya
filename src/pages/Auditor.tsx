@@ -348,22 +348,20 @@ export const Auditor: React.FC = () => {
             <div className="mt-8 inline-flex p-1 bg-[#0D121D] border border-white/10 rounded-xl">
               <button
                 onClick={() => setActiveTab("simulator")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                  activeTab === "simulator"
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${activeTab === "simulator"
                     ? "bg-[#D4AF37] text-[#06080D] shadow-md"
                     : "text-slate-400 hover:text-white"
-                }`}
+                  }`}
               >
                 <BarChart3 className="w-4 h-4" />
                 Strategy Backtester &amp; Simulator
               </button>
               <button
                 onClick={() => setActiveTab("code_scanner")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                  activeTab === "code_scanner"
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${activeTab === "code_scanner"
                     ? "bg-[#D4AF37] text-[#06080D] shadow-md"
                     : "text-slate-400 hover:text-white"
-                }`}
+                  }`}
               >
                 <Code2 className="w-4 h-4" />
                 MQL5 &amp; Pine Script Code Auditor
@@ -422,11 +420,10 @@ export const Auditor: React.FC = () => {
                           setSelectedSymbol(p.symbol);
                           setSelectedTimeframe(p.timeframe);
                         }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border ${
-                          strategyPrompt === p.prompt
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border ${strategyPrompt === p.prompt
                             ? "bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37]/50"
                             : "bg-[#06080D] text-slate-400 border-white/10 hover:border-white/20 hover:text-white"
-                        }`}
+                          }`}
                       >
                         {p.name}
                       </button>
@@ -527,11 +524,10 @@ export const Auditor: React.FC = () => {
                         <h3 className="text-sm font-bold text-white mt-0.5">{simulationResult.strategy_name}</h3>
                       </div>
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${
-                          simulationResult.audit_critique.prop_firm_compliant
+                        className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${simulationResult.audit_critique.prop_firm_compliant
                             ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                             : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                        }`}
+                          }`}
                       >
                         {simulationResult.audit_critique.prop_firm_compliant ? "PROP-FIRM SAFE" : "HIGH TAIL RISK"}
                       </span>
@@ -542,9 +538,8 @@ export const Auditor: React.FC = () => {
                       <div className="bg-[#06080D] p-3 rounded-xl border border-white/5">
                         <div className="text-[10px] text-slate-400 uppercase">Net Return</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${
-                            simulationResult.net_profit >= 0 ? "text-emerald-400" : "text-rose-400"
-                          }`}
+                          className={`text-base font-mono font-black mt-1 ${simulationResult.net_profit >= 0 ? "text-emerald-400" : "text-rose-400"
+                            }`}
                         >
                           {simulationResult.net_return_pct >= 0 ? "+" : ""}
                           {simulationResult.net_return_pct.toFixed(2)}%
@@ -568,13 +563,12 @@ export const Auditor: React.FC = () => {
                       <div className="bg-[#06080D] p-3 rounded-xl border border-white/5">
                         <div className="text-[10px] text-slate-400 uppercase">Profit Factor</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${
-                            simulationResult.profit_factor >= 1.5
+                          className={`text-base font-mono font-black mt-1 ${simulationResult.profit_factor >= 1.5
                               ? "text-emerald-400"
                               : simulationResult.profit_factor >= 1.0
-                              ? "text-[#D4AF37]"
-                              : "text-rose-400"
-                          }`}
+                                ? "text-[#D4AF37]"
+                                : "text-rose-400"
+                            }`}
                         >
                           {simulationResult.profit_factor.toFixed(2)}
                         </div>
@@ -584,9 +578,8 @@ export const Auditor: React.FC = () => {
                       <div className="bg-[#06080D] p-3 rounded-xl border border-white/5">
                         <div className="text-[10px] text-slate-400 uppercase">Max Drawdown</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${
-                            simulationResult.max_drawdown_pct <= 4.5 ? "text-emerald-400" : "text-rose-400"
-                          }`}
+                          className={`text-base font-mono font-black mt-1 ${simulationResult.max_drawdown_pct <= 4.5 ? "text-emerald-400" : "text-rose-400"
+                            }`}
                         >
                           {simulationResult.max_drawdown_pct.toFixed(2)}%
                         </div>
@@ -598,9 +591,8 @@ export const Auditor: React.FC = () => {
                       <div className="bg-[#06080D] p-3 rounded-xl border border-white/5 col-span-2 sm:col-span-1">
                         <div className="text-[10px] text-slate-400 uppercase">Expectancy (R)</div>
                         <div
-                          className={`text-base font-mono font-black mt-1 ${
-                            simulationResult.expectancy_r >= 0 ? "text-emerald-400" : "text-rose-400"
-                          }`}
+                          className={`text-base font-mono font-black mt-1 ${simulationResult.expectancy_r >= 0 ? "text-emerald-400" : "text-rose-400"
+                            }`}
                         >
                           {simulationResult.expectancy_r >= 0 ? "+" : ""}
                           {simulationResult.expectancy_r.toFixed(2)}R
@@ -688,11 +680,10 @@ export const Auditor: React.FC = () => {
                                   <td className="p-2 text-slate-400">#{t.ticket.slice(-4)}</td>
                                   <td className="p-2">
                                     <span
-                                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                                        t.direction === "BUY"
+                                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${t.direction === "BUY"
                                           ? "bg-emerald-500/20 text-emerald-300"
                                           : "bg-rose-500/20 text-rose-300"
-                                      }`}
+                                        }`}
                                     >
                                       {t.direction}
                                     </span>
@@ -876,11 +867,10 @@ export const Auditor: React.FC = () => {
                         <h4 className="text-xs font-bold text-slate-300">{auditResult.modelUsed}</h4>
                       </div>
                       <span
-                        className={`px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider ${
-                          auditResult.scorecard.isPropFirmSafe
+                        className={`px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider ${auditResult.scorecard.isPropFirmSafe
                             ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                             : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                        }`}
+                          }`}
                       >
                         {auditResult.scorecard.isPropFirmSafe ? "PROP-FIRM SAFE" : "HIGH TAIL RISK"}
                       </span>
@@ -896,9 +886,8 @@ export const Auditor: React.FC = () => {
                       </div>
                       <div className="text-right">
                         <span
-                          className={`text-4xl font-mono font-black ${
-                            auditResult.scorecard.propFirmSurvivalScore >= 75 ? "text-emerald-400" : "text-rose-400"
-                          }`}
+                          className={`text-4xl font-mono font-black ${auditResult.scorecard.propFirmSurvivalScore >= 75 ? "text-emerald-400" : "text-rose-400"
+                            }`}
                         >
                           {auditResult.scorecard.propFirmSurvivalScore}
                         </span>
@@ -911,11 +900,10 @@ export const Auditor: React.FC = () => {
                       <div className="bg-[#06080D] p-3 rounded-lg border border-white/5">
                         <div className="text-[10px] text-slate-400 uppercase">Spread Fragility</div>
                         <div
-                          className={`text-xs font-mono font-bold mt-1 ${
-                            auditResult.scorecard.spreadSlippageSensitivity === "LOW"
+                          className={`text-xs font-mono font-bold mt-1 ${auditResult.scorecard.spreadSlippageSensitivity === "LOW"
                               ? "text-emerald-400"
                               : "text-amber-400"
-                          }`}
+                            }`}
                         >
                           {auditResult.scorecard.spreadSlippageSensitivity} SENSITIVITY
                         </div>
@@ -924,12 +912,11 @@ export const Auditor: React.FC = () => {
                       <div className="bg-[#06080D] p-3 rounded-lg border border-white/5">
                         <div className="text-[10px] text-slate-400 uppercase">News Exposure</div>
                         <div
-                          className={`text-xs font-mono font-bold mt-1 ${
-                            auditResult.scorecard.newsSpikeExposure === "GUARDED" ||
-                            auditResult.scorecard.newsSpikeExposure === "MINIMAL"
+                          className={`text-xs font-mono font-bold mt-1 ${auditResult.scorecard.newsSpikeExposure === "GUARDED" ||
+                              auditResult.scorecard.newsSpikeExposure === "MINIMAL"
                               ? "text-emerald-400"
                               : "text-rose-400"
-                          }`}
+                            }`}
                         >
                           {auditResult.scorecard.newsSpikeExposure} EXPOSURE
                         </div>
@@ -952,11 +939,10 @@ export const Auditor: React.FC = () => {
                           <div key={idx} className="bg-[#06080D] border border-white/10 rounded-xl p-3.5">
                             <div className="flex items-center gap-2 mb-1">
                               <span
-                                className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
-                                  v.severity === "CRITICAL"
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${v.severity === "CRITICAL"
                                     ? "bg-rose-500/20 text-rose-300"
                                     : "bg-amber-500/20 text-amber-300"
-                                }`}
+                                  }`}
                               >
                                 {v.severity}
                               </span>

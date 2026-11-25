@@ -2,11 +2,11 @@
 *Universal Source of Truth for Autonomous AI Agents & Developers*
 
 ## 1. Core Corporate Identity
-IFXTrades (Est. 2018) is an **Institutional Forex Intelligence, Algorithmic Technology & B2B Broker Growth Infrastructure** firm.
-- Corporate Footprint: **Dubai • Bangkok • London • Singapore | Est. 2018**
+IFXTrades (Est. 2018) is an **Institutional Forex Intelligence, Quantitative Software & B2B Broker Growth Infrastructure** firm.
+- Digital Desk Credibility: **Est. 2018** (Keep natural, understated credibility — NEVER display fake city hub banners, fake server pings, or fabricated physical street/Equinix office addresses).
 - Non-Broker Status: We do **NOT** act as a retail broker, financial advisor, fund manager, or signal seller.
-- Permanent Compliance Disclaimer (Must appear on all layouts & footers):
-  > *"IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer."*
+- Permanent Compliance Disclaimer (Must appear cleanly on layouts & footers):
+  > *"IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer."*
 
 ---
 

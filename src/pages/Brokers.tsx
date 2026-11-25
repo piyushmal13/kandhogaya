@@ -167,8 +167,8 @@ export const Brokers: React.FC = () => {
                   type="button"
                   onClick={() => setRegulatorFilter(reg.id)}
                   className={`rounded-md border px-3 py-1.5 transition ${regulatorFilter === reg.id
-                      ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
-                      : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
+                    ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
+                    : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
                     }`}
                 >
                   {reg.label}

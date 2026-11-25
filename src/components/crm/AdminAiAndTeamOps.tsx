@@ -1,17 +1,28 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Activity,
+  AlertTriangle,
   Bot,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Copy,
   Cpu,
   Download,
   FileCode2,
   ImagePlus,
   Loader2,
   Network,
+  Play,
   Plus,
+  RefreshCw,
   Rss,
   Send,
+  ShieldCheck,
   Sparkles,
+  Terminal,
   Trash2,
   Users,
 } from "lucide-react";
@@ -44,9 +55,162 @@ interface RssFeedItem {
   custom?: boolean;
 }
 
-function opsHeaders() {
+interface DraftRecord {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  cover_url?: string;
+  status: string;
+  created_at: string;
+}
+
+type CronJobKey =
+  | "sync-news-media"
+  | "sync-calendar"
+  | "live-broadcaster"
+  | "crm-sla-digest";
+
+type CronStatus = "PASS" | "WARN" | "FAIL";
+
+interface CronRunRecord {
+  id: string;
+  jobName: string;
+  status: CronStatus;
+  fetchedCount: number;
+  validatedCount: number;
+  rejectedCount: number;
+  verifiedReadback: boolean;
+  durationMs: number;
+  ranAt: string;
+  details: Record<string, unknown>;
+}
+
+interface CronTriggerResult {
+  jobKey: CronJobKey;
+  ok: boolean;
+  httpStatus: number;
+  statusLabel: string;
+  summary: string;
+  durationMs: number;
+  triggeredAt: string;
+}
+
+interface CronJobDefinition {
+  key: CronJobKey;
+  label: string;
+  cadence: string;
+  description: string;
+}
+
+const CRON_JOBS: ReadonlyArray<CronJobDefinition> = [
+  {
+    key: "sync-news-media",
+    label: "News + Media Wire",
+    cadence: "Every 15 mins",
+    description: "Ingests RSS macro headlines, validates compliance rules, & verifies Turso readback.",
+  },
+  {
+    key: "sync-calendar",
+    label: "Macro Calendar Sync",
+    cadence: "Every 30 mins",
+    description: "Refreshes high-impact economic calendar events & verifies snapshot readback.",
+  },
+  {
+    key: "live-broadcaster",
+    label: "Live Broadcaster",
+    cadence: "Every 2 hours",
+    description: "Generates human-desk briefing and dispatches or queues channel broadcasts.",
+  },
+  {
+    key: "crm-sla-digest",
+    label: "CRM SLA Digest",
+    cadence: "Daily 08:00 UTC",
+    description: "Audits open retail/B2B pipeline SLA timers & triggers team digest alerts.",
+  },
+];
+
+function opsHeaders(): Record<string, string> {
   const key = sessionStorage.getItem("ifx_admin_key") || "";
   return { "Content-Type": "application/json", "x-admin-key": key };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(obj: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "string") return val;
+  }
+  return "";
+}
+
+function readNumber(obj: Record<string, unknown>, fallback: number, ...keys: string[]): number {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "number" && Number.isFinite(val)) return val;
+    if (typeof val === "string" && val.trim() !== "") {
+      const parsed = Number(val);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return fallback;
+}
+
+function readBoolean(obj: Record<string, unknown>, fallback: boolean, ...keys: string[]): boolean {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "boolean") return val;
+    if (typeof val === "number") return val !== 0;
+    if (typeof val === "string") {
+      if (val.toLowerCase() === "true") return true;
+      if (val.toLowerCase() === "false") return false;
+    }
+  }
+  return fallback;
+}
+
+function normalizeCronStatus(raw: string): CronStatus {
+  const upper = raw.trim().toUpperCase();
+  if (upper === "WARN" || upper === "WARNING" || upper === "DEGRADED") return "WARN";
+  if (upper === "FAIL" || upper === "FAILED" || upper === "ERROR") return "FAIL";
+  return "PASS";
+}
+
+function parseCronHealthPayload(json: unknown): CronRunRecord[] {
+  if (!isRecord(json)) return [];
+  const data = json.data;
+  let rows: unknown[] = [];
+  if (Array.isArray(data)) rows = data;
+  else if (isRecord(data)) {
+    if (Array.isArray(data.runs)) rows = data.runs;
+    else if (Array.isArray(data.records)) rows = data.records;
+    else if (Array.isArray(data.history)) rows = data.history;
+    else if (Array.isArray(data.logs)) rows = data.logs;
+  }
+
+  const parsed: CronRunRecord[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!isRecord(row)) continue;
+    const jobName = readString(row, "jobName", "job_name", "job");
+    if (!jobName) continue;
+    parsed.push({
+      id: readString(row, "id") || `cron_${i}_${jobName}`,
+      jobName,
+      status: normalizeCronStatus(readString(row, "status")),
+      fetchedCount: readNumber(row, 0, "fetchedCount", "fetched_count", "fetched"),
+      validatedCount: readNumber(row, 0, "validatedCount", "validated_count", "validated"),
+      rejectedCount: readNumber(row, 0, "rejectedCount", "rejected_count", "rejected"),
+      verifiedReadback: readBoolean(row, false, "verifiedReadback", "verified_readback"),
+      durationMs: readNumber(row, 0, "durationMs", "duration_ms"),
+      ranAt: readString(row, "ranAt", "ran_at", "createdAt", "created_at") || new Date().toISOString(),
+      details: isRecord(row.details) ? row.details : {},
+    });
+  }
+  return parsed;
 }
 
 export const AdminAiAndTeamOps: React.FC = () => {
@@ -56,8 +220,18 @@ export const AdminAiAndTeamOps: React.FC = () => {
   const [feeds, setFeeds] = useState<RssFeedItem[]>([]);
   const [seats, setSeats] = useState<StaffSeat[]>([]);
   const [n8nFiles, setN8nFiles] = useState<string[]>([]);
-  const [drafts, setDrafts] = useState<any[]>([]);
+  const [drafts, setDrafts] = useState<DraftRecord[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  // 24/7 Cloud Cron & Self-Healing Monitor State
+  const [cronRuns, setCronRuns] = useState<CronRunRecord[]>([]);
+  const [cronLoading, setCronLoading] = useState(false);
+  const [runningJob, setRunningJob] = useState<CronJobKey | null>(null);
+  const [lastTrigger, setLastTrigger] = useState<CronTriggerResult | null>(null);
+  const [setupGuideOpen, setSetupGuideOpen] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [bridgeTestStatus, setBridgeTestStatus] = useState<string | null>(null);
+  const [testingBridge, setTestingBridge] = useState(false);
 
   // Colab / Custom LLM Form
   const [customUrl, setCustomUrl] = useState("");
@@ -81,10 +255,28 @@ export const AdminAiAndTeamOps: React.FC = () => {
   const [generatedPreview, setGeneratedPreview] = useState<{ publicUrl: string; source: string; bytes: number } | null>(null);
   const [webhookTestUrl, setWebhookTestUrl] = useState("");
 
+  const loadCronHealth = useCallback(async () => {
+    setCronLoading(true);
+    try {
+      const res = await fetch("/api/cron/health-status", { headers: opsHeaders() });
+      const json: unknown = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setCronRuns(parseCronHealthPayload(json));
+      }
+    } catch {
+      // Non-fatal: cron telemetry panel stays usable for manual triggers
+    } finally {
+      setCronLoading(false);
+    }
+  }, []);
+
   const loadOverview = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/ops/overview-hub", { headers: opsHeaders() });
+      const [res] = await Promise.all([
+        fetch("/api/admin/ops/overview-hub", { headers: opsHeaders() }),
+        loadCronHealth(),
+      ]);
       const json = await res.json();
       if (res.ok && json.success && json.data) {
         setProviders(json.data.ai?.providers || []);
@@ -94,18 +286,111 @@ export const AdminAiAndTeamOps: React.FC = () => {
         setFeeds(json.data.rss_feeds || []);
         setSeats(json.data.staff_seats || []);
         setN8nFiles(json.data.n8n_workflows || []);
-        setDrafts(json.data.drafts || []);
+        setDrafts(Array.isArray(json.data.drafts) ? (json.data.drafts as DraftRecord[]) : []);
       }
     } catch {
       setFeedback("Unable to load AI & Team Ops overview.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadCronHealth]);
 
   useEffect(() => {
     void loadOverview();
   }, [loadOverview]);
+
+  const handleTriggerCron = async (jobKey: CronJobKey) => {
+    setRunningJob(jobKey);
+    const startedAt = performance.now();
+    try {
+      let res = await fetch(`/api/cron/${jobKey}`, {
+        method: "GET",
+        headers: opsHeaders(),
+      });
+      if (res.status === 405) {
+        res = await fetch(`/api/cron/${jobKey}`, {
+          method: "POST",
+          headers: opsHeaders(),
+          body: JSON.stringify({ trigger: "manual_admin_ops" }),
+        });
+      }
+
+      const json: unknown = await res.json().catch(() => ({}));
+      const elapsed = Math.round(performance.now() - startedAt);
+      const dataObj = isRecord(json) && isRecord(json.data) ? json.data : isRecord(json) ? json : {};
+      const statusLabel =
+        readString(dataObj, "status", "mode") || (res.ok ? "PASS" : `HTTP ${res.status}`);
+      const fetched = readNumber(dataObj, -1, "fetchedCount", "fetched_count", "fetched", "count");
+      const validated = readNumber(dataObj, -1, "validatedCount", "validated_count", "validated");
+      const rejected = readNumber(dataObj, -1, "rejectedCount", "rejected_count", "rejected");
+      const readback = readBoolean(dataObj, false, "verifiedReadback", "verified_readback");
+      const note =
+        readString(dataObj, "note", "message") ||
+        (isRecord(json) ? readString(json, "error") : "");
+
+      const metricsParts: string[] = [];
+      if (fetched >= 0) metricsParts.push(`fetched=${fetched}`);
+      if (validated >= 0) metricsParts.push(`validated=${validated}`);
+      if (rejected >= 0) metricsParts.push(`rejected=${rejected}`);
+      if (readback) metricsParts.push("readback=VERIFIED");
+      if (note) metricsParts.push(note);
+
+      setLastTrigger({
+        jobKey,
+        ok: res.ok && (!isRecord(json) || json.success !== false),
+        httpStatus: res.status,
+        statusLabel,
+        summary: metricsParts.join(" · ") || (res.ok ? "Execution completed." : "Execution failed."),
+        durationMs: readNumber(dataObj, elapsed, "durationMs", "duration_ms"),
+        triggeredAt: new Date().toISOString(),
+      });
+
+      await loadCronHealth();
+    } catch (err: unknown) {
+      setLastTrigger({
+        jobKey,
+        ok: false,
+        httpStatus: 0,
+        statusLabel: "NETWORK_ERROR",
+        summary: err instanceof Error ? err.message : "Failed contacting cron endpoint.",
+        durationMs: Math.round(performance.now() - startedAt),
+        triggeredAt: new Date().toISOString(),
+      });
+    } finally {
+      setRunningJob(null);
+    }
+  };
+
+  const handleTestN8nBridge = async () => {
+    setTestingBridge(true);
+    setBridgeTestStatus(null);
+    try {
+      const res = await fetch("/api/n8n/bridge", { headers: opsHeaders() });
+      const json: unknown = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const dataObj = isRecord(json) && isRecord(json.data) ? json.data : isRecord(json) ? json : {};
+        const note = readString(dataObj, "status", "message", "mode") || "Bridge Online";
+        setBridgeTestStatus(`HTTP ${res.status} OK · ${note}`);
+      } else {
+        const errMsg = isRecord(json) ? readString(json, "error", "message") : "";
+        setBridgeTestStatus(`HTTP ${res.status} · ${errMsg || "Bridge check failed"}`);
+      }
+    } catch (err: unknown) {
+      setBridgeTestStatus(err instanceof Error ? err.message : "Network error testing /api/n8n/bridge");
+    } finally {
+      setTestingBridge(false);
+    }
+  };
+
+  const handleCopySnippet = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      setFeedback("Clipboard access denied; copy manually.");
+    }
+  };
 
   const handleSaveCustomAi = async (testPing: boolean) => {
     setSavingAi(true);
@@ -291,6 +576,22 @@ export const AdminAiAndTeamOps: React.FC = () => {
     return <div className="py-16 text-center font-mono text-xs text-slate-400">Loading Multi-Team CRM &amp; AI Ops Hub…</div>;
   }
 
+  const siteOrigin = typeof window !== "undefined" ? window.location.origin : "https://www.ifxtrades.com";
+  const bridgeUrl = `${siteOrigin}/api/n8n/bridge`;
+  const githubWorkflowYaml = `name: IFXTrades 24x7 Cloud Cron
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+jobs:
+  trigger-ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync Macro News & Media
+        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-news-media"
+      - name: Sync Economic Calendar
+        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-calendar"`;
+
   return (
     <div className="space-y-8">
       {feedback && (
@@ -301,6 +602,281 @@ export const AdminAiAndTeamOps: React.FC = () => {
           </button>
         </div>
       )}
+
+      {/* 0. 24/7 CLOUD CRON & SELF-HEALING VERIFIER MONITOR */}
+      <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-6 space-y-5 shadow-[0_0_24px_rgba(212,175,55,0.06)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Activity className="h-4 w-4 text-[#D4AF37]" />
+            <div>
+              <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                24/7 Cloud Cron &amp; Self-Healing Verifier Monitor
+              </h3>
+              <p className="text-xs text-[#CBD5E1]">
+                Real-time Turso verified-readback telemetry, 1-click manual triggers, and zero-cost external cloud schedulers.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSetupGuideOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1.5 font-mono text-xs font-bold text-[#38BDF8] hover:bg-[#38BDF8]/20"
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              5-Min Cloud Setup Guide
+              {setupGuideOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+            <button
+              type="button"
+              disabled={cronLoading}
+              onClick={() => void loadCronHealth()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#06080D] px-3 py-1.5 font-mono text-xs text-[#CBD5E1] hover:border-[#D4AF37] disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${cronLoading ? "animate-spin" : ""}`} />
+              Refresh Health
+            </button>
+          </div>
+        </div>
+
+        {/* 1-Click Run Now Trigger Buttons */}
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {CRON_JOBS.map((job) => {
+            const isRunning = runningJob === job.key;
+            return (
+              <div
+                key={job.key}
+                className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-3"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-[#F8FAFC]">{job.label}</span>
+                    <span className="inline-flex items-center gap-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-[#38BDF8]">
+                      <Clock className="h-2.5 w-2.5" />
+                      {job.cadence}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[10px] text-[#D4AF37]">/api/cron/{job.key}</div>
+                  <p className="text-[11px] leading-relaxed text-[#CBD5E1]/80">{job.description}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={runningJob !== null}
+                  onClick={() => void handleTriggerCron(job.key)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#06080D] hover:bg-[#E5C665] disabled:opacity-50"
+                >
+                  {isRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                  {isRunning ? "Running..." : "Run Now"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Live Returned Status Banner */}
+        {lastTrigger && (
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 font-mono text-xs ${
+              lastTrigger.ok
+                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+            }`}
+          >
+            <div className="space-y-0.5">
+              <div className="font-bold">
+                [{lastTrigger.jobKey}] → HTTP {lastTrigger.httpStatus || "ERR"} · {lastTrigger.statusLabel} ({lastTrigger.durationMs}ms)
+              </div>
+              <div className="text-[11px] text-[#F8FAFC]/90">{lastTrigger.summary}</div>
+            </div>
+            <span className="text-[10px] opacity-75">
+              {new Date(lastTrigger.triggeredAt).toLocaleTimeString()}
+            </span>
+          </div>
+        )}
+
+        {/* Recent Cron Health Runs Table */}
+        <div className="overflow-hidden rounded-xl border border-white/10 bg-[#06080D]">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 font-mono text-[10px] uppercase tracking-wider text-[#CBD5E1]">
+            <span>Recent Verified Cron Telemetry ({cronRuns.length})</span>
+            <span className="text-emerald-400">Self-Healing Readback Active</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[740px] text-left font-mono text-xs">
+              <thead>
+                <tr className="border-b border-white/[0.06] text-[10px] uppercase text-[#CBD5E1]/70">
+                  <th className="px-4 py-2.5">Job Name</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">Fetched / Validated / Rejected</th>
+                  <th className="px-4 py-2.5">Readback Check</th>
+                  <th className="px-4 py-2.5 text-right">Duration</th>
+                  <th className="px-4 py-2.5 text-right">Ran At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05]">
+                {cronLoading && cronRuns.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-[#CBD5E1]/70">
+                      <Loader2 className="mx-auto mb-1.5 h-4 w-4 animate-spin text-[#D4AF37]" />
+                      Querying /api/cron/health-status...
+                    </td>
+                  </tr>
+                ) : cronRuns.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-[#CBD5E1]/70">
+                      No cron executions recorded yet. Click any &ldquo;Run Now&rdquo; button above to verify ingestion.
+                    </td>
+                  </tr>
+                ) : (
+                  cronRuns.slice(0, 12).map((run) => (
+                    <tr key={run.id} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-2.5 font-semibold text-[#F8FAFC]">{run.jobName}</td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                            run.status === "PASS"
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : run.status === "WARN"
+                                ? "bg-amber-500/20 text-amber-300"
+                                : "bg-rose-500/20 text-rose-300"
+                          }`}
+                        >
+                          {run.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-[#CBD5E1]">
+                        <span className="text-[#F8FAFC]">{run.fetchedCount}</span>
+                        {" / "}
+                        <span className="text-emerald-400">{run.validatedCount}</span>
+                        {" / "}
+                        <span className={run.rejectedCount > 0 ? "text-amber-300" : "text-[#CBD5E1]/60"}>
+                          {run.rejectedCount}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {run.verifiedReadback ? (
+                          <span className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                            <ShieldCheck className="h-3 w-3" /> VERIFIED
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">
+                            <AlertTriangle className="h-3 w-3" /> UNVERIFIED
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-[#38BDF8]">{run.durationMs}ms</td>
+                      <td className="px-4 py-2.5 text-right text-[11px] text-[#CBD5E1]/70">
+                        {run.ranAt.replace("T", " ").slice(0, 19)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Cloud Scheduler Setup Guide + Docker n8n Pull/Push Bridge */}
+        {setupGuideOpen && (
+          <div className="grid gap-4 rounded-xl border border-[#38BDF8]/30 bg-[#06080D] p-5 lg:grid-cols-3">
+            {/* cron-job.org */}
+            <div className="space-y-2.5 rounded-lg border border-white/10 bg-[#0D121D] p-4">
+              <div className="font-mono text-xs font-bold uppercase text-[#D4AF37]">
+                1. cron-job.org (5-Min Free Setup)
+              </div>
+              <ol className="list-decimal space-y-1.5 pl-4 text-xs text-[#CBD5E1]">
+                <li>Create a free account on cron-job.org (no credit card).</li>
+                <li>Add 4 GET jobs pointing to your live endpoints below.</li>
+                <li>
+                  Add custom header{" "}
+                  <code className="rounded bg-[#06080D] px-1 text-[#38BDF8]">
+                    Authorization: Bearer YOUR_CRON_SECRET
+                  </code>
+                </li>
+              </ol>
+              <div className="space-y-1 pt-1 font-mono text-[10px]">
+                {CRON_JOBS.map((job) => {
+                  const fullUrl = `${siteOrigin}/api/cron/${job.key}`;
+                  return (
+                    <div
+                      key={job.key}
+                      className="flex items-center justify-between gap-2 rounded border border-white/10 bg-[#06080D] px-2 py-1"
+                    >
+                      <span className="truncate text-[#CBD5E1]">{fullUrl}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopySnippet(job.key, fullUrl)}
+                        className="shrink-0 text-[#D4AF37] hover:text-white"
+                        aria-label={`Copy ${job.key} URL`}
+                      >
+                        {copiedKey === job.key ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* GitHub Actions */}
+            <div className="space-y-2.5 rounded-lg border border-white/10 bg-[#0D121D] p-4">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold uppercase text-[#38BDF8]">
+                  2. GitHub Actions Cron YAML
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopySnippet("gh_yaml", githubWorkflowYaml)}
+                  className="inline-flex items-center gap-1 rounded border border-[#38BDF8]/40 px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]"
+                >
+                  {copiedKey === "gh_yaml" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedKey === "gh_yaml" ? "Copied" : "Copy YAML"}
+                </button>
+              </div>
+              <pre className="max-h-48 overflow-auto rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-[10px] leading-relaxed text-[#CBD5E1]">
+                {githubWorkflowYaml}
+              </pre>
+            </div>
+
+            {/* Optional Docker n8n Pull/Push Bridge */}
+            <div className="space-y-2.5 rounded-lg border border-white/10 bg-[#0D121D] p-4">
+              <div className="font-mono text-xs font-bold uppercase text-emerald-400">
+                3. Docker n8n Pull / Push Bridge
+              </div>
+              <p className="text-xs text-[#CBD5E1]">
+                Connect self-hosted Docker n8n HTTP Request nodes to pull queued drafts/leads or push enriched editorial updates:
+              </p>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-[11px] text-[#F8FAFC]">
+                <span className="truncate">{bridgeUrl}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopySnippet("n8n_bridge", bridgeUrl)}
+                  className="shrink-0 text-[#D4AF37]"
+                  aria-label="Copy n8n bridge URL"
+                >
+                  {copiedKey === "n8n_bridge" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                </button>
+              </div>
+              <div className="font-mono text-[10px] text-[#CBD5E1]/75">
+                Auth Header: <code className="text-[#38BDF8]">x-admin-key</code> or{" "}
+                <code className="text-[#38BDF8]">Authorization: Bearer CRON_SECRET</code>
+              </div>
+              <button
+                type="button"
+                disabled={testingBridge}
+                onClick={() => void handleTestN8nBridge()}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 font-mono text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+              >
+                {testingBridge ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Network className="h-3.5 w-3.5" />}
+                Test /api/n8n/bridge
+              </button>
+              {bridgeTestStatus && (
+                <div className="rounded border border-white/10 bg-[#06080D] px-2.5 py-1.5 font-mono text-[10px] text-emerald-300">
+                  {bridgeTestStatus}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* 1. FREE AI WATERFALL + COLAB / OLLAMA BRIDGE */}
       <section className="rounded-2xl border border-white/10 bg-[#0D121D] p-6 space-y-5">
@@ -426,7 +1002,12 @@ export const AdminAiAndTeamOps: React.FC = () => {
               <div className="flex flex-wrap items-center gap-4 text-xs">
                 <select
                   value={imageMode}
-                  onChange={(e) => setImageMode(e.target.value as any)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "satori" || val === "flux_or_satori") {
+                      setImageMode(val);
+                    }
+                  }}
                   className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-xs text-white"
                 >
                   <option value="satori">Zero-Credit Satori WebP Card</option>

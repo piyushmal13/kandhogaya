@@ -39,6 +39,7 @@ import { OgImageController } from "./server-api/controllers/OgImageController";
 import { SponsorSlotController } from "./server-api/controllers/SponsorSlotController";
 import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
+import { CronController } from "./server-api/controllers/CronController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -79,7 +80,7 @@ async function startServer() {
     crossOriginEmbedderPolicy: false,
   }));
   app.use(compression());
-  app.use(express.json());
+  app.use(express.json({ limit: "12mb" }));
 
   // --- API ROUTING (SOVEREIGN CONTROLLER PATTERN) ---
   const apiRouter = express.Router();
@@ -93,17 +94,22 @@ async function startServer() {
   // Institutional Content & Products
   apiRouter.get("/content", ContentController.getPosts);
   apiRouter.get("/content/:slug", ContentController.getPostBySlug);
-  apiRouter.get("/webinars", ContentController.getWebinars);
+  apiRouter.get("/webinars", WebinarController.getWebinars);
+  apiRouter.get("/webinars/:id", WebinarController.getWebinarById);
   apiRouter.post("/webinars/register", authenticate, ContentController.registerWebinar);
   apiRouter.post("/license/validate", LicenseController.validateLicense);
   apiRouter.get("/products", ContentController.getProducts);
 
-  // iFXTrades OS — Canonical Intelligence Read Boundary (Phase 7)
+  // iFXTrades OS — Canonical Intelligence Read Boundary & Live Charts / AI Explainer
   apiRouter.get("/news", MacroNewsController.getNews);
+  apiRouter.get("/news/:id", MacroNewsController.getNewsById);
   apiRouter.get("/intelligence/home", IntelligenceController.getHome);
   apiRouter.get("/intelligence/events", IntelligenceController.getEvents);
   apiRouter.get("/intelligence/calendar", IntelligenceController.getCalendar);
   apiRouter.get("/intelligence/market", IntelligenceController.getMarketQuotes);
+  apiRouter.get("/intelligence/candles", IntelligenceController.getCandles);
+  apiRouter.get("/intelligence/market-board", IntelligenceController.getMarketBoard);
+  apiRouter.post("/intelligence/explain-event", sensitiveLimiter, IntelligenceController.explainEvent);
   apiRouter.get("/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
   apiRouter.get("/cron/ingest-wire", IntelligenceController.cronIngestWire);
 
@@ -128,23 +134,23 @@ async function startServer() {
   apiRouter.get("/config/public", PublicConfigController.getPublicConfig);
 
   // ── Admin Control Plane (x-admin-key protected) ──────────────────────────
-  apiRouter.get("/admin/manage/dashboard",        AdminManageController.getDashboard);
-  apiRouter.get("/admin/manage/sponsors",         AdminManageController.getSponsors);
-  apiRouter.post("/admin/manage/sponsors",        AdminManageController.createSponsor);
-  apiRouter.patch("/admin/manage/sponsors/:id",   AdminManageController.updateSponsor);
-  apiRouter.delete("/admin/manage/sponsors/:id",  AdminManageController.deleteSponsor);
-  apiRouter.get("/admin/manage/partners",         AdminManageController.getPartners);
-  apiRouter.post("/admin/manage/partners",        AdminManageController.createPartner);
-  apiRouter.patch("/admin/manage/partners/:id",   AdminManageController.updatePartner);
-  apiRouter.get("/admin/manage/campaigns",        AdminManageController.getCampaigns);
-  apiRouter.post("/admin/manage/campaigns",       AdminManageController.createCampaign);
-  apiRouter.patch("/admin/manage/campaigns/:id",  AdminManageController.updateCampaign);
+  apiRouter.get("/admin/manage/dashboard", AdminManageController.getDashboard);
+  apiRouter.get("/admin/manage/sponsors", AdminManageController.getSponsors);
+  apiRouter.post("/admin/manage/sponsors", AdminManageController.createSponsor);
+  apiRouter.patch("/admin/manage/sponsors/:id", AdminManageController.updateSponsor);
+  apiRouter.delete("/admin/manage/sponsors/:id", AdminManageController.deleteSponsor);
+  apiRouter.get("/admin/manage/partners", AdminManageController.getPartners);
+  apiRouter.post("/admin/manage/partners", AdminManageController.createPartner);
+  apiRouter.patch("/admin/manage/partners/:id", AdminManageController.updatePartner);
+  apiRouter.get("/admin/manage/campaigns", AdminManageController.getCampaigns);
+  apiRouter.post("/admin/manage/campaigns", AdminManageController.createCampaign);
+  apiRouter.patch("/admin/manage/campaigns/:id", AdminManageController.updateCampaign);
   apiRouter.delete("/admin/manage/campaigns/:id", AdminManageController.deleteCampaign);
-  apiRouter.get("/admin/manage/leads",            AdminManageController.getLeads);
-  apiRouter.post("/crm/leads",                         AdminManageController.createLead);
-  apiRouter.patch("/crm/leads/:id/stage",               AdminManageController.updateLeadStage);
-  apiRouter.post("/crm/leads/:id/activities",           AdminManageController.addLeadActivity);
-  apiRouter.post("/crm/partners",                       AdminManageController.createCrmPartner);
+  apiRouter.get("/admin/manage/leads", AdminManageController.getLeads);
+  apiRouter.post("/crm/leads", AdminManageController.createLead);
+  apiRouter.patch("/crm/leads/:id/stage", AdminManageController.updateLeadStage);
+  apiRouter.post("/crm/leads/:id/activities", AdminManageController.addLeadActivity);
+  apiRouter.post("/crm/partners", AdminManageController.createCrmPartner);
 
   // IFXTrades Community Chat & Forum Threads
   apiRouter.get("/community/messages", CommunityController.getMessages);
@@ -159,7 +165,17 @@ async function startServer() {
   apiRouter.get("/broadcast/history", BroadcastController.getHistory);
   apiRouter.post("/broadcast/dispatch", BroadcastController.dispatch);
   apiRouter.post("/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
-  apiRouter.get("/cron/live-broadcaster", BroadcastController.cronAutoBroadcast);
+  apiRouter.get("/cron/live-broadcaster", CronController.liveBroadcaster);
+  apiRouter.post("/cron/live-broadcaster", CronController.liveBroadcaster);
+  apiRouter.get("/cron/sync-news-media", CronController.syncNewsMedia);
+  apiRouter.post("/cron/sync-news-media", CronController.syncNewsMedia);
+  apiRouter.get("/cron/sync-calendar", CronController.syncCalendar);
+  apiRouter.post("/cron/sync-calendar", CronController.syncCalendar);
+  apiRouter.get("/cron/crm-sla-digest", CronController.crmSlaDigest);
+  apiRouter.post("/cron/crm-sla-digest", CronController.crmSlaDigest);
+  apiRouter.get("/cron/health-status", CronController.getHealthStatus);
+  apiRouter.get("/n8n/bridge", CronController.n8nPullBridge);
+  apiRouter.post("/n8n/bridge", CronController.n8nPushBridge);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/tradebook/analyze", async (req, res) => {
@@ -207,7 +223,7 @@ async function startServer() {
   apiRouter.patch("/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.updateProject);
   apiRouter.post("/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoProjectController.addActivity);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
-  
+
   // Non-Custodial Crypto Settlement, OG Cards & Broker Ad Slots
   apiRouter.get("/payments/crypto-config", PaymentController.getCryptoConfig);
   apiRouter.post("/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
@@ -229,6 +245,22 @@ async function startServer() {
   apiRouter.post("/admin/ops/auto-image", AdminAiOpsController.generateImagePreview);
   apiRouter.post("/admin/ops/webhook-ping", AdminAiOpsController.pingWebhook);
   apiRouter.get("/admin/ops/n8n/:filename", AdminAiOpsController.downloadN8nWorkflow);
+  apiRouter.post("/admin/ops/media/upload", AdminAiOpsController.uploadMedia);
+  apiRouter.get("/admin/ops/media/unsplash", AdminAiOpsController.searchUnsplash);
+  apiRouter.get("/admin/ops/blogs", AdminAiOpsController.listAdminBlogs);
+  apiRouter.post("/admin/ops/blogs", AdminAiOpsController.saveAdminBlog);
+  apiRouter.delete("/admin/ops/blogs/:id", AdminAiOpsController.deleteAdminBlog);
+  apiRouter.get("/admin/ops/sponsor-deals", SponsorSlotController.adminListDeals);
+  apiRouter.post("/admin/ops/sponsor-deals", SponsorSlotController.adminUpsertDeal);
+  apiRouter.patch("/admin/ops/sponsor-deals/:id", SponsorSlotController.adminUpsertDeal);
+  apiRouter.patch("/admin/ops/sponsor-deals/:id/toggle", SponsorSlotController.adminToggleDeal);
+  apiRouter.delete("/admin/ops/sponsor-deals/:id", SponsorSlotController.adminDeleteDeal);
+  apiRouter.get("/admin/ops/webinars", WebinarController.adminListWebinars);
+  apiRouter.post("/admin/ops/webinars", WebinarController.adminSaveWebinar);
+  apiRouter.patch("/admin/ops/webinars/:id", WebinarController.adminSaveWebinar);
+  apiRouter.delete("/admin/ops/webinars/:id", WebinarController.adminDeleteWebinar);
+  apiRouter.get("/admin/ops/webinars/:id/registrations", WebinarController.adminListRegistrations);
+  apiRouter.post("/admin/ops/webinars/:id/notify", WebinarController.adminNotifyRegistrants);
 
   // Administrative Command
   apiRouter.get("/admin/stats", authenticate, AdminController.getDashboardStats);
@@ -308,7 +340,7 @@ async function startServer() {
               if (data) supabase.from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
             });
         });
-      }).catch(() => {});
+      }).catch(() => { });
 
       // Fetch destination
       const { supabase } = await import("./src/lib/supabase");
@@ -343,7 +375,7 @@ async function startServer() {
       // High-Frequency Redis Cache for Proxy GET Requests
       const isGetRequest = req.method === "GET" || req.method === "HEAD";
       const cacheKey = `proxy_cache:${destination}`;
-      
+
       if (isGetRequest) {
         const cachedData = await RedisService.get<string>(cacheKey);
         if (cachedData) {
@@ -394,7 +426,7 @@ async function startServer() {
   if (config.isProduction) {
     // When bundled, __dirname is already <project>/dist; when running source, it is <project>.
     const distPath = path.basename(__dirname) === "dist" ? __dirname : path.join(__dirname, "dist");
-    app.use(express.static(distPath, { 
+    app.use(express.static(distPath, {
       index: false,
       setHeaders: (res, filePath) => {
         if (filePath.endsWith(".html")) {

@@ -37,7 +37,7 @@ export const mapWebinar = (raw: any): Webinar => {
   const now = new Date();
   const sessionDate = new Date(raw.date_time);
   let status: 'upcoming' | 'live' | 'past' = raw.status || 'upcoming';
-  
+
   if (status === 'upcoming' && sessionDate < now) {
     const twoHoursAgo = new Date(now.getTime() - (2 * 60 * 60 * 1000));
     status = sessionDate < twoHoursAgo ? 'past' : 'live';
@@ -65,7 +65,7 @@ export const mapWebinar = (raw: any): Webinar => {
     advanced_features: raw.advanced_features || {},
     created_at: raw.created_at || new Date().toISOString(),
     type: raw.type || (!!raw.is_paid ? 'premium' : 'free'),
-    
+
     // Legacy / Relational fallbacks
     recording_url: raw.recording_url,
     streaming_url: raw.streaming_url,
@@ -76,7 +76,7 @@ export const mapWebinar = (raw: any): Webinar => {
       logo_url: s.logo_url,
       website_url: s.website_url
     })) : [],
-    
+
     // Metadata for Detail Page
     metadata: {
       partner_name: raw.brand_logo_url ? "Institutional Partner" : "IFX Trades",

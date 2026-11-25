@@ -193,7 +193,7 @@ export const Marketplace: React.FC = () => {
       </div>
 
       <div className="max-w-7xl mx-auto relative z-10 space-y-12 sm:space-y-16">
-        
+
         {/* Header Block */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-b border-white/[0.06] pb-10">
           <div className="space-y-4 max-w-2xl">
@@ -230,22 +230,20 @@ export const Marketplace: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab("brokers")}
-                className={`flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
-                  activeTab === "brokers"
+                className={`flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${activeTab === "brokers"
                     ? "bg-[#C6A85A] text-[#0B0D10] shadow-md shadow-[#C6A85A]/20"
                     : "text-white/40 hover:text-white"
-                }`}
+                  }`}
               >
                 Broker Directory ({BROKER_DIRECTORY.length})
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("algos")}
-                className={`flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
-                  activeTab === "algos"
+                className={`flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${activeTab === "algos"
                     ? "bg-[#C6A85A] text-[#0B0D10] shadow-md shadow-[#C6A85A]/20"
                     : "text-white/40 hover:text-white"
-                }`}
+                  }`}
               >
                 Algo Systems ({products.length})
               </button>
@@ -409,11 +407,10 @@ export const Marketplace: React.FC = () => {
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
-                    activeCategory === cat.id
+                  className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${activeCategory === cat.id
                       ? "bg-[#C6A85A] text-[#0B0D10]"
                       : "border border-white/10 bg-white/[0.02] text-white/50 hover:text-white"
-                  }`}
+                    }`}
                 >
                   {cat.label}
                 </button>

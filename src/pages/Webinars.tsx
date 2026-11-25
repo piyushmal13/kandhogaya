@@ -1,189 +1,505 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Link } from 'react-router-dom';
-import { useWebinars } from '@/hooks/useWebinars';
-import { WebinarCard } from '@/components/institutional/WebinarCard';
-import { WebinarCardSkeleton } from '@/components/ui/Skeleton';
-import { PageMeta } from '@/components/site/PageMeta';
-import { AdBanner } from '@/components/ui/AdBanner';
-import { Video, Award, BookOpen, ShieldCheck, HelpCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Calendar,
+  Clock,
+  HelpCircle,
+  ShieldCheck,
+  Users,
+  Video,
+} from "lucide-react";
+import { useWebinars } from "@/hooks/useWebinars";
+import { WebinarCardSkeleton } from "@/components/ui/Skeleton";
+import { PageMeta } from "@/components/site/PageMeta";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { Webinar } from "@/types";
 
-export const Webinars = () => {
-  const { data: webinars, isLoading } = useWebinars();
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
+const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+const DEFAULT_WEBINAR_COVER = "/webinar_masterclass.png";
 
-  const filteredWebinars = webinars?.filter(w => 
-    activeTab === 'upcoming' ? w.status !== 'past' : w.status === 'past'
+export interface NormalizedWebinar {
+  id: string;
+  slug?: string;
+  title: string;
+  description: string;
+  aboutContent?: string;
+  dateTime: string;
+  status: "upcoming" | "live" | "past";
+  speakerName: string;
+  speakerRole: string;
+  speakerPortraitUrl: string;
+  coverImageUrl: string;
+  sponsorBrokerName?: string;
+  sponsorLogos: string[];
+  registrationCount: number;
+  maxAttendees: number;
+  streamingUrl?: string;
+  recordingUrl?: string;
+  cadenceBadge: string;
+  rawRecord: Record<string, unknown>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(obj: Record<string, unknown>, keys: readonly string[], fallback = ""): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "string" && val.trim().length > 0) return val.trim();
+  }
+  return fallback;
+}
+
+function readNumber(obj: Record<string, unknown>, keys: readonly string[], fallback: number): number {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === "number" && Number.isFinite(val)) return val;
+    if (typeof val === "string" && val.trim() !== "") {
+      const parsed = Number(val);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return fallback;
+}
+
+function resolveSafeAsset(url: string, fallback: string): string {
+  if (!url) return fallback;
+  if (url.startsWith("/") || url.startsWith("https://") || url.startsWith("http://")) {
+    return url;
+  }
+  return fallback;
+}
+
+function computeStatus(rawStatus: string, isoDate: string): "upcoming" | "live" | "past" {
+  const lowered = rawStatus.toLowerCase();
+  if (lowered === "live") return "live";
+  if (lowered === "past" || lowered === "archived") return "past";
+  const ts = new Date(isoDate).getTime();
+  if (!Number.isNaN(ts)) {
+    const diff = ts - Date.now();
+    if (diff < -2 * 60 * 60 * 1000) return "past";
+    if (diff <= 0) return "live";
+  }
+  return "upcoming";
+}
+
+function computeCadenceBadge(status: "upcoming" | "live" | "past", isoDate: string, title: string): string {
+  if (status === "live") return "Live Session";
+  if (status === "past") return "Archived Replay";
+  const d = new Date(isoDate);
+  const isSunday = !Number.isNaN(d.getTime()) && d.getUTCDay() === 0;
+  if (isSunday || title.toLowerCase().includes("sunday")) {
+    return "Sunday Live Desk";
+  }
+  return "Upcoming Briefing";
+}
+
+function inferSponsorLogos(raw: Record<string, unknown>, sponsorName: string): string[] {
+  const logosField = raw.sponsor_logos;
+  if (Array.isArray(logosField)) {
+    const valid = logosField.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+    if (valid.length > 0) return valid;
+  }
+  const lower = sponsorName.toLowerCase();
+  const logos: string[] = [];
+  if (lower.includes("vantage")) logos.push("/vantage.svg");
+  if (lower.includes("vt")) logos.push("/vtmarkets.svg");
+  if (lower.includes("markets4you")) logos.push("/markets4you.svg");
+  if (logos.length === 0 && sponsorName) {
+    logos.push("/vantage.svg");
+  }
+  return logos;
+}
+
+function normalizeWebinarRecord(raw: unknown, index: number): NormalizedWebinar | null {
+  if (!isRecord(raw)) return null;
+  const title = readString(raw, ["title"]);
+  if (!title) return null;
+
+  const id = readString(raw, ["id", "slug"], `webinar-${index}`);
+  const slug = readString(raw, ["slug"]) || undefined;
+  const dateTime = readString(raw, ["scheduled_at", "date_time", "date"], new Date().toISOString());
+  const rawStatus = readString(raw, ["status"], "upcoming");
+  const status = computeStatus(rawStatus, dateTime);
+
+  const description = readString(
+    raw,
+    ["summary", "description"],
+    "Live macro structure breakdown, central bank liquidity review, and systematic risk workshop."
+  );
+  const aboutContent = readString(raw, ["about_content", "summary", "description"]) || undefined;
+  const speakerName = readString(raw, ["speaker_name", "instructor"], "IFXTrades Market Desk");
+  const speakerRole = readString(raw, ["speaker_role"], "Quantitative Strategy Desk");
+  const speakerPortraitUrl = resolveSafeAsset(
+    readString(raw, ["speaker_portrait_url", "speaker_profile_url"]),
+    DEFAULT_FALLBACK_IMAGE
+  );
+  const coverImageUrl = resolveSafeAsset(
+    readString(raw, ["cover_image_url", "webinar_image_url", "image_url"]),
+    DEFAULT_WEBINAR_COVER
+  );
+  const meta = isRecord(raw.metadata) ? raw.metadata : null;
+  const sponsorBrokerName =
+    readString(raw, ["sponsor_broker_name", "co_brand_name"]) ||
+    (meta ? readString(meta, ["partner_name", "co_brand_name"]) : "") ||
+    undefined;
+
+  const streamingUrl = readString(raw, ["streaming_url", "stream_or_join_url"]) || undefined;
+  const recordingUrl = readString(raw, ["recording_url"]) || undefined;
+
+  return {
+    id,
+    slug,
+    title,
+    description,
+    aboutContent,
+    dateTime,
+    status,
+    speakerName,
+    speakerRole,
+    speakerPortraitUrl,
+    coverImageUrl,
+    sponsorBrokerName,
+    sponsorLogos: inferSponsorLogos(raw, sponsorBrokerName || ""),
+    registrationCount: readNumber(raw, ["registration_count"], 0),
+    maxAttendees: readNumber(raw, ["max_attendees"], 500),
+    streamingUrl,
+    recordingUrl,
+    cadenceBadge: computeCadenceBadge(status, dateTime, title),
+    rawRecord: raw,
+  };
+}
+
+export const Webinars: React.FC = () => {
+  const { data: legacyWebinars, isLoading: legacyLoading } = useWebinars();
+  const [apiWebinars, setApiWebinars] = useState<NormalizedWebinar[]>([]);
+  const [apiLoading, setApiLoading] = useState<boolean>(true);
+  const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+
+  useEffect(() => {
+    let active = true;
+    const fetchApiWebinars = async () => {
+      setApiLoading(true);
+      try {
+        const res = await fetch("/api/webinars", { headers: { Accept: "application/json" } });
+        if (!res.ok) throw new Error(`Webinars API returned ${res.status}`);
+        const json: unknown = await res.json();
+        const rows = Array.isArray(json)
+          ? json
+          : isRecord(json) && Array.isArray(json.data)
+          ? json.data
+          : [];
+        const normalized = rows
+          .map((item, idx) => normalizeWebinarRecord(item, idx))
+          .filter((item): item is NormalizedWebinar => item !== null);
+        if (active) setApiWebinars(normalized);
+      } catch {
+        if (active) setApiWebinars([]);
+      } finally {
+        if (active) setApiLoading(false);
+      }
+    };
+    void fetchApiWebinars();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const mergedWebinars = useMemo(() => {
+    const legacyNormalized = Array.isArray(legacyWebinars)
+      ? legacyWebinars
+          .map((item: Webinar, idx) =>
+            normalizeWebinarRecord(item as unknown as Record<string, unknown>, idx)
+          )
+          .filter((item): item is NormalizedWebinar => item !== null)
+      : [];
+
+    const byKey = new Map<string, NormalizedWebinar>();
+    for (const item of [...apiWebinars, ...legacyNormalized]) {
+      const dedupeKey = item.id || item.slug || item.title.toLowerCase();
+      if (!byKey.has(dedupeKey)) {
+        byKey.set(dedupeKey, item);
+      }
+    }
+
+    return Array.from(byKey.values()).sort((a, b) => {
+      if (a.status === "live" && b.status !== "live") return -1;
+      if (b.status === "live" && a.status !== "live") return 1;
+      return new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime();
+    });
+  }, [apiWebinars, legacyWebinars]);
+
+  const filteredWebinars = useMemo(
+    () =>
+      mergedWebinars.filter((w) =>
+        activeTab === "upcoming" ? w.status !== "past" : w.status === "past"
+      ),
+    [mergedWebinars, activeTab]
   );
 
+  const isLoading = legacyLoading && apiLoading && mergedWebinars.length === 0;
+
   return (
-    <div className="relative pt-24 md:pt-32 pb-16 md:pb-24 min-h-screen overflow-hidden bg-[#07070a] text-white">
-      {/* Dynamic Ambient Background Glows */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[50%] bg-[radial-gradient(ellipse_at_top,rgba(0,113,227,0.06)_0%,transparent_60%)] blur-3xl opacity-80" />
-        <div className="absolute bottom-0 right-0 w-[55%] h-[40%] bg-[radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.04)_0%,transparent_60%)] blur-3xl" />
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.02]" />
+    <div className="relative min-h-screen overflow-hidden bg-[#06080D] pt-24 pb-24 text-[#F8FAFC] md:pt-28">
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div className="absolute top-0 left-1/2 h-[420px] w-full max-w-5xl -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_65%)]" />
       </div>
-      
+
       <PageMeta
-        title="Institutional Webinars & Masterclasses | IFX Trades"
-        description="Access live trading webinars, macro research briefings, and recorded past sessions from IFX Trades lead strategists."
+        title="Live Webinars & Macro Strategy Briefings | IFXTrades"
+        description="Reserve your seat for Sunday Live Institutional Macro Briefings, risk engineering workshops, and broker-sponsored educational sessions from the IFXTrades Market Desk."
         path="/webinars"
+        keywords={[
+          "live forex webinars",
+          "sunday institutional macro breakdown",
+          "MQL5 risk workshop",
+          "trading education webinars",
+        ]}
       />
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8 relative z-10 w-full space-y-16">
-        
-        {/* ── ORIGINAL FULL LISTING MODEL ── */}
-        <div className="space-y-16">
-          {/* Executive Header */}
-          <div className="space-y-6 text-center max-w-4xl mx-auto pt-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-wider">
-              <Award className="w-3.5 h-3.5" />
-              IFX Systematic Platform
-            </div>
-            <h1 className="text-4xl sm:text-5xl md:text-7xl font-black tracking-tight leading-tight uppercase">
-              Institutional <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500">Masterclass Series</span>
-            </h1>
-            <p className="text-sm md:text-base text-gray-400 font-medium leading-relaxed max-w-2xl mx-auto">
-              Accelerate your trading performance with premium systematic insights. Access real-time briefings, macro research breakdowns, and advanced algorithmic model tutorials from our global strategy desk.
-            </p>
+      <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
+        {/* Executive Header */}
+        <div className="mx-auto max-w-3xl space-y-5 pt-4 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+            <Award className="h-3.5 w-3.5" /> IFXTrades Market Desk · Est. 2018
           </div>
-
-          {/* Executive Webinar Schedule & Operational Status Desk */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-5xl mx-auto bg-[#04060A]/80 border border-white/5 rounded-3xl p-6 sm:p-8 backdrop-blur-md">
-            {/* Column 1 & 2: Syllabus & Structure */}
-            <div className="lg:col-span-2 space-y-6 text-left">
-              <div className="border-b border-white/5 pb-4">
-                <span className="text-[8px] font-mono font-black text-[#00A3FF] uppercase tracking-widest">Masterclass Protocol Scope</span>
-                <h3 className="text-xl font-black text-white uppercase italic mt-1">Structured Systematic Syllabus</h3>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">ATR Volatility Filtering</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Classifying average true range parameters to adjust systematic targets dynamically.
-                  </p>
-                </div>
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">Compiled Binary Handover</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Direct integration of MT5 EX5 files and custom API endpoints on client hosting servers.
-                  </p>
-                </div>
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">Sovereign Compliance</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Enforcing zero client capital custody models across all signal and webinar pipelines.
-                  </p>
-                </div>
-                <div className="p-4 bg-white/[0.01] border border-white/[0.03] rounded-2xl">
-                  <h4 className="text-[10px] font-black text-white uppercase tracking-wider mb-2">Order Book Liquidity</h4>
-                  <p className="text-[10px] text-gray-500 leading-relaxed uppercase tracking-wider font-bold">
-                    Mapping matching engine queue prioritizations inside Equinix NY4 and LD4 centers.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Column 3: Live Emergency / Update Feed */}
-            <div className="bg-black/40 border border-white/5 rounded-2xl p-6 flex flex-col justify-between min-h-[240px]">
-              <div>
-                <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
-                  <div className="flex items-center gap-2">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-                    </span>
-                    <span className="text-[10px] font-mono font-black text-white uppercase tracking-wider">Broadcast Feeds</span>
-                  </div>
-                  <span className="text-[8px] font-mono text-gray-500 uppercase">SYS: ACTIVE</span>
-                </div>
-                <div className="space-y-4 font-mono text-[9px] text-[#00E5FF] text-left leading-normal">
-                  <div className="border-l-2 border-red-500/50 pl-2">
-                    <p className="text-[8px] text-gray-500 font-bold">07:22 UTC - MACRO DESK</p>
-                    <p className="text-white/80">High-impact Tier-1 CPI &amp; FOMC liquidity guardrails armed for Sunday desk review.</p>
-                  </div>
-                  <div className="border-l-2 border-blue-500/50 pl-2">
-                    <p className="text-[8px] text-gray-500 font-bold">06:15 UTC - UPDATE</p>
-                    <p className="text-white/80">Equinix SG1 cross-connect active. Signal latency averages &lt;1.2ms.</p>
-                  </div>
-                  <div className="border-l-2 border-emerald-500/50 pl-2">
-                    <p className="text-[8px] text-gray-500 font-bold">04:30 UTC - SYNC</p>
-                    <p className="text-white/80">Bespoke MT5 compiled indicator distributions successfully synchronized.</p>
-                  </div>
-                </div>
-              </div>
-              <div className="pt-4 border-t border-white/5 text-[8px] font-mono text-gray-500 uppercase tracking-widest text-center">
-                Last Refresh: Just Now
-              </div>
-            </div>
-          </div>
-
-          {/* Institutional Trust Badges */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] bg-white/[0.01] border border-white/5 backdrop-blur-sm">
-            {[
-              { icon: ShieldCheck, title: "Curriculum", desc: "Curated syllabus" },
-              { icon: BookOpen, title: "Integrated", desc: "Liquidity designs" },
-              { icon: Video, title: "On-Demand", desc: "Micro classes" },
-              { icon: HelpCircle, title: "Interactive Q&A", desc: "Strategy queries" }
-            ].map((metric) => (
-              <div key={metric.title} className="p-2 sm:p-4 flex flex-col items-center text-center space-y-1.5 group hover:bg-white/[0.01] rounded-2xl transition-all border border-transparent hover:border-white/5">
-                <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 group-hover:scale-105 transition-transform">
-                  <metric.icon className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-emerald-400" />
-                </div>
-                <h4 className="text-[10px] sm:text-xs font-bold text-white uppercase tracking-wider leading-none">{metric.title}</h4>
-                <p className="text-[8px] sm:text-[10px] text-gray-400 leading-tight">{metric.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <AdBanner placement="webinar" />
-
-          {/* Webinars Grid Section */}
-          <div className="space-y-8 relative z-10">
-            <div className="flex flex-wrap gap-6 md:gap-10 border-b border-white/5 pb-2">
-              {(['upcoming', 'past'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`pb-4 text-xs font-bold uppercase tracking-wider transition-all relative ${
-                    activeTab === tab ? 'text-emerald-400' : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  {tab === 'upcoming' ? 'Upcoming Sessions' : 'Archived Webinars'}
-                  {activeTab === tab && (
-                    <motion.div 
-                      layoutId="activeTabWebinars"
-                      className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-emerald-400" 
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {["sk1", "sk2", "sk3"].map((key) => (
-                  <WebinarCardSkeleton key={key} />
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {filteredWebinars?.length ? (
-                  filteredWebinars.map((webinar) => (
-                    <WebinarCard key={webinar.id} webinar={webinar} />
-                  ))
-                ) : (
-                  <div className="col-span-full py-20 text-center border border-white/5 rounded-3xl bg-white/[0.01]">
-                    <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">No webinars currently scheduled in this category.</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
+            Live Webinars &amp;{" "}
+            <span className="text-[#D4AF37]">Weekend Strategy Briefings</span>
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
+            Join scheduled Sunday macro breakdowns, central bank liquidity sessions, and white-box MQL5 risk engineering workshops co-hosted with vetted institutional partners.
+          </p>
         </div>
 
+        {/* Structured Curriculum & Trust Strip */}
+        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-[#0D121D] p-4 sm:p-6 lg:grid-cols-4">
+          {[
+            { icon: ShieldCheck, title: "Risk Discipline", desc: "Prop-firm drawdown survival (<4.5%)" },
+            { icon: BookOpen, title: "Macro Liquidity", desc: "Central bank & FOMC prep" },
+            { icon: Video, title: "Live & Replays", desc: "Weekend desk schedule" },
+            { icon: HelpCircle, title: "Interactive Q&A", desc: "Direct strategy desk review" },
+          ].map((metric) => (
+            <div
+              key={metric.title}
+              className="flex flex-col items-center rounded-xl border border-white/5 bg-[#06080D]/60 p-4 text-center transition hover:border-[#D4AF37]/30"
+            >
+              <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 text-[#D4AF37]">
+                <metric.icon className="h-5 w-5" />
+              </div>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+                {metric.title}
+              </h2>
+              <p className="mt-1 text-[11px] text-[#CBD5E1]">{metric.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* CRM Sponsor Banner */}
+        <BrokerSponsorSlot placement="webinar_sponsor_banner" />
+
+        {/* Webinars Grid Section */}
+        <div className="space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
+            <div className="flex gap-6 sm:gap-8">
+              {(["upcoming", "past"] as const).map((tab) => {
+                const isActive = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    className={`relative pb-3 text-xs font-bold uppercase tracking-wider transition ${
+                      isActive ? "text-[#D4AF37]" : "text-slate-400 hover:text-[#F8FAFC]"
+                    }`}
+                  >
+                    {tab === "upcoming" ? "Upcoming & Live Sessions" : "Archived Replays"}
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeTabWebinars"
+                        className="absolute right-0 bottom-[-13px] left-0 h-[2px] bg-[#D4AF37]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="font-mono text-xs text-slate-400">
+              {filteredWebinars.length} session{filteredWebinars.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {["sk1", "sk2", "sk3"].map((key) => (
+                <WebinarCardSkeleton key={key} />
+              ))}
+            </div>
+          ) : filteredWebinars.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filteredWebinars.map((webinar) => (
+                <motion.article
+                  key={webinar.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.25 }}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] transition hover:border-[#D4AF37]/40"
+                >
+                  <Link
+                    to={`/webinars/${encodeURIComponent(webinar.id)}`}
+                    state={{ webinar: webinar.rawRecord }}
+                    className="flex h-full flex-col"
+                  >
+                    {/* Cover Photography */}
+                    <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
+                      <img
+                        src={webinar.coverImageUrl}
+                        alt={webinar.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          target.onerror = null;
+                          target.src = DEFAULT_FALLBACK_IMAGE;
+                        }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0D121D] via-[#0D121D]/30 to-transparent" />
+
+                      {/* Cadence / Status Badge */}
+                      <div className="absolute top-3.5 left-3.5 flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                            webinar.status === "live"
+                              ? "bg-rose-500 text-white animate-pulse"
+                              : webinar.status === "past"
+                              ? "border border-white/15 bg-[#06080D]/80 text-slate-300"
+                              : "bg-[#D4AF37] text-[#06080D]"
+                          }`}
+                        >
+                          {webinar.cadenceBadge}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Card Content */}
+                    <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums text-slate-400">
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" />
+                            {new Date(webinar.dateTime).toLocaleDateString("en-US", {
+                              weekday: "short",
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 text-[#38BDF8]" />
+                            {new Date(webinar.dateTime).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                          {webinar.registrationCount > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                              <Users className="h-3.5 w-3.5 text-[#10B981]" />
+                              {webinar.registrationCount}
+                            </span>
+                          )}
+                        </div>
+
+                        <h2 className="text-lg font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37]">
+                          {webinar.title}
+                        </h2>
+
+                        <p className="line-clamp-3 text-sm leading-relaxed text-[#CBD5E1]">
+                          {webinar.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-5 space-y-4 border-t border-white/10 pt-4">
+                        {/* Speaker Portrait & Name */}
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={webinar.speakerPortraitUrl}
+                            alt={webinar.speakerName}
+                            className="h-9 w-9 shrink-0 rounded-full border border-white/15 object-cover"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              const target = e.currentTarget;
+                              target.onerror = null;
+                              target.src = DEFAULT_FALLBACK_IMAGE;
+                            }}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-bold text-[#F8FAFC]">
+                              {webinar.speakerName}
+                            </div>
+                            <div className="truncate text-[11px] text-slate-400">
+                              {webinar.speakerRole}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Sponsor Logos Strip */}
+                        {(webinar.sponsorBrokerName || webinar.sponsorLogos.length > 0) && (
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-[#06080D]/60 px-3 py-2">
+                            <span className="truncate text-[10px] font-medium text-slate-400">
+                              {webinar.sponsorBrokerName
+                                ? `Sponsored by ${webinar.sponsorBrokerName}`
+                                : "Session Partner"}
+                            </span>
+                            {webinar.sponsorLogos.length > 0 && (
+                              <div className="flex shrink-0 items-center gap-2">
+                                {webinar.sponsorLogos.slice(0, 3).map((logo, idx) => (
+                                  <img
+                                    key={`${logo}-${idx}`}
+                                    src={logo}
+                                    alt={`${webinar.sponsorBrokerName || "Partner"} logo`}
+                                    className="h-4 w-auto object-contain opacity-80"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = "none";
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2.5 text-xs font-bold text-[#06080D] transition group-hover:bg-[#e6c86e]">
+                          {webinar.status === "past"
+                            ? "Watch Session Replay"
+                            : webinar.status === "live"
+                            ? "Join Live Desk"
+                            : "Reserve Free Seat"}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                </motion.article>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-white/10 bg-[#0D121D] py-16 text-center">
+              <p className="text-sm font-medium text-[#CBD5E1]">
+                No webinars currently scheduled in this category.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Non-Broker Compliance Notice */}
+        <footer className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 text-center text-xs leading-relaxed text-slate-400">
+          IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+        </footer>
       </div>
     </div>
   );

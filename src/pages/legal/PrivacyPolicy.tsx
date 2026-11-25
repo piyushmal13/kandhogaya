@@ -1,66 +1,164 @@
+import type { JSX } from "react";
+import { Link } from "react-router-dom";
 import { LegalDocument } from "../../components/site/LegalDocument";
 
-export const PrivacyPolicy = () => (
+const SECTION_CLS = "space-y-4 border-b border-white/10 pb-8 last:border-b-0 last:pb-0";
+const H2_CLS = "text-xl sm:text-2xl font-bold tracking-tight text-[#F8FAFC] leading-snug";
+const P_CLS = "text-sm sm:text-[15px] leading-7 text-[#CBD5E1]";
+const UL_CLS = "list-disc pl-5 space-y-2.5 text-sm sm:text-[15px] leading-7 text-[#CBD5E1]";
+const STRONG_CLS = "font-semibold text-[#F8FAFC]";
+const LINK_CLS =
+  "font-medium text-[#D4AF37] underline decoration-[#D4AF37]/40 underline-offset-4 transition-colors hover:text-[#F8FAFC]";
+
+export const PrivacyPolicy = (): JSX.Element => (
   <LegalDocument
     title="Privacy Policy"
-    description="This Privacy Policy explains how IFXTrades collects, uses, and protects personal, operational, and system configuration data across our platform and quantitative tools."
+    description="How IFXTrades collects, uses, stores, and safeguards account, Tradebook statement, Risk Auditor, attribution, and non-custodial settlement verification data."
     path="/privacy"
-    updated="June 2026"
+    updated="November 2026"
   >
-    <p>Welcome to IFXTrades. We are committed to protecting your personal information and your right to privacy in accordance with international security standards.</p>
+    <div className="space-y-8">
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>1. Independent Digital Publisher &amp; Scope</h2>
+        <p className={P_CLS}>
+          IFXTrades (Est. 2018) operates as an independent digital financial software and market research publisher reachable at{" "}
+          <a href="mailto:support@ifxtrades.com" className={LINK_CLS}>
+            support@ifxtrades.com
+          </a>
+          , without retail brokerage branches or client fund custody. This Privacy Policy describes how we process information across our web applications, including the{" "}
+          <Link to="/journal" className={LINK_CLS}>
+            $10 Tradebook &amp; Execution Diary
+          </Link>
+          ,{" "}
+          <Link to="/algorithms" className={LINK_CLS}>
+            Custom Trading Algorithm Development
+          </Link>{" "}
+          intake,{" "}
+          <Link to="/auditor" className={LINK_CLS}>
+            Strategy Risk Auditor
+          </Link>
+          ,{" "}
+          <Link to="/calculators" className={LINK_CLS}>
+            Quantitative Calculators
+          </Link>
+          ,{" "}
+          <Link to="/webinars" className={LINK_CLS}>
+            Sponsored Webinars
+          </Link>
+          , and{" "}
+          <Link to="/brokers" className={LINK_CLS}>
+            Broker Comparison Directory
+          </Link>
+          .
+        </p>
+      </section>
 
-    <section>
-      <h2>1. Information We Collect</h2>
-      <p>We collect personal and technical information to ensure secure license validation, verify billing compliance, and enhance platform experience:</p>
-      <ul>
-        <li><strong>Identity & Contact Data:</strong> Name, verified email address, phone number, geographical location, and trading experience metrics.</li>
-        <li><strong>System & Environment Diagnostics:</strong> Hardware IDs (HWID), virtual environment properties, VPS IP addresses, browser cookies, and platform logs to validate execution licenses.</li>
-        <li><strong>Fulfillment Screenshots:</strong> Screenshots and payment verification details uploaded manually by clients to authorize subscription access.</li>
-      </ul>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>2. Information We Collect</h2>
+        <p className={P_CLS}>We collect only the information needed to deliver requested tools, research updates, and software engagements:</p>
+        <ul className={UL_CLS}>
+          <li>
+            <strong className={STRONG_CLS}>Account, Inquiry &amp; Registration Details:</strong> Email address, display name, optional company or contact details, webinar registrations, newsletter subscriptions, and custom MQL4/MQL5/Python project scope notes you submit.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Tradebook Statement Imports &amp; Diary Entries (Zero Passwords):</strong> When you preview or import MT4, MT5, HTML, XML, or CSV trade-history exports into the Tradebook, or use an optional self-managed webhook sync token, we process closed execution telemetry, symbol notes, and risk-rule entries. <strong className={STRONG_CLS}>IFXTrades never requests, collects, or stores broker investor passwords or brokerage account login credentials.</strong>
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Risk Auditor &amp; Calculator Inputs:</strong> Strategy rule descriptions, MQL4/MQL5/Python/Pine Script code snippets, and quantitative calculator parameters provided to run risk diagnostics and drawdown evaluations.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>On-Chain Settlement Verification Metadata:</strong> For paid passes (such as the $10 Tradebook Pro Pass) or custom software milestones settled via non-custodial USDT or USDC transfers, we record the submitted public blockchain transaction hash (<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">txHash</code>), selected network, and verification state. We do not collect or custody credit card numbers or fiat bank credentials.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Attribution, Analytics &amp; Security Logs:</strong> Referral and campaign parameters (<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">ref</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">campaign</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">channel</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">sponsor</code>), anonymized session identifiers, browser preferences, and server request logs used for rate-limiting and security protection.
+          </li>
+        </ul>
+      </section>
 
-    <section>
-      <h2>2. How We Use and Process Your Information</h2>
-      <p>Your details are used strictly under the following scopes:</p>
-      <ul>
-        <li>To validate and verify single-user license keys on MetaTrader 5 (MT5), MT4, or custom API endpoints.</li>
-        <li>To track and analyze systematic execution performance logs for server optimization.</li>
-        <li>To prevent fraudulent registration, copy-trading redistribution, or account duplication.</li>
-        <li>To communicate product updates, security advisories, and service updates.</li>
-      </ul>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>3. How We Use Your Information</h2>
+        <ul className={UL_CLS}>
+          <li>To authenticate accounts, synchronize Tradebook analytics, and preserve your personal workspace preferences.</li>
+          <li>To evaluate custom algorithm development requests, draft written scopes, and respond to technical support inquiries.</li>
+          <li>To execute requested Strategy Risk Auditor scans and deterministic calculator computations.</li>
+          <li>To verify on-chain USDT/USDC transaction hashes and provision purchased passes or milestones.</li>
+          <li>To attribute sponsored webinars, partner referrals, and B2B inquiries accurately under our{" "}
+            <Link to="/terms#affiliate-disclosure" className={LINK_CLS}>
+              Sponsored Content &amp; Affiliate Disclosure
+            </Link>
+            .
+          </li>
+          <li>To prevent automated abuse, enforce API rate limits, and deliver requested market intelligence briefings or webinar notifications (you may unsubscribe from promotional messages at any time).</li>
+        </ul>
+      </section>
 
-    <section>
-      <h2>3. Data Protection and Encryption</h2>
-      <p>
-        All collected personal and system data is stored in high-security databases managed by Supabase, protected by Row-Level Security (RLS) policies and standard database encryption. We apply advanced security practices to prevent unauthorized access, but no system can guarantee absolute safety.
-      </p>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>4. Data Storage, Local Browser State &amp; Security</h2>
+        <p className={P_CLS}>
+          Server-side account, Tradebook sync, and inquiry records are persisted in managed cloud PostgreSQL databases (Supabase) encrypted in transit via TLS, encrypted at rest, and governed by Row-Level Security (RLS) access rules. Certain workspace preferences—such as unsynced Tradebook checklist entries, shopping cart state, locale preferences, and campaign attribution—are stored directly inside your browser&apos;s <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">localStorage</code> or <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">sessionStorage</code>.
+        </p>
+        <p className={P_CLS}>
+          While we apply industry-standard technical safeguards, no internet transmission or storage infrastructure is completely immune from risk. Please avoid embedding unrelated sensitive financial credentials inside free-text forms or uploaded files.
+        </p>
+      </section>
 
-    <section>
-      <h2>4. Institutional Compliance & Allocator KYC</h2>
-      <p>
-        In accordance with brokerage agreements, ECN routing requirements, and prop-firm evaluation guidelines, users seeking quantitative signal access keys must complete identity validation (KYC) and execute signature bindings. The metadata retrieved is held in encrypted structures to comply with institutional anti-fraud regulations.
-      </p>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>5. Sharing Data, Sub-Processors &amp; Third-Party Brokers</h2>
+        <p className={P_CLS}>
+          We do <strong className={STRONG_CLS}>not</strong> sell personal contact lists or Tradebook statement logs to third-party data brokers. Information may be processed solely in the following contexts:
+        </p>
+        <ul className={UL_CLS}>
+          <li>
+            <strong className={STRONG_CLS}>Infrastructure &amp; Operational Sub-Processors:</strong> Hosting, database, authentication, transactional email, and AI inference providers strictly required to deliver platform features.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Commercial Broker, Sponsor &amp; Partner Links:</strong> Selecting an outbound link in our{" "}
+            <Link to="/brokers" className={LINK_CLS}>
+              Broker Comparison Directory
+            </Link>
+            ,{" "}
+            <Link to="/webinars" className={LINK_CLS}>
+              Sponsored Webinars
+            </Link>
+            , or{" "}
+            <Link to="/partners" className={LINK_CLS}>
+              Partner Portal
+            </Link>{" "}
+            may redirect you to an external third-party website. Any onboarding, KYC verification, or trading activity on an external broker&apos;s site is governed solely by that provider&apos;s privacy policy and regulatory obligations.
+          </li>
+          <li>
+            <strong className={STRONG_CLS}>Legal &amp; Security Obligations:</strong> When required by valid legal process, fraud-prevention investigations, or enforcement of our{" "}
+            <Link to="/terms" className={LINK_CLS}>
+              Terms of Service
+            </Link>
+            .
+          </li>
+        </ul>
+      </section>
 
-    <section>
-      <h2>5. Sharing Data with Third Parties</h2>
-      <p>
-        We do not sell, rent, or lease client information to third parties. Data is shared only with officially partnered brokerages or execution platforms to coordinate client-side VPS setups and account mappings under active promotional programs.
-      </p>
-    </section>
+      <section className={SECTION_CLS}>
+        <h2 className={H2_CLS}>6. Your Rights, Retention &amp; Contact</h2>
+        <p className={P_CLS}>
+          We retain account and inquiry records only as long as reasonably necessary to operate requested tools, maintain commercial settlement logs, and satisfy legal obligations. Subject to applicable privacy law, you may request access to, correction of, export of, or deletion of your personal records—and manage cookie or browser storage controls as described in our{" "}
+          <Link to="/cookies" className={LINK_CLS}>
+            Cookie Policy
+          </Link>
+          —by emailing{" "}
+          <a href="mailto:support@ifxtrades.com" className={LINK_CLS}>
+            support@ifxtrades.com
+          </a>
+          .
+        </p>
+      </section>
 
-    <section>
-      <h2>6. Contact & Legal Requests</h2>
-      <p>If you have any questions regarding your data, your rights, or this Privacy Policy, please reach out to <a href="mailto:support@ifxtrades.com">support@ifxtrades.com</a>.</p>
-    </section>
-
-    <section className="mt-8 p-6 rounded-2xl bg-red-500/5 border border-red-500/10">
-      <h3 className="text-red-400 font-bold uppercase text-xs mb-2">Mandatory Risk and Liability Decree</h3>
-      <p className="text-[11px] text-gray-400 font-mono leading-relaxed">
-        RISK IS 100% AT THE CLIENT'S END. IFX TRADES OPERATES ENTIRELY AS A SOFTWARE INFRASTRUCTURE PROVIDER. THE COMPANY IS NOT RESPONSIBLE OR LIABLE FOR ANY CAPITAL DEVIATION, POSITION SLIPPAGE, BROKER LIQUIDATION, OR DRAWDOWN LIMIT BREACHES OCCURRED DURING PLATFORM OR BINARY USAGE.
-      </p>
-    </section>
+      <section className="rounded-xl border border-red-500/25 bg-red-500/5 p-6">
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-red-400">
+          Non-Broker &amp; Non-Custody Notice
+        </h3>
+        <p className="font-mono text-xs leading-relaxed text-[#CBD5E1]">
+          IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, collect broker investor passwords, execute retail orders, or act as a broker-dealer.
+        </p>
+      </section>
+    </div>
   </LegalDocument>
 );

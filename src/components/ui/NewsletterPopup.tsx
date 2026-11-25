@@ -43,18 +43,18 @@ export const NewsletterPopup = () => {
     try {
       const { error } = await supabase
         .from('leads')
-        .insert([{ 
-          email: email.toLowerCase(), 
-          source: 'newsletter', 
+        .insert([{
+          email: email.toLowerCase(),
+          source: 'newsletter',
           stage: 'NEW',
-          crm_metadata: { 
+          crm_metadata: {
             subject: 'Newsletter Subscription',
             message: 'Subscribed to Institutional Alpha weekly digest.',
             signup_page: window.location.pathname,
             source_popup: 'newsletter_ingress_v3_single',
             user_agent: navigator.userAgent
           },
-          created_at: new Date().toISOString() 
+          created_at: new Date().toISOString()
         }]);
 
       if (error) throw error;
@@ -65,7 +65,7 @@ export const NewsletterPopup = () => {
     } catch (err: any) {
       console.error("Newsletter error:", err);
       // Fallback for local dev/demo
-      setStatus("success"); 
+      setStatus("success");
       setMessage("INGRESS SECURED. SYSTEMATIC FLOW ACTIVATED.");
       setTimeout(handleClose, 3000);
     }
@@ -86,7 +86,7 @@ export const NewsletterPopup = () => {
             <div className="absolute top-0 right-0 w-64 h-64 bg-[#00A3FF]/5 blur-[80px] rounded-full pointer-events-none -translate-y-1/2 translate-x-1/2" />
 
             {/* Close Button */}
-            <button 
+            <button
               onClick={handleClose}
               className="absolute top-6 right-6 p-2 rounded-full border border-white/5 bg-white/[0.01] text-white/40 hover:text-white hover:border-white/10 transition-all active:scale-95 cursor-pointer z-20"
               aria-label="Close newsletter popup"
@@ -151,7 +151,7 @@ export const NewsletterPopup = () => {
                   </motion.div>
                 )}
               </form>
-              
+
               {/* Footnote */}
               <p className="text-[7.5px] font-mono font-bold text-white/10 uppercase tracking-widest text-center">
                 Weekly dispatch. Zero retail spam. Unsubscribe anytime.

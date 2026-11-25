@@ -255,11 +255,10 @@ export const Partners: React.FC = () => {
                         key={t.rate}
                         type="button"
                         onClick={() => setRebatePerLot(t.rate)}
-                        className={`py-2 px-3 rounded-xl text-xs font-bold uppercase transition-all ${
-                          rebatePerLot === t.rate
+                        className={`py-2 px-3 rounded-xl text-xs font-bold uppercase transition-all ${rebatePerLot === t.rate
                             ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20 font-black"
                             : "bg-[#0D121D] text-slate-400 border border-white/10 hover:border-white/20"
-                        }`}
+                          }`}
                       >
                         {t.tier}
                       </button>

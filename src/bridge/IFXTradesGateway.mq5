@@ -1,7 +1,7 @@
 //+------------------------------------------------------------------+
 //|                                           IFXTradesGateway.mq5   |
-//|               IFXTrades Sovereign Execution Forensics Gateway     |
-//|                    Copyright 2026, IFXTrades (Dubai/London/NY)   |
+//|                  IFXTrades Execution Forensics Gateway           |
+//|                    Copyright 2026, IFXTrades (Est. 2018)         |
 //|                                       https://www.ifxtrades.com  |
 //+------------------------------------------------------------------+
 #property copyright   "IFXTrades Quantitative Systems (Est. 2018)"

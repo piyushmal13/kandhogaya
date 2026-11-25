@@ -4,22 +4,22 @@ const getSupabaseConfig = () => {
   const isNode = typeof globalThis.process !== 'undefined' && globalThis.process.env;
   const envObj = isNode ? globalThis.process.env : ((import.meta as any)?.env || {});
 
-  const injectedUrl = 
-    (globalThis as any)._SUPABASE_URL || 
-    envObj.VITE_SUPABASE_URL || 
+  const injectedUrl =
+    (globalThis as any)._SUPABASE_URL ||
+    envObj.VITE_SUPABASE_URL ||
     envObj.SUPABASE_URL;
 
-  const injectedKey = 
-    (globalThis as any)._SUPABASE_ANON_KEY || 
-    envObj.VITE_SUPABASE_ANON_KEY || 
+  const injectedKey =
+    (globalThis as any)._SUPABASE_ANON_KEY ||
+    envObj.VITE_SUPABASE_ANON_KEY ||
     envObj.SUPABASE_ANON_KEY;
 
   if (typeof window !== "undefined") {
     // Client-side: Connect directly to Supabase
     // This resolves CORS and Vercel routing proxy issues in production.
-    const isVercelOrProd = 
-      window.location.hostname === "ifxtrades.com" || 
-      window.location.hostname === "www.ifxtrades.com" || 
+    const isVercelOrProd =
+      window.location.hostname === "ifxtrades.com" ||
+      window.location.hostname === "www.ifxtrades.com" ||
       window.location.hostname.endsWith(".vercel.app");
 
     // We no longer route through /supabase-proxy because it causes 

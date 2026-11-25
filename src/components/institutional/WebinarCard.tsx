@@ -64,7 +64,7 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
     if (attendees >= maxSeats) return 'Capacity Reached';
     return isLive ? 'Join Live Stream' : 'Reserve Spot';
   };
-  
+
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -84,8 +84,8 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
     >
       {/* Event Cover Image */}
       <div className="relative h-44 overflow-hidden shrink-0">
-        <img 
-          src={webinar.webinar_image_url || "/webinar_masterclass.png"} 
+        <img
+          src={webinar.webinar_image_url || "/webinar_masterclass.png"}
           alt={webinar.title}
           onError={(e) => {
             e.currentTarget.src = "/webinar_masterclass.png";
@@ -93,7 +93,7 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-103"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
-        
+
         {/* Status Badge */}
         <div className="absolute top-4 left-4">
           {renderStatusBadge()}
@@ -119,7 +119,7 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
       {/* Content Body */}
       <div className="p-6 flex-1 flex flex-col justify-between space-y-6">
         <div className="space-y-3">
-          
+
           {/* Brand/Partner Collateral Display */}
           {partnerName && (
             <div className="flex items-center gap-2 border-b border-zinc-800/60 pb-2">
@@ -161,8 +161,8 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
           {/* Lead/Speaker Info */}
           <div className="flex items-center gap-3 pt-1">
             <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-800">
-              <img 
-                src={webinar.speaker_profile_url || "/assets/images/categories/macro-intelligence.svg"} 
+              <img
+                src={webinar.speaker_profile_url || "/assets/images/categories/macro-intelligence.svg"}
                 alt={webinar.speaker_name || "Lead Strategist"}
                 onError={(e) => {
                   e.currentTarget.src = "/assets/images/categories/macro-intelligence.svg";
@@ -183,7 +183,7 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
           {/* CTA Actions */}
           <div className="pt-1">
             {isRecorded ? (
-              <button 
+              <button
                 className="w-full py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-[9px] font-black uppercase tracking-widest transition-all duration-300"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -193,12 +193,11 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
                 Analyze Recording
               </button>
             ) : (
-              <button 
-                className={`w-full py-3 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all duration-300 ${
-                  isLive 
-                    ? 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/15' 
+              <button
+                className={`w-full py-3 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all duration-300 ${isLive
+                    ? 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/15'
                     : 'bg-[#0071e3] hover:bg-[#0077ed] text-white shadow-lg shadow-blue-500/10'
-                }`}
+                  }`}
                 disabled={!isRegistrationOpen || attendees >= maxSeats}
                 onClick={(e) => {
                   e.stopPropagation();

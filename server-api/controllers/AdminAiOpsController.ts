@@ -16,7 +16,14 @@ import { getOffloadClient, ensureOffloadSchema } from "../../src/lib/db/client";
 import { getAiWaterfallStatus, runFreeAiWaterfall, setRuntimeCustomAiEndpoint } from "../services/freeAiWaterfall";
 import { getAllRssFeeds, refreshFreeNewsWire } from "../services/freeNewsWireService";
 import { generateAutoEditorialWebp } from "../services/autoImagePipeline";
-import { readServerMdxBrokers } from "../services/mdxRepository";
+import { readServerMdxBrokers, readServerMdxBlogs } from "../services/mdxRepository";
+import {
+  isCloudinaryConfigured,
+  searchUnsplashPhotos,
+  uploadMediaToCloudinary,
+  resolveTopicEditorialImage,
+} from "../services/mediaAssetService";
+import { sanitizeEditorialText, containsForbiddenBranding } from "../services/validationPipeline";
 import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websiteAdapter";
 import { supabaseAdmin } from "../utils/supabase";
 
@@ -531,5 +538,266 @@ export class AdminAiOpsController {
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Content-Disposition", `attachment; filename="${rawName}"`);
     res.status(200).send(jsonText);
+  }
+
+  static async uploadMedia(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    const input = String(req.body?.dataUrl || req.body?.url || req.body?.file || "").trim();
+    const folder = String(req.body?.folder || "ifxtrades/cms").trim() || "ifxtrades/cms";
+    if (!input) {
+      res.status(400).json({ success: false, data: null, error: "Image dataUrl or URL is required.", meta: {} });
+      return;
+    }
+
+    if (!isCloudinaryConfigured()) {
+      res.status(503).json({
+        success: false,
+        data: null,
+        error: "Cloudinary credentials are not configured on this server.",
+        meta: {},
+      });
+      return;
+    }
+
+    try {
+      const uploaded = await uploadMediaToCloudinary(input, folder);
+      res.status(200).json({ success: true, data: uploaded, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Cloudinary upload failed", meta: {} });
+    }
+  }
+
+  static async searchUnsplash(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    const q = String(req.query.q || "financial markets trading").trim();
+    const limit = Math.min(12, Math.max(1, Number.parseInt(String(req.query.limit || "8"), 10) || 8));
+    try {
+      const photos = await searchUnsplashPhotos(q, limit);
+      res.status(200).json({ success: true, data: photos, error: null, meta: { count: photos.length } });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Unsplash search failed", meta: {} });
+    }
+  }
+
+  static async listAdminBlogs(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const client = await ensureOpsTables();
+      let tursoDrafts: Record<string, unknown>[] = [];
+      if (client) {
+        const resRows = await client.execute(
+          `SELECT id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 60`
+        );
+        tursoDrafts = (resRows.rows || []).map((r: any) => {
+          let meta: Record<string, unknown> = {};
+          try {
+            meta = JSON.parse(String(r.remotion_props_json || "{}"));
+          } catch {
+            meta = {};
+          }
+          return {
+            id: String(r.id),
+            slug: String(r.slug),
+            title: String(r.title),
+            category: String(r.category),
+            image_url: String(r.cover_url),
+            body: String(r.markdown_body),
+            status: String(r.status || "draft"),
+            symbol: typeof meta.symbol === "string" ? meta.symbol : "XAUUSD",
+            key_insights: Array.isArray(meta.insights) ? meta.insights : [],
+            created_at: String(r.created_at),
+            origin: "cms_turso",
+          };
+        });
+      }
+
+      let dbPosts: Record<string, unknown>[] = [];
+      try {
+        const { data } = await supabaseAdmin
+          .from("content_posts")
+          .select("id, slug, title, category, image_url, body, content, status, metadata, created_at")
+          .order("created_at", { ascending: false })
+          .limit(40);
+        if (Array.isArray(data)) {
+          dbPosts = data.map((p: any) => ({
+            id: String(p.id),
+            slug: String(p.slug || p.id),
+            title: String(p.title || ""),
+            category: String(p.category || "Macro Research"),
+            image_url: String(p.image_url || ""),
+            body: String(p.body || p.content || ""),
+            status: String(p.status || "published"),
+            symbol: p.metadata?.symbol || "XAUUSD",
+            key_insights: Array.isArray(p.metadata?.key_insights) ? p.metadata.key_insights : [],
+            created_at: String(p.created_at || new Date().toISOString()),
+            origin: "supabase",
+          }));
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+
+      const mdxPosts = readServerMdxBlogs().map((m) => ({
+        id: `mdx-${m.slug}`,
+        slug: m.slug,
+        title: m.title,
+        category: m.category,
+        image_url: m.image_url,
+        body: m.body,
+        status: "published",
+        symbol: "XAUUSD",
+        key_insights: m.key_insights || [],
+        created_at: m.published_at,
+        origin: "mdx_repo",
+      }));
+
+      const seen = new Set<string>();
+      const merged = [...tursoDrafts, ...dbPosts, ...mdxPosts].filter((item) => {
+        const slug = String(item.slug || "").toLowerCase();
+        if (!slug || seen.has(slug)) return false;
+        seen.add(slug);
+        return true;
+      });
+
+      res.status(200).json({ success: true, data: merged, error: null, meta: { count: merged.length } });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading CMS blogs", meta: {} });
+    }
+  }
+
+  static async saveAdminBlog(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    const body = req.body || {};
+    const title = sanitizeEditorialText(String(body.title || ""), 180);
+    const markdown = sanitizeEditorialText(String(body.body || body.content || ""), 25000);
+    const category = sanitizeEditorialText(String(body.category || "Macro Research"), 80) || "Macro Research";
+    const symbol = String(body.symbol || "XAUUSD").toUpperCase().replace(/[^A-Z0-9]/g, "") || "XAUUSD";
+    const status = body.status === "draft" ? "draft" : "published";
+
+    if (!title || markdown.length < 40) {
+      res.status(400).json({ success: false, data: null, error: "Title and full article content (min 40 chars) are required.", meta: {} });
+      return;
+    }
+
+    if (containsForbiddenBranding(`${title}\n${markdown}`)) {
+      res.status(400).json({ success: false, data: null, error: "Compliance gate rejected prohibited bot/location phrasing.", meta: {} });
+      return;
+    }
+
+    try {
+      const slugBase = String(body.slug || title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 72);
+      const slug = slugBase || `article-${Date.now()}`;
+      let imageUrl = String(body.image_url || "").trim();
+      if (!imageUrl) {
+        const topicImg = await resolveTopicEditorialImage(category, title);
+        imageUrl = topicImg.imageUrl;
+      }
+      const keyInsights: string[] = Array.isArray(body.key_insights)
+        ? body.key_insights.map((s: unknown) => sanitizeEditorialText(String(s), 220)).filter(Boolean).slice(0, 6)
+        : [];
+      const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto.randomUUID().slice(0, 12)}`;
+      const now = new Date().toISOString();
+
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO generated_blog_drafts (id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET slug=excluded.slug, title=excluded.title, category=excluded.category, cover_url=excluded.cover_url, markdown_body=excluded.markdown_body, remotion_props_json=excluded.remotion_props_json, status=excluded.status`,
+          args: [
+            id,
+            slug,
+            title,
+            category,
+            imageUrl,
+            markdown,
+            JSON.stringify({ insights: keyInsights, symbol, author: body.author || "IFXTrades Research Desk" }),
+            status,
+            now,
+          ],
+        });
+      }
+
+      let supabaseSynced = false;
+      try {
+        const { data: existing } = await supabaseAdmin.from("content_posts").select("id").eq("slug", slug).maybeSingle();
+        const payload = {
+          slug,
+          title,
+          content_type: "blog",
+          category,
+          image_url: imageUrl,
+          body: markdown,
+          content: markdown,
+          status,
+          published_at: status === "published" ? now : null,
+          metadata: {
+            symbol,
+            key_insights: keyInsights,
+            author_name: String(body.author || "IFXTrades Research Desk"),
+            source: "crm_cms",
+          },
+        };
+        const op = existing?.id
+          ? await supabaseAdmin.from("content_posts").update(payload).eq("id", existing.id)
+          : await supabaseAdmin.from("content_posts").insert([payload]);
+        if (!op.error) supabaseSynced = true;
+      } catch {
+        // Resilient Turso storage still succeeded
+      }
+
+      res.status(200).json({
+        success: true,
+        data: { id, slug, title, category, image_url: imageUrl, status, symbol, supabase_synced: supabaseSynced },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving blog", meta: {} });
+    }
+  }
+
+  static async deleteAdminBlog(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    const idOrSlug = String(req.params.id || "").trim();
+    if (!idOrSlug) {
+      res.status(400).json({ success: false, data: null, error: "Blog id or slug required", meta: {} });
+      return;
+    }
+
+    try {
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({ sql: `DELETE FROM generated_blog_drafts WHERE id = ? OR slug = ?`, args: [idOrSlug, idOrSlug] });
+      }
+      try {
+        await supabaseAdmin.from("content_posts").delete().or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`);
+      } catch {
+        // Non-fatal
+      }
+      res.status(200).json({ success: true, data: { deleted: true, id: idOrSlug }, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting blog", meta: {} });
+    }
   }
 }
