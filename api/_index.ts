@@ -1226,6 +1226,14 @@ app.patch("/api/admin/manage/webinars/:id", requireAdminKey, async (req: Request
   if (!data) return res.status(404).json({ success: false, error: "Webinar event not found." });
   return res.json({ success: true, data });
 });
+app.get("/api/admin/manage/webinars/:id/registrations", requireAdminKey, async (req: Request, res: Response) => {
+  const { data, error, count } = await getSupabase().from("webinar_registrations")
+    .select("id, webinar_id, full_name, email, telegram_handle, trading_segment, attended, created_at, metadata_json", { count: "exact" })
+    .eq("webinar_id", req.params.id)
+    .order("created_at", { ascending: false });
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  return res.json({ success: true, data: data || [], meta: { count: count ?? data?.length ?? 0 } });
+});
 app.delete("/api/admin/manage/webinars/:id", requireAdminKey, async (req: Request, res: Response) => {
   const { data, error } = await getSupabase().from("webinar_events").update({ is_published: false, registration_open: false, event_status: "draft", updated_at: new Date().toISOString() }).eq("id", req.params.id).select("id").maybeSingle();
   if (error) return res.status(400).json({ success: false, error: error.message });
