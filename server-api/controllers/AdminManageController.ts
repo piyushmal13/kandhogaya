@@ -132,6 +132,87 @@ export const AdminManageController = {
     }
   },
 
+  // ── CANONICAL WEBINAR EVENT CATALOGUE ─────────────────────────────────────
+  getWebinarEvents: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("webinar_events").select("*").order("scheduled_at", { ascending: false });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  },
+
+  createWebinarEvent: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+      const scheduledAt = typeof body.scheduled_at === "string" ? body.scheduled_at : "";
+      if (!title || !slug || !Number.isFinite(new Date(scheduledAt).getTime())) return res.status(400).json({ success: false, error: "A title, unique slug and valid scheduled date are required." });
+      const record = {
+        title, slug, summary: typeof body.summary === "string" ? body.summary : "",
+        scheduled_at: scheduledAt,
+        speaker_name: body.speaker_name || null, speaker_role: body.speaker_role || null,
+        speaker_image_url: body.speaker_image_url || null, cover_image_url: body.cover_image_url || null,
+        event_status: body.event_status || "draft", price_amount: Number(body.price_amount) || 0,
+        currency: typeof body.currency === "string" ? body.currency.toUpperCase().slice(0, 3) : "USD",
+        duration_minutes: Math.max(1, Number(body.duration_minutes) || 60),
+        is_paid: body.is_paid === true, capacity: Number(body.capacity) > 0 ? Number(body.capacity) : null,
+        recording_url: body.recording_url || null, stream_or_join_url: body.stream_or_join_url || null,
+        co_brand_name: body.co_brand_name || null, co_brand_logo_url: body.co_brand_logo_url || null,
+        co_brand_banner_url: body.co_brand_banner_url || null, about_content: body.about_content || null,
+        learning_points: Array.isArray(body.learning_points) ? body.learning_points.filter((v: unknown) => typeof v === "string") : [],
+        agenda: Array.isArray(body.agenda) ? body.agenda.filter((v: unknown) => typeof v === "string") : [],
+        is_published: body.is_published === true && body.event_status !== "draft",
+        registration_open: body.registration_open === true && body.event_status !== "draft" && body.event_status !== "past",
+        updated_at: new Date().toISOString()
+      };
+      const { data, error } = await supabaseAdmin.from("webinar_events").insert(record).select("*").single();
+      if (error) throw error;
+      return res.status(201).json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  updateWebinarEvent: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const updates: Record<string, unknown> = {};
+      const allowed = ["title", "slug", "summary", "scheduled_at", "speaker_name", "speaker_role", "speaker_image_url", "cover_image_url", "event_status", "price_amount", "currency", "duration_minutes", "is_paid", "capacity", "recording_url", "stream_or_join_url", "co_brand_name", "co_brand_logo_url", "co_brand_banner_url", "about_content", "learning_points", "agenda", "is_published", "registration_open"];
+      for (const key of allowed) if (body[key] !== undefined) updates[key] = body[key];
+      if (typeof updates.title === "string") updates.title = updates.title.trim();
+      if (typeof updates.slug === "string") updates.slug = updates.slug.trim();
+      if (updates.event_status === "draft" || updates.event_status === "past") {
+        updates.registration_open = false;
+        if (updates.event_status === "draft") updates.is_published = false;
+      }
+      updates.updated_at = new Date().toISOString();
+      const { data, error } = await supabaseAdmin.from("webinar_events").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Webinar event not found." });
+      return res.json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  unpublishWebinarEvent: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("webinar_events").update({ is_published: false, registration_open: false, event_status: "draft", updated_at: new Date().toISOString() }).eq("id", req.params.id).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Webinar event not found." });
+      return res.json({ success: true });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
   // ── WEBINAR SPONSORS ──────────────────────────────────────────────────────
   getSponsors: async (req: Request, res: Response) => {
     if (!authorizeAdmin(req, res)) return;
