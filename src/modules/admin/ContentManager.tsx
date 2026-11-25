@@ -38,7 +38,7 @@ export const ContentManager = () => {
   const [subtitle, setSubtitle] = useState("");
   const [body, setBody] = useState("");
   const [type, setType] = useState("blog");
-  const [status, setStatus] = useState("published");
+  const [status, setStatus] = useState("draft");
   const [coverImage, setCoverImage] = useState("");
   const [category, setCategory] = useState("Research");
   const [authorBio, setAuthorBio] = useState("IFXTrades Editorial Team");
@@ -102,7 +102,7 @@ export const ContentManager = () => {
     setSubtitle("");
     setBody("");
     setType("blog");
-    setStatus("published");
+    setStatus("draft");
     setCoverImage("");
     setCategory("Research");
     setAuthorBio("");
@@ -181,7 +181,7 @@ export const ContentManager = () => {
           content_type: "blog",
           category: cols[3]?.trim() || "Research",
           author_bio: cols[4]?.trim() || "",
-          status: "published",
+          status: "draft",
           metadata: parsedMeta,
         };
       }).filter(Boolean);
