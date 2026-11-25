@@ -21,6 +21,7 @@ export const TradersGym: React.FC = () => (
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/journal" className="inline-flex items-center gap-2 rounded-lg bg-[#D6B46A] px-5 py-3 text-sm font-semibold text-[#10151D]">Open Tradebook <ArrowRight className="h-4 w-4" /></Link>
             <Link to="/calculators" className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-white">Risk calculators <ArrowUpRight className="h-4 w-4" /></Link>
+            <Link to="/terminal/journal" className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-white">MT5 sync setup <ArrowUpRight className="h-4 w-4" /></Link>
           </div>
         </div>
       </section>
