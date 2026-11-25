@@ -100,8 +100,7 @@ interface LogoPillProps {
 const LogoPill: React.FC<LogoPillProps> = ({ name, category, logoUrl, index }) => {
   const [imageError, setImageError] = useState(false);
   const colorGrad = GRADIENTS[index % GRADIENTS.length];
-  
-  // Clean dynamic initials mapping (e.g. "MetaTrader 5" -> "MT5", "Binance Engine" -> "BE")
+
   const initials = name
     .split(" ")
     .map(w => w.charAt(0))
@@ -110,7 +109,6 @@ const LogoPill: React.FC<LogoPillProps> = ({ name, category, logoUrl, index }) =
     .toUpperCase();
 
   const hasLogo = logoUrl && !imageError;
-  const isSquareLogo = name.toLowerCase().includes("tradingview") || logoUrl?.includes("tradingview");
 
   return (
     <motion.div
@@ -118,10 +116,9 @@ const LogoPill: React.FC<LogoPillProps> = ({ name, category, logoUrl, index }) =
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ delay: index * 0.05, duration: 0.6 }}
-      className={`group relative p-4 sm:p-6 bg-white/[0.02] border border-white/[0.05] rounded-2xl hover:border-[#00A3FF]/25 hover:bg-white/[0.04] transition-all duration-500 flex ${hasLogo ? 'justify-center items-center h-24 sm:h-28' : 'items-center gap-4'} overflow-hidden`}
+      className={`group relative p-4 sm:p-6 bg-white/[0.02] border border-white/[0.05] rounded-2xl hover:border-[#D4AF37]/25 hover:bg-white/[0.04] transition-all duration-500 flex ${hasLogo ? 'justify-center items-center h-24 sm:h-28' : 'items-center gap-4'} overflow-hidden`}
     >
       {hasLogo ? (
-        // RENDER CENTRED LOGO IMAGE EXCLUSIVELY (NO TEXT LABELS)
         <div className="w-full h-full flex items-center justify-center relative z-10">
           <img
             src={logoUrl}
@@ -131,7 +128,6 @@ const LogoPill: React.FC<LogoPillProps> = ({ name, category, logoUrl, index }) =
           />
         </div>
       ) : (
-        // RESILIENT MULTI-STAGE FALLBACK WITH LABELS
         <>
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-black text-white text-sm shrink-0 shadow-lg overflow-hidden border border-white/10 p-1 bg-white/5 relative">
             <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br ${colorGrad} rounded-lg text-white font-extrabold`}>
@@ -139,7 +135,7 @@ const LogoPill: React.FC<LogoPillProps> = ({ name, category, logoUrl, index }) =
             </div>
           </div>
           <div>
-            <div className="text-white font-bold text-sm leading-tight group-hover:text-[#00A3FF] transition-colors">{name}</div>
+            <div className="text-white font-bold text-sm leading-tight group-hover:text-[#D4AF37] transition-colors">{name}</div>
             <div className="text-[10px] text-gray-500 font-medium mt-0.5">{category || "Desk Partner"}</div>
           </div>
         </>

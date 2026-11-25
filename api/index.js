@@ -18498,8 +18498,8 @@ init_supabase();
 var BRANDING = {
   name: "IFXTrades",
   shortName: "IFX",
-  logoUrl: "/logo.png",
-  fallbackLogoUrl: "/logo.png",
+  logoUrl: "",
+  fallbackLogoUrl: "",
   description: "Institutional forex intelligence, quantitative market research, trader infrastructure, and broker growth services.",
   supportEmail: "support@ifxtrades.com",
   careersEmail: "careers@ifxtrades.com",

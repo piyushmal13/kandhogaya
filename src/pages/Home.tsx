@@ -20,8 +20,6 @@ import { PageMeta } from "../components/site/PageMeta";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PaymentGateways } from "../components/home/PaymentGateways";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
-import { InteractiveSymbolChart } from "../components/charts/InteractiveSymbolChart";
-import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
 import { marketService, type MarketTickerItem } from "../services/marketService";
 
@@ -79,14 +77,14 @@ const PRODUCT_TOOLS = [
     to: "/journal",
     cta: "Open Tradebook",
   },
-  {
-    icon: CalendarDays,
-    tag: "LIVE SCHEDULES",
-    title: "Economic Calendar & AI Desk",
-    desc: "Live weekly releases with actual vs. forecast deltas and 1-click AI scenario explanations.",
-    to: "/calendar",
-    cta: "Open Calendar",
-  },
+    {
+      icon: CalendarDays,
+      tag: "LIVE SCHEDULES",
+      title: "Economic Calendar & Market Desk",
+      desc: "Live weekly releases with actual vs. forecast deltas and detailed market context per release.",
+      to: "/calendar",
+      cta: "Open Calendar",
+    },
   {
     icon: Radio,
     tag: "OPEN BRIEFINGS",
@@ -185,12 +183,12 @@ export const Home: React.FC = () => {
     <>
       <PageMeta
         title="IFXTrades — Live Market Intelligence, Quant Tradebook & Broker Audits"
-        description="Real-time market news, interactive multi-asset charts with AI event explanations, live economic calendar, $10 quantitative tradebook, sponsored webinars, broker spread audits, and custom algorithm engineering."
+        description="Real-time market news, interactive multi-asset charts, live economic calendar, $10 quantitative tradebook, sponsored webinars, broker spread audits, and custom algorithm engineering."
         path="/"
         keywords={[
           "IFXTrades",
           "live forex news",
-          "economic calendar AI explainer",
+          "economic calendar market explainer",
           "trading journal diagnostics",
           "verified forex brokers audit",
           "custom trading algorithm development",
@@ -225,9 +223,9 @@ export const Home: React.FC = () => {
                   Real-time market desk, trade diagnostics &amp; execution audits.
                 </h1>
 
-                <p className="max-w-xl text-sm leading-7 text-[#CBD5E1] sm:text-base">
-                  Built for independent forex, gold, and index traders. Track live macro catalysts with instant AI scenario breakdowns, audit raw broker execution costs, log trades cleanly in the $10 Tradebook, or scope white-box MT4/MT5 software.
-                </p>
+                  <p className="max-w-xl text-sm leading-7 text-[#CBD5E1] sm:text-base">
+                    Built for independent forex, gold, and index traders. Track live macro catalysts with instant market context, audit raw broker execution costs, log trades cleanly in the $10 Tradebook, or scope white-box MT4/MT5 software.
+                  </p>
 
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Link
@@ -251,13 +249,22 @@ export const Home: React.FC = () => {
                 </div>
               </motion.div>
 
-              {/* Embedded VibeTrader-Grade Interactive Candlestick Chart */}
-              <div className="pt-2">
-                <InteractiveSymbolChart defaultSymbol="XAUUSD" defaultTimeframe="1h" compact height={270} />
+              {/* Market Positioning Summary */}
+              <div className="pt-2 border-t border-white/[0.08] pt-4">
+                <div className="grid gap-4 md:grid-cols-2 text-xs">
+                  <div className="p-3 rounded bg-[#0D121D] border border-white/[0.06]">
+                    <div className="font-mono text-[10px] font-bold uppercase text-[#38BDF8]">Zero Custody</div>
+                    <div className="mt-0.5 text-slate-400">Never holds client funds or executes retail orders.</div>
+                  </div>
+                  <div className="p-3 rounded bg-[#0D121D] border border-white/[0.06]">
+                    <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">Non-Custodial Pass</div>
+                    <div className="mt-0.5 text-slate-400">USDT / USDC on-chain settlement verification.</div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Right Column: Live Market Quotes + Economic Releases with Explain With AI Desk */}
+            {/* Right Column: Live Market Quotes + Economic Releases */}
             <div className="flex flex-col justify-between space-y-6 bg-[#090D14] px-5 py-8 sm:px-8 lg:py-10">
               <div>
                 <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
@@ -362,19 +369,12 @@ export const Home: React.FC = () => {
                             )}
                           </div>
                           <div className="shrink-0">
-                            <ExplainWithAiButton
-                              event={{
-                                kind: "calendar",
-                                title,
-                                currency: ev.currency,
-                                impact: ev.impact,
-                                forecast: ev.forecast != null ? String(ev.forecast) : null,
-                                previous: ev.previous != null ? String(ev.previous) : null,
-                                actual: ev.actual != null ? String(ev.actual) : null,
-                              }}
-                              size="xs"
-                              label="AI Explain"
-                            />
+                            <Link
+                              to="/calendar"
+                              className="font-mono text-[10px] font-semibold text-[#D4AF37] hover:underline"
+                            >
+                              View Release
+                            </Link>
                           </div>
                         </div>
                       );
@@ -461,25 +461,15 @@ export const Home: React.FC = () => {
                         {leadNews.summary}
                       </p>
                     </div>
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-                      <Link
-                        to={`/intelligence/${leadNews.id}`}
-                        state={{ article: leadNews }}
-                        className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:text-white"
-                      >
-                        Read Full Story <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                      <ExplainWithAiButton
-                        event={{
-                          kind: "news",
-                          title: leadNews.headline,
-                          summary: leadNews.summary,
-                          currency: leadNews.primarySymbol,
-                          impact: leadNews.impact,
-                        }}
-                        size="xs"
-                      />
-                    </div>
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                        <Link
+                          to={`/intelligence/${leadNews.id}`}
+                          state={{ article: leadNews }}
+                          className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:text-white"
+                        >
+                          Read Full Story <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                   </div>
                 </article>
 
@@ -523,17 +513,6 @@ export const Home: React.FC = () => {
                         >
                           Open Story -&gt;
                         </Link>
-                        <ExplainWithAiButton
-                          event={{
-                            kind: "news",
-                            title: item.headline,
-                            summary: item.summary,
-                            currency: item.primarySymbol,
-                            impact: item.impact,
-                          }}
-                          size="xs"
-                          label="AI"
-                        />
                       </div>
                     </article>
                   ))}
