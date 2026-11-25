@@ -327,6 +327,58 @@ export const AdminManageController = {
     } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
   },
 
+  // ── MARKET INTELLIGENCE EDITORIAL REVIEW QUEUE ────────────────────────────
+  getArticleReviewQueue: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("canonical_articles")
+        .select("id, publisher_id, original_title, editorial_headline, editorial_summary, original_url, attribution_name, attribution_url, category, impact, bias, published_at, why_it_matters, market_implications, risk_factors, verification_status, editorial_status, first_seen_at")
+        .eq("editorial_status", "review_required")
+        .order("first_seen_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  reviewArticle: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const action = body.action;
+      if (action !== "publish" && action !== "archive") return res.status(400).json({ success: false, error: "Review action must be publish or archive." });
+      const { data: current, error: fetchError } = await supabaseAdmin.from("canonical_articles")
+        .select("id, original_url, attribution_url, attribution_name")
+        .eq("id", req.params.id)
+        .maybeSingle();
+      if (fetchError) throw fetchError;
+      if (!current) return res.status(404).json({ success: false, error: "Article not found." });
+      if (action === "publish" && (!current.original_url || !current.attribution_url || !current.attribution_name || !body.editorial_headline?.trim() || !body.editorial_summary?.trim())) {
+        return res.status(400).json({ success: false, error: "A source URL, attribution, editorial headline and summary are required before publication." });
+      }
+      const allowedCategories = ["forex", "gold", "commodities", "crypto", "economy", "indices", "regulation", "central_banks", "macro", "industry", "other"];
+      const allowedImpact = ["HIGH", "MEDIUM", "LOW", "UNKNOWN"];
+      const allowedBias = ["BULLISH", "BEARISH", "NEUTRAL", "UNKNOWN"];
+      const updates: Record<string, unknown> = {
+        editorial_status: action === "publish" ? "published" : "archived",
+        verification_status: action === "publish" ? "verified" : "rejected",
+        last_checked_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      if (action === "publish") {
+        if (typeof body.editorial_headline === "string") updates.editorial_headline = body.editorial_headline.trim().slice(0, 220);
+        if (typeof body.editorial_summary === "string") updates.editorial_summary = body.editorial_summary.trim().slice(0, 2400);
+        if (typeof body.category === "string" && allowedCategories.includes(body.category)) updates.category = body.category;
+        if (typeof body.impact === "string" && allowedImpact.includes(body.impact)) updates.impact = body.impact;
+        if (typeof body.bias === "string" && allowedBias.includes(body.bias)) updates.bias = body.bias;
+        for (const key of ["why_it_matters", "market_implications", "risk_factors"]) if (typeof body[key] === "string") updates[key] = body[key].trim().slice(0, 1200);
+      }
+      const { data, error } = await supabaseAdmin.from("canonical_articles").update(updates).eq("id", req.params.id).select("id, editorial_status, verification_status").single();
+      if (error) throw error;
+      return res.json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
   // ── WEBINAR SPONSORS ──────────────────────────────────────────────────────
   getSponsors: async (req: Request, res: Response) => {
     if (!authorizeAdmin(req, res)) return;
