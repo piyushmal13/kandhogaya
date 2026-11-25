@@ -114,6 +114,8 @@ async function startServer() {
 
   // ── Admin Control Plane (x-admin-key protected) ──────────────────────────
   apiRouter.get("/admin/manage/dashboard",        AdminManageController.getDashboard);
+  apiRouter.get("/admin/manage/publishers/review",      AdminManageController.getPublisherReviewQueue);
+  apiRouter.patch("/admin/manage/publishers/:id/review", AdminManageController.reviewPublisher);
   apiRouter.get("/admin/manage/articles/review",       AdminManageController.getArticleReviewQueue);
   apiRouter.patch("/admin/manage/articles/:id/review", AdminManageController.reviewArticle);
   apiRouter.get("/admin/manage/content",              AdminManageController.getContentPosts);
