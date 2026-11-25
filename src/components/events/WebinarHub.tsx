@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, CalendarDays, CheckCircle2, Clock, UserRound, Video, X } from "lucide-react";
 import { getAttribution } from "../../lib/attribution";
 
@@ -183,7 +184,7 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
                 </div> : null}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 mt-5">
                   <span className="text-[11px] text-slate-500">{webinar.event_status === "past" ? "Past session" : webinar.registration_open === false ? "Registration closed" : webinar.is_paid ? `Paid · ${webinar.currency || "USD"} ${Number(webinar.price_amount || 0).toFixed(2)}` : "Free session"}</span>
-                  {webinar.event_status === "past" && webinar.recording_url ? <a href={webinar.recording_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-[#D6B46A]">Watch recording <ArrowUpRight className="h-3.5 w-3.5" /></a> : webinar.registration_open !== false && webinar.event_status !== "past" ? <button type="button" onClick={() => { setSelectedWebinar(webinar); setRegistration(null); setRegError(""); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2.5 text-xs font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">Register <ArrowUpRight className="h-3.5 w-3.5" /></button> : null}
+                  {webinar.event_status === "past" && webinar.recording_url ? <a href={webinar.recording_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-[#D6B46A]">Watch recording <ArrowUpRight className="h-3.5 w-3.5" /></a> : webinar.is_paid ? <Link to={`/consultation?source=webinar&event=${encodeURIComponent(webinar.slug || webinar.id)}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2.5 text-xs font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">Enquire about access <ArrowUpRight className="h-3.5 w-3.5" /></Link> : webinar.registration_open !== false && webinar.event_status !== "past" ? <button type="button" onClick={() => { setSelectedWebinar(webinar); setRegistration(null); setRegError(""); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2.5 text-xs font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">Register <ArrowUpRight className="h-3.5 w-3.5" /></button> : null}
                 </div>
                 </div>
               </article>
