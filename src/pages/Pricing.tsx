@@ -127,7 +127,7 @@ export const Pricing: React.FC = () => {
             </div>
 
             {/* Plans Comparison Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 max-w-6xl mx-auto">
               
               {/* Free Wire Tier */}
               <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
@@ -182,6 +182,22 @@ export const Pricing: React.FC = () => {
                 >
                   Browse published research <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+              </div>
+
+              {/* Pro Playbook — one-time entry product */}
+              <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+                <div className="space-y-6">
+                  <div className="inline-block rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 px-3 py-1 text-[9px] font-mono uppercase text-[#C6A85A]">One-time digital product</div>
+                  <div>
+                    <h3 className="text-2xl font-black uppercase tracking-wide text-[#F5F2EB]">IFX Pro Playbook</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#8A9AAB]">A practical trader resource for preparation, risk discipline and structured post-trade review.</p>
+                  </div>
+                  <div className="flex items-baseline gap-2"><span className="text-4xl font-black text-[#C6A85A]">$10</span><span className="text-xs font-mono uppercase text-white/40">/ one time</span></div>
+                  <div className="space-y-3 border-t border-white/[0.05] pt-4">
+                    {["Trade preparation and review framework", "Risk and position-sizing discipline", "Journal prompts and process checklists"].map(item => <div key={item} className="flex items-center gap-3 text-xs text-[#F5F2EB]"><Check className="h-4 w-4 shrink-0 text-[#C6A85A]" /><span>{item}</span></div>)}
+                  </div>
+                </div>
+                <button type="button" onClick={() => handleStartCheckout("IFX Pro Playbook", 10)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C6A85A]/40 bg-[#C6A85A]/10 py-4 text-xs font-black uppercase tracking-widest text-[#C6A85A] transition hover:bg-[#C6A85A] hover:text-[#0B0D10]">Get the Pro Playbook <ArrowRight className="h-3.5 w-3.5" /></button>
               </div>
 
               {/* Pro Desk Tier */}
