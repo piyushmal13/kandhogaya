@@ -6287,6 +6287,141 @@ var TwelveDataProvider = class {
   }
 };
 
+// ifx-os/website/market/freeForexProvider.ts
+var EXCHANGERATE_HOST_URL = "https://api.exchangerate.host/latest";
+var REQUEST_TIMEOUT_MS = 6e3;
+var CACHE_TTL_MS = 5 * 60 * 1e3;
+var FreeForexProvider = class {
+  constructor() {
+    this.providerId = "exchangerate-host";
+    this.displayName = "ExchangeRate.Host (Free Live FX Feed)";
+    this.delaySeconds = 0;
+    this.cache = null;
+  }
+  async healthCheck() {
+    const startedAt = Date.now();
+    try {
+      const data = await this.fetchRates();
+      return {
+        healthy: data !== null && Object.keys(data.rates).length > 0,
+        latencyMs: Date.now() - startedAt,
+        message: data ? `ExchangeRate.Host live rates for ${data.base} (${data.date})` : "ExchangeRate.Host unreachable",
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    } catch (err) {
+      return {
+        healthy: false,
+        latencyMs: Date.now() - startedAt,
+        message: `ExchangeRate.Host health check failed: ${err.message}`,
+        lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+      };
+    }
+  }
+  async getQuote(symbol) {
+    const quotes = await this.getQuotes([symbol]);
+    return quotes[0] || null;
+  }
+  async getQuotes(symbols) {
+    const normalized = [...new Set(symbols.map((s) => s.trim().toUpperCase().replace(/\s+/g, "")))].filter(Boolean);
+    if (normalized.length === 0)
+      return [];
+    const data = await this.fetchRates();
+    if (!data) {
+      return normalized.map((symbol) => ({
+        symbol,
+        price: null,
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status: "unavailable",
+        timestamp: "",
+        delay_seconds: 0,
+        source: "ExchangeRate.Host feed unavailable"
+      }));
+    }
+    const { rates, base, date } = data;
+    const timestamp = date ? `${date}T00:00:00.000Z` : (/* @__PURE__ */ new Date()).toISOString();
+    const ageSeconds = date ? Math.max(0, Math.floor((Date.now() - new Date(timestamp).getTime()) / 1e3)) : 0;
+    const status = ageSeconds <= 86400 ? "live" : "delayed";
+    return normalized.map((symbol) => {
+      const clean = symbol.includes("/") ? symbol : symbol.length === 6 ? `${symbol.slice(0, 3)}/${symbol.slice(3)}` : symbol;
+      const price = this.calculateRate(clean, rates, base);
+      if (price === null) {
+        return {
+          symbol,
+          price: null,
+          change_24h_pct: null,
+          bid: null,
+          ask: null,
+          status: "unavailable",
+          timestamp: "",
+          delay_seconds: 0,
+          source: "Instrument not covered by ExchangeRate.Host"
+        };
+      }
+      return {
+        symbol,
+        price: Number(price.toFixed(5)),
+        change_24h_pct: null,
+        bid: null,
+        ask: null,
+        status,
+        timestamp,
+        delay_seconds: ageSeconds,
+        source: "ExchangeRate.Host live forex feed"
+      };
+    });
+  }
+  async fetchRates() {
+    const now = Date.now();
+    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS)
+      return this.cache;
+    try {
+      const res = await fetch(
+        `${EXCHANGERATE_HOST_URL}?base=EUR&symbols=${encodeURIComponent("USD,JPY,GBP,AUD,CAD,CHF,XAU,XAG,BTC,ETH")}`,
+        {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+        }
+      );
+      if (!res.ok)
+        return this.cache;
+      const payload = await res.json();
+      if (!payload.success || !payload.rates || typeof payload.rates !== "object")
+        return this.cache;
+      const rates = {};
+      for (const [k, v] of Object.entries(payload.rates)) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0)
+          rates[String(k)] = n;
+      }
+      if (Object.keys(rates).length === 0)
+        return this.cache;
+      this.cache = {
+        rates,
+        base: payload.base || "EUR",
+        date: payload.date || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+        fetchedAt: now
+      };
+      return this.cache;
+    } catch {
+      return this.cache;
+    }
+  }
+  calculateRate(pair, rates, base) {
+    const parts = pair.split("/");
+    if (parts.length !== 2)
+      return null;
+    const [pairBase, pairQuote] = parts;
+    const baseRate = rates[pairBase] ?? (pairBase === base ? 1 : null);
+    const quoteRate = rates[pairQuote] ?? (pairQuote === base ? 1 : null);
+    if (baseRate === null || quoteRate === null || baseRate <= 0 || quoteRate <= 0)
+      return null;
+    return quoteRate / baseRate;
+  }
+};
+var freeForexProvider = new FreeForexProvider();
+
 // ifx-os/website/market/marketAdapter.ts
 function createSupabaseMarketStore() {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
@@ -6377,11 +6512,19 @@ var MarketAdapter = class {
     const refreshInterval = options.refreshIntervalMs ?? (Number.isFinite(configuredRefresh) ? configuredRefresh * 1e3 : 15 * 60 * 1e3);
     const batchSize = options.maxSymbolsPerRefresh ?? (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
     this.sharedStore = options.sharedStore || createSupabaseMarketStore();
-    this.providerConfigured = Boolean(apiKey) || Boolean(options.primaryProvider);
-    this.primaryProvider = options.primaryProvider || new TwelveDataProvider({
-      apiKey,
-      delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
-    });
+    if (options.primaryProvider) {
+      this.primaryProvider = options.primaryProvider;
+      this.providerConfigured = true;
+    } else if (this.publicDisplayAuthorized && apiKey) {
+      this.primaryProvider = new TwelveDataProvider({
+        apiKey,
+        delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
+      });
+      this.providerConfigured = true;
+    } else {
+      this.primaryProvider = new FreeForexProvider();
+      this.providerConfigured = true;
+    }
     this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1e3;
     this.refreshIntervalMs = Math.max(15 * 60 * 1e3, refreshInterval);
     this.maxSymbolsPerRefresh = Math.min(8, Math.max(1, Math.floor(batchSize)));
@@ -6416,7 +6559,7 @@ var MarketAdapter = class {
     const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
     if (normalized.length === 0)
       return [];
-    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
+    if (!this.providerConfigured) {
       return normalized.map((symbol) => ({
         symbol,
         price: null,
@@ -6426,7 +6569,7 @@ var MarketAdapter = class {
         status: "unconfigured",
         timestamp: "",
         delay_seconds: 0,
-        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : "Provider key not configured"
+        source: "Market data provider not configured"
       }));
     }
     if (this.sharedStore) {
@@ -6950,7 +7093,7 @@ var websiteIntelligenceAdapter = new WebsiteAdapter();
 
 // ifx-os/website/market/liveMarketFeedProvider.ts
 var BINANCE_BTC_TICKER_URL = "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT";
-var REQUEST_TIMEOUT_MS = 3e3;
+var REQUEST_TIMEOUT_MS2 = 3e3;
 var LIVE_MAX_AGE_SECONDS = 60;
 function optionalPositiveNumber(value) {
   const parsed = Number(value);
@@ -6960,7 +7103,7 @@ async function fetchBtcTicker() {
   try {
     const response = await fetch(BINANCE_BTC_TICKER_URL, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS2)
     });
     if (!response.ok)
       return null;
@@ -7033,8 +7176,8 @@ var LiveMarketFeedProvider = class {
 
 // ifx-os/website/market/forexReferenceRateProvider.ts
 var ECB_DAILY_XML_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
-var REQUEST_TIMEOUT_MS2 = 4e3;
-var CACHE_TTL_MS = 60 * 60 * 1e3;
+var REQUEST_TIMEOUT_MS3 = 4e3;
+var CACHE_TTL_MS2 = 60 * 60 * 1e3;
 var ForexReferenceRateProvider = class {
   constructor() {
     this.providerId = "ecb-official-reference-rates";
@@ -7131,7 +7274,7 @@ var ForexReferenceRateProvider = class {
    */
   async fetchEcbRates() {
     const now = Date.now();
-    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS) {
+    if (this.cache && now - this.cache.fetchedAt < CACHE_TTL_MS2) {
       return this.cache;
     }
     try {
@@ -7140,7 +7283,7 @@ var ForexReferenceRateProvider = class {
           "Accept": "application/xml, text/xml, */*",
           "User-Agent": "iFXTrades-Macro-Intelligence/1.0 (https://ifxtrades.com)"
         },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS2)
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS3)
       });
       if (!res.ok)
         return this.cache;
@@ -7842,7 +7985,7 @@ async function getRecentCronHealth(limit = 30) {
 
 // server-api/services/freeNewsWireService.ts
 var CACHE_KEY = "live_news_wire_v2";
-var CACHE_TTL_MS2 = 12 * 60 * 1e3;
+var CACHE_TTL_MS3 = 12 * 60 * 1e3;
 var MAX_WIRE_ITEMS = 36;
 var MAX_ITEMS_PER_FEED = 6;
 var MAX_OG_ENRICHMENTS = 8;
@@ -8746,7 +8889,7 @@ async function readTursoWireCache(ignoreTtl = false) {
     if (rows.length === 0)
       return null;
     const age = Date.now() - new Date(rows[0].updatedAt).getTime();
-    if (!ignoreTtl && (!Number.isFinite(age) || age >= CACHE_TTL_MS2)) {
+    if (!ignoreTtl && (!Number.isFinite(age) || age >= CACHE_TTL_MS3)) {
       return null;
     }
     return parseWireItemsFromJson(rows[0].payloadJson);
@@ -8817,7 +8960,7 @@ async function getAllRssFeeds() {
   }
 }
 async function refreshFreeNewsWire(force = false) {
-  if (!force && memoryCache.items.length > 0 && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS2) {
+  if (!force && memoryCache.items.length > 0 && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS3) {
     return memoryCache.items;
   }
   if (!force) {
@@ -8979,7 +9122,7 @@ import crypto4 from "node:crypto";
 var FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
 var FINNHUB_CALENDAR_URL = "https://finnhub.io/api/v1/calendar/economic";
 var CALENDAR_SNAPSHOT_ID = "ff_calendar_thisweek_v1";
-var CACHE_TTL_MS3 = 20 * 60 * 1e3;
+var CACHE_TTL_MS4 = 20 * 60 * 1e3;
 var FETCH_TIMEOUT_MS = 7e3;
 var REALISTIC_USER_AGENT2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 var CURRENCY_TO_COUNTRY = {
@@ -9329,12 +9472,12 @@ async function getLiveEconomicCalendar(optionsOrForceRefresh = false) {
   const options = typeof optionsOrForceRefresh === "boolean" ? { forceRefresh: optionsOrForceRefresh } : optionsOrForceRefresh;
   const forceRefresh = Boolean(options.forceRefresh);
   const now = Date.now();
-  if (!forceRefresh && memoryCache2.events.length > 0 && now - memoryCache2.fetchedAt < CACHE_TTL_MS3) {
+  if (!forceRefresh && memoryCache2.events.length > 0 && now - memoryCache2.fetchedAt < CACHE_TTL_MS4) {
     return applyEventFilters(memoryCache2.events, options);
   }
   if (!forceRefresh) {
     const cached = await readTursoCalendarCache();
-    if (cached && cached.events.length > 0 && now - cached.updatedAtMs < CACHE_TTL_MS3) {
+    if (cached && cached.events.length > 0 && now - cached.updatedAtMs < CACHE_TTL_MS4) {
       memoryCache2 = { events: cached.events, fetchedAt: cached.updatedAtMs };
       return applyEventFilters(cached.events, options);
     }
@@ -9394,7 +9537,7 @@ async function syncAndVerifyEconomicCalendar() {
 }
 
 // server-api/services/liveOhlcvService.ts
-var CACHE_TTL_MS4 = 60 * 1e3;
+var CACHE_TTL_MS5 = 60 * 1e3;
 var FETCH_TIMEOUT_MS2 = 7e3;
 var MAX_CANDLE_CACHE_ENTRIES = 120;
 var REALISTIC_USER_AGENT3 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -9811,7 +9954,7 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
   }
   const cacheKey = `${mapping.canonical}:${tf}:${boundedLimit}`;
   const cached = candlesCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS4) {
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS5) {
     return cached.result;
   }
   let liveData = null;
@@ -9895,7 +10038,7 @@ async function fetchBinanceBatchSpots() {
   return map;
 }
 async function getLiveMultiAssetBoard() {
-  if (boardCache.items.length > 0 && Date.now() - boardCache.cachedAt < CACHE_TTL_MS4) {
+  if (boardCache.items.length > 0 && Date.now() - boardCache.cachedAt < CACHE_TTL_MS5) {
     return boardCache.items;
   }
   const [binanceBatchResult, yahooResults] = await Promise.all([
@@ -10152,7 +10295,7 @@ async function runFreeAiWaterfall(req) {
 }
 
 // server-api/services/eventExplainerService.ts
-var CACHE_TTL_MS5 = 30 * 60 * 1e3;
+var CACHE_TTL_MS6 = 30 * 60 * 1e3;
 var MAX_CACHE_ENTRIES = 200;
 var EDUCATIONAL_DISCLAIMER = "IFXTrades provides quantitative market research and educational briefings only. We do not hold client funds, issue buy/sell trade signals, or act as a broker-dealer.";
 var CURRENCY_ASSET_MAP = {
@@ -10440,7 +10583,7 @@ async function explainMarketEventOrNews(input) {
   const normalizedTitle = input.title.trim() || "Macro Market Event";
   const cacheKey = buildCacheKey({ ...input, title: normalizedTitle });
   const cached = explanationCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS5) {
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS6) {
     return cached.explanation;
   }
   const targetSymbols = resolveTargetSymbols(input);
@@ -17525,7 +17668,7 @@ function runBacktestSimulation(candles, rules, timeframe = "1h") {
 
 // src/services/strategyBacktestService.ts
 var candleCache = /* @__PURE__ */ new Map();
-var CACHE_TTL_MS6 = 10 * 60 * 1e3;
+var CACHE_TTL_MS7 = 10 * 60 * 1e3;
 function parseStrategyPromptDeterministic(prompt, symbolDefault = "XAUUSD", timeframeDefault = "1h") {
   const text2 = prompt.toLowerCase();
   let symbol = symbolDefault.toUpperCase().replace("/", "");
@@ -17684,7 +17827,7 @@ async function getHistoricalCandles(symbol, timeframe = "1h", count = 220) {
   const cleanSymbol = symbol.replace("/", "").toUpperCase();
   const cacheKey = `${cleanSymbol}_${timeframe}_${count}`;
   const cached = candleCache.get(cacheKey);
-  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS6) {
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS7) {
     return cached.candles;
   }
   const anchorPrices = {

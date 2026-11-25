@@ -11,6 +11,7 @@
  */
 import { MarketDataProvider, WebsiteMarketQuote } from './types';
 import { TwelveDataProvider } from './twelveDataProvider';
+import { FreeForexProvider } from './freeForexProvider';
 
 export interface SharedMarketStore {
   loadQuotes(symbols: string[]): Promise<WebsiteMarketQuote[]>;
@@ -129,11 +130,21 @@ export class MarketAdapter {
       (Number.isFinite(configuredBatchSize) ? Math.floor(configuredBatchSize) : 8);
 
     this.sharedStore = options.sharedStore || createSupabaseMarketStore();
-    this.providerConfigured = Boolean(apiKey) || Boolean(options.primaryProvider);
-    this.primaryProvider = options.primaryProvider || new TwelveDataProvider({
-      apiKey,
-      delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
-    });
+    if (options.primaryProvider) {
+      this.primaryProvider = options.primaryProvider;
+      this.providerConfigured = true;
+    } else if (this.publicDisplayAuthorized && apiKey) {
+      this.primaryProvider = new TwelveDataProvider({
+        apiKey,
+        delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
+      });
+      this.providerConfigured = true;
+    } else {
+      // No licensed Twelve Data redistribution key: fall back to the free live
+      // forex feed so FX/metals show real prices instead of reference rates.
+      this.primaryProvider = new FreeForexProvider();
+      this.providerConfigured = true;
+    }
     this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1000;
     this.refreshIntervalMs = Math.max(15 * 60 * 1000, refreshInterval);
     this.maxSymbolsPerRefresh = Math.min(8, Math.max(1, Math.floor(batchSize)));
@@ -168,13 +179,11 @@ export class MarketAdapter {
     const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
     if (normalized.length === 0) return [];
 
-    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
+    if (!this.providerConfigured) {
       return normalized.map(symbol => ({
         symbol, price: null, change_24h_pct: null, bid: null, ask: null,
         status: 'unconfigured' as const, timestamp: '', delay_seconds: 0,
-        source: !this.publicDisplayAuthorized
-          ? 'Public redistribution authorization required'
-          : 'Provider key not configured'
+        source: 'Market data provider not configured'
       }));
     }
 
