@@ -18,6 +18,7 @@ import {
   Send
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { AdBanner } from "../components/ui/AdBanner";
 
 export const Partners: React.FC = () => {
   // Calculator state
@@ -81,6 +82,7 @@ export const Partners: React.FC = () => {
           "institutional broker affiliate"
         ]}
       />
+      <div className="mx-auto mt-8 max-w-[1280px] px-5 sm:px-8"><AdBanner placement="partner" /></div>
 
       <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
         {/* Header Hero */}
