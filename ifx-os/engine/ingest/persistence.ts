@@ -165,14 +165,12 @@ export class IngestionPersistenceService {
           continue;
         }
 
-        // 2b. Map Category & Directional Bias
+        // 2b. Map only source-supported taxonomy; impact and bias remain unknown.
         const category = this.mapCategory(item);
         const bias = 'UNKNOWN' as const;
         const impact = 'UNKNOWN' as const;
 
-        // 2c. Synthesize original editorial fields
-        // Editorial interpretation, impact and directional bias are intentionally
-        // left unknown until a human editor or validated research workflow supplies them.
+        // Editorial interpretation is intentionally left blank until reviewed.
 
         // 2d. Upsert Canonical Article
         const { data: article, error: artErr } = await supabaseAdmin
@@ -248,9 +246,9 @@ export class IngestionPersistenceService {
     }
 
     // 3. Update Publisher Health & Ingestion Job
-    if (errors.length === 0) await this.updatePublisherSuccess(sourceConfig.id, persistedCount);
+    if (errors.length === 0) await this.updatePublisherSuccess(sourceConfig.id);
     await this.finalizeJob(jobId, {
-      status: errors.length > 0 && persistedCount === 0 ? 'failed' : 'success',
+      status: errors.length > 0 ? 'failed' : 'success',
       itemsFetched: items.length,
       itemsAccepted: persistedCount,
       itemsDuplicate: duplicateCount,
@@ -284,22 +282,7 @@ export class IngestionPersistenceService {
     return 'other';
   }
 
-  private getDefaultCategoryMedia(category: string): string {
-    const map: Record<string, string> = {
-      gold: '/assets/images/categories/gold-vault.svg',
-      commodities: '/assets/images/categories/energy-commodities.svg',
-      crypto: '/assets/images/categories/digital-assets.svg',
-      forex: '/assets/images/categories/forex-currencies.svg',
-      central_banks: '/assets/images/categories/central-bank-policy.svg',
-      regulation: '/assets/images/categories/regulatory-compliance.svg',
-      economy: '/assets/images/categories/economic-calendar.svg',
-      indices: '/assets/images/categories/global-indices.svg',
-      macro: '/assets/images/categories/macro-intelligence.svg'
-    };
-    return map[category] || '/assets/images/categories/macro-intelligence.svg';
-  }
-
-  private async updatePublisherSuccess(publisherId: string, count: number): Promise<void> {
+  private async updatePublisherSuccess(publisherId: string): Promise<void> {
     try {
       await supabaseAdmin
         .from('publishers')
@@ -307,8 +290,7 @@ export class IngestionPersistenceService {
           last_success_at: new Date().toISOString(),
           last_attempt_at: new Date().toISOString(),
           consecutive_failures: 0,
-          circuit_breaker_tripped: false,
-          total_items_ingested: count
+          circuit_breaker_tripped: false
         })
         .eq('id', publisherId);
     } catch {
