@@ -159,6 +159,7 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
             return (
               <article key={webinar.id} className="flex min-w-0 flex-col border border-white/10 bg-[#10151D] transition-colors hover:border-[#D6B46A]/30">
                 {webinar.cover_image_url && <img src={webinar.cover_image_url} alt={webinar.title} loading="lazy" className="aspect-[16/9] w-full object-cover bg-[#151a20]" />}
+                {webinar.co_brand_banner_url && <img src={webinar.co_brand_banner_url} alt={webinar.co_brand_name ? `${webinar.co_brand_name} partner banner` : "Event partner banner"} loading="lazy" className="max-h-20 w-full bg-white object-contain px-4 py-2" />}
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-medium text-slate-300">{webinar.event_status === "live" ? "Live session" : webinar.event_status === "past" ? "Recording" : "Upcoming"}</span>
