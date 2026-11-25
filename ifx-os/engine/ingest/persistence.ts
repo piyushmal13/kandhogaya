@@ -40,39 +40,64 @@ export class IngestionPersistenceService {
     for (const config of configs) {
       try {
         const slug = config.id.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        await supabaseAdmin
+        const category = config.type === 'central_bank' ? 'central_bank'
+          : config.type === 'government_agency' ? 'regulatory'
+          : config.id.includes('GOLD') ? 'gold'
+          : config.id.includes('OIL') ? 'commodities'
+          : config.id.includes('COIN') ? 'crypto'
+          : 'forex';
+        const country = config.id.includes('FED') || config.id.includes('SEC') || config.id.includes('CFTC') ? 'US'
+          : config.id.includes('ECB') || config.id.includes('EUROSTAT') ? 'EU'
+          : config.id.includes('BOE') || config.id.includes('FCA') ? 'GB'
+          : config.id.includes('BOJ') ? 'JP'
+          : 'GLOBAL';
+        const websiteUrl = new URL(config.feedUrl).origin;
+
+        // Insert new publishers as pending review. Ignore conflicts so a scheduled
+        // registry sync never resets an administrator's approval or terms review.
+        const { error: insertError } = await supabaseAdmin
           .from('publishers')
-          .upsert(
-            {
-              id: config.id,
-              name: config.name,
-              slug,
-              tier: config.tier,
-              category: config.type === 'central_bank' ? 'central_bank'
-                : config.type === 'government_agency' ? 'regulatory'
-                : config.id.includes('GOLD') ? 'gold'
-                : config.id.includes('OIL') ? 'commodities'
-                : config.id.includes('COIN') ? 'crypto'
-                : 'forex',
-              country: config.id.includes('FED') || config.id.includes('SEC') || config.id.includes('CFTC') ? 'US'
-                : config.id.includes('ECB') || config.id.includes('EUROSTAT') ? 'EU'
-                : config.id.includes('BOE') || config.id.includes('FCA') ? 'GB'
-                : config.id.includes('BOJ') ? 'JP'
-                : 'GLOBAL',
-              website_url: new URL(config.feedUrl).origin,
-              feed_url: config.feedUrl,
-              feed_type: 'rss',
-              credibility_score: config.tier === 1 ? 98.0 : config.tier === 2 ? 88.0 : 80.0,
-              status: config.enabled ? 'pending_review' : 'suspended',
-              allowed_usage: 'Unverified — review publisher terms before publication',
-              attribution_text: config.name,
-              polling_interval_seconds: config.pollingIntervalSeconds,
-              rate_limit_per_minute: config.rateLimitPerMinute,
-              supports_conditional_requests: config.supportsConditionalRequests,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: 'id' }
-          );
+          .upsert({
+            id: config.id,
+            name: config.name,
+            slug,
+            tier: config.tier,
+            category,
+            country,
+            website_url: websiteUrl,
+            feed_url: config.feedUrl,
+            feed_type: 'rss',
+            credibility_score: 0,
+            status: config.enabled ? 'pending_review' : 'suspended',
+            allowed_usage: 'Unverified — review publisher terms before publication',
+            attribution_text: config.name,
+            polling_interval_seconds: config.pollingIntervalSeconds,
+            rate_limit_per_minute: config.rateLimitPerMinute,
+            supports_conditional_requests: config.supportsConditionalRequests,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'id', ignoreDuplicates: true });
+        if (insertError) throw insertError;
+
+        // Keep technical feed configuration current without overwriting the
+        // editorial/legal approval state, permitted-use notes or reviewed score.
+        const { error: updateError } = await supabaseAdmin
+          .from('publishers')
+          .update({
+            name: config.name,
+            slug,
+            tier: config.tier,
+            category,
+            country,
+            website_url: websiteUrl,
+            feed_url: config.feedUrl,
+            feed_type: 'rss',
+            polling_interval_seconds: config.pollingIntervalSeconds,
+            rate_limit_per_minute: config.rateLimitPerMinute,
+            supports_conditional_requests: config.supportsConditionalRequests,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', config.id);
+        if (updateError) throw updateError;
       } catch (err: any) {
         logger.warn(`Could not sync publisher ${config.id}: ${err.message}`);
       }
