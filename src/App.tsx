@@ -42,6 +42,7 @@ const Auditor = lazy(() => import("./pages/Auditor").then(m => ({ default: m.Aud
 const Courses = lazy(() => import("./pages/Courses").then(m => ({ default: m.Courses })));
 const CourseDetail = lazy(() => import("./pages/CourseDetail").then(m => ({ default: m.CourseDetail })));
 const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
+const TradersGym = lazy(() => import("./pages/TradersGym").then(m => ({ default: m.TradersGym })));
 const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
 const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m => ({ default: m.EconomicCalendar })));
@@ -120,6 +121,7 @@ const AnimatedRoutes = () => {
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:courseId" element={<CourseDetail />} />
             <Route path="/academy" element={<Academy />} />
+            <Route path="/traders-gym" element={<TradersGym />} />
             <Route path="/partners" element={<Partners />} />
             <Route path="/brokers" element={<Brokers />} />
             <Route path="/solutions" element={<Solutions />} />
