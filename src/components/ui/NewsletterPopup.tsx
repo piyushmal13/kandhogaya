@@ -10,13 +10,20 @@ export const NewsletterPopup = () => {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    // Show popup after 5 seconds
+    const path = typeof window !== "undefined" ? window.location.pathname : "";
+    const editorialRoute =
+      path.startsWith("/blog") ||
+      path.startsWith("/intelligence") ||
+      path.startsWith("/research") ||
+      path.startsWith("/calendar");
+    if (!editorialRoute) return;
+
     const timer = setTimeout(() => {
       const hasSeenPopup = localStorage.getItem("hasSeenNewsletterPopup");
       if (!hasSeenPopup) {
         setIsOpen(true);
       }
-    }, 5000);
+    }, 25000);
 
     return () => clearTimeout(timer);
   }, []);
@@ -67,17 +74,7 @@ export const NewsletterPopup = () => {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
-          {/* Glass backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={handleClose}
-            className="absolute inset-0 bg-black/90 backdrop-blur-md"
-            aria-hidden="true"
-          />
-
+        <div className="fixed bottom-6 right-6 z-40 w-[calc(100vw-2rem)] max-w-sm pointer-events-auto">
           <motion.div
             initial={{ scale: 0.95, y: 15, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}

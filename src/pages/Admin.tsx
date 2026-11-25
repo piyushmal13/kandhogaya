@@ -9,8 +9,9 @@ import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
 import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 import { CustomAlgoProjectRegister } from "../components/crm/CustomAlgoProjectRegister";
 import { DualKanbanCrm } from "../components/crm/DualKanbanCrm";
+import { AdminAiAndTeamOps } from "../components/crm/AdminAiAndTeamOps";
 
-type Tab = "dashboard" | "kanban_crm" | "algo_projects" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
+type Tab = "dashboard" | "kanban_crm" | "ai_ops" | "algo_projects" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
 
 interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
 
@@ -243,6 +244,7 @@ export const Admin: React.FC = () => {
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-4 h-4" /> },
     { id: "kanban_crm", label: "Dual Kanban & Ad Ops", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "ai_ops", label: "Team, AI, News & n8n", icon: <Cpu className="w-4 h-4 text-[#38BDF8]" /> },
     { id: "algo_projects", label: "Algo Projects", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "broadcast", label: "Broadcaster", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsors",  label: "Sponsors",  icon: <Building2 className="w-4 h-4" /> },
@@ -311,6 +313,9 @@ export const Admin: React.FC = () => {
 
           {/* DUAL KANBAN CRM & AD TELEMETRY */}
           {tab === "kanban_crm" && <DualKanbanCrm />}
+
+          {/* TEAM, AI WATERFALL, NOTEBOOKLM, AUTO-IMAGE, RSS & N8N OPS */}
+          {tab === "ai_ops" && <AdminAiAndTeamOps />}
 
           {/* ALGO PROJECTS REGISTER */}
           {tab === "algo_projects" && <CustomAlgoProjectRegister />}

@@ -24,6 +24,7 @@ import {
 import { PageMeta } from "../components/site/PageMeta";
 import { WebinarHub } from "../components/events/WebinarHub";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
+import { withAttribution } from "../lib/attribution";
 
 export const Academy: React.FC = () => {
   const [webinarEmail, setWebinarEmail] = useState("");
@@ -44,12 +45,12 @@ export const Academy: React.FC = () => {
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(withAttribution({
           name: "Webinar Attendee",
           email: webinarEmail,
           leadType: "webinar",
           notes: "Registered for Sunday Live Institutional Macro Briefing"
-        })
+        }))
       });
       if (!response.ok) throw new Error(`Lead service returned ${response.status}`);
       setWebinarRegistered(true);

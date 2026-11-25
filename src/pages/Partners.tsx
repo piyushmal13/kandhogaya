@@ -18,12 +18,17 @@ import {
   Send
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { withAttribution } from "../lib/attribution";
 
 export const Partners: React.FC = () => {
-  // Calculator state
+  // Calculator state (Single IB + Master IB Sub-IB Network Modeling)
+  const [partnerMode, setPartnerMode] = useState<"ib" | "master_ib">("ib");
   const [activeTraders, setActiveTraders] = useState<number>(35);
+  const [subIbsCount, setSubIbsCount] = useState<number>(8);
   const [avgLots, setAvgLots] = useState<number>(20);
   const [rebatePerLot, setRebatePerLot] = useState<number>(6);
+  const [survivalLift, setSurvivalLift] = useState<boolean>(true);
+  const [refSlug, setRefSlug] = useState<string>("DESK-PARTNER-01");
 
   // Application Form state
   const [formData, setFormData] = useState({
@@ -36,9 +41,12 @@ export const Partners: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  // Calculator calculations
-  const totalLots = activeTraders * avgLots;
-  const monthlyEarnings = totalLots * rebatePerLot;
+  // Calculator calculations (Factoring 1.4x lifetime retention uplift with Tradebook Guardrails)
+  const retentionMultiplier = survivalLift ? 1.4 : 1.0;
+  const directLots = Math.round(activeTraders * avgLots * retentionMultiplier);
+  const subIbOverrideLots = partnerMode === "master_ib" ? Math.round(subIbsCount * 15 * avgLots * retentionMultiplier) : 0;
+  const totalLots = directLots + subIbOverrideLots;
+  const monthlyEarnings = Math.round(directLots * rebatePerLot + subIbOverrideLots * 2);
   const annualEarnings = monthlyEarnings * 12;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -50,14 +58,14 @@ export const Partners: React.FC = () => {
       await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(withAttribution({
           name: formData.name,
           email: formData.email,
-          leadType: "partner_ib",
+          leadType: partnerMode === "master_ib" ? "master_ib_network" : "partner_ib",
           company: formData.channel,
-          notes: `Audience: ${formData.audienceSize} | Details: ${formData.notes}`,
-          metadata: { ...formData, projectedLots: totalLots }
-        })
+          notes: `Mode: ${partnerMode} | Audience: ${formData.audienceSize} | Details: ${formData.notes}`,
+          metadata: { ...formData, partnerMode, projectedLots: totalLots, refSlug }
+        }))
       });
       setSubmitted(true);
     } catch (err) {
@@ -133,7 +141,57 @@ export const Partners: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               {/* Sliders Area */}
-              <div className="lg:col-span-7 space-y-8 bg-[#06080D] border border-white/10 rounded-2xl p-6 sm:p-8">
+              <div className="lg:col-span-7 space-y-6 bg-[#06080D] border border-white/10 rounded-2xl p-6 sm:p-8">
+                {/* Mode Toggle: Single IB vs Master IB Network */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+                  <div className="inline-flex rounded-lg border border-white/10 bg-[#0D121D] p-1 font-mono text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setPartnerMode("ib")}
+                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white"}`}
+                    >
+                      Direct Introducing Broker
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPartnerMode("master_ib")}
+                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "master_ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white"}`}
+                    >
+                      Master IB (+Sub-IB Override)
+                    </button>
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 font-mono text-[11px] text-emerald-400 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={survivalLift}
+                      onChange={(e) => setSurvivalLift(e.target.checked)}
+                      className="accent-emerald-400"
+                    />
+                    Tradebook Survival Lift (+40% LTV)
+                  </label>
+                </div>
+
+                {partnerMode === "master_ib" && (
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                        Sub-IB Desk Nodes ($2/lot override)
+                      </label>
+                      <span className="text-lg font-mono font-black text-emerald-400">{subIbsCount} Sub-IBs</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="2"
+                      max="100"
+                      step="1"
+                      value={subIbsCount}
+                      onChange={(e) => setSubIbsCount(Number(e.target.value))}
+                      className="w-full accent-emerald-400 cursor-pointer"
+                    />
+                  </div>
+                )}
+
                 {/* Slider 1: Active Traders */}
                 <div>
                   <div className="flex justify-between items-center mb-2">
@@ -238,6 +296,22 @@ export const Partners: React.FC = () => {
                 >
                   Lock In Your Partner Tier <ArrowRight className="w-3.5 h-3.5" />
                 </a>
+
+                <div className="mt-4 rounded-xl border border-white/10 bg-[#06080D] p-3 text-left font-mono text-[10px]">
+                  <div className="text-slate-400 uppercase mb-1">Instant Co-Branded Funnel Tag Preview</div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={refSlug}
+                      onChange={(e) => setRefSlug(e.target.value.replace(/[^a-zA-Z0-9-_]/g, ""))}
+                      aria-label="Partner referral code"
+                      className="w-32 rounded border border-white/10 bg-[#0D121D] px-2 py-1 text-white"
+                    />
+                    <span className="text-[#38BDF8] truncate">
+                      https://www.ifxtrades.com/journal?ref={refSlug || "IFX"}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

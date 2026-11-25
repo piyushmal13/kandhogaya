@@ -1,0 +1,59 @@
+{
+  "name": "IFXTrades — 06 CRM SLA Breach & Pending Settlement Alerting",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "minutes", "minutesInterval": 30 }] } },
+      "name": "Schedule Trigger (Every 30 Mins)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ifxtrades.com/api/crm/kanban",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-admin-key", "value": "={{$env.IFX_ADMIN_SECRET_KEY}}" }]
+        }
+      },
+      "name": "Poll Dual Kanban CRM Queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.first().json?.data?.retail_leads || [];\nconst urgent = leads.filter(l => (l.stage === 'NEW' || l.stage === 'PAYMENT_PENDING') && l.intentScore >= 60);\nreturn urgent.length ? [{ json: { count: urgent.length, sample: urgent.slice(0, 5) } }] : [];"
+      },
+      "name": "Filter Unactioned High-Intent Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.ifxtrades.com/api/broadcast/dispatch",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-admin-key", "value": "={{$env.IFX_ADMIN_SECRET_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: 'TELEGRAM', type: 'custom', headline: 'CRM SLA ALERT: ' + $json.count + ' Pending High-Intent Items', body: 'Open /admin/crm immediately to review unverified crypto TXIDs or B2B broker inquiries.' }) }}"
+      },
+      "name": "Notify Ops Desk on Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (Every 30 Mins)": { "main": [[{ "node": "Poll Dual Kanban CRM Queue", "type": "main", "index": 0 }]] },
+    "Poll Dual Kanban CRM Queue": { "main": [[{ "node": "Filter Unactioned High-Intent Leads", "type": "main", "index": 0 }]] },
+    "Filter Unactioned High-Intent Leads": { "main": [[{ "node": "Notify Ops Desk on Telegram", "type": "main", "index": 0 }]] }
+  }
+}

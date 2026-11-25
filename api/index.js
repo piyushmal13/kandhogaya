@@ -151,17 +151,19 @@ var init_supabase2 = __esm({
         return getFallbackData(query);
       }
     };
-    getSupabasePublicUrl = (bucket, path5) => {
-      if (!path5)
+    getSupabasePublicUrl = (bucket, path7) => {
+      if (!path7)
         return "";
-      if (path5.startsWith("http"))
-        return path5;
+      if (path7.startsWith("/"))
+        return path7;
+      if (path7.startsWith("http"))
+        return path7;
       const bakedUrl = import.meta.env.VITE_SUPABASE_URL || "https://fjvuzgkctuwmkhajmgeo.supabase.co";
-      return `${bakedUrl}/storage/v1/object/public/${bucket}/${path5}`;
+      return `${bakedUrl}/storage/v1/object/public/${bucket}/${path7.replace(/^\/+/, "")}`;
     };
-    getAvatarUrl = (path5) => getSupabasePublicUrl("avatars", path5);
-    getProductUrl = (path5) => getSupabasePublicUrl("products", path5);
-    getWebinarUrl = (path5) => getSupabasePublicUrl("webinars", path5);
+    getAvatarUrl = (path7) => getSupabasePublicUrl("avatars", path7);
+    getProductUrl = (path7) => getSupabasePublicUrl("products", path7);
+    getWebinarUrl = (path7) => getSupabasePublicUrl("webinars", path7);
   }
 });
 
@@ -5046,6 +5048,41 @@ function readServerMdxBlogs() {
 function readServerMdxBlogBySlug(slug) {
   return readServerMdxBlogs().find((b) => b.slug === slug) || null;
 }
+function readServerMdxBrokers() {
+  if (!fs.existsSync(BROKERS_DIR))
+    return [];
+  const files = fs.readdirSync(BROKERS_DIR).filter((f) => f.endsWith(".mdx") || f.endsWith(".md"));
+  return files.map((file) => {
+    const slugFallback = file.replace(/\.mdx?$/i, "");
+    const raw = fs.readFileSync(path.join(BROKERS_DIR, file), "utf-8");
+    const { data, content } = matter(raw);
+    return {
+      slug: String(data.slug || slugFallback),
+      name: String(data.name || slugFallback),
+      tier: String(data.tier || "Tier-1 Regulated"),
+      trust_score: Number(data.trust_score || 8.5),
+      regulators: Array.isArray(data.regulators) ? data.regulators.map(String) : [],
+      license_ids: Array.isArray(data.license_ids) ? data.license_ids.map(String) : [],
+      headquarters: String(data.headquarters || "London / Sydney"),
+      established_year: Number(data.established_year || 2012),
+      min_deposit_usd: Number(data.min_deposit_usd || 100),
+      raw_spread_eurusd: Number(data.raw_spread_eurusd || 0.1),
+      raw_spread_xauusd: Number(data.raw_spread_xauusd || 0.12),
+      commission_per_lot_usd: Number(data.commission_per_lot_usd || 6),
+      execution_model: String(data.execution_model || "Raw ECN / STP"),
+      avg_execution_ms: Number(data.avg_execution_ms || 14),
+      max_leverage: String(data.max_leverage || "1:500"),
+      platforms: Array.isArray(data.platforms) ? data.platforms.map(String) : ["MT5", "MT4"],
+      sponsored_slug: data.sponsored_slug ? String(data.sponsored_slug) : void 0,
+      website_url: String(data.website_url || "/partners"),
+      summary: String(data.summary || ""),
+      audit_notes: String(data.audit_notes || ""),
+      pros: Array.isArray(data.pros) ? data.pros.map(String) : [],
+      constraints: Array.isArray(data.constraints) ? data.constraints.map(String) : [],
+      body: content.trim()
+    };
+  }).sort((a, b) => b.trust_score - a.trust_score);
+}
 
 // server-api/config.ts
 import pino2 from "pino";
@@ -5801,20 +5838,20 @@ var FORBIDDEN_KEYS = /* @__PURE__ */ new Set([
   "connection_string",
   "private_research_payload"
 ]);
-function assertNoInternalLeakage(data, path5 = "root") {
+function assertNoInternalLeakage(data, path7 = "root") {
   if (data === null || data === void 0 || typeof data !== "object") {
     return;
   }
   if (Array.isArray(data)) {
-    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path5}[${idx}]`));
+    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path7}[${idx}]`));
     return;
   }
   for (const [key, value] of Object.entries(data)) {
     const lowerKey = key.toLowerCase();
     if (FORBIDDEN_KEYS.has(lowerKey) || lowerKey.includes("prompt") || lowerKey.includes("gemini") || lowerKey.includes("secret") || lowerKey.includes("apikey") || lowerKey.includes("api_key") || lowerKey.includes("service_role") || lowerKey.includes("service_key") || lowerKey.includes("quality_gate")) {
-      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path5}.${key}`);
+      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path7}.${key}`);
     }
-    assertNoInternalLeakage(value, `${path5}.${key}`);
+    assertNoInternalLeakage(value, `${path7}.${key}`);
   }
 }
 
@@ -5940,8 +5977,8 @@ function createSupabaseMarketStore() {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || "";
   if (!url || !serviceKey)
     return void 0;
-  const request = async (path5, init = {}) => {
-    const response = await fetch(`${url}/rest/v1/${path5}`, {
+  const request = async (path7, init = {}) => {
+    const response = await fetch(`${url}/rest/v1/${path7}`, {
       ...init,
       headers: {
         apikey: serviceKey,
@@ -7187,6 +7224,43 @@ function parseRssItems(xml, meta) {
   }
   return results;
 }
+async function getAllRssFeeds() {
+  const client = getOffloadClient();
+  if (!client)
+    return RSS_FEEDS.map((f) => ({ ...f, id: f.url, custom: false }));
+  try {
+    await client.execute(
+      `CREATE TABLE IF NOT EXISTS admin_rss_sources (
+        id TEXT PRIMARY KEY,
+        url TEXT NOT NULL,
+        source TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'macro',
+        currencies_json TEXT NOT NULL DEFAULT '["USD"]',
+        impact TEXT NOT NULL DEFAULT 'MEDIUM',
+        created_at TEXT NOT NULL
+      )`
+    );
+    const res = await client.execute(`SELECT * FROM admin_rss_sources ORDER BY created_at DESC LIMIT 40`);
+    const custom = (res.rows || []).map((r) => ({
+      id: String(r.id),
+      url: String(r.url),
+      source: String(r.source),
+      category: String(r.category || "macro"),
+      currencies: (() => {
+        try {
+          return JSON.parse(String(r.currencies_json || '["USD"]'));
+        } catch {
+          return ["USD"];
+        }
+      })(),
+      impact: ["HIGH", "MEDIUM", "LOW"].includes(String(r.impact)) ? String(r.impact) : "MEDIUM",
+      custom: true
+    }));
+    return [...custom, ...RSS_FEEDS.map((f) => ({ ...f, id: f.url, custom: false }))];
+  } catch {
+    return RSS_FEEDS.map((f) => ({ ...f, id: f.url, custom: false }));
+  }
+}
 async function refreshFreeNewsWire(force = false) {
   if (!force && memoryCache.items.length > 0 && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS2) {
     return memoryCache.items;
@@ -7211,8 +7285,9 @@ async function refreshFreeNewsWire(force = false) {
     } catch {
     }
   }
+  const activeFeeds = await getAllRssFeeds();
   const feedResults = await Promise.allSettled(
-    RSS_FEEDS.map(async (feed) => {
+    activeFeeds.map(async (feed) => {
       const res = await fetch(feed.url, {
         headers: { "User-Agent": "IFXTrades-Intelligence/2.0 (+https://www.ifxtrades.com)" },
         signal: AbortSignal.timeout(4500)
@@ -9255,6 +9330,34 @@ var PaymentController = {
         error: "Unable to verify crypto checkout right now.",
         meta: {}
       });
+    }
+  },
+  getEntitlement: async (req, res) => {
+    try {
+      const email = String(req.query.email || "").trim().toLowerCase();
+      if (!email) {
+        return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
+      }
+      await ensureOffloadSchema();
+      const db = getOffloadDb();
+      if (db) {
+        try {
+          const rows = await db.select().from(cryptoCheckouts).where(eq2(cryptoCheckouts.email, email));
+          const unlocked = rows.some((r) => r.verifiedOnChain || r.status === "verified");
+          if (unlocked) {
+            return res.status(200).json({
+              success: true,
+              data: { unlocked: true, verified_on_chain: true, tx_hash: rows[0]?.txHash || null },
+              error: null,
+              meta: {}
+            });
+          }
+        } catch {
+        }
+      }
+      return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
+    } catch {
+      return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
     }
   }
 };
@@ -12204,6 +12307,56 @@ async function getHistoricalCandles(symbol, timeframe = "1h", count = 220) {
     } catch {
     }
   }
+  const yahooTickerMap = {
+    XAUUSD: "GC=F",
+    EURUSD: "EURUSD=X",
+    GBPUSD: "GBPUSD=X",
+    USDJPY: "USDJPY=X",
+    AUDUSD: "AUDUSD=X",
+    USDCAD: "USDCAD=X",
+    USDCHF: "USDCHF=X"
+  };
+  const yahooSymbol = yahooTickerMap[cleanSymbol];
+  if (yahooSymbol) {
+    try {
+      const yInterval = timeframe === "15m" ? "15m" : timeframe === "5m" ? "5m" : "1h";
+      const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=${yInterval}&range=30d`;
+      const yRes = await fetch(yUrl, {
+        headers: { "User-Agent": "IFXTrades-Terminal/2.0" },
+        signal: AbortSignal.timeout(3500)
+      });
+      if (yRes.ok) {
+        const yJson = await yRes.json();
+        const chartResult = yJson?.chart?.result?.[0];
+        const tsList = chartResult?.timestamp || [];
+        const quote = chartResult?.indicators?.quote?.[0];
+        if (tsList.length > 20 && quote) {
+          const mapped = [];
+          for (let i = Math.max(0, tsList.length - count); i < tsList.length; i++) {
+            const o = Number(quote.open?.[i]);
+            const h = Number(quote.high?.[i]);
+            const l = Number(quote.low?.[i]);
+            const c = Number(quote.close?.[i]);
+            if (Number.isFinite(o) && Number.isFinite(h) && Number.isFinite(l) && Number.isFinite(c) && o > 0) {
+              mapped.push({
+                time: new Date(tsList[i] * 1e3).toISOString(),
+                open: o,
+                high: h,
+                low: l,
+                close: c,
+                volume: Number(quote.volume?.[i]) || 0
+              });
+            }
+          }
+          if (mapped.length > 20) {
+            candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
+            return mapped;
+          }
+        }
+      }
+    } catch {
+    }
+  }
   const candles = generateAuthenticCandles(cleanSymbol, basePrice, count, timeframe);
   candleCache.set(cacheKey, { candles, cachedAt: Date.now() });
   return candles;
@@ -12800,6 +12953,215 @@ var BRANDING = {
   themeColor: "#D4AF37"
 };
 
+// server-api/services/freeAiWaterfall.ts
+var runtimeConfig = {
+  lastErrorByProvider: {}
+};
+function setRuntimeCustomAiEndpoint(url, apiKey) {
+  runtimeConfig.customEndpointUrl = url ? url.trim() : void 0;
+  runtimeConfig.customApiKey = apiKey ? apiKey.trim() : void 0;
+}
+function getAiWaterfallStatus() {
+  const getK = (k) => (process.env[k] || "").trim();
+  return {
+    providers: [
+      {
+        id: "gemini",
+        label: "Google Gemini 2.5 Flash",
+        tier: "Free Tier (AI Studio)",
+        configured: Boolean(getK("GEMINI_API_KEY") || getK("GOOGLE_AI_KEY") || getK("VITE_GEMINI_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.gemini || null
+      },
+      {
+        id: "groq",
+        label: "Groq Llama 3.3 70B",
+        tier: "Free Tier (LPU)",
+        configured: Boolean(getK("GROQ_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.groq || null
+      },
+      {
+        id: "openrouter",
+        label: "OpenRouter (`openrouter/free`)",
+        tier: "$0 Free Community Models",
+        configured: Boolean(getK("OPENROUTER_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.openrouter || null
+      },
+      {
+        id: "huggingface",
+        label: "Hugging Face Qwen 2.5 72B",
+        tier: "Serverless Free Inference",
+        configured: Boolean(getK("HF_API_TOKEN") || getK("HUGGINGFACE_TOKEN")),
+        lastError: runtimeConfig.lastErrorByProvider?.huggingface || null
+      },
+      {
+        id: "custom_colab",
+        label: "Custom Colab / Kaggle / Ollama LLM",
+        tier: "Self-Hosted Tunnel ($0)",
+        configured: Boolean(runtimeConfig.customEndpointUrl || getK("CUSTOM_LLM_ENDPOINT_URL")),
+        endpointUrl: runtimeConfig.customEndpointUrl || getK("CUSTOM_LLM_ENDPOINT_URL") || "",
+        lastError: runtimeConfig.lastErrorByProvider?.custom_colab || null
+      }
+    ],
+    lastProviderUsed: runtimeConfig.lastProviderUsed || "deterministic"
+  };
+}
+function noteError(provider, msg) {
+  if (!runtimeConfig.lastErrorByProvider)
+    runtimeConfig.lastErrorByProvider = {};
+  runtimeConfig.lastErrorByProvider[provider] = `${(/* @__PURE__ */ new Date()).toISOString()} \u2014 ${msg.slice(0, 120)}`;
+}
+async function tryGemini(req) {
+  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || process.env.VITE_GEMINI_API_KEY || "").trim();
+  if (!key)
+    return null;
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `${req.systemPrompt}
+
+${req.userPrompt}` }] }],
+        generationConfig: {
+          temperature: req.temperature ?? 0.3,
+          maxOutputTokens: req.maxTokens ?? 1200,
+          ...req.jsonMode ? { responseMimeType: "application/json" } : {}
+        }
+      }),
+      signal: AbortSignal.timeout(6500)
+    }
+  );
+  if (!res.ok) {
+    noteError("gemini", `HTTP ${res.status}`);
+    return null;
+  }
+  const json = await res.json();
+  const text2 = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return text2 ? String(text2).trim() : null;
+}
+async function tryOpenAiCompatible(opts) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...opts.extraHeaders || {}
+  };
+  if (opts.apiKey)
+    headers.Authorization = `Bearer ${opts.apiKey}`;
+  const res = await fetch(opts.url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: opts.model,
+      messages: [
+        { role: "system", content: opts.req.systemPrompt },
+        { role: "user", content: opts.req.userPrompt }
+      ],
+      temperature: opts.req.temperature ?? 0.3,
+      max_tokens: opts.req.maxTokens ?? 1200
+    }),
+    signal: AbortSignal.timeout(6500)
+  });
+  if (!res.ok) {
+    noteError(opts.id, `HTTP ${res.status}`);
+    return null;
+  }
+  const json = await res.json();
+  const content = json?.choices?.[0]?.message?.content;
+  return content ? String(content).trim() : null;
+}
+async function runFreeAiWaterfall(req) {
+  const t0 = Date.now();
+  const customUrl = (req.preferredCustomUrl || runtimeConfig.customEndpointUrl || process.env.CUSTOM_LLM_ENDPOINT_URL || "").trim();
+  const customKey = (req.preferredCustomKey || runtimeConfig.customApiKey || process.env.CUSTOM_LLM_API_KEY || "").trim();
+  if (customUrl && /^https?:\/\//i.test(customUrl)) {
+    try {
+      const target = customUrl.endsWith("/chat/completions") ? customUrl : `${customUrl.replace(/\/$/, "")}/v1/chat/completions`;
+      const text2 = await tryOpenAiCompatible({
+        id: "custom_colab",
+        url: target,
+        apiKey: customKey || void 0,
+        model: process.env.CUSTOM_LLM_MODEL || "default",
+        req
+      });
+      if (text2) {
+        runtimeConfig.lastProviderUsed = "Custom Colab/Notebook LLM";
+        return { text: text2, provider: "Custom Colab/Notebook LLM", latencyMs: Date.now() - t0 };
+      }
+    } catch (e) {
+      noteError("custom_colab", e?.message || "Connection failed");
+    }
+  }
+  try {
+    const geminiText = await tryGemini(req);
+    if (geminiText) {
+      runtimeConfig.lastProviderUsed = "Gemini 2.5 Flash";
+      return { text: geminiText, provider: "Gemini 2.5 Flash", latencyMs: Date.now() - t0 };
+    }
+  } catch (e) {
+    noteError("gemini", e?.message || "Failed");
+  }
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
+  if (groqKey) {
+    try {
+      const groqText = await tryOpenAiCompatible({
+        id: "groq",
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        apiKey: groqKey,
+        model: "llama-3.3-70b-versatile",
+        req
+      });
+      if (groqText) {
+        runtimeConfig.lastProviderUsed = "Groq Llama 3.3 70B";
+        return { text: groqText, provider: "Groq Llama 3.3 70B", latencyMs: Date.now() - t0 };
+      }
+    } catch (e) {
+      noteError("groq", e?.message || "Failed");
+    }
+  }
+  const openrouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
+  if (openrouterKey) {
+    try {
+      const orText = await tryOpenAiCompatible({
+        id: "openrouter",
+        url: "https://openrouter.ai/api/v1/chat/completions",
+        apiKey: openrouterKey,
+        model: "openrouter/free",
+        req,
+        extraHeaders: {
+          "HTTP-Referer": "https://www.ifxtrades.com",
+          "X-Title": "IFXTrades Institutional Intelligence"
+        }
+      });
+      if (orText) {
+        runtimeConfig.lastProviderUsed = "OpenRouter Free Auto-Router";
+        return { text: orText, provider: "OpenRouter Free Auto-Router", latencyMs: Date.now() - t0 };
+      }
+    } catch (e) {
+      noteError("openrouter", e?.message || "Failed");
+    }
+  }
+  const hfToken = (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
+  if (hfToken) {
+    try {
+      const hfText = await tryOpenAiCompatible({
+        id: "huggingface",
+        url: "https://router.huggingface.co/v1/chat/completions",
+        apiKey: hfToken,
+        model: "Qwen/Qwen2.5-72B-Instruct",
+        req
+      });
+      if (hfText) {
+        runtimeConfig.lastProviderUsed = "HuggingFace Qwen 2.5 72B";
+        return { text: hfText, provider: "HuggingFace Qwen 2.5 72B", latencyMs: Date.now() - t0 };
+      }
+    } catch (e) {
+      noteError("huggingface", e?.message || "Failed");
+    }
+  }
+  runtimeConfig.lastProviderUsed = "Deterministic Engine";
+  return null;
+}
+
 // server-api/services/humanDeskBrain.ts
 function deterministicHumanBrief(opts) {
   const cleanSummary = opts.summary.slice(0, 220);
@@ -12884,82 +13246,31 @@ Return ONLY valid JSON:
   "linkedin_text": "thoughtful 3-paragraph institutional LinkedIn post with source URL & 4 hashtags",
   "telegram_summary": "concise 2-sentence macro summary for Telegram"
 }`;
-  const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || "").trim();
-  if (geminiKey) {
+  const waterfallResult = await runFreeAiWaterfall({
+    systemPrompt: "You are a senior institutional FX & macro desk editor. Return strict valid JSON only.",
+    userPrompt: prompt,
+    temperature: 0.35,
+    maxTokens: 900,
+    jsonMode: true
+  });
+  if (waterfallResult?.text) {
     try {
-      const gRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.35, maxOutputTokens: 900 }
-          }),
-          signal: AbortSignal.timeout(7e3)
-        }
-      );
-      if (gRes.ok) {
-        const gJson = await gRes.json();
-        const rawText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-        const parsed = JSON.parse(cleaned);
-        if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
-          return {
-            headline: parsed.headline,
-            telegram_html: `<b>${parsed.headline}</b>
+      const cleaned = waterfallResult.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
+        return {
+          headline: parsed.headline,
+          telegram_html: `<b>${parsed.headline}</b>
 
 ${parsed.telegram_summary || leadItem.summary}
 
 Source: <a href="${leadItem.source_url}">${leadItem.source_name}</a>
 <i>Informational research only.</i>`,
-            whatsapp_text: parsed.whatsapp_text,
-            linkedin_text: parsed.linkedin_text,
-            model_used: "gemini-2.5-flash",
-            source_urls: [leadItem.source_url]
-          };
-        }
-      }
-    } catch {
-    }
-  }
-  const groqKey = (process.env.GROQ_API_KEY || "").trim();
-  if (groqKey) {
-    try {
-      const qRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${groqKey}`
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: [{ role: "user", content: prompt }],
-          temperature: 0.3,
-          max_tokens: 800
-        }),
-        signal: AbortSignal.timeout(7e3)
-      });
-      if (qRes.ok) {
-        const qJson = await qRes.json();
-        const rawText = qJson?.choices?.[0]?.message?.content || "";
-        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-        const parsed = JSON.parse(cleaned);
-        if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
-          return {
-            headline: parsed.headline,
-            telegram_html: `<b>${parsed.headline}</b>
-
-${parsed.telegram_summary || leadItem.summary}
-
-Source: <a href="${leadItem.source_url}">${leadItem.source_name}</a>
-<i>Informational research only.</i>`,
-            whatsapp_text: parsed.whatsapp_text,
-            linkedin_text: parsed.linkedin_text,
-            model_used: "groq-llama-3.3-70b",
-            source_urls: [leadItem.source_url]
-          };
-        }
+          whatsapp_text: parsed.whatsapp_text,
+          linkedin_text: parsed.linkedin_text,
+          model_used: waterfallResult.provider,
+          source_urls: [leadItem.source_url]
+        };
       }
     } catch {
     }
@@ -14766,10 +15077,11 @@ var SponsorSlotController = class {
         });
         return;
       }
-      const recent = await db.select().from(adTelemetryEvents).orderBy(desc(adTelemetryEvents.createdAt)).limit(200);
+      const recent = await db.select().from(adTelemetryEvents).orderBy(desc(adTelemetryEvents.createdAt)).limit(500);
       let impressions = 0;
       let clicks = 0;
       let conversions = 0;
+      const bySponsor = {};
       for (const row of recent) {
         if (row.eventType === "impression")
           impressions++;
@@ -14777,11 +15089,33 @@ var SponsorSlotController = class {
           clicks++;
         else if (row.eventType === "conversion")
           conversions++;
+        const bKey = `${row.sponsorSlug}::${row.placement}`;
+        if (!bySponsor[bKey]) {
+          bySponsor[bKey] = {
+            sponsor_slug: row.sponsorSlug,
+            placement: row.placement,
+            impressions: 0,
+            clicks: 0,
+            conversions: 0,
+            ctr_pct: 0
+          };
+        }
+        if (row.eventType === "impression")
+          bySponsor[bKey].impressions++;
+        else if (row.eventType === "click")
+          bySponsor[bKey].clicks++;
+        else if (row.eventType === "conversion")
+          bySponsor[bKey].conversions++;
       }
+      const campaignBreakdown = Object.values(bySponsor).map((b) => ({
+        ...b,
+        ctr_pct: b.impressions > 0 ? Number((b.clicks / b.impressions * 100).toFixed(2)) : 0
+      }));
       res.status(200).json({
         success: true,
         data: {
-          events: recent,
+          events: recent.slice(0, 100),
+          campaigns: campaignBreakdown,
           totals: {
             impressions,
             clicks,
@@ -14966,6 +15300,533 @@ var CrmOffloadController = class {
     } catch (err) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed updating lead stage", meta: {} });
     }
+  }
+};
+
+// server-api/controllers/AdminAiOpsController.ts
+import fs5 from "node:fs";
+import path6 from "node:path";
+import crypto13 from "node:crypto";
+
+// server-api/services/autoImagePipeline.ts
+import fs4 from "node:fs";
+import path5 from "node:path";
+import sharp2 from "sharp";
+var GENERATED_DIR = path5.join(process.cwd(), "public", "generated", "blogs");
+function safeSlug(raw) {
+  return raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 72) || `brief-${Date.now()}`;
+}
+async function generateAutoEditorialWebp(opts) {
+  const slug = safeSlug(opts.slug || opts.title);
+  fs4.mkdirSync(GENERATED_DIR, { recursive: true });
+  const outPath = path5.join(GENERATED_DIR, `${slug}.webp`);
+  if (opts.mode === "flux_or_satori") {
+    const prompt = `Minimalist dark obsidian financial architecture visualization for "${opts.title}", champagne gold geometric lines, moody studio lighting, zero text, institutional finance editorial`;
+    const hfToken = (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
+    if (hfToken) {
+      try {
+        const hfRes = await fetch(
+          "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${hfToken}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ inputs: prompt }),
+            signal: AbortSignal.timeout(9e3)
+          }
+        );
+        if (hfRes.ok && hfRes.headers.get("content-type")?.includes("image")) {
+          const buf = Buffer.from(await hfRes.arrayBuffer());
+          const webp = await sharp2(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
+          fs4.writeFileSync(outPath, webp);
+          return { publicUrl: `/generated/blogs/${slug}.webp`, source: "huggingface_flux_cached", bytes: webp.length };
+        }
+      } catch {
+      }
+    }
+    try {
+      const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?model=flux&width=1200&height=630&nologo=true&seed=${slug.length * 137}`;
+      const pRes = await fetch(pollUrl, { signal: AbortSignal.timeout(9e3) });
+      if (pRes.ok && pRes.headers.get("content-type")?.includes("image")) {
+        const buf = Buffer.from(await pRes.arrayBuffer());
+        const webp = await sharp2(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
+        fs4.writeFileSync(outPath, webp);
+        return { publicUrl: `/generated/blogs/${slug}.webp`, source: "pollinations_flux_cached", bytes: webp.length };
+      }
+    } catch {
+    }
+  }
+  const rendered = await renderInstitutionalCard({
+    title: opts.title,
+    category: opts.category || "Macro Research",
+    author: opts.author || "IFXTrades Quantitative Desk",
+    slug
+  });
+  const webpBuf = rendered.webp;
+  fs4.writeFileSync(outPath, webpBuf);
+  return {
+    publicUrl: `/generated/blogs/${slug}.webp`,
+    source: "satori_zero_credit_webp",
+    bytes: webpBuf.length
+  };
+}
+
+// server-api/controllers/AdminAiOpsController.ts
+init_supabase();
+var FORBIDDEN_PATTERN = /\b(CHIMERA|CHIMERA EA|ifxBTCBOT|guaranteed returns|guaranteed profit)\b/gi;
+function isAuthorizedAdmin3(req) {
+  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const provided = req.headers["x-admin-key"]?.trim();
+  if (adminSecret.length >= 8 && provided === adminSecret)
+    return true;
+  const user = req.user;
+  return Boolean(user && ["admin", "agent", "sales_agent"].includes(user.role));
+}
+async function ensureOpsTables() {
+  await ensureOffloadSchema();
+  const client = getOffloadClient();
+  if (!client)
+    return null;
+  await client.execute(`CREATE TABLE IF NOT EXISTS crm_staff_seats (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    role TEXT NOT NULL,
+    desk_region TEXT NOT NULL DEFAULT 'Global',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  )`);
+  await client.execute(`CREATE TABLE IF NOT EXISTS admin_rss_sources (
+    id TEXT PRIMARY KEY,
+    url TEXT NOT NULL,
+    source TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'macro',
+    currencies_json TEXT NOT NULL DEFAULT '["USD"]',
+    impact TEXT NOT NULL DEFAULT 'MEDIUM',
+    created_at TEXT NOT NULL
+  )`);
+  await client.execute(`CREATE TABLE IF NOT EXISTS admin_ai_config (
+    id TEXT PRIMARY KEY,
+    custom_endpoint_url TEXT,
+    custom_api_key TEXT,
+    updated_at TEXT NOT NULL
+  )`);
+  await client.execute(`CREATE TABLE IF NOT EXISTS generated_blog_drafts (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    cover_url TEXT NOT NULL,
+    markdown_body TEXT NOT NULL,
+    remotion_props_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    created_at TEXT NOT NULL
+  )`);
+  return client;
+}
+var AdminAiOpsController = class {
+  static async getOpsOverview(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureOpsTables();
+      let seats = [];
+      let drafts = [];
+      if (client) {
+        try {
+          const [sRes, aRes, dRes] = await Promise.all([
+            client.execute(`SELECT * FROM crm_staff_seats ORDER BY created_at DESC LIMIT 50`),
+            client.execute(`SELECT * FROM admin_ai_config WHERE id = 'default' LIMIT 1`),
+            client.execute(`SELECT id, slug, title, category, cover_url, status, created_at FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 20`)
+          ]);
+          seats = (sRes.rows || []).map((r) => ({
+            id: String(r.id),
+            full_name: String(r.full_name),
+            email: String(r.email),
+            role: String(r.role),
+            desk_region: String(r.desk_region || "Global"),
+            active: Boolean(r.active),
+            created_at: String(r.created_at)
+          }));
+          if (aRes.rows?.[0]?.custom_endpoint_url) {
+            setRuntimeCustomAiEndpoint(
+              String(aRes.rows[0].custom_endpoint_url),
+              aRes.rows[0].custom_api_key ? String(aRes.rows[0].custom_api_key) : void 0
+            );
+          }
+          drafts = dRes.rows || [];
+        } catch {
+        }
+      }
+      const feeds = await getAllRssFeeds();
+      const n8nDir = path6.join(process.cwd(), "n8n");
+      const n8nFiles = fs5.existsSync(n8nDir) ? fs5.readdirSync(n8nDir).filter((f) => f.endsWith(".json")).sort() : [];
+      res.status(200).json({
+        success: true,
+        data: {
+          ai: getAiWaterfallStatus(),
+          rss_feeds: feeds,
+          staff_seats: seats,
+          drafts,
+          n8n_workflows: n8nFiles,
+          n8n_configured: Boolean(process.env.N8N_WEBHOOK_URL),
+          turso_connected: Boolean(client)
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading AI Ops", meta: {} });
+    }
+  }
+  static async saveCustomAiConfig(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const endpointUrl = String(req.body?.custom_endpoint_url || "").trim();
+      const apiKey = String(req.body?.custom_api_key || "").trim();
+      const testPing = Boolean(req.body?.test_ping);
+      if (endpointUrl && !/^https?:\/\//i.test(endpointUrl)) {
+        res.status(400).json({ success: false, data: null, error: "Endpoint URL must start with http:// or https://", meta: {} });
+        return;
+      }
+      setRuntimeCustomAiEndpoint(endpointUrl || void 0, apiKey || void 0);
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
+                VALUES ('default', ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
+          args: [endpointUrl, apiKey, (/* @__PURE__ */ new Date()).toISOString()]
+        });
+      }
+      let testResult = null;
+      if (testPing) {
+        testResult = await runFreeAiWaterfall({
+          systemPrompt: "Respond with one concise sentence verifying connectivity.",
+          userPrompt: "Reply with: IFXTrades AI router online.",
+          maxTokens: 60,
+          preferredCustomUrl: endpointUrl || void 0,
+          preferredCustomKey: apiKey || void 0
+        });
+      }
+      res.status(200).json({
+        success: true,
+        data: { ai: getAiWaterfallStatus(), testResult },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving AI config", meta: {} });
+    }
+  }
+  static async addRssSource(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const url = String(req.body?.url || "").trim();
+      const source = String(req.body?.source || "").trim();
+      const category = String(req.body?.category || "macro").trim();
+      const impact = ["HIGH", "MEDIUM", "LOW"].includes(String(req.body?.impact)) ? String(req.body.impact) : "MEDIUM";
+      const currencies = Array.isArray(req.body?.currencies) ? req.body.currencies.map(String) : String(req.body?.currencies || "USD").split(",").map((s) => s.trim()).filter(Boolean);
+      if (!/^https?:\/\//i.test(url) || !source) {
+        res.status(400).json({ success: false, data: null, error: "Valid RSS URL and source label are required", meta: {} });
+        return;
+      }
+      const client = await ensureOpsTables();
+      if (!client) {
+        res.status(503).json({ success: false, data: null, error: "Configure TURSO_DATABASE_URL (or USE_LOCAL_SQLITE=true) to store custom feeds.", meta: {} });
+        return;
+      }
+      const id = `rss_${crypto13.randomUUID()}`;
+      await client.execute({
+        sql: `INSERT INTO admin_rss_sources (id, url, source, category, currencies_json, impact, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [id, url, source, category, JSON.stringify(currencies), impact, (/* @__PURE__ */ new Date()).toISOString()]
+      });
+      res.status(201).json({ success: true, data: { id, url, source, category, impact, currencies }, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed adding RSS feed", meta: {} });
+    }
+  }
+  static async deleteRssSource(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureOpsTables();
+      if (client && req.params.id) {
+        await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
+      }
+      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting feed", meta: {} });
+    }
+  }
+  static async upsertStaffSeat(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const fullName = String(req.body?.full_name || "").trim();
+      const email = String(req.body?.email || "").trim().toLowerCase();
+      const validRoles = ["OWNER", "BDM_BROKER", "ACCOUNT_MANAGER", "CONTENT_EDITOR", "QUANT_ANALYST"];
+      const role = validRoles.includes(String(req.body?.role)) ? String(req.body.role) : "ACCOUNT_MANAGER";
+      const deskRegion = String(req.body?.desk_region || "Global").trim();
+      if (!fullName || !email.includes("@")) {
+        res.status(400).json({ success: false, data: null, error: "Valid employee full_name and email are required", meta: {} });
+        return;
+      }
+      const client = await ensureOpsTables();
+      if (!client) {
+        res.status(503).json({ success: false, data: null, error: "Turso offload database required for persistent staff seats.", meta: {} });
+        return;
+      }
+      const id = `seat_${crypto13.randomUUID()}`;
+      await client.execute({
+        sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)`,
+        args: [id, fullName, email, role, deskRegion, (/* @__PURE__ */ new Date()).toISOString()]
+      });
+      res.status(201).json({ success: true, data: { id, full_name: fullName, email, role, desk_region: deskRegion, active: true }, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving team seat", meta: {} });
+    }
+  }
+  static async deleteStaffSeat(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureOpsTables();
+      if (client && req.params.id) {
+        await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
+      }
+      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting seat", meta: {} });
+    }
+  }
+  static async exportNotebookLmPack(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const [wire, cal] = await Promise.all([
+        refreshFreeNewsWire(false).catch(() => []),
+        websiteIntelligenceAdapter.getHomepageIntelligence().then((intel) => intel.upcoming_releases || []).catch(() => [])
+      ]);
+      const brokers = readServerMdxBrokers();
+      const dateStr = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const markdown = [
+        `# IFXTrades Institutional Research Pack (${dateStr})`,
+        ``,
+        `## Compliance & Voice Guardrails (NotebookLM / Colab Prompt Context)`,
+        `- Non-broker disclaimer: Informational research only. Zero signal selling or guaranteed return claims.`,
+        `- Strictly preserve source provenance URLs below.`,
+        ``,
+        `## 1. Live Multi-Source Macro Wire (${wire.length} headlines)`,
+        ...wire.slice(0, 15).map((w) => `- **[${w.impact}] ${w.headline}** (${w.source_name}) \u2014 ${w.summary.slice(0, 180)} [Source](${w.source_url})`),
+        ``,
+        `## 2. Scheduled High-Impact Economic Releases`,
+        ...cal.slice(0, 10).map((ev) => `- **${ev.currency} ${ev.title || ev.event_name}** (${ev.impact}) @ ${ev.scheduled_at || ev.scheduled_time}`),
+        ``,
+        `## 3. Audited Broker Execution Benchmarks`,
+        ...brokers.map((b) => `- **${b.name}** (${b.regulators.join(", ")}) | EURUSD Raw: ${b.raw_spread_eurusd} | XAUUSD Raw: ${b.raw_spread_xauusd} | Comm: $${b.commission_per_lot_usd} RT | Avg Fill: ${b.avg_execution_ms}ms`)
+      ].join("\n");
+      const promptSuggestion = `Using ONLY the uploaded IFXTrades Research Pack, write a 700-word institutional market briefing focused on spread/drawdown risk ahead of the next Tier-1 event. Include 3 concrete bullet insights and preserve every cited source URL cleanly without signal hype.`;
+      res.status(200).json({
+        success: true,
+        data: { filename: `ifxtrades-notebooklm-pack-${dateStr}.md`, markdown, promptSuggestion },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed generating Research Pack", meta: {} });
+    }
+  }
+  static async importNotebookLmDraft(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const title = String(req.body?.title || "").trim();
+      const rawMarkdown = String(req.body?.markdown || "").trim();
+      const category = String(req.body?.category || "Macro Research").trim();
+      const imageMode = req.body?.image_mode === "flux_or_satori" ? "flux_or_satori" : "satori";
+      const publishNow = Boolean(req.body?.publish_now);
+      if (!title || rawMarkdown.length < 40) {
+        res.status(400).json({ success: false, data: null, error: "Title and at least 40 characters of Markdown content are required", meta: {} });
+        return;
+      }
+      if (FORBIDDEN_PATTERN.test(title) || FORBIDDEN_PATTERN.test(rawMarkdown)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "AGENTS.md Compliance Gate rejected draft: forbidden black-box bot or guaranteed-return phrase detected.",
+          meta: {}
+        });
+        return;
+      }
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 68);
+      const cover = await generateAutoEditorialWebp({
+        slug,
+        title,
+        category,
+        mode: imageMode
+      });
+      const lines = rawMarkdown.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("- ") || l.startsWith("* "));
+      const insights = lines.slice(0, 3).map((l) => l.replace(/^[-*]\s+/, "").replace(/\*\*/g, ""));
+      const remotionProps = {
+        category,
+        title,
+        subtitle: rawMarkdown.split("\n").find((l) => l && !l.startsWith("#") && !l.startsWith("-"))?.slice(0, 140) || title,
+        insights: insights.length ? insights : ["Verify spreads prior to central bank releases.", "Enforce daily drawdown guardrails.", "Separate news slippage from strategy expectancy."],
+        metrics: [
+          { label: "Spread Discipline", value: "Raw ECN", delta: "NY4 / LD4 Bench" },
+          { label: "Daily Guard", value: "< 2.5%", delta: "Prop Safe Cap" },
+          { label: "Source Status", value: "Attributed", delta: "IFX Desk Verified" }
+        ],
+        sourceDomain: "ifxtrades.com"
+      };
+      const draftId = `drf_${crypto13.randomUUID()}`;
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO generated_blog_drafts (id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          args: [
+            draftId,
+            slug,
+            title,
+            category,
+            cover.publicUrl,
+            rawMarkdown,
+            JSON.stringify(remotionProps),
+            publishNow ? "published" : "draft",
+            (/* @__PURE__ */ new Date()).toISOString()
+          ]
+        });
+      }
+      let dbSaved = false;
+      try {
+        const { error } = await supabaseAdmin.from("content_posts").insert([{
+          slug,
+          title,
+          content_type: "blog",
+          category,
+          image_url: cover.publicUrl,
+          body: rawMarkdown,
+          content: rawMarkdown,
+          status: publishNow ? "published" : "draft",
+          published_at: publishNow ? (/* @__PURE__ */ new Date()).toISOString() : null,
+          metadata: { key_insights: remotionProps.insights, source: "notebooklm_bridge" }
+        }]);
+        if (!error)
+          dbSaved = true;
+      } catch {
+      }
+      res.status(201).json({
+        success: true,
+        data: {
+          id: draftId,
+          slug,
+          title,
+          cover_url: cover.publicUrl,
+          image_source: cover.source,
+          status: publishNow ? "published" : "draft",
+          supabase_synced: dbSaved,
+          remotion_props: remotionProps
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed importing draft", meta: {} });
+    }
+  }
+  static async generateImagePreview(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const title = String(req.body?.title || "IFXTrades Institutional Research").trim();
+      const category = String(req.body?.category || "Macro Research").trim();
+      const mode = req.body?.mode === "flux_or_satori" ? "flux_or_satori" : "satori";
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "preview-cover";
+      const result = await generateAutoEditorialWebp({ slug, title, category, mode });
+      res.status(200).json({ success: true, data: result, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Image generation failed", meta: {} });
+    }
+  }
+  static async pingWebhook(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    const url = String(req.body?.webhook_url || process.env.N8N_WEBHOOK_URL || "").trim();
+    if (!/^https?:\/\//i.test(url)) {
+      res.status(400).json({ success: false, data: null, error: "Provide an HTTP(S) webhook_url or set N8N_WEBHOOK_URL.", meta: {} });
+      return;
+    }
+    const t0 = Date.now();
+    try {
+      const pingRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "ifxtrades.ops.ping",
+          timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+          source: "IFXTrades Control Plane"
+        }),
+        signal: AbortSignal.timeout(6e3)
+      });
+      res.status(200).json({
+        success: true,
+        data: { ok: pingRes.ok, status: pingRes.status, latency_ms: Date.now() - t0, target: url },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(200).json({
+        success: true,
+        data: { ok: false, status: 0, latency_ms: Date.now() - t0, error: err?.message || "Connection failed", target: url },
+        error: null,
+        meta: {}
+      });
+    }
+  }
+  static async downloadN8nWorkflow(req, res) {
+    if (!isAuthorizedAdmin3(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    const rawName = path6.basename(String(req.params.filename || ""));
+    if (!rawName.endsWith(".json") || !/^[a-zA-Z0-9_.-]+$/.test(rawName)) {
+      res.status(400).json({ success: false, data: null, error: "Invalid workflow filename", meta: {} });
+      return;
+    }
+    const target = path6.join(process.cwd(), "n8n", rawName);
+    if (!fs5.existsSync(target)) {
+      res.status(404).json({ success: false, data: null, error: "Workflow file not found", meta: {} });
+      return;
+    }
+    const jsonText = fs5.readFileSync(target, "utf8");
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Content-Disposition", `attachment; filename="${rawName}"`);
+    res.status(200).send(jsonText);
   }
 };
 
@@ -15467,14 +16328,22 @@ app.post("/api/tradebook/analyze", async (req, res) => {
     res.status(500).json({ success: false, error: "Failed to analyze tradebook data", message: err.message });
   }
 });
+var allowAdminOrAuth = (req, res, next) => {
+  const provided = req.headers["x-admin-key"]?.trim();
+  const secret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  if (secret.length >= 8 && provided === secret) {
+    return next();
+  }
+  return authenticate(req, res, next);
+};
 app.post("/api/project-enquiries", CustomAlgoProjectController.submitEnquiry);
 app.post("/api/custom-orders", CustomAlgoProjectController.submitEnquiry);
 app.post("/api/custom-request", CustomAlgoProjectController.submitEnquiry);
-app.get("/api/crm/algo-projects", authenticate, CustomAlgoProjectController.listProjects);
-app.get("/api/crm/algo-projects/staff-users", authenticate, CustomAlgoProjectController.getStaffUsers);
-app.get("/api/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.getProjectById);
-app.patch("/api/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.updateProject);
-app.post("/api/crm/algo-projects/:id/activities", authenticate, CustomAlgoProjectController.addActivity);
+app.get("/api/crm/algo-projects", allowAdminOrAuth, CustomAlgoProjectController.listProjects);
+app.get("/api/crm/algo-projects/staff-users", allowAdminOrAuth, CustomAlgoProjectController.getStaffUsers);
+app.get("/api/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.getProjectById);
+app.patch("/api/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.updateProject);
+app.post("/api/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoProjectController.addActivity);
 app.get("/api/admin/manage/dashboard", requireAdminKey, async (_req, res) => {
   try {
     let leadCount = 0;
@@ -15847,10 +16716,22 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req, res) 
 });
 app.get("/api/payments/crypto-config", PaymentController.getCryptoConfig);
 app.post("/api/payments/verify-crypto", PaymentController.verifyCryptoTx);
+app.get("/api/payments/entitlement", PaymentController.getEntitlement);
 app.get("/api/og/blog", OgImageController.getBlogOgImage);
 app.get("/api/ads/slots", SponsorSlotController.getSlots);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
+app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);
+app.post("/api/admin/ops/ai-config", AdminAiOpsController.saveCustomAiConfig);
+app.post("/api/admin/ops/rss-sources", AdminAiOpsController.addRssSource);
+app.delete("/api/admin/ops/rss-sources/:id", AdminAiOpsController.deleteRssSource);
+app.post("/api/admin/ops/team-seats", AdminAiOpsController.upsertStaffSeat);
+app.delete("/api/admin/ops/team-seats/:id", AdminAiOpsController.deleteStaffSeat);
+app.get("/api/admin/ops/notebooklm-pack", AdminAiOpsController.exportNotebookLmPack);
+app.post("/api/admin/ops/notebooklm-import", AdminAiOpsController.importNotebookLmDraft);
+app.post("/api/admin/ops/auto-image", AdminAiOpsController.generateImagePreview);
+app.post("/api/admin/ops/webhook-ping", AdminAiOpsController.pingWebhook);
+app.get("/api/admin/ops/n8n/:filename", AdminAiOpsController.downloadN8nWorkflow);
 app.get("/api/admin/stats", authenticate, AdminController.getDashboardStats);
 app.get("/api/admin/agents", authenticate, AdminController.getAgents);
 app.post("/api/admin/licenses", authenticate, AdminController.createLicense);

@@ -1,0 +1,535 @@
+/**
+ * IFXTrades Enterprise Ops Controller:
+ * - Multi-Employee Team Seats & RBAC Roles (Turso `crm_staff_seats`)
+ * - Dynamic RSS News Sources Registry (`admin_rss_sources`)
+ * - Free AI Waterfall Config & Custom Google Colab / Ollama Endpoint Bridge
+ * - Google NotebookLM Research Pack Exporter & Structured Markdown Importer
+ * - Zero/Tiny-Credit Auto-Image Studio (Satori WebP + Optional Cached Flux)
+ * - Real n8n Webhook Connectivity Ping + Downloadable JSON Workflows
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { Request, Response } from "express";
+import { getOffloadClient, ensureOffloadSchema } from "../../src/lib/db/client";
+import { getAiWaterfallStatus, runFreeAiWaterfall, setRuntimeCustomAiEndpoint } from "../services/freeAiWaterfall";
+import { getAllRssFeeds, refreshFreeNewsWire } from "../services/freeNewsWireService";
+import { generateAutoEditorialWebp } from "../services/autoImagePipeline";
+import { readServerMdxBrokers } from "../services/mdxRepository";
+import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websiteAdapter";
+import { supabaseAdmin } from "../utils/supabase";
+
+const FORBIDDEN_PATTERN = /\b(CHIMERA|CHIMERA EA|ifxBTCBOT|guaranteed returns|guaranteed profit)\b/gi;
+
+function isAuthorizedAdmin(req: Request): boolean {
+  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
+  if (adminSecret.length >= 8 && provided === adminSecret) return true;
+  const user = (req as any).user;
+  return Boolean(user && ["admin", "agent", "sales_agent"].includes(user.role));
+}
+
+async function ensureOpsTables() {
+  await ensureOffloadSchema();
+  const client = getOffloadClient();
+  if (!client) return null;
+  await client.execute(`CREATE TABLE IF NOT EXISTS crm_staff_seats (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    role TEXT NOT NULL,
+    desk_region TEXT NOT NULL DEFAULT 'Global',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  )`);
+  await client.execute(`CREATE TABLE IF NOT EXISTS admin_rss_sources (
+    id TEXT PRIMARY KEY,
+    url TEXT NOT NULL,
+    source TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'macro',
+    currencies_json TEXT NOT NULL DEFAULT '["USD"]',
+    impact TEXT NOT NULL DEFAULT 'MEDIUM',
+    created_at TEXT NOT NULL
+  )`);
+  await client.execute(`CREATE TABLE IF NOT EXISTS admin_ai_config (
+    id TEXT PRIMARY KEY,
+    custom_endpoint_url TEXT,
+    custom_api_key TEXT,
+    updated_at TEXT NOT NULL
+  )`);
+  await client.execute(`CREATE TABLE IF NOT EXISTS generated_blog_drafts (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    cover_url TEXT NOT NULL,
+    markdown_body TEXT NOT NULL,
+    remotion_props_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft',
+    created_at TEXT NOT NULL
+  )`);
+  return client;
+}
+
+export class AdminAiOpsController {
+  static async getOpsOverview(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const client = await ensureOpsTables();
+      let seats: any[] = [];
+      let drafts: any[] = [];
+
+      if (client) {
+        try {
+          const [sRes, aRes, dRes] = await Promise.all([
+            client.execute(`SELECT * FROM crm_staff_seats ORDER BY created_at DESC LIMIT 50`),
+            client.execute(`SELECT * FROM admin_ai_config WHERE id = 'default' LIMIT 1`),
+            client.execute(`SELECT id, slug, title, category, cover_url, status, created_at FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 20`),
+          ]);
+          seats = (sRes.rows || []).map((r: any) => ({
+            id: String(r.id),
+            full_name: String(r.full_name),
+            email: String(r.email),
+            role: String(r.role),
+            desk_region: String(r.desk_region || "Global"),
+            active: Boolean(r.active),
+            created_at: String(r.created_at),
+          }));
+          if (aRes.rows?.[0]?.custom_endpoint_url) {
+            setRuntimeCustomAiEndpoint(
+              String(aRes.rows[0].custom_endpoint_url),
+              aRes.rows[0].custom_api_key ? String(aRes.rows[0].custom_api_key) : undefined
+            );
+          }
+          drafts = dRes.rows || [];
+        } catch {
+          // Non-fatal
+        }
+      }
+
+      const feeds = await getAllRssFeeds();
+      const n8nDir = path.join(process.cwd(), "n8n");
+      const n8nFiles = fs.existsSync(n8nDir)
+        ? fs.readdirSync(n8nDir).filter((f) => f.endsWith(".json")).sort()
+        : [];
+
+      res.status(200).json({
+        success: true,
+        data: {
+          ai: getAiWaterfallStatus(),
+          rss_feeds: feeds,
+          staff_seats: seats,
+          drafts,
+          n8n_workflows: n8nFiles,
+          n8n_configured: Boolean(process.env.N8N_WEBHOOK_URL),
+          turso_connected: Boolean(client),
+        },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading AI Ops", meta: {} });
+    }
+  }
+
+  static async saveCustomAiConfig(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const endpointUrl = String(req.body?.custom_endpoint_url || "").trim();
+      const apiKey = String(req.body?.custom_api_key || "").trim();
+      const testPing = Boolean(req.body?.test_ping);
+
+      if (endpointUrl && !/^https?:\/\//i.test(endpointUrl)) {
+        res.status(400).json({ success: false, data: null, error: "Endpoint URL must start with http:// or https://", meta: {} });
+        return;
+      }
+
+      setRuntimeCustomAiEndpoint(endpointUrl || undefined, apiKey || undefined);
+
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
+                VALUES ('default', ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
+          args: [endpointUrl, apiKey, new Date().toISOString()],
+        });
+      }
+
+      let testResult: any = null;
+      if (testPing) {
+        testResult = await runFreeAiWaterfall({
+          systemPrompt: "Respond with one concise sentence verifying connectivity.",
+          userPrompt: "Reply with: IFXTrades AI router online.",
+          maxTokens: 60,
+          preferredCustomUrl: endpointUrl || undefined,
+          preferredCustomKey: apiKey || undefined,
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        data: { ai: getAiWaterfallStatus(), testResult },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving AI config", meta: {} });
+    }
+  }
+
+  static async addRssSource(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const url = String(req.body?.url || "").trim();
+      const source = String(req.body?.source || "").trim();
+      const category = String(req.body?.category || "macro").trim();
+      const impact = ["HIGH", "MEDIUM", "LOW"].includes(String(req.body?.impact)) ? String(req.body.impact) : "MEDIUM";
+      const currencies = Array.isArray(req.body?.currencies)
+        ? req.body.currencies.map(String)
+        : String(req.body?.currencies || "USD").split(",").map((s) => s.trim()).filter(Boolean);
+
+      if (!/^https?:\/\//i.test(url) || !source) {
+        res.status(400).json({ success: false, data: null, error: "Valid RSS URL and source label are required", meta: {} });
+        return;
+      }
+
+      const client = await ensureOpsTables();
+      if (!client) {
+        res.status(503).json({ success: false, data: null, error: "Configure TURSO_DATABASE_URL (or USE_LOCAL_SQLITE=true) to store custom feeds.", meta: {} });
+        return;
+      }
+
+      const id = `rss_${crypto.randomUUID()}`;
+      await client.execute({
+        sql: `INSERT INTO admin_rss_sources (id, url, source, category, currencies_json, impact, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        args: [id, url, source, category, JSON.stringify(currencies), impact, new Date().toISOString()],
+      });
+
+      res.status(201).json({ success: true, data: { id, url, source, category, impact, currencies }, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed adding RSS feed", meta: {} });
+    }
+  }
+
+  static async deleteRssSource(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureOpsTables();
+      if (client && req.params.id) {
+        await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
+      }
+      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting feed", meta: {} });
+    }
+  }
+
+  static async upsertStaffSeat(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const fullName = String(req.body?.full_name || "").trim();
+      const email = String(req.body?.email || "").trim().toLowerCase();
+      const validRoles = ["OWNER", "BDM_BROKER", "ACCOUNT_MANAGER", "CONTENT_EDITOR", "QUANT_ANALYST"];
+      const role = validRoles.includes(String(req.body?.role)) ? String(req.body.role) : "ACCOUNT_MANAGER";
+      const deskRegion = String(req.body?.desk_region || "Global").trim();
+
+      if (!fullName || !email.includes("@")) {
+        res.status(400).json({ success: false, data: null, error: "Valid employee full_name and email are required", meta: {} });
+        return;
+      }
+
+      const client = await ensureOpsTables();
+      if (!client) {
+        res.status(503).json({ success: false, data: null, error: "Turso offload database required for persistent staff seats.", meta: {} });
+        return;
+      }
+
+      const id = `seat_${crypto.randomUUID()}`;
+      await client.execute({
+        sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)`,
+        args: [id, fullName, email, role, deskRegion, new Date().toISOString()],
+      });
+
+      res.status(201).json({ success: true, data: { id, full_name: fullName, email, role, desk_region: deskRegion, active: true }, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving team seat", meta: {} });
+    }
+  }
+
+  static async deleteStaffSeat(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureOpsTables();
+      if (client && req.params.id) {
+        await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
+      }
+      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting seat", meta: {} });
+    }
+  }
+
+  static async exportNotebookLmPack(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const [wire, cal] = await Promise.all([
+        refreshFreeNewsWire(false).catch(() => []),
+        websiteIntelligenceAdapter
+          .getHomepageIntelligence()
+          .then((intel) => intel.upcoming_releases || [])
+          .catch(() => []),
+      ]);
+      const brokers = readServerMdxBrokers();
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      const markdown = [
+        `# IFXTrades Institutional Research Pack (${dateStr})`,
+        ``,
+        `## Compliance & Voice Guardrails (NotebookLM / Colab Prompt Context)`,
+        `- Non-broker disclaimer: Informational research only. Zero signal selling or guaranteed return claims.`,
+        `- Strictly preserve source provenance URLs below.`,
+        ``,
+        `## 1. Live Multi-Source Macro Wire (${wire.length} headlines)`,
+        ...wire.slice(0, 15).map((w) => `- **[${w.impact}] ${w.headline}** (${w.source_name}) — ${w.summary.slice(0, 180)} [Source](${w.source_url})`),
+        ``,
+        `## 2. Scheduled High-Impact Economic Releases`,
+        ...cal.slice(0, 10).map((ev: any) => `- **${ev.currency} ${ev.title || ev.event_name}** (${ev.impact}) @ ${ev.scheduled_at || ev.scheduled_time}`),
+        ``,
+        `## 3. Audited Broker Execution Benchmarks`,
+        ...brokers.map((b) => `- **${b.name}** (${b.regulators.join(", ")}) | EURUSD Raw: ${b.raw_spread_eurusd} | XAUUSD Raw: ${b.raw_spread_xauusd} | Comm: $${b.commission_per_lot_usd} RT | Avg Fill: ${b.avg_execution_ms}ms`),
+      ].join("\n");
+
+      const promptSuggestion = `Using ONLY the uploaded IFXTrades Research Pack, write a 700-word institutional market briefing focused on spread/drawdown risk ahead of the next Tier-1 event. Include 3 concrete bullet insights and preserve every cited source URL cleanly without signal hype.`;
+
+      res.status(200).json({
+        success: true,
+        data: { filename: `ifxtrades-notebooklm-pack-${dateStr}.md`, markdown, promptSuggestion },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed generating Research Pack", meta: {} });
+    }
+  }
+
+  static async importNotebookLmDraft(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const title = String(req.body?.title || "").trim();
+      const rawMarkdown = String(req.body?.markdown || "").trim();
+      const category = String(req.body?.category || "Macro Research").trim();
+      const imageMode = req.body?.image_mode === "flux_or_satori" ? "flux_or_satori" : "satori";
+      const publishNow = Boolean(req.body?.publish_now);
+
+      if (!title || rawMarkdown.length < 40) {
+        res.status(400).json({ success: false, data: null, error: "Title and at least 40 characters of Markdown content are required", meta: {} });
+        return;
+      }
+
+      if (FORBIDDEN_PATTERN.test(title) || FORBIDDEN_PATTERN.test(rawMarkdown)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "AGENTS.md Compliance Gate rejected draft: forbidden black-box bot or guaranteed-return phrase detected.",
+          meta: {},
+        });
+        return;
+      }
+
+      const slug = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 68);
+
+      const cover = await generateAutoEditorialWebp({
+        slug,
+        title,
+        category,
+        mode: imageMode,
+      });
+
+      const lines = rawMarkdown.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("- ") || l.startsWith("* "));
+      const insights = lines.slice(0, 3).map((l) => l.replace(/^[-*]\s+/, "").replace(/\*\*/g, ""));
+      const remotionProps = {
+        category,
+        title,
+        subtitle: rawMarkdown.split("\n").find((l) => l && !l.startsWith("#") && !l.startsWith("-"))?.slice(0, 140) || title,
+        insights: insights.length ? insights : ["Verify spreads prior to central bank releases.", "Enforce daily drawdown guardrails.", "Separate news slippage from strategy expectancy."],
+        metrics: [
+          { label: "Spread Discipline", value: "Raw ECN", delta: "NY4 / LD4 Bench" },
+          { label: "Daily Guard", value: "< 2.5%", delta: "Prop Safe Cap" },
+          { label: "Source Status", value: "Attributed", delta: "IFX Desk Verified" },
+        ],
+        sourceDomain: "ifxtrades.com",
+      };
+
+      const draftId = `drf_${crypto.randomUUID()}`;
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO generated_blog_drafts (id, slug, title, category, cover_url, markdown_body, remotion_props_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          args: [
+            draftId,
+            slug,
+            title,
+            category,
+            cover.publicUrl,
+            rawMarkdown,
+            JSON.stringify(remotionProps),
+            publishNow ? "published" : "draft",
+            new Date().toISOString(),
+          ],
+        });
+      }
+
+      let dbSaved = false;
+      try {
+        const { error } = await supabaseAdmin.from("content_posts").insert([{
+          slug,
+          title,
+          content_type: "blog",
+          category,
+          image_url: cover.publicUrl,
+          body: rawMarkdown,
+          content: rawMarkdown,
+          status: publishNow ? "published" : "draft",
+          published_at: publishNow ? new Date().toISOString() : null,
+          metadata: { key_insights: remotionProps.insights, source: "notebooklm_bridge" },
+        }]);
+        if (!error) dbSaved = true;
+      } catch {
+        // Resilient offload even without Supabase table
+      }
+
+      res.status(201).json({
+        success: true,
+        data: {
+          id: draftId,
+          slug,
+          title,
+          cover_url: cover.publicUrl,
+          image_source: cover.source,
+          status: publishNow ? "published" : "draft",
+          supabase_synced: dbSaved,
+          remotion_props: remotionProps,
+        },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed importing draft", meta: {} });
+    }
+  }
+
+  static async generateImagePreview(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    try {
+      const title = String(req.body?.title || "IFXTrades Institutional Research").trim();
+      const category = String(req.body?.category || "Macro Research").trim();
+      const mode = req.body?.mode === "flux_or_satori" ? "flux_or_satori" : "satori";
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64) || "preview-cover";
+      const result = await generateAutoEditorialWebp({ slug, title, category, mode });
+      res.status(200).json({ success: true, data: result, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Image generation failed", meta: {} });
+    }
+  }
+
+  static async pingWebhook(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+
+    const url = String(req.body?.webhook_url || process.env.N8N_WEBHOOK_URL || "").trim();
+    if (!/^https?:\/\//i.test(url)) {
+      res.status(400).json({ success: false, data: null, error: "Provide an HTTP(S) webhook_url or set N8N_WEBHOOK_URL.", meta: {} });
+      return;
+    }
+
+    const t0 = Date.now();
+    try {
+      const pingRes = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "ifxtrades.ops.ping",
+          timestamp: new Date().toISOString(),
+          source: "IFXTrades Control Plane",
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      res.status(200).json({
+        success: true,
+        data: { ok: pingRes.ok, status: pingRes.status, latency_ms: Date.now() - t0, target: url },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(200).json({
+        success: true,
+        data: { ok: false, status: 0, latency_ms: Date.now() - t0, error: err?.message || "Connection failed", target: url },
+        error: null,
+        meta: {},
+      });
+    }
+  }
+
+  static async downloadN8nWorkflow(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    const rawName = path.basename(String(req.params.filename || ""));
+    if (!rawName.endsWith(".json") || !/^[a-zA-Z0-9_.-]+$/.test(rawName)) {
+      res.status(400).json({ success: false, data: null, error: "Invalid workflow filename", meta: {} });
+      return;
+    }
+    const target = path.join(process.cwd(), "n8n", rawName);
+    if (!fs.existsSync(target)) {
+      res.status(404).json({ success: false, data: null, error: "Workflow file not found", meta: {} });
+      return;
+    }
+    const jsonText = fs.readFileSync(target, "utf8");
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Content-Disposition", `attachment; filename="${rawName}"`);
+    res.status(200).send(jsonText);
+  }
+}

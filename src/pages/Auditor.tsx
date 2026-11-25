@@ -21,6 +21,7 @@ import {
   Info
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { LightweightEquityChart } from "../components/charts/LightweightEquityChart";
 import { StrategyAuditResponse } from "../../server-api/controllers/StrategyAuditorController";
 import { BacktestResult, SimulatedTrade } from "../utils/backtestEngine";
 import { executeStrategyBacktest } from "../services/strategyBacktestService";
@@ -608,8 +609,28 @@ export const Auditor: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* SVG Equity Curve Progression */}
-                    {renderEquityCurve(simulationResult)}
+                    {/* TradingView Lightweight Charts Interactive Equity & Drawdown Canvas */}
+                    <div className="w-full bg-[#06080D] border border-white/10 rounded-xl p-4 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between text-xs">
+                        <span className="font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                          <Activity className="w-3.5 h-3.5 text-[#38BDF8]" /> Interactive Equity &amp; Drawdown ({simulationResult.candle_count} candles)
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-400">
+                          Initial: ${simulationResult.initial_balance.toLocaleString()} &rarr; Final:{" "}
+                          <span className={simulationResult.net_profit >= 0 ? "text-emerald-400 font-bold" : "text-rose-400 font-bold"}>
+                            ${simulationResult.final_balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </span>
+                      </div>
+                      <LightweightEquityChart
+                        points={simulationResult.equity_curve.map((pt, idx) => ({
+                          time: pt.time || idx + 1,
+                          equity: pt.equity,
+                          drawdownPercent: pt.drawdown_pct || 0,
+                        }))}
+                        height={210}
+                      />
+                    </div>
 
                     {/* Prop-Firm Survival Audit Critique */}
                     <div className="bg-[#06080D] border border-white/10 rounded-xl p-4 space-y-3">

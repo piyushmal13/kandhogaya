@@ -38,6 +38,7 @@ import { CustomAlgoProjectController } from "../server-api/controllers/CustomAlg
 import { OgImageController } from "../server-api/controllers/OgImageController";
 import { SponsorSlotController } from "../server-api/controllers/SponsorSlotController";
 import { CrmOffloadController } from "../server-api/controllers/CrmOffloadController";
+import { AdminAiOpsController } from "../server-api/controllers/AdminAiOpsController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -665,14 +666,23 @@ app.post("/api/tradebook/analyze", async (req: Request, res: Response) => {
 // CUSTOM TRADING ALGORITHM DEVELOPMENT V1 (`/api/project-enquiries`, `/api/custom-orders`, `/api/custom-request`)
 // ============================================================================
 
+const allowAdminOrAuth = (req: any, res: Response, next: NextFunction) => {
+  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
+  const secret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  if (secret.length >= 8 && provided === secret) {
+    return next();
+  }
+  return authenticateServerUser(req, res, next);
+};
+
 app.post("/api/project-enquiries", CustomAlgoProjectController.submitEnquiry);
 app.post("/api/custom-orders", CustomAlgoProjectController.submitEnquiry);
 app.post("/api/custom-request", CustomAlgoProjectController.submitEnquiry);
-app.get("/api/crm/algo-projects", authenticateServerUser, CustomAlgoProjectController.listProjects);
-app.get("/api/crm/algo-projects/staff-users", authenticateServerUser, CustomAlgoProjectController.getStaffUsers);
-app.get("/api/crm/algo-projects/:id", authenticateServerUser, CustomAlgoProjectController.getProjectById);
-app.patch("/api/crm/algo-projects/:id", authenticateServerUser, CustomAlgoProjectController.updateProject);
-app.post("/api/crm/algo-projects/:id/activities", authenticateServerUser, CustomAlgoProjectController.addActivity);
+app.get("/api/crm/algo-projects", allowAdminOrAuth, CustomAlgoProjectController.listProjects);
+app.get("/api/crm/algo-projects/staff-users", allowAdminOrAuth, CustomAlgoProjectController.getStaffUsers);
+app.get("/api/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.getProjectById);
+app.patch("/api/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.updateProject);
+app.post("/api/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoProjectController.addActivity);
 
 // ============================================================================
 // ADMIN CONTROL PLANE (`/api/admin/manage/*`)
@@ -1081,10 +1091,22 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Reque
 // Non-Custodial Crypto Settlement, OG Cards & Broker Ad Slots
 app.get("/api/payments/crypto-config", PaymentController.getCryptoConfig);
 app.post("/api/payments/verify-crypto", PaymentController.verifyCryptoTx);
+app.get("/api/payments/entitlement", PaymentController.getEntitlement);
 app.get("/api/og/blog", OgImageController.getBlogOgImage);
 app.get("/api/ads/slots", SponsorSlotController.getSlots);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
+app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);
+app.post("/api/admin/ops/ai-config", AdminAiOpsController.saveCustomAiConfig);
+app.post("/api/admin/ops/rss-sources", AdminAiOpsController.addRssSource);
+app.delete("/api/admin/ops/rss-sources/:id", AdminAiOpsController.deleteRssSource);
+app.post("/api/admin/ops/team-seats", AdminAiOpsController.upsertStaffSeat);
+app.delete("/api/admin/ops/team-seats/:id", AdminAiOpsController.deleteStaffSeat);
+app.get("/api/admin/ops/notebooklm-pack", AdminAiOpsController.exportNotebookLmPack);
+app.post("/api/admin/ops/notebooklm-import", AdminAiOpsController.importNotebookLmDraft);
+app.post("/api/admin/ops/auto-image", AdminAiOpsController.generateImagePreview);
+app.post("/api/admin/ops/webhook-ping", AdminAiOpsController.pingWebhook);
+app.get("/api/admin/ops/n8n/:filename", AdminAiOpsController.downloadN8nWorkflow);
 app.get("/api/admin/stats", authenticateServerUser, AdminController.getDashboardStats);
 app.get("/api/admin/agents", authenticateServerUser, AdminController.getAgents);
 app.post("/api/admin/licenses", authenticateServerUser, AdminController.createLicense);

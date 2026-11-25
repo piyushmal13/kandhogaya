@@ -88,9 +88,10 @@ export const safeQuery = async <T>(query: any): Promise<T | []> => {
 
 export const getSupabasePublicUrl = (bucket: string, path: string): string => {
   if (!path) return "";
+  if (path.startsWith("/")) return path;
   if (path.startsWith("http")) return path;
   const bakedUrl = import.meta.env.VITE_SUPABASE_URL || "https://fjvuzgkctuwmkhajmgeo.supabase.co";
-  return `${bakedUrl}/storage/v1/object/public/${bucket}/${path}`;
+  return `${bakedUrl}/storage/v1/object/public/${bucket}/${path.replace(/^\/+/, "")}`;
 };
 
 export const getAvatarUrl = (path: string) => getSupabasePublicUrl("avatars", path);

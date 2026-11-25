@@ -20,9 +20,6 @@ const SESSION_KEY = "ifx_attribution";
 /** Call once at app boot (e.g. in App.tsx useEffect) */
 export function captureAttribution(): void {
   try {
-    // Don't overwrite existing session attribution
-    if (sessionStorage.getItem(SESSION_KEY)) return;
-
     const params = new URLSearchParams(window.location.search);
     const data: AttributionData = {};
 
@@ -36,9 +33,11 @@ export function captureAttribution(): void {
     if (channel)   { data.channel = channel; data.source_channel = channel; }
     if (sponsor)   data.sponsor = sponsor;
 
-    // Only persist if we captured something meaningful
+    // Preserve first-touch fields while refreshing when an explicit campaign/ref query is supplied
     if (Object.keys(data).length > 0) {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(data));
+      const existingRaw = sessionStorage.getItem(SESSION_KEY);
+      const existing = existingRaw ? (JSON.parse(existingRaw) as AttributionData) : {};
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...existing, ...data }));
     }
   } catch {
     // sessionStorage unavailable (private mode / SSR guard) — silent fail

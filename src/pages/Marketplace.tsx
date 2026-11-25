@@ -436,13 +436,7 @@ export const Marketplace: React.FC = () => {
                       category: cat,
                       description: p.description,
                       isPremium: p.price > 1000,
-                      performance: p.performance
-                        ? {
-                            winRate: p.performance.win_rate || 72,
-                            monthlyReturn: p.performance.monthly_return || 12.4,
-                            sharpe: (p.performance as any).sharpe_ratio || 2.1,
-                          }
-                        : undefined,
+                      performance: undefined,
                     };
                   })}
                   onSelect={(p) => {

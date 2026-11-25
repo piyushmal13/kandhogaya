@@ -115,8 +115,17 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
       {/* Background Ambience */}
       <div className="absolute inset-0 z-0">
         <img 
-          src={banner.image_url?.startsWith('http') ? banner.image_url : getSupabasePublicUrl('banners', banner.image_url || '')} 
+          src={
+            !banner.image_url || banner.image_url.includes("supabase.co/storage")
+              ? "/webinar_masterclass.png"
+              : banner.image_url.startsWith("/") || banner.image_url.startsWith("http")
+                ? banner.image_url
+                : getSupabasePublicUrl("banners", banner.image_url)
+          } 
           alt={banner.title} 
+          onError={(e) => {
+            e.currentTarget.src = "/webinar_masterclass.png";
+          }}
           className="w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform duration-1000"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#020202] via-[#020202]/95 to-transparent" />

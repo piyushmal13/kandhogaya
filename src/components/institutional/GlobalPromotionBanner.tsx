@@ -111,8 +111,11 @@ export const GlobalPromotionBanner = () => {
               {/* Image Segment */}
               <div className="relative w-full md:w-48 h-24 md:h-auto overflow-hidden shrink-0">
                 <img 
-                  src={activeBanner.image_url || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop"} 
+                  src={activeBanner.image_url && !activeBanner.image_url.includes("supabase.co/storage") ? activeBanner.image_url : "/webinar_masterclass.png"} 
                   alt={activeBanner.title}
+                  onError={(e) => {
+                    e.currentTarget.src = "/webinar_masterclass.png";
+                  }}
                   className="w-full h-full object-cover grayscale-[30%] group-hover:grayscale-0 transition-all duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-black/60 to-transparent" />

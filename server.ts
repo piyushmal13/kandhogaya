@@ -38,6 +38,7 @@ import { BroadcastController } from "./server-api/controllers/BroadcastControlle
 import { OgImageController } from "./server-api/controllers/OgImageController";
 import { SponsorSlotController } from "./server-api/controllers/SponsorSlotController";
 import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
+import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,12 +46,21 @@ const __dirname = path.dirname(__filename);
 async function startServer() {
   const app = express();
 
+  const allowAdminOrAuth = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
+    const secret = (process.env.ADMIN_SECRET_KEY || "").trim();
+    if (secret.length >= 8 && provided === secret) {
+      return next();
+    }
+    return authenticate(req, res, next);
+  };
+
   // --- SOVEREIGN SECURITY & PERFORMANCE ---
   app.use(helmet({
     contentSecurityPolicy: !config.isProduction ? false : {
       directives: {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-        "img-src": ["'self'", "data:", "https://*.supabase.co", "https://images.unsplash.com", "https://i.pravatar.cc", "https://*.google-analytics.com", "https://www.googletagmanager.com"],
+        "img-src": ["'self'", "data:", "https:", "blob:"],
         "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com"],
         "connect-src": [
           "'self'",
@@ -191,20 +201,34 @@ async function startServer() {
   apiRouter.post("/project-enquiries", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
   apiRouter.post("/custom-orders", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
   apiRouter.post("/custom-request", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
-  apiRouter.get("/crm/algo-projects", authenticate, CustomAlgoProjectController.listProjects);
-  apiRouter.get("/crm/algo-projects/staff-users", authenticate, CustomAlgoProjectController.getStaffUsers);
-  apiRouter.get("/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.getProjectById);
-  apiRouter.patch("/crm/algo-projects/:id", authenticate, CustomAlgoProjectController.updateProject);
-  apiRouter.post("/crm/algo-projects/:id/activities", authenticate, CustomAlgoProjectController.addActivity);
+  apiRouter.get("/crm/algo-projects", allowAdminOrAuth, CustomAlgoProjectController.listProjects);
+  apiRouter.get("/crm/algo-projects/staff-users", allowAdminOrAuth, CustomAlgoProjectController.getStaffUsers);
+  apiRouter.get("/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.getProjectById);
+  apiRouter.patch("/crm/algo-projects/:id", allowAdminOrAuth, CustomAlgoProjectController.updateProject);
+  apiRouter.post("/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoProjectController.addActivity);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
   
   // Non-Custodial Crypto Settlement, OG Cards & Broker Ad Slots
   apiRouter.get("/payments/crypto-config", PaymentController.getCryptoConfig);
   apiRouter.post("/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
+  apiRouter.get("/payments/entitlement", PaymentController.getEntitlement);
   apiRouter.get("/og/blog", OgImageController.getBlogOgImage);
   apiRouter.get("/ads/slots", SponsorSlotController.getSlots);
   apiRouter.post("/ads/telemetry", SponsorSlotController.recordTelemetry);
   apiRouter.get("/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
+
+  // Team Seats, RSS Feeds, AI Waterfall / Colab, NotebookLM & n8n Ops Hub
+  apiRouter.get("/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);
+  apiRouter.post("/admin/ops/ai-config", AdminAiOpsController.saveCustomAiConfig);
+  apiRouter.post("/admin/ops/rss-sources", AdminAiOpsController.addRssSource);
+  apiRouter.delete("/admin/ops/rss-sources/:id", AdminAiOpsController.deleteRssSource);
+  apiRouter.post("/admin/ops/team-seats", AdminAiOpsController.upsertStaffSeat);
+  apiRouter.delete("/admin/ops/team-seats/:id", AdminAiOpsController.deleteStaffSeat);
+  apiRouter.get("/admin/ops/notebooklm-pack", AdminAiOpsController.exportNotebookLmPack);
+  apiRouter.post("/admin/ops/notebooklm-import", AdminAiOpsController.importNotebookLmDraft);
+  apiRouter.post("/admin/ops/auto-image", AdminAiOpsController.generateImagePreview);
+  apiRouter.post("/admin/ops/webhook-ping", AdminAiOpsController.pingWebhook);
+  apiRouter.get("/admin/ops/n8n/:filename", AdminAiOpsController.downloadN8nWorkflow);
 
   // Administrative Command
   apiRouter.get("/admin/stats", authenticate, AdminController.getDashboardStats);

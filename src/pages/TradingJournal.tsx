@@ -27,6 +27,8 @@ import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts
 import { StatementImportModal } from "../components/journal/StatementImportModal";
 import { TradebookDiagnosticsPanel } from "../components/journal/TradebookDiagnosticsPanel";
 import { TradeInterrogationModal } from "../components/journal/TradeInterrogationModal";
+import { TradeReplayCanvas } from "../components/journal/TradeReplayCanvas";
+import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import {
@@ -197,6 +199,8 @@ export const TradingJournal: React.FC = () => {
   });
   const [calendarEvents, setCalendarEvents] = useState<CalendarReleaseInput[]>([]);
   const [interrogatingItem, setInterrogatingItem] = useState<{ trade: TradeExecution; key: string } | null>(null);
+  const [replayingTrade, setReplayingTrade] = useState<TradeExecution | null>(null);
+  const [showWalkthrough, setShowWalkthrough] = useState(false);
   const [deskRules, setDeskRules] = useState<DeskRulesConfig>(() => {
     try {
       const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_rules") : null;
@@ -305,6 +309,21 @@ export const TradingJournal: React.FC = () => {
     }
     if (demoMode) {
       setDemoMode(false);
+    }
+    if (user?.email && typeof fetch === "function") {
+      fetch(`/api/payments/entitlement?email=${encodeURIComponent(user.email)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (active && json?.data?.unlocked) {
+            setProUnlocked(true);
+            try {
+              window.localStorage.setItem("ifx_tradebook_unlocked", "1");
+            } catch {
+              // Ignore
+            }
+          }
+        })
+        .catch(() => {});
     }
     setJournalLoading(true);
     void fetchOrCreateDefaultAccount()
@@ -689,6 +708,13 @@ export const TradingJournal: React.FC = () => {
 
           {/* Quick Import & Pro Pass Actions */}
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowWalkthrough((v) => !v)}
+              className="px-4 py-2.5 rounded-xl border border-white/15 bg-[#0D121D] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37]"
+            >
+              {showWalkthrough ? "Hide System Walkthrough" : "Watch Interactive Walkthrough"}
+            </button>
             {!user && (
               <button
                 type="button"
@@ -751,6 +777,11 @@ export const TradingJournal: React.FC = () => {
               Exit Demo &amp; Clear
             </button>
           </div>
+        )}
+
+        {/* Optional Interactive System Walkthrough */}
+        {showWalkthrough && (
+          <CinematicTerminalExplainer variant="tradebook" />
         )}
 
         {/* Always-On Pre-Warning & Overtrading Lockout Strip */}
@@ -1061,6 +1092,14 @@ export const TradingJournal: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-white/50 text-[11px] truncate max-w-xs">{t.notes || '—'}</td>
                       <td className="py-3 px-4 whitespace-nowrap space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => setReplayingTrade(t)}
+                          className="text-emerald-400 hover:underline"
+                          aria-label={"Replay chart " + t.symbol}
+                        >
+                          Replay Chart
+                        </button>
                         <button
                           type="button"
                           onClick={() => setInterrogatingItem({ trade: t, key: getTradeKey(t, idx) })}
@@ -1447,6 +1486,42 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             onClose={() => setInterrogatingItem(null)}
             onSave={saveInterrogation}
           />
+        )}
+
+        {/* TradingView Lightweight-Charts Trade Execution Replay Modal */}
+        {replayingTrade && (
+          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+            <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h3 className="font-mono text-sm font-bold uppercase text-white">
+                  Execution Chart Replay · {replayingTrade.symbol} ({replayingTrade.direction})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setReplayingTrade(null)}
+                  className="rounded-lg border border-white/15 px-3 py-1 font-mono text-xs text-slate-300 hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+              <TradeReplayCanvas
+                trade={{
+                  ticket: replayingTrade.ticket || replayingTrade.id || "0",
+                  symbol: replayingTrade.symbol,
+                  direction: replayingTrade.direction,
+                  lots: replayingTrade.lots,
+                  open_price: replayingTrade.openPrice,
+                  close_price: replayingTrade.closePrice,
+                  stop_loss: replayingTrade.stopLoss,
+                  take_profit: replayingTrade.takeProfit,
+                  open_time: replayingTrade.openTime,
+                  close_time: replayingTrade.closeTime,
+                  pnl: replayingTrade.pnl,
+                  pips: 0,
+                }}
+              />
+            </div>
+          </div>
         )}
 
         {/* $10 Non-Custodial Crypto Settlement Pass Modal */}

@@ -101,8 +101,8 @@ export const Webinars = () => {
                 </div>
                 <div className="space-y-4 font-mono text-[9px] text-[#00E5FF] text-left leading-normal">
                   <div className="border-l-2 border-red-500/50 pl-2">
-                    <p className="text-[8px] text-gray-500 font-bold">07:22 UTC - URGENT</p>
-                    <p className="text-white/80">Sovereignty models updated. Verify sitemap and sitemap.xml endpoints.</p>
+                    <p className="text-[8px] text-gray-500 font-bold">07:22 UTC - MACRO DESK</p>
+                    <p className="text-white/80">High-impact Tier-1 CPI &amp; FOMC liquidity guardrails armed for Sunday desk review.</p>
                   </div>
                   <div className="border-l-2 border-blue-500/50 pl-2">
                     <p className="text-[8px] text-gray-500 font-bold">06:15 UTC - UPDATE</p>

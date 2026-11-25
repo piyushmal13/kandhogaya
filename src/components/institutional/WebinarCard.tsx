@@ -85,10 +85,12 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
       {/* Event Cover Image */}
       <div className="relative h-44 overflow-hidden shrink-0">
         <img 
-          src={webinar.webinar_image_url || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop"} 
+          src={webinar.webinar_image_url || "/webinar_masterclass.png"} 
           alt={webinar.title}
+          onError={(e) => {
+            e.currentTarget.src = "/webinar_masterclass.png";
+          }}
           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-103"
-          loading="lazy"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
         
@@ -160,8 +162,11 @@ export function WebinarCard({ webinar }: Readonly<{ webinar: Webinar }>) {
           <div className="flex items-center gap-3 pt-1">
             <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-800">
               <img 
-                src={webinar.speaker_profile_url || "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=200?auto=format&fit=crop"} 
+                src={webinar.speaker_profile_url || "/assets/images/categories/macro-intelligence.svg"} 
                 alt={webinar.speaker_name || "Lead Strategist"}
+                onError={(e) => {
+                  e.currentTarget.src = "/assets/images/categories/macro-intelligence.svg";
+                }}
                 className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
               />
             </div>

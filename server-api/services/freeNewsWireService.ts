@@ -6,7 +6,7 @@
 
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
-import { getOffloadDb, ensureOffloadSchema, marketPulseCache } from "../../src/lib/db/client";
+import { getOffloadDb, getOffloadClient, ensureOffloadSchema, marketPulseCache } from "../../src/lib/db/client";
 
 export interface WireItem {
   id: string;
@@ -121,6 +121,39 @@ function parseRssItems(xml: string, meta: (typeof RSS_FEEDS)[number]): WireItem[
   return results;
 }
 
+export async function getAllRssFeeds() {
+  const client = getOffloadClient();
+  if (!client) return RSS_FEEDS.map((f) => ({ ...f, id: f.url, custom: false }));
+  try {
+    await client.execute(
+      `CREATE TABLE IF NOT EXISTS admin_rss_sources (
+        id TEXT PRIMARY KEY,
+        url TEXT NOT NULL,
+        source TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'macro',
+        currencies_json TEXT NOT NULL DEFAULT '["USD"]',
+        impact TEXT NOT NULL DEFAULT 'MEDIUM',
+        created_at TEXT NOT NULL
+      )`
+    );
+    const res = await client.execute(`SELECT * FROM admin_rss_sources ORDER BY created_at DESC LIMIT 40`);
+    const custom = (res.rows || []).map((r: any) => ({
+      id: String(r.id),
+      url: String(r.url),
+      source: String(r.source),
+      category: String(r.category || "macro"),
+      currencies: (() => {
+        try { return JSON.parse(String(r.currencies_json || '["USD"]')); } catch { return ["USD"]; }
+      })(),
+      impact: (["HIGH", "MEDIUM", "LOW"].includes(String(r.impact)) ? String(r.impact) : "MEDIUM") as "HIGH" | "MEDIUM" | "LOW",
+      custom: true,
+    }));
+    return [...custom, ...RSS_FEEDS.map((f) => ({ ...f, id: f.url, custom: false }))];
+  } catch {
+    return RSS_FEEDS.map((f) => ({ ...f, id: f.url, custom: false }));
+  }
+}
+
 export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
   if (!force && memoryCache.items.length > 0 && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS) {
     return memoryCache.items;
@@ -153,8 +186,9 @@ export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
     }
   }
 
+  const activeFeeds = await getAllRssFeeds();
   const feedResults = await Promise.allSettled(
-    RSS_FEEDS.map(async (feed) => {
+    activeFeeds.map(async (feed) => {
       const res = await fetch(feed.url, {
         headers: { "User-Agent": "IFXTrades-Intelligence/2.0 (+https://www.ifxtrades.com)" },
         signal: AbortSignal.timeout(4500),

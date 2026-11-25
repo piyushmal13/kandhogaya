@@ -265,7 +265,60 @@ export async function getHistoricalCandles(
     }
   }
 
-  // Generate authentic historical series anchored in real spot price
+  // Attempt live Yahoo Finance public chart OHLCV for FX / Gold / Commodities
+  const yahooTickerMap: Record<string, string> = {
+    XAUUSD: "GC=F",
+    EURUSD: "EURUSD=X",
+    GBPUSD: "GBPUSD=X",
+    USDJPY: "USDJPY=X",
+    AUDUSD: "AUDUSD=X",
+    USDCAD: "USDCAD=X",
+    USDCHF: "USDCHF=X",
+  };
+  const yahooSymbol = yahooTickerMap[cleanSymbol];
+  if (yahooSymbol) {
+    try {
+      const yInterval = timeframe === "15m" ? "15m" : timeframe === "5m" ? "5m" : "1h";
+      const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?interval=${yInterval}&range=30d`;
+      const yRes = await fetch(yUrl, {
+        headers: { "User-Agent": "IFXTrades-Terminal/2.0" },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (yRes.ok) {
+        const yJson: any = await yRes.json();
+        const chartResult = yJson?.chart?.result?.[0];
+        const tsList: number[] = chartResult?.timestamp || [];
+        const quote = chartResult?.indicators?.quote?.[0];
+        if (tsList.length > 20 && quote) {
+          const mapped: Candle[] = [];
+          for (let i = Math.max(0, tsList.length - count); i < tsList.length; i++) {
+            const o = Number(quote.open?.[i]);
+            const h = Number(quote.high?.[i]);
+            const l = Number(quote.low?.[i]);
+            const c = Number(quote.close?.[i]);
+            if (Number.isFinite(o) && Number.isFinite(h) && Number.isFinite(l) && Number.isFinite(c) && o > 0) {
+              mapped.push({
+                time: new Date(tsList[i] * 1000).toISOString(),
+                open: o,
+                high: h,
+                low: l,
+                close: c,
+                volume: Number(quote.volume?.[i]) || 0,
+              });
+            }
+          }
+          if (mapped.length > 20) {
+            candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
+            return mapped;
+          }
+        }
+      }
+    } catch {
+      // Fall through cleanly to offline anchor model
+    }
+  }
+
+  // Fallback offline deterministic model anchored at reference spot when external feeds are unreachable
   const candles = generateAuthenticCandles(cleanSymbol, basePrice, count, timeframe);
   candleCache.set(cacheKey, { candles, cachedAt: Date.now() });
   return candles;

@@ -1,0 +1,265 @@
+/**
+ * Unified Multi-Provider Free AI Waterfall + Custom Google Colab / Notebook / Ollama Bridge
+ * Order of execution (100% zero-subscription / free quotas -> custom user endpoint -> deterministic):
+ *   1. Google Gemini 2.5 Flash (GEMINI_API_KEY / GOOGLE_AI_KEY)
+ *   2. Groq Llama 3.3 70B Versatile (GROQ_API_KEY)
+ *   3. OpenRouter Free Auto-Router & `:free` community models (OPENROUTER_API_KEY)
+ *   4. Hugging Face Serverless Inference API (HF_API_TOKEN / HUGGINGFACE_TOKEN)
+ *   5. Custom Self-Hosted Google Colab / Kaggle Notebook / Ollama / vLLM endpoint (CUSTOM_LLM_ENDPOINT_URL)
+ *   6. Deterministic rule engine fallback (caller supplies fallbackBuilder)
+ */
+
+export interface AiCompletionRequest {
+  systemPrompt: string;
+  userPrompt: string;
+  temperature?: number;
+  maxTokens?: number;
+  jsonMode?: boolean;
+  preferredCustomUrl?: string;
+  preferredCustomKey?: string;
+}
+
+export interface AiCompletionResult {
+  text: string;
+  provider: string;
+  latencyMs: number;
+}
+
+interface DynamicAiRuntimeConfig {
+  customEndpointUrl?: string;
+  customApiKey?: string;
+  preferredOrder?: string[];
+  lastProviderUsed?: string;
+  lastErrorByProvider?: Record<string, string>;
+}
+
+const runtimeConfig: DynamicAiRuntimeConfig = {
+  lastErrorByProvider: {},
+};
+
+export function setRuntimeCustomAiEndpoint(url?: string, apiKey?: string): void {
+  runtimeConfig.customEndpointUrl = url ? url.trim() : undefined;
+  runtimeConfig.customApiKey = apiKey ? apiKey.trim() : undefined;
+}
+
+export function getAiWaterfallStatus() {
+  const getK = (k: string) => (process.env[k] || "").trim();
+  return {
+    providers: [
+      {
+        id: "gemini",
+        label: "Google Gemini 2.5 Flash",
+        tier: "Free Tier (AI Studio)",
+        configured: Boolean(getK("GEMINI_API_KEY") || getK("GOOGLE_AI_KEY") || getK("VITE_GEMINI_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.gemini || null,
+      },
+      {
+        id: "groq",
+        label: "Groq Llama 3.3 70B",
+        tier: "Free Tier (LPU)",
+        configured: Boolean(getK("GROQ_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.groq || null,
+      },
+      {
+        id: "openrouter",
+        label: "OpenRouter (`openrouter/free`)",
+        tier: "$0 Free Community Models",
+        configured: Boolean(getK("OPENROUTER_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.openrouter || null,
+      },
+      {
+        id: "huggingface",
+        label: "Hugging Face Qwen 2.5 72B",
+        tier: "Serverless Free Inference",
+        configured: Boolean(getK("HF_API_TOKEN") || getK("HUGGINGFACE_TOKEN")),
+        lastError: runtimeConfig.lastErrorByProvider?.huggingface || null,
+      },
+      {
+        id: "custom_colab",
+        label: "Custom Colab / Kaggle / Ollama LLM",
+        tier: "Self-Hosted Tunnel ($0)",
+        configured: Boolean(runtimeConfig.customEndpointUrl || getK("CUSTOM_LLM_ENDPOINT_URL")),
+        endpointUrl: runtimeConfig.customEndpointUrl || getK("CUSTOM_LLM_ENDPOINT_URL") || "",
+        lastError: runtimeConfig.lastErrorByProvider?.custom_colab || null,
+      },
+    ],
+    lastProviderUsed: runtimeConfig.lastProviderUsed || "deterministic",
+  };
+}
+
+function noteError(provider: string, msg: string) {
+  if (!runtimeConfig.lastErrorByProvider) runtimeConfig.lastErrorByProvider = {};
+  runtimeConfig.lastErrorByProvider[provider] = `${new Date().toISOString()} — ${msg.slice(0, 120)}`;
+}
+
+async function tryGemini(req: AiCompletionRequest): Promise<string | null> {
+  const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || process.env.VITE_GEMINI_API_KEY || "").trim();
+  if (!key) return null;
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `${req.systemPrompt}\n\n${req.userPrompt}` }] }],
+        generationConfig: {
+          temperature: req.temperature ?? 0.3,
+          maxOutputTokens: req.maxTokens ?? 1200,
+          ...(req.jsonMode ? { responseMimeType: "application/json" } : {}),
+        },
+      }),
+      signal: AbortSignal.timeout(6500),
+    }
+  );
+  if (!res.ok) {
+    noteError("gemini", `HTTP ${res.status}`);
+    return null;
+  }
+  const json: any = await res.json();
+  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return text ? String(text).trim() : null;
+}
+
+async function tryOpenAiCompatible(opts: {
+  id: string;
+  url: string;
+  apiKey?: string;
+  model: string;
+  req: AiCompletionRequest;
+  extraHeaders?: Record<string, string>;
+}): Promise<string | null> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(opts.extraHeaders || {}),
+  };
+  if (opts.apiKey) headers.Authorization = `Bearer ${opts.apiKey}`;
+
+  const res = await fetch(opts.url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model: opts.model,
+      messages: [
+        { role: "system", content: opts.req.systemPrompt },
+        { role: "user", content: opts.req.userPrompt },
+      ],
+      temperature: opts.req.temperature ?? 0.3,
+      max_tokens: opts.req.maxTokens ?? 1200,
+    }),
+    signal: AbortSignal.timeout(6500),
+  });
+  if (!res.ok) {
+    noteError(opts.id, `HTTP ${res.status}`);
+    return null;
+  }
+  const json: any = await res.json();
+  const content = json?.choices?.[0]?.message?.content;
+  return content ? String(content).trim() : null;
+}
+
+export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCompletionResult | null> {
+  const t0 = Date.now();
+
+  // 1. Custom Colab / Ollama endpoint first if explicitly supplied via Admin or Request
+  const customUrl = (req.preferredCustomUrl || runtimeConfig.customEndpointUrl || process.env.CUSTOM_LLM_ENDPOINT_URL || "").trim();
+  const customKey = (req.preferredCustomKey || runtimeConfig.customApiKey || process.env.CUSTOM_LLM_API_KEY || "").trim();
+  if (customUrl && /^https?:\/\//i.test(customUrl)) {
+    try {
+      const target = customUrl.endsWith("/chat/completions")
+        ? customUrl
+        : `${customUrl.replace(/\/$/, "")}/v1/chat/completions`;
+      const text = await tryOpenAiCompatible({
+        id: "custom_colab",
+        url: target,
+        apiKey: customKey || undefined,
+        model: process.env.CUSTOM_LLM_MODEL || "default",
+        req,
+      });
+      if (text) {
+        runtimeConfig.lastProviderUsed = "Custom Colab/Notebook LLM";
+        return { text, provider: "Custom Colab/Notebook LLM", latencyMs: Date.now() - t0 };
+      }
+    } catch (e: any) {
+      noteError("custom_colab", e?.message || "Connection failed");
+    }
+  }
+
+  // 2. Google Gemini 2.5 Flash Free Tier
+  try {
+    const geminiText = await tryGemini(req);
+    if (geminiText) {
+      runtimeConfig.lastProviderUsed = "Gemini 2.5 Flash";
+      return { text: geminiText, provider: "Gemini 2.5 Flash", latencyMs: Date.now() - t0 };
+    }
+  } catch (e: any) {
+    noteError("gemini", e?.message || "Failed");
+  }
+
+  // 3. Groq Free Tier
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
+  if (groqKey) {
+    try {
+      const groqText = await tryOpenAiCompatible({
+        id: "groq",
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        apiKey: groqKey,
+        model: "llama-3.3-70b-versatile",
+        req,
+      });
+      if (groqText) {
+        runtimeConfig.lastProviderUsed = "Groq Llama 3.3 70B";
+        return { text: groqText, provider: "Groq Llama 3.3 70B", latencyMs: Date.now() - t0 };
+      }
+    } catch (e: any) {
+      noteError("groq", e?.message || "Failed");
+    }
+  }
+
+  // 4. OpenRouter Free Community Auto-Router
+  const openrouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
+  if (openrouterKey) {
+    try {
+      const orText = await tryOpenAiCompatible({
+        id: "openrouter",
+        url: "https://openrouter.ai/api/v1/chat/completions",
+        apiKey: openrouterKey,
+        model: "openrouter/free",
+        req,
+        extraHeaders: {
+          "HTTP-Referer": "https://www.ifxtrades.com",
+          "X-Title": "IFXTrades Institutional Intelligence",
+        },
+      });
+      if (orText) {
+        runtimeConfig.lastProviderUsed = "OpenRouter Free Auto-Router";
+        return { text: orText, provider: "OpenRouter Free Auto-Router", latencyMs: Date.now() - t0 };
+      }
+    } catch (e: any) {
+      noteError("openrouter", e?.message || "Failed");
+    }
+  }
+
+  // 5. Hugging Face Free Inference API
+  const hfToken = (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
+  if (hfToken) {
+    try {
+      const hfText = await tryOpenAiCompatible({
+        id: "huggingface",
+        url: "https://router.huggingface.co/v1/chat/completions",
+        apiKey: hfToken,
+        model: "Qwen/Qwen2.5-72B-Instruct",
+        req,
+      });
+      if (hfText) {
+        runtimeConfig.lastProviderUsed = "HuggingFace Qwen 2.5 72B";
+        return { text: hfText, provider: "HuggingFace Qwen 2.5 72B", latencyMs: Date.now() - t0 };
+      }
+    } catch (e: any) {
+      noteError("huggingface", e?.message || "Failed");
+    }
+  }
+
+  runtimeConfig.lastProviderUsed = "Deterministic Engine";
+  return null;
+}

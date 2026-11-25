@@ -85,54 +85,112 @@ export const TradebookDiagnosticsPanel: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Configurable Hard Rules Drawer */}
+        {/* Remaining Daily Drawdown Buffer Safety Bar */}
+        {(() => {
+          const maxLossUsd = (rules.startingBalance * rules.maxDailyLossPct) / 100;
+          const usedLossUsd = Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd);
+          const remainingUsd = Math.max(0, maxLossUsd - usedLossUsd);
+          const usedPctOfLimit = maxLossUsd > 0 ? Math.min(100, (usedLossUsd / maxLossUsd) * 100) : 0;
+          return (
+            <div className="rounded-lg border border-white/[0.06] bg-[#06080D] p-3.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                <span className="text-slate-400">
+                  Daily Drawdown Safety Buffer ({rules.maxDailyLossPct}% of ${rules.startingBalance.toLocaleString()}):
+                </span>
+                <span className={remainingUsd <= maxLossUsd * 0.25 ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
+                  ${remainingUsd.toFixed(0)} remaining ({(100 - usedPctOfLimit).toFixed(0)}%)
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                <div
+                  className={`h-full transition-all ${
+                    usedPctOfLimit >= 80 ? "bg-rose-500" : usedPctOfLimit >= 50 ? "bg-amber-400" : "bg-emerald-400"
+                  }`}
+                  style={{ width: `${Math.max(4, usedPctOfLimit)}%` }}
+                />
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Configurable Hard Rules Drawer + 1-Click Prop Firm Presets */}
         {showRulesEditor && (
-          <div className="grid gap-3 rounded-lg border border-[#D4AF37]/25 bg-[#06080D] p-4 sm:grid-cols-4 text-xs">
-            <label className="text-slate-400">
-              Max Trades / Day
-              <input
-                type="number"
-                min={1}
-                max={20}
-                value={rules.maxTradesPerDay}
-                onChange={(e) => onUpdateRules({ ...rules, maxTradesPerDay: Math.max(1, Number(e.target.value) || 3) })}
-                className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
-              />
-            </label>
-            <label className="text-slate-400">
-              Max Consec. Losses
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={rules.maxConsecutiveLosses}
-                onChange={(e) => onUpdateRules({ ...rules, maxConsecutiveLosses: Math.max(1, Number(e.target.value) || 2) })}
-                className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
-              />
-            </label>
-            <label className="text-slate-400">
-              Daily Max Loss (%)
-              <input
-                type="number"
-                step="0.5"
-                min={0.5}
-                max={20}
-                value={rules.maxDailyLossPct}
-                onChange={(e) => onUpdateRules({ ...rules, maxDailyLossPct: Math.max(0.5, Number(e.target.value) || 2.5) })}
-                className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
-              />
-            </label>
-            <label className="text-slate-400">
-              Cooldown After Loss (min)
-              <input
-                type="number"
-                min={5}
-                max={240}
-                value={rules.lossCooldownMinutes}
-                onChange={(e) => onUpdateRules({ ...rules, lossCooldownMinutes: Math.max(5, Number(e.target.value) || 45) })}
-                className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
-              />
-            </label>
+          <div className="space-y-3 rounded-lg border border-[#D4AF37]/25 bg-[#06080D] p-4 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                1-Click Prop Challenge Presets:
+              </span>
+              <div className="flex flex-wrap gap-2 font-mono text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => onUpdateRules({ ...rules, maxDailyLossPct: 4.5, maxTradesPerDay: 4, maxConsecutiveLosses: 2 })}
+                  className="rounded border border-white/15 bg-[#0D121D] px-2.5 py-1 text-slate-200 hover:border-[#D4AF37]"
+                >
+                  FTMO / Funded 5% Guard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateRules({ ...rules, maxDailyLossPct: 2.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 })}
+                  className="rounded border border-white/15 bg-[#0D121D] px-2.5 py-1 text-slate-200 hover:border-[#D4AF37]"
+                >
+                  The5ers / Conservative 2.5%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateRules({ ...rules, maxDailyLossPct: 3.5, maxTradesPerDay: 3, maxConsecutiveLosses: 2 })}
+                  className="rounded border border-white/15 bg-[#0D121D] px-2.5 py-1 text-slate-200 hover:border-[#D4AF37]"
+                >
+                  FundingPips / Tight 3.5%
+                </button>
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <label className="text-slate-400">
+                Max Trades / Day
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={rules.maxTradesPerDay}
+                  onChange={(e) => onUpdateRules({ ...rules, maxTradesPerDay: Math.max(1, Number(e.target.value) || 3) })}
+                  className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
+                />
+              </label>
+              <label className="text-slate-400">
+                Max Consec. Losses
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={rules.maxConsecutiveLosses}
+                  onChange={(e) => onUpdateRules({ ...rules, maxConsecutiveLosses: Math.max(1, Number(e.target.value) || 2) })}
+                  className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
+                />
+              </label>
+              <label className="text-slate-400">
+                Daily Max Loss (%)
+                <input
+                  type="number"
+                  step="0.5"
+                  min={0.5}
+                  max={20}
+                  value={rules.maxDailyLossPct}
+                  onChange={(e) => onUpdateRules({ ...rules, maxDailyLossPct: Math.max(0.5, Number(e.target.value) || 2.5) })}
+                  className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
+                />
+              </label>
+              <label className="text-slate-400">
+                Cooldown After Loss (min)
+                <input
+                  type="number"
+                  min={5}
+                  max={240}
+                  value={rules.lossCooldownMinutes}
+                  onChange={(e) => onUpdateRules({ ...rules, lossCooldownMinutes: Math.max(5, Number(e.target.value) || 45) })}
+                  className="mt-1 w-full rounded border border-white/10 bg-[#0D121D] px-2.5 py-1.5 font-mono text-white"
+                />
+              </label>
+            </div>
           </div>
         )}
 

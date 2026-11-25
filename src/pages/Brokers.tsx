@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
+import { withAttribution } from "../lib/attribution";
 import { getAllMdxBrokers } from "../lib/content/mdxEngine";
 
 export const Brokers: React.FC = () => {
@@ -41,6 +43,12 @@ export const Brokers: React.FC = () => {
         b.platforms.some((p) => p.toLowerCase().includes(q));
       const matchesReg =
         regulatorFilter === "ALL" ||
+        (regulatorFilter === "UAE_MENA" &&
+          b.regulators.some((r) => /DFSA|SCA|ADGM/i.test(r))) ||
+        (regulatorFilter === "UK_EU" &&
+          b.regulators.some((r) => /FCA|CYSEC/i.test(r))) ||
+        (regulatorFilter === "GLOBAL_ECN" &&
+          b.execution_model.toLowerCase().includes("ecn")) ||
         b.regulators.some((r) => r.toUpperCase().includes(regulatorFilter));
       return matchesQ && matchesReg;
     });
@@ -55,14 +63,14 @@ export const Brokers: React.FC = () => {
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(withAttribution({
           name: formData.name,
           email: formData.email,
           company: formData.brokerName,
           leadType: "broker_business_inquiry",
           notes: `Jurisdiction: ${formData.licenseJurisdiction || "Not specified"} | Regions: ${formData.targetRegions} | Service: ${formData.inquiryType} | Details: ${formData.message}`,
           metadata: { ...formData, source: "ifxtrades-broker-directory" },
-        }),
+        })),
       });
       if (!response.ok) throw new Error(`Lead service returned ${response.status}`);
       setSubmitted(true);
@@ -127,7 +135,10 @@ export const Brokers: React.FC = () => {
           {/* Native Sponsored Directory Card */}
           <BrokerSponsorSlot placement="verified_brokers_directory" />
 
-          {/* Search & Regulator Filter Controls */}
+          {/* Interactive ECN Spread Drag Walkthrough */}
+          <CinematicTerminalExplainer variant="brokers" />
+
+          {/* Search & Regulator / Corridor Filter Controls */}
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -141,18 +152,26 @@ export const Brokers: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2 font-mono text-[11px]">
-              {["ALL", "ASIC", "FCA", "DFSA", "CySEC", "FSCA"].map((reg) => (
+              {[
+                { id: "ALL", label: "All Venues" },
+                { id: "ASIC", label: "ASIC" },
+                { id: "FCA", label: "FCA" },
+                { id: "DFSA", label: "DFSA (UAE)" },
+                { id: "CySEC", label: "CySEC (EU)" },
+                { id: "FSCA", label: "FSCA" },
+                { id: "UAE_MENA", label: "MENA Corridor" },
+                { id: "GLOBAL_ECN", label: "Raw ECN" },
+              ].map((reg) => (
                 <button
-                  key={reg}
+                  key={reg.id}
                   type="button"
-                  onClick={() => setRegulatorFilter(reg)}
-                  className={`rounded-md border px-3 py-1.5 transition ${
-                    regulatorFilter === reg
+                  onClick={() => setRegulatorFilter(reg.id)}
+                  className={`rounded-md border px-3 py-1.5 transition ${regulatorFilter === reg.id
                       ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
                       : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
-                  }`}
+                    }`}
                 >
-                  {reg}
+                  {reg.label}
                 </button>
               ))}
             </div>

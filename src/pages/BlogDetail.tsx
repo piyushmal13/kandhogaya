@@ -11,91 +11,9 @@ import { getBlogPostBySlug } from "../services/apiHandlers";
 import { bannerService, Banner } from "../services/bannerService";
 import { Blog } from "../types";
 import { KeyInsightsCard } from "../components/blog/KeyInsightsCard";
-import { BrokerAdBanner } from "../components/blog/BrokerAdBanner";
 import { BlogComments } from "../components/blog/BlogComments";
 import { resolveBlogImage } from "../utils/blogUtils";
 import { articleSchema, breadcrumbSchema } from "../utils/structuredData";
-
-// DYNAMIC PARTNER BRANDS FOR PAGE-SPECIFIC PROMOTION
-const DYNAMIC_PARTNERS: Record<string, {
-  name: string;
-  logoUrl: string;
-  referralUrl: string;
-  tagline: string;
-  description: string;
-}> = {
-  "retail-vs-institutional-forex": {
-    name: "Binance Institutional",
-    logoUrl: "/binance.png",
-    referralUrl: "https://accounts.binance.com/register?ref=IFXTRADES",
-    tagline: "Liquidity Node Partner",
-    description: "Access the world's deepest liquidity pools, sovereign OTC desks, and institutional-grade digital asset execution corridors."
-  },
-  "master-trading-psychology-gym": {
-    name: "TradingView Premium",
-    logoUrl: "/tradingview.png",
-    referralUrl: "https://www.tradingview.com",
-    tagline: "Institutional Charting Enclave",
-    description: "Map institutional order blocks, visualize advanced volume profiles, and deploy multi-timeframe market indicators with the gold-standard charting console."
-  },
-  "algorithmic-trading-software-forex": {
-    name: "MetaQuotes MT5",
-    logoUrl: "/metatrader5.png",
-    referralUrl: "https://www.metatrader5.com",
-    tagline: "Execution Bridge Architect",
-    description: "Deploy high-performance quantitative algorithms built on optimized C++ and Python cores directly on the world's most stable execution client."
-  },
-  "decoding-global-macroeconomic-analysis": {
-    name: "Bloomberg Professional",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/e/ee/Bloomberg_logo.svg",
-    referralUrl: "https://www.bloomberg.com",
-    tagline: "Macro Intelligence Sovereign",
-    description: "Analyze real-time geopolitical trends, central bank monetary policy updates, sovereign bond curves, and high-frequency news feeds."
-  },
-  "institutional-order-flow-analysis": {
-    name: "Interactive Brokers",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/1/12/Interactive_Brokers_Logo.svg",
-    referralUrl: "https://www.interactivebrokers.com",
-    tagline: "Direct Market Access (DMA) Desk",
-    description: "Execute trades directly inside deep bank ECN order books, enjoying tight institutional spreads and sub-millisecond execution synchronization."
-  },
-  "overcome-trading-anxiety": {
-    name: "Cortex Performance",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/b/b5/Cognizant_logo_2022.svg",
-    referralUrl: "https://www.headspace.com",
-    tagline: "Elite Mindset Partner",
-    description: "Rewire emotional anxiety, revenge trading impulses, and FOMO using clinically certified behavioral modification and stress-reduction protocols."
-  },
-  "pro-trading-infrastructure-home": {
-    name: "Equinix NY4 Enclave",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/7/77/Equinix_logo.svg",
-    referralUrl: "https://www.equinix.com",
-    tagline: "Low-Latency Infrastructure Node",
-    description: "Eliminate network latency by hosting your algorithms inside private server racks co-located adjacent to major tier-1 liquidity matching engines."
-  },
-  "speculative-to-institutional-consistency": {
-    name: "Swissquote Bank",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Swissquote_logo.svg",
-    referralUrl: "https://www.swissquote.com",
-    tagline: "Swiss Custody & Settlement",
-    description: "Experience the ultimate standard of capital preservation, Swiss banking privacy, and multi-asset margin optimization desks."
-  },
-  "future-fintech-forex-markets": {
-    name: "Polygon Institutional Settlement",
-    logoUrl: "/logo.png",
-    referralUrl: "/pricing",
-    tagline: "Non-Custodial On-Chain Rails",
-    description: "Settle institutional software access cleanly on-chain using USDT (TRC20/BEP20) and USDC (Polygon) with deterministic public RPC verification."
-  },
-  "hedge-fund-risk-management-protocols": {
-    name: "Coinbase Prime",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a2/Coinbase_Logo_2019.svg",
-    referralUrl: "https://www.coinbase.com/prime",
-    tagline: "Capital Protection Vault",
-    description: "Protect large quant reserves with offline cold-storage custody, high-volume OTC execution platforms, and audited capital security protocols."
-  }
-};
-
 import { supabase } from "../lib/supabase";
 
 export const BlogDetail = () => {
@@ -271,15 +189,6 @@ export const BlogDetail = () => {
   const videoUrl = meta.video_url || post.video_url;
   const coverImage = resolveBlogImage(post);
   const keyInsights = meta.key_insights || ["Institutional liquidity zones.", "Order block identification.", "Macro-structure alignment."];
-
-  // Resolve dynamic page-specific partner brand
-  const activePartner = DYNAMIC_PARTNERS[post.slug] || DYNAMIC_PARTNERS["retail-vs-institutional-forex"];
-
-  // Pick a completely different brand for the sidebar
-  const partnerKeys = Object.keys(DYNAMIC_PARTNERS);
-  const currentKeyIndex = partnerKeys.indexOf(post.slug);
-  const sidebarKey = partnerKeys[currentKeyIndex === -1 ? 1 : (currentKeyIndex + 1) % partnerKeys.length];
-  const sidebarPartner = DYNAMIC_PARTNERS[sidebarKey];
 
   return (
     <div className="bg-[#010203] min-h-screen overflow-hidden selection:bg-blue-500/30 selection:text-white">
@@ -491,25 +400,6 @@ export const BlogDetail = () => {
 
             </motion.div>
 
-            {/* In-content Dynamic Broker Ad Banner (Pushed dynamically from Supabase if present) */}
-            {incontentBanner ? (
-              <BrokerAdBanner 
-                name={incontentBanner.title}
-                logoUrl={incontentBanner.image_url || activePartner.logoUrl}
-                referralUrl={incontentBanner.link_url || activePartner.referralUrl}
-                tagline={incontentBanner.metadata?.tagline || activePartner.tagline}
-                description={incontentBanner.description || activePartner.description}
-              />
-            ) : (
-              <BrokerAdBanner 
-                name={activePartner.name}
-                logoUrl={activePartner.logoUrl}
-                referralUrl={activePartner.referralUrl}
-                tagline={activePartner.tagline}
-                description={activePartner.description}
-              />
-            )}
-
             {/* Author Bio Footer */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
@@ -559,38 +449,7 @@ export const BlogDetail = () => {
             </div>
 
             <div className="sticky top-24 space-y-12">
-              
-              {/* Dynamic Mapped Sidebar Brand Promo Card (Pushed dynamically from Supabase if present) */}
-              <div className="p-[1px] bg-gradient-to-br from-blue-500/20 via-white/5 to-transparent rounded-[40px] border border-white/5">
-                <div className="bg-[#080B12]/80 backdrop-blur-xl p-10 rounded-[39px] relative overflow-hidden text-center">
-                  <div className="h-10 flex items-center justify-center mb-6">
-                    <img 
-                      src={sidebarBanner ? (sidebarBanner.image_url || sidebarPartner.logoUrl) : sidebarPartner.logoUrl} 
-                      className="h-8 max-w-[120px] object-contain grayscale opacity-60 filter brightness-0 invert" 
-                      alt={sidebarBanner ? sidebarBanner.title : sidebarPartner.name} 
-                    />
-                  </div>
-                  <h3 className="text-xl font-black text-white uppercase tracking-tighter mb-4 leading-none">
-                    {sidebarBanner ? sidebarBanner.title : sidebarPartner.name}
-                  </h3>
-                  <p className="text-gray-500 text-[10px] leading-relaxed mb-8 uppercase tracking-widest font-mono">
-                    {sidebarBanner ? (sidebarBanner.metadata?.tagline || sidebarPartner.tagline) : sidebarPartner.tagline}
-                  </p>
-                  <p className="text-gray-400 text-xs leading-relaxed mb-8 px-2 font-medium">
-                    {sidebarBanner ? (sidebarBanner.description || sidebarPartner.description) : sidebarPartner.description}
-                  </p>
-                  <a 
-                    href={sidebarBanner ? (sidebarBanner.link_url || sidebarPartner.referralUrl) : sidebarPartner.referralUrl} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="block w-full py-4 bg-blue-500 hover:bg-blue-400 text-black text-center font-black text-[10px] uppercase tracking-widest rounded-2xl shadow-2xl transition-all font-mono"
-                  >
-                    Launch Node
-                  </a>
-                </div>
-              </div>
-
-              {/* Fake metrics sidebars removed as per user request */}
+              <BrokerSponsorSlot placement="journal_sidebar_card" />
             </div>
           </div>
         </div>

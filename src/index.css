@@ -18,6 +18,10 @@ input:focus, textarea:focus, select:focus {
   canvas { display: none !important; }
 }
 
+html {
+  scroll-padding-top: 7.5rem;
+}
+
 /* ── Live Macro Ticker Infinite Roaming Animation ── */
 @keyframes ticker-roam {
   0% { transform: translateX(0); }

@@ -18,6 +18,7 @@ import { PageMeta } from "../components/site/PageMeta";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PaymentGateways } from "../components/home/PaymentGateways";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
+import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
 import { marketService, type MarketTickerItem } from "../services/marketService";
 
@@ -319,6 +320,15 @@ export const Home: React.FC = () => {
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* =====================================================================
+            SECTION 1B: INTERACTIVE CINEMATIC WALKTHROUGH (SERIOUS TRADER CONVERSION)
+           ===================================================================== */}
+        <section className="border-b border-white/[0.08] bg-[#06080D] px-5 py-12 sm:px-8 lg:px-10">
+          <div className="mx-auto max-w-[1440px]">
+            <CinematicTerminalExplainer variant="home" />
           </div>
         </section>
 

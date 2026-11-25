@@ -1,0 +1,67 @@
+{
+  "name": "IFXTrades — 05 RSS + Free AI Waterfall + Omnichannel Publisher",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 2 }] } },
+      "name": "Schedule Trigger (Every 2 Hours)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ifxtrades.com/api/news",
+        "options": {}
+      },
+      "name": "Fetch IFX Multi-Source RSS Wire",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.ifxtrades.com/api/broadcast/generate-ai-brief",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-admin-key", "value": "={{$env.IFX_ADMIN_SECRET_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $json.data?.[0]?.headline || 'G10 Macro Wire', channel: 'ALL' }) }}"
+      },
+      "name": "Synthesize Human-Voice Brief (Free AI Waterfall)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.ifxtrades.com/api/broadcast/dispatch",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-admin-key", "value": "={{$env.IFX_ADMIN_SECRET_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: 'ALL', type: 'daily_brief', headline: $json.data.headline, body: $json.data.body }) }}"
+      },
+      "name": "Dispatch Telegram + WhatsApp + LinkedIn",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (Every 2 Hours)": { "main": [[{ "node": "Fetch IFX Multi-Source RSS Wire", "type": "main", "index": 0 }]] },
+    "Fetch IFX Multi-Source RSS Wire": { "main": [[{ "node": "Synthesize Human-Voice Brief (Free AI Waterfall)", "type": "main", "index": 0 }]] },
+    "Synthesize Human-Voice Brief (Free AI Waterfall)": { "main": [[{ "node": "Dispatch Telegram + WhatsApp + LinkedIn", "type": "main", "index": 0 }]] }
+  }
+}

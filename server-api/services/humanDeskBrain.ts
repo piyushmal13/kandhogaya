@@ -6,6 +6,7 @@
 
 import { refreshFreeNewsWire } from "./freeNewsWireService";
 import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websiteAdapter";
+import { runFreeAiWaterfall } from "./freeAiWaterfall";
 
 export interface SynthesizedDeskBrief {
   headline: string;
@@ -116,77 +117,30 @@ Return ONLY valid JSON:
   "telegram_summary": "concise 2-sentence macro summary for Telegram"
 }`;
 
-  const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || "").trim();
-  if (geminiKey) {
-    try {
-      const gRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.35, maxOutputTokens: 900 },
-          }),
-          signal: AbortSignal.timeout(7000),
-        }
-      );
-      if (gRes.ok) {
-        const gJson: any = await gRes.json();
-        const rawText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-        const parsed = JSON.parse(cleaned);
-        if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
-          return {
-            headline: parsed.headline,
-            telegram_html: `<b>${parsed.headline}</b>\n\n${parsed.telegram_summary || leadItem.summary}\n\nSource: <a href="${leadItem.source_url}">${leadItem.source_name}</a>\n<i>Informational research only.</i>`,
-            whatsapp_text: parsed.whatsapp_text,
-            linkedin_text: parsed.linkedin_text,
-            model_used: "gemini-2.5-flash",
-            source_urls: [leadItem.source_url],
-          };
-        }
-      }
-    } catch {
-      // Fall through cleanly to Groq or deterministic template
-    }
-  }
+  const waterfallResult = await runFreeAiWaterfall({
+    systemPrompt: "You are a senior institutional FX & macro desk editor. Return strict valid JSON only.",
+    userPrompt: prompt,
+    temperature: 0.35,
+    maxTokens: 900,
+    jsonMode: true,
+  });
 
-  const groqKey = (process.env.GROQ_API_KEY || "").trim();
-  if (groqKey) {
+  if (waterfallResult?.text) {
     try {
-      const qRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${groqKey}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: [{ role: "user", content: prompt }],
-          temperature: 0.3,
-          max_tokens: 800,
-        }),
-        signal: AbortSignal.timeout(7000),
-      });
-      if (qRes.ok) {
-        const qJson: any = await qRes.json();
-        const rawText = qJson?.choices?.[0]?.message?.content || "";
-        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-        const parsed = JSON.parse(cleaned);
-        if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
-          return {
-            headline: parsed.headline,
-            telegram_html: `<b>${parsed.headline}</b>\n\n${parsed.telegram_summary || leadItem.summary}\n\nSource: <a href="${leadItem.source_url}">${leadItem.source_name}</a>\n<i>Informational research only.</i>`,
-            whatsapp_text: parsed.whatsapp_text,
-            linkedin_text: parsed.linkedin_text,
-            model_used: "groq-llama-3.3-70b",
-            source_urls: [leadItem.source_url],
-          };
-        }
+      const cleaned = waterfallResult.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
+        return {
+          headline: parsed.headline,
+          telegram_html: `<b>${parsed.headline}</b>\n\n${parsed.telegram_summary || leadItem.summary}\n\nSource: <a href="${leadItem.source_url}">${leadItem.source_name}</a>\n<i>Informational research only.</i>`,
+          whatsapp_text: parsed.whatsapp_text,
+          linkedin_text: parsed.linkedin_text,
+          model_used: waterfallResult.provider,
+          source_urls: [leadItem.source_url],
+        };
       }
     } catch {
-      // Use deterministic human brief
+      // Fall through cleanly to deterministic desk template
     }
   }
 

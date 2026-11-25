@@ -59,7 +59,7 @@ export const Pricing: React.FC = () => {
       </div>
 
       <div className="max-w-7xl mx-auto relative z-10 space-y-16">
-        
+
         {/* Header Block */}
         <div className="text-center space-y-5 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
@@ -80,22 +80,20 @@ export const Pricing: React.FC = () => {
           <div className="flex items-center justify-center gap-3 pt-6">
             <button
               onClick={() => setActiveCommercialTrack("research")}
-              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
-                activeCommercialTrack === "research"
+              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${activeCommercialTrack === "research"
                   ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
                   : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
-              }`}
+                }`}
             >
               <Building className="w-4 h-4" /> Track A: Pro Desk Research
             </button>
 
             <button
               onClick={() => setActiveCommercialTrack("licensing")}
-              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${
-                activeCommercialTrack === "licensing"
+              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${activeCommercialTrack === "licensing"
                   ? "bg-[#C6A85A] text-[#0B0D10] shadow-lg shadow-[#C6A85A]/20"
                   : "border border-white/10 bg-[#0F141D] text-white/50 hover:text-white"
-              }`}
+                }`}
             >
               <Cpu className="w-4 h-4" /> Track B: Custom Algo Engineering
             </button>
@@ -117,9 +115,8 @@ export const Pricing: React.FC = () => {
                 aria-label="Toggle annual or monthly billing"
               >
                 <div
-                  className={`w-6 h-6 rounded-full bg-[#C6A85A] transition-transform ${
-                    billingPeriod === "annual" ? "translate-x-6" : "translate-x-0"
-                  }`}
+                  className={`w-6 h-6 rounded-full bg-[#C6A85A] transition-transform ${billingPeriod === "annual" ? "translate-x-6" : "translate-x-0"
+                    }`}
                 />
               </button>
               <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${billingPeriod === "annual" ? "text-white" : "text-white/40"}`}>
@@ -128,8 +125,8 @@ export const Pricing: React.FC = () => {
             </div>
 
             {/* Plans Comparison Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-              
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+
               {/* Free Wire Tier */}
               <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
                 <div className="space-y-6">
@@ -183,6 +180,54 @@ export const Pricing: React.FC = () => {
                 >
                   Access Live Research Wire <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+              </div>
+
+              {/* Flagship $10 Tradebook Pro Pass */}
+              <div className="rounded-3xl border border-emerald-500/40 bg-[#0D121D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
+                <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-emerald-400 text-[#06080D] text-[9px] font-black uppercase tracking-widest shadow-lg">
+                  Trader Protection Pass
+                </div>
+
+                <div className="space-y-6">
+                  <div className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[9px] font-mono text-emerald-400 uppercase">
+                    Execution Forensics App
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">
+                      $10 Tradebook Pro Pass
+                    </h3>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                      Bad-day fixture pre-warnings, anti-overtrading circuit breaker, mandatory trade interrogation, MT4/MT5 import, and PDF tear sheets.
+                    </p>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-black text-emerald-400">$10</span>
+                    <span className="text-xs text-white/40 uppercase font-mono">/ 30-Day Pass (USDT/USDC)</span>
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t border-white/[0.05]">
+                    {[
+                      "Pre-session FOMC/CPI & bad-weekday pre-warnings",
+                      "Anti-overtrading & revenge-sizing lockout rails",
+                      "Ask-Every-Trade discipline rubric + leak attribution",
+                      "Unlimited MT4/MT5 HTML/XML/CSV statement imports",
+                      "Print PDF tear sheet & TradingView chart replay"
+                    ].map((feature, i) => (
+                      <div key={i} className="flex items-center gap-3 text-xs text-[#F8FAFC]">
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleStartCheckout("IFX Tradebook Pro Pass", 10)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-emerald-500/20 cursor-pointer"
+                >
+                  Unlock $10 Pro Pass (USDT/USDC) <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
 
               {/* Pro Desk Tier */}

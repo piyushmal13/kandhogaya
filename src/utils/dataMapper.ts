@@ -23,6 +23,15 @@ export const mapSignal = (raw: any): Signal => ({
   pips: Number(raw.pips) || 0,
 });
 
+function resolveSafeMediaUrl(rawUrl: unknown, fallbackUrl: string): string {
+  if (typeof rawUrl !== "string" || !rawUrl.trim()) return fallbackUrl;
+  const trimmed = rawUrl.trim();
+  if (trimmed.includes("wikimedia.org") || trimmed.includes("unsplash.com") || trimmed.includes(".supabase.co/storage")) {
+    return trimmed.endsWith("/webinar_masterclass.png") ? "/webinar_masterclass.png" : fallbackUrl;
+  }
+  return trimmed;
+}
+
 export const mapWebinar = (raw: any): Webinar => {
   // Determine status based on date and backend status field
   const now = new Date();
@@ -41,9 +50,9 @@ export const mapWebinar = (raw: any): Webinar => {
     speaker_name: raw.speaker_name || 'Institutional Lead Analyst',
     speaker_role: raw.speaker_role || 'Senior Institutional Analyst',
     date_time: raw.date_time,
-    speaker_profile_url: raw.speaker_profile_url || "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=200&auto=format&fit=crop",
-    brand_logo_url: raw.brand_logo_url || "https://upload.wikimedia.org/wikipedia/commons/4/4c/Binance_Logo.png",
-    webinar_image_url: raw.webinar_image_url || "https://images.unsplash.com/photo-1611974717483-360099105c4a?q=80&w=2000&auto=format&fit=crop",
+    speaker_profile_url: resolveSafeMediaUrl(raw.speaker_profile_url, "/assets/images/categories/macro-intelligence.svg"),
+    brand_logo_url: resolveSafeMediaUrl(raw.brand_logo_url, "/assets/images/categories/forex-currencies.svg"),
+    webinar_image_url: resolveSafeMediaUrl(raw.webinar_image_url, "/webinar_masterclass.png"),
     about_content: raw.about_content || raw.description || "Join our institutional desk for a deep dive into algorithmic market structure and capital flow analysis.",
     is_paid: !!raw.is_paid,
     price: Number(raw.price) || 0,

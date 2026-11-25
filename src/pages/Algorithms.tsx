@@ -1,6 +1,7 @@
 import React from "react";
 import { PageMeta } from "../components/site/PageMeta";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
+import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
 import {
   Cpu,
   FileText,
@@ -71,6 +72,11 @@ export const Algorithms: React.FC = () => {
               </button>
             </div>
           </div>
+        </section>
+
+        {/* Cinematic MQL5 / Python Scope Walkthrough */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+          <CinematicTerminalExplainer variant="algos" />
         </section>
 
         {/* 5-Step Process Section */}

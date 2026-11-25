@@ -27,6 +27,14 @@ interface SponsorDealCard {
 
 interface TelemetrySummary {
   totals: { impressions: number; clicks: number; conversions: number; ctr_pct: number };
+  campaigns?: Array<{
+    sponsor_slug: string;
+    placement: string;
+    impressions: number;
+    clicks: number;
+    conversions: number;
+    ctr_pct: number;
+  }>;
   events: any[];
   offload_active: boolean;
 }
@@ -189,6 +197,39 @@ export const DualKanbanCrm: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Per-Sponsor Placement ROI Matrix */}
+      {telemetry?.campaigns && telemetry.campaigns.length > 0 && (
+        <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 space-y-3">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+            Verified Sponsor Campaign Performance (Per-Placement Viewability Proof)
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left font-mono text-xs">
+              <thead className="border-b border-white/10 text-[10px] text-slate-400 uppercase">
+                <tr>
+                  <th className="py-2 pr-4">Sponsor</th>
+                  <th className="py-2 pr-4">Placement</th>
+                  <th className="py-2 pr-4">Impressions</th>
+                  <th className="py-2 pr-4">Clicks</th>
+                  <th className="py-2 text-right">Viewable CTR</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5 text-slate-200">
+                {telemetry.campaigns.map((c, idx) => (
+                  <tr key={idx}>
+                    <td className="py-2 pr-4 font-semibold text-white">{c.sponsor_slug}</td>
+                    <td className="py-2 pr-4 text-[#38BDF8]">{c.placement}</td>
+                    <td className="py-2 pr-4">{c.impressions}</td>
+                    <td className="py-2 pr-4">{c.clicks}</td>
+                    <td className="py-2 text-right text-[#D4AF37] font-bold">{c.ctr_pct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Board Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">

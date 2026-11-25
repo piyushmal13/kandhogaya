@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { runFreeAiWaterfall } from '../services/freeAiWaterfall';
 
 export interface StrategyAuditRequest {
   code: string;
@@ -43,17 +44,24 @@ export class StrategyAuditorController {
         return;
       }
 
-      const groqApiKey = process.env.GROQ_API_KEY;
+      const aiPrompt = `Audit the following ${strategyType} algorithm for ${targetAccount} survival (<4.5% drawdown), spread/slippage sensitivity, and news exposure.\n\nSOURCE:\n${code.slice(0, 4000)}\n\nRespond ONLY with strict JSON matching StrategyAuditResponse.`;
+      const wf = await runFreeAiWaterfall({
+        systemPrompt: "You are an institutional quantitative risk auditor at IFXTrades. Return strict JSON matching StrategyAuditResponse.",
+        userPrompt: aiPrompt,
+        temperature: 0.1,
+        maxTokens: 1500,
+        jsonMode: true,
+      });
 
-      if (groqApiKey) {
+      if (wf?.text) {
         try {
-          const aiResponse = await StrategyAuditorController.callGroqAudit(code, strategyType, targetAccount, groqApiKey);
-          if (aiResponse) {
-            res.status(200).json(aiResponse);
+          const parsed = JSON.parse(wf.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim());
+          if (parsed?.scorecard) {
+            res.status(200).json({ ...parsed, success: true, modelUsed: wf.provider });
             return;
           }
-        } catch (groqErr) {
-          console.warn("[StrategyAuditorController] Groq API call failed, falling back to static analysis engine:", groqErr);
+        } catch {
+          // Fall back cleanly to deterministic static AST engine
         }
       }
 

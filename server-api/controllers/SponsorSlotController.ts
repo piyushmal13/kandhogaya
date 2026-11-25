@@ -198,21 +198,44 @@ export class SponsorSlotController {
         .select()
         .from(adTelemetryEvents)
         .orderBy(desc(adTelemetryEvents.createdAt))
-        .limit(200);
+        .limit(500);
 
       let impressions = 0;
       let clicks = 0;
       let conversions = 0;
+      const bySponsor: Record<string, { sponsor_slug: string; placement: string; impressions: number; clicks: number; conversions: number; ctr_pct: number }> = {};
+
       for (const row of recent) {
         if (row.eventType === "impression") impressions++;
         else if (row.eventType === "click") clicks++;
         else if (row.eventType === "conversion") conversions++;
+
+        const bKey = `${row.sponsorSlug}::${row.placement}`;
+        if (!bySponsor[bKey]) {
+          bySponsor[bKey] = {
+            sponsor_slug: row.sponsorSlug,
+            placement: row.placement,
+            impressions: 0,
+            clicks: 0,
+            conversions: 0,
+            ctr_pct: 0,
+          };
+        }
+        if (row.eventType === "impression") bySponsor[bKey].impressions++;
+        else if (row.eventType === "click") bySponsor[bKey].clicks++;
+        else if (row.eventType === "conversion") bySponsor[bKey].conversions++;
       }
+
+      const campaignBreakdown = Object.values(bySponsor).map((b) => ({
+        ...b,
+        ctr_pct: b.impressions > 0 ? Number(((b.clicks / b.impressions) * 100).toFixed(2)) : 0,
+      }));
 
       res.status(200).json({
         success: true,
         data: {
-          events: recent,
+          events: recent.slice(0, 100),
+          campaigns: campaignBreakdown,
           totals: {
             impressions,
             clicks,

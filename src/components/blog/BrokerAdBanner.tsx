@@ -34,8 +34,11 @@ export const BrokerAdBanner: React.FC<BrokerAdProps> = ({
           {/* Logo */}
           <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl bg-white flex items-center justify-center p-4 shadow-2xl shrink-0 group-hover:scale-105 transition-transform duration-500">
             <img 
-              src={logoUrl || "https://upload.wikimedia.org/wikipedia/commons/4/4c/Binance_Logo.png"} 
+              src={logoUrl && !logoUrl.includes("wikimedia.org") ? logoUrl : "/assets/images/categories/forex-currencies.svg"} 
               alt={name} 
+              onError={(e) => {
+                e.currentTarget.src = "/assets/images/categories/forex-currencies.svg";
+              }}
               className="w-full h-full object-contain"
             />
           </div>

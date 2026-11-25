@@ -376,4 +376,37 @@ export const PaymentController = {
       });
     }
   },
+
+  getEntitlement: async (req: Request, res: Response) => {
+    try {
+      const email = String(req.query.email || "").trim().toLowerCase();
+      if (!email) {
+        return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
+      }
+      await ensureOffloadSchema();
+      const db = getOffloadDb();
+      if (db) {
+        try {
+          const rows = await db
+            .select()
+            .from(cryptoCheckouts)
+            .where(eq(cryptoCheckouts.email, email));
+          const unlocked = rows.some((r) => r.verifiedOnChain || r.status === "verified");
+          if (unlocked) {
+            return res.status(200).json({
+              success: true,
+              data: { unlocked: true, verified_on_chain: true, tx_hash: rows[0]?.txHash || null },
+              error: null,
+              meta: {},
+            });
+          }
+        } catch {
+          // Non-fatal
+        }
+      }
+      return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
+    } catch {
+      return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
+    }
+  },
 };

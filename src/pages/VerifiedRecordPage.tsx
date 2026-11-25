@@ -11,38 +11,19 @@ export const VerifiedRecordPage: React.FC = () => {
   useEffect(() => {
     async function loadRecord() {
       try {
-        if (!hash) return;
-        const res = await fetch(`/api/journal/verify/${hash}`);
+        if (!hash) {
+          setRecord(null);
+          return;
+        }
+        const res = await fetch(`/api/journal/verify/${encodeURIComponent(hash)}`);
         const json = await res.json();
-        if (json.success && json.data) {
+        if (res.ok && json.success && json.data) {
           setRecord(json.data);
         } else {
-          // Provide institutional deterministic mock record matching hash format
-          setRecord({
-            verification_hash: hash || '0x7f4e9a1b8c3d2e5f6a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f',
-            trader_alias: 'Institutional FX Desk #4',
-            sample_size_trades: 48,
-            win_rate_pct: 58.33,
-            profit_factor: 1.84,
-            net_expectancy_pips: 14.2,
-            max_drawdown_pct: 3.2,
-            cost_of_tilt_saved: 1850.00,
-            created_at: new Date().toISOString()
-          });
+          setRecord(null);
         }
       } catch {
-        // Fallback
-        setRecord({
-          verification_hash: hash || '0x7f4e9a1b8c3d2e5f6a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f',
-          trader_alias: 'Institutional FX Desk #4',
-          sample_size_trades: 48,
-          win_rate_pct: 58.33,
-          profit_factor: 1.84,
-          net_expectancy_pips: 14.2,
-          max_drawdown_pct: 3.2,
-          cost_of_tilt_saved: 1850.00,
-          created_at: new Date().toISOString()
-        });
+        setRecord(null);
       } finally {
         setLoading(false);
       }

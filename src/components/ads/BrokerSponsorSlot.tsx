@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
@@ -106,6 +106,8 @@ export const BrokerSponsorSlot: React.FC<{
 }> = ({ placement, className = "" }) => {
   const inRouter = useInRouterContext();
   const [slot, setSlot] = useState<SponsorSlotData>(FALLBACK_BY_PLACEMENT[placement]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const impressionSentRef = useRef<string>("");
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.location?.protocol?.startsWith("http")) return;
@@ -125,7 +127,28 @@ export const BrokerSponsorSlot: React.FC<{
   }, [placement]);
 
   useEffect(() => {
-    sendTelemetry(placement, slot.sponsor_slug, "impression");
+    const key = `${placement}:${slot.sponsor_slug}`;
+    if (impressionSentRef.current === key) return;
+    if (typeof IntersectionObserver === "undefined" || !containerRef.current) {
+      impressionSentRef.current = key;
+      sendTelemetry(placement, slot.sponsor_slug, "impression");
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.45)) {
+          if (impressionSentRef.current !== key) {
+            impressionSentRef.current = key;
+            sendTelemetry(placement, slot.sponsor_slug, "impression");
+          }
+          observer.disconnect();
+        }
+      },
+      { threshold: [0.45] }
+    );
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
   }, [placement, slot.sponsor_slug]);
 
   const handleClick = () => {
@@ -136,7 +159,7 @@ export const BrokerSponsorSlot: React.FC<{
 
   if (placement === "top_liquidity_bar") {
     return (
-      <div className={`border-b border-white/[0.08] bg-[#0B1018] ${className}`}>
+      <div ref={containerRef} className={`border-b border-white/[0.08] bg-[#0B1018] ${className}`}>
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs sm:px-8 lg:px-10">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#D4AF37]">
@@ -175,6 +198,7 @@ export const BrokerSponsorSlot: React.FC<{
 
   return (
     <aside
+      ref={containerRef}
       aria-label={`Sponsored partner placement: ${slot.brand_name}`}
       className={`rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] p-5 ${className}`}
     >

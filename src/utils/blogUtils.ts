@@ -17,12 +17,10 @@ export const resolveBlogImage = (blog: Blog, size: "thumb" | "full" = "full") =>
   if (blog.image_url) return blog.image_url;
   if (blog.featured_image) return blog.featured_image;
   
-  // 4. Fallback to high-quality institutional placeholder
-  const width = size === "thumb" ? 800 : 1280;
-  const height = size === "thumb" ? 500 : 720;
-  
-  // Using a stable seed (slug) so the image doesn't change on Refresh
-  return `https://picsum.photos/seed/${blog.slug || blog.id}/${width}/${height}`;
+  // 4. Fallback to zero-API deterministic IFX Satori WebP / PNG card generator
+  const title = encodeURIComponent(blog.title || "IFXTrades Institutional Brief");
+  const cat = encodeURIComponent(blog.category || "Macro Research");
+  return `/api/og/blog?slug=${encodeURIComponent(blog.slug || String(blog.id || "brief"))}&title=${title}&category=${cat}&format=${size === "thumb" ? "webp" : "png"}`;
 };
 
 /**

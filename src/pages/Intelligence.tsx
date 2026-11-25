@@ -249,7 +249,7 @@ export const Intelligence: React.FC = () => {
 
                   {item.imageUrl && (
                     <div className="mb-4 mt-2">
-                      <img src={item.imageUrl} alt="" loading="lazy" className="max-h-64 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />
+                      <img src={item.imageUrl} alt="" className="max-h-64 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />
                       {item.imageAttribution && (
                         <span className="block text-[10px] text-slate-500 font-mono mt-1 px-1">
                           Provenance: {item.imageAttribution}

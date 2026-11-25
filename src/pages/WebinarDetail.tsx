@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { 
-  Users, ArrowRight, Share2, Play, Star, Zap, 
-  ShieldCheck, BarChart3, Check, Calendar, Clock, 
+import {
+  Users, ArrowRight, Share2, Play, Star, Zap,
+  ShieldCheck, BarChart3, Check, Calendar, Clock,
   Lock, HeartHandshake, User, Send, ChevronRight
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -97,7 +97,7 @@ export const WebinarDetail = () => {
   const [registering, setRegistering] = useState(false);
   const [sponsors, setSponsors] = useState<any[]>([]);
   const [realRegCount, setRealRegCount] = useState(0);
-  const [activeTab, setActiveTab] = useState("overview"); 
+  const [activeTab, setActiveTab] = useState("overview");
   const [questionText, setQuestionText] = useState("");
   const [submittingQuestion, setSubmittingQuestion] = useState(false);
 
@@ -140,7 +140,7 @@ export const WebinarDetail = () => {
           .from("webinar_registrations")
           .select("id", { count: "exact", head: true })
           .eq("webinar_id", id);
-        
+
         if (!error && count !== null) {
           const baseCount = webinar?.registration_count || 0;
           setRealRegCount(Math.max(baseCount, count));
@@ -161,7 +161,7 @@ export const WebinarDetail = () => {
             .from("webinar_sponsors")
             .select("*")
             .eq("webinar_id", id);
-          
+
           if (data && data.length > 0) {
             setSponsors(data.filter(s => s.active !== false));
           } else if (webinar?.metadata?.sponsors) {
@@ -191,14 +191,14 @@ export const WebinarDetail = () => {
     try {
       const currentQA = Array.isArray(webinar.q_and_a) ? [...webinar.q_and_a] : [];
       const newQA = [...currentQA, { question: questionText, answer: "Awaiting research desk response...", asked_by: user.email }];
-      
+
       const { error } = await supabase
         .from('webinars')
         .update({ q_and_a: newQA })
         .eq('id', id);
 
       if (error) throw error;
-      
+
       // Invalidate query to trigger live refresh
       queryClient.invalidateQueries({ queryKey: ['webinar', id] });
 
@@ -339,7 +339,7 @@ export const WebinarDetail = () => {
         path={`/webinars/${id}`}
         type="article"
       />
-      
+
       {/* Dynamic Navigation & Title Bar */}
       <div className="bg-[#121214]/60 border-b border-zinc-800 py-6 relative z-10 backdrop-blur-md shadow-xl">
         <div className="max-w-7xl mx-auto px-4 md:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -368,24 +368,24 @@ export const WebinarDetail = () => {
               <h1 className="text-xl md:text-2xl font-black text-white tracking-tight uppercase leading-snug">{webinar.title}</h1>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-4 justify-between sm:justify-end w-full sm:w-auto">
             <div className="flex items-center gap-2 text-zinc-400 text-[10px] font-mono font-bold uppercase tracking-widest">
               <Users className="w-4 h-4 text-[#0071e3]" />
               <span>{realRegCount} Registered</span>
             </div>
-            
+
             <div className="flex items-center gap-2">
               {isUpcoming && !isRegistered && (
-                <button 
+                <button
                   onClick={() => document.getElementById("registration-card")?.scrollIntoView({ behavior: "smooth" })}
                   className="lg:hidden px-4 py-2 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[9px] font-black uppercase tracking-widest rounded-xl transition-all active:scale-95 shrink-0"
                 >
                   Secure Seat
                 </button>
               )}
-              
-              <button 
+
+              <button
                 onClick={() => {
                   const url = globalThis.location.href.split('?')[0];
                   navigator.clipboard.writeText(url);
@@ -403,49 +403,49 @@ export const WebinarDetail = () => {
 
       {/* Main Container */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 relative z-10">
-        
+
         {/* Dynamic co-branding partner block (High Visual Priority) */}
         {partnerName && webinar.metadata?.co_brand_active !== false && (
           <div className="mb-8 p-8 md:p-10 rounded-3xl bg-gradient-to-r from-amber-500/[0.02] to-transparent border border-amber-500/15 relative overflow-hidden group shadow-2xl">
-             <div className="absolute top-0 right-0 p-8 opacity-[0.02] pointer-events-none">
-                <HeartHandshake className="w-40 h-40 text-amber-500" />
-             </div>
-             <div className="flex flex-col md:flex-row items-center justify-between gap-8">
-                <div className="space-y-3 text-center md:text-left">
-                   <span className="text-[9px] font-black text-amber-500 uppercase tracking-widest block font-mono">Exclusive Brand Partnership</span>
-                   <h3 className="text-xl md:text-2xl font-black text-white tracking-tight uppercase leading-none">
-                      IFX Trades <span className="text-amber-500">&amp;</span> {partnerName}
-                   </h3>
-                   <p className="text-[11px] text-zinc-500 max-w-xl leading-relaxed">
-                      A co-branded institutional masterclass engineered for professional clients and brokers. Integrated analysis pipelines and premium execution algorithms.
-                   </p>
+            <div className="absolute top-0 right-0 p-8 opacity-[0.02] pointer-events-none">
+              <HeartHandshake className="w-40 h-40 text-amber-500" />
+            </div>
+            <div className="flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="space-y-3 text-center md:text-left">
+                <span className="text-[9px] font-black text-amber-500 uppercase tracking-widest block font-mono">Exclusive Brand Partnership</span>
+                <h3 className="text-xl md:text-2xl font-black text-white tracking-tight uppercase leading-none">
+                  IFX Trades <span className="text-amber-500">&amp;</span> {partnerName}
+                </h3>
+                <p className="text-[11px] text-zinc-500 max-w-xl leading-relaxed">
+                  A co-branded institutional masterclass engineered for professional clients and brokers. Integrated analysis pipelines and premium execution algorithms.
+                </p>
+              </div>
+              {partnerLogo && (
+                <div className="p-4 bg-zinc-950/80 border border-zinc-800 rounded-2xl shrink-0 shadow-lg">
+                  <img src={partnerLogo} alt={partnerName} className="h-8 w-auto object-contain opacity-90" />
                 </div>
-                {partnerLogo && (
-                   <div className="p-4 bg-zinc-950/80 border border-zinc-800 rounded-2xl shrink-0 shadow-lg">
-                      <img src={partnerLogo} alt={partnerName} className="h-8 w-auto object-contain opacity-90" />
-                   </div>
-                )}
-             </div>
+              )}
+            </div>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-10">
-          
+
           {/* LEFT: Main Content & Media (8 cols) */}
           <div className="lg:col-span-8 space-y-10">
-            
+
             {/* Dynamic Media Section */}
             <div className="relative aspect-video bg-zinc-950 rounded-3xl overflow-hidden border border-zinc-800 shadow-[0_20px_50px_rgba(0,0,0,0.6)] group ring-1 ring-white/5">
               {(() => {
                 if (isLive) {
                   const url = webinar.streaming_url || "";
                   const isEmbed = url.includes("youtube.com") || url.includes("youtu.be") || url.includes("embed") || url.includes("vimeo.com");
-                  
+
                   if (isEmbed) {
                     return (
                       <div className="aspect-video bg-black w-full h-full flex items-center justify-center">
-                        <iframe 
-                          src={url} 
+                        <iframe
+                          src={url}
                           title={webinar.title}
                           className="w-full h-full border-none"
                           allowFullScreen
@@ -456,7 +456,7 @@ export const WebinarDetail = () => {
                   }
 
                   return (
-                    <VideoPlayer 
+                    <VideoPlayer
                       src={url}
                       title={webinar.title}
                       isLive={true}
@@ -472,14 +472,14 @@ export const WebinarDetail = () => {
                           <BarChart3 className="w-6 h-6 text-[#0071e3]" />
                         </div>
                         <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight uppercase leading-none">
-                          Masterclass Archive <br/>
+                          Masterclass Archive <br />
                           <span className="text-[#0071e3]">Clearance Granted</span>
                         </h2>
                         <p className="text-[11px] text-zinc-500 max-w-sm mx-auto leading-relaxed">
                           Click below to stream the recorded session directly from the secure archival desks.
                         </p>
                         {webinar.recording_url ? (
-                          <button 
+                          <button
                             onClick={() => globalThis.open(webinar.recording_url, '_blank')}
                             className="inline-flex items-center gap-2 px-8 py-3.5 bg-white text-black font-black text-[10px] uppercase tracking-wider rounded-xl hover:bg-zinc-200 transition-all shadow-xl"
                           >
@@ -493,12 +493,15 @@ export const WebinarDetail = () => {
                     </div>
                   );
                 }
-                
+
                 // Upcoming Cover Display
                 return (
                   <img 
-                    src={webinar.webinar_image_url || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop"} 
+                    src={webinar.webinar_image_url || "/webinar_masterclass.png"} 
                     alt={webinar.title} 
+                    onError={(e) => {
+                      e.currentTarget.src = "/webinar_masterclass.png";
+                    }}
                     className="w-full h-full object-cover opacity-90 transition-transform duration-700 ease-out group-hover:scale-102" 
                   />
                 );
@@ -510,22 +513,22 @@ export const WebinarDetail = () => {
               <div className="p-6 rounded-3xl bg-neutral-900/40 border border-zinc-800 space-y-5">
                 <span className="text-[8px] font-black text-zinc-500 uppercase tracking-widest block text-center font-mono">Masterclass Headline Sponsors</span>
                 <div className="flex flex-wrap items-center justify-center gap-6">
-                   {sponsors.map((sponsor) => (
-                      <a 
-                        key={sponsor.id}
-                        href={sponsor.website_url || "#"} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
-                        className="px-4 py-3 bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 rounded-xl transition-all flex items-center gap-2.5 group"
-                      >
-                         {sponsor.logo_url ? (
-                            <img src={sponsor.logo_url} alt={sponsor.name} className="h-5 w-auto object-contain opacity-60 group-hover:opacity-100 transition-opacity" />
-                         ) : (
-                            <span className="text-[9px] font-black text-white uppercase tracking-wider">{sponsor.name}</span>
-                         )}
-                         <span className="text-[7.5px] font-black uppercase tracking-widest text-[#0071e3] opacity-60 group-hover:opacity-100">{sponsor.tier}</span>
-                      </a>
-                   ))}
+                  {sponsors.map((sponsor) => (
+                    <a
+                      key={sponsor.id}
+                      href={sponsor.website_url || "#"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-3 bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 rounded-xl transition-all flex items-center gap-2.5 group"
+                    >
+                      {sponsor.logo_url ? (
+                        <img src={sponsor.logo_url} alt={sponsor.name} className="h-5 w-auto object-contain opacity-60 group-hover:opacity-100 transition-opacity" />
+                      ) : (
+                        <span className="text-[9px] font-black text-white uppercase tracking-wider">{sponsor.name}</span>
+                      )}
+                      <span className="text-[7.5px] font-black uppercase tracking-widest text-[#0071e3] opacity-60 group-hover:opacity-100">{sponsor.tier}</span>
+                    </a>
+                  ))}
                 </div>
               </div>
             )}
@@ -541,9 +544,8 @@ export const WebinarDetail = () => {
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => setActiveTab(tab.toLowerCase())}
-                        className={`px-5 py-3 text-[10px] font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${
-                          isActive ? "text-[#0071e3]" : "text-zinc-500 hover:text-zinc-300"
-                        }`}
+                        className={`px-5 py-3 text-[10px] font-black uppercase tracking-widest transition-all relative whitespace-nowrap ${isActive ? "text-[#0071e3]" : "text-zinc-500 hover:text-zinc-300"
+                          }`}
                       >
                         {tab}
                         {isActive && <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#0071e3] shadow-[0_0_8px_rgba(0,113,227,0.5)]" />}
@@ -560,7 +562,7 @@ export const WebinarDetail = () => {
                     {webinar.about_content && (
                       <p className="text-[11.5px] text-zinc-400 leading-relaxed whitespace-pre-line bg-zinc-900/20 border border-zinc-800 p-5 rounded-2xl font-medium">{webinar.about_content}</p>
                     )}
-                    
+
                     {/* Bento Box Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
                       {/* Box 1: Outcomes */}
@@ -580,7 +582,7 @@ export const WebinarDetail = () => {
                               ))
                             ) : (
                               <li className="flex items-start gap-2.5 text-[11px] text-zinc-500 italic">
-                                 <span>Learning points not yet specified for this session.</span>
+                                <span>Learning points not yet specified for this session.</span>
                               </li>
                             )}
                           </ul>
@@ -632,14 +634,17 @@ export const WebinarDetail = () => {
                     </div>
                   </div>
                 )}
-                
+
                 {activeTab === "speaker" && (
                   <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-8">
                     <div className="flex flex-col md:flex-row gap-8 md:gap-10 items-center bg-neutral-900/40 border border-zinc-800 rounded-3xl p-8">
                       <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl overflow-hidden shrink-0 border border-zinc-800 shadow-xl relative group">
                         <img 
-                          src={webinar.speaker_profile_url || "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=2000?auto=format&fit=crop"} 
+                          src={webinar.speaker_profile_url || "/assets/images/categories/macro-intelligence.svg"} 
                           alt={webinar.speaker_name}
+                          onError={(e) => {
+                            e.currentTarget.src = "/assets/images/categories/macro-intelligence.svg";
+                          }}
                           className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
                         />
                       </div>
@@ -647,7 +652,7 @@ export const WebinarDetail = () => {
                         <div>
                           <h3 className="text-lg md:text-xl font-black text-white uppercase">{webinar.speaker_name}</h3>
                           {webinar.speaker_role && (
-                             <p className="text-[#0071e3] font-black uppercase tracking-widest text-[8.5px] mt-1 font-mono">{webinar.speaker_role}</p>
+                            <p className="text-[#0071e3] font-black uppercase tracking-widest text-[8.5px] mt-1 font-mono">{webinar.speaker_role}</p>
                           )}
                         </div>
                         {webinar.metadata?.author_bio && (
@@ -665,8 +670,8 @@ export const WebinarDetail = () => {
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                           {webinar.speaker_images.map((imgUrl, idx) => (
                             <div key={idx} className="aspect-square rounded-2xl overflow-hidden border border-zinc-800 bg-neutral-900/20 group hover:border-zinc-700 transition-all duration-300">
-                              <img 
-                                src={imgUrl} 
+                              <img
+                                src={imgUrl}
                                 alt={`${webinar.speaker_name} showcase ${idx + 1}`}
                                 className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity duration-300"
                               />
@@ -691,16 +696,16 @@ export const WebinarDetail = () => {
                       <form onSubmit={handlePostQuestion} className="p-5 rounded-2xl bg-neutral-900/40 border border-zinc-800 space-y-4">
                         <span className="text-[8px] font-black text-zinc-500 uppercase tracking-widest block font-mono">Submit strategy transmission to quantitative desk</span>
                         <div className="flex gap-4">
-                          <input 
-                            type="text" 
-                            placeholder="State your systematic trading query..." 
+                          <input
+                            type="text"
+                            placeholder="State your systematic trading query..."
                             value={questionText}
                             onChange={(e) => setQuestionText(e.target.value)}
                             disabled={submittingQuestion}
                             className="flex-1 bg-black border border-zinc-800 rounded-xl px-4 py-3 text-xs text-white outline-none focus:border-zinc-700 transition-all placeholder:text-zinc-600"
                           />
-                          <button 
-                            type="submit" 
+                          <button
+                            type="submit"
                             disabled={submittingQuestion || !questionText.trim()}
                             className="px-6 py-3 bg-white hover:bg-zinc-200 text-black text-[10px] font-black uppercase tracking-widest rounded-xl disabled:opacity-50 transition-all flex items-center gap-2 shrink-0"
                           >
@@ -743,14 +748,14 @@ export const WebinarDetail = () => {
               </div>
             </div>
           </div>
- 
+
           {/* RIGHT: Embedded Registration Page Card (4 cols) */}
           <div id="registration-card" className="lg:col-span-4">
             <div className="bg-[#121214]/80 backdrop-blur-md border border-zinc-800 rounded-3xl p-6 md:p-8 shadow-[0_10px_30px_rgba(0,0,0,0.5)] relative overflow-hidden space-y-6 ring-1 ring-white/5">
               <div className="absolute top-0 right-0 p-6 opacity-[0.01] pointer-events-none transform translate-x-4 -translate-y-4">
-                 <ShieldCheck className="w-40 h-40 text-emerald-500" />
+                <ShieldCheck className="w-40 h-40 text-emerald-500" />
               </div>
-              
+
               {/* Dynamic Countdown Timer */}
               {(isUpcoming || isLive) && (
                 <WebinarCountdown dateTime={webinar.date_time} />
@@ -762,13 +767,13 @@ export const WebinarDetail = () => {
                     // EMBEDDED REGISTRATION INTERFACE
                     <div className="space-y-5">
                       <div className="space-y-2">
-                         <span className="text-[7.5px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-                            Seat Allocation Active
-                         </span>
-                         <h3 className="text-lg font-black text-white uppercase tracking-tight">Claim Briefing Seat</h3>
-                         <p className="text-[11px] text-zinc-500 leading-relaxed">
-                            Complete details to generate execution keys for this masterclass cycle.
-                         </p>
+                        <span className="text-[7.5px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
+                          Seat Allocation Active
+                        </span>
+                        <h3 className="text-lg font-black text-white uppercase tracking-tight">Claim Briefing Seat</h3>
+                        <p className="text-[11px] text-zinc-500 leading-relaxed">
+                          Complete details to generate execution keys for this masterclass cycle.
+                        </p>
                       </div>
 
                       <form onSubmit={handleInlineRegister} className="space-y-4">
@@ -776,8 +781,8 @@ export const WebinarDetail = () => {
                           <label className="text-[8.5px] font-black text-zinc-500 uppercase tracking-widest block font-mono">Full Name</label>
                           <div className="relative">
                             <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600" />
-                            <input 
-                              type="text" 
+                            <input
+                              type="text"
                               required
                               placeholder="Sarah Jenkins"
                               value={regName}
@@ -791,8 +796,8 @@ export const WebinarDetail = () => {
                           <label className="text-[8.5px] font-black text-zinc-500 uppercase tracking-widest block font-mono">Corporate Email Address</label>
                           <div className="relative">
                             <Send className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-600" />
-                            <input 
-                              type="email" 
+                            <input
+                              type="email"
                               required
                               placeholder="s.jenkins@brokerage.com"
                               value={regEmail}
@@ -802,7 +807,7 @@ export const WebinarDetail = () => {
                           </div>
                         </div>
 
-                        <button 
+                        <button
                           type="submit"
                           disabled={registering}
                           className="w-full py-3.5 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[10px] font-black uppercase tracking-[0.15em] rounded-xl shadow-lg shadow-blue-500/20 transition-all flex items-center justify-center gap-1 group"
@@ -815,48 +820,48 @@ export const WebinarDetail = () => {
                   ) : (
                     // TICKETING AND CLEARANCE CONFIRMED STATE
                     <div className="space-y-5 text-center py-4">
-                        <>
-                          <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-2">
-                             <Check className="w-6 h-6 text-emerald-400" />
-                          </div>
-                          <div className="space-y-2">
-                             <span className="text-[8px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-                                Seat Verified
-                             </span>
-                             <h3 className="text-base font-black text-white uppercase tracking-tight">Access Confirmed</h3>
-                             <p className="text-[11px] text-zinc-500 leading-relaxed">
-                                Your seat is successfully reserved. Use the live stream dispatch bridge below to connect.
-                             </p>
-                          </div>
+                      <>
+                        <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-2">
+                          <Check className="w-6 h-6 text-emerald-400" />
+                        </div>
+                        <div className="space-y-2">
+                          <span className="text-[8px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
+                            Seat Verified
+                          </span>
+                          <h3 className="text-base font-black text-white uppercase tracking-tight">Access Confirmed</h3>
+                          <p className="text-[11px] text-zinc-500 leading-relaxed">
+                            Your seat is successfully reserved. Use the live stream dispatch bridge below to connect.
+                          </p>
+                        </div>
 
-                          <div className="p-4 bg-black/40 border border-zinc-800 rounded-2xl text-left space-y-2.5 text-[10px]">
-                             <div className="text-zinc-500 font-bold uppercase tracking-wider text-[8px] font-mono">Client Credentials:</div>
-                             <div className="text-zinc-400 flex justify-between">
-                               <span className="text-zinc-600">Client:</span>
-                               <span className="font-mono">{regName || user?.email}</span>
-                             </div>
-                             <div className="text-zinc-400 flex justify-between">
-                               <span className="text-zinc-600">Schedule:</span>
-                               <span>{new Date(webinar.date_time).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
-                             </div>
-                             <div className="text-zinc-400 flex justify-between">
-                               <span className="text-zinc-600">Lead Strategist:</span>
-                               <span>{webinar.speaker_name}</span>
-                             </div>
+                        <div className="p-4 bg-black/40 border border-zinc-800 rounded-2xl text-left space-y-2.5 text-[10px]">
+                          <div className="text-zinc-500 font-bold uppercase tracking-wider text-[8px] font-mono">Client Credentials:</div>
+                          <div className="text-zinc-400 flex justify-between">
+                            <span className="text-zinc-600">Client:</span>
+                            <span className="font-mono">{regName || user?.email}</span>
                           </div>
+                          <div className="text-zinc-400 flex justify-between">
+                            <span className="text-zinc-600">Schedule:</span>
+                            <span>{new Date(webinar.date_time).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
+                          </div>
+                          <div className="text-zinc-400 flex justify-between">
+                            <span className="text-zinc-600">Lead Strategist:</span>
+                            <span>{webinar.speaker_name}</span>
+                          </div>
+                        </div>
 
-                          {isLive && webinar.streaming_url && (
-                            <a 
-                              href={webinar.streaming_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="w-full py-3.5 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[10px] font-black uppercase tracking-[0.15em] rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-1.5 group animate-pulse"
-                            >
-                              Join Live Stream Now
-                              <Play className="w-3.5 h-3.5 fill-current" />
-                            </a>
-                          )}
-                        </>
+                        {isLive && webinar.streaming_url && (
+                          <a
+                            href={webinar.streaming_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full py-3.5 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[10px] font-black uppercase tracking-[0.15em] rounded-xl shadow-lg shadow-blue-500/25 transition-all flex items-center justify-center gap-1.5 group animate-pulse"
+                          >
+                            Join Live Stream Now
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                          </a>
+                        )}
+                      </>
                     </div>
                   )}
                 </>
@@ -864,17 +869,17 @@ export const WebinarDetail = () => {
                 // PAST/RECORDED MASTERCLASS DATA
                 <div className="space-y-5">
                   <div className="space-y-2">
-                     <span className="text-[8px] font-black text-zinc-500 bg-zinc-900 border border-zinc-850 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-                        Session Concluded
-                     </span>
-                     <h3 className="text-lg font-black text-white uppercase tracking-tight">Archived Session</h3>
-                     <p className="text-[11px] text-zinc-500 leading-relaxed">
-                        This masterclass cycle has fully ended. Archive streaming link is active on the left stage.
-                     </p>
+                    <span className="text-[8px] font-black text-zinc-500 bg-zinc-900 border border-zinc-850 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
+                      Session Concluded
+                    </span>
+                    <h3 className="text-lg font-black text-white uppercase tracking-tight">Archived Session</h3>
+                    <p className="text-[11px] text-zinc-500 leading-relaxed">
+                      This masterclass cycle has fully ended. Archive streaming link is active on the left stage.
+                    </p>
                   </div>
-                  
+
                   {webinar.recording_url && (
-                    <button 
+                    <button
                       onClick={() => globalThis.open(webinar.recording_url, '_blank')}
                       className="w-full py-3.5 bg-zinc-800 hover:bg-zinc-700 text-white text-[10px] font-black uppercase tracking-[0.15em] rounded-xl transition-all flex items-center justify-center gap-1.5 group"
                     >
@@ -887,30 +892,30 @@ export const WebinarDetail = () => {
 
               {/* General Technical Specifications block */}
               <div className="pt-5 border-t border-zinc-800/80 space-y-4">
-                 <h4 className="text-[8.5px] font-black text-white uppercase tracking-widest font-mono">Specifications</h4>
-                 <div className="space-y-2.5 text-[9px] text-zinc-500 uppercase tracking-wider font-bold">
-                    <div className="flex justify-between">
-                       <span className="text-zinc-600 font-mono">Format</span>
-                       <span className="text-emerald-400 font-mono">Online Stream</span>
-                     </div>
-                     <div className="flex justify-between">
-                       <span className="text-zinc-600 font-mono">Capacity</span>
-                       <span>{webinar.max_attendees} Slots</span>
-                     </div>
-                     <div className="flex justify-between">
-                       <span className="text-zinc-600 font-mono">Q&amp;A Panel</span>
-                       <span>Interactive</span>
-                     </div>
+                <h4 className="text-[8.5px] font-black text-white uppercase tracking-widest font-mono">Specifications</h4>
+                <div className="space-y-2.5 text-[9px] text-zinc-500 uppercase tracking-wider font-bold">
+                  <div className="flex justify-between">
+                    <span className="text-zinc-600 font-mono">Format</span>
+                    <span className="text-emerald-400 font-mono">Online Stream</span>
                   </div>
-               </div>
- 
+                  <div className="flex justify-between">
+                    <span className="text-zinc-600 font-mono">Capacity</span>
+                    <span>{webinar.max_attendees} Slots</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-600 font-mono">Q&amp;A Panel</span>
+                    <span>Interactive</span>
+                  </div>
+                </div>
               </div>
+
             </div>
-  
           </div>
+
         </div>
       </div>
-    );
-  };
-  
-  export default WebinarDetail;
+    </div>
+  );
+};
+
+export default WebinarDetail;

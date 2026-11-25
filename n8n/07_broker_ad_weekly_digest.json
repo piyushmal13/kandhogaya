@@ -1,0 +1,28 @@
+{
+  "name": "IFXTrades — 07 Weekly Sponsored Broker ROI Digest",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "weeks", "weeksInterval": 1 }] } },
+      "name": "Weekly Monday Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ifxtrades.com/api/ads/telemetry/summary",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-admin-key", "value": "={{$env.IFX_ADMIN_SECRET_KEY}}" }]
+        }
+      },
+      "name": "Fetch Per-Sponsor Ad Telemetry",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday Trigger": { "main": [[{ "node": "Fetch Per-Sponsor Ad Telemetry", "type": "main", "index": 0 }]] }
+  }
+}
