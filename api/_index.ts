@@ -1186,6 +1186,14 @@ app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
 
 // Admin-managed creative banners and promotional placements.
 const BANNER_PLACEMENTS = ["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"];
+app.get("/api/admin/manage/content", AdminManageController.getContentPosts);
+app.post("/api/admin/manage/content", AdminManageController.createContentPost);
+app.post("/api/admin/manage/content/import", AdminManageController.importContentPosts);
+app.patch("/api/admin/manage/content/:id", AdminManageController.updateContentPost);
+app.delete("/api/admin/manage/content/:id", AdminManageController.deleteContentPost);
+app.get("/api/admin/manage/blog-comments", AdminManageController.getPendingBlogComments);
+app.patch("/api/admin/manage/blog-comments/:id", AdminManageController.moderateBlogComment);
+
 app.get("/api/admin/manage/webinars", requireAdminKey, async (_req: Request, res: Response) => {
   const { data, error } = await getSupabase().from("webinar_events").select("*").order("scheduled_at", { ascending: false });
   if (error) return res.status(400).json({ success: false, error: error.message });
