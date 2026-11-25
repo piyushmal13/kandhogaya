@@ -35,6 +35,9 @@ import { JournalSyncController } from "./server-api/controllers/JournalSyncContr
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
 import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
+import { OgImageController } from "./server-api/controllers/OgImageController";
+import { SponsorSlotController } from "./server-api/controllers/SponsorSlotController";
+import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -92,6 +95,7 @@ async function startServer() {
   apiRouter.get("/intelligence/calendar", IntelligenceController.getCalendar);
   apiRouter.get("/intelligence/market", IntelligenceController.getMarketQuotes);
   apiRouter.get("/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
+  apiRouter.get("/cron/ingest-wire", IntelligenceController.cronIngestWire);
 
   // Strategy Risk Auditor & Code Telemetry
   apiRouter.post("/audit-strategy", sensitiveLimiter, StrategyAuditorController.auditStrategy);
@@ -125,18 +129,27 @@ async function startServer() {
   apiRouter.get("/admin/manage/campaigns",        AdminManageController.getCampaigns);
   apiRouter.post("/admin/manage/campaigns",       AdminManageController.createCampaign);
   apiRouter.patch("/admin/manage/campaigns/:id",  AdminManageController.updateCampaign);
-  apiRouter.delete("/admin/manage/campaigns/:id", AdminManageController.deleteSponsor);
+  apiRouter.delete("/admin/manage/campaigns/:id", AdminManageController.deleteCampaign);
   apiRouter.get("/admin/manage/leads",            AdminManageController.getLeads);
   apiRouter.post("/crm/leads",                         AdminManageController.createLead);
   apiRouter.patch("/crm/leads/:id/stage",               AdminManageController.updateLeadStage);
   apiRouter.post("/crm/leads/:id/activities",           AdminManageController.addLeadActivity);
   apiRouter.post("/crm/partners",                       AdminManageController.createCrmPartner);
 
-  // Telegram & WhatsApp Community Broadcaster
+  // IFXTrades Community Chat & Forum Threads
+  apiRouter.get("/community/messages", CommunityController.getMessages);
+  apiRouter.post("/community/messages", authenticate, CommunityController.postMessage);
+  apiRouter.get("/community/threads", CommunityController.getThreads);
+  apiRouter.post("/community/threads", authenticate, CommunityController.createThread);
+  apiRouter.post("/community/threads/:id/upvote", CommunityController.upvoteThread);
+
+  // Telegram, WhatsApp & LinkedIn Live Human-Brain Broadcaster
   apiRouter.get("/broadcast/status", BroadcastController.getStatus);
   apiRouter.get("/broadcast/preview", BroadcastController.getPreview);
   apiRouter.get("/broadcast/history", BroadcastController.getHistory);
   apiRouter.post("/broadcast/dispatch", BroadcastController.dispatch);
+  apiRouter.post("/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
+  apiRouter.get("/cron/live-broadcaster", BroadcastController.cronAutoBroadcast);
 
   // Infrastructure Fulfillment & Financial Settlements
   apiRouter.post("/tradebook/analyze", async (req, res) => {
@@ -185,8 +198,13 @@ async function startServer() {
   apiRouter.post("/crm/algo-projects/:id/activities", authenticate, CustomAlgoProjectController.addActivity);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
   
-  // Zero-Touch Webhooks
-  apiRouter.post("/webhooks/payment", PaymentController.handleWebhook);
+  // Non-Custodial Crypto Settlement, OG Cards & Broker Ad Slots
+  apiRouter.get("/payments/crypto-config", PaymentController.getCryptoConfig);
+  apiRouter.post("/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
+  apiRouter.get("/og/blog", OgImageController.getBlogOgImage);
+  apiRouter.get("/ads/slots", SponsorSlotController.getSlots);
+  apiRouter.post("/ads/telemetry", SponsorSlotController.recordTelemetry);
+  apiRouter.get("/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 
   // Administrative Command
   apiRouter.get("/admin/stats", authenticate, AdminController.getDashboardStats);
@@ -219,6 +237,11 @@ async function startServer() {
   apiRouter.post("/crm/contacts/:id/convert", authenticate, CrmController.convertContactToDeal);
   apiRouter.get("/crm/deals", authenticate, CrmController.getDeals);
   apiRouter.post("/crm/deals", authenticate, CrmController.createDeal);
+  apiRouter.get("/crm/deals/register", authenticate, CrmController.getDealsRegister);
+  apiRouter.get("/crm/followups", authenticate, CrmController.getFollowUps);
+  apiRouter.post("/crm/followups", authenticate, CrmController.createFollowUp);
+  apiRouter.patch("/crm/followups/:id", authenticate, CrmController.updateFollowUp);
+  apiRouter.delete("/crm/followups/:id", authenticate, CrmController.deleteFollowUp);
   apiRouter.get("/crm/deals/:id", authenticate, CrmController.getDealById);
   apiRouter.patch("/crm/deals/:id", authenticate, CrmController.updateDeal);
   apiRouter.delete("/crm/deals/:id", authenticate, CrmController.deleteDeal);
@@ -226,10 +249,10 @@ async function startServer() {
   apiRouter.post("/crm/activities", authenticate, CrmController.createActivity);
   apiRouter.get("/crm/metrics", authenticate, CrmController.getMetrics);
   apiRouter.post("/crm/events/dispatch", authenticate, CrmController.dispatchManualEvent);
-
-  // IFXTrades Community Chat — Multi-Room Trader Network
-  apiRouter.get("/community/messages", CommunityController.getMessages);
-  apiRouter.post("/community/messages", authenticate, CommunityController.postMessage);
+  apiRouter.get("/crm/kanban", CrmOffloadController.getKanbanBoard);
+  apiRouter.post("/crm/kanban/deals", CrmOffloadController.createSponsorDeal);
+  apiRouter.patch("/crm/kanban/deals/:id", CrmOffloadController.updateSponsorDealStage);
+  apiRouter.patch("/crm/kanban/leads/:id", CrmOffloadController.updateRetailLeadStage);
 
   // Broker-Sponsored Webinars (Public with CRM Attribution)
   apiRouter.post("/webinars/:id/register", WebinarController.registerWebinar);

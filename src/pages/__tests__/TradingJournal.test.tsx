@@ -27,7 +27,7 @@ const trade = {
 const setup = async (trades = [] as typeof trade[]) => {
   vi.mocked(journalService.fetchOrCreateDefaultAccount).mockResolvedValue(account);
   vi.mocked(journalService.fetchTrades).mockResolvedValue(trades as any);
-  vi.mocked(journalService.bulkUpsertTrades).mockResolvedValue({ inserted: 0, skipped: 0 });
+  vi.mocked(journalService.bulkUpsertTrades).mockResolvedValue({ inserted: 0, skipped: 0, total: 0 });
   vi.mocked(journalService.fetchLogbookEntries).mockResolvedValue([]);
   render(<TradingJournal />);
   await waitFor(() => expect(journalService.fetchTrades).toHaveBeenCalled());

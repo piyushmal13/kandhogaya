@@ -320,15 +320,12 @@ export const Pricing: React.FC = () => {
         {/* Accepted Settlement Rails */}
         <div className="p-8 rounded-3xl border border-white/[0.06] bg-[#0F141D] max-w-4xl mx-auto space-y-4 text-center">
           <div className="text-xs font-black uppercase tracking-widest text-[#C6A85A]">
-            Institutional Settlement Infrastructure
+            Non-Custodial On-Chain Settlement
           </div>
           <p className="text-xs text-[#8A9AAB] max-w-xl mx-auto font-normal">
-            We accept global institutional payment methods with instant automated license key generation upon confirmation.
+            All Tradebook Pro Passes and software milestones settle directly on-chain in stablecoins with automated public RPC TXID verification.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Bank Wire / SWIFT</span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Visa / Mastercard</span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-blue-500/30 text-blue-400 rounded-lg text-[9px] font-mono uppercase font-bold">UPI (PhonePe, GPay)</span>
             {USDT_NETWORKS.map((n) => (
               <span key={n.id} className={`px-3.5 py-1.5 bg-[#0B0D10] ${n.borderColor} border rounded-lg text-[9px] font-mono ${n.color} uppercase font-bold`}>
                 {n.name}

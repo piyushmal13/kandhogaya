@@ -9,6 +9,7 @@ import { marketService } from "./marketService";
 import { faqService } from "./faqService";
 import { bannerService } from "./bannerService";
 import { CRMService } from "../core/crmService";
+import { getAllMdxBlogs, getMdxBlogBySlug } from "../lib/content/mdxEngine";
 
 /**
  * Institutional Reliability Wrappers
@@ -188,40 +189,101 @@ export const subscribeToAlgo = async (userId: string, algoId: string, durationDa
 // --- BLOG / CONTENT ---
 
 export const getBlogPosts = async (page = 0, pageSize = 9, searchQuery = "") => {
+  const mdxMapped = getAllMdxBlogs().map((p) => ({
+    id: `mdx-${p.slug}`,
+    author_id: "ifx-desk",
+    category: p.category,
+    title: p.title,
+    bold_headline: p.bold_headline,
+    slug: p.slug,
+    content_type: "article",
+    status: "published",
+    body: p.body,
+    content: p.excerpt,
+    featured_image: p.image_url,
+    image_url: p.image_url,
+    created_at: p.published_at,
+    author_name: p.author,
+    author_bio: "IFXTrades Quantitative Research Desk",
+    metadata: {
+      tags: p.tags,
+      key_insights: p.key_insights,
+      reading_time: p.reading_time,
+      excerpt: p.excerpt,
+    },
+  })) as unknown as Blog[];
+
+  let dbPosts: Blog[] = [];
   try {
     let query = supabase
       .from('content_posts')
       .select('id, author_id, category, title, slug, content_type, status, featured_image, image_url, created_at, metadata, author_bio')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
-      .range(page * pageSize, (page + 1) * pageSize - 1);
+      .range(0, 29);
 
     if (searchQuery) {
       query = query.ilike('title', `%${searchQuery}%`);
     }
 
-    const posts = await safeQuery<Blog[]>(query);
-    if (!posts || posts.length === 0) {
-      return [];
-    }
-    return posts;
-  } catch (err) {
-    console.error("Institutional Blog Fetch Error:", err);
-    return [];
+    const res = await safeQuery<Blog[]>(query);
+    if (Array.isArray(res)) dbPosts = res;
+  } catch {
+    // Non-blocking fallback to Git MDX archive
   }
+
+  const seenSlugs = new Set<string>();
+  const combined: Blog[] = [];
+  for (const post of [...mdxMapped, ...dbPosts]) {
+    if (!post?.slug || seenSlugs.has(post.slug)) continue;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const hay = `${post.title} ${post.category} ${(post as any).content || ""}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    seenSlugs.add(post.slug);
+    combined.push(post);
+  }
+
+  const start = page * pageSize;
+  return combined.slice(start, start + pageSize);
 };
 
-
 export const getBlogPostBySlug = async (slug: string) => {
+  const mdx = getMdxBlogBySlug(slug);
+  if (mdx) {
+    return {
+      id: `mdx-${mdx.slug}`,
+      author_id: "ifx-desk",
+      category: mdx.category,
+      title: mdx.title,
+      bold_headline: mdx.bold_headline,
+      slug: mdx.slug,
+      content_type: "article",
+      status: "published",
+      body: mdx.body,
+      content: mdx.body,
+      featured_image: mdx.image_url,
+      image_url: mdx.image_url,
+      created_at: mdx.published_at,
+      author_name: mdx.author,
+      author_bio: "IFXTrades Quantitative Research Desk",
+      metadata: {
+        tags: mdx.tags,
+        key_insights: mdx.key_insights,
+        reading_time: mdx.reading_time,
+        excerpt: mdx.excerpt,
+      },
+    } as unknown as Blog;
+  }
+
   const { data, error } = await supabase
     .from('content_posts')
     .select('id, author_id, category, title, slug, content_type, status, body, content, featured_image, image_url, created_at, metadata, author_bio')
     .eq('slug', slug)
     .single();
-  
-  if (error) {
-    return null;
-  }
+
+  if (error) return null;
   return data as Blog;
 };
 

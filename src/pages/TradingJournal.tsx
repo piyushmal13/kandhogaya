@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { 
-  BookOpen, 
-  Upload, 
-  FileText, 
-  TrendingUp, 
-  ShieldCheck, 
-  PieChart, 
-  Layers, 
-  CheckCircle2, 
+import {
+  BookOpen,
+  Upload,
+  FileText,
+  TrendingUp,
+  ShieldCheck,
+  PieChart,
+  Layers,
+  CheckCircle2,
   AlertTriangle,
   ArrowUpRight,
   ArrowDownRight,
@@ -24,6 +24,19 @@ import { parseMt5Report } from "../utils/mt5Parser";
 import { calculateJournalAnalytics } from "../utils/journalAnalytics";
 import { evaluateTradeRisks, type TradeRiskAlert } from "../utils/tradeRiskGuard";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
+import { StatementImportModal } from "../components/journal/StatementImportModal";
+import { TradebookDiagnosticsPanel } from "../components/journal/TradebookDiagnosticsPanel";
+import { TradeInterrogationModal } from "../components/journal/TradeInterrogationModal";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { PurchaseModal } from "../components/payments/PurchaseModal";
+import {
+  analyzeTradebookDiagnostics,
+  DEFAULT_DESK_RULES,
+  getTradeKey,
+  type CalendarReleaseInput,
+  type DeskRulesConfig,
+  type TradeInterrogation,
+} from "../utils/tradebookDiagnostics";
 
 interface TradeDraft {
   ticket: string; symbol: string; direction: "BUY" | "SELL"; lots: string;
@@ -54,6 +67,91 @@ const emptyLogbookDraft = (): LogbookDraft => ({
   preMarketReview: "", postMarketReview: ""
 });
 
+const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => {
+  const nowMs = Date.now();
+  const iso = (hoursAgo: number) => new Date(nowMs - hoursAgo * 3600_000).toISOString();
+  return [
+    {
+      id: "demo-1",
+      account_id: "demo-acct",
+      user_id: "demo-user",
+      ticket: "DEMO-901",
+      ticket_number: "DEMO-901",
+      symbol: "XAUUSD",
+      direction: "BUY",
+      lots: 0.5,
+      openTime: iso(30),
+      closeTime: iso(29),
+      open_time: iso(30),
+      close_time: iso(29),
+      openPrice: 2648.0,
+      closePrice: 2662.5,
+      open_price: 2648.0,
+      close_price: 2662.5,
+      stopLoss: 2640.0,
+      takeProfit: 2664.0,
+      pnl: 725,
+      commission: -3.5,
+      swap: 0,
+      account_currency: "USD",
+      tag: "London Sweep",
+      notes: "Clean A+ sweep of Asian low; honored hard SL.",
+    },
+    {
+      id: "demo-2",
+      account_id: "demo-acct",
+      user_id: "demo-user",
+      ticket: "DEMO-902",
+      ticket_number: "DEMO-902",
+      symbol: "XAUUSD",
+      direction: "SELL",
+      lots: 1.0,
+      openTime: iso(5),
+      closeTime: iso(4.6),
+      open_time: iso(5),
+      close_time: iso(4.6),
+      openPrice: 2664.0,
+      closePrice: 2673.0,
+      open_price: 2664.0,
+      close_price: 2673.0,
+      stopLoss: 2673.0,
+      takeProfit: 2645.0,
+      pnl: -900,
+      commission: -7,
+      swap: 0,
+      account_currency: "USD",
+      tag: "NY Impulse",
+      notes: "Entered pre-news spike; stopped cleanly.",
+    },
+    {
+      id: "demo-3",
+      account_id: "demo-acct",
+      user_id: "demo-user",
+      ticket: "DEMO-903",
+      ticket_number: "DEMO-903",
+      symbol: "XAUUSD",
+      direction: "BUY",
+      lots: 1.6,
+      openTime: iso(4.5),
+      closeTime: iso(4.1),
+      open_time: iso(4.5),
+      close_time: iso(4.1),
+      openPrice: 2672.0,
+      closePrice: 2663.5,
+      open_price: 2672.0,
+      close_price: 2663.5,
+      stopLoss: undefined,
+      takeProfit: 2690.0,
+      pnl: -1360,
+      commission: -11.2,
+      swap: 0,
+      account_currency: "USD",
+      tag: "Revenge Recovery",
+      notes: "Escalated lot size 6 minutes after loss without stop-loss.",
+    },
+  ];
+};
+
 export const TradingJournal: React.FC = () => {
   const { user } = useAuth();
   const [trades, setTrades] = useState<JournalTrade[]>([]);
@@ -73,17 +171,93 @@ export const TradingJournal: React.FC = () => {
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
-  const [activeTab, setActiveTab] = useState<'log' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
+  const [demoMode, setDemoMode] = useState(false);
+  const [activeTab, setActiveTab] = useState<'log' | 'diagnostics' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("tab") === "import" || params.get("import")) {
         return "import";
       }
+      if (params.get("tab") === "diagnostics") {
+        return "diagnostics";
+      }
     }
     return "log";
   });
+  const [statementImportOpen, setStatementImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [dismissedAlerts, setDismissedAlerts] = useState<Record<string, boolean>>({});
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [proUnlocked, setProUnlocked] = useState(() => {
+    try {
+      return Boolean(typeof window !== "undefined" && window.localStorage.getItem("ifx_tradebook_unlocked"));
+    } catch {
+      return false;
+    }
+  });
+  const [calendarEvents, setCalendarEvents] = useState<CalendarReleaseInput[]>([]);
+  const [interrogatingItem, setInterrogatingItem] = useState<{ trade: TradeExecution; key: string } | null>(null);
+  const [deskRules, setDeskRules] = useState<DeskRulesConfig>(() => {
+    try {
+      const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_rules") : null;
+      return raw ? { ...DEFAULT_DESK_RULES, ...JSON.parse(raw) } : DEFAULT_DESK_RULES;
+    } catch {
+      return DEFAULT_DESK_RULES;
+    }
+  });
+  const [interrogations, setInterrogations] = useState<Record<string, TradeInterrogation>>(() => {
+    try {
+      const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_interrogations") : null;
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    if (typeof fetch !== "function" || typeof window === "undefined") return;
+    let active = true;
+    fetch("/api/intelligence/calendar")
+      .then((res) => (res?.ok ? res.json() : []))
+      .then((rows) => {
+        if (!active || !Array.isArray(rows)) return;
+        setCalendarEvents(
+          rows
+            .filter((r: any) => r && (r.title || r.event_name) && (r.scheduled_at || r.scheduled_time))
+            .map((r: any, idx: number) => ({
+              id: String(r.id || `cal-${idx}`),
+              title: String(r.title || r.event_name),
+              currency: String(r.currency || "USD"),
+              impact: String(r.impact || "medium"),
+              scheduled_at: String(r.scheduled_at || r.scheduled_time),
+            }))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateDeskRules = (next: DeskRulesConfig) => {
+    setDeskRules(next);
+    try {
+      window.localStorage.setItem("ifx_tradebook_rules", JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const saveInterrogation = (record: TradeInterrogation) => {
+    const next = { ...interrogations, [record.tradeKey]: record };
+    setInterrogations(next);
+    setInterrogatingItem(null);
+    try {
+      window.localStorage.setItem("ifx_tradebook_interrogations", JSON.stringify(next));
+    } catch {
+      // Ignore
+    }
+  };
 
   // Auto-process statement dropped from Homepage Hero
   useEffect(() => {
@@ -121,7 +295,17 @@ export const TradingJournal: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    if (!user) { setTrades([]); setJournalLoading(false); setLogbookLoading(false); return; }
+    if (!user) {
+      setTrades(demoMode ? BUILD_SAMPLE_DEMO_TRADES() : []);
+      setSyncToken(null);
+      setAccountId(null);
+      setJournalLoading(false);
+      setLogbookLoading(false);
+      return;
+    }
+    if (demoMode) {
+      setDemoMode(false);
+    }
     setJournalLoading(true);
     void fetchOrCreateDefaultAccount()
       .then(async account => {
@@ -138,7 +322,7 @@ export const TradingJournal: React.FC = () => {
       .catch(error => { if (active) setJournalError(error instanceof Error ? error.message : "Unable to load your journal."); })
       .finally(() => { if (active) setJournalLoading(false); });
     return () => { active = false; };
-  }, [user?.id]);
+  }, [user?.id, demoMode]);
 
   const openTradeForm = (trade?: JournalTrade) => {
     setJournalError(null);
@@ -193,21 +377,57 @@ export const TradingJournal: React.FC = () => {
       };
       setTradeMutationLoading(true);
       setJournalError(null);
+      if (demoMode && !user) {
+        if (editingTrade) {
+          const updated: JournalTrade = {
+            ...editingTrade,
+            ...payload,
+            ticket_number: payload.ticket || null,
+            open_time: payload.openTime,
+            close_time: payload.closeTime,
+            open_price: payload.openPrice,
+            close_price: payload.closePrice,
+          };
+          setTrades((current) => current.map((item) => (item.id === editingTrade.id ? updated : item)));
+          setImportNotice("Updated trade in Demo Sample Ledger (sign in to save privately).");
+        } else {
+          const demoCreated: JournalTrade = {
+            ...payload,
+            id: "demo-" + Date.now(),
+            account_id: "demo-acct",
+            user_id: "demo-user",
+            ticket_number: payload.ticket || null,
+            open_time: payload.openTime,
+            close_time: payload.closeTime,
+            open_price: payload.openPrice,
+            close_price: payload.closePrice,
+            account_currency: payload.accountCurrency || "USD",
+          };
+          setTrades((current) => [...current, demoCreated].sort((a, b) => a.closeTime.localeCompare(b.closeTime)));
+          setImportNotice("Added trade to Demo Sample Ledger (sign in to save privately).");
+        }
+        setTradeModalOpen(false);
+        return;
+      }
       if (editingTrade) {
-        const optimistic = { ...editingTrade, ...payload, ticket_number: payload.ticket || null,
+        const optimistic = {
+          ...editingTrade, ...payload, ticket_number: payload.ticket || null,
           open_time: payload.openTime, close_time: payload.closeTime,
-          open_price: payload.openPrice, close_price: payload.closePrice } as JournalTrade;
+          open_price: payload.openPrice, close_price: payload.closePrice
+        } as JournalTrade;
         setTrades(current => current.map(item => item.id === editingTrade.id ? optimistic : item));
         const saved = await updateTrade(editingTrade.id, payload);
         setTrades(current => current.map(item => item.id === editingTrade.id ? saved : item));
         setImportNotice("Trade updated successfully.");
       } else {
         const pendingId = "pending-" + Date.now();
-        const optimistic = { ...payload, id: pendingId, account_id: accountId || "",
+        const optimistic = {
+          ...payload, id: pendingId, account_id: accountId || "",
           user_id: user?.id || "", ticket_number: payload.ticket || null,
           open_time: payload.openTime, close_time: payload.closeTime,
           open_price: payload.openPrice, close_price: payload.closePrice,
-          account_currency: payload.accountCurrency || "USD" } as JournalTrade;
+          account_currency: payload.accountCurrency || "USD"
+        } as JournalTrade;
         setTrades(current => [...current, optimistic].sort((a, b) => a.closeTime.localeCompare(b.closeTime)));
         const saved = await createTrade(payload, accountId || undefined);
         setTrades(current => current.map(item => item.id === pendingId ? saved : item));
@@ -227,6 +447,11 @@ export const TradingJournal: React.FC = () => {
     setDeletingTradeId(trade.id);
     setJournalError(null);
     setTrades(current => current.filter(item => item.id !== trade.id));
+    if (demoMode && !user) {
+      setImportNotice("Removed trade from Demo Sample Ledger.");
+      setDeletingTradeId(null);
+      return;
+    }
     try {
       await deleteTrade(trade.id);
       setImportNotice("Trade deleted successfully.");
@@ -329,6 +554,16 @@ export const TradingJournal: React.FC = () => {
   const analytics = calculateJournalAnalytics(startingBalance, trades);
   const riskEvaluation = evaluateTradeRisks(trades, startingBalance);
   const activeAlerts = riskEvaluation.alerts.filter(a => !dismissedAlerts[a.id]);
+  const diagnostics = useMemo(
+    () =>
+      analyzeTradebookDiagnostics({
+        trades,
+        calendarEvents,
+        interrogations,
+        rules: { ...deskRules, startingBalance },
+      }),
+    [trades, calendarEvents, interrogations, deskRules, startingBalance]
+  );
 
   const dailyPnL = useMemo(() => {
     const map: Record<string, { pnl: number; count: number; wins: number; losses: number }> = {};
@@ -435,7 +670,7 @@ export const TradingJournal: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        
+
         {/* Header Hero Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
@@ -452,21 +687,102 @@ export const TradingJournal: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Import Button */}
-          <div className="flex items-center gap-3">
+          {/* Quick Import & Pro Pass Actions */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!user && (
+              <button
+                type="button"
+                onClick={() => setDemoMode((v) => !v)}
+                className={`px-4 py-2.5 rounded-xl border font-bold text-xs uppercase tracking-wider transition-all ${
+                  demoMode
+                    ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                    : "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/20"
+                }`}
+              >
+                {demoMode ? "Exit Demo Ledger" : "Load Sample Tradebook (Demo)"}
+              </button>
+            )}
+            {!proUnlocked ? (
+              <button
+                type="button"
+                onClick={() => setCheckoutOpen(true)}
+                className="px-4 py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-bold text-xs uppercase tracking-wider hover:bg-emerald-500/20"
+              >
+                Unlock $10 Pro Pass (USDT/USDC)
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-2.5 rounded-xl border border-white/15 bg-[#0D121D] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37]"
+              >
+                Print PDF Tear Sheet
+              </button>
+            )}
             <button type="button" onClick={() => openTradeForm()} className="px-5 py-2.5 rounded-xl border border-[#D4AF37]/50 text-[#D4AF37] font-bold text-xs uppercase tracking-widest hover:bg-[#D4AF37]/10">Add Trade</button>
-            <label className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setStatementImportOpen(true)}
+              className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer"
+            >
               <Upload className="w-4 h-4" />
               Import Statement
-              <input type="file" accept=".xml,.htm,.html" onChange={handleFileUpload} className="hidden" />
-            </label>
+            </button>
           </div>
         </div>
+
+        {/* Demo Mode Isolation Banner */}
+        {!user && demoMode && (
+          <div
+            role="note"
+            className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-200"
+          >
+            <div>
+              <span className="font-mono font-bold uppercase tracking-wider">DEMO SAMPLE DATA (NON-PERSISTED)</span>
+              <p className="mt-0.5 text-slate-200">
+                Inspecting synthetic executions so you can test Bad-Day Pre-Warnings, Overtrade Lockouts, Fixtures, and Per-Trade Interrogation before signing in.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDemoMode(false)}
+              className="shrink-0 rounded-lg border border-amber-400/40 bg-black/30 px-3 py-1.5 font-mono text-[10px] font-bold uppercase text-amber-200 hover:text-white"
+            >
+              Exit Demo &amp; Clear
+            </button>
+          </div>
+        )}
+
+        {/* Always-On Pre-Warning & Overtrading Lockout Strip */}
+        {diagnostics.preWarnings.length > 0 && diagnostics.preWarnings[0].severity !== "CLEAR" && (
+          <div
+            role="status"
+            className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+              diagnostics.circuitBreaker.isLockedOut
+                ? "border-rose-500/50 bg-rose-500/10 text-rose-200"
+                : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+            }`}
+          >
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider">
+                {diagnostics.preWarnings[0].title}
+              </div>
+              <p className="mt-0.5 text-slate-200">{diagnostics.preWarnings[0].detail}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("diagnostics")}
+              className="shrink-0 rounded-lg border border-white/20 bg-black/30 px-3 py-1.5 font-mono text-[10px] font-bold uppercase text-white hover:border-[#D4AF37]"
+            >
+              Inspect Pre-Warnings &amp; Fixtures
+            </button>
+          </div>
+        )}
 
         {/* Myfxbook-Grade Cryptographically Verified Track Record Badge */}
         <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#09121D] to-[#0D121D] border border-[#D4AF37]/35 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
-          
+
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -585,22 +901,28 @@ export const TradingJournal: React.FC = () => {
             <form onSubmit={handleTradeSave} className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between"><h2 id="trade-form-title" className="text-lg font-bold text-white">{editingTrade ? "Edit Trade" : "Add Manual Trade"}</h2>
                 <button type="button" onClick={() => setTradeModalOpen(false)} className="text-white/60 hover:text-white">Close</button></div>
+              {!editingTrade && diagnostics.circuitBreaker.isLockedOut && (
+                <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs text-rose-200">
+                  <strong className="font-mono uppercase">Anti-Overtrade Warning:</strong>{" "}
+                  {diagnostics.circuitBreaker.lockoutReasons.join(" ")}
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <label className="text-xs text-white/70">Ticket (optional)<input value={tradeDraft.ticket} onChange={e => setTradeDraft({...tradeDraft,ticket:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Symbol<input required value={tradeDraft.symbol} onChange={e => setTradeDraft({...tradeDraft,symbol:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Direction<select value={tradeDraft.direction} onChange={e => setTradeDraft({...tradeDraft,direction:e.target.value as "BUY"|"SELL"})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
-                <label className="text-xs text-white/70">Lots<input required type="number" min="0.0001" step="any" value={tradeDraft.lots} onChange={e => setTradeDraft({...tradeDraft,lots:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Open Time<input required type="datetime-local" value={tradeDraft.openTime} onChange={e => setTradeDraft({...tradeDraft,openTime:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Close Time<input required type="datetime-local" value={tradeDraft.closeTime} onChange={e => setTradeDraft({...tradeDraft,closeTime:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Open Price<input required type="number" min="0.00000001" step="any" value={tradeDraft.openPrice} onChange={e => setTradeDraft({...tradeDraft,openPrice:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Close Price<input required type="number" min="0.00000001" step="any" value={tradeDraft.closePrice} onChange={e => setTradeDraft({...tradeDraft,closePrice:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Realized P&amp;L<input required type="number" step="any" value={tradeDraft.pnl} onChange={e => setTradeDraft({...tradeDraft,pnl:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Commission<input type="number" step="any" value={tradeDraft.commission} onChange={e => setTradeDraft({...tradeDraft,commission:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Swap<input type="number" step="any" value={tradeDraft.swap} onChange={e => setTradeDraft({...tradeDraft,swap:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Stop Loss (optional)<input type="number" step="any" value={tradeDraft.stopLoss} onChange={e => setTradeDraft({...tradeDraft,stopLoss:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Take Profit (optional)<input type="number" step="any" value={tradeDraft.takeProfit} onChange={e => setTradeDraft({...tradeDraft,takeProfit:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Strategy Tag<input value={tradeDraft.tag} onChange={e => setTradeDraft({...tradeDraft,tag:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70 sm:col-span-2">Strategy Notes<textarea rows={2} value={tradeDraft.notes} onChange={e => setTradeDraft({...tradeDraft,notes:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Ticket (optional)<input value={tradeDraft.ticket} onChange={e => setTradeDraft({ ...tradeDraft, ticket: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Symbol<input required value={tradeDraft.symbol} onChange={e => setTradeDraft({ ...tradeDraft, symbol: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Direction<select value={tradeDraft.direction} onChange={e => setTradeDraft({ ...tradeDraft, direction: e.target.value as "BUY" | "SELL" })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
+                <label className="text-xs text-white/70">Lots<input required type="number" min="0.0001" step="any" value={tradeDraft.lots} onChange={e => setTradeDraft({ ...tradeDraft, lots: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Open Time<input required type="datetime-local" value={tradeDraft.openTime} onChange={e => setTradeDraft({ ...tradeDraft, openTime: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Close Time<input required type="datetime-local" value={tradeDraft.closeTime} onChange={e => setTradeDraft({ ...tradeDraft, closeTime: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Open Price<input required type="number" min="0.00000001" step="any" value={tradeDraft.openPrice} onChange={e => setTradeDraft({ ...tradeDraft, openPrice: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Close Price<input required type="number" min="0.00000001" step="any" value={tradeDraft.closePrice} onChange={e => setTradeDraft({ ...tradeDraft, closePrice: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Realized P&amp;L<input required type="number" step="any" value={tradeDraft.pnl} onChange={e => setTradeDraft({ ...tradeDraft, pnl: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Commission<input type="number" step="any" value={tradeDraft.commission} onChange={e => setTradeDraft({ ...tradeDraft, commission: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Swap<input type="number" step="any" value={tradeDraft.swap} onChange={e => setTradeDraft({ ...tradeDraft, swap: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Stop Loss (optional)<input type="number" step="any" value={tradeDraft.stopLoss} onChange={e => setTradeDraft({ ...tradeDraft, stopLoss: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Take Profit (optional)<input type="number" step="any" value={tradeDraft.takeProfit} onChange={e => setTradeDraft({ ...tradeDraft, takeProfit: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Strategy Tag<input value={tradeDraft.tag} onChange={e => setTradeDraft({ ...tradeDraft, tag: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70 sm:col-span-2">Strategy Notes<textarea rows={2} value={tradeDraft.notes} onChange={e => setTradeDraft({ ...tradeDraft, notes: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
               </div>
               <div className="flex justify-end gap-3"><button type="button" onClick={() => setTradeModalOpen(false)} disabled={tradeMutationLoading} className="rounded-lg border border-white/20 px-4 py-2 text-xs text-white">Cancel</button>
                 <button type="submit" disabled={tradeMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2 text-xs font-bold text-black disabled:opacity-50">{tradeMutationLoading ? "Saving…" : editingTrade ? "Update Trade" : "Save Trade"}</button></div>
@@ -647,51 +969,55 @@ export const TradingJournal: React.FC = () => {
         <div className="flex flex-wrap border-b border-white/[0.08] gap-4 sm:gap-6">
           <button
             onClick={() => setActiveTab('log')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-              activeTab === 'log'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-            }`}
+            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'log'
+              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+              : 'text-white/50 hover:text-white'
+              }`}
           >
             Trade Execution Log ({trades.length})
           </button>
           <button
+            onClick={() => setActiveTab('diagnostics')}
+            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'diagnostics'
+              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+              : 'text-white/50 hover:text-white'
+              }`}
+          >
+            Pre-Warnings, Fixtures &amp; Mistakes
+          </button>
+          <button
             onClick={() => setActiveTab('analytics')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-              activeTab === 'analytics'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-            }`}
+            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'analytics'
+              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+              : 'text-white/50 hover:text-white'
+              }`}
           >
             Equity &amp; Drawdown Analytics
           </button>
           <button
             onClick={() => setActiveTab('calendar')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-              activeTab === 'calendar'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-            }`}
+            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'calendar'
+              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+              : 'text-white/50 hover:text-white'
+              }`}
           >
             Daily P&amp;L Calendar
           </button>
           <button
             onClick={() => setActiveTab("logbook")}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-              activeTab === 'logbook'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-            }`}
+            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'logbook'
+              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+              : 'text-white/50 hover:text-white'
+              }`}
           >
             Traders Logbook
           </button>
           <button
             onClick={() => setActiveTab("import")}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-              activeTab === 'import'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-            }`}
+            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'import'
+              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+              : 'text-white/50 hover:text-white'
+              }`}
           >
             MT5/MT4 Statement &amp; EA Webhook Sync
           </button>
@@ -735,6 +1061,14 @@ export const TradingJournal: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-white/50 text-[11px] truncate max-w-xs">{t.notes || '—'}</td>
                       <td className="py-3 px-4 whitespace-nowrap space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => setInterrogatingItem({ trade: t, key: getTradeKey(t, idx) })}
+                          className="text-[#38BDF8] hover:underline"
+                          aria-label={"Audit trade " + t.symbol}
+                        >
+                          {interrogations[getTradeKey(t, idx)] ? `Score ${interrogations[getTradeKey(t, idx)].disciplineScore}` : "Ask Trade"}
+                        </button>
                         <button type="button" onClick={() => openTradeForm(t)} className="text-[#D4AF37] hover:underline" aria-label={"Edit trade " + t.symbol}>Edit</button>
                         <button type="button" onClick={() => void handleTradeDelete(t)} disabled={deletingTradeId === t.id} className="text-rose-400 hover:underline disabled:opacity-50" aria-label={"Delete trade " + t.symbol}>{deletingTradeId === t.id ? "Deleting…" : "Delete"}</button>
                       </td>
@@ -744,6 +1078,18 @@ export const TradingJournal: React.FC = () => {
               </table>
             </div>
           </div>
+        )}
+
+        {/* Tab Content: Pre-Warnings, Fixtures & Mistake Diagnostics */}
+        {activeTab === 'diagnostics' && (
+          <TradebookDiagnosticsPanel
+            diagnostics={diagnostics}
+            trades={trades}
+            rules={{ ...deskRules, startingBalance }}
+            interrogations={interrogations}
+            onUpdateRules={updateDeskRules}
+            onSelectTradeToInterrogate={(t, key) => setInterrogatingItem({ trade: t, key })}
+          />
         )}
 
         {/* Tab Content: Analytics */}
@@ -816,11 +1162,10 @@ export const TradingJournal: React.FC = () => {
                     return (
                       <div
                         key={day}
-                        className={`p-3.5 rounded-xl border flex flex-col justify-between min-h-[90px] transition-all ${
-                          isPositive
-                            ? 'bg-emerald-500/5 border-emerald-500/30 hover:border-emerald-400'
-                            : 'bg-rose-500/5 border-rose-500/30 hover:border-rose-400'
-                        }`}
+                        className={`p-3.5 rounded-xl border flex flex-col justify-between min-h-[90px] transition-all ${isPositive
+                          ? 'bg-emerald-500/5 border-emerald-500/30 hover:border-emerald-400'
+                          : 'bg-rose-500/5 border-rose-500/30 hover:border-rose-400'
+                          }`}
                       >
                         <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
                           <span>{day}</span>
@@ -850,13 +1195,13 @@ export const TradingJournal: React.FC = () => {
               </div>
               {logbookError && <div role="alert" className="rounded-lg border border-rose-500/30 p-3 text-xs text-rose-300">{logbookError}</div>}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="text-xs text-white/70">Entry Date<input required type="date" value={logbookDraft.entryDate} onChange={e => setLogbookDraft({...logbookDraft,entryDate:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Session<select value={logbookDraft.sessionName} onChange={e => setLogbookDraft({...logbookDraft,sessionName:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white"><option>General</option><option>Asia</option><option>London</option><option>New York</option><option>London / New York overlap</option></select></label>
+                <label className="text-xs text-white/70">Entry Date<input required type="date" value={logbookDraft.entryDate} onChange={e => setLogbookDraft({ ...logbookDraft, entryDate: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs text-white/70">Session<select value={logbookDraft.sessionName} onChange={e => setLogbookDraft({ ...logbookDraft, sessionName: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white"><option>General</option><option>Asia</option><option>London</option><option>New York</option><option>London / New York overlap</option></select></label>
               </div>
-              <label className="block text-xs text-white/70">Psychological Tags (comma separated)<input value={logbookDraft.tags} onChange={e => setLogbookDraft({...logbookDraft,tags:e.target.value})} placeholder="disciplined, patient, FOMO" className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-              <label className="block text-xs text-white/70">Session Notes<textarea rows={3} value={logbookDraft.notes} onChange={e => setLogbookDraft({...logbookDraft,notes:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-              <label className="block text-xs text-white/70">Pre-Market Review<textarea rows={2} value={logbookDraft.preMarketReview} onChange={e => setLogbookDraft({...logbookDraft,preMarketReview:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-              <label className="block text-xs text-white/70">Post-Market Review<textarea rows={2} value={logbookDraft.postMarketReview} onChange={e => setLogbookDraft({...logbookDraft,postMarketReview:e.target.value})} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <label className="block text-xs text-white/70">Psychological Tags (comma separated)<input value={logbookDraft.tags} onChange={e => setLogbookDraft({ ...logbookDraft, tags: e.target.value })} placeholder="disciplined, patient, FOMO" className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <label className="block text-xs text-white/70">Session Notes<textarea rows={3} value={logbookDraft.notes} onChange={e => setLogbookDraft({ ...logbookDraft, notes: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <label className="block text-xs text-white/70">Pre-Market Review<textarea rows={2} value={logbookDraft.preMarketReview} onChange={e => setLogbookDraft({ ...logbookDraft, preMarketReview: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+              <label className="block text-xs text-white/70">Post-Market Review<textarea rows={2} value={logbookDraft.postMarketReview} onChange={e => setLogbookDraft({ ...logbookDraft, postMarketReview: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
               <div className="flex flex-wrap gap-3">
                 <button type="submit" disabled={logbookMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-black disabled:opacity-50">{logbookMutationLoading ? "Saving…" : editingLogbook ? "Update Logbook Entry" : "Save Logbook Entry"}</button>
                 {editingLogbook && <button type="button" onClick={() => openLogbookEntry()} className="rounded-lg border border-white/20 px-4 py-2.5 text-xs text-white">New Entry</button>}
@@ -914,21 +1259,19 @@ export const TradingJournal: React.FC = () => {
                 </div>
               </div>
 
-              <label className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-white/20 hover:border-[#D4AF37] bg-[#06080D]/60 hover:bg-[#06080D] transition-all cursor-pointer group">
+              <button
+                type="button"
+                onClick={() => setStatementImportOpen(true)}
+                className="w-full flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-white/20 hover:border-[#D4AF37] bg-[#06080D]/60 hover:bg-[#06080D] transition-all cursor-pointer group"
+              >
                 <Upload className="w-8 h-8 text-white/40 group-hover:text-[#D4AF37] mb-3 transition-colors" />
                 <span className="text-sm font-bold text-white group-hover:text-[#D4AF37] transition-colors">
-                  Drop Your MT5 / MT4 Statement Here or Click to Browse
+                  Open Statement Import Terminal (Preview Before Saving)
                 </span>
                 <span className="text-[11px] text-white/40 font-mono mt-1">
-                  Accepts .html, .htm, .xml, and .csv broker trade reports
+                  Accepts .html, .htm, .xml, and .csv broker trade reports with live preview &amp; deduplication
                 </span>
-                <input
-                  type="file"
-                  accept=".htm,.html,.xml,.csv,.txt"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
+              </button>
 
               <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 text-xs font-mono text-white/60 space-y-1">
                 <span className="text-[#D4AF37] font-bold uppercase tracking-wider block">
@@ -1019,7 +1362,7 @@ export const TradingJournal: React.FC = () => {
                         </button>
                       </div>
                       <pre className="text-[10px] font-mono text-white/50 p-2.5 rounded bg-black/40 overflow-x-auto max-h-36">
-{`void OnTradeTransaction(const MqlTradeTransaction& trans...) {
+                        {`void OnTradeTransaction(const MqlTradeTransaction& trans...) {
    // Instant HTTP push to IFX Tradebook
    WebRequest("POST", "https://www.ifxtrades.com/api/journal/push-trade"...);
 }`}
@@ -1050,7 +1393,7 @@ print(res.json())`, "python")}
                         </button>
                       </div>
                       <pre className="text-[10px] font-mono text-white/50 p-2.5 rounded bg-black/40 overflow-x-auto max-h-36">
-{`import requests
+                        {`import requests
 res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
     "token": "${syncToken.slice(0, 16)}...",
     "ticket": "1049281",
@@ -1079,6 +1422,46 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
           </div>
         )}
 
+
+        {/* Statement Import Modal with Preview and Risk Guard */}
+        <StatementImportModal
+          isOpen={statementImportOpen}
+          onClose={() => setStatementImportOpen(false)}
+          accountId={accountId || undefined}
+          userEmail={user?.email}
+          onSuccess={async (result) => {
+            setStatementImportOpen(false);
+            setImportNotice(`Import complete: ${result.inserted} trades saved, ${result.skipped} duplicate(s) skipped.`);
+            const refreshed = await fetchTrades(accountId || undefined);
+            setTrades(refreshed);
+            setActiveTab('log');
+          }}
+        />
+
+        {/* Mandatory Per-Trade Interrogation Modal */}
+        {interrogatingItem && (
+          <TradeInterrogationModal
+            trade={interrogatingItem.trade}
+            tradeKey={interrogatingItem.key}
+            existing={interrogations[interrogatingItem.key]}
+            onClose={() => setInterrogatingItem(null)}
+            onSave={saveInterrogation}
+          />
+        )}
+
+        {/* $10 Non-Custodial Crypto Settlement Pass Modal */}
+        {checkoutOpen && (
+          <PurchaseModal
+            plan="IFX Quant Tradebook Pro Pass"
+            amount={10}
+            productId="tradebook_10_pass"
+            onClose={() => setCheckoutOpen(false)}
+            onUnlocked={() => setProUnlocked(true)}
+          />
+        )}
+
+        {/* Native Disclosed Broker Partner Card */}
+        <BrokerSponsorSlot placement="journal_sidebar_card" />
 
       </div>
     </div>

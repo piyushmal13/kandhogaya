@@ -23,9 +23,9 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { WebinarHub } from "../components/events/WebinarHub";
+import { PurchaseModal } from "../components/payments/PurchaseModal";
 
 export const Academy: React.FC = () => {
-  // Webinar registration state
   const [webinarEmail, setWebinarEmail] = useState("");
   const [webinarRegistered, setWebinarRegistered] = useState(false);
   const [isSubmittingWebinar, setIsSubmittingWebinar] = useState(false);
@@ -33,16 +33,6 @@ export const Academy: React.FC = () => {
 
   // $10 Pass Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [passEmail, setPassEmail] = useState("");
-  const [paymentNetwork, setPaymentNetwork] = useState<"TRC20" | "BEP20">("TRC20");
-  const [txHash, setTxHash] = useState("");
-  const [orderSubmitted, setOrderSubmitted] = useState(false);
-  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
-  const [orderError, setOrderError] = useState("");
-  const [copiedWallet, setCopiedWallet] = useState(false);
-
-  const TRC20_WALLET = "TYDnP1aFv3J9z8e4b7x7G5k6UqP9r1m8Xs";
-  const BEP20_WALLET = "0x892a7c41b80d53c51283fa71b6973e7f0b5d9321";
 
   const handleWebinarRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,41 +59,6 @@ export const Academy: React.FC = () => {
     } finally {
       setIsSubmittingWebinar(false);
     }
-  };
-
-  const handleOrderSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!passEmail || !passEmail.includes("@") || !txHash.trim()) return;
-    setIsSubmittingOrder(true);
-    setOrderError("");
-
-    try {
-      const response = await fetch("/api/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: "Survival Manual Purchaser",
-          email: passEmail,
-          leadType: "manual_purchase",
-          notes: `USDT ${paymentNetwork} Transaction Hash: ${txHash}`,
-          metadata: { network: paymentNetwork, txHash, priceUsd: 10 }
-        })
-      });
-      if (!response.ok) throw new Error(`Lead service returned ${response.status}`);
-      setOrderSubmitted(true);
-    } catch (err) {
-      console.error("Manual purchase request failed:", err);
-      setOrderError("We could not submit the payment reference. Please try again or contact support@ifxtrades.com.");
-    } finally {
-      setIsSubmittingOrder(false);
-    }
-  };
-
-  const copyWallet = () => {
-    const addr = paymentNetwork === "TRC20" ? TRC20_WALLET : BEP20_WALLET;
-    navigator.clipboard.writeText(addr);
-    setCopiedWallet(true);
-    setTimeout(() => setCopiedWallet(false), 2000);
   };
 
   return (
@@ -376,143 +331,15 @@ export const Academy: React.FC = () => {
           </div>
         </section>
 
-        {/* $10 Checkout Drawer / Modal */}
-        <AnimatePresence>
-          {isModalOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
-            >
-              <div className="bg-[#0D121D] border border-[#D4AF37]/40 rounded-3xl max-w-lg w-full p-6 sm:p-8 relative shadow-2xl">
-                <button
-                  onClick={() => { setIsModalOpen(false); setOrderSubmitted(false); }}
-                  className="absolute top-5 right-5 text-slate-400 hover:text-white p-1"
-                >
-                  ✕
-                </button>
-
-                {orderSubmitted ? (
-                  <div className="text-center py-6">
-                    <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
-                      <Check className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-xl font-bold text-white">Payment reference received</h3>
-                    <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                      Your transaction reference has been submitted for review. This form does not independently verify an on-chain payment or automatically activate access. The IFXTrades team will contact <strong>{passEmail}</strong> after reviewing the submission.
-                    </p>
-                    <button
-                      onClick={() => setIsModalOpen(false)}
-                      className="mt-6 px-6 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase"
-                    >
-                      Close Window
-                    </button>
-                  </div>
-                ) : (
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-black uppercase text-[#D4AF37] tracking-wider mb-2">
-                      <CreditCard className="w-4 h-4" /> Instant USDT Settlement
-                    </div>
-                    <h3 className="text-xl font-black uppercase text-white">
-                      The $10 Survival Manual & App Pass
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Pay $10 USDT via TRC20 or BEP20 network to unlock instant access.
-                    </p>
-
-                    {/* Network Selector */}
-                    <div className="grid grid-cols-2 gap-3 mt-4">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentNetwork("TRC20")}
-                        className={`py-2 rounded-xl text-xs font-bold uppercase transition-all ${
-                          paymentNetwork === "TRC20"
-                            ? "bg-[#D4AF37] text-[#06080D]"
-                            : "bg-[#06080D] text-slate-400 border border-white/10"
-                        }`}
-                      >
-                        USDT (TRC20 - Tron)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentNetwork("BEP20")}
-                        className={`py-2 rounded-xl text-xs font-bold uppercase transition-all ${
-                          paymentNetwork === "BEP20"
-                            ? "bg-[#D4AF37] text-[#06080D]"
-                            : "bg-[#06080D] text-slate-400 border border-white/10"
-                        }`}
-                      >
-                        USDT (BEP20 - BSC)
-                      </button>
-                    </div>
-
-                    {/* Wallet Address Box */}
-                    <div className="bg-[#06080D] border border-white/10 rounded-xl p-3.5 mt-4">
-                      <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                        <span>Send Exact Amount: <strong className="text-white">$10.00 USDT</strong></span>
-                        <span className="text-[10px] text-[#D4AF37] font-mono">{paymentNetwork}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 mt-1">
-                        <span className="text-xs font-mono text-emerald-300 break-all">
-                          {paymentNetwork === "TRC20" ? TRC20_WALLET : BEP20_WALLET}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={copyWallet}
-                          className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 shrink-0"
-                          title="Copy address"
-                        >
-                          {copiedWallet ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Checkout Form */}
-                    <form onSubmit={handleOrderSubmit} className="mt-4 space-y-3">
-                      <div>
-                        <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                          Delivery Email Address
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          value={passEmail}
-                          onChange={(e) => setPassEmail(e.target.value)}
-                          placeholder="trader@domain.com"
-                          className="w-full bg-[#06080D] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                          Blockchain Transaction Hash (TxID)
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={txHash}
-                          onChange={(e) => setTxHash(e.target.value)}
-                          placeholder="e.g. 7f9a8b1c... or paste transaction hash"
-                          className="w-full bg-[#06080D] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-[#D4AF37]"
-                        />
-                      </div>
-
-                      {orderError && <p role="alert" className="text-xs text-rose-300">{orderError}</p>}
-                      <button
-                        type="submit"
-                        disabled={isSubmittingOrder || !passEmail || !txHash}
-                        className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50"
-                      >
-                        {isSubmittingOrder ? "Verifying Transaction..." : "Submit Order & Unlock Access"}
-                      </button>
-                    </form>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* $10 Non-Custodial Crypto Checkout Modal */}
+        {isModalOpen && (
+          <PurchaseModal
+            plan="Institutional Survival Manual & Tradebook Pass"
+            amount={10}
+            productId="tradebook_10_pass"
+            onClose={() => setIsModalOpen(false)}
+          />
+        )}
       </div>
     </>
   );

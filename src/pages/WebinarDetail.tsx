@@ -12,10 +12,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { supabase } from "../lib/supabase";
 import { useWebinar } from "../hooks/useWebinars";
-import { useFlags } from "../hooks/useFlags";
 import { VideoPlayer } from "../components/institutional/VideoPlayer";
 import { Webinar } from "../types";
-import { ComingSoonWebinar } from "./ComingSoonWebinar";
 
 // ── FLOATING LIVE COUNTDOWN TIMER ──
 const WebinarCountdown = ({ dateTime }: { dateTime: string }) => {
@@ -89,19 +87,11 @@ interface ExtendedWebinar extends Webinar {
 }
 
 export const WebinarDetail = () => {
-  const { flags } = useFlags();
-  const isComingSoonPitch = flags.webinar_pitch_mode;
-
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: webinarData, isLoading: loading } = useWebinar(id);
   const webinar = webinarData as ExtendedWebinar | undefined;
-
-  // If Pitch Mode is active, bypass specific webinar lookup and render the holding page
-  if (isComingSoonPitch) {
-    return <ComingSoonWebinar />;
-  }
 
   const [isRegistered, setIsRegistered] = useState(false);
   const [registering, setRegistering] = useState(false);
@@ -318,33 +308,12 @@ export const WebinarDetail = () => {
 
   if (!webinar) return (
     <div className="pt-32 text-center text-white bg-[#020203] min-h-screen flex items-center justify-center px-4">
-      {isComingSoonPitch ? (
-        <div className="space-y-6 max-w-md bg-zinc-900/40 border border-zinc-800 rounded-3xl p-8 sm:p-10 backdrop-blur-md">
-          <div className="w-12 h-12 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <Lock className="w-5 h-5 text-blue-400" />
-          </div>
-          <div className="space-y-2">
-            <span className="text-[8px] font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-              Clearance Required
-            </span>
-            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-white leading-tight">Clearance Code Pending</h2>
-            <p className="text-[11px] text-zinc-500 leading-relaxed font-medium">
-              The requested masterclass node is restricted during the broker deployment and co-sponsorship phase. Access keys are required for server routing.
-            </p>
-          </div>
-          <Link to="/webinars" className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer">
-            Request Invite Access
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          <h2 className="text-3xl font-black uppercase tracking-tighter text-red-500">Session Not Found</h2>
-          <Link to="/webinars" className="inline-flex items-center gap-2 px-6 py-3 bg-white/5 border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest text-gray-300">
-            Return to Schedule
-          </Link>
-        </div>
-      )}
+      <div className="space-y-6">
+        <h2 className="text-3xl font-black uppercase tracking-tighter text-red-500">Session Not Found</h2>
+        <Link to="/webinars" className="inline-flex items-center gap-2 px-6 py-3 bg-white/5 border border-white/10 rounded-xl text-xs font-black uppercase tracking-widest text-gray-300">
+          Return to Schedule
+        </Link>
+      </div>
     </div>
   );
 
@@ -357,11 +326,6 @@ export const WebinarDetail = () => {
 
   return (
     <div className="pt-20 bg-[#09090b] min-h-screen relative overflow-hidden text-white">
-      {isComingSoonPitch && (
-        <div className="bg-gradient-to-r from-blue-600/10 to-indigo-600/10 border-b border-blue-500/20 py-3 text-center text-[10px] font-bold uppercase tracking-[0.25em] text-blue-400 relative z-20">
-          ⚡ Promotion Desk: Masterclass Commencing Soon — Broker &amp; Sponsorship Allocation Active
-        </div>
-      )}
       {/* Background Ambience */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-[50%] bg-[radial-gradient(ellipse_at_top,rgba(0,113,227,0.06)_0%,transparent_60%)] blur-3xl opacity-80" />
@@ -472,15 +436,6 @@ export const WebinarDetail = () => {
             
             {/* Dynamic Media Section */}
             <div className="relative aspect-video bg-zinc-950 rounded-3xl overflow-hidden border border-zinc-800 shadow-[0_20px_50px_rgba(0,0,0,0.6)] group ring-1 ring-white/5">
-              {isComingSoonPitch && (
-                <div className="absolute inset-0 bg-zinc-950/90 backdrop-blur-md flex flex-col items-center justify-center text-center p-6 z-20">
-                  <Clock className="w-12 h-12 text-[#0071e3] mb-4 animate-pulse" />
-                  <h3 className="text-base font-black text-white uppercase tracking-tight">Institutional Stream Commencing Soon</h3>
-                  <p className="text-[11px] text-zinc-500 max-w-sm mt-2 leading-relaxed">
-                    The secure data stream for this session is scheduled for initialization. Broker promotions and sponsorship allocations are currently active.
-                  </p>
-                  </div>
-              )}
               {(() => {
                 if (isLive) {
                   const url = webinar.streaming_url || "";
@@ -860,25 +815,6 @@ export const WebinarDetail = () => {
                   ) : (
                     // TICKETING AND CLEARANCE CONFIRMED STATE
                     <div className="space-y-5 text-center py-4">
-                      {isComingSoonPitch ? (
-                        <div className="space-y-4">
-                          <div className="w-12 h-12 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mx-auto mb-2 animate-pulse">
-                             <Clock className="w-5 h-5 text-blue-400" />
-                          </div>
-                          <div className="space-y-1.5">
-                             <span className="text-[8px] font-black text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-block font-mono">
-                                Seat Allocations Queued
-                             </span>
-                             <h3 className="text-base font-black text-white uppercase tracking-tight">Briefing Commencing Soon</h3>
-                             <p className="text-[11px] text-zinc-500 leading-relaxed">
-                                This session is currently in broker deployment phase. Your seat request is verified and queued for data-sync.
-                             </p>
-                          </div>
-                          <div className="p-3 bg-blue-500/5 border border-blue-500/15 rounded-xl text-left text-[9px] text-blue-400 font-mono">
-                            Sponsor allocation: ACTIVE. Clearance keys will synchronize shortly.
-                          </div>
-                        </div>
-                      ) : (
                         <>
                           <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-2">
                              <Check className="w-6 h-6 text-emerald-400" />
@@ -921,7 +857,6 @@ export const WebinarDetail = () => {
                             </a>
                           )}
                         </>
-                      )}
                     </div>
                   )}
                 </>

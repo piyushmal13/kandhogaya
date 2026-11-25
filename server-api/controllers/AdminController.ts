@@ -1,13 +1,29 @@
 import { Request, Response, NextFunction } from "express";
 import { AdminService } from "../services/adminService";
 import { logger } from "../config";
-import { exec } from "node:child_process";
-import path from "node:path";
+
+async function pingIndexNowUrl(slug?: string): Promise<void> {
+  const key = (process.env.INDEXNOW_KEY || "").trim();
+  if (!key) return;
+  const host = "www.ifxtrades.com";
+  const urlList = slug
+    ? [`https://${host}/blog/${slug}`, `https://${host}/blog`]
+    : [`https://${host}/blog`, `https://${host}/research`];
+
+  try {
+    await fetch("https://api.indexnow.org/indexnow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ host, key, urlList }),
+      signal: AbortSignal.timeout(4000),
+    });
+    logger.info({ urlList }, "[IndexNow] Notified search engines");
+  } catch (err: any) {
+    logger.warn({ err: err?.message }, "[IndexNow] Ping warning");
+  }
+}
 
 export const AdminController = {
-  /**
-   * Fetches high-level CRM and platform statistics for admin command.
-   */
   getDashboardStats: async (req: any, res: Response, next: NextFunction) => {
     try {
       if (req.user?.role !== "admin") return res.status(403).json({ error: "Access Denied: Insufficient Clearance" });
@@ -19,9 +35,6 @@ export const AdminController = {
     }
   },
 
-  /**
-   * Fetches all registered agents.
-   */
   getAgents: async (req: any, res: Response, next: NextFunction) => {
     try {
       if (req.user?.role !== "admin") return res.status(403).json({ error: "Access Denied" });
@@ -33,9 +46,6 @@ export const AdminController = {
     }
   },
 
-  /**
-   * Manually creates a new bot license.
-   */
   createLicense: async (req: any, res: Response, next: NextFunction) => {
     try {
       if (req.user?.role !== "admin") return res.status(403).json({ error: "Access Denied" });
@@ -47,30 +57,19 @@ export const AdminController = {
     }
   },
 
-  /**
-   * Creates a new content post.
-   */
   createContent: async (req: any, res: Response, next: NextFunction) => {
     try {
       if (req.user?.role !== "admin") return res.status(403).json({ error: "Access Denied" });
       const result = await AdminService.createContent(req.supabase, {
         ...req.body,
-        author_id: req.user.id
-      });
-      
-      // Phase 3 SEO Hook: Auto-ping IndexNow after content is published
-      exec("node scripts/indexnow.js", { cwd: path.resolve(__dirname, "../../") }, (error, stdout) => {
-        if (error) {
-          logger.error(`[IndexNow Hook Error]: ${error.message}`);
-          return;
-        }
-        logger.info(`[IndexNow Auto-Hook Triggered]: Search engines notified. ${stdout}`);
+        author_id: req.user.id,
       });
 
+      void pingIndexNowUrl((result as any)?.slug || req.body?.slug);
       res.json(result);
     } catch (err: any) {
       logger.error({ err: err.message }, "AdminController.createContent Failure");
       next(err);
     }
-  }
+  },
 };

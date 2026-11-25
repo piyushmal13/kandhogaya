@@ -35,6 +35,9 @@ import { JournalSyncController } from "../server-api/controllers/JournalSyncCont
 import { StrategyBacktestController } from "../server-api/controllers/StrategyBacktestController";
 import { BroadcastController } from "../server-api/controllers/BroadcastController";
 import { CustomAlgoProjectController } from "../server-api/controllers/CustomAlgoProjectController";
+import { OgImageController } from "../server-api/controllers/OgImageController";
+import { SponsorSlotController } from "../server-api/controllers/SponsorSlotController";
+import { CrmOffloadController } from "../server-api/controllers/CrmOffloadController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -1065,6 +1068,7 @@ app.get("/api/intelligence/home", IntelligenceController.getHome);
 app.get("/api/intelligence/events", IntelligenceController.getEvents);
 app.get("/api/intelligence/calendar", IntelligenceController.getCalendar);
 app.get("/api/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
+app.get("/api/cron/ingest-wire", IntelligenceController.cronIngestWire);
 app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Request, res: Response) => {
   try {
     const { error } = await getSupabase().from("campaigns").delete().eq("id", req.params.id);
@@ -1074,7 +1078,13 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Reque
     return res.status(500).json({ success: false, error: err.message });
   }
 });
-app.post("/api/webhooks/payment", PaymentController.handleWebhook);
+// Non-Custodial Crypto Settlement, OG Cards & Broker Ad Slots
+app.get("/api/payments/crypto-config", PaymentController.getCryptoConfig);
+app.post("/api/payments/verify-crypto", PaymentController.verifyCryptoTx);
+app.get("/api/og/blog", OgImageController.getBlogOgImage);
+app.get("/api/ads/slots", SponsorSlotController.getSlots);
+app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
+app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/stats", authenticateServerUser, AdminController.getDashboardStats);
 app.get("/api/admin/agents", authenticateServerUser, AdminController.getAgents);
 app.post("/api/admin/licenses", authenticateServerUser, AdminController.createLicense);
@@ -1102,7 +1112,12 @@ app.patch("/api/crm/contacts/:id", authenticateServerUser, CrmController.updateC
 app.delete("/api/crm/contacts/:id", authenticateServerUser, CrmController.deleteContact);
 app.post("/api/crm/contacts/:id/convert", authenticateServerUser, CrmController.convertContactToDeal);
 app.get("/api/crm/deals", authenticateServerUser, CrmController.getDeals);
+app.get("/api/crm/deals/register", authenticateServerUser, CrmController.getDealsRegister);
 app.post("/api/crm/deals", authenticateServerUser, CrmController.createDeal);
+app.get("/api/crm/followups", authenticateServerUser, CrmController.getFollowUps);
+app.post("/api/crm/followups", authenticateServerUser, CrmController.createFollowUp);
+app.patch("/api/crm/followups/:id", authenticateServerUser, CrmController.updateFollowUp);
+app.delete("/api/crm/followups/:id", authenticateServerUser, CrmController.deleteFollowUp);
 app.get("/api/crm/deals/:id", authenticateServerUser, CrmController.getDealById);
 app.patch("/api/crm/deals/:id", authenticateServerUser, CrmController.updateDeal);
 app.delete("/api/crm/deals/:id", authenticateServerUser, CrmController.deleteDeal);
@@ -1110,10 +1125,17 @@ app.get("/api/crm/activities", authenticateServerUser, CrmController.getActiviti
 app.post("/api/crm/activities", authenticateServerUser, CrmController.createActivity);
 app.get("/api/crm/metrics", authenticateServerUser, CrmController.getMetrics);
 app.post("/api/crm/events/dispatch", authenticateServerUser, CrmController.dispatchManualEvent);
+app.get("/api/crm/kanban", CrmOffloadController.getKanbanBoard);
+app.post("/api/crm/kanban/deals", CrmOffloadController.createSponsorDeal);
+app.patch("/api/crm/kanban/deals/:id", CrmOffloadController.updateSponsorDealStage);
+app.patch("/api/crm/kanban/leads/:id", CrmOffloadController.updateRetailLeadStage);
 
-// IFXTrades Community Chat — Multi-Room Trader Network
+// IFXTrades Community Chat & Persistent Forum
 app.get("/api/community/messages", CommunityController.getMessages);
 app.post("/api/community/messages", authenticateServerUser, CommunityController.postMessage);
+app.get("/api/community/threads", CommunityController.getThreads);
+app.post("/api/community/threads", authenticateServerUser, CommunityController.createThread);
+app.post("/api/community/threads/:id/upvote", CommunityController.upvoteThread);
 
 // Broker-Sponsored Webinars (Public with CRM Attribution)
 app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
@@ -1126,10 +1148,12 @@ app.post("/api/crm/promotions", authenticateServerUser, PromotionsController.cre
 app.patch("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.updatePromotion);
 app.delete("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.deletePromotion);
 
-// Community Broadcaster — Telegram & WhatsApp
+// Community Broadcaster — Telegram, WhatsApp & LinkedIn
 app.get("/api/broadcast/status", BroadcastController.getStatus);
 app.get("/api/broadcast/preview", BroadcastController.getPreview);
 app.get("/api/broadcast/history", BroadcastController.getHistory);
 app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
+app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
+app.get("/api/cron/live-broadcaster", BroadcastController.cronAutoBroadcast);
 
 export default app;

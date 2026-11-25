@@ -59,7 +59,7 @@ export function InstitutionalError() {
           {[
             { title: "Home Surface", path: "/", icon: Compass, desc: "Omni Overview" },
             { title: "Masterclasses", path: "/webinars", icon: BookOpen, desc: "Trading Webinars" },
-            { title: "QuantX Algos", path: "/quantx", icon: Zap, desc: "Algorithmic Logic" }
+            { title: "Custom Algos", path: "/algorithms", icon: Zap, desc: "Bespoke Engineering" }
           ].map((item) => (
             <button
               key={item.title}

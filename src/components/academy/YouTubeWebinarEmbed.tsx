@@ -10,7 +10,7 @@ import React, { useState } from 'react';
 import { Play, Video, ShieldCheck, ExternalLink, Calendar, Bell } from 'lucide-react';
 
 interface YouTubeWebinarEmbedProps {
-  videoId?: string; // YouTube Video ID (e.g. "dQw4w9WgXcQ")
+  videoId?: string; // YouTube Video ID (e.g. "IFX_SESSION_ID")
   status: 'scheduled' | 'live' | 'replay' | 'unavailable';
   title: string;
   scheduledTime?: string;

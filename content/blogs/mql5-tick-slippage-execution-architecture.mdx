@@ -1,0 +1,36 @@
+---
+slug: mql5-tick-slippage-execution-architecture
+title: "MQL5 Execution Bridge & Tick-Level Slippage Auditing"
+bold_headline: "Engineering Transparent White-Box MQL5 Expert Advisors With Real MAE/MFE Telemetry"
+subtitle: "Architecture standards for deterministic fill verification, spread gates, and HMAC-authenticated journal webhooks."
+category: "Algo Engineering"
+published_at: "2026-11-18T14:15:00Z"
+reading_time: "5 min read"
+author: "IFXTrades Systems Architecture"
+tags: ["MQL5", "MT5", "Execution", "Custom Algos"]
+key_insights:
+  - "Every production EA should verify requested price vs fill price in ticks and enforce a hard max-spread gate prior to OrderSend()."
+  - "Tracking live highest_bid and lowest_ask per open ticket yields true intra-trade MAE and MFE without synthetic estimates."
+  - "Custom white-box algorithms must compile cleanly to inspectable source code with zero hidden remote kill-locks or credential sharing."
+---
+
+## Why Black-Box Metrics Conceal Execution Decay
+
+A strategy backtest calibrated on static 1-pip spread assumptions rarely survives live ECN variance unless execution hygiene is built directly into the MQL5 order router. Between `OrderSend()` dispatch and broker liquidity matching, three measurable frictions accumulate:
+
+1. **Round-Trip Network Latency (`ms`):** Distance between execution node and LD4/NY4 matching engines.
+2. **Negative Entry & Exit Slippage:** Tick delta between requested `SYMBOL_ASK` / `SYMBOL_BID` and `DEAL_PRICE` returned by the liquidity provider.
+3. **Hidden Swap & Commission Drag:** Holding multi-session leveraged FX or metals legs across Wednesday triple-swap rollover windows.
+
+## Capturing Ground-Truth MAE and MFE in MQL5
+
+When a position stays open across multiple bars, closing tick data alone erases how much drawdown heat the position endured mid-flight. A clean MQL5 telemetry tracker polls live tick excursions per open position ticket:
+
+```mql5
+double spread = (SymbolInfoDouble(_Symbol, SYMBOL_ASK) - SymbolInfoDouble(_Symbol, SYMBOL_BID)) / _Point;
+if (spread > InpMaxAllowedSpreadPoints) {
+   return; // Block execution during illiquid spread spike
+}
+```
+
+At position close (`OnTradeTransaction`), transmitting real `mae_pips`, `mfe_pips`, `spread_at_entry`, and `entry_slippage_pips` alongside HMAC request authentication allows institutional traders to separate **strategy alpha problems** from **broker execution slippage**.

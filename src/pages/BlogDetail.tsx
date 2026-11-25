@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
 import { ArrowUpRight, Share2, Calendar, Clock, User, Shield, ExternalLink, Globe, TrendingUp, TrendingDown, Cpu, Layers } from "lucide-react";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { motion, useScroll, useSpring } from "motion/react";
 
 import { PageMeta } from "../components/site/PageMeta";
@@ -79,11 +81,11 @@ const DYNAMIC_PARTNERS: Record<string, {
     description: "Experience the ultimate standard of capital preservation, Swiss banking privacy, and multi-asset margin optimization desks."
   },
   "future-fintech-forex-markets": {
-    name: "Stripe Connect",
-    logoUrl: "https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg",
-    referralUrl: "https://stripe.com",
-    tagline: "API Payment Engine",
-    description: "Process lightning-fast cross-border billing and fund custom algorithmic subscription desks through the industry standard transaction API."
+    name: "Polygon Institutional Settlement",
+    logoUrl: "/logo.png",
+    referralUrl: "/pricing",
+    tagline: "Non-Custodial On-Chain Rails",
+    description: "Settle institutional software access cleanly on-chain using USDT (TRC20/BEP20) and USDC (Polygon) with deterministic public RPC verification."
   },
   "hedge-fund-risk-management-protocols": {
     name: "Coinbase Prime",
@@ -441,12 +443,34 @@ export const BlogDetail = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="prose-institutional selection:bg-blue-500/30 text-white/80"
+              className="prose prose-invert max-w-none selection:bg-[#D4AF37]/30 text-slate-200 leading-7 space-y-4"
             >
-              <div 
-                dangerouslySetInnerHTML={{ __html: post.body || post.content }} 
-                className="max-w-none text-sm leading-relaxed"
-              />
+              {/<[a-z][\s\S]*>/i.test(String(post.body || post.content || "")) ? (
+                <div className="max-w-none text-sm leading-relaxed whitespace-pre-line">
+                  {String(post.body || post.content || "").replace(/<[^>]+>/g, " ").replace(/\s+\n/g, "\n")}
+                </div>
+              ) : (
+                <ReactMarkdown
+                  components={{
+                    h2: ({ children }) => <h2 className="mt-8 mb-3 text-2xl font-semibold text-white border-b border-white/10 pb-2">{children}</h2>,
+                    h3: ({ children }) => <h3 className="mt-6 mb-2 text-lg font-semibold text-[#D4AF37]">{children}</h3>,
+                    p: ({ children }) => <p className="text-sm leading-7 text-slate-300">{children}</p>,
+                    ul: ({ children }) => <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-300">{children}</ul>,
+                    ol: ({ children }) => <ol className="list-decimal pl-5 space-y-1.5 text-sm text-slate-300">{children}</ol>,
+                    code: ({ children }) => <code className="rounded bg-[#0D121D] border border-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">{children}</code>,
+                    pre: ({ children }) => <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#0D121D] p-4 font-mono text-xs text-slate-200">{children}</pre>,
+                    table: ({ children }) => <div className="overflow-x-auto my-5 rounded-xl border border-white/10"><table className="w-full text-left text-xs font-mono">{children}</table></div>,
+                    th: ({ children }) => <th className="bg-[#0D121D] px-4 py-2.5 text-[#D4AF37] uppercase">{children}</th>,
+                    td: ({ children }) => <td className="border-t border-white/10 px-4 py-2.5 text-slate-300">{children}</td>,
+                  }}
+                >
+                  {String(post.body || post.content || "")}
+                </ReactMarkdown>
+              )}
+
+              <div className="my-8">
+                <BrokerSponsorSlot placement="blog_inline_sponsor" />
+              </div>
 
               {/* Gallery Block (Related photographs / dynamic analysis charts) */}
               {Array.isArray(meta.additional_images) && meta.additional_images.length > 0 && (

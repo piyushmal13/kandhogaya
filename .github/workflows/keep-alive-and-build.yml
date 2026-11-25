@@ -1,0 +1,40 @@
+name: Keep Alive & Build Verification
+
+on:
+  schedule:
+    # Ping Supabase every 5 days at 04:00 UTC so Free Tier Auth never auto-pauses
+    - cron: '0 4 */5 * *'
+  workflow_dispatch:
+  push:
+    branches: [main, feat/ifx-lifetime-free-stack]
+  pull_request:
+    branches: [main]
+
+jobs:
+  supabase-keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Auth Health Endpoint
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then
+            echo "VITE_SUPABASE_URL secret not configured — skipping ping gracefully."
+            exit 0
+          fi
+          curl -sfS -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/auth/v1/health" || echo "Health check returned non-200; verify Supabase dashboard."
+
+  verify-stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --legacy-peer-deps
+      - run: npm run lint
+      - run: npm test
+      - run: npm run verify:api-parity
+      - run: npm run build

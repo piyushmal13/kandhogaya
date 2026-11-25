@@ -43,6 +43,12 @@
       ]
     }
   ],
+  "crons": [
+    {
+      "path": "/api/cron/ingest-wire",
+      "schedule": "0 6 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

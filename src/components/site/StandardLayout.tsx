@@ -2,8 +2,6 @@ import React from "react";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
 import { LiveMacroTicker } from "../layout/LiveMacroTicker";
-import { PromoBanner } from "../promotions/PromoBanner";
-import { WhatsAppButton } from "../ui/WhatsAppButton";
 import { CorporateIntakeWidget } from "../ui/CorporateIntakeWidget";
 import { SiteBackdrop } from "./SiteBackdrop";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -42,7 +40,6 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
 
         <Footer />
 
-        <WhatsAppButton />
         <CorporateIntakeWidget />
         <GlobalAuthModal />
         {shouldLoadSpeedInsights && <SpeedInsights />}

@@ -1,0 +1,22 @@
+{
+  "name": "ifxtrades-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-API Remotion Studio for IFXTrades institutional research explainers and vertical market reels",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:explainer": "remotion render src/index.ts BlogExplainerVideo out/explainer.mp4",
+    "render:reel": "remotion render src/index.ts MarketPulseReel out/market-reel.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.234",
+    "@remotion/player": "^4.0.234",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.234"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.2"
+  }
+}

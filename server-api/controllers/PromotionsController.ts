@@ -41,12 +41,12 @@ const DEFAULT_PROMOTIONS: CrmPromotion[] = [
 
 function isAuthorizedAdmin(req: Request): boolean {
   const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const authHeader = req.headers["x-admin-key"] || req.headers["authorization"];
-  if (authHeader && (authHeader === adminSecret || authHeader === `Bearer ${adminSecret}`)) {
+  const authHeader = (req.headers["x-admin-key"] || req.headers["authorization"] || "").toString().trim();
+  if (adminSecret.length >= 8 && (authHeader === adminSecret || authHeader === `Bearer ${adminSecret}`)) {
     return true;
   }
   const user = (req as any).user;
-  return user?.role === "admin";
+  return Boolean(user && ["admin", "agent", "sales_agent"].includes(user.role));
 }
 
 export class PromotionsController {
@@ -196,22 +196,24 @@ export class PromotionsController {
           .single();
 
         if (error) {
-          res.status(201).json({
-            success: true,
-            data: { id: `p-${Date.now()}`, ...record },
-            error: null,
-            meta: { fallback: true }
+          logger.error({ err: error }, "Database insert error in PromotionsController.createPromotion");
+          res.status(502).json({
+            success: false,
+            data: null,
+            error: error.message || "Failed to persist promotion record",
+            meta: {}
           });
           return;
         }
 
         res.status(201).json({ success: true, data, error: null, meta: {} });
-      } catch (dbErr) {
-        res.status(201).json({
-          success: true,
-          data: { id: `p-${Date.now()}`, ...record },
-          error: null,
-          meta: { fallback: true }
+      } catch (dbErr: any) {
+        logger.error({ err: dbErr?.message }, "PromotionsController.createPromotion exception");
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Promotion service storage unavailable",
+          meta: {}
         });
       }
     } catch (err) {
@@ -250,22 +252,23 @@ export class PromotionsController {
           .maybeSingle();
 
         if (error || !data) {
-          res.status(200).json({
-            success: true,
-            data: { id, ...updates },
-            error: null,
-            meta: { fallback: true }
+          res.status(error ? 502 : 404).json({
+            success: false,
+            data: null,
+            error: error?.message || "Promotion record not found",
+            meta: {}
           });
           return;
         }
 
         res.status(200).json({ success: true, data, error: null, meta: {} });
-      } catch (dbErr) {
-        res.status(200).json({
-          success: true,
-          data: { id, ...updates },
-          error: null,
-          meta: { fallback: true }
+      } catch (dbErr: any) {
+        logger.error({ err: dbErr?.message }, "PromotionsController.updatePromotion exception");
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Promotion service storage unavailable",
+          meta: {}
         });
       }
     } catch (err) {

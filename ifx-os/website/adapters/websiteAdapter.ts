@@ -195,8 +195,12 @@ export class WebsiteAdapter {
       };
     });
 
-    // 5. Construct Economic Releases
-    const upcomingReleases: EconomicRelease[] = this.buildCanonicalEconomicReleases();
+    // 5. Construct Economic Releases (Normalize both legacy and CalendarWidget contracts cleanly)
+    const upcomingReleases = this.buildCanonicalEconomicReleases().map((ev) => ({
+      ...ev,
+      title: ev.event_name,
+      scheduled_at: ev.scheduled_time,
+    })) as EconomicRelease[];
 
     // 6. Construct Featured Research (Phase 6 Published/Approved Only)
     const featuredResearch = await this.getApprovedEditorialStories();

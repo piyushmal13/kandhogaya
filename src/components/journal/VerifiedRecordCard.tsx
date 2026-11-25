@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ShieldCheck, Copy, Check, Eye, EyeOff, Share2, ExternalLink, Lock } from 'lucide-react';
 
 interface VerifiedRecordCardProps {
-  verificationHash: string;
+  verificationHash?: string | null;
   traderAlias?: string;
   sampleSize: number;
   winRatePct: number;
@@ -12,24 +12,29 @@ interface VerifiedRecordCardProps {
   totalPnl?: number;
   costOfTiltSaved?: number;
   createdAt?: string;
+  isPrivateUnverified?: boolean;
 }
 
 export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
-  verificationHash,
+  verificationHash = null,
   traderAlias = 'Desk Quantitative Operator',
   sampleSize,
   winRatePct,
   profitFactor,
   netPips,
   maxDrawdownPct,
-  totalPnl = 4280.50,
-  costOfTiltSaved = 1250.00,
-  createdAt = new Date().toISOString()
+  totalPnl = 0.0,
+  costOfTiltSaved = 0.0,
+  createdAt = new Date().toISOString(),
+  isPrivateUnverified = false
 }) => {
   const [maskBalance, setMaskBalance] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  const verifyUrl = `${window.location.origin}/verify/journal/${verificationHash.slice(0, 16)}`;
+  const hasHash = Boolean(verificationHash && verificationHash.length > 10);
+  const verifyUrl = hasHash
+    ? `${window.location.origin}/verify/journal/${verificationHash!.slice(0, 16)}`
+    : `${window.location.origin}/journal`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(verifyUrl);
@@ -54,9 +59,13 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
           <div>
             <div className="flex items-center gap-1.5 text-xs font-black text-[#D4AF37] tracking-wider uppercase">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>IFX SOVEREIGN VERIFIED</span>
+              <span>{isPrivateUnverified ? 'PRIVATE TRADEBOOK AUDIT' : 'IFX SOVEREIGN VERIFIED'}</span>
             </div>
-            <div className="text-[10px] text-slate-300">Zero-Tamper Execution Track-Record</div>
+            <div className="text-[10px] text-slate-300">
+              {isPrivateUnverified
+                ? 'Client Self-Imported Execution History'
+                : 'Zero-Tamper Server Telemetry Verified'}
+            </div>
           </div>
         </div>
 
@@ -73,7 +82,9 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
       {/* Operator Metadata */}
       <div className="flex items-center justify-between text-xs">
         <div>
-          <div className="text-slate-300 text-[10px] uppercase">Verified Desk Account</div>
+          <div className="text-slate-300 text-[10px] uppercase">
+            {isPrivateUnverified ? 'Account Scope' : 'Verified Desk Account'}
+          </div>
           <div className="text-[#F8FAFC] font-bold text-sm">{traderAlias}</div>
         </div>
         <div className="text-right">
@@ -112,12 +123,12 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
         <div className="flex items-center justify-between text-[10px] text-slate-300 uppercase">
           <span className="flex items-center gap-1">
             <Lock className="w-3 h-3 text-[#D4AF37]" />
-            <span>SHA-256 State Fingerprint</span>
+            <span>{isPrivateUnverified ? 'Import Integrity Fingerprint' : 'SHA-256 State Fingerprint'}</span>
           </span>
-          <span>Immutable Ledger Verification</span>
+          <span>{hasHash ? 'Immutable Ledger Verification' : 'Private Local Record'}</span>
         </div>
         <div className="text-[11px] text-[#D4AF37] truncate font-mono">
-          {verificationHash}
+          {hasHash ? verificationHash : 'Unpublished (Private to authenticated session)'}
         </div>
       </div>
 

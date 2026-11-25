@@ -1,24 +1,51 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { 
-  Calculator, 
-  ShieldCheck, 
-  ArrowRight, 
-  Sparkles, 
+import { Link, useParams } from "react-router-dom";
+import {
+  Calculator,
+  ArrowRight,
   CheckCircle2,
-  TrendingUp,
   Activity,
+  ShieldCheck,
   RefreshCw,
-  LineChart
+  LineChart,
+  Sparkles,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { calculateLotSize } from "../lib/forexMath";
-import { marketService, MarketTickerItem } from "../services/marketService";
+import {
+  calculateInstrumentMargin,
+  calculateKellyEdge,
+  calculatePipsBetween,
+  getInstrumentSpec,
+} from "../lib/calculatorSpecs";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { marketService } from "../services/marketService";
 
-type TabType = 'lot' | 'pip' | 'margin' | 'prop' | 'rr' | 'compound';
+type TabType =
+  | "lot"
+  | "pip"
+  | "margin"
+  | "prop"
+  | "rr"
+  | "compound"
+  | "swap"
+  | "atr"
+  | "hedge"
+  | "kelly";
+
+const VALID_TABS: TabType[] = ["lot", "pip", "margin", "prop", "rr", "compound", "swap", "atr", "hedge", "kelly"];
 
 export const CalculatorsHub: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabType>('lot');
+  const { tool } = useParams<{ tool?: string }>();
+  const [activeTab, setActiveTab] = useState<TabType>(() =>
+    tool && VALID_TABS.includes(tool as TabType) ? (tool as TabType) : "lot"
+  );
+
+  useEffect(() => {
+    if (tool && VALID_TABS.includes(tool as TabType)) {
+      setActiveTab(tool as TabType);
+    }
+  }, [tool]);
 
   // Live Rates State
   const [liveQuotes, setLiveQuotes] = useState<Record<string, number>>({});
@@ -54,6 +81,25 @@ export const CalculatorsHub: React.FC = () => {
   const [compMonthlyGainPct, setCompMonthlyGainPct] = useState<number>(4.5);
   const [compMonths, setCompMonths] = useState<number>(12);
   const [compMonthlyAddition, setCompMonthlyAddition] = useState<number>(0);
+
+  // Calculator 7: Overnight Swap Estimator
+  const [swapLots, setSwapLots] = useState<number>(1.0);
+  const [swapNights, setSwapNights] = useState<number>(5);
+  const [swapSide, setSwapSide] = useState<"BUY" | "SELL">("BUY");
+
+  // Calculator 8: Volatility ATR Stop Sizer
+  const [atrValuePips, setAtrValuePips] = useState<number>(28);
+  const [atrMultiplier, setAtrMultiplier] = useState<number>(1.5);
+
+  // Calculator 9: Multi-Currency Hedge Ratio
+  const [hedgeBaseLots, setHedgeBaseLots] = useState<number>(1.0);
+  const [hedgeCorrelation, setHedgeCorrelation] = useState<number>(0.85);
+  const [hedgeSecondaryAtr, setHedgeSecondaryAtr] = useState<number>(35);
+
+  // Calculator 10: Expectancy & Kelly Edge
+  const [kellyWinRate, setKellyWinRate] = useState<number>(52);
+  const [kellyAvgWinR, setKellyAvgWinR] = useState<number>(2.1);
+  const [kellyAvgLossR, setKellyAvgLossR] = useState<number>(1.0);
 
   // Fetch live market quotes on mount
   useEffect(() => {
@@ -100,30 +146,44 @@ export const CalculatorsHub: React.FC = () => {
     }
   };
 
-  // Calculation results
-  const getPipValue = (symbol: string, lots: number = 1.0) => {
-    const clean = symbol.replace('/', '').toUpperCase();
-    if (clean === 'XAUUSD') return 10.0 * lots; // $10 per 0.10 point on 100oz contract
-    if (clean === 'BTCUSD') return 1.0 * lots; // $1 per point on 1 BTC
-    if (clean.endsWith('JPY')) return 6.50 * lots; // Approx $6.50 / pip for JPY crosses
-    if (clean.endsWith('CAD')) return 7.20 * lots;
-    if (clean.endsWith('CHF')) return 11.20 * lots;
-    return 10.0 * lots; // Standard USD quote (EURUSD, GBPUSD, AUDUSD, NZDUSD)
-  };
+  // Instrument-accurate specifications
+  const activeSpec = getInstrumentSpec(pair);
+  const getPipValue = (symbol: string, lots: number = 1.0) =>
+    getInstrumentSpec(symbol).usdPerPipPerLot * lots;
 
   const currentPipVal = getPipValue(pair, 1.0);
   const lotResult = calculateLotSize(balance, riskPercent, stopLossPips, currentPipVal);
-  const requiredMargin = (marginLots * 100000) / leverage;
+  const liveSymbolPrice = liveQuotes[activeSpec.symbol] || (activeSpec.symbol === "XAUUSD" ? 2660 : activeSpec.symbol === "BTCUSD" ? 91000 : activeSpec.symbol.includes("JPY") ? 154 : 1.085);
+  const marginCalc = calculateInstrumentMargin({
+    symbol: activeSpec.symbol,
+    lots: marginLots,
+    price: liveSymbolPrice,
+    leverage,
+  });
+  const requiredMargin = marginCalc.requiredMarginUsd;
 
-  // RR calculations
-  const isJpy = pair.includes('JPY');
-  const pipMultiplier = isJpy ? 100 : 10000;
-  const riskDistance = Math.abs(rrEntryPrice - rrStopLoss) * pipMultiplier;
-  const rewardDistance = Math.abs(rrTakeProfit - rrEntryPrice) * pipMultiplier;
-  const rrRatio = riskDistance > 0 ? (rewardDistance / riskDistance) : 0;
-  const dollarRisk = (riskDistance * currentPipVal * rrLots);
-  const dollarReward = (rewardDistance * currentPipVal * rrLots);
+  // Instrument-aware RR calculations (fixes XAUUSD/BTCUSD/US30 hardcoded 10000x bug)
+  const riskDistance = calculatePipsBetween(activeSpec.symbol, rrEntryPrice, rrStopLoss);
+  const rewardDistance = calculatePipsBetween(activeSpec.symbol, rrTakeProfit, rrEntryPrice);
+  const rrRatio = riskDistance > 0 ? rewardDistance / riskDistance : 0;
+  const dollarRisk = riskDistance * currentPipVal * rrLots;
+  const dollarReward = rewardDistance * currentPipVal * rrLots;
   const breakevenWinRate = rrRatio > 0 ? (1 / (1 + rrRatio)) * 100 : 50;
+
+  // Extended Calculators 7-10 outputs
+  const dailySwapRate = swapSide === "BUY" ? activeSpec.longSwapPerLot : activeSpec.shortSwapPerLot;
+  const tripleDayBonus = swapNights >= 3 ? 2 : 0;
+  const totalSwapCost = dailySwapRate * swapLots * (swapNights + tripleDayBonus);
+  const atrStopPips = Math.max(1, Number((atrValuePips * atrMultiplier).toFixed(1)));
+  const atrLotResult = calculateLotSize(balance, riskPercent, atrStopPips, currentPipVal);
+  const hedgeSecondaryLots = Number(
+    (hedgeBaseLots * Math.abs(hedgeCorrelation) * (atrValuePips > 0 && hedgeSecondaryAtr > 0 ? atrValuePips / hedgeSecondaryAtr : 1)).toFixed(2)
+  );
+  const kellyResult = calculateKellyEdge({
+    winRatePct: kellyWinRate,
+    avgWinR: kellyAvgWinR,
+    avgLossR: kellyAvgLossR,
+  });
 
   // Compounding calculations
   const calculateCompoundTrajectory = () => {
@@ -238,7 +298,47 @@ export const CalculatorsHub: React.FC = () => {
                   : 'text-white/50 hover:text-white'
               }`}
             >
-              Account Compounding
+              7. Compounding
+            </button>
+            <button
+              onClick={() => setActiveTab('swap')}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                activeTab === 'swap'
+                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                  : 'text-white/50 hover:text-white'
+              }`}
+            >
+              8. Overnight Swap
+            </button>
+            <button
+              onClick={() => setActiveTab('atr')}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                activeTab === 'atr'
+                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                  : 'text-white/50 hover:text-white'
+              }`}
+            >
+              9. ATR Volatility Stop
+            </button>
+            <button
+              onClick={() => setActiveTab('hedge')}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                activeTab === 'hedge'
+                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                  : 'text-white/50 hover:text-white'
+              }`}
+            >
+              Correlation Hedge
+            </button>
+            <button
+              onClick={() => setActiveTab('kelly')}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
+                activeTab === 'kelly'
+                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                  : 'text-white/50 hover:text-white'
+              }`}
+            >
+              10. Expectancy &amp; Kelly
             </button>
           </div>
 
@@ -749,6 +849,129 @@ export const CalculatorsHub: React.FC = () => {
               </div>
             </div>
           )}
+
+          {/* Tab 7/8: Swap Financing Calculator */}
+          {activeTab === 'swap' && (
+            <div className="grid gap-8 lg:grid-cols-2 rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8">
+              <div className="space-y-4">
+                <h2 className="text-base font-bold uppercase text-white">Overnight Financing &amp; Rollover Cost ({activeSpec.label})</h2>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className="text-xs text-slate-400">Direction
+                    <select value={swapSide} onChange={(e) => setSwapSide(e.target.value as "BUY" | "SELL")} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 text-white">
+                      <option value="BUY">Long (BUY)</option>
+                      <option value="SELL">Short (SELL)</option>
+                    </select>
+                  </label>
+                  <label className="text-xs text-slate-400">Volume (Lots)
+                    <input type="number" step="0.01" value={swapLots} onChange={(e) => setSwapLots(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                  <label className="text-xs text-slate-400">Nights Held
+                    <input type="number" min={1} value={swapNights} onChange={(e) => setSwapNights(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono flex flex-col justify-center">
+                <div className="text-[10px] uppercase text-slate-500">Estimated Total Overnight Swap (incl. Wednesday 3x rollover)</div>
+                <div className={`mt-2 text-3xl font-bold ${totalSwapCost >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                  {totalSwapCost >= 0 ? "+" : "-"}${Math.abs(totalSwapCost).toFixed(2)}
+                </div>
+                <div className="mt-2 text-xs text-slate-400">Benchmark daily rate: ${dailySwapRate.toFixed(2)}/lot/night</div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 8/9: ATR Volatility Stop Sizer */}
+          {activeTab === 'atr' && (
+            <div className="grid gap-8 lg:grid-cols-2 rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8">
+              <div className="space-y-4">
+                <h2 className="text-base font-bold uppercase text-white">Volatility-Adjusted ATR Position Sizer</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="text-xs text-slate-400">Current 14-Period ATR (Pips)
+                    <input type="number" min={1} value={atrValuePips} onChange={(e) => setAtrValuePips(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                  <label className="text-xs text-slate-400">ATR Stop Multiple
+                    <input type="number" step="0.1" min={0.5} value={atrMultiplier} onChange={(e) => setAtrMultiplier(Math.max(0.5, Number(e.target.value) || 1))} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono grid grid-cols-2 gap-4 items-center">
+                <div>
+                  <div className="text-[10px] uppercase text-slate-500">Volatility Stop Distance</div>
+                  <div className="mt-1 text-2xl font-bold text-[#38BDF8]">{atrStopPips} pips</div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase text-slate-500">Adjusted Safe Size</div>
+                  <div className="mt-1 text-2xl font-bold text-[#D4AF37]">{atrLotResult.lotSize.toFixed(2)} lots</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 9: Multi-Currency Correlation Hedge */}
+          {activeTab === 'hedge' && (
+            <div className="grid gap-8 lg:grid-cols-2 rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8">
+              <div className="space-y-4">
+                <h2 className="text-base font-bold uppercase text-white">Beta &amp; Correlation Hedge Ratio Sizer</h2>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className="text-xs text-slate-400">Primary Lots
+                    <input type="number" step="0.01" value={hedgeBaseLots} onChange={(e) => setHedgeBaseLots(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                  <label className="text-xs text-slate-400">Correlation (r)
+                    <input type="number" step="0.05" min={-1} max={1} value={hedgeCorrelation} onChange={(e) => setHedgeCorrelation(Math.max(-1, Math.min(1, Number(e.target.value) || 0)))} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                  <label className="text-xs text-slate-400">Hedge Pair ATR (pips)
+                    <input type="number" min={1} value={hedgeSecondaryAtr} onChange={(e) => setHedgeSecondaryAtr(Math.max(1, Number(e.target.value) || 1))} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono flex flex-col justify-center">
+                <div className="text-[10px] uppercase text-slate-500">Volatility-Adjusted Offset Volume</div>
+                <div className="mt-2 text-3xl font-bold text-[#D4AF37]">{hedgeSecondaryLots} lots</div>
+                <div className="mt-1 text-xs text-slate-400">
+                  Direction bias: {hedgeCorrelation >= 0 ? "Opposite direction offset required" : "Same direction offset required"}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 10: Expectancy & Kelly Criterion */}
+          {activeTab === 'kelly' && (
+            <div className="grid gap-8 lg:grid-cols-2 rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8">
+              <div className="space-y-4">
+                <h2 className="text-base font-bold uppercase text-white">Strategy Expectancy &amp; Fractional Kelly Sizer</h2>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className="text-xs text-slate-400">Win Rate (%)
+                    <input type="number" min={1} max={99} value={kellyWinRate} onChange={(e) => setKellyWinRate(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                  <label className="text-xs text-slate-400">Avg Winner (R)
+                    <input type="number" step="0.1" value={kellyAvgWinR} onChange={(e) => setKellyAvgWinR(Number(e.target.value) || 0)} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                  <label className="text-xs text-slate-400">Avg Loser (R)
+                    <input type="number" step="0.1" value={kellyAvgLossR} onChange={(e) => setKellyAvgLossR(Number(e.target.value) || 1)} className="mt-1 w-full rounded-lg border border-white/10 bg-[#06080D] p-2.5 font-mono text-white" />
+                  </label>
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono grid grid-cols-3 gap-3 items-center">
+                <div>
+                  <div className="text-[10px] uppercase text-slate-500">Expectancy</div>
+                  <div className={`mt-1 text-xl font-bold ${kellyResult.expectancyR >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                    {kellyResult.expectancyR}R
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase text-slate-500">Full Kelly</div>
+                  <div className="mt-1 text-xl font-bold text-white">{kellyResult.fullKellyPct}%</div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase text-slate-500">Desk Half-Kelly</div>
+                  <div className="mt-1 text-xl font-bold text-[#D4AF37]">{kellyResult.halfKellyPct}%</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Native Disclosed Broker Sponsor Card */}
+          <BrokerSponsorSlot placement="blog_inline_sponsor" />
 
           {/* Institutional Funnel Conversion Banner */}
           <div className="mt-12 p-8 rounded-3xl bg-gradient-to-r from-[#0D121D] via-[#101827] to-[#0D121D] border border-[#D4AF37]/30 shadow-2xl relative overflow-hidden">

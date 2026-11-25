@@ -1,15 +1,73 @@
 import { Request, Response } from "express";
-import { supabase } from "../../src/lib/supabase";
+import { supabaseAdmin as supabase } from "../utils/supabase";
 import { BRANDING } from "../../src/constants/branding";
+import { generateHumanDeskBrief } from "../services/humanDeskBrain";
 
 export interface BroadcastPayload {
-  channel: "ALL" | "TELEGRAM" | "WHATSAPP";
+  channel: "ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN";
   type: "daily_brief" | "macro_alert" | "calendar_alert" | "webinar_alert" | "custom";
   headline?: string;
   body?: string;
   target_override?: string;
   cta_url?: string;
   priority?: "HIGH" | "MEDIUM" | "LOW";
+}
+
+async function publishToLinkedIn(commentary: string): Promise<{ sent: boolean; post_id?: string; error?: string }> {
+  const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
+  if (!token) {
+    return { sent: false, error: "LINKEDIN_ACCESS_TOKEN not configured." };
+  }
+
+  try {
+    let authorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
+    if (!authorUrn) {
+      const meRes = await fetch("https://api.linkedin.com/v2/userinfo", {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (meRes.ok) {
+        const meJson: any = await meRes.json();
+        if (meJson?.sub) authorUrn = `urn:li:person:${meJson.sub}`;
+      }
+    }
+
+    if (!authorUrn) {
+      return { sent: false, error: "Set LINKEDIN_AUTHOR_URN or grant openid profile scope." };
+    }
+
+    const liRes = await fetch("https://api.linkedin.com/rest/posts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+        "LinkedIn-Version": "202411",
+      },
+      body: JSON.stringify({
+        author: authorUrn,
+        commentary: commentary.slice(0, 2900),
+        visibility: "PUBLIC",
+        distribution: {
+          feedDistribution: "MAIN_FEED",
+          targetEntities: [],
+          thirdPartyDistributionChannels: [],
+        },
+        lifecycleState: "PUBLISHED",
+        isReshareDisabledByAuthor: false,
+      }),
+      signal: AbortSignal.timeout(6500),
+    });
+
+    if (liRes.ok || liRes.status === 201) {
+      const postId = liRes.headers.get("x-restli-id") || `li_${Date.now()}`;
+      return { sent: true, post_id: postId };
+    }
+    const errText = await liRes.text();
+    return { sent: false, error: `LinkedIn API (${liRes.status}): ${errText.slice(0, 160)}` };
+  } catch (err: any) {
+    return { sent: false, error: err?.message || "LinkedIn request failed" };
+  }
 }
 
 function authorizeAdmin(req: Request, res: Response): boolean {
@@ -76,12 +134,12 @@ export class BroadcastController {
     });
 
     if (type === "daily_brief") {
-      const headline = options.headline || "SOVEREIGN DESK — MORNING MARKET BRIEF";
-      const customBody = options.body || "Spot Gold (XAU/USD) holds firm above $3,600/oz amid continued sovereign reserve demand and dollar consolidation. Major FX pairs trade within tight Asian-range bands ahead of London fixings.";
+      const headline = options.headline || "IFX DESK — INSTITUTIONAL MACRO BRIEFING";
+      const customBody = options.body || "Focus on scheduled central bank policy releases, G10 yield differentials, and spread hygiene across London and New York session overlaps.";
 
-      const telegram = `🏛️ <b>${headline}</b>\n<i>${todayStr} | Macro Desk Telemetry</i>\n\n📊 <b>Key Rates Snapshot:</b>\n• <b>XAU/USD:</b> $3,625.10 (Gold Trend: Structural Bullish)\n• <b>EUR/USD:</b> 1.0975 | <b>GBP/USD:</b> 1.3096\n• <b>USD/JPY:</b> 158.70 | <b>BTC/USD:</b> $61,812\n\n⚡ <b>Desk Focus:</b>\n${customBody}\n\n🛡️ <b>Desk Risk Reminder:</b>\nAll traders operating prop or personal capital: adhere strictly to maximum drawdown thresholds (<4.5%). Maintain hard Stop-Loss parameters on all entries.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Open Live Macro Wire</a> | <a href="https://www.ifxtrades.com/tradebook">Log Trades in Free Tradebook</a>`;
+      const telegram = `<b>${headline}</b>\n<i>${todayStr} | IFXTrades Macro Desk</i>\n\n${customBody}\n\n<b>Risk Note:</b> Maintain hard stop-losses and check high-impact economic release times before sizing.\n\n<a href="https://www.ifxtrades.com/intelligence">Live Macro Wire</a> | <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`;
 
-      const whatsapp = `🏛️ *${headline}*\n_${todayStr} | Macro Desk Telemetry_\n\n📊 *Key Rates Snapshot:*\n• *XAU/USD (Gold):* $3,625.10\n• *EUR/USD:* 1.0975 | *GBP/USD:* 1.3096\n• *USD/JPY:* 158.70 | *BTC/USD:* $61,812\n\n⚡ *Desk Focus:*\n${customBody}\n\n🛡️ *Risk Reminder:* Keep hard Stop-Losses active. Verify daily drawdown before London/NY session overlap.\n\n👉 *Live Desk Telemetry:* https://www.ifxtrades.com/intelligence\n👉 *Free Sovereign Tradebook:* https://www.ifxtrades.com/tradebook`;
+      const whatsapp = `*${headline}*\n_${todayStr} | IFXTrades Macro Desk_\n\n${customBody}\n\n*Risk Note:* Verify economic calendar releases and preserve hard daily drawdown limits.\n\n*Live Wire:* https://www.ifxtrades.com/intelligence\n*Tradebook:* https://www.ifxtrades.com/journal`;
 
       return { headline, telegram, whatsapp };
     }
@@ -169,7 +227,8 @@ export class BroadcastController {
       // Check last dispatched broadcast from notification_queue
       let lastBroadcast: any = null;
       try {
-        const { data } = await supabase
+        const { supabase: readSupabase } = await import("../../src/lib/supabase");
+        const { data } = await readSupabase
           .from("notification_queue")
           .select("*")
           .order("created_at", { ascending: false })
@@ -199,6 +258,14 @@ export class BroadcastController {
           n8n_bridge: {
             configured: !!n8nWebhook,
             status: n8nWebhook ? "ONLINE" : "NOT_CONFIGURED"
+          },
+          linkedin: {
+            configured: Boolean(process.env.LINKEDIN_ACCESS_TOKEN),
+            status: process.env.LINKEDIN_ACCESS_TOKEN ? "CONFIGURED" : "MISSING_LINKEDIN_TOKEN"
+          },
+          ai_brain: {
+            configured: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY),
+            provider: process.env.GEMINI_API_KEY ? "gemini-2.5-flash" : process.env.GROQ_API_KEY ? "groq-llama-3.3-70b" : "deterministic"
           },
           last_broadcast: lastBroadcast
         },
@@ -324,6 +391,7 @@ export class BroadcastController {
       const results: {
         telegram?: { sent: boolean; message_id?: string; error?: string; target?: string };
         whatsapp?: { sent: boolean; request_id?: string; mode?: string; direct_link?: string; error?: string };
+        linkedin?: { sent: boolean; post_id?: string; error?: string };
       } = {};
 
       const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
@@ -408,11 +476,47 @@ export class BroadcastController {
         }
       }
 
-      // ── 2. WHATSAPP DISPATCH ───────────────────────────────────────────────
+      // ── 2. WHATSAPP DISPATCH (Meta Cloud API -> Third-Party Group/Channel Bridge -> n8n) ──
       if (channel === "ALL" || channel === "WHATSAPP") {
         const directLink = `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`;
+        const waBridgeUrl = (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
+        const waBridgeSecret = (process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
+        const recipientTarget = (target_override || process.env.WHATSAPP_DEFAULT_RECIPIENT || "").trim();
 
-        if (waPhoneId && waToken) {
+        if (waBridgeUrl) {
+          try {
+            const bridgeRes = await fetch(waBridgeUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(waBridgeSecret ? { "x-ifx-bridge-secret": waBridgeSecret } : {}),
+              },
+              body: JSON.stringify({
+                event: "whatsapp.group.broadcast",
+                type,
+                headline: formatted.headline,
+                text: formatted.whatsapp,
+                group_id: recipientTarget || process.env.WHATSAPP_GROUP_ID || undefined,
+                timestamp: new Date().toISOString(),
+              }),
+              signal: AbortSignal.timeout(6000),
+            });
+            results.whatsapp = {
+              sent: bridgeRes.ok,
+              request_id: `bridge_${Date.now()}`,
+              mode: "WHATSAPP_GROUP_BRIDGE",
+              direct_link: directLink,
+              ...(bridgeRes.ok ? {} : { error: `WhatsApp bridge returned HTTP ${bridgeRes.status}` }),
+            };
+          } catch (err: any) {
+            results.whatsapp = {
+              sent: false,
+              mode: "WHATSAPP_GROUP_BRIDGE",
+              error: `WhatsApp bridge dispatch failed: ${err.message}`,
+              direct_link: directLink,
+            };
+          }
+        } else if (waPhoneId && waToken && recipientTarget) {
           try {
             const waRes = await fetch(`https://graph.facebook.com/v19.0/${waPhoneId}/messages`, {
               method: "POST",
@@ -423,7 +527,7 @@ export class BroadcastController {
               body: JSON.stringify({
                 messaging_product: "whatsapp",
                 recipient_type: "individual",
-                to: target_override || process.env.WHATSAPP_DEFAULT_RECIPIENT || "917709583224",
+                to: recipientTarget,
                 type: "text",
                 text: { body: formatted.whatsapp }
               }),
@@ -479,20 +583,25 @@ export class BroadcastController {
             };
           }
         } else {
-          // Provide instant 1-click community blast link
           results.whatsapp = {
-            sent: true,
-            mode: "1_CLICK_COMMUNITY_BLAST",
+            sent: false,
+            mode: "UNCONFIGURED",
             direct_link: directLink,
-            error: "Direct Meta Cloud API not configured. Generated 1-Click WhatsApp Community Broadcast link."
+            error: "Configure WHATSAPP_BRIDGE_WEBHOOK_URL or WHATSAPP_PHONE_NUMBER_ID + WHATSAPP_DEFAULT_RECIPIENT for automated WhatsApp dispatch."
           };
         }
+      }
+
+      // ── 2b. LINKEDIN DISPATCH ────────────────────────────────────────────────
+      if (channel === "ALL" || channel === "LINKEDIN") {
+        const liText = `${formatted.headline}\n\n${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
+        results.linkedin = await publishToLinkedIn(liText);
       }
 
       // ── 3. RECORD IN NOTIFICATION QUEUE AUDIT TABLE ─────────────────────────
       try {
         await supabase.from("notification_queue").insert([{
-          recipient: channel === "TELEGRAM" ? (tgChannel || "telegram") : (BRANDING.whatsappCommunityUrl || "whatsapp"),
+          recipient: channel === "TELEGRAM" ? (tgChannel || "telegram") : channel === "LINKEDIN" ? "linkedin" : (BRANDING.whatsappCommunityUrl || "whatsapp"),
           channel,
           priority,
           payload: {
@@ -502,9 +611,9 @@ export class BroadcastController {
             whatsapp_snippet: formatted.whatsapp.slice(0, 150),
             results
           },
-          status: (results.telegram?.sent || results.whatsapp?.sent) ? "SENT" : "PENDING_CONFIGURATION",
+          status: (results.telegram?.sent || results.whatsapp?.sent || results.linkedin?.sent) ? "SENT" : "PENDING_CONFIGURATION",
           attempts: 1,
-          sent_at: (results.telegram?.sent || results.whatsapp?.sent) ? new Date().toISOString() : null
+          sent_at: (results.telegram?.sent || results.whatsapp?.sent || results.linkedin?.sent) ? new Date().toISOString() : null
         }]);
       } catch {
         // Table logging is non-fatal
@@ -536,6 +645,83 @@ export class BroadcastController {
         error: err.message || "Failed to dispatch broadcast",
         meta: {}
       });
+    }
+  }
+
+  /**
+   * POST /api/broadcast/generate-ai-brief
+   * Synthesizes a fresh human-voice briefing from live RSS wire & economic calendar via free LLM.
+   */
+  static async generateAiBrief(req: Request, res: Response): Promise<void> {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const topicHint = typeof req.body?.topic === "string" ? req.body.topic : undefined;
+      const brief = await generateHumanDeskBrief(topicHint);
+      res.status(200).json({ success: true, data: brief, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed generating desk brief", meta: {} });
+    }
+  }
+
+  /**
+   * GET /api/cron/live-broadcaster
+   * Automated broadcaster cron with global kill-switch / BROADCAST_AUTO_LIVE guard.
+   */
+  static async cronAutoBroadcast(req: Request, res: Response): Promise<void> {
+    const cronSecret = (process.env.CRON_SECRET || "").trim();
+    if (cronSecret) {
+      const auth = (req.headers["authorization"] || "").trim();
+      const querySecret = String(req.query.secret || "").trim();
+      if (auth !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized cron secret", meta: {} });
+        return;
+      }
+    }
+
+    try {
+      const brief = await generateHumanDeskBrief();
+      const autoLive = process.env.BROADCAST_AUTO_LIVE === "true";
+
+      if (!autoLive) {
+        res.status(200).json({
+          success: true,
+          data: {
+            mode: "APPROVAL_QUEUE_SHADOW",
+            brief,
+            note: "Set BROADCAST_AUTO_LIVE=true in environment to dispatch automatically to configured channels.",
+          },
+          error: null,
+          meta: {},
+        });
+        return;
+      }
+
+      const dispatchResults: Record<string, any> = {};
+      if (process.env.LINKEDIN_ACCESS_TOKEN) {
+        dispatchResults.linkedin = await publishToLinkedIn(brief.linkedin_text);
+      }
+      if (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) {
+        try {
+          const bRes = await fetch(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ event: "whatsapp.group.broadcast", text: brief.whatsapp_text, headline: brief.headline }),
+            signal: AbortSignal.timeout(5000),
+          });
+          dispatchResults.whatsapp_bridge = { sent: bRes.ok };
+        } catch (e: any) {
+          dispatchResults.whatsapp_bridge = { sent: false, error: e?.message };
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        data: { mode: "AUTO_LIVE", brief, dispatchResults },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
     }
   }
 }

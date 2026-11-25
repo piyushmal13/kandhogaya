@@ -43,7 +43,7 @@ export class WhatsAppProvider implements ChannelProvider {
     this.accessToken = config?.accessToken ?? process.env.WHATSAPP_ACCESS_TOKEN;
     this.phoneNumberId = config?.phoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
     this.businessAccountId = config?.businessAccountId ?? process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
-    this.defaultRecipient = config?.defaultRecipient ?? process.env.WHATSAPP_DEFAULT_RECIPIENT ?? '+919876543210';
+    this.defaultRecipient = config?.defaultRecipient ?? process.env.WHATSAPP_DEFAULT_RECIPIENT ?? '';
     this.simulatedLatencyMs = config?.simulatedLatencyMs ?? 85;
   }
 

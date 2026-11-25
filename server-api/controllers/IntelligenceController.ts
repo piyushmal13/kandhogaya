@@ -11,6 +11,7 @@ import { websiteIntelligenceAdapter } from '../../ifx-os/website/adapters/websit
 import { websiteMarketAdapter } from '../../ifx-os/website/market/marketAdapter';
 import { LiveMarketFeedProvider } from '../../ifx-os/website/market/liveMarketFeedProvider';
 import { defaultForexReferenceRateProvider } from '../../ifx-os/website/market/forexReferenceRateProvider';
+import { refreshFreeNewsWire } from '../services/freeNewsWireService';
 
 export class IntelligenceController {
   /**
@@ -36,9 +37,37 @@ export class IntelligenceController {
    */
   static async getEvents(_req: Request, res: Response): Promise<void> {
     try {
-      const home = await websiteIntelligenceAdapter.getHomepageIntelligence();
+      const [home, rssWire] = await Promise.all([
+        websiteIntelligenceAdapter.getHomepageIntelligence(),
+        refreshFreeNewsWire(false).catch(() => []),
+      ]);
+
+      const rssMapped = rssWire.map((item) => ({
+        id: item.id,
+        event_key: `RSS:${item.source_name}:${item.id}`,
+        title: item.headline,
+        category: item.category,
+        country: item.currency_exposure[0]?.slice(0, 2) || 'GLOBAL',
+        currency: item.currency_exposure[0] || 'USD',
+        impact_score: item.impact === 'HIGH' ? 85 : item.impact === 'MEDIUM' ? 60 : 40,
+        impact_tier: item.impact,
+        affected_currencies: item.currency_exposure,
+        summary: item.summary,
+        source_name: item.source_name,
+        source_url: item.source_url,
+        published_at: item.published_at,
+      }));
+
+      const seenTitles = new Set<string>();
+      const merged = [...rssMapped, ...(home.live_pulse || [])].filter((ev) => {
+        const key = String(ev.title || '').toLowerCase().slice(0, 64);
+        if (!key || seenTitles.has(key)) return false;
+        seenTitles.add(key);
+        return true;
+      });
+
       res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
-      res.status(200).json(home.live_pulse);
+      res.status(200).json(merged);
     } catch (err: any) {
       res.status(500).json({
         error: 'Failed to retrieve intelligence events',
@@ -152,6 +181,34 @@ export class IntelligenceController {
         error: 'Failed to retrieve research article',
         message: err.message
       });
+    }
+  }
+
+  /**
+   * GET /api/cron/ingest-wire
+   * Forced RSS refresh protected cleanly by CRON_SECRET when set.
+   */
+  static async cronIngestWire(req: Request, res: Response): Promise<void> {
+    const cronSecret = (process.env.CRON_SECRET || "").trim();
+    if (cronSecret) {
+      const auth = (req.headers["authorization"] || "").trim();
+      const querySecret = String(req.query.secret || "").trim();
+      if (auth !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
+        res.status(401).json({ success: false, error: "Unauthorized cron secret", data: null, meta: {} });
+        return;
+      }
+    }
+
+    try {
+      const items = await refreshFreeNewsWire(true);
+      res.status(200).json({
+        success: true,
+        data: { refreshed_count: items.length, timestamp: new Date().toISOString() },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Wire cron failed", meta: {} });
     }
   }
 }

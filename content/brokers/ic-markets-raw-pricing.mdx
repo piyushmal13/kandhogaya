@@ -1,0 +1,30 @@
+---
+slug: ic-markets-raw-pricing
+name: "IC Markets Global"
+tier: "High-Volume Raw Spread"
+trust_score: 9.0
+regulators: ["ASIC (335692)", "CySEC (362/18)", "FSA Seychelles (SD018)"]
+license_ids: ["AFSL 335692", "CySEC 362/18"]
+headquarters: "Sydney / Limassol"
+established_year: 2007
+min_deposit_usd: 200
+raw_spread_eurusd: 0.05
+raw_spread_xauusd: 0.11
+commission_per_lot_usd: 7.0
+execution_model: "True ECN Order Matching (NY4 Equinix)"
+avg_execution_ms: 9
+max_leverage: "1:500 (Global) / 1:30 (ASIC/CySEC)"
+platforms: ["MT5", "MT4", "cTrader", "TradingView"]
+website_url: "/brokers"
+summary: "High-volume raw spread venue designed specifically around low-latency Expert Advisors, scalping algorithms, and deep interbank liquidity aggregation."
+audit_notes: "Consistently tight EURUSD & XAUUSD raw quoted spreads; zero restrictions on scalping, EA hedging, or news-window execution."
+pros:
+  - "Sub-10ms internal Equinix NY4 bridge turnaround times"
+  - "Unrestricted algorithmic scalping, order modification, and minimum stop distance"
+  - "Raw spread averages routinely under 0.15 pips on major USD crosses"
+constraints:
+  - "Higher $200 initial minimum funding compared to zero-minimum competitors"
+  - "Educational academy & macro commentary lighter than retail-focused peers"
+---
+
+IC Markets Global remains a benchmark raw-spread venue for automated MQL5 and cAlgo strategies that rely on ultra-tight top-of-book depth and unrestricted order placement near spot market prices.

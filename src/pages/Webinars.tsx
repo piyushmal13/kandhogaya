@@ -7,10 +7,6 @@ import { WebinarCardSkeleton } from '@/components/ui/Skeleton';
 import { PageMeta } from '@/components/site/PageMeta';
 import { AdBanner } from '@/components/ui/AdBanner';
 import { Video, Award, BookOpen, ShieldCheck, HelpCircle } from 'lucide-react';
-import { ComingSoonWebinar } from '@/pages/ComingSoonWebinar';
-
-// ── COMING SOON PITCH MODE (REMOVE THIS BLOCK TO RESTORE REAL MODEL) ──
-const IS_COMING_SOON_PITCH = true;
 
 export const Webinars = () => {
   const { data: webinars, isLoading } = useWebinars();
@@ -19,11 +15,6 @@ export const Webinars = () => {
   const filteredWebinars = webinars?.filter(w => 
     activeTab === 'upcoming' ? w.status !== 'past' : w.status === 'past'
   );
-
-  // If Pitch Mode is active, bypass all standard layouts and render the full-screen Apple-style holding page
-  if (IS_COMING_SOON_PITCH) {
-    return <ComingSoonWebinar />;
-  }
 
   return (
     <div className="relative pt-24 md:pt-32 pb-16 md:pb-24 min-h-screen overflow-hidden bg-[#07070a] text-white">

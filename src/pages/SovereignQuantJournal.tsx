@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { BrokerSponsorSlot } from '../components/ads/BrokerSponsorSlot';
 import {
   ShieldCheck,
   TrendingUp,
@@ -525,7 +527,15 @@ export const SovereignQuantJournal: React.FC = () => {
             </div>
 
             {/* Quick Actions */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/journal"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold uppercase tracking-wider transition-all"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+                <span>Interactive Tradebook ($10 Pro)</span>
+              </Link>
+
               <button
                 onClick={handleOpenTokenModal}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D121D] hover:bg-[#131b2b] border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-bold transition-all"
@@ -543,6 +553,8 @@ export const SovereignQuantJournal: React.FC = () => {
               </button>
             </div>
           </div>
+
+          <BrokerSponsorSlot placement="journal_sidebar_card" />
 
           {/* High-Impact Bento Horizon */}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">

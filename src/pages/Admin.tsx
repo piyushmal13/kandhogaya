@@ -4,11 +4,13 @@ import {
   Trash2, Copy, Check, Eye, Download, RefreshCw, Loader2,
   Building2, Globe2, Radio, Cpu
 } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
 import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 import { CustomAlgoProjectRegister } from "../components/crm/CustomAlgoProjectRegister";
+import { DualKanbanCrm } from "../components/crm/DualKanbanCrm";
 
-type Tab = "dashboard" | "algo_projects" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
+type Tab = "dashboard" | "kanban_crm" | "algo_projects" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
 
 interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
 
@@ -193,8 +195,11 @@ function CampaignForm({ onSave }: { onSave: () => void }) {
 
 // ── Main Admin Page ────────────────────────────────────────────────────────────
 export const Admin: React.FC = () => {
+  const location = useLocation();
   const [authed, setAuthed] = useState(() => !!sessionStorage.getItem("ifx_admin_key"));
-  const [tab, setTab] = useState<Tab>("dashboard");
+  const [tab, setTab] = useState<Tab>(() =>
+    location.pathname.endsWith("/crm") ? "kanban_crm" : "dashboard"
+  );
   const [stats, setStats] = useState<DashStats | null>(null);
   const [sponsors, setSponsors] = useState<Record<string, unknown>[]>([]);
   const [partners, setPartners] = useState<Record<string, unknown>[]>([]);
@@ -237,12 +242,13 @@ export const Admin: React.FC = () => {
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-4 h-4" /> },
+    { id: "kanban_crm", label: "Dual Kanban & Ad Ops", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "algo_projects", label: "Algo Projects", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "broadcast", label: "Broadcaster", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsors",  label: "Sponsors",  icon: <Building2 className="w-4 h-4" /> },
     { id: "partners",  label: "Partners",  icon: <Globe2 className="w-4 h-4" /> },
     { id: "campaigns", label: "Campaigns", icon: <Link2 className="w-4 h-4" /> },
-    { id: "leads",     label: "Leads",     icon: <Users className="w-4 h-4" /> },
+    { id: "leads",     label: "Leads Register",     icon: <Users className="w-4 h-4" /> },
   ];
 
   return (
@@ -302,6 +308,9 @@ export const Admin: React.FC = () => {
               ))}
             </div>
           )}
+
+          {/* DUAL KANBAN CRM & AD TELEMETRY */}
+          {tab === "kanban_crm" && <DualKanbanCrm />}
 
           {/* ALGO PROJECTS REGISTER */}
           {tab === "algo_projects" && <CustomAlgoProjectRegister />}

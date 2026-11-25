@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { supabase } from "../../src/lib/supabase";
+import { supabaseAdmin as supabase } from "../utils/supabase";
 import { logger } from "../config";
 
 /** Validates the x-admin-key header against ADMIN_SECRET_KEY env var */
@@ -163,6 +163,17 @@ export const AdminManageController = {
       const { data, error } = await updateRow("campaigns", req.params.id, req.body);
       if (error) throw error;
       res.json({ success: true, data });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  },
+
+  deleteCampaign: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { error } = await deleteRow("campaigns", req.params.id);
+      if (error) throw error;
+      res.json({ success: true });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

@@ -5,7 +5,7 @@
  */
 
 import { Request, Response } from "express";
-import { CrmService, CrmSegment, CrmContactStage, CrmContactStatus, CrmPipelineStage, CrmDealStatus, CrmActivityType } from "../../src/services/crmService";
+import { CrmService, CrmSegment, CrmContactStage, CrmContactStatus, CrmPipelineStage, CrmDealStatus, CrmActivityType, StaleEditConflictError } from "../../src/services/crmService";
 import {
   createLeadCreatedEvent,
   createDealStageChangedEvent,
@@ -646,6 +646,137 @@ export class CrmController {
     } catch (err: any) {
       logger.error({ err }, "[CrmController.identifyContact] Unhandled error");
       res.status(500).json({ success: false, data: null, error: "Internal error processing identity", meta: {} });
+    }
+  }
+
+  // ── Deal Register & Optimistic Concurrency Follow-Ups ───────────────────
+
+  static async getDealsRegister(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const status = req.query.status as CrmDealStatus | undefined;
+      const pipeline_stage = req.query.pipeline_stage as CrmPipelineStage | undefined;
+      const search = req.query.search as string | undefined;
+
+      const items = await getCrmService(req).listDealsRegister(ownerId, {
+        status,
+        pipeline_stage,
+        search,
+      });
+
+      res.status(200).json({ success: true, data: items, error: null, meta: { count: items.length } });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getDealsRegister] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to load deal register", meta: {} });
+    }
+  }
+
+  static async getFollowUps(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const dealId = typeof req.query.deal_id === "string" ? req.query.deal_id : undefined;
+      const crm = getCrmService(req);
+      const rows = dealId
+        ? await crm.getDealFollowUps(dealId, ownerId)
+        : await crm.getAllFollowUps(ownerId);
+
+      res.status(200).json({ success: true, data: rows, error: null, meta: { count: rows.length } });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.getFollowUps] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to load follow-ups", meta: {} });
+    }
+  }
+
+  static async createFollowUp(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const { deal_id, title, notes, due_date, status, priority } = req.body || {};
+      if (!deal_id || typeof deal_id !== "string") {
+        res.status(400).json({ success: false, data: null, error: "Field 'deal_id' is required", meta: {} });
+        return;
+      }
+      if (!title || typeof title !== "string" || !title.trim()) {
+        res.status(400).json({ success: false, data: null, error: "Field 'title' is required", meta: {} });
+        return;
+      }
+
+      const created = await getCrmService(req).createDealFollowUp(ownerId, {
+        deal_id,
+        title: title.trim(),
+        notes,
+        due_date,
+        status,
+        priority,
+      });
+
+      res.status(201).json({ success: true, data: created, error: null, meta: {} });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.createFollowUp] Error");
+      res.status(400).json({ success: false, data: null, error: err.message || "Failed to create follow-up", meta: {} });
+    }
+  }
+
+  static async updateFollowUp(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      const expectedVersion = Number(req.body?.expected_version);
+      if (!Number.isFinite(expectedVersion)) {
+        res.status(400).json({ success: false, data: null, error: "Field 'expected_version' is required", meta: {} });
+        return;
+      }
+
+      const { title, notes, due_date, status, priority } = req.body || {};
+      const updated = await getCrmService(req).updateDealFollowUp(
+        req.params.id,
+        ownerId,
+        { title, notes, due_date, status, priority },
+        expectedVersion
+      );
+
+      res.status(200).json({ success: true, data: updated, error: null, meta: {} });
+    } catch (err: any) {
+      if (err instanceof StaleEditConflictError) {
+        res.status(409).json({ success: false, data: null, error: err.message, meta: { code: "STALE_EDIT_CONFLICT" } });
+        return;
+      }
+      logger.error({ err }, "[CrmController.updateFollowUp] Error");
+      res.status(400).json({ success: false, data: null, error: err.message || "Failed to update follow-up", meta: {} });
+    }
+  }
+
+  static async deleteFollowUp(req: Request, res: Response): Promise<void> {
+    try {
+      const ownerId = getAuthenticatedUserId(req);
+      if (!ownerId) {
+        res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
+        return;
+      }
+
+      await getCrmService(req).deleteDealFollowUp(req.params.id, ownerId);
+      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+    } catch (err: any) {
+      logger.error({ err }, "[CrmController.deleteFollowUp] Error");
+      res.status(500).json({ success: false, data: null, error: err.message || "Failed to delete follow-up", meta: {} });
     }
   }
 }

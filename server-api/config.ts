@@ -5,12 +5,11 @@ export const logger = pino({
   transport: {
     target: "pino-pretty",
     options: {
-      colorize: true
-    }
-  }
+      colorize: true,
+    },
+  },
 });
 
-// Safely retrieve environment configuration values
 const getEnvVal = (key: string, fallback = ""): string => {
   if (typeof process === "undefined" || !process.env) return fallback;
   return process.env[key] || fallback;
@@ -37,27 +36,42 @@ export const config = {
   get supabaseServiceKey(): string | undefined {
     return getEnvVal("SUPABASE_SERVICE_ROLE_KEY") || undefined;
   },
-  get stripeSecretKey(): string | undefined {
-    return getEnvVal("STRIPE_SECRET_KEY") || undefined;
+  get tursoDatabaseUrl(): string | undefined {
+    return getEnvVal("TURSO_DATABASE_URL") || undefined;
+  },
+  get tursoAuthToken(): string | undefined {
+    return getEnvVal("TURSO_AUTH_TOKEN") || undefined;
+  },
+  get cronSecret(): string | undefined {
+    return getEnvVal("CRON_SECRET") || undefined;
+  },
+  get geminiApiKey(): string | undefined {
+    return getEnvVal("GEMINI_API_KEY") || getEnvVal("GOOGLE_AI_KEY") || undefined;
+  },
+  get linkedInAccessToken(): string | undefined {
+    return getEnvVal("LINKEDIN_ACCESS_TOKEN") || undefined;
+  },
+  get whatsappBridgeWebhookUrl(): string | undefined {
+    return getEnvVal("WHATSAPP_BRIDGE_WEBHOOK_URL") || undefined;
   },
   get appUrl(): string {
-    return getEnvVal("APP_URL") || getEnvVal("BASE_URL") || "http://localhost:3000";
+    return getEnvVal("APP_URL") || getEnvVal("BASE_URL") || "https://www.ifxtrades.com";
   },
   get corsAllow(): string[] {
-    return getEnvVal("CORS_ALLOW").split(",").map(s => s.trim()).filter(Boolean);
+    return getEnvVal("CORS_ALLOW").split(",").map((s) => s.trim()).filter(Boolean);
   },
   get n8nWebhookUrl(): string {
-    return getEnvVal("N8N_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-consultation-webhook";
+    return getEnvVal("N8N_WEBHOOK_URL");
   },
   get n8nLeadsWebhookUrl(): string {
-    return getEnvVal("N8N_LEADS_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-leads-webhook";
+    return getEnvVal("N8N_LEADS_WEBHOOK_URL");
   },
   get n8nReceiptWebhookUrl(): string {
-    return getEnvVal("N8N_RECEIPT_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-payment-receipt-webhook";
+    return getEnvVal("N8N_RECEIPT_WEBHOOK_URL");
   },
   get n8nReviewWebhookUrl(): string {
-    return getEnvVal("N8N_REVIEW_WEBHOOK_URL") || "http://localhost:5678/webhook/ifx-review-webhook";
-  }
+    return getEnvVal("N8N_REVIEW_WEBHOOK_URL");
+  },
 };
 
 if (!config.supabaseUrl || !config.supabaseAnonKey) {

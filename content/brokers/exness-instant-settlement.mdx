@@ -1,0 +1,30 @@
+---
+slug: exness-instant-settlement
+name: "Exness"
+tier: "Multi-Regulated High-Liquidity Venue"
+trust_score: 9.1
+regulators: ["FCA (730729)", "CySEC (178/12)", "FSCA (51024)", "FSA"]
+license_ids: ["FCA FRN 730729", "CySEC 178/12", "FSCA 51024"]
+headquarters: "Limassol / London"
+established_year: 2008
+min_deposit_usd: 10
+raw_spread_eurusd: 0.05
+raw_spread_xauusd: 0.10
+commission_per_lot_usd: 7.0
+execution_model: "Hybrid Raw Spread & Zero Account Matching"
+avg_execution_ms: 13
+max_leverage: "Up to 1:2000 (Eligible Entities) / 1:30 (FCA/CySEC)"
+platforms: ["MT5", "MT4", "WebTerminal"]
+website_url: "/brokers"
+summary: "High-liquidity multi-asset broker known for automated instant withdrawals, Swap-Free major gold/FX tiers, and zero stop-out protection buffer."
+audit_notes: "Verify FCA/CySEC B2B vs retail entity onboarding carefully; instant treasury processing is a notable operational differentiator."
+pros:
+  - "Automated 24/7 withdrawal settlement processing across USDT/USDC rails"
+  - "Extended swap-free tier structure available on XAUUSD and major crosses"
+  - "Stop-out protection buffer reduces premature liquidation risk on transient spikes"
+constraints:
+  - "Dynamic leverage automatically tightens around major red-folder economic releases"
+  - "FCA UK entity operates strictly B2B without retail onboarding"
+---
+
+Exness combines low minimum accessibility with institutional raw-spread execution and programmatic stablecoin settlement rails. Note that dynamic margin requirements increase 15 minutes prior to major NFP and FOMC announcements.

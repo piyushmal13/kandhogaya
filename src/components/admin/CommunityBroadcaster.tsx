@@ -34,6 +34,15 @@ interface BroadcasterStatus {
     target_community: string;
     status: string;
   };
+  linkedin?: {
+    configured: boolean;
+    author_urn: string;
+    status: string;
+  };
+  ai_brain?: {
+    configured: boolean;
+    provider: string;
+  };
   n8n_bridge: {
     configured: boolean;
     status: string;
@@ -60,10 +69,11 @@ export const CommunityBroadcaster: React.FC = () => {
   const [copied, setCopied] = useState(false);
 
   // Form State
-  const [channel, setChannel] = useState<"ALL" | "TELEGRAM" | "WHATSAPP">("ALL");
+  const [channel, setChannel] = useState<"ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN">("ALL");
   const [type, setType] = useState<"daily_brief" | "macro_alert" | "calendar_alert" | "webinar_alert" | "custom">("daily_brief");
   const [headline, setHeadline] = useState("");
   const [body, setBody] = useState("");
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [priority, setPriority] = useState<"HIGH" | "MEDIUM" | "LOW">("HIGH");
 
   // Previews
@@ -137,6 +147,40 @@ export const CommunityBroadcaster: React.FC = () => {
     setHeadline("");
     setBody("");
     setFeedback(null);
+  };
+
+  // Synthesize human-voice brief using free Gemini/Groq Desk Brain
+  const handleGenerateAiBrief = async () => {
+    setGeneratingAi(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/broadcast/generate-ai-brief", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-key": adminKey,
+        },
+        body: JSON.stringify({
+          topic: headline || `Institutional ${type.replace("_", " ")} update`,
+          channel: channel === "LINKEDIN" ? "LINKEDIN" : "COMMUNITY",
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        if (json.data.headline) setHeadline(json.data.headline);
+        if (json.data.body) setBody(json.data.body);
+        setFeedback({
+          type: "success",
+          message: `Desk Brain synthesized ${json.data.modelUsed || "editorial"} draft for ${channel}. Review before dispatching.`,
+        });
+      } else {
+        setFeedback({ type: "error", message: json.error || "Unable to synthesize AI brief" });
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err?.message || "Failed to contact Desk Brain" });
+    } finally {
+      setGeneratingAi(false);
+    }
   };
 
   // Dispatch Broadcast
@@ -222,8 +266,8 @@ export const CommunityBroadcaster: React.FC = () => {
           </div>
         </div>
 
-        {/* 3 Status Nodes */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6 border-t border-white/[0.08] mt-6 relative z-10 font-mono text-xs">
+        {/* 4 Status Nodes */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-6 border-t border-white/[0.08] mt-6 relative z-10 font-mono text-xs">
           
           {/* Node 1: Telegram */}
           <div className="p-4 rounded-2xl bg-[#06080D]/80 border border-white/10 space-y-2">
@@ -263,23 +307,43 @@ export const CommunityBroadcaster: React.FC = () => {
             </div>
           </div>
 
-          {/* Node 3: Automation Webhook */}
+          {/* Node 3: LinkedIn Institutional Feed */}
           <div className="p-4 rounded-2xl bg-[#06080D]/80 border border-white/10 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-[#D4AF37]" /> n8n Automation Bridge
+                <Globe2 className="w-3.5 h-3.5 text-[#38BDF8]" /> LinkedIn API
               </span>
               <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
-                status?.n8n_bridge.configured ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-white/10 text-slate-400"
+                status?.linkedin?.configured ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
               }`}>
-                {status?.n8n_bridge.configured ? "ONLINE" : "READY"}
+                {status?.linkedin?.configured ? "LIVE REST" : "QUEUE / DRAFT"}
               </span>
             </div>
             <div className="text-white font-semibold text-sm">
-              Event Relay Hook
+              IFXTrades Institutional
+            </div>
+            <div className="text-[10px] text-slate-400 truncate">
+              URN: <span className="text-[#38BDF8]">{status?.linkedin?.author_urn || "Pending OAuth"}</span>
+            </div>
+          </div>
+
+          {/* Node 4: Automation Webhook + Human Desk Brain */}
+          <div className="p-4 rounded-2xl bg-[#06080D]/80 border border-white/10 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-[#D4AF37]" /> Desk Brain &amp; Relay
+              </span>
+              <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                status?.ai_brain?.configured || status?.n8n_bridge.configured ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-white/10 text-slate-400"
+              }`}>
+                {status?.ai_brain?.configured ? "AI READY" : "DETERMINISTIC"}
+              </span>
+            </div>
+            <div className="text-white font-semibold text-sm">
+              {status?.ai_brain?.provider || "Gemini / Groq Brain"}
             </div>
             <div className="text-[10px] text-slate-400">
-              Zero-latency multi-channel webhook relay
+              Always-on macro desk + webhook relay
             </div>
           </div>
 
@@ -391,9 +455,33 @@ export const CommunityBroadcaster: React.FC = () => {
                     channel === "WHATSAPP" ? "bg-emerald-400 text-[#06080D]" : "text-slate-400 hover:text-white"
                   }`}
                 >
-                  WhatsApp Only
+                  WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChannel("LINKEDIN")}
+                  className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    channel === "LINKEDIN" ? "bg-[#0A66C2] text-white" : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  LinkedIn
                 </button>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/25 bg-[#06080D] p-3">
+              <span className="text-[11px] font-mono text-slate-300">
+                Synthesize realistic institutional desk commentary (0 AI clichés):
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleGenerateAiBrief()}
+                disabled={generatingAi}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 px-3 py-1.5 text-[11px] font-mono font-bold text-[#D4AF37] hover:bg-[#D4AF37]/25 disabled:opacity-50 cursor-pointer"
+              >
+                {generatingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                <span>{generatingAi ? "Synthesizing Brief…" : "Generate Human-Brain Brief"}</span>
+              </button>
             </div>
 
             {/* Headline Override */}
@@ -477,7 +565,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Broadcast Live to {channel === "ALL" ? "Telegram & WhatsApp" : channel}</span>
+                    <span>Broadcast Live to {channel === "ALL" ? "Telegram, WhatsApp & LinkedIn" : channel}</span>
                   </>
                 )}
               </button>
@@ -538,6 +626,28 @@ export const CommunityBroadcaster: React.FC = () => {
                     className="whitespace-pre-wrap text-[11px] text-slate-200"
                     dangerouslySetInnerHTML={{ __html: previewTelegram.replace(/<a /g, '<a class="text-[#38BDF8] underline" ') }}
                   />
+                </div>
+              </div>
+            )}
+
+            {/* LinkedIn Preview Bubble */}
+            {(channel === "ALL" || channel === "LINKEDIN") && (
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center justify-between text-[10px] font-mono text-[#38BDF8]">
+                  <span className="flex items-center gap-1">
+                    <Globe2 className="w-3 h-3" /> LinkedIn Institutional Post Preview
+                  </span>
+                  <span>UGC / Posts API</span>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#0D192B] border border-[#0A66C2]/40 shadow-inner text-xs text-white leading-relaxed font-sans space-y-2">
+                  <div className="text-[10px] font-mono text-sky-300 pb-1 border-b border-white/10 flex items-center justify-between">
+                    <span>IFXTrades Desk Research</span>
+                    <span>ifxtrades.com</span>
+                  </div>
+                  {headline && <div className="font-bold text-white text-xs">{headline}</div>}
+                  <div className="whitespace-pre-wrap text-[11px] text-slate-200">
+                    {body || previewWhatsApp}
+                  </div>
                 </div>
               </div>
             )}
