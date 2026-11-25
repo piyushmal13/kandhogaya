@@ -20,3 +20,14 @@ ALTER TABLE public.canonical_articles
 
 CREATE INDEX IF NOT EXISTS idx_canonical_articles_review_queue
   ON public.canonical_articles (editorial_status, first_seen_at DESC);
+
+ALTER TABLE public.article_media
+  ALTER COLUMN license_type SET DEFAULT 'unverified';
+
+ALTER TABLE public.article_media
+  DROP CONSTRAINT IF EXISTS article_media_license_type_check;
+
+ALTER TABLE public.article_media
+  ADD CONSTRAINT article_media_license_type_check CHECK (license_type IN (
+    'public_domain', 'cc_by_4_0', 'cc_by_sa_4_0', 'editorial_fair_use', 'proprietary_svg', 'unverified'
+  ));
