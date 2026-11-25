@@ -1065,7 +1065,7 @@ app.get("/api/products", async (_req: Request, res: Response) => {
 app.get("/api/webinars", async (_req: Request, res: Response) => {
   const { data, error } = await getSupabase()
     .from("webinar_events")
-    .select("id, title, slug, summary, speaker_name, sponsor_broker_name, sponsor_deal_id, scheduled_at, stream_or_join_url, is_published")
+    .select("id, title, slug, summary, speaker_name, speaker_role, speaker_image_url, cover_image_url, sponsor_broker_name, sponsor_deal_id, co_brand_name, co_brand_logo_url, co_brand_banner_url, scheduled_at, stream_or_join_url, is_published, duration_minutes, price_amount, currency, is_paid, capacity, registration_open, recording_url, agenda, learning_points, about_content, event_status, sort_order")
     .eq("is_published", true)
     .order("scheduled_at", { ascending: true });
 
