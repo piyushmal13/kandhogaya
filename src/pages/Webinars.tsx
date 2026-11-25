@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { WebinarHub } from "../components/events/WebinarHub";
+import { AdBanner } from "../components/ui/AdBanner";
 
 export const Webinars: React.FC = () => (
   <>
@@ -20,7 +21,8 @@ export const Webinars: React.FC = () => (
           <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-400 sm:text-base">Review events published by the IFXTrades team. If no session is currently scheduled, this page will say so instead of displaying sample dates, speakers or sponsor information.</p>
         </div>
 
-        <div className="py-9 sm:py-12">
+        <div className="space-y-8 py-9 sm:py-12">
+          <AdBanner placement="webinar" />
           <WebinarHub />
         </div>
 
@@ -33,6 +35,12 @@ export const Webinars: React.FC = () => (
             </div>
           </div>
           <Link to="/courses" className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#D6B46A] transition hover:text-white">View courses <ArrowRight className="h-4 w-4" /></Link>
+        </div>
+      </section>
+      <section className="mx-auto mt-8 max-w-[1280px] px-5 sm:px-8 lg:px-10">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-white/10 bg-[#10151D] p-6 sm:flex-row sm:items-center">
+          <div><h2 className="text-lg font-semibold text-white">Sponsor an IFXTrades session</h2><p className="mt-1 text-sm leading-6 text-slate-400">Discuss event sponsorship, partner placement and audience-fit with our team.</p></div>
+          <Link to="/consultation?source=webinar_sponsorship" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-3 text-sm font-semibold text-[#10151D]">Enquire about sponsorship <ArrowRight className="h-4 w-4" /></Link>
         </div>
       </section>
     </main>
