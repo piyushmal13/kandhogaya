@@ -213,6 +213,20 @@ export const AdminManageController = {
     }
   },
 
+  getWebinarRegistrations: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error, count } = await supabaseAdmin.from("webinar_registrations")
+        .select("id, webinar_id, full_name, email, telegram_handle, trading_segment, attended, created_at, metadata_json", { count: "exact" })
+        .eq("webinar_id", req.params.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [], meta: { count: count ?? data?.length ?? 0 } });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
   // ── WEBINAR SPONSORS ──────────────────────────────────────────────────────
   getSponsors: async (req: Request, res: Response) => {
     if (!authorizeAdmin(req, res)) return;
