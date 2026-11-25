@@ -12,7 +12,7 @@ import { AdBanner } from "../components/ui/AdBanner";
 
 const CORE_PATHWAYS = [
   { number: "01", icon: ShieldCheck, title: "Strategy Auditor", description: "Inspect strategy assumptions, risk parameters and test results before relying on a trading system.", href: "/auditor", action: "Explore auditor" },
-  { number: "02", icon: ChartNoAxesCombined, title: "Traders Gym & Tradebook", description: "Organise your trades, import supported records and build a structured review habit.", href: "/journal", action: "Open trader workspace" },
+  { number: "02", icon: ChartNoAxesCombined, title: "Traders Gym & Tradebook", description: "Build a repeatable trading routine, organise your trades and review your process.", href: "/traders-gym", action: "Open trader workspace" },
   { number: "03", icon: BookOpen, title: "Academy & Webinars", description: "Learn through published courses, confirmed live sessions and available recordings.", href: "/academy", action: "Explore academy" },
   { number: "04", icon: Network, title: "Broker & IB Marketplace", description: "Explore broker services, partnership pathways and business technology solutions.", href: "/brokers", action: "Explore broker services" },
 ];
