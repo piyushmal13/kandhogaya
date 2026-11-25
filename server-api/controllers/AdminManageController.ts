@@ -245,7 +245,7 @@ export const AdminManageController = {
       const slug = typeof body.slug === "string" ? body.slug.trim() : "";
       const status = ["draft", "published", "archived"].includes(body.status) ? body.status : "draft";
       if (!title || !slug) return res.status(400).json({ success: false, error: "Title and slug are required." });
-      const { data: adminUser } = await supabaseAdmin.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
+      const { data: adminUser } = await supabaseAdmin.from("users").select("id").in("role", ["admin", "editor", "superadmin"]).limit(1).maybeSingle();
       if (!adminUser?.id) return res.status(409).json({ success: false, error: "No administrator author profile is configured." });
       const record = {
         title, slug, content_type: body.content_type || "blog", content: body.content || body.body || "", body: body.body || body.content || "",
