@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { cn } from "../../../utils/cn";
 
 interface Webinar {
+  registration_count?: number;
   id: string;
   title: string;
   slug: string;
@@ -72,6 +73,10 @@ export const WebinarScheduler: React.FC = () => {
     q_and_a: [] as any[]
   });
   const [isWebinarFormEditing, setIsWebinarFormEditing] = useState(false);
+  const [viewRegistrations, setViewRegistrations] = useState<string | null>(null);
+  const [registrations, setRegistrations] = useState<any[]>([]);
+  const [registrationsLoading, setRegistrationsLoading] = useState(false);
+  const [registrationsError, setRegistrationsError] = useState("");
 
   const loadWebinars = async () => {
     setLoading(true);
@@ -89,6 +94,21 @@ export const WebinarScheduler: React.FC = () => {
   useEffect(() => {
     loadWebinars();
   }, []);
+
+  const loadRegistrations = async (eventId: string) => {
+    setViewRegistrations(eventId);
+    setRegistrationsLoading(true);
+    setRegistrationsError("");
+    try {
+      const result = await adminRequest(`/api/admin/manage/webinars/${encodeURIComponent(eventId)}/registrations`);
+      setRegistrations(Array.isArray(result.data) ? result.data : []);
+    } catch (err) {
+      setRegistrationsError(err instanceof Error ? err.message : "Could not load registrations.");
+      setRegistrations([]);
+    } finally {
+      setRegistrationsLoading(false);
+    }
+  };
 
   const handleSaveWebinar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -502,6 +522,12 @@ export const WebinarScheduler: React.FC = () => {
               </div>
               <div className="flex items-center gap-2 pt-2 border-t border-white/5">
                 <button
+                  onClick={() => void loadRegistrations(item.id)}
+                  className="px-3 py-1.5 bg-[#D6B46A]/10 hover:bg-[#D6B46A]/20 rounded-lg text-[10px] font-black uppercase text-[#D6B46A] transition-all"
+                >
+                  Registrations
+                </button>
+                <button
                   onClick={() => handleEditWebinar(item)}
                   className="px-3 py-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-[10px] font-black uppercase text-white transition-all"
                 >
@@ -523,6 +549,13 @@ export const WebinarScheduler: React.FC = () => {
             </div>
           )}
         </div>
+        {viewRegistrations && <div className="rounded-2xl border border-[#D6B46A]/20 bg-black/50 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h5 className="text-xs font-black uppercase tracking-wider text-white">Registration ledger</h5><p className="mt-1 text-[10px] text-gray-500">Private attendee information — visible to authorised CRM administrators only.</p></div>
+            <button type="button" onClick={() => { setViewRegistrations(null); setRegistrations([]); }} className="rounded-lg border border-white/10 px-3 py-1.5 text-[10px] text-gray-300">Close</button>
+          </div>
+          {registrationsLoading ? <p className="py-6 text-center text-xs text-gray-500">Loading attendee records…</p> : registrationsError ? <p role="alert" className="mt-4 text-xs text-red-300">{registrationsError}</p> : registrations.length === 0 ? <p className="py-6 text-center text-xs text-gray-500">No registrations recorded for this event.</p> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-[10px]"><thead className="text-gray-500"><tr><th className="pb-2">Attendee</th><th className="pb-2">Email</th><th className="pb-2">Segment</th><th className="pb-2">Registered</th><th className="pb-2">Attended</th></tr></thead><tbody>{registrations.map(row => <tr key={row.id} className="border-t border-white/5 text-gray-300"><td className="py-2">{row.full_name || "Trader"}</td><td className="py-2">{row.email}</td><td className="py-2 uppercase">{row.trading_segment || "—"}</td><td className="py-2">{row.created_at ? new Date(row.created_at).toLocaleString() : "—"}</td><td className="py-2">{row.attended ? "Yes" : "No"}</td></tr>)}</tbody></table></div>}
+        </div>}
       </div>
     </div>
   );
