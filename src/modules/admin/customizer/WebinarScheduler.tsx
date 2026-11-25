@@ -14,6 +14,8 @@ interface Webinar {
   cover_image_url?: string;
   event_status: string;
   price_amount: number;
+  currency?: string;
+  duration_minutes?: number;
   is_paid: boolean;
   capacity?: number;
   recording_url?: string;
@@ -147,6 +149,8 @@ export const WebinarScheduler: React.FC = () => {
         status: "upcoming",
         type: "free",
         price: 0,
+        currency: "USD",
+        duration_minutes: 60,
         max_attendees: 500,
         recording_url: "",
         streaming_url: "",
@@ -154,6 +158,7 @@ export const WebinarScheduler: React.FC = () => {
         co_brand_logo: "",
         co_brand_banner: "",
         about_content: "",
+        agenda_text: "",
         learning_points: ["", "", ""],
         q_and_a: []
       });
