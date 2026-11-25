@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, BarChart3, Building2, CheckCircle2, Globe2, Layers3, Network, ShieldCheck, Workflow } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { AdBanner } from "../components/ui/AdBanner";
 
 const SERVICES = [
   { icon: BarChart3, title: "Acquisition systems", text: "Review landing journeys, lead capture, attribution and campaign reporting against your target markets and commercial model." },
@@ -53,10 +54,11 @@ export const Brokers: React.FC = () => {
   return (
     <>
       <PageMeta title="Broker & Financial Business Services | IFXTrades" description="Explore IFXTrades services for brokers and financial businesses, including acquisition workflows, partner operations, platform integration discovery and market education." path="/brokers" keywords={["broker technology services","financial business technology","broker partner operations","MT4 MT5 integration discovery","financial marketing operations"]} />
-      <main className="min-h-screen bg-[#07101D] text-white">
+      <div className="mx-auto mt-8 max-w-[1280px] px-5 sm:px-8"><AdBanner placement="marketplace" /></div>
+      <main className="min-h-screen bg-[#080B10] text-white">
         <section className="relative isolate overflow-hidden border-b border-white/10">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_10%,rgba(198,168,90,.16),transparent_42%),radial-gradient(ellipse_at_0%_90%,rgba(35,93,130,.14),transparent_40%)]" />
-          <div className="mx-auto max-w-7xl px-5 pb-20 pt-28 sm:px-8 sm:pb-28 sm:pt-36">
+          <div className="mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12">
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#D6B46A]/30 bg-[#D6B46A]/[0.08] px-4 py-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#E8CC91]"><Building2 className="h-4 w-4" /> IFXTrades for business</div>
               <h1 className="mt-7 text-4xl font-semibold leading-[1.08] tracking-[-.045em] sm:text-6xl">A practical technology partner for <span className="font-serif font-normal italic text-[#D6B46A]">financial businesses.</span></h1>

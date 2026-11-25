@@ -15,12 +15,12 @@ export interface MacroEconomicEvent {
   title: string;
   country: string;
   currency: string;
-  impact: "high" | "medium" | "low";
+  impact: "high" | "medium" | "low" | "unknown";
   scheduled_at: string;
   actual?: string | null;
   forecast?: string | null;
   previous?: string | null;
-  category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment";
+  category: "inflation" | "employment" | "central_bank" | "growth" | "sentiment" | "other";
   unit?: string;
   volatilityPips?: string;
   source?: string;
@@ -65,12 +65,12 @@ export const CalendarWidget: React.FC = () => {
             title: String(item.title || item.headline),
             country: String(item.country || "—"),
             currency: String(item.currency),
-            impact: item.impact === "extreme" || item.impact === "high" ? "high" : item.impact === "medium" ? "medium" : "low",
+            impact: item.impact === "extreme" || item.impact === "high" ? "high" : item.impact === "medium" ? "medium" : item.impact === "low" ? "low" : "unknown",
             scheduled_at: String(item.scheduled_at),
             actual: item.actual !== undefined && item.actual !== null ? String(item.actual) : null,
             forecast: item.forecast !== undefined && item.forecast !== null ? String(item.forecast) : null,
             previous: item.previous !== undefined && item.previous !== null ? String(item.previous) : null,
-            category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "growth",
+            category: ["inflation", "employment", "central_bank", "growth", "sentiment"].includes(item.category) ? item.category : "other",
             volatilityPips: item.volatilityPips ? String(item.volatilityPips) : undefined,
             source: item.source ? String(item.source) : undefined,
             sourceUrl: typeof item.source_url === "string" && /^https?:\/\//i.test(item.source_url) ? item.source_url : undefined
@@ -259,8 +259,8 @@ export const CalendarWidget: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-white/[0.06]">
           {/* Currency Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-mono text-white/40 mr-2">G8 Currencies:</span>
-            {["ALL", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF"].map(c => (
+            <span className="text-[11px] font-mono text-white/40 mr-2">Currency:</span>
+            {["ALL", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "NZD"].map(c => (
               <button
                 key={c}
                 onClick={() => setCurrencyFilter(c)}
@@ -352,7 +352,7 @@ export const CalendarWidget: React.FC = () => {
                             ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
                             : "bg-slate-500/10 text-slate-400 border border-slate-500/20"
                           }`}>
-                          {event.impact}
+                          {event.impact === "unknown" ? "Not supplied" : event.impact}
                         </span>
                         {event.volatilityPips && (
                           <span className="text-[10px] font-mono text-[#D4AF37]/80 hidden md:inline">

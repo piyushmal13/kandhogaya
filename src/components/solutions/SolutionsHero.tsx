@@ -1,76 +1,38 @@
-import { motion } from 'motion/react';
-import { institutionalVariants, staggerContainer } from '@/lib/motion';
-import { Cpu, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight } from "lucide-react";
 
-/**
- * SolutionsHero (v2.1 - Ice-Blue Edition)
- * 
- * High-impact entrance for the bespoke engineering surface.
- * Focus: Transition from courses to custom algorithmic machinery.
- */
 export function SolutionsHero() {
+  const scrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden bg-[#020202] py-32 md:py-64">
-      {/* Background: Depth Grid & Ambient Glow */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(0,163,255,0.08)_0%,transparent_70%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:60px_60px]" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-[0.02]" />
+    <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#080B10] py-12 sm:py-16">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_18%_0%,rgba(214,180,106,0.055),transparent_48%)]" />
+      <div className="relative mx-auto max-w-[1280px] px-5 text-left sm:px-8 lg:px-10">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D6B46A]">Financial technology solutions</div>
+        <h1 className="mt-4 max-w-4xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+          Technology projects with clear scope and accountable delivery.
+        </h1>
+        <p className="mt-5 max-w-3xl text-sm leading-7 text-slate-400 sm:text-base">
+          Explore software, workflow and integration requirements for your financial business. We start by defining the operating environment, dependencies and acceptance criteria before any delivery is agreed.
+        </p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => scrollTo("configurator")}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#D6B46A] px-5 py-3 text-sm font-semibold text-[#10151D] transition hover:bg-[#E6CA8B] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#D6B46A]"
+          >
+            Start a project <ArrowRight className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollTo("case-studies")}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-white transition hover:border-white/30 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#D6B46A]"
+          >
+            View examples <ArrowDown className="h-4 w-4" />
+          </button>
+        </div>
       </div>
-      
-      <motion.div 
-        variants={staggerContainer}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true }}
-        className="relative z-10 max-w-7xl mx-auto px-6 text-center"
-      >
-        <motion.div 
-          variants={institutionalVariants}
-          className="mb-12"
-        >
-          <div className="site-pill border-[#00A3FF]/20 bg-[#00A3FF]/5 text-[#00A3FF]">
-            <Cpu className="w-4 h-4" />
-            <span>Bespoke Algorithmic Engineering</span>
-          </div>
-        </motion.div>
-
-        <motion.h1 
-          variants={institutionalVariants}
-          className="text-shimmer mb-10 leading-[0.9]"
-        >
-          Custom Systems <br />
-          <span className="italic font-serif text-gradient-gold">Built For Alpha.</span>
-        </motion.h1>
-
-        <motion.p 
-          variants={institutionalVariants}
-          className="text-lg md:text-xl text-gray-400 max-w-3xl mx-auto mb-16 leading-relaxed font-light tracking-wide"
-        >
-          We don't sell retail trading courses. We engineer proprietary systematic trading models <br className="hidden md:block" />
-          and compile secure execution bridges optimized directly for high-volume trading desks.
-        </motion.p>
-
-        <motion.div 
-          variants={institutionalVariants}
-          className="flex flex-col sm:flex-row gap-6 justify-center items-center"
-        >
-          <button 
-            onClick={() => document.getElementById('configurator')?.scrollIntoView({ behavior: 'smooth' })}
-            className="btn-vault px-14 py-5 bg-[#00A3FF] hover:bg-[#008BE3] text-black font-black uppercase tracking-widest text-xs rounded-2xl flex items-center gap-2 shadow-[0_20px_40px_rgba(0,163,255,0.15)] transition-all cursor-pointer"
-          >
-            Build Your System
-            <Zap className="w-4 h-4" />
-          </button>
-          
-          <button 
-            onClick={() => document.getElementById('case-studies')?.scrollIntoView({ behavior: 'smooth' })}
-            className="btn-obsidian px-14 py-5 bg-white/[0.02] hover:bg-white/[0.05] border border-white/10 text-white font-black uppercase tracking-widest text-xs rounded-2xl transition-all cursor-pointer"
-          >
-            View Case Studies
-          </button>
-        </motion.div>
-      </motion.div>
     </section>
   );
 }

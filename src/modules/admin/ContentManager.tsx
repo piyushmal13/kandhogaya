@@ -3,8 +3,6 @@ import {
   Zap, FileText, Plus, Search, Trash2, Edit2, Globe,
   Eye, EyeOff, RefreshCw, CheckCircle, XCircle, Tag, Upload, UserCheck, Shield
 } from "lucide-react";
-import { supabase } from "../../lib/supabase";
-import { useAuth } from "../../contexts/AuthContext";
 import { Dialog } from "../../components/ui/Dialog";
 import { cn } from "../../utils/cn";
 
@@ -23,25 +21,31 @@ const CONTENT_TYPES = [
 
 const STATUSES = ["published", "draft", "archived"];
 
+const adminRequest = async (path: string, init?: RequestInit) => {
+  const key = sessionStorage.getItem("ifx_admin_key") || "";
+  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json", "x-admin-key": key, ...(init?.headers || {}) } });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success === false) throw new Error(result.error || `Request failed (${response.status})`);
+  return result;
+};
+
 const slugify = (str: string) =>
   str.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/(^-|-$)/g, "");
 
 export const ContentManager = () => {
-  const { userProfile } = useAuth();
-
   // Form State
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
   const [body, setBody] = useState("");
   const [type, setType] = useState("blog");
-  const [status, setStatus] = useState("published");
+  const [status, setStatus] = useState("draft");
   const [coverImage, setCoverImage] = useState("");
   const [category, setCategory] = useState("Research");
-  const [authorBio, setAuthorBio] = useState("Senior Market Analyst at IFX Trades Institutional Desk.");
+  const [authorBio, setAuthorBio] = useState("IFXTrades Editorial Team");
   const [metadata, setMetadata] = useState<any>({
-    key_insights: ["Institutional liquidity zones.", "Order block identification.", "Macro-structure alignment."],
+    key_insights: [],
     video_url: "",
-    author_name: "IFX Lead Analyst",
+    author_name: "IFXTrades Editorial Team",
     author_profile_url: ""
   });
   const [loading, setLoading] = useState(false);
@@ -65,17 +69,12 @@ export const ContentManager = () => {
 
   const fetchPosts = async () => {
     setFetching(true);
-    const { data, error } = await supabase
-      .from("content_posts")
-      .select("*, author:users(full_name)")
-      .order("created_at", { ascending: false })
-      .limit(50);
-
-    if (error) {
+    try {
+      const result = await adminRequest("/api/admin/manage/content");
+      setPosts(Array.isArray(result.data) ? result.data : []);
+    } catch (error) {
       console.error("[ContentManager] Fetch error:", error);
-      showToast("error", "Failed to load content.");
-    } else {
-      setPosts(data || []);
+      showToast("error", error instanceof Error ? error.message : "Failed to load content.");
     }
     setFetching(false);
   };
@@ -103,7 +102,7 @@ export const ContentManager = () => {
     setSubtitle("");
     setBody("");
     setType("blog");
-    setStatus("published");
+    setStatus("draft");
     setCoverImage("");
     setCategory("Research");
     setAuthorBio("");
@@ -117,7 +116,6 @@ export const ContentManager = () => {
 
   const handleSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();
-    if (!userProfile?.id) return;
     setLoading(true);
 
     try {
@@ -134,18 +132,15 @@ export const ContentManager = () => {
         category,
         author_bio: authorBio,
         metadata: { ...metadata, subtitle },
-        author_id: userProfile.id,
       };
 
 
       if (editingId) {
-        const { error } = await supabase.from("content_posts").update(payload).eq("id", editingId);
-        if (error) throw error;
+        await adminRequest(`/api/admin/manage/content/${encodeURIComponent(editingId)}`, { method: "PATCH", body: JSON.stringify(payload) });
         showToast("success", "Content updated successfully.");
       } else {
-        const { error } = await supabase.from("content_posts").insert([payload]);
-        if (error) throw error;
-        showToast("success", "Content published successfully.");
+        await adminRequest("/api/admin/manage/content", { method: "POST", body: JSON.stringify(payload) });
+        showToast("success", "Content saved successfully.");
       }
 
       handleCancelEdit();
@@ -160,7 +155,7 @@ export const ContentManager = () => {
 
   const handleCsvImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !userProfile?.id) return;
+    if (!file) return;
     setLoading(true);
 
     try {
@@ -186,16 +181,14 @@ export const ContentManager = () => {
           content_type: "blog",
           category: cols[3]?.trim() || "Research",
           author_bio: cols[4]?.trim() || "",
-          status: "published",
+          status: "draft",
           metadata: parsedMeta,
-          author_id: userProfile.id
         };
       }).filter(Boolean);
 
       if (imports.length > 0) {
-        const { error } = await supabase.from("content_posts").insert(imports);
-        if (error) throw error;
-        showToast("success", `Imported ${imports.length} posts.`);
+        const result = await adminRequest("/api/admin/manage/content/import", { method: "POST", body: JSON.stringify({ items: imports }) });
+        showToast("success", `Imported ${result.meta?.imported ?? imports.length} posts.`);
         fetchPosts();
       }
     } catch (err: any) {
@@ -209,8 +202,7 @@ export const ContentManager = () => {
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === "published" ? "draft" : "published";
     try {
-      const { error } = await supabase.from("content_posts").update({ status: newStatus }).eq("id", id);
-      if (error) throw error;
+      await adminRequest(`/api/admin/manage/content/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status: newStatus }) });
       setPosts(prev => prev.map(p => p.id === id ? { ...p, status: newStatus } : p));
       showToast("success", `Post ${newStatus === "published" ? "published" : "unpublished"}.`);
     } catch (err: any) {
@@ -222,8 +214,7 @@ export const ContentManager = () => {
     if (!contentToDelete) return;
     setLoading(true);
     try {
-      const { error } = await supabase.from("content_posts").delete().eq("id", contentToDelete);
-      if (error) throw error;
+      await adminRequest(`/api/admin/manage/content/${encodeURIComponent(contentToDelete)}`, { method: "DELETE" });
       setIsDeleteDialogOpen(false);
       setContentToDelete(null);
       showToast("success", "Content removed.");

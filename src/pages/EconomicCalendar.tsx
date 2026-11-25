@@ -26,7 +26,7 @@ export const EconomicCalendar: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="min-h-screen bg-[#080B10] text-[#CBD5E1] pt-8 sm:pt-10 pb-16 sm:pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
           {/* Header Hero Section */}
@@ -35,67 +35,22 @@ export const EconomicCalendar: React.FC = () => {
               <Flame className="w-3.5 h-3.5 text-[#D4AF37]" />
               Economic events and market context
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black text-[#F8FAFC] tracking-tight uppercase">
+            <h1 className="text-3xl sm:text-5xl font-semibold text-[#F8FAFC] tracking-tight">
               Economic <br />
-              <span className="italic font-serif text-[#D4AF37]">calendar &amp; releases.</span>
+              <span className="text-[#D6B46A]">calendar &amp; releases.</span>
             </h1>
             <p className="text-sm sm:text-base text-white/60 leading-relaxed font-normal">
               Review scheduled economic releases across major currencies. Event details and consensus readings appear when provided by the connected calendar feed; always check the source and release time before acting.
             </p>
           </div>
 
-          {/* Quick Highlights Telemetry Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06] flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-xs text-white/40 font-mono uppercase">Risk awareness</div>
-                <div className="text-sm font-bold text-white">Plan around scheduled events</div>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06] flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-[#D4AF37]/10 border border-[#D4AF37]/20 flex items-center justify-center text-[#D4AF37]">
-                <Globe2 className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-xs text-white/40 font-mono uppercase">Global Coverage</div>
-                <div className="text-sm font-bold text-white">USD, EUR, GBP, JPY, AUD, CAD, CHF</div>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06] flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-xs text-white/40 font-mono uppercase">Feed data</div>
-                <div className="text-sm font-bold text-white">Actuals and forecasts when supplied</div>
-              </div>
-            </div>
-          </div>
-
           {/* Main Live Calendar Widget */}
           <CalendarWidget />
 
-          {/* Bottom Context Banner: Connect Calendar to Trading Journal */}
-          <div className="p-8 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-left">
-              <h3 className="text-lg font-bold text-white">
-                Log Your Trades Around Macro News Releases
-              </h3>
-              <p className="text-xs text-white/60 max-w-xl">
-                Record your trades around scheduled releases and review your own execution notes in the IFXTrades journal.
-              </p>
-            </div>
-            <Link
-              to="/tradebook"
-              className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer shrink-0"
-            >
-              Open Tradebook
-              <ArrowRight className="w-4 h-4" />
+          <div className="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-slate-400">Use the journal to record how scheduled releases relate to your own trades.</p>
+            <Link to="/journal" className="inline-flex items-center gap-2 text-sm font-semibold text-[#D6B46A] hover:text-white">
+              Open trading journal <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 

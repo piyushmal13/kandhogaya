@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, X, User, LogOut } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, X, User, LogOut } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
 import { BRANDING } from "../../constants/branding";
 
-const NAV_LINKS = [
-  { name: "Markets", path: "/calendar" },
-  { name: "Research", path: "/intelligence" },
-  { name: "Trader tools", path: "/journal" },
-  { name: "Brokers", path: "/brokers" },
-  { name: "Academy", path: "/academy" },
-  { name: "Company", path: "/about" },
+const NAV_GROUPS = [
+  { name: "Markets", links: [{ name: "Market overview", path: "/#market-desk" }, { name: "Economic calendar", path: "/calendar" }, { name: "Market intelligence", path: "/intelligence" }, { name: "Research", path: "/research" }] },
+  { name: "Trader tools", links: [{ name: "Trading journal / Tradebook", path: "/journal" }, { name: "Traders Gym", path: "/traders-gym" }, { name: "Strategy auditor", path: "/auditor" }, { name: "Calculators", path: "/calculators" }, { name: "Community", path: "/community" }] },
+  { name: "Academy", links: [{ name: "Academy home", path: "/academy" }, { name: "Courses", path: "/courses" }, { name: "Webinars & masterclasses", path: "/webinars" }] },
+  { name: "Brokers & partners", links: [{ name: "Broker marketplace", path: "/marketplace" }, { name: "Broker services", path: "/brokers" }, { name: "IB & partnerships", path: "/partners" }, { name: "Affiliate programme", path: "/affiliate" }] },
+  { name: "Technology", links: [{ name: "Platforms", path: "/platforms" }, { name: "Algorithms", path: "/algorithms" }, { name: "MT4 / MT5 bridge", path: "/solutions/bridge" }, { name: "Liquidity solutions", path: "/b2b/liquidity" }, { name: "White-label solutions", path: "/b2b/white-label" }] },
+  { name: "Company", links: [{ name: "About IFXTrades", path: "/about" }, { name: "Insights & blog", path: "/blog" }, { name: "Pricing", path: "/pricing" }, { name: "Contact", path: "/contact" }] },
 ];
 
 export const Navbar: React.FC = () => {
@@ -20,10 +20,10 @@ export const Navbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
-  useEffect(() => setIsOpen(false), [location.pathname]);
-
+  useEffect(() => setIsOpen(false), [location.pathname, location.hash]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -31,119 +31,61 @@ export const Navbar: React.FC = () => {
   const openAuth = (mode: "signin" | "signup") => {
     globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode } }));
   };
+  const isActive = (path: string) => path === "/#market-desk"
+    ? location.pathname === "/" && location.hash === "#market-desk"
+    : location.pathname === path || (path === "/journal" && location.pathname.startsWith("/journal"));
+  const linkClass = (active: boolean) => `block rounded-lg px-3 py-2 text-[12px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6B46A] ${active ? "bg-white/[0.08] text-[#E6CA8B]" : "text-slate-300 hover:bg-white/[0.05] hover:text-white"}`;
 
   return (
-    <header className={`fixed top-8 inset-x-0 z-40 border-b transition-all duration-300 ${
-      scrolled
-        ? "bg-[#06080D]/95 border-white/10 shadow-[0_12px_40px_rgba(0,0,0,.35)] backdrop-blur-2xl"
-        : "bg-[#06080D]/80 border-white/[0.07] backdrop-blur-xl"
-    }`}>
-      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
-        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-3">
-          <img
-            src={BRANDING.logoUrl}
-            alt=""
-            className="h-9 w-auto max-w-[148px] object-contain"
-            onError={(event) => {
-              event.currentTarget.style.display = "none";
-            }}
-          />
-          <span className="text-lg font-semibold tracking-[-0.04em] text-white">
-            IFX<span className="text-[#D4AF37]">Trades</span>
-          </span>
+    <header className={`fixed inset-x-0 top-8 z-40 border-b transition-colors duration-200 ${scrolled ? "border-white/10 bg-[#080B10]/95 shadow-[0_8px_28px_rgba(0,0,0,.24)] backdrop-blur-xl" : "border-white/[0.07] bg-[#080B10]/90 backdrop-blur-xl"}`}>
+      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        <Link to="/" aria-label="IFXTrades home" className="flex min-w-0 shrink-0 items-center gap-2.5">
+          <img src={BRANDING.logoUrl} alt="" className="h-8 w-auto max-w-[124px] object-contain" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+          <span className="text-base font-semibold tracking-[-0.045em] text-white sm:text-lg">IFX<span className="text-[#D6B46A]">Trades</span></span>
         </Link>
 
-        <nav className="hidden xl:flex items-center gap-1" aria-label="Main navigation">
-          {NAV_LINKS.map((item) => {
-            const active = location.pathname === item.path ||
-              (item.path === "/journal" && location.pathname.startsWith("/journal"));
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
-                  active
-                    ? "bg-white/[0.08] text-[#E5C783]"
-                    : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
-                }`}
-              >
-                {item.name}
-              </Link>
-            );
-          })}
+        <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main navigation">
+          {NAV_GROUPS.map((group) => (
+            <details key={group.name} className="group relative">
+              <summary className="flex cursor-pointer list-none items-center gap-1 rounded-lg px-2.5 py-2 text-[12px] font-medium text-slate-300 transition hover:bg-white/[0.05] hover:text-white focus-visible:outline-2 focus-visible:outline-[#D6B46A]">
+                {group.name}<ChevronDown className="h-3.5 w-3.5 text-slate-500 transition group-open:rotate-180" />
+              </summary>
+              <div className="absolute left-0 top-full z-50 mt-2 min-w-56 rounded-xl border border-white/10 bg-[#10151D] p-2 shadow-2xl">
+                {group.links.map((item) => <Link key={item.path + item.name} to={item.path} className={linkClass(isActive(item.path))}>{item.name}</Link>)}
+              </div>
+            </details>
+          ))}
         </nav>
 
-        <div className="hidden xl:flex items-center gap-3">
-          {user ? (
-            <>
-              <Link to="/journal" className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200 hover:border-[#D4AF37]/50">
-                <User className="h-4 w-4 text-[#D4AF37]" />
-                <span className="max-w-[130px] truncate">{user.email?.split("@")[0] || "Account"}</span>
-              </Link>
-              <button type="button" onClick={() => void logout()} aria-label="Sign out" className="rounded-lg border border-white/10 p-2 text-slate-400 hover:text-white">
-                <LogOut className="h-4 w-4" />
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" onClick={() => openAuth("signin")} className="px-3 py-2 text-sm font-medium text-slate-300 hover:text-white">
-                Sign in
-              </button>
-              <button type="button" onClick={() => openAuth("signup")} className="inline-flex items-center gap-2 rounded-lg bg-[#D4AF37] px-4 py-2.5 text-sm font-semibold text-[#06080D] transition hover:bg-[#E8CC91]">
-                Open trader workspace <ArrowUpRight className="h-4 w-4" />
-              </button>
-            </>
-          )}
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+          {user ? <>
+            <Link to="/journal" className="inline-flex max-w-[150px] items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-200 transition hover:border-[#D6B46A]/40"><User className="h-4 w-4 shrink-0 text-[#D6B46A]" /><span className="truncate">{user.email?.split("@")[0] || "Account"}</span></Link>
+            <button type="button" onClick={() => void logout()} aria-label="Sign out" className="rounded-lg border border-white/10 p-2 text-slate-400 hover:text-white"><LogOut className="h-4 w-4" /></button>
+          </> : <>
+            <button type="button" onClick={() => openAuth("signin")} className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:text-white">Sign in</button>
+            <button type="button" onClick={() => openAuth("signup")} className="inline-flex items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2.5 text-xs font-semibold text-[#10151D] transition hover:bg-[#E6CA8B]">Open trader workspace <ArrowUpRight className="h-4 w-4" /></button>
+          </>}
         </div>
 
         <div className="flex items-center gap-2 xl:hidden">
-          {!user && (
-            <button type="button" onClick={() => openAuth("signin")} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-slate-200">
-              Sign in
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setIsOpen((value) => !value)}
-            aria-label={isOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={isOpen}
-            aria-controls="ifx-mobile-navigation"
-            className="rounded-lg border border-white/15 bg-white/[0.04] p-2.5 text-white"
-          >
-            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {!user && <button type="button" onClick={() => openAuth("signin")} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-slate-200">Sign in</button>}
+          <button type="button" onClick={() => setIsOpen(v => !v)} aria-label={isOpen ? "Close navigation" : "Open navigation"} aria-expanded={isOpen} aria-controls="ifx-mobile-navigation" className="rounded-lg border border-white/15 p-2.5 text-white">{isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
         </div>
       </div>
 
       <AnimatePresence>
-        {isOpen && (
-          <motion.nav
-            id="ifx-mobile-navigation"
-            aria-label="Mobile navigation"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            className="absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-white/10 bg-[#07101D]/[.98] px-4 py-5 shadow-2xl backdrop-blur-2xl xl:hidden"
-          >
-            <div className="mx-auto flex max-w-2xl flex-col gap-1">
-              {NAV_LINKS.map((item) => (
-                <Link key={item.path} to={item.path} onClick={() => setIsOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-3.5 text-sm font-medium text-slate-200 hover:bg-white/[0.06] hover:text-white">
-                  {item.name}<ArrowUpRight className="h-4 w-4 text-slate-500" />
-                </Link>
-              ))}
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-4">
-                <Link to="/solutions" onClick={() => setIsOpen(false)} className="rounded-lg border border-white/15 px-3 py-3 text-center text-sm text-slate-200">Business services</Link>
-                {user ? (
-                  <button type="button" onClick={() => { setIsOpen(false); void logout(); }} className="rounded-lg bg-white/[0.08] px-3 py-3 text-sm text-white">Sign out</button>
-                ) : (
-                  <button type="button" onClick={() => { setIsOpen(false); openAuth("signup"); }} className="rounded-lg bg-[#D6B46A] px-3 py-3 text-sm font-semibold text-[#111827]">Create account</button>
-                )}
-              </div>
-            </div>
-          </motion.nav>
-        )}
+        {isOpen && <motion.nav id="ifx-mobile-navigation" aria-label="Mobile navigation" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.16 }} className="absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-white/10 bg-[#0B1018] px-4 py-4 shadow-2xl xl:hidden">
+          <div className="mx-auto grid max-w-3xl gap-5 sm:grid-cols-2">
+            {NAV_GROUPS.map(group => <section key={group.name}>
+              <h2 className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D6B46A]">{group.name}</h2>
+              {group.links.map(item => <Link key={item.path + item.name} to={item.path} onClick={() => setIsOpen(false)} className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-200 transition hover:bg-white/[0.05]">{item.name}<ArrowUpRight className="h-3.5 w-3.5 text-slate-500" /></Link>)}
+            </section>)}
+          </div>
+          <div className="mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-2 border-t border-white/10 pt-4">
+            <Link to="/solutions" onClick={() => setIsOpen(false)} className="rounded-lg border border-white/15 px-3 py-3 text-center text-sm text-slate-200">Business services</Link>
+            {user ? <button type="button" onClick={() => { setIsOpen(false); void logout(); }} className="rounded-lg bg-white/[0.08] px-3 py-3 text-sm text-white">Sign out</button> : <button type="button" onClick={() => { setIsOpen(false); openAuth("signup"); }} className="rounded-lg bg-[#D6B46A] px-3 py-3 text-sm font-semibold text-[#10151D]">Create account</button>}
+          </div>
+        </motion.nav>}
       </AnimatePresence>
     </header>
   );

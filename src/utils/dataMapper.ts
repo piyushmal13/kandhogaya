@@ -24,42 +24,48 @@ export const mapSignal = (raw: any): Signal => ({
 });
 
 export const mapWebinar = (raw: any): Webinar => {
-  // Determine status based on date and backend status field
   const now = new Date();
-  const sessionDate = new Date(raw.date_time);
-  let status: 'upcoming' | 'live' | 'past' = raw.status || 'upcoming';
-  
-  if (status === 'upcoming' && sessionDate < now) {
-    const twoHoursAgo = new Date(now.getTime() - (2 * 60 * 60 * 1000));
-    status = sessionDate < twoHoursAgo ? 'past' : 'live';
+  const eventDate = raw.date_time || raw.scheduled_at;
+  const sessionDate = eventDate ? new Date(eventDate) : null;
+  const rawStatus = String(raw.event_status || raw.status || "upcoming");
+  let status: "upcoming" | "live" | "past" = rawStatus === "live" || rawStatus === "past" ? rawStatus : "upcoming";
+
+  if (status === "upcoming" && sessionDate && Number.isFinite(sessionDate.getTime()) && sessionDate < now) {
+    const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+    status = sessionDate < twoHoursAgo ? "past" : "live";
   }
+
+  const advancedFeatures = raw.advanced_features && typeof raw.advanced_features === "object"
+    ? raw.advanced_features
+    : {};
 
   return {
     id: raw.id,
-    title: raw.title || 'Untitled Session',
-    description: raw.description || '',
-    speaker_name: raw.speaker_name || 'Institutional Lead Analyst',
-    speaker_role: raw.speaker_role || 'Senior Institutional Analyst',
-    date_time: raw.date_time,
-    speaker_profile_url: raw.speaker_profile_url || "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=200&auto=format&fit=crop",
-    brand_logo_url: raw.brand_logo_url || "https://upload.wikimedia.org/wikipedia/commons/4/4c/Binance_Logo.png",
-    webinar_image_url: raw.webinar_image_url || "https://images.unsplash.com/photo-1611974717483-360099105c4a?q=80&w=2000&auto=format&fit=crop",
-    about_content: raw.about_content || raw.description || "Join our institutional desk for a deep dive into algorithmic market structure and capital flow analysis.",
-    is_paid: !!raw.is_paid,
-    price: Number(raw.price) || 0,
-    status: status,
-    max_attendees: Number(raw.max_attendees) || 500,
-    registration_count: Number(raw.registration_count) || 0,
+    title: raw.title || "Untitled session",
+    description: raw.description || raw.summary || "",
+    speaker_name: raw.speaker_name || undefined,
+    speaker_role: raw.speaker_role || undefined,
+    date_time: raw.date_time || raw.scheduled_at || "",
+    speaker_profile_url: raw.speaker_profile_url || raw.speaker_image_url || undefined,
+    brand_logo_url: raw.brand_logo_url || raw.co_brand_logo_url || undefined,
+    webinar_image_url: raw.webinar_image_url || raw.cover_image_url || undefined,
+    about_content: raw.about_content || raw.description || undefined,
+    is_paid: raw.is_paid === true,
+    price: Number.isFinite(Number(raw.price_amount ?? raw.price)) ? Number(raw.price_amount ?? raw.price) : 0,
+    currency: typeof raw.currency === "string" ? raw.currency : "USD",
+    duration_minutes: Number.isFinite(Number(raw.duration_minutes)) ? Number(raw.duration_minutes) : undefined,
+    registration_open: raw.registration_open !== false,
+    status,
+    max_attendees: Number.isFinite(Number(raw.capacity ?? raw.max_attendees)) ? Number(raw.capacity ?? raw.max_attendees) : 0,
+    registration_count: Number.isFinite(Number(raw.registration_count)) ? Number(raw.registration_count) : 0,
     sponsor_logos: Array.isArray(raw.sponsor_logos) ? raw.sponsor_logos : [],
     speaker_images: Array.isArray(raw.speaker_images) ? raw.speaker_images : [],
     q_and_a: Array.isArray(raw.q_and_a) ? raw.q_and_a : [],
-    advanced_features: raw.advanced_features || {},
-    created_at: raw.created_at || new Date().toISOString(),
-    type: raw.type || (!!raw.is_paid ? 'premium' : 'free'),
-    
-    // Legacy / Relational fallbacks
-    recording_url: raw.recording_url,
-    streaming_url: raw.streaming_url,
+    advanced_features: advancedFeatures,
+    created_at: raw.created_at || raw.date_time || "",
+    type: raw.type || (raw.is_paid === true ? "premium" : "free"),
+    recording_url: raw.recording_url || undefined,
+    streaming_url: raw.streaming_url || raw.stream_or_join_url || undefined,
     sponsors: Array.isArray(raw.sponsors) ? raw.sponsors.map((s: any) => ({
       id: s.id,
       name: s.name,
@@ -67,16 +73,20 @@ export const mapWebinar = (raw: any): Webinar => {
       logo_url: s.logo_url,
       website_url: s.website_url
     })) : [],
-    
-    // Metadata for Detail Page
     metadata: {
-      partner_name: raw.brand_logo_url ? "Institutional Partner" : "IFX Trades",
-      learning_points: raw.advanced_features?.learning_points || [
-        "Institutional Liquidity Zones",
-        "Algorithmic Order Flow Decoding",
-        "Macro Structure Alignment"
-      ],
-      author_bio: raw.advanced_features?.author_bio || raw.advanced_features?.speaker_bio || raw.about_content || "Institutional Lead Analyst specializing in systematic trading design and execution routing."
+      ...(raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}),
+      ...(raw.sponsor_broker_name || raw.co_brand_name ? { partner_name: raw.sponsor_broker_name || raw.co_brand_name } : {}),
+      ...(raw.co_brand_name ? { co_brand_name: raw.co_brand_name } : {}),
+      ...(raw.co_brand_banner_url ? { co_brand_banner_url: raw.co_brand_banner_url } : {}),
+      agenda: Array.isArray(raw.agenda) ? raw.agenda.filter((item: unknown) => typeof item === "string") : [],
+      learning_points: Array.isArray(raw.learning_points) ? raw.learning_points.filter((item: unknown) => typeof item === "string") : Array.isArray(advancedFeatures.learning_points)
+        ? advancedFeatures.learning_points.filter((item: unknown) => typeof item === "string")
+        : [],
+      author_bio: typeof advancedFeatures.author_bio === "string"
+        ? advancedFeatures.author_bio
+        : typeof advancedFeatures.speaker_bio === "string"
+          ? advancedFeatures.speaker_bio
+          : undefined
     }
   };
 };

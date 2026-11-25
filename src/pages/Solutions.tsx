@@ -169,7 +169,7 @@ export const Solutions: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <main className="min-h-screen bg-[#080B10] text-[#F5F2EB] selection:bg-[#D6B46A]/30 pt-8 pb-16 md:pt-12 md:pb-20 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
         title="B2B Broker Growth Agency | Client Acquisition & IB Operations | IFXTrades"
         description="Asia, MENA & SEA's premier B2B broker growth agency. Scale qualified trader acquisition, structure high-retention IB networks, and deploy vetted KOL influencer campaigns."

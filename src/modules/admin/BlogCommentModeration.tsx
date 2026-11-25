@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, MessageCircle, RefreshCw, X } from "lucide-react";
-import { supabase } from "../../lib/supabase";
-import { useAuth } from "../../contexts/AuthContext";
 
 interface PendingComment {
   id: string;
@@ -11,8 +9,15 @@ interface PendingComment {
   created_at: string;
 }
 
+const adminRequest = async (path: string, init?: RequestInit) => {
+  const key = sessionStorage.getItem("ifx_admin_key") || "";
+  const response = await fetch(path, { ...init, headers: { "Content-Type": "application/json", "x-admin-key": key, ...(init?.headers || {}) } });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success === false) throw new Error(result.error || `Request failed (${response.status})`);
+  return result;
+};
+
 export const BlogCommentModeration: React.FC = () => {
-  const { userProfile } = useAuth();
   const [items, setItems] = useState<PendingComment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -20,18 +25,13 @@ export const BlogCommentModeration: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("blog_comments")
-      .select("id, post_slug, author_name, body, created_at")
-      .eq("status", "pending")
-      .order("created_at", { ascending: true })
-      .limit(100);
-    if (error) {
-      setNotice("Comments could not be loaded. Apply the blog_comments migration in Supabase and verify this account has administrator access.");
-      setItems([]);
-    } else {
-      setItems((data || []) as PendingComment[]);
+    try {
+      const result = await adminRequest("/api/admin/manage/blog-comments");
+      setItems(Array.isArray(result.data) ? result.data as PendingComment[] : []);
       setNotice("");
+    } catch {
+      setNotice("Comments could not be loaded. Verify the blog_comments table and admin API access.");
+      setItems([]);
     }
     setLoading(false);
   }, []);
@@ -39,22 +39,16 @@ export const BlogCommentModeration: React.FC = () => {
   useEffect(() => { void load(); }, [load]);
 
   const moderate = async (item: PendingComment, status: "approved" | "rejected") => {
-    if (!userProfile?.id) {
-      setNotice("Sign in with an administrator account to moderate comments.");
-      return;
-    }
     setBusyId(item.id);
-    const { error } = await supabase
-      .from("blog_comments")
-      .update({ status, moderated_at: new Date().toISOString(), moderated_by: userProfile.id })
-      .eq("id", item.id)
-      .eq("status", "pending");
-    if (error) {
-      setNotice("The comment could not be updated. Check administrator permissions and the Supabase migration.");
-    } else {
+    try {
+      await adminRequest(`/api/admin/manage/blog-comments/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
       setItems(current => current.filter(comment => comment.id !== item.id));
+      setNotice("");
+    } catch {
+      setNotice("The comment could not be updated. Verify administrator access and the comment table.");
+    } finally {
+      setBusyId(null);
     }
-    setBusyId(null);
   };
 
   return (

@@ -2,12 +2,17 @@ import React, { useState, useEffect } from "react";
 import {
   ShieldCheck, Users, Link2, BarChart3, LogOut, Plus, Pencil,
   Trash2, Copy, Check, Eye, Download, RefreshCw, Loader2,
-  Building2, Globe2, Radio
+  Building2, Globe2, Radio, ImagePlus, Video, FileText
 } from "lucide-react";
 import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
 import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
+import { AdminBannerManager } from "../components/admin/AdminBannerManager";
+import { WebinarScheduler } from "../modules/admin/customizer/WebinarScheduler";
+import { ContentManager } from "../modules/admin/ContentManager";
+import { ArticleReviewManager } from "../components/admin/ArticleReviewManager";
+import { PublisherReviewManager } from "../components/admin/PublisherReviewManager";
 
-type Tab = "dashboard" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
+type Tab = "dashboard" | "broadcast" | "editorial" | "webinars" | "banners" | "sponsors" | "partners" | "campaigns" | "leads";
 
 interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
 
@@ -237,6 +242,9 @@ export const Admin: React.FC = () => {
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-4 h-4" /> },
     { id: "broadcast", label: "Broadcaster", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "editorial", label: "Editorial", icon: <FileText className="w-4 h-4" /> },
+    { id: "webinars", label: "Webinars", icon: <Video className="w-4 h-4" /> },
+    { id: "banners", label: "Banners", icon: <ImagePlus className="w-4 h-4" /> },
     { id: "sponsors",  label: "Sponsors",  icon: <Building2 className="w-4 h-4" /> },
     { id: "partners",  label: "Partners",  icon: <Globe2 className="w-4 h-4" /> },
     { id: "campaigns", label: "Campaigns", icon: <Link2 className="w-4 h-4" /> },
@@ -303,6 +311,15 @@ export const Admin: React.FC = () => {
 
           {/* BROADCASTER */}
           {tab === "broadcast" && <CommunityBroadcaster />}
+
+          {/* EDITORIAL CMS & COMMENT MODERATION */}
+          {tab === "editorial" && <div className="space-y-10"><PublisherReviewManager /><div className="border-t border-white/10 pt-8"><ArticleReviewManager /></div><div className="border-t border-white/10 pt-8"><ContentManager /></div></div>}
+
+          {/* CRM WEBINAR EVENT CATALOGUE */}
+          {tab === "webinars" && <WebinarScheduler />}
+
+          {/* SITE BANNERS & PROMOTIONS */}
+          {tab === "banners" && <AdminBannerManager />}
 
           {/* SPONSORS */}
           {tab === "sponsors" && (

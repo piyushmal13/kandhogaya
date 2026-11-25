@@ -69,7 +69,7 @@ export const ContentController = {
   getWebinars: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const webinars = await ContentService.getWebinars();
-      res.json(webinars);
+      res.json({ success: true, data: webinars || [], meta: { count: webinars?.length || 0 } });
     } catch (err: any) {
       logger.error({ err: err.message }, "ContentController.getWebinars Failure");
       next(err);
@@ -83,7 +83,11 @@ export const ContentController = {
     try {
       const { webinar_id, name, email } = req.body;
       const result = await ContentService.registerForWebinar(webinar_id, name, email);
-      res.json(result);
+      if (!result.success) {
+        res.status(400).json(result);
+        return;
+      }
+      res.status(200).json(result);
     } catch (err: any) {
       logger.error({ err: err.message, body: req.body }, "ContentController.registerWebinar Failure");
       next(err);

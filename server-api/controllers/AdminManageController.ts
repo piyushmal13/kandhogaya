@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { supabase } from "../../src/lib/supabase";
+import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
 
 /** Validates the x-admin-key header against ADMIN_SECRET_KEY env var */
@@ -53,6 +54,378 @@ function crmObject(value: unknown): Record<string, unknown> {
 }
 
 export const AdminManageController = {
+
+  // ── SITE BANNERS & PROMOTIONS ─────────────────────────────────────────────
+  getBanners: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("banners").select("*").order("priority", { ascending: false }).order("created_at", { ascending: false });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  },
+
+  createBanner: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const placement = typeof body.placement === "string" ? body.placement : "";
+      const allowed = ["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"];
+      if (!title || title.length > 140) return res.status(400).json({ success: false, error: "Banner title is required (maximum 140 characters)." });
+      if (!allowed.includes(placement)) return res.status(400).json({ success: false, error: "Unsupported banner placement." });
+      const record = {
+        name: title, title,
+        description: typeof body.description === "string" ? body.description.trim().slice(0, 1000) : "",
+        placement,
+        image_url: typeof body.image_url === "string" ? body.image_url.trim() : null,
+        link_url: typeof body.link_url === "string" ? body.link_url.trim() : null,
+        is_active: body.is_active !== false,
+        priority: Number.isFinite(Number(body.priority)) ? Math.trunc(Number(body.priority)) : 0,
+        metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
+        start_at: body.start_at || null,
+        end_at: body.end_at || null
+      };
+      const { data, error } = await supabaseAdmin.from("banners").insert(record).select("*").single();
+      if (error) throw error;
+      return res.status(201).json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  updateBanner: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const updates: Record<string, unknown> = {};
+      if (typeof body.title === "string") { const title = body.title.trim(); if (!title || title.length > 140) return res.status(400).json({ success: false, error: "Banner title is invalid." }); updates.title = title; updates.name = title; }
+      if (typeof body.description === "string") updates.description = body.description.trim().slice(0, 1000);
+      if (typeof body.placement === "string") { if (!["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"].includes(body.placement)) return res.status(400).json({ success: false, error: "Unsupported banner placement." }); updates.placement = body.placement; }
+      if (typeof body.image_url === "string" || body.image_url === null) updates.image_url = body.image_url;
+      if (typeof body.link_url === "string" || body.link_url === null) updates.link_url = body.link_url;
+      if (typeof body.is_active === "boolean") updates.is_active = body.is_active;
+      if (body.priority !== undefined && Number.isFinite(Number(body.priority))) updates.priority = Math.trunc(Number(body.priority));
+      if (body.metadata && typeof body.metadata === "object") updates.metadata = body.metadata;
+      if (body.start_at !== undefined) updates.start_at = body.start_at || null;
+      if (body.end_at !== undefined) updates.end_at = body.end_at || null;
+      updates.updated_at = new Date().toISOString();
+      const { data, error } = await supabaseAdmin.from("banners").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Banner not found." });
+      return res.json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  deleteBanner: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { error } = await supabaseAdmin.from("banners").delete().eq("id", req.params.id);
+      if (error) throw error;
+      return res.json({ success: true });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  // ── CANONICAL WEBINAR EVENT CATALOGUE ─────────────────────────────────────
+  getWebinarEvents: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("webinar_events").select("*").order("scheduled_at", { ascending: false });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+  },
+
+  createWebinarEvent: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+      const scheduledAt = typeof body.scheduled_at === "string" ? body.scheduled_at : "";
+      if (!title || !slug || !Number.isFinite(new Date(scheduledAt).getTime())) return res.status(400).json({ success: false, error: "A title, unique slug and valid scheduled date are required." });
+      const record = {
+        title, slug, summary: typeof body.summary === "string" ? body.summary : "",
+        scheduled_at: scheduledAt,
+        speaker_name: body.speaker_name || null, speaker_role: body.speaker_role || null,
+        speaker_image_url: body.speaker_image_url || null, cover_image_url: body.cover_image_url || null,
+        event_status: body.event_status || "draft", price_amount: Number(body.price_amount) || 0,
+        currency: typeof body.currency === "string" ? body.currency.toUpperCase().slice(0, 3) : "USD",
+        duration_minutes: Math.max(1, Number(body.duration_minutes) || 60),
+        is_paid: body.is_paid === true, capacity: Number(body.capacity) > 0 ? Number(body.capacity) : null,
+        recording_url: body.recording_url || null, stream_or_join_url: body.stream_or_join_url || null,
+        co_brand_name: body.co_brand_name || null, co_brand_logo_url: body.co_brand_logo_url || null,
+        co_brand_banner_url: body.co_brand_banner_url || null, about_content: body.about_content || null,
+        learning_points: Array.isArray(body.learning_points) ? body.learning_points.filter((v: unknown) => typeof v === "string") : [],
+        agenda: Array.isArray(body.agenda) ? body.agenda.filter((v: unknown) => typeof v === "string") : [],
+        is_published: body.is_published === true && body.event_status !== "draft",
+        registration_open: body.registration_open === true && body.event_status !== "draft" && body.event_status !== "past",
+        updated_at: new Date().toISOString()
+      };
+      const { data, error } = await supabaseAdmin.from("webinar_events").insert(record).select("*").single();
+      if (error) throw error;
+      return res.status(201).json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  updateWebinarEvent: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const updates: Record<string, unknown> = {};
+      const allowed = ["title", "slug", "summary", "scheduled_at", "speaker_name", "speaker_role", "speaker_image_url", "cover_image_url", "event_status", "price_amount", "currency", "duration_minutes", "is_paid", "capacity", "recording_url", "stream_or_join_url", "co_brand_name", "co_brand_logo_url", "co_brand_banner_url", "about_content", "learning_points", "agenda", "is_published", "registration_open"];
+      for (const key of allowed) if (body[key] !== undefined) updates[key] = body[key];
+      if (typeof updates.title === "string") updates.title = updates.title.trim();
+      if (typeof updates.slug === "string") updates.slug = updates.slug.trim();
+      if (updates.event_status === "draft" || updates.event_status === "past") {
+        updates.registration_open = false;
+        if (updates.event_status === "draft") updates.is_published = false;
+      }
+      updates.updated_at = new Date().toISOString();
+      const { data, error } = await supabaseAdmin.from("webinar_events").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Webinar event not found." });
+      return res.json({ success: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  unpublishWebinarEvent: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("webinar_events").update({ is_published: false, registration_open: false, event_status: "draft", updated_at: new Date().toISOString() }).eq("id", req.params.id).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Webinar event not found." });
+      return res.json({ success: true });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  getWebinarRegistrations: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error, count } = await supabaseAdmin.from("webinar_registrations")
+        .select("id, webinar_id, full_name, email, telegram_handle, trading_segment, attended, created_at, metadata_json", { count: "exact" })
+        .eq("webinar_id", req.params.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [], meta: { count: count ?? data?.length ?? 0 } });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, error: err.message });
+    }
+  },
+
+  // ── EDITORIAL CONTENT & BLOG COMMENT MODERATION ───────────────────────────
+  getContentPosts: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("content_posts").select("*, author:users(full_name)").order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  createContentPost: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+      const status = ["draft", "published", "archived"].includes(body.status) ? body.status : "draft";
+      if (!title || !slug) return res.status(400).json({ success: false, error: "Title and slug are required." });
+      const { data: adminUser } = await supabaseAdmin.from("users").select("id").in("role", ["admin", "editor", "superadmin"]).limit(1).maybeSingle();
+      if (!adminUser?.id) return res.status(409).json({ success: false, error: "No administrator author profile is configured." });
+      const record = {
+        title, slug, content_type: body.content_type || "blog", content: body.content || body.body || "", body: body.body || body.content || "",
+        status, image_url: body.image_url || body.featured_image || null, featured_image: body.featured_image || body.image_url || null,
+        category: body.category || "Research", author_bio: body.author_bio || "", metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
+        author_id: adminUser.id, updated_at: new Date().toISOString()
+      };
+      const { data, error } = await supabaseAdmin.from("content_posts").insert(record).select("*").single();
+      if (error) throw error;
+      return res.status(201).json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  updateContentPost: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const updates: Record<string, unknown> = {};
+      for (const key of ["title", "slug", "content_type", "status", "category", "author_bio"]) if (typeof body[key] === "string") updates[key] = body[key];
+      if (typeof body.content === "string" || typeof body.body === "string") { updates.content = body.content ?? body.body; updates.body = body.body ?? body.content; }
+      if (typeof body.image_url === "string" || body.image_url === null) updates.image_url = body.image_url;
+      if (typeof body.featured_image === "string" || body.featured_image === null) updates.featured_image = body.featured_image;
+      if (body.metadata && typeof body.metadata === "object") updates.metadata = body.metadata;
+      updates.updated_at = new Date().toISOString();
+      const { data, error } = await supabaseAdmin.from("content_posts").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Content post not found." });
+      return res.json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  deleteContentPost: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { error } = await supabaseAdmin.from("content_posts").delete().eq("id", req.params.id);
+      if (error) throw error;
+      return res.json({ success: true });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  importContentPosts: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const rows = Array.isArray(req.body?.items) ? req.body.items.slice(0, 100) : [];
+      if (!rows.length) return res.status(400).json({ success: false, error: "No valid content rows supplied." });
+      const { data: adminUser } = await supabaseAdmin.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
+      if (!adminUser?.id) return res.status(409).json({ success: false, error: "No administrator author profile is configured." });
+      const records = rows.filter((row: any) => typeof row?.title === "string" && row.title.trim() && typeof row?.slug === "string" && row.slug.trim()).map((row: any) => ({
+        title: row.title.trim(), slug: row.slug.trim(), content_type: row.content_type || "blog", content: row.content || "", body: row.body || row.content || "",
+        status: ["draft", "published", "archived"].includes(row.status) ? row.status : "draft", category: row.category || "Research",
+        author_bio: row.author_bio || "", metadata: row.metadata && typeof row.metadata === "object" ? row.metadata : {}, author_id: adminUser.id,
+        image_url: row.image_url || row.featured_image || null, featured_image: row.featured_image || row.image_url || null
+      }));
+      if (!records.length) return res.status(400).json({ success: false, error: "No rows contained a valid title and slug." });
+      const { data, error } = await supabaseAdmin.from("content_posts").insert(records).select("id, title, slug");
+      if (error) throw error;
+      return res.status(201).json({ success: true, data: data || [], meta: { imported: data?.length || 0 } });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  getPendingBlogComments: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("blog_comments").select("id, post_slug, author_name, body, created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(100);
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  moderateBlogComment: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const status = req.body?.status;
+      if (status !== "approved" && status !== "rejected") return res.status(400).json({ success: false, error: "Comment status must be approved or rejected." });
+      const { data, error } = await supabaseAdmin.from("blog_comments").update({ status, moderated_at: new Date().toISOString() }).eq("id", req.params.id).eq("status", "pending").select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Pending comment not found." });
+      return res.json({ success: true });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  // ── PUBLISHER TERMS & SOURCE APPROVAL ─────────────────────────────────────
+  getPublisherReviewQueue: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("publishers")
+        .select("id, name, slug, tier, category, country, website_url, feed_url, allowed_usage, attribution_text, status, credibility_score")
+        .in("status", ["pending_review", "suspended"])
+        .order("tier", { ascending: true })
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  reviewPublisher: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const action = body.action;
+      if (!["approve", "reject", "suspend"].includes(action)) return res.status(400).json({ success: false, error: "Publisher action must be approve, reject or suspend." });
+      const { data: current, error: fetchError } = await supabaseAdmin.from("publishers").select("id").eq("id", req.params.id).maybeSingle();
+      if (fetchError) throw fetchError;
+      if (!current) return res.status(404).json({ success: false, error: "Publisher not found." });
+      const allowedUsage = typeof body.allowed_usage === "string" ? body.allowed_usage.trim() : "";
+      const attributionText = typeof body.attribution_text === "string" ? body.attribution_text.trim() : "";
+      if (action === "approve" && (!allowedUsage || /unverified|review publisher terms/i.test(allowedUsage) || !attributionText)) {
+        return res.status(400).json({ success: false, error: "Confirm the permitted-use terms and exact attribution text before approving this publisher." });
+      }
+      const status = action === "approve" ? "active" : action === "reject" ? "rejected" : "suspended";
+      const updates: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+      if (action === "approve") {
+        updates.allowed_usage = allowedUsage;
+        updates.attribution_text = attributionText;
+      }
+      const { data, error } = await supabaseAdmin.from("publishers").update(updates).eq("id", req.params.id).select("id, name, status").single();
+      if (error) throw error;
+      return res.json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  // ── MARKET INTELLIGENCE EDITORIAL REVIEW QUEUE ────────────────────────────
+  getArticleReviewQueue: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("canonical_articles")
+        .select("id, publisher_id, original_title, editorial_headline, editorial_summary, original_url, attribution_name, attribution_url, category, impact, bias, published_at, why_it_matters, market_implications, risk_factors, verification_status, editorial_status, first_seen_at")
+        .eq("editorial_status", "review_required")
+        .order("first_seen_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  reviewArticle: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const action = body.action;
+      if (action !== "publish" && action !== "archive") return res.status(400).json({ success: false, error: "Review action must be publish or archive." });
+      const { data: current, error: fetchError } = await supabaseAdmin.from("canonical_articles")
+        .select("id, publisher_id, original_url, attribution_url, attribution_name")
+        .eq("id", req.params.id)
+        .maybeSingle();
+      if (fetchError) throw fetchError;
+      if (!current) return res.status(404).json({ success: false, error: "Article not found." });
+      const { data: publisher, error: publisherError } = await supabaseAdmin.from("publishers")
+        .select("id, status, allowed_usage, attribution_text, website_url")
+        .eq("id", current.publisher_id)
+        .maybeSingle();
+      if (publisherError) throw publisherError;
+      if (action === "publish" && (!publisher || publisher.status !== "active" || !publisher.allowed_usage || /unverified|review publisher terms/i.test(publisher.allowed_usage))) {
+        return res.status(409).json({ success: false, error: "Approve this publisher and confirm its permitted-use terms before publishing its articles." });
+      }
+      if (action === "publish" && (!current.original_url || !current.attribution_url || !current.attribution_name || !body.editorial_headline?.trim() || !body.editorial_summary?.trim())) {
+        return res.status(400).json({ success: false, error: "A source URL, attribution, editorial headline and summary are required before publication." });
+      }
+      const allowedCategories = ["forex", "gold", "commodities", "crypto", "economy", "indices", "regulation", "central_banks", "macro", "industry", "other"];
+      const allowedImpact = ["HIGH", "MEDIUM", "LOW", "UNKNOWN"];
+      const allowedBias = ["BULLISH", "BEARISH", "NEUTRAL", "UNKNOWN"];
+      const updates: Record<string, unknown> = {
+        editorial_status: action === "publish" ? "published" : "archived",
+        verification_status: action === "publish" ? "verified" : "rejected",
+        last_checked_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      if (action === "publish") {
+        if (typeof body.editorial_headline === "string") updates.editorial_headline = body.editorial_headline.trim().slice(0, 220);
+        if (typeof body.editorial_summary === "string") updates.editorial_summary = body.editorial_summary.trim().slice(0, 2400);
+        if (typeof body.category === "string" && allowedCategories.includes(body.category)) updates.category = body.category;
+        if (typeof body.impact === "string" && allowedImpact.includes(body.impact)) updates.impact = body.impact;
+        if (typeof body.bias === "string" && allowedBias.includes(body.bias)) updates.bias = body.bias;
+        for (const key of ["why_it_matters", "market_implications", "risk_factors"]) if (typeof body[key] === "string") updates[key] = body[key].trim().slice(0, 1200);
+      }
+      const { data, error } = await supabaseAdmin.from("canonical_articles").update(updates).eq("id", req.params.id).select("id, editorial_status, verification_status").single();
+      if (error) throw error;
+      return res.json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
 
   // ── WEBINAR SPONSORS ──────────────────────────────────────────────────────
   getSponsors: async (req: Request, res: Response) => {

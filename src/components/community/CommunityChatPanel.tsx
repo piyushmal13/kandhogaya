@@ -56,16 +56,21 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
     let active = true;
     setLoading(true);
     setErrorNotice(null);
+    setMessages([]);
 
     const loadMessages = async () => {
       try {
         const res = await fetch(`/api/community/messages?room_slug=${activeRoom}&limit=50`);
         const json = await res.json();
-        if (active && json.success && Array.isArray(json.data)) {
-          setMessages(json.data);
+        if (!res.ok || !json.success || !Array.isArray(json.data)) {
+          throw new Error(json.error || "Messages could not be loaded.");
         }
-      } catch (err: any) {
-        if (active) setErrorNotice("Live feed currently in telemetry buffer mode.");
+        if (active) setMessages(json.data);
+      } catch {
+        if (active) {
+          setMessages([]);
+          setErrorNotice("Messages could not be loaded. Please try again.");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -112,7 +117,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
     if (!inputText.trim() || isSubmitting || cooldown > 0) return;
 
     if (!user) {
-      setErrorNotice("Authentication required to broadcast in institutional rooms.");
+      setErrorNotice("Sign in to post in this room.");
       globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signin" } }));
       return;
     }
@@ -189,14 +194,14 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
   };
 
   return (
-    <div className={`rounded-2xl border border-white/[0.08] bg-[#0D121D] shadow-2xl flex flex-col overflow-hidden ${className}`}>
+    <div className={`rounded-xl border border-white/[0.08] bg-[#10151D] flex flex-col overflow-hidden ${className}`}>
       {/* Header & Room Switcher */}
-      <div className="border-b border-white/[0.08] bg-[#06080D]/60 p-4">
+      <div className="border-b border-white/[0.08] bg-[#111720] p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-[#D4AF37]" />
             <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-              Institutional Trader Room
+              Community chat
             </h3>
             <span className="flex h-2 w-2 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -204,7 +209,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
             </span>
           </div>
           <div className="text-[10px] font-mono text-slate-400">
-            Realtime Desk Network • Zero Custody
+            Messages are shared with room participants
           </div>
         </div>
 
@@ -232,14 +237,14 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       </div>
 
       {/* Messages Feed */}
-      <div className={`p-4 overflow-y-auto space-y-3.5 ${compact ? "h-64" : "h-96"} bg-[#06080D]/40`}>
+      <div className={`p-4 overflow-y-auto space-y-3.5 ${compact ? "h-64" : "h-96"} bg-[#0B1017]`}>
         {loading ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
-            Loading {activeRoom} desk telemetry…
+            Loading messages in #{activeRoom}…
           </div>
         ) : messages.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
-            No messages logged in #{activeRoom} yet. Be the first to broadcast.
+            No messages in #{activeRoom} yet. Start the conversation.
           </div>
         ) : (
           messages.map(msg => (
@@ -275,7 +280,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       )}
 
       {/* Input or Login Prompt */}
-      <div className="p-3 border-t border-white/[0.08] bg-[#06080D]/80">
+      <div className="p-3 border-t border-white/[0.08] bg-[#111720]">
         {user ? (
           <form onSubmit={handleSendMessage} className="flex gap-2">
             <input
@@ -300,7 +305,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 rounded-xl bg-white/[0.02] border border-white/[0.05]">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
-              <span>Sign in to participate in verified trader discussions</span>
+              <span>Sign in to post in this room</span>
             </div>
             <button
               type="button"

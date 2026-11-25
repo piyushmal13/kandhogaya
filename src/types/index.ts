@@ -46,6 +46,9 @@ export interface Webinar {
   status: 'upcoming' | 'live' | 'past';
   is_paid: boolean;
   price: number;
+  currency?: string;
+  duration_minutes?: number;
+  registration_open?: boolean;
   created_at: string;
   speaker_profile_url?: string;
   speaker_role?: string;
@@ -67,6 +70,8 @@ export interface Webinar {
   metadata?: {
     partner_name?: string;
     co_brand_name?: string;
+    co_brand_banner_url?: string;
+    agenda?: string[];
     learning_points?: string[];
     author_bio?: string;
     sponsors?: any[];

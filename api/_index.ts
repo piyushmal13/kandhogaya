@@ -25,6 +25,7 @@ import { IntelligenceController } from "../server-api/controllers/IntelligenceCo
 import { MacroNewsController } from "../server-api/controllers/MacroNewsController";
 import { OperationsController } from "../server-api/controllers/OperationsController";
 import { AdminController } from "../server-api/controllers/AdminController";
+import { AdminManageController } from "../server-api/controllers/AdminManageController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
 import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
 import { CrmController } from "../server-api/controllers/CrmController";
@@ -1063,21 +1064,32 @@ app.get("/api/products", async (_req: Request, res: Response) => {
 });
 
 app.get("/api/webinars", async (_req: Request, res: Response) => {
-  const { data: webinars, error } = await getSupabase()
-    .from("webinars")
-    .select("*")
-    .order("date_time", { ascending: true });
+  const { data, error } = await getSupabase()
+    .from("webinar_events")
+    .select("id, title, slug, summary, speaker_name, speaker_role, speaker_image_url, cover_image_url, sponsor_broker_name, sponsor_deal_id, co_brand_name, co_brand_logo_url, co_brand_banner_url, scheduled_at, stream_or_join_url, is_published, duration_minutes, price_amount, currency, is_paid, capacity, registration_open, recording_url, agenda, learning_points, about_content, event_status, sort_order")
+    .eq("is_published", true)
+    .order("scheduled_at", { ascending: true });
 
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data: webinars });
+  if (error) {
+    return res.status(503).json({
+      success: false,
+      data: [],
+      error: "The webinar schedule is temporarily unavailable."
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    data: data || [],
+    meta: { count: data?.length || 0, source: "webinar_events" }
+  });
 });
 
-app.post("/api/webinars/register", authenticate, async (req: any, res: Response) => {
-  const { webinar_id, email } = req.body;
-  res.json({
-    success: true,
-    message: "Registered successfully for Sunday Live Session",
-    calendar_details: { title: "IFX Live Macro Briefing", webinar_id, email }
+app.post("/api/webinars/register", async (_req: Request, res: Response) => {
+  return res.status(410).json({
+    success: false,
+    data: null,
+    error: "This registration route is retired. Register against a published event using /api/webinars/:id/register."
   });
 });
 
@@ -1171,6 +1183,128 @@ app.post("/api/community/messages", authenticateServerUser, CommunityController.
 
 // Broker-Sponsored Webinars (Public with CRM Attribution)
 app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
+
+
+// Admin-managed creative banners and promotional placements.
+const BANNER_PLACEMENTS = ["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"];
+app.get("/api/admin/manage/publishers/review", AdminManageController.getPublisherReviewQueue);
+app.patch("/api/admin/manage/publishers/:id/review", AdminManageController.reviewPublisher);
+app.get("/api/admin/manage/articles/review", AdminManageController.getArticleReviewQueue);
+app.patch("/api/admin/manage/articles/:id/review", AdminManageController.reviewArticle);
+app.get("/api/admin/manage/content", AdminManageController.getContentPosts);
+app.post("/api/admin/manage/content", AdminManageController.createContentPost);
+app.post("/api/admin/manage/content/import", AdminManageController.importContentPosts);
+app.patch("/api/admin/manage/content/:id", AdminManageController.updateContentPost);
+app.delete("/api/admin/manage/content/:id", AdminManageController.deleteContentPost);
+app.get("/api/admin/manage/blog-comments", AdminManageController.getPendingBlogComments);
+app.patch("/api/admin/manage/blog-comments/:id", AdminManageController.moderateBlogComment);
+
+app.get("/api/admin/manage/webinars", requireAdminKey, async (_req: Request, res: Response) => {
+  const { data, error } = await getSupabase().from("webinar_events").select("*").order("scheduled_at", { ascending: false });
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  return res.json({ success: true, data: data || [] });
+});
+app.post("/api/admin/manage/webinars", requireAdminKey, async (req: Request, res: Response) => {
+  const body = req.body || {};
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+  const scheduledAt = typeof body.scheduled_at === "string" ? body.scheduled_at : "";
+  if (!title || !slug || !Number.isFinite(new Date(scheduledAt).getTime())) return res.status(400).json({ success: false, error: "A title, unique slug and valid scheduled date are required." });
+  const record = {
+    title, slug, summary: typeof body.summary === "string" ? body.summary : "", scheduled_at: scheduledAt,
+    speaker_name: body.speaker_name || null, speaker_role: body.speaker_role || null, speaker_image_url: body.speaker_image_url || null, cover_image_url: body.cover_image_url || null,
+    event_status: body.event_status || "draft", price_amount: Number(body.price_amount) || 0, currency: typeof body.currency === "string" ? body.currency.toUpperCase().slice(0,3) : "USD",
+    duration_minutes: Math.max(1, Number(body.duration_minutes) || 60), is_paid: body.is_paid === true, capacity: Number(body.capacity) > 0 ? Number(body.capacity) : null,
+    recording_url: body.recording_url || null, stream_or_join_url: body.stream_or_join_url || null, co_brand_name: body.co_brand_name || null,
+    co_brand_logo_url: body.co_brand_logo_url || null, co_brand_banner_url: body.co_brand_banner_url || null, about_content: body.about_content || null,
+    learning_points: Array.isArray(body.learning_points) ? body.learning_points.filter((v: unknown) => typeof v === "string") : [],
+    agenda: Array.isArray(body.agenda) ? body.agenda.filter((v: unknown) => typeof v === "string") : [],
+    is_published: body.is_published === true && body.event_status !== "draft",
+    registration_open: body.registration_open === true && body.event_status !== "draft" && body.event_status !== "past",
+    updated_at: new Date().toISOString()
+  };
+  const { data, error } = await getSupabase().from("webinar_events").insert(record).select("*").single();
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  return res.status(201).json({ success: true, data });
+});
+app.patch("/api/admin/manage/webinars/:id", requireAdminKey, async (req: Request, res: Response) => {
+  const body = req.body || {};
+  const updates: Record<string, unknown> = {};
+  const allowed = ["title","slug","summary","scheduled_at","speaker_name","speaker_role","speaker_image_url","cover_image_url","event_status","price_amount","currency","duration_minutes","is_paid","capacity","recording_url","stream_or_join_url","co_brand_name","co_brand_logo_url","co_brand_banner_url","about_content","learning_points","agenda","is_published","registration_open"];
+  for (const key of allowed) if (body[key] !== undefined) updates[key] = body[key];
+  if (updates.event_status === "draft" || updates.event_status === "past") { updates.registration_open = false; if (updates.event_status === "draft") updates.is_published = false; }
+  updates.updated_at = new Date().toISOString();
+  const { data, error } = await getSupabase().from("webinar_events").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  if (!data) return res.status(404).json({ success: false, error: "Webinar event not found." });
+  return res.json({ success: true, data });
+});
+app.get("/api/admin/manage/webinars/:id/registrations", requireAdminKey, async (req: Request, res: Response) => {
+  const { data, error, count } = await getSupabase().from("webinar_registrations")
+    .select("id, webinar_id, full_name, email, telegram_handle, trading_segment, attended, created_at, metadata_json", { count: "exact" })
+    .eq("webinar_id", req.params.id)
+    .order("created_at", { ascending: false });
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  return res.json({ success: true, data: data || [], meta: { count: count ?? data?.length ?? 0 } });
+});
+app.delete("/api/admin/manage/webinars/:id", requireAdminKey, async (req: Request, res: Response) => {
+  const { data, error } = await getSupabase().from("webinar_events").update({ is_published: false, registration_open: false, event_status: "draft", updated_at: new Date().toISOString() }).eq("id", req.params.id).select("id").maybeSingle();
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  if (!data) return res.status(404).json({ success: false, error: "Webinar event not found." });
+  return res.json({ success: true });
+});
+
+app.get("/api/admin/manage/banners", requireAdminKey, async (_req: Request, res: Response) => {
+  const { data, error } = await getSupabase().from("banners").select("*").order("priority", { ascending: false }).order("created_at", { ascending: false });
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  return res.json({ success: true, data: data || [] });
+});
+app.post("/api/admin/manage/banners", requireAdminKey, async (req: Request, res: Response) => {
+  const body = req.body || {};
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const placement = typeof body.placement === "string" ? body.placement : "";
+  if (!title || title.length > 140) return res.status(400).json({ success: false, error: "Banner title is required (maximum 140 characters)." });
+  if (!BANNER_PLACEMENTS.includes(placement)) return res.status(400).json({ success: false, error: "Unsupported banner placement." });
+  const record = {
+    name: title, title,
+    description: typeof body.description === "string" ? body.description.trim().slice(0, 1000) : "",
+    placement,
+    image_url: typeof body.image_url === "string" ? body.image_url.trim() : null,
+    link_url: typeof body.link_url === "string" ? body.link_url.trim() : null,
+    is_active: body.is_active !== false,
+    priority: Number.isFinite(Number(body.priority)) ? Math.trunc(Number(body.priority)) : 0,
+    metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
+    start_at: body.start_at || null,
+    end_at: body.end_at || null
+  };
+  const { data, error } = await getSupabase().from("banners").insert(record).select("*").single();
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  return res.status(201).json({ success: true, data });
+});
+app.patch("/api/admin/manage/banners/:id", requireAdminKey, async (req: Request, res: Response) => {
+  const body = req.body || {};
+  const updates: Record<string, unknown> = {};
+  if (typeof body.title === "string") { const title = body.title.trim(); if (!title || title.length > 140) return res.status(400).json({ success: false, error: "Banner title is invalid." }); updates.title = title; updates.name = title; }
+  if (typeof body.description === "string") updates.description = body.description.trim().slice(0, 1000);
+  if (typeof body.placement === "string") { if (!BANNER_PLACEMENTS.includes(body.placement)) return res.status(400).json({ success: false, error: "Unsupported banner placement." }); updates.placement = body.placement; }
+  if (typeof body.image_url === "string" || body.image_url === null) updates.image_url = body.image_url;
+  if (typeof body.link_url === "string" || body.link_url === null) updates.link_url = body.link_url;
+  if (typeof body.is_active === "boolean") updates.is_active = body.is_active;
+  if (body.priority !== undefined && Number.isFinite(Number(body.priority))) updates.priority = Math.trunc(Number(body.priority));
+  if (body.metadata && typeof body.metadata === "object") updates.metadata = body.metadata;
+  if (body.start_at !== undefined) updates.start_at = body.start_at || null;
+  if (body.end_at !== undefined) updates.end_at = body.end_at || null;
+  updates.updated_at = new Date().toISOString();
+  const { data, error } = await getSupabase().from("banners").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  if (!data) return res.status(404).json({ success: false, error: "Banner not found." });
+  return res.json({ success: true, data });
+});
+app.delete("/api/admin/manage/banners/:id", requireAdminKey, async (req: Request, res: Response) => {
+  const { error } = await getSupabase().from("banners").delete().eq("id", req.params.id);
+  if (error) return res.status(400).json({ success: false, error: error.message });
+  return res.json({ success: true });
+});
 
 // CRM Public Identity Capture & Promotions
 app.post("/api/crm/identify", CrmController.identifyContact);

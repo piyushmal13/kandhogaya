@@ -55,27 +55,20 @@ export const Contact = () => {
     <div className="relative overflow-hidden pb-16">
       <PageMeta
         title="Contact"
-        description="Contact IFXTrades for support, partnership inquiries, algorithm licensing, or signal access questions."
+        description="Contact IFXTrades for general support, partnership enquiries and financial technology project discussions."
         path="/contact"
         keywords={["contact IFXTrades", "trading support", "algo licensing"]}
       />
 
       <PageHero
-        eyebrow="Institutional Support Desk"
+        eyebrow="Contact IFXTrades"
         title={
-          <>
-            Direct Connectivity to the <br />
-            <span className="text-emerald-500">IFX Engineering Desk.</span>
-          </>
+          <>Tell us what you are working on.<span className="block text-[#D6B46A]">We’ll help define the next step.</span></>
         }
-        description="Secure high-fidelity communication for institutional partners, algorithmic licensees, and professional research enclaves. Our desk operates with zero friction and absolute technical transparency."
+        description="Send a clear outline of your question, project or support request. We will review the details and respond using the contact information you provide."
         actions={[
-          { label: "WhatsApp Secure", href: BRANDING.whatsappUrl },
-          { label: "Direct Email", href: `mailto:${BRANDING.supportEmail}`, variant: "secondary" as const },
-        ]}
-        metrics={[
-          { label: "Response SLA", value: "< 2 Hours", helper: "During active market cycles" },
-          { label: "Encryption", value: "End-to-End", helper: "Secure institutional data handling" },
+          { label: "Email support", href: `mailto:${BRANDING.supportEmail}` },
+          { label: "WhatsApp", href: BRANDING.whatsappUrl, variant: "secondary" as const },
         ]}
       />
 
@@ -85,92 +78,91 @@ export const Contact = () => {
             <Reveal className="space-y-6">
               <div className="site-pill">
                 <CheckCircle2 size={14} />
-                <span>Why IFX Intelligence?</span>
+                <span>How we can help</span>
               </div>
-              <h2 className="text-4xl md:text-5xl font-black text-white tracking-tight uppercase leading-none">
-                Engineering <br />
-                <span className="text-white/40">Differentiation.</span>
+              <h2 className="text-3xl font-semibold text-white tracking-tight leading-tight sm:text-4xl">
+                Start with a clear brief.
               </h2>
-              <p className="text-white/50 text-lg leading-relaxed font-medium">
-                Unlike retail signal providers, IFX operates as a sovereign engineering hub. Every interaction with our desk is backed by quantitative rigor and institutional heritage.
+              <p className="text-slate-400 text-sm leading-7 sm:text-base">
+                Share the context, the outcome you need and any relevant constraints. We can then route the request to the most appropriate team.
               </p>
             </Reveal>
 
             <div className="grid gap-6">
               {[
                 { 
-                  title: "Sovereign Infrastructure", 
-                  desc: "We own our C++ and Python stacks. No third-party dependencies in our core execution logic.",
+                  title: "Platform and product questions", 
+                  desc: "Ask about the tools, integrations and product workflows currently available on IFXTrades.",
                   icon: MessageSquare 
                 },
                 { 
-                  title: "Quant Council Oversight", 
-                  desc: "Every partnership is reviewed by our internal risk governance team for long-term viability.",
+                  title: "Business and partnership enquiries", 
+                  desc: "Outline your business, requirements and intended operating markets so we can understand the request.",
                   icon: Mail 
                 },
                 { 
-                  title: "Verified Performance", 
-                  desc: "Direct access to audited research and algorithmic backtest enclaves for verified licensees.",
+                  title: "Support and account assistance", 
+                  desc: "For account or technical issues, include the affected page and the steps needed to reproduce the problem.",
                   icon: CheckCircle2 
                 }
               ].map((item, idx) => (
-                <Reveal key={idx} delay={idx * 0.1} className="p-8 rounded-3xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/20 transition-all group">
-                   <h3 className="text-lg font-black text-white uppercase tracking-tight mb-2 group-hover:text-emerald-400 transition-colors">{item.title}</h3>
+                <Reveal key={idx} delay={idx * 0.1} className="p-5 rounded-xl bg-[#10151D] border border-white/10 transition-colors group">
+                   <h3 className="text-base font-semibold text-white tracking-tight mb-2">{item.title}</h3>
                    <p className="text-white/40 text-sm leading-relaxed">{item.desc}</p>
                 </Reveal>
               ))}
             </div>
 
-            <div className="p-8 rounded-[2.5rem] bg-emerald-500/[0.03] border border-emerald-500/10 text-center">
-               <div className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.5em] mb-4">Institutional Trust Compliance</div>
-               <div className="flex justify-center gap-8 opacity-40 grayscale hover:grayscale-0 transition-all">
-                  <span className="text-xs font-black text-white uppercase tracking-widest italic">Bank-Grade Security</span>
-                  <span className="text-xs font-black text-white uppercase tracking-widest italic">End-to-End Encryption</span>
+            <div className="rounded-xl border border-white/10 bg-[#10151D] p-6">
+               <div className="text-[10px] font-semibold text-[#D6B46A] uppercase tracking-[0.16em] mb-3">Contact and data handling</div>
+               <div className="flex flex-col gap-2">
+                  <span className="text-xs font-medium text-slate-300">Share only relevant details</span>
+                  <span className="text-xs font-black text-white uppercase tracking-widest italic">Avoid sending passwords or payment credentials</span>
                </div>
             </div>
           </div>
 
-          <Reveal className="site-panel p-8 md:p-12 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl pointer-events-none" />
+          <Reveal className="rounded-xl border border-white/10 bg-[#10151D] p-6 sm:p-8 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-[#D6B46A]/[0.05] blur-3xl pointer-events-none" />
             
             <div className="mb-10">
-              <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic mb-4">Secure Intake Form</h3>
-              <p className="text-white/40 text-sm font-medium">Structured requests for priority queue placement.</p>
+              <h3 className="text-xl font-semibold text-white tracking-tight mb-3">Contact form</h3>
+              <p className="text-slate-400 text-sm">Use the form to send your enquiry to the IFXTrades team.</p>
             </div>
 
             {status === "success" ? (
               <div className="py-20 text-center">
-                <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-400" />
-                <h3 className="mt-8 text-3xl font-black text-white uppercase tracking-tight">Transmission Secured</h3>
-                <p className="mx-auto mt-4 max-w-sm text-sm leading-7 text-white/40 font-medium">
-                  Your request has been prioritized for our quantitative desk review. Expect direct synchronization within 2 business hours.
+                <CheckCircle2 className="mx-auto h-12 w-12 text-[#D6B46A]" />
+                <h3 className="mt-5 text-2xl font-semibold text-white tracking-tight">Message received</h3>
+                <p className="mx-auto mt-4 max-w-sm text-sm leading-7 text-slate-400">
+                  Your message was submitted successfully. The team will review the details and respond using the contact information supplied.
                 </p>
                 <button
                   type="button"
                   onClick={() => setStatus("idle")}
                   className="btn-ghost mt-10"
                 >
-                  New Transmission
+                  Send another message
                 </button>
               </div>
             ) : (
               <form className="space-y-6" onSubmit={handleSubmit}>
                 <div className="grid gap-6 md:grid-cols-2">
                   <div>
-                    <label className="mb-3 block text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
-                      Operator Name
+                    <label className="mb-3 block text-xs font-medium text-slate-400">
+                      Your name
                     </label>
                     <input
                       required
                       value={formData.name}
                       onChange={(event) => updateField("name", event.target.value)}
-                      className="w-full rounded-xl border border-white/5 bg-white/[0.02] px-5 py-4 text-white outline-none focus:border-emerald-500/30 transition-all font-medium"
-                      placeholder="Enter identity..."
+                      className="w-full rounded-lg border border-white/10 bg-[#0B1017] px-4 py-3 text-white outline-none focus:border-[#D6B46A]/50 transition-all font-medium"
+                      placeholder="Your name"
                     />
                   </div>
                   <div>
                     <label className="mb-3 block text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
-                      Verified Email
+                      Email address
                     </label>
                     <input
                       required
@@ -178,13 +170,13 @@ export const Contact = () => {
                       value={formData.email}
                       onChange={(event) => updateField("email", event.target.value)}
                       className="w-full rounded-xl border border-white/5 bg-white/[0.02] px-5 py-4 text-white outline-none focus:border-emerald-500/30 transition-all font-medium"
-                      placeholder="operator@nexus.com"
+                      placeholder="name@example.com"
                     />
                   </div>
                 </div>
                 <div>
                   <label className="mb-3 block text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
-                    Operation Intent
+                    Subject
                   </label>
                   <select
                     value={formData.subject}
@@ -199,7 +191,7 @@ export const Contact = () => {
                 </div>
                 <div>
                   <label className="mb-3 block text-[9px] font-black uppercase tracking-[0.3em] text-white/30">
-                    Transmission Detail
+                    Message
                   </label>
                   <textarea
                     required
@@ -213,27 +205,27 @@ export const Contact = () => {
 
                 {status === "error" ? (
                   <p className="text-xs text-red-500 font-bold uppercase tracking-widest">
-                    Transmission Fault: System busy.
+                    We could not submit your message. Please try again or email support@ifxtrades.com.
                   </p>
                 ) : null}
 
                 <button
                   type="submit"
                   disabled={status === "loading"}
-                  className="btn-vault w-full py-5"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#D6B46A] px-5 py-3 text-sm font-semibold text-[#10151D] transition hover:bg-[#E6CA8B] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {status === "loading" ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Synchronizing...
+                      Submitting...
                     </>
                   ) : (
-                    "Authorize Transmission"
+                    "Send message"
                   )}
                 </button>
 
                 <p className="text-[9px] text-white/25 text-center leading-normal mt-3 font-mono">
-                  By transmitting message, you agree to our{" "}
+                  By sending this message, you agree to our{" "}
                   <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Terms</a>,{" "}
                   <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Privacy</a>, and{" "}
                   <a href="/risk" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Risk Disclosures</a>.

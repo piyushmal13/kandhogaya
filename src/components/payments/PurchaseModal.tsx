@@ -17,7 +17,6 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { tracker } from "@/core/tracker";
-import { ReviewPromptModal } from "../ui/ReviewPromptModal";
 import { CryptoPaymentFlow } from "./CryptoPaymentFlow";
 import { PaymentGuide } from "./PaymentGuide";
 import { USDT_NETWORKS } from "@/config/cryptoAddresses";
@@ -43,7 +42,6 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showReviewPrompt, setShowReviewPrompt] = useState(false);
   const [cryptoVerified, setCryptoVerified] = useState<{ networkId: string; address: string } | null>(null);
 
   const upiId = "piyushmal13@okaxis"; 
@@ -162,7 +160,6 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
         localStorage.removeItem(`ifx_cart_${user.id}`);
       }
 
-      setTimeout(() => setShowReviewPrompt(true), 2000);
     } catch (err: any) {
       console.error("Purchase Fulfillment Signal Failed.", err);
       setError(err.message || "Connectivity error. Submission halted.");
@@ -176,14 +173,14 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
     <div className="space-y-6 md:space-y-8 animate-in slide-in-from-bottom-4 duration-500">
       {/* Amount Display */}
       <div className="p-6 md:p-8 bg-white/5 border border-white/10 rounded-3xl md:rounded-[32px] text-center space-y-2 md:space-y-4 font-mono">
-        <div className="text-[10px] text-gray-500 uppercase tracking-widest italic">Capital Requirement</div>
+        <div className="text-[10px] text-gray-500 uppercase tracking-widest italic">Amount due</div>
         <div className="text-4xl md:text-5xl font-black text-white tracking-tight">${amount}</div>
         <div className="text-[9px] text-gray-600 uppercase tracking-widest">{plan} Access</div>
       </div>
 
       {/* Payment Method Selector */}
       <div className="space-y-3">
-        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-500 text-center mb-2">Select Settlement Method</div>
+        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-gray-500 text-center mb-2">Choose a payment method</div>
         
         {/* UPI Option */}
         <button
@@ -198,7 +195,7 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
           </div>
           <div className="text-left flex-1">
             <div className="text-sm font-black text-white uppercase tracking-wider">UPI Transfer</div>
-            <div className="text-[9px] text-gray-500 font-bold uppercase tracking-widest mt-1">PhonePe, GPay, Paytm — Instant</div>
+            <div className="text-[9px] text-gray-500 font-bold uppercase tracking-widest mt-1">UPI apps supported by your bank</div>
             <div className="text-[8px] text-emerald-400/60 font-bold uppercase tracking-widest mt-1">Recommended for India</div>
           </div>
           <ArrowRight className="w-4 h-4 text-gray-600 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all shrink-0" />
@@ -237,16 +234,10 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
 
       {/* Accepted Payment Badges */}
       <div className="pt-4 border-t border-white/5 space-y-3">
-        <div className="text-[8px] font-black uppercase tracking-[0.25em] text-gray-500 text-center">Accepted Settlement Systems</div>
+        <div className="text-[8px] font-black uppercase tracking-[0.25em] text-gray-500 text-center">Available payment methods</div>
         <div className="flex flex-wrap items-center justify-center gap-2 bg-black/30 p-3 rounded-2xl border border-white/5">
-          <div className="px-2.5 py-1 bg-white/[0.02] border border-white/10 rounded-lg shrink-0">
-            <span className="text-[8px] font-bold text-white/50 uppercase tracking-widest">Mastercard</span>
-          </div>
           <div className="px-2.5 py-1 bg-emerald-500/5 border border-emerald-500/10 rounded-lg shrink-0">
             <span className="text-[8px] font-bold text-emerald-400 uppercase tracking-widest">UPI</span>
-          </div>
-          <div className="px-2.5 py-1 bg-white/[0.02] border border-white/10 rounded-lg shrink-0">
-            <span className="text-[8px] font-bold text-white/50 uppercase tracking-widest">Cards</span>
           </div>
           {USDT_NETWORKS.map((n) => (
             <div key={n.id} className={`px-2.5 py-1 ${n.bgColor} ${n.borderColor} border rounded-lg shrink-0`}>
@@ -304,7 +295,7 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
           onClick={() => setStep("details")}
           className="w-full py-5 bg-white text-black font-black text-[10px] uppercase tracking-[.25em] rounded-2xl transition-all hover:scale-[1.02] active:scale-95 shadow-xl"
         >
-          Initiate Verification Flow
+          Continue to payment details
         </button>
       </div>
     </div>
@@ -500,12 +491,11 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
         <CheckCircle2 className="w-12 h-12" />
       </div>
       <div className="space-y-4">
-        <ReviewPromptModal isOpen={showReviewPrompt} onClose={() => setShowReviewPrompt(false)} />
-        <h2 className="text-3xl font-black text-white uppercase tracking-tighter italic">Signal Acknowledged</h2>
+        <h2 className="text-3xl font-black text-white uppercase tracking-tighter italic">Payment receipt submitted</h2>
         {downloadUrl ? (
-          <p className="text-gray-500 text-[11px] font-bold uppercase tracking-widest max-w-xs mx-auto leading-relaxed">Your transaction is complete. You can now download your TradingView asset directly.</p>
+          <p className="text-gray-500 text-[11px] font-bold uppercase tracking-widest max-w-xs mx-auto leading-relaxed">Your digital file is ready. You can download it using the link below.</p>
         ) : (
-          <p className="text-gray-500 text-[11px] font-bold uppercase tracking-widest max-w-xs mx-auto leading-relaxed">Your artifact has been uploaded. An institutional auditor will verify and fulfill your subscription shortly.</p>
+          <p className="text-gray-500 text-[11px] font-bold uppercase tracking-widest max-w-xs mx-auto leading-relaxed">Your payment receipt has been submitted for manual review. Access is not activated until the payment and order are confirmed.</p>
         )}
       </div>
       
@@ -530,7 +520,7 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
           onClick={onClose}
           className="px-12 py-5 bg-white text-black text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl hover:scale-110 active:scale-95 transition-all shadow-2xl"
         >
-          Enter Discovery Console
+          Close
         </button>
       )}
     </div>
@@ -543,7 +533,7 @@ export const PurchaseModal = ({ plan, amount, productId, downloadUrl, onClose, c
         {/* Modal Header */}
         <div className="p-6 md:p-8 pb-3 md:pb-4 flex justify-between items-start shrink-0">
           <div>
-            <div className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.3em] text-emerald-500 mb-1 md:mb-2">Revenue Fulfillment</div>
+            <div className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.3em] text-emerald-500 mb-1 md:mb-2">Payment review</div>
             <h2 className="text-2xl md:text-3xl font-black text-white tracking-tighter uppercase">{plan} Access</h2>
           </div>
           <button 

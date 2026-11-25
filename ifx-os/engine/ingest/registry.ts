@@ -2,8 +2,8 @@
  * iFXTrades OS — Comprehensive Multi-Source Registry Catalogue
  * Location: /ifx-os/engine/ingest/registry.ts
  *
- * Strict Cost Policy: 100% Free, Public, Legally Permitted RSS/Atom Feeds.
- * Zero Paid Subscriptions. Zero Proprietary Commercial API Gateways.
+ * Cost policy: public RSS/Atom endpoints only; no paid subscriptions or proprietary commercial API gateways.
+ * Source terms and republication rights remain unverified until an administrator reviews each publisher.
  */
 
 import { SourceRegistryConfig } from './types';

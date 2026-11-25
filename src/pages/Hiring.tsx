@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Briefcase, ShieldCheck, ArrowRight, Upload, FileText, CheckCircle2, AlertCircle } from "lucide-react";
+import { Briefcase, ShieldCheck, ArrowRight, CheckCircle2, AlertCircle } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { Reveal } from "../components/site/Reveal";
 import { supabase } from "../lib/supabase";
@@ -18,11 +18,6 @@ export const Hiring = () => {
     portfolioLink: "",
     engagementType: "Core Quant Team Member"
   });
-
-  const [resumeUrl, setResumeUrl] = useState<string>("");
-  const [resumeName, setResumeName] = useState<string>("");
-  const [uploadingFile, setUploadingFile] = useState(false);
-  const [fileError, setFileError] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -55,43 +50,6 @@ export const Hiring = () => {
     fetchPositions();
   }, []);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      setFileError("File exceeds 5MB limit.");
-      return;
-    }
-
-    setUploadingFile(true);
-    setFileError("");
-
-    try {
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.${fileExt}`;
-      const filePath = `${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("resumes")
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from("resumes")
-        .getPublicUrl(filePath);
-
-      setResumeUrl(publicUrl);
-      setResumeName(file.name);
-    } catch (err: any) {
-      console.error("Resume transmission error:", err);
-      setFileError(`Upload failed: ${err.message || err}`);
-    } finally {
-      setUploadingFile(false);
-    }
-  };
-
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -103,11 +61,6 @@ export const Hiring = () => {
       setSubmitError("Please fill out all required fields (*).");
       return;
     }
-    if (!resumeUrl) {
-      setSubmitError("Please upload a valid CV / Resume document.");
-      return;
-    }
-    
     setIsSubmitting(true);
     setSubmitError("");
 
@@ -122,7 +75,7 @@ export const Hiring = () => {
             full_name: formData.fullName,
             email: formData.email,
             phone: formData.phone || null,
-            resume_url: resumeUrl,
+            resume_url: null,
             portfolio_url: formData.portfolioLink || null,
             cover_letter: formData.trackRecord,
             metadata: {
@@ -147,21 +100,19 @@ export const Hiring = () => {
           portfolioLink: "",
           engagementType: "Core Quant Team Member"
         });
-        setResumeUrl("");
-        setResumeName("");
       }
     } catch (err: any) {
-      setSubmitError("An unexpected transmission anomaly occurred.");
+      setSubmitError("Your application could not be submitted. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="relative overflow-hidden min-h-screen bg-[#010203] text-[#BAC9CC] font-sans pb-24">
+    <div className="relative overflow-hidden min-h-screen bg-[#080B10] text-[#BAC9CC] font-sans pb-24">
       <PageMeta
-        title="IFX Trades Careers — Join the Quantitative Desk"
-        description="Join our internal quantitative desk. We source high-caliber systems architects and quants continuously every month, every day, matching operational scale."
+        title="Careers & Opportunities | IFXTrades"
+        description="Review career opportunities published by IFXTrades. Applications are accepted for roles currently listed in the careers database."
         path="/hiring"
         keywords={["quant jobs", "low latency C++ developer jobs", "quantitative portfolio analyst hiring", "IFX Trades careers"]}
       />
@@ -171,23 +122,23 @@ export const Hiring = () => {
       <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-cyan-500/5 rounded-full blur-[150px] pointer-events-none" />
 
       {/* Hero Section */}
-      <div className="relative pt-32 pb-16 md:pt-40 md:pb-20 border-b border-white/[0.03] bg-gradient-to-b from-[#010203] to-[#020203]">
+      <div className="relative pt-8 pb-12 md:pt-12 md:pb-16 border-b border-white/[0.03] bg-gradient-to-b from-[#080B10] to-[#080B10]">
         <div className="max-w-5xl mx-auto px-6 text-center">
           <Reveal delay={0.05}>
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-blue-500/20 bg-blue-500/10 text-blue-400 text-[10px] font-black uppercase tracking-[0.25em] mb-8 font-mono">
-              <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> IFX INTERNAL QUANT DESK RECRUITMENT
+              <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> CAREERS AT IFXTRADES
             </span>
           </Reveal>
 
           <Reveal delay={0.1}>
             <h1 className="text-4xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] mb-6 uppercase italic">
-              Internal Quantitative <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-blue-500">Sovereign Desk Hiring</span>
+              Career opportunities <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-blue-500">at IFXTrades</span>
             </h1>
           </Reveal>
 
           <Reveal delay={0.15}>
             <p className="text-lg md:text-xl text-[#8A9AAB] max-w-3xl mx-auto font-light leading-relaxed mb-12">
-              We recruit developers, systems architects, and macro researchers on an ongoing basis. We hire every month, every day, adapting dynamically to our quantitative desk requirements.
+              Explore roles currently published by IFXTrades. Each listing includes the role details available at the time of publication; availability is confirmed during the application process.
             </p>
           </Reveal>
 
@@ -195,7 +146,7 @@ export const Hiring = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
               <a href="#vetting-form" className="w-full sm:w-auto">
                 <EliteButton variant="elite" size="lg" fluid glowEffect rightIcon={<ArrowRight className="h-4 w-4" />}>
-                  Submit CV Application
+                  Send an application enquiry
                 </EliteButton>
               </a>
               <a href="#active-roles" className="w-full sm:w-auto">
@@ -220,23 +171,23 @@ export const Hiring = () => {
                 <ShieldCheck className="h-4 w-4 text-cyan-400" /> SYSTEMIC TRADING OPERATIONS
               </div>
               <h2 className="text-3xl font-bold text-white tracking-tight">
-                We only hire developers of absolute caliber.
+                Review the role requirements before applying.
               </h2>
               <p className="text-[#8A9AAB] leading-relaxed">
-                Our quantitative desk has an ongoing mandate. Rather than waiting for specific job slots, we source high-end developers and macro analysts continuously, matching requirements to quantitative parameters in real-time.
+                Applications are reviewed against the requirements of the selected published role. If no suitable role is listed, please check back later rather than assuming an open recruitment mandate.
               </p>
               <div className="flex flex-col gap-3 pt-2">
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Demonstrated lock-free concurrency loops in C++ / Rust
+                  Relevant experience for the requirements listed in each role.
                 </div>
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Cryptographic track record validation via verified links
+                  Portfolio or work samples may be shared where appropriate.
                 </div>
                 <div className="flex items-center gap-3 text-sm text-white/80">
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  Understanding of prime-of-prime ECN routing mechanics
+                  Role-specific technical knowledge and experience.
                 </div>
               </div>
             </div>
@@ -246,18 +197,18 @@ export const Hiring = () => {
             <div className="site-panel p-8 relative overflow-hidden border border-blue-500/10 bg-[#040507]/40 backdrop-blur-md rounded-3xl">
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-2xl pointer-events-none" />
               <h3 className="text-sm font-bold text-white mb-6 uppercase tracking-wider font-mono text-blue-400 border-b border-white/5 pb-3">
-                // CORE ENCLAVE DIRECTIVE
+                // ROLE AND APPLICATION INFORMATION
               </h3>
               <p className="text-xs font-mono text-white/70 leading-relaxed mb-6">
-                "We recruit for our own operational desks. We seek mathematical discipline, microsecond execution optimization, and verified capital tracking records."
+                Role requirements are defined in each published vacancy. IFXTrades does not claim an active hiring mandate beyond the positions shown on this page.
               </p>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full border border-white/10 overflow-hidden bg-white/5 flex items-center justify-center text-xs font-bold text-blue-400 font-mono">
                   DESK
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white">Quantitative Council</div>
-                  <div className="text-[10px] text-[#849396] font-mono">IFX EXECUTIVE HEAD</div>
+                  <div className="text-xs font-bold text-white">IFXTrades hiring</div>
+                  <div className="text-[10px] text-[#849396] font-mono">Careers team</div>
                 </div>
               </div>
             </div>
@@ -269,13 +220,13 @@ export const Hiring = () => {
           <Reveal>
             <div className="text-center space-y-4">
               <div className="text-xs font-bold text-blue-400 uppercase tracking-widest font-mono">
-                INTERNAL DESK ROLES REQUIRED
+                PUBLISHED OPENINGS
               </div>
               <h2 className="text-3xl font-bold text-white tracking-tight">
-                IFX Internal Vacancies
+                Current vacancies
               </h2>
               <p className="text-[#8A9AAB] max-w-2xl mx-auto">
-                We hire on an ongoing basis for our internal systematic quant desks.
+                Only roles marked active in the IFXTrades careers records are displayed here.
               </p>
             </div>
           </Reveal>
@@ -341,13 +292,13 @@ export const Hiring = () => {
             <div className="max-w-3xl mx-auto">
               <div className="text-center space-y-4 mb-10">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-500/20 bg-blue-500/5 text-blue-400 text-[10px] font-black uppercase tracking-widest font-mono">
-                  SECURE INTERNAL CAREERS INGRESS // DESK VETTING
+                  CAREERS ENQUIRY
                 </span>
                 <h2 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight">
-                  IFX Quant Desk Application
+                  Application for a published role
                 </h2>
                 <p className="text-white/40 text-sm max-w-xl mx-auto leading-relaxed">
-                  Submit your credentials. We recruit continuously every month and day as our quantitative requirements expand.
+                  Submit an application for a role currently listed by IFXTrades. Please do not include sensitive personal information.
                 </p>
               </div>
 
@@ -357,10 +308,10 @@ export const Hiring = () => {
                     <CheckCircle2 className="h-8 w-8" />
                   </div>
                   <h3 className="text-2xl font-bold text-white mb-2 uppercase tracking-wide">
-                    Application Document Ingested
+                    Application enquiry recorded
                   </h3>
                   <p className="text-white/60 text-sm leading-relaxed max-w-md mx-auto mb-8">
-                    Your details and CV have been uploaded to our secure database records. Our vetting committee will evaluate your track record.
+                    Your application enquiry has been recorded by IFXTrades. This receipt does not imply an interview, hiring decision or employment offer.
                   </p>
                   <div className="bg-black/40 border border-white/5 p-4 rounded-xl font-mono text-xs max-w-xs mx-auto">
                     <div className="text-[#849396] uppercase tracking-wider mb-1">Application ID</div>
@@ -370,7 +321,7 @@ export const Hiring = () => {
                     onClick={() => setSubmitSuccess(false)}
                     className="mt-8 text-xs text-white/40 hover:text-white uppercase tracking-widest transition-colors font-mono underline"
                   >
-                    Submit Another Application
+                    Submit another application
                   </button>
                 </div>
               ) : (
@@ -449,34 +400,7 @@ export const Hiring = () => {
                     </div>
                   </div>
 
-                  {/* CV Upload Button */}
-                  <div className="space-y-2">
-                    <label className="block text-xs font-black text-white/60 uppercase tracking-widest font-mono">
-                      Upload CV / Resume Document (PDF / DOC) *
-                    </label>
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
-                      <label className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-[10px] font-black uppercase tracking-widest cursor-pointer active:scale-95 transition-all">
-                        <Upload className="w-4 h-4 text-cyan-400" />
-                        {uploadingFile ? "Uploading File..." : "Choose File"}
-                        <input 
-                          type="file" 
-                          accept=".pdf,.doc,.docx"
-                          onChange={handleFileChange}
-                          disabled={uploadingFile}
-                          className="hidden"
-                        />
-                      </label>
-                      {resumeName ? (
-                        <div className="flex items-center gap-2 text-xs font-mono text-cyan-400">
-                          <FileText className="w-4 h-4 shrink-0" />
-                          <span>{resumeName}</span>
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-white/20 uppercase tracking-widest font-mono">No document uploaded yet</span>
-                      )}
-                    </div>
-                    {fileError && <p className="text-xs text-red-400 font-mono">{fileError}</p>}
-                  </div>
+                  <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-6 text-slate-400">Please do not include identity documents, account credentials or sensitive personal information. A portfolio link is optional; use it only if it is appropriate for your application.</p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
@@ -529,14 +453,14 @@ export const Hiring = () => {
                   <div className="pt-4">
                     <EliteButton
                       type="submit"
-                      disabled={isSubmitting || uploadingFile}
+                      disabled={isSubmitting}
                       isLoading={isSubmitting}
                       variant="elite"
                       size="lg"
                       fluid
                       rightIcon={<ArrowRight className="h-4 w-4" />}
                     >
-                      Transmit Application Documents
+                      Submit application
                     </EliteButton>
                   </div>
                 </form>

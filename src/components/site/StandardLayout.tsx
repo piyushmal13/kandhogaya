@@ -2,7 +2,6 @@ import React from "react";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
 import { LiveMacroTicker } from "../layout/LiveMacroTicker";
-import { PromoBanner } from "../promotions/PromoBanner";
 import { WhatsAppButton } from "../ui/WhatsAppButton";
 import { CorporateIntakeWidget } from "../ui/CorporateIntakeWidget";
 import { SiteBackdrop } from "./SiteBackdrop";
@@ -10,6 +9,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import { ScrollToTop } from "../ScrollToTop";
 import { useReferral } from "../../hooks/useReferral";
 import { GlobalAuthModal } from "../auth/GlobalAuthModal";
+import { PromoBanner } from "../promotions/PromoBanner";
 
 const ReferralHandler = () => {
   useReferral();
@@ -18,30 +18,21 @@ const ReferralHandler = () => {
 
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   const host = typeof window !== "undefined" ? window.location.hostname : "";
-  const shouldLoadSpeedInsights =
-    host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".vercel.app");
+  const shouldLoadSpeedInsights = host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".vercel.app");
 
   return (
     <>
       <ScrollToTop />
       <ReferralHandler />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] text-[#F8FAFC]">
-        <div className="noise-overlay" />
+      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#080B10] text-[#F8FAFC]">
         <SiteBackdrop />
-
-        {/* Live Macro Ticker - Seamless Roaming Rates Line */}
         <LiveMacroTicker />
-
-        {/* Global Navigation Header */}
         <Navbar />
-
-        {/* Content container adjusted for 32px ticker + 64px navbar */}
-        <main id="main-content" className="relative z-10 pt-20 md:pt-24">
+        <main id="main-content" className="relative z-10 min-w-0 pt-28 md:pt-[7.25rem]">
+          <PromoBanner placement="global" className="mx-auto mb-5 max-w-[1440px] px-5 sm:px-8 lg:px-10" />
           {children}
         </main>
-
         <Footer />
-
         <WhatsAppButton />
         <CorporateIntakeWidget />
         <GlobalAuthModal />

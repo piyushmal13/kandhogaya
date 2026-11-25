@@ -114,6 +114,26 @@ async function startServer() {
 
   // ── Admin Control Plane (x-admin-key protected) ──────────────────────────
   apiRouter.get("/admin/manage/dashboard",        AdminManageController.getDashboard);
+  apiRouter.get("/admin/manage/publishers/review",      AdminManageController.getPublisherReviewQueue);
+  apiRouter.patch("/admin/manage/publishers/:id/review", AdminManageController.reviewPublisher);
+  apiRouter.get("/admin/manage/articles/review",       AdminManageController.getArticleReviewQueue);
+  apiRouter.patch("/admin/manage/articles/:id/review", AdminManageController.reviewArticle);
+  apiRouter.get("/admin/manage/content",              AdminManageController.getContentPosts);
+  apiRouter.post("/admin/manage/content",             AdminManageController.createContentPost);
+  apiRouter.post("/admin/manage/content/import",      AdminManageController.importContentPosts);
+  apiRouter.patch("/admin/manage/content/:id",        AdminManageController.updateContentPost);
+  apiRouter.delete("/admin/manage/content/:id",       AdminManageController.deleteContentPost);
+  apiRouter.get("/admin/manage/blog-comments",        AdminManageController.getPendingBlogComments);
+  apiRouter.patch("/admin/manage/blog-comments/:id",  AdminManageController.moderateBlogComment);
+  apiRouter.get("/admin/manage/webinars",         AdminManageController.getWebinarEvents);
+  apiRouter.post("/admin/manage/webinars",        AdminManageController.createWebinarEvent);
+  apiRouter.patch("/admin/manage/webinars/:id",   AdminManageController.updateWebinarEvent);
+  apiRouter.delete("/admin/manage/webinars/:id",  AdminManageController.unpublishWebinarEvent);
+  apiRouter.get("/admin/manage/webinars/:id/registrations", AdminManageController.getWebinarRegistrations);
+  apiRouter.get("/admin/manage/banners",          AdminManageController.getBanners);
+  apiRouter.post("/admin/manage/banners",         AdminManageController.createBanner);
+  apiRouter.patch("/admin/manage/banners/:id",    AdminManageController.updateBanner);
+  apiRouter.delete("/admin/manage/banners/:id",   AdminManageController.deleteBanner);
   apiRouter.get("/admin/manage/sponsors",         AdminManageController.getSponsors);
   apiRouter.post("/admin/manage/sponsors",        AdminManageController.createSponsor);
   apiRouter.patch("/admin/manage/sponsors/:id",   AdminManageController.updateSponsor);

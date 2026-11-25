@@ -1,120 +1,65 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, BarChart3, Cpu, Network, ShieldCheck, Users } from "lucide-react";
+import { ArrowUpRight, Network, ShieldCheck, Users } from "lucide-react";
 
-interface ServicePillar {
-  id: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  to: string;
-  ctaText: string;
-  specs: string[];
-  telemetryBadge: string;
-}
-
-const PILLARS: ServicePillar[] = [
+const SERVICES = [
   {
-    id: "acquisition",
-    title: "Acquisition systems",
-    subtitle: "High-volume conversion & attribution journeys",
-    description: "Institutional landing journeys, zero-latency lead capture, verified attribution tracking (?ref=, ?campaign=), and real-time conversion reporting.",
+    icon: Network,
+    eyebrow: "Acquisition & operations",
+    title: "Broker growth journeys",
+    description: "Plan clearer acquisition journeys, enquiry capture and attribution workflows for broker-facing businesses.",
+    points: ["Landing-page and funnel planning", "Lead capture and attribution", "CRM workflow scoping"],
     to: "/brokers",
-    ctaText: "Explore broker acquisition",
-    specs: ["Sub-100ms capture latency", "Deterministic attribution", "CRM & webhook orchestration"],
-    telemetryBadge: "B2B BROKER GROWTH",
+    action: "Explore broker services",
   },
   {
-    id: "partner-ops",
-    title: "Partner & IB operations",
-    subtitle: "Enterprise IB network & volume rebate architecture",
-    description: "Multi-tier IB onboarding, automated volume rebate structures, real-time partner tracking portals, and compliance-verified reconciliation.",
+    icon: Users,
+    eyebrow: "Partner operations",
+    title: "Partner and IB workflows",
+    description: "Structure partner onboarding, relationship management and operational reporting around your business requirements.",
+    points: ["Partner onboarding flows", "IB relationship structure", "Activity and follow-up workflows"],
     to: "/partners",
-    ctaText: "Partner & IB infrastructure",
-    specs: ["Automated rebate tiers", "Master IB hierarchy", "Transparent audit trail"],
-    telemetryBadge: "ENTERPRISE NETWORK",
+    action: "Explore partnerships",
   },
   {
-    id: "integration",
+    icon: ShieldCheck,
+    eyebrow: "Technology integration",
     title: "Platform integration support",
-    subtitle: "MT4/MT5 server-side bridges & FIX protocol routing",
-    description: "Workflow scoping, MT4/MT5 server-side bridge gateways, FIX 4.4 order routing, REST/WebSocket APIs, and liquidity infrastructure scoping.",
-    to: "/solutions/bridge",
-    ctaText: "Scoping & API integration",
-    specs: ["Sub-10ms bridge execution", "Vercel serverless parity", "Zero-custody IPC sockets"],
-    telemetryBadge: "INFRASTRUCTURE & APIS",
+    description: "Scope the technical work around trading platforms, reporting interfaces and business systems before implementation.",
+    points: ["MT4 / MT5 integration scoping", "API and data-flow planning", "Implementation requirements"],
+    to: "/solutions",
+    action: "Explore technology solutions",
   },
 ];
 
-export const BusinessServicesPillars: React.FC = () => {
-  return (
-    <section id="business-services" className="relative border-b border-white/[0.08] bg-[#06080D] py-20 lg:py-28">
-      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10">
-        {/* Section Header */}
-        <div className="max-w-3xl">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
-            02 / BUSINESS SERVICES
-          </div>
-          <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl lg:text-5xl">
-            For brokers and financial businesses.
-          </h2>
-          <p className="mt-4 text-base leading-7 text-slate-400">
-            Platform workflows, partner operations, acquisition journeys and market education.
-          </p>
-        </div>
-
-        {/* 3 Elevated Institutional Bento Columns matching Figma layout */}
-        <div className="mt-14 grid gap-8 lg:grid-cols-3">
-          {PILLARS.map((pillar) => (
-            <div
-              key={pillar.id}
-              className="group flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D121D] p-8 shadow-xl transition-all duration-300 hover:border-[#D4AF37]/50 hover:bg-[#111726]"
-            >
-              <div>
-                <div className="flex items-center justify-between border-b border-white/10 pb-4">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                    {pillar.telemetryBadge}
-                  </span>
-                  <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-                </div>
-
-                <h3 className="mt-6 text-2xl font-semibold text-white group-hover:text-[#D4AF37] transition-colors">
-                  {pillar.title}
-                </h3>
-                <div className="mt-1 font-mono text-xs text-slate-400">
-                  {pillar.subtitle}
-                </div>
-
-                <p className="mt-4 text-sm leading-6 text-slate-400">
-                  {pillar.description}
-                </p>
-
-                {/* Specs List */}
-                <div className="mt-6 space-y-2.5 border-t border-white/5 pt-5 font-mono text-xs text-slate-300">
-                  {pillar.specs.map((spec) => (
-                    <div key={spec} className="flex items-center gap-2">
-                      <span className="h-1 w-1 rounded-full bg-[#D4AF37]" />
-                      <span>{spec}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Action Link */}
-              <div className="mt-8 border-t border-white/10 pt-5">
-                <Link
-                  to={pillar.to}
-                  className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37] group-hover:text-white transition-colors"
-                >
-                  <span>{pillar.ctaText}</span>
-                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+export const BusinessServicesPillars: React.FC = () => (
+  <section id="business-services" className="border-b border-white/[0.08] bg-[#090D13] py-16 sm:py-20">
+    <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
+      <div className="max-w-2xl">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D6B46A]">For brokers and businesses</div>
+        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Technology and workflows for the business behind the trade.</h2>
+        <p className="mt-3 text-sm leading-7 text-slate-400">Start with a clearly scoped requirement. Services, integrations and delivery are agreed around the project—not assumed from a marketing claim.</p>
       </div>
-    </section>
-  );
-};
+
+      <div className="mt-9 grid gap-4 lg:grid-cols-3">
+        {SERVICES.map((service) => {
+          const Icon = service.icon;
+          return (
+            <article key={service.title} className="flex flex-col rounded-xl border border-white/10 bg-[#10151D] p-6 sm:p-7">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#D6B46A]/10 text-[#D6B46A]"><Icon className="h-5 w-5" /></div>
+              <div className="mt-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{service.eyebrow}</div>
+              <h3 className="mt-2 text-xl font-semibold text-white">{service.title}</h3>
+              <p className="mt-3 text-sm leading-6 text-slate-400">{service.description}</p>
+              <ul className="mt-5 space-y-2 border-t border-white/[0.08] pt-5">
+                {service.points.map((point) => <li key={point} className="flex gap-2 text-xs leading-5 text-slate-300"><span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#D6B46A]" />{point}</li>)}
+              </ul>
+              <Link to={service.to} className="mt-7 inline-flex items-center gap-2 border-t border-white/[0.08] pt-4 text-sm font-semibold text-[#D6B46A] transition hover:text-white">{service.action}<ArrowUpRight className="h-4 w-4" /></Link>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+);
+
+export default BusinessServicesPillars;

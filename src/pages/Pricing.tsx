@@ -38,10 +38,10 @@ export const Pricing: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <main className="min-h-screen bg-[#080B10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-8 pb-16 md:pt-12 md:pb-20 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
-        title="Institutional Pricing & Commercial Tracks | IFXTrades"
-        description="Transparent institutional pricing for IFX Pro Desk Research and QuantX MQL5 algorithmic bridge licensing. Compare commercial licenses and sponsored broker allocations."
+        title="Plans and Pricing | IFXTrades"
+        description="Review IFXTrades research and technology plans. Current deliverables, eligibility and payment-review requirements are confirmed before access or licence delivery."
         path="/pricing"
         keywords={[
           "IFXTrades pricing",
@@ -64,16 +64,15 @@ export const Pricing: React.FC = () => {
         <div className="text-center space-y-5 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
             <Layers className="w-3.5 h-3.5" />
-            Transparent Commercial Tracks
+            Plans and access
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F2EB] uppercase tracking-tight leading-[1.05]">
-            Institutional <br />
-            <span className="italic font-serif text-[#C6A85A]">Commercial Structure.</span>
+            Plans for research and technology
           </h1>
 
           <p className="text-xs sm:text-sm text-[#8A9AAB] leading-relaxed max-w-2xl mx-auto font-normal">
-            No retail hidden fees or forced upsells. Clear, deterministic commercial terms for quantitative macroeconomic intelligence and production-grade MQL5 algorithmic software.
+            Review the listed prices and product scope before proceeding. Availability, included deliverables, platform compatibility and renewal terms are confirmed before payment.
           </p>
 
           {/* Track Switcher */}
@@ -123,12 +122,12 @@ export const Pricing: React.FC = () => {
                 />
               </button>
               <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${billingPeriod === "annual" ? "text-white" : "text-white/40"}`}>
-                Annual Billing <span className="px-2 py-0.5 rounded bg-[#C6A85A]/20 text-[#C6A85A] text-[9px] font-black uppercase">Save 25%</span>
+                Annual Billing <span className="px-2 py-0.5 rounded bg-[#C6A85A]/20 text-[#C6A85A] text-[9px] font-black uppercase">Lower annual rate</span>
               </span>
             </div>
 
             {/* Plans Comparison Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 max-w-6xl mx-auto">
               
               {/* Free Wire Tier */}
               <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
@@ -141,7 +140,7 @@ export const Pricing: React.FC = () => {
                       Free Intelligence Wire
                     </h3>
                     <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Essential daily macro calendar events and central bank summaries for active FX and commodity traders.
+                      Explore published market research and source-attributed economic information when available.
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
@@ -152,11 +151,11 @@ export const Pricing: React.FC = () => {
                   {/* Feature checklist */}
                   <div className="space-y-3 pt-4 border-t border-white/[0.05]">
                     {[
-                      "Daily macro calendar event notifications",
-                      "FOMC, ECB & BOJ policy meeting summaries",
-                      "Weekly institutional market wrap memos",
-                      "Public Telegram community access",
-                      "Standard economic impact scoring"
+                      "Provider-sourced calendar events when available",
+                      "Published central-bank and macro research",
+                      "Research archive and market context",
+                      "Public community links",
+                      "Source and timestamp context where supplied"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-[#8A9AAB]">
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -164,10 +163,10 @@ export const Pricing: React.FC = () => {
                       </div>
                     ))}
                     {[
-                      "Real-time institutional order flow telemetry",
-                      "CFTC COT positioning models & spreadsheets",
-                      "Direct desk analyst Q&A channel",
-                      "The IFX Traders Manual full PDF release"
+                      "Live order-flow data is not included in this plan",
+                      "COT datasets only when explicitly listed in the current plan",
+                      "Support and briefing access as stated in the written plan",
+                      "Downloadable material only when published and included"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-white/20">
                         <X className="w-4 h-4 text-white/20 shrink-0" />
@@ -181,26 +180,42 @@ export const Pricing: React.FC = () => {
                   to="/research"
                   className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                 >
-                  Access Live Research Wire <ArrowRight className="w-3.5 h-3.5" />
+                  Browse published research <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
+              </div>
+
+              {/* Pro Playbook — one-time entry product */}
+              <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+                <div className="space-y-6">
+                  <div className="inline-block rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 px-3 py-1 text-[9px] font-mono uppercase text-[#C6A85A]">One-time digital product</div>
+                  <div>
+                    <h3 className="text-2xl font-black uppercase tracking-wide text-[#F5F2EB]">IFX Pro Playbook</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#8A9AAB]">A practical trader resource for preparation, risk discipline and structured post-trade review.</p>
+                  </div>
+                  <div className="flex items-baseline gap-2"><span className="text-4xl font-black text-[#C6A85A]">$10</span><span className="text-xs font-mono uppercase text-white/40">/ one time</span></div>
+                  <div className="space-y-3 border-t border-white/[0.05] pt-4">
+                    {["Trade preparation and review framework", "Risk and position-sizing discipline", "Journal prompts and process checklists"].map(item => <div key={item} className="flex items-center gap-3 text-xs text-[#F5F2EB]"><Check className="h-4 w-4 shrink-0 text-[#C6A85A]" /><span>{item}</span></div>)}
+                  </div>
+                </div>
+                <Link to="/consultation?source=pro-playbook" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C6A85A]/40 bg-[#C6A85A]/10 py-4 text-xs font-black uppercase tracking-widest text-[#C6A85A] transition hover:bg-[#C6A85A] hover:text-[#0B0D10]">Request Pro Playbook access <ArrowRight className="h-3.5 w-3.5" /></Link><p className="text-[10px] leading-5 text-[#8A9AAB]">The team confirms the current edition, payment method and delivery before taking payment.</p>
               </div>
 
               {/* Pro Desk Tier */}
               <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
                 <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Flagship Institutional Desk
+                  Pro research plan
                 </div>
 
                 <div className="space-y-6">
                   <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
-                    Proprietary Alpha Desk
+                    Research subscription
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
                       IFX Pro Desk Tier
                     </h3>
                     <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Complete institutional intelligence wire. Real-time liquidity telemetry, proprietary positioning models, and direct desk interaction.
+                      Research access based on the material currently published and the deliverables set out in your subscription confirmation.
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
@@ -208,21 +223,21 @@ export const Pricing: React.FC = () => {
                       {billingPeriod === "annual" ? "$150" : "$199"}
                     </span>
                     <span className="text-xs text-white/40 uppercase font-mono">
-                      / month {billingPeriod === "annual" && "(Billed $1,800 annually)"}
+                      / month {billingPeriod === "annual" && "(billed annually at $1,800)"}
                     </span>
                   </div>
 
                   {/* Feature checklist */}
                   <div className="space-y-3 pt-4 border-t border-white/[0.05]">
                     {[
-                      "Everything in Free Wire Tier included",
-                      "Real-time institutional order flow telemetry (NY4 / LD4)",
-                      "Proprietary CFTC COT positioning models & raw spreadsheets",
-                      "Daily morning audio brief & institutional desk memos",
-                      "Direct desk analyst Q&A & macro scenario briefings",
-                      "The IFX Traders Manual (Vol. 1) + quarterly updates",
-                      "VIP Institutional Telegram desk channel access",
-                      "Priority desk support & customized event alert triggers"
+                      "Public market and research pages included",
+                      "No execution or order-flow feed is included",
+                      "Any additional datasets are listed in the written subscription scope",
+                      "Briefings only when scheduled and listed in the current plan",
+                      "Any analyst sessions are confirmed separately in writing",
+                      "Published learning materials included where specified",
+                      "Community access as identified in the subscription confirmation",
+                      "Support and alert services only where separately agreed"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
                         <Check className="w-4 h-4 text-[#C6A85A] shrink-0" />
@@ -242,7 +257,7 @@ export const Pricing: React.FC = () => {
                   }
                   className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
                 >
-                  Activate Pro Desk Access <ArrowRight className="w-3.5 h-3.5" />
+                  Request research access <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -259,14 +274,14 @@ export const Pricing: React.FC = () => {
               <div className="rounded-3xl border border-white/10 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
                 <div className="space-y-6">
                   <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
-                    Direct Ownership
+                    Licence enquiry
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
-                      Direct Software License
+                      Software licence scope
                     </h3>
                     <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Deploy on any broker of your choice without account restrictions. Direct compiled binaries, source configuration sets, and private updates.
+                      A software licence request for the supported files and configuration listed in the written licence scope. Platform and broker compatibility must be confirmed before purchase.
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
@@ -276,12 +291,12 @@ export const Pricing: React.FC = () => {
 
                   <div className="space-y-3 pt-4 border-t border-white/[0.05]">
                     {[
-                      "Compiled MT4/MT5 EX5 & EX4 algorithmic binaries",
-                      "Uncapped live trading accounts under licensee name",
-                      "Sub-millisecond socket bridge connectors",
-                      "Full parameter optimization sets (.set files)",
-                      "Lifetime algorithmic updates & bug fixes",
-                      "Private GitHub release repo & developer documentation"
+                      "Compiled files supplied only when listed in the confirmed licence package",
+                      "Account limits and permitted use are defined in the licence agreement",
+                      "No execution-latency or bridge-performance guarantee is included",
+                      "Configuration files supplied where listed in the package",
+                      "Updates and support period are defined in the written licence terms",
+                      "Delivery method and documentation are confirmed before payment"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -293,46 +308,46 @@ export const Pricing: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => handleStartCheckout("QuantX Direct Software License", 990)}
+                  onClick={() => handleStartCheckout("QuantX Software licence scope", 990)}
                   className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                 >
-                  Purchase Direct License <ArrowRight className="w-3.5 h-3.5" />
+                  Discuss licence scope <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               {/* Option 2: Sponsored Partner Broker Allocation */}
               <div className="rounded-3xl border border-[#C6A85A]/40 bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
                 <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Subsidized Institutional Path
+                  Terms subject to agreement
                 </div>
 
                 <div className="space-y-6">
                   <div className="inline-block px-3 py-1 rounded-full bg-[#C6A85A]/15 border border-[#C6A85A]/30 text-[9px] font-mono text-[#C6A85A] uppercase">
-                    Partner Broker Sponsored
+                    Partnership enquiry
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
                       Partner Broker Allocation
                     </h3>
                     <p className="text-xs text-[#8A9AAB] mt-1 leading-relaxed">
-                      Zero software license fee. Receive fully licensed QuantX algorithms sponsored by our vetted Tier-1 partner brokers upon account funding and active trading.
+                      A sponsored arrangement may be available only where an eligible broker relationship has been confirmed. Broker identity, conditions and any costs are disclosed in writing before you proceed.
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#C6A85A]">$0</span>
+                    <span className="text-4xl font-black text-[#C6A85A]">Terms agreed</span>
                     <span className="text-xs text-white/40 uppercase font-mono">
-                      Direct Fee (Fund &amp; Trade Active Volume)
+                      Eligibility and terms confirmed in writing
                     </span>
                   </div>
 
                   <div className="space-y-3 pt-4 border-t border-white/[0.05]">
                     {[
-                      "Zero upfront software charge for QuantX algorithms",
-                      "Subsidized deployment on Vantage, IC Markets, or Markets4you",
-                      "Automated weekly IB rebate cashback on all traded lots",
-                      "Pre-configured NY4 co-located latency routing",
-                      "Continuous algorithmic maintenance & desk monitoring",
-                      "Complimentary IFX Pro Desk Research access while active"
+                      "Eligibility and included software are subject to a written partner agreement",
+                      "No broker relationship is implied. Any participating broker is identified in the agreement",
+                      "Rebates or referrals apply only when explicitly documented in the broker agreement",
+                      "No co-location or execution-latency service is implied",
+                      "Maintenance and support are included only where specified in the agreement",
+                      "Any research access is identified in the partner agreement"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-[#F5F2EB]">
                         <Check className="w-4 h-4 text-[#C6A85A] shrink-0" />
@@ -343,10 +358,10 @@ export const Pricing: React.FC = () => {
                 </div>
 
                 <Link
-                  to="/marketplace"
-                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
+                  to="/contact?subject=Partner%20broker%20enquiry"
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25"
                 >
-                  Deploy via Partner Broker <ArrowRight className="w-3.5 h-3.5" />
+                  Discuss partner eligibility <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
@@ -357,15 +372,13 @@ export const Pricing: React.FC = () => {
         {/* Accepted Settlement Rails */}
         <div className="p-8 rounded-3xl border border-white/[0.06] bg-[#0F141D] max-w-4xl mx-auto space-y-4 text-center">
           <div className="text-xs font-black uppercase tracking-widest text-[#C6A85A]">
-            Institutional Settlement Infrastructure
+            Payment and approval process
           </div>
           <p className="text-xs text-[#8A9AAB] max-w-xl mx-auto font-normal">
-            We accept global institutional payment methods with instant automated license key generation upon confirmation.
+            The current checkout accepts UPI and supported USDT networks. Payment receipts are submitted for manual review. Access or licence delivery is not automatic and begins only after approval and confirmation of the agreed deliverables.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Bank Wire / SWIFT</span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-white/10 rounded-lg text-[9px] font-mono text-white/70 uppercase">Visa / Mastercard</span>
-            <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-blue-500/30 text-blue-400 rounded-lg text-[9px] font-mono uppercase font-bold">UPI (PhonePe, GPay)</span>
+                        <span className="px-3.5 py-1.5 bg-[#0B0D10] border border-blue-500/30 text-blue-400 rounded-lg text-[9px] font-mono uppercase font-bold">UPI</span>
             {USDT_NETWORKS.map((n) => (
               <span key={n.id} className={`px-3.5 py-1.5 bg-[#0B0D10] ${n.borderColor} border rounded-lg text-[9px] font-mono ${n.color} uppercase font-bold`}>
                 {n.name}
@@ -375,7 +388,7 @@ export const Pricing: React.FC = () => {
         </div>
 
         {/* Legal Disclaimer */}
-        <div className="text-center text-[10px] text-[#8A9AAB]/60 max-w-2xl mx-auto space-y-1">
+        <div className="text-center text-xs text-[#8A9AAB]/80 max-w-3xl mx-auto space-y-1">
           <p>IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p>
           <p>All sales of downloadable software and digital research services are governed by our Terms of Service.</p>
         </div>
