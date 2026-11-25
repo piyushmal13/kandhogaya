@@ -4,10 +4,10 @@ import { ImagePlus, Pencil, Plus, RefreshCw, Save, Trash2, X } from "lucide-reac
 type BannerRecord = {
   id: string; title?: string; name?: string; description?: string | null; placement: string;
   image_url?: string | null; link_url?: string | null; is_active: boolean; priority: number;
-  start_at?: string | null; end_at?: string | null;
+  start_at?: string | null; end_at?: string | null; metadata?: Record<string, unknown>;
 };
 type BannerForm = Omit<BannerRecord, "id">;
-const EMPTY: BannerForm = { title: "", description: "", placement: "home", image_url: "", link_url: "", is_active: true, priority: 0, start_at: "", end_at: "" };
+const EMPTY: BannerForm = { title: "", description: "", placement: "home", image_url: "", link_url: "", is_active: true, priority: 0, start_at: "", end_at: "", metadata: { cta_label: "Explore" } };
 const placements = ["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"];
 
 export const AdminBannerManager: React.FC = () => {
@@ -37,7 +37,7 @@ export const AdminBannerManager: React.FC = () => {
 
   const startEdit = (item: BannerRecord) => {
     setEditing(item.id);
-    setForm({ title: item.title || item.name || "", description: item.description || "", placement: item.placement, image_url: item.image_url || "", link_url: item.link_url || "", is_active: item.is_active, priority: item.priority || 0, start_at: item.start_at || "", end_at: item.end_at || "" });
+    setForm({ title: item.title || item.name || "", description: item.description || "", placement: item.placement, image_url: item.image_url || "", link_url: item.link_url || "", is_active: item.is_active, priority: item.priority || 0, start_at: item.start_at || "", end_at: item.end_at || "", metadata: item.metadata || { cta_label: "Explore" } });
     setOpen(true); setNotice(""); setError("");
   };
   const reset = () => { setEditing(null); setForm(EMPTY); setOpen(false); };
@@ -77,6 +77,9 @@ export const AdminBannerManager: React.FC = () => {
         <label className="space-y-1 text-xs text-slate-400 md:col-span-2">Image URL<input type="url" value={form.image_url || ""} onChange={e => setForm(v => ({ ...v, image_url: e.target.value }))} placeholder="https://…" className="w-full rounded-lg border border-white/10 bg-[#080B10] px-3 py-2 text-sm text-white" /></label>
         <label className="space-y-1 text-xs text-slate-400 md:col-span-2">Destination URL or internal path<input value={form.link_url || ""} onChange={e => setForm(v => ({ ...v, link_url: e.target.value }))} placeholder="/webinars or https://partner.example" className="w-full rounded-lg border border-white/10 bg-[#080B10] px-3 py-2 text-sm text-white" /></label>
         <label className="space-y-1 text-xs text-slate-400">Priority<input type="number" value={form.priority} onChange={e => setForm(v => ({ ...v, priority: Number(e.target.value) || 0 }))} className="w-full rounded-lg border border-white/10 bg-[#080B10] px-3 py-2 text-sm text-white" /></label>
+        <label className="space-y-1 text-xs text-slate-400">CTA label<input maxLength={40} value={String(form.metadata?.cta_label || "Explore")} onChange={e => setForm(v => ({ ...v, metadata: { ...(v.metadata || {}), cta_label: e.target.value } }))} className="w-full rounded-lg border border-white/10 bg-[#080B10] px-3 py-2 text-sm text-white" /></label>
+        <label className="space-y-1 text-xs text-slate-400">Start time (optional)<input type="datetime-local" value={form.start_at ? new Date(form.start_at).toISOString().slice(0,16) : ""} onChange={e => setForm(v => ({ ...v, start_at: e.target.value ? new Date(e.target.value).toISOString() : "" }))} className="w-full rounded-lg border border-white/10 bg-[#080B10] px-3 py-2 text-sm text-white" /></label>
+        <label className="space-y-1 text-xs text-slate-400">End time (optional)<input type="datetime-local" value={form.end_at ? new Date(form.end_at).toISOString().slice(0,16) : ""} onChange={e => setForm(v => ({ ...v, end_at: e.target.value ? new Date(e.target.value).toISOString() : "" }))} className="w-full rounded-lg border border-white/10 bg-[#080B10] px-3 py-2 text-sm text-white" /></label>
         <label className="flex items-center gap-2 pt-5 text-xs text-slate-300"><input type="checkbox" checked={form.is_active} onChange={e => setForm(v => ({ ...v, is_active: e.target.checked }))} />Active</label>
       </div>
       <div className="flex justify-end gap-2"><button type="button" onClick={reset} className="rounded-lg border border-white/10 px-4 py-2 text-xs text-slate-300">Cancel</button><button disabled={saving} type="submit" className="inline-flex items-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-2 text-xs font-semibold text-[#10151D] disabled:opacity-50"><Save className="h-3.5 w-3.5" />{saving ? "Saving…" : "Save banner"}</button></div>
