@@ -9,6 +9,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import { ScrollToTop } from "../ScrollToTop";
 import { useReferral } from "../../hooks/useReferral";
 import { GlobalAuthModal } from "../auth/GlobalAuthModal";
+import { PromoBanner } from "../promotions/PromoBanner";
 
 const ReferralHandler = () => {
   useReferral();
@@ -28,6 +29,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         <LiveMacroTicker />
         <Navbar />
         <main id="main-content" className="relative z-10 min-w-0 pt-28 md:pt-[7.25rem]">
+          <div className="mx-auto mb-5 max-w-[1440px] px-5 sm:px-8 lg:px-10"><PromoBanner placement="top_bar" /></div>
           {children}
         </main>
         <Footer />
