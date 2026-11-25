@@ -197,7 +197,7 @@ export const Pricing: React.FC = () => {
                     {["Trade preparation and review framework", "Risk and position-sizing discipline", "Journal prompts and process checklists"].map(item => <div key={item} className="flex items-center gap-3 text-xs text-[#F5F2EB]"><Check className="h-4 w-4 shrink-0 text-[#C6A85A]" /><span>{item}</span></div>)}
                   </div>
                 </div>
-                <button type="button" onClick={() => handleStartCheckout("IFX Pro Playbook", 10)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C6A85A]/40 bg-[#C6A85A]/10 py-4 text-xs font-black uppercase tracking-widest text-[#C6A85A] transition hover:bg-[#C6A85A] hover:text-[#0B0D10]">Get the Pro Playbook <ArrowRight className="h-3.5 w-3.5" /></button>
+                <Link to="/consultation?source=pro-playbook" className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C6A85A]/40 bg-[#C6A85A]/10 py-4 text-xs font-black uppercase tracking-widest text-[#C6A85A] transition hover:bg-[#C6A85A] hover:text-[#0B0D10]">Request Pro Playbook access <ArrowRight className="h-3.5 w-3.5" /></Link><p className="text-[10px] leading-5 text-[#8A9AAB]">The team confirms the current edition, payment method and delivery before taking payment.</p>
               </div>
 
               {/* Pro Desk Tier */}
