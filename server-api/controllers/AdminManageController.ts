@@ -327,6 +327,46 @@ export const AdminManageController = {
     } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
   },
 
+  // ── PUBLISHER TERMS & SOURCE APPROVAL ─────────────────────────────────────
+  getPublisherReviewQueue: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("publishers")
+        .select("id, name, slug, tier, category, country, website_url, feed_url, allowed_usage, attribution_text, status, credibility_score")
+        .in("status", ["pending_review", "suspended"])
+        .order("tier", { ascending: true })
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  reviewPublisher: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const action = body.action;
+      if (!["approve", "reject", "suspend"].includes(action)) return res.status(400).json({ success: false, error: "Publisher action must be approve, reject or suspend." });
+      const { data: current, error: fetchError } = await supabaseAdmin.from("publishers").select("id").eq("id", req.params.id).maybeSingle();
+      if (fetchError) throw fetchError;
+      if (!current) return res.status(404).json({ success: false, error: "Publisher not found." });
+      const allowedUsage = typeof body.allowed_usage === "string" ? body.allowed_usage.trim() : "";
+      const attributionText = typeof body.attribution_text === "string" ? body.attribution_text.trim() : "";
+      if (action === "approve" && (!allowedUsage || /unverified|review publisher terms/i.test(allowedUsage) || !attributionText)) {
+        return res.status(400).json({ success: false, error: "Confirm the permitted-use terms and exact attribution text before approving this publisher." });
+      }
+      const status = action === "approve" ? "active" : action === "reject" ? "rejected" : "suspended";
+      const updates: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+      if (action === "approve") {
+        updates.allowed_usage = allowedUsage;
+        updates.attribution_text = attributionText;
+      }
+      const { data, error } = await supabaseAdmin.from("publishers").update(updates).eq("id", req.params.id).select("id, name, status").single();
+      if (error) throw error;
+      return res.json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
   // ── MARKET INTELLIGENCE EDITORIAL REVIEW QUEUE ────────────────────────────
   getArticleReviewQueue: async (req: Request, res: Response) => {
     if (!authorizeAdmin(req, res)) return;
@@ -348,11 +388,19 @@ export const AdminManageController = {
       const action = body.action;
       if (action !== "publish" && action !== "archive") return res.status(400).json({ success: false, error: "Review action must be publish or archive." });
       const { data: current, error: fetchError } = await supabaseAdmin.from("canonical_articles")
-        .select("id, original_url, attribution_url, attribution_name")
+        .select("id, publisher_id, original_url, attribution_url, attribution_name")
         .eq("id", req.params.id)
         .maybeSingle();
       if (fetchError) throw fetchError;
       if (!current) return res.status(404).json({ success: false, error: "Article not found." });
+      const { data: publisher, error: publisherError } = await supabaseAdmin.from("publishers")
+        .select("id, status, allowed_usage, attribution_text, website_url")
+        .eq("id", current.publisher_id)
+        .maybeSingle();
+      if (publisherError) throw publisherError;
+      if (action === "publish" && (!publisher || publisher.status !== "active" || !publisher.allowed_usage || /unverified|review publisher terms/i.test(publisher.allowed_usage))) {
+        return res.status(409).json({ success: false, error: "Approve this publisher and confirm its permitted-use terms before publishing its articles." });
+      }
       if (action === "publish" && (!current.original_url || !current.attribution_url || !current.attribution_name || !body.editorial_headline?.trim() || !body.editorial_summary?.trim())) {
         return res.status(400).json({ success: false, error: "A source URL, attribution, editorial headline and summary are required before publication." });
       }
