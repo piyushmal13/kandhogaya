@@ -227,6 +227,106 @@ export const AdminManageController = {
     }
   },
 
+  // ── EDITORIAL CONTENT & BLOG COMMENT MODERATION ───────────────────────────
+  getContentPosts: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("content_posts").select("*, author:users(full_name)").order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  createContentPost: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+      const status = ["draft", "published", "archived"].includes(body.status) ? body.status : "draft";
+      if (!title || !slug) return res.status(400).json({ success: false, error: "Title and slug are required." });
+      const { data: adminUser } = await supabaseAdmin.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
+      if (!adminUser?.id) return res.status(409).json({ success: false, error: "No administrator author profile is configured." });
+      const record = {
+        title, slug, content_type: body.content_type || "blog", content: body.content || body.body || "", body: body.body || body.content || "",
+        status, image_url: body.image_url || body.featured_image || null, featured_image: body.featured_image || body.image_url || null,
+        category: body.category || "Research", author_bio: body.author_bio || "", metadata: body.metadata && typeof body.metadata === "object" ? body.metadata : {},
+        author_id: adminUser.id, updated_at: new Date().toISOString()
+      };
+      const { data, error } = await supabaseAdmin.from("content_posts").insert(record).select("*").single();
+      if (error) throw error;
+      return res.status(201).json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  updateContentPost: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const body = req.body || {};
+      const updates: Record<string, unknown> = {};
+      for (const key of ["title", "slug", "content_type", "status", "category", "author_bio"]) if (typeof body[key] === "string") updates[key] = body[key];
+      if (typeof body.content === "string" || typeof body.body === "string") { updates.content = body.content ?? body.body; updates.body = body.body ?? body.content; }
+      if (typeof body.image_url === "string" || body.image_url === null) updates.image_url = body.image_url;
+      if (typeof body.featured_image === "string" || body.featured_image === null) updates.featured_image = body.featured_image;
+      if (body.metadata && typeof body.metadata === "object") updates.metadata = body.metadata;
+      updates.updated_at = new Date().toISOString();
+      const { data, error } = await supabaseAdmin.from("content_posts").update(updates).eq("id", req.params.id).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Content post not found." });
+      return res.json({ success: true, data });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  deleteContentPost: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { error } = await supabaseAdmin.from("content_posts").delete().eq("id", req.params.id);
+      if (error) throw error;
+      return res.json({ success: true });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  importContentPosts: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const rows = Array.isArray(req.body?.items) ? req.body.items.slice(0, 100) : [];
+      if (!rows.length) return res.status(400).json({ success: false, error: "No valid content rows supplied." });
+      const { data: adminUser } = await supabaseAdmin.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
+      if (!adminUser?.id) return res.status(409).json({ success: false, error: "No administrator author profile is configured." });
+      const records = rows.filter((row: any) => typeof row?.title === "string" && row.title.trim() && typeof row?.slug === "string" && row.slug.trim()).map((row: any) => ({
+        title: row.title.trim(), slug: row.slug.trim(), content_type: row.content_type || "blog", content: row.content || "", body: row.body || row.content || "",
+        status: ["draft", "published", "archived"].includes(row.status) ? row.status : "draft", category: row.category || "Research",
+        author_bio: row.author_bio || "", metadata: row.metadata && typeof row.metadata === "object" ? row.metadata : {}, author_id: adminUser.id,
+        image_url: row.image_url || row.featured_image || null, featured_image: row.featured_image || row.image_url || null
+      }));
+      if (!records.length) return res.status(400).json({ success: false, error: "No rows contained a valid title and slug." });
+      const { data, error } = await supabaseAdmin.from("content_posts").insert(records).select("id, title, slug");
+      if (error) throw error;
+      return res.status(201).json({ success: true, data: data || [], meta: { imported: data?.length || 0 } });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  getPendingBlogComments: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const { data, error } = await supabaseAdmin.from("blog_comments").select("id, post_slug, author_name, body, created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(100);
+      if (error) throw error;
+      return res.json({ success: true, data: data || [] });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
+  moderateBlogComment: async (req: Request, res: Response) => {
+    if (!authorizeAdmin(req, res)) return;
+    try {
+      const status = req.body?.status;
+      if (status !== "approved" && status !== "rejected") return res.status(400).json({ success: false, error: "Comment status must be approved or rejected." });
+      const { data, error } = await supabaseAdmin.from("blog_comments").update({ status, moderated_at: new Date().toISOString() }).eq("id", req.params.id).eq("status", "pending").select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: "Pending comment not found." });
+      return res.json({ success: true });
+    } catch (err: any) { return res.status(400).json({ success: false, error: err.message }); }
+  },
+
   // ── WEBINAR SPONSORS ──────────────────────────────────────────────────────
   getSponsors: async (req: Request, res: Response) => {
     if (!authorizeAdmin(req, res)) return;
