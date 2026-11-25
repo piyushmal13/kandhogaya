@@ -257,7 +257,7 @@ export const WebinarScheduler: React.FC = () => {
             value={webinarForm.title}
             onChange={e => setWebinarForm({ ...webinarForm, title: e.target.value })}
             placeholder="e.g. Gold Algorithmic Masterclass"
-            className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none focus:border-[#00A3FF]/50"
+            className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none focus:border-[#D6B46A]/50"
           />
         </div>
 
@@ -453,7 +453,7 @@ export const WebinarScheduler: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 py-3 bg-[#00A3FF] hover:bg-[#008BE3] text-black font-black text-[10px] uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
+            className="flex-1 py-3 bg-[#D6B46A] hover:bg-[#E6CA8B] text-black font-black text-[10px] uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
           >
             {isWebinarFormEditing ? "Save event changes" : "Create event"}
           </button>
