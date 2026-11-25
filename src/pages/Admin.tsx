@@ -9,6 +9,7 @@ import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 import { AdminBannerManager } from "../components/admin/AdminBannerManager";
 import { WebinarScheduler } from "../modules/admin/customizer/WebinarScheduler";
 import { ContentManager } from "../modules/admin/ContentManager";
+import { ArticleReviewManager } from "../components/admin/ArticleReviewManager";
 
 type Tab = "dashboard" | "broadcast" | "editorial" | "webinars" | "banners" | "sponsors" | "partners" | "campaigns" | "leads";
 
@@ -311,7 +312,7 @@ export const Admin: React.FC = () => {
           {tab === "broadcast" && <CommunityBroadcaster />}
 
           {/* EDITORIAL CMS & COMMENT MODERATION */}
-          {tab === "editorial" && <ContentManager />}
+          {tab === "editorial" && <div className="space-y-10"><ArticleReviewManager /><div className="border-t border-white/10 pt-8"><ContentManager /></div></div>}
 
           {/* CRM WEBINAR EVENT CATALOGUE */}
           {tab === "webinars" && <WebinarScheduler />}
