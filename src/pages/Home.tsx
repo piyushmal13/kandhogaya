@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ShieldCheck } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { TheMarketDesk } from "../components/home/TheMarketDesk";
+import { WebinarHub } from "../components/events/WebinarHub";
+import { AdBanner } from "../components/ui/AdBanner";
 import { TraderToolsBento } from "../components/home/TraderToolsBento";
 import { BusinessServicesPillars } from "../components/home/BusinessServicesPillars";
 import { ImportantInformationMatrix } from "../components/home/ImportantInformationMatrix";
@@ -95,6 +97,51 @@ export const Home: React.FC = () => (
 
       <TheMarketDesk />
       <TraderToolsBento />
+
+      <section className="border-b border-white/10 bg-[#090D13] py-16 sm:py-20">
+        <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">The IFXTrades ecosystem</div>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Four connected ways to build your trading business.</h2>
+              <p className="mt-3 text-sm leading-7 text-slate-400">From trade review and risk analysis to education and broker partnerships, each product has its own dedicated workspace.</p>
+            </div>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { n: "01", title: "Strategy Auditor", copy: "Evaluate trading logic, risk parameters and strategy assumptions.", to: "/auditor", action: "Open auditor" },
+              { n: "02", title: "Traders Gym & Tradebook", copy: "Build a repeatable process with trade records, reviews and performance tools.", to: "/journal", action: "Open trader workspace" },
+              { n: "03", title: "Academy & Webinars", copy: "Learn through courses, scheduled sessions and recorded education.", to: "/academy", action: "Explore academy" },
+              { n: "04", title: "Broker & IB Marketplace", copy: "Explore broker services, partner relationships and referral pathways.", to: "/marketplace", action: "Explore marketplace" },
+            ].map(item => (
+              <article key={item.n} className="flex min-h-[220px] flex-col rounded-xl border border-white/10 bg-[#10151D] p-6 transition hover:border-[#D6B46A]/40">
+                <div className="text-xs font-medium tabular-nums text-[#D6B46A]">{item.n}</div>
+                <h3 className="mt-5 text-lg font-semibold text-white">{item.title}</h3>
+                <p className="mt-2 flex-1 text-sm leading-6 text-slate-400">{item.copy}</p>
+                <Link to={item.to} className="mt-5 inline-flex items-center gap-2 border-t border-white/10 pt-4 text-sm font-semibold text-[#D6B46A] hover:text-white">{item.action}<ArrowUpRight className="h-4 w-4" /></Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-white/10 bg-[#080B10] py-16 sm:py-20">
+        <div className="mx-auto max-w-[1280px] space-y-8 px-5 sm:px-8 lg:px-10">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">Education & live events</div>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Learn with IFXTrades.</h2>
+              <p className="mt-3 text-sm leading-7 text-slate-400">Browse published courses and confirmed webinars. Event dates, speakers, partners and registration availability come from the event catalogue.</p>
+            </div>
+            <div className="flex gap-3">
+              <Link to="/courses" className="text-sm font-semibold text-[#D6B46A] hover:text-white">Courses <ArrowUpRight className="inline h-4 w-4" /></Link>
+              <Link to="/webinars" className="text-sm font-semibold text-[#D6B46A] hover:text-white">All webinars <ArrowUpRight className="inline h-4 w-4" /></Link>
+            </div>
+          </div>
+          <AdBanner placement="home" />
+          <WebinarHub compact />
+        </div>
+      </section>
       <BusinessServicesPillars />
       <ImportantInformationMatrix />
       <BusinessEnquiriesBanner />
