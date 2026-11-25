@@ -189,7 +189,7 @@ export class IngestionPersistenceService {
               risk_factors: null,
               category,
               currencies: item.currency_hints,
-              instruments: item.asset_hints.length > 0 ? item.asset_hints : ['FX'],
+              instruments: item.asset_hints,
               entities: item.country_hints,
               impact,
               bias,
@@ -228,7 +228,7 @@ export class IngestionPersistenceService {
               media_type: 'image',
               media_url: mediaUrl,
               source_provenance: 'publisher_enclosure',
-              license_type: 'editorial_fair_use',
+              license_type: 'unverified',
               creator_attribution: null,
               rights_verified: false,
               caption: item.headline
@@ -272,7 +272,8 @@ export class IngestionPersistenceService {
       return hint;
     }
     const text = `${item.headline} ${item.raw_excerpt}`.toLowerCase();
-    if (text.includes('gold') || text.includes('silver') || text.includes('xau')) return 'gold';
+    if (text.includes('gold') || text.includes('xau')) return 'gold';
+    if (text.includes('silver') || text.includes('precious metal')) return 'commodities';
     if (text.includes('crypto') || text.includes('bitcoin') || text.includes('btc') || text.includes('eth')) return 'crypto';
     if (text.includes('oil') || text.includes('energy') || text.includes('crude')) return 'commodities';
     if (text.includes('sec') || text.includes('cftc') || text.includes('regulation') || text.includes('fca')) return 'regulation';
