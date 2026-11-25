@@ -31,3 +31,14 @@ ALTER TABLE public.article_media
   ADD CONSTRAINT article_media_license_type_check CHECK (license_type IN (
     'public_domain', 'cc_by_4_0', 'cc_by_sa_4_0', 'editorial_fair_use', 'proprietary_svg', 'unverified'
   ));
+
+-- New sources are never considered approved merely because they are present in the registry.
+ALTER TABLE public.publishers
+  ALTER COLUMN status SET DEFAULT 'pending_review',
+  ALTER COLUMN allowed_usage SET DEFAULT 'Unverified — review publisher terms before publication',
+  ALTER COLUMN credibility_score SET DEFAULT 0;
+
+UPDATE public.publishers
+SET credibility_score = 0
+WHERE status = 'pending_review';
+
