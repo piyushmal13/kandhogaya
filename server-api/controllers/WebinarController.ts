@@ -82,6 +82,10 @@ export class WebinarController {
         res.status(404).json({ success: false, data: null, error: "This webinar is not currently published or registration is unavailable.", meta: {} });
         return;
       }
+      if (webinar.is_published !== true) {
+        res.status(404).json({ success: false, data: null, error: "This event is not publicly available.", meta: {} });
+        return;
+      }
       if (webinar.is_paid === true) {
         res.status(402).json({ success: false, data: null, error: "This is a paid event. Complete the organiser's payment process before registration.", meta: {} });
         return;
