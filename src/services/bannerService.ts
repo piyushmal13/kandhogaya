@@ -2,7 +2,7 @@ import { supabase } from "../lib/supabase";
 
 export interface Banner {
   id: string;
-  name: string;
+  name?: string;
   title?: string | null;
   description?: string | null;
   image_url: string | null;
