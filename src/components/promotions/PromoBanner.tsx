@@ -40,21 +40,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ placement = "top_bar",
           setPromo(json.data[0]);
         }
       } catch {
-        // Fallback default
-        if (active) {
-          setPromo({
-            id: "d1000000-0000-0000-0000-000000000001",
-            title: "Institutional Execution Partner Sponsorship",
-            badge_text: "BROKER SPONSORSHIP",
-            offer_copy: "Trade with Raw 0.0 Pip ECN Spreads, Sub-12ms LD4 Execution, and get a $0 Free Algorithmic Risk Auditor Pass.",
-            cta_label: "View Partner Desk",
-            cta_url: "/partners",
-            placement: "top_bar",
-            target_segment: "all",
-            is_active: true
-          });
-        }
-      }
+        if (active) setPromo(null);
     };
 
     void fetchPromo();
