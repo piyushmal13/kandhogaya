@@ -26,6 +26,13 @@ const LEARNING_PATHS = [
     description: "Build context around economic releases, market structure and source-attributed research before making trading decisions.",
     to: "/research",
     action: "Read research"
+  },
+  {
+    icon: BookOpen,
+    title: "Pro Playbook",
+    description: "A focused trader resource designed to support preparation, risk discipline and structured review. One-time price: $10.",
+    to: "/pricing",
+    action: "View Pro Playbook"
   }
 ];
 
@@ -66,7 +73,7 @@ export const Academy: React.FC = () => (
           <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Choose where to start.</h2>
         </div>
 
-        <div className="mt-7 grid gap-4 md:grid-cols-3">
+        <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {LEARNING_PATHS.map((item) => {
             const Icon = item.icon;
             return (
