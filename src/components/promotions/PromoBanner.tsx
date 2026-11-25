@@ -41,8 +41,8 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ placement = "top_bar",
         }
       } catch {
         if (active) setPromo(null);
+      }
     };
-
     void fetchPromo();
     return () => { active = false; };
   }, [placement]);
