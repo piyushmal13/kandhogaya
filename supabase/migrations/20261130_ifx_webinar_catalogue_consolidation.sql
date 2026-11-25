@@ -55,6 +55,8 @@ CREATE INDEX IF NOT EXISTS idx_webinar_events_published_schedule
 -- after production owners review their registration history.
 UPDATE public.webinar_events
 SET is_published = false,
+    registration_open = false,
+    event_status = 'draft',
     updated_at = now()
 WHERE slug IN (
   'sunday-live-macro-liquidity',
