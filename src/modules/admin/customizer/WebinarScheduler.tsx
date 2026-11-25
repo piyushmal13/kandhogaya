@@ -23,11 +23,14 @@ interface Webinar {
   co_brand_banner_url?: string;
   about_content?: string;
   learning_points?: string[];
+  agenda?: string[];
 }
 
 export const WebinarScheduler: React.FC = () => {
   const [webinarsList, setWebinarsList] = useState<Webinar[]>([]);
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [formSuccess, setFormSuccess] = useState("");
 
   // Webinar Scheduler Form State
   const [webinarForm, setWebinarForm] = useState({
@@ -43,6 +46,8 @@ export const WebinarScheduler: React.FC = () => {
     status: "upcoming",
     type: "free",
     price: 0,
+    currency: "USD",
+    duration_minutes: 60,
     max_attendees: 500,
     recording_url: "",
     streaming_url: "",
@@ -50,6 +55,7 @@ export const WebinarScheduler: React.FC = () => {
     co_brand_logo: "",
     co_brand_banner: "",
     about_content: "",
+    agenda_text: "",
     learning_points: ["", "", ""],
     q_and_a: [] as any[]
   });
@@ -79,6 +85,8 @@ export const WebinarScheduler: React.FC = () => {
     e.preventDefault();
     if (!webinarForm.title || !webinarForm.date_time) return;
     setLoading(true);
+    setFormError("");
+    setFormSuccess("");
 
     const advanced_features = {
       learning_points: webinarForm.learning_points.filter(Boolean),
@@ -96,7 +104,8 @@ export const WebinarScheduler: React.FC = () => {
       cover_image_url: webinarForm.webinar_image_url.trim() || null,
       event_status: webinarForm.status,
       price_amount: webinarForm.type === "paid" ? Math.max(0, webinarForm.price || 0) : 0,
-      currency: "USD",
+      currency: webinarForm.currency.trim().toUpperCase() || "USD",
+      duration_minutes: Math.max(1, Number(webinarForm.duration_minutes) || 60),
       is_paid: webinarForm.type === "paid",
       capacity: webinarForm.max_attendees > 0 ? webinarForm.max_attendees : null,
       recording_url: webinarForm.recording_url.trim() || null,
@@ -106,6 +115,7 @@ export const WebinarScheduler: React.FC = () => {
       co_brand_banner_url: webinarForm.co_brand_banner.trim() || null,
       about_content: webinarForm.about_content.trim() || null,
       learning_points: advanced_features.learning_points,
+      agenda: webinarForm.agenda_text.split("\\n").map((item: string) => item.trim()).filter(Boolean),
       is_published: webinarForm.status !== "draft",
       registration_open: webinarForm.status !== "draft" && webinarForm.status !== "past",
     };
@@ -148,9 +158,11 @@ export const WebinarScheduler: React.FC = () => {
         q_and_a: []
       });
       setIsWebinarFormEditing(false);
+      setFormSuccess("Webinar saved to the CRM event catalogue.");
       loadWebinars();
     } catch (err) {
       console.error("[WebinarScheduler] Failed saving webinar:", err);
+      setFormError(err instanceof Error ? err.message : "The webinar could not be saved. Check database access and migration status.");
     } finally {
       setLoading(false);
     }
@@ -181,6 +193,9 @@ export const WebinarScheduler: React.FC = () => {
       co_brand_banner: web.co_brand_banner_url || "",
       about_content: web.about_content || "",
       learning_points: learningPts,
+      agenda_text: Array.isArray(web.agenda) ? web.agenda.join("\\n") : "",
+      currency: web.currency || "USD",
+      duration_minutes: web.duration_minutes || 60,
       q_and_a: []
     });
     setIsWebinarFormEditing(true);
@@ -210,6 +225,8 @@ export const WebinarScheduler: React.FC = () => {
         <h4 className="text-xs font-black text-white uppercase tracking-wider">
           {isWebinarFormEditing ? "Edit" : "Create"} CRM webinar event
         </h4>
+        {formError && <div role="alert" className="rounded-lg border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">{formError}</div>}
+        {formSuccess && <div role="status" className="rounded-lg border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-200">{formSuccess}</div>}
 
         <div className="space-y-1">
           <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Webinar Title *</label>
@@ -269,6 +286,31 @@ export const WebinarScheduler: React.FC = () => {
               placeholder="https://..."
               className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none"
             />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Speaker Role / Credentials</label>
+            <input type="text" value={webinarForm.speaker_role} onChange={e => setWebinarForm({ ...webinarForm, speaker_role: e.target.value })} placeholder="e.g. Macro Strategist" className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Duration (minutes)</label>
+            <input type="number" min="1" value={webinarForm.duration_minutes} onChange={e => setWebinarForm({ ...webinarForm, duration_minutes: Number(e.target.value) || 1 })} className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none" />
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-4">
+          <div className="space-y-1">
+            <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Capacity</label>
+            <input type="number" min="0" value={webinarForm.max_attendees} onChange={e => setWebinarForm({ ...webinarForm, max_attendees: Number(e.target.value) || 0 })} className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Currency</label>
+            <input type="text" maxLength={3} value={webinarForm.currency} onChange={e => setWebinarForm({ ...webinarForm, currency: e.target.value.toUpperCase() })} placeholder="USD" className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Price</label>
+            <input type="number" min="0" step="0.01" value={webinarForm.price} onChange={e => setWebinarForm({ ...webinarForm, price: Number(e.target.value) || 0 })} disabled={webinarForm.type === "free"} className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none" />
           </div>
         </div>
 
@@ -353,6 +395,11 @@ export const WebinarScheduler: React.FC = () => {
         </div>
 
         <div className="space-y-1">
+          <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Co-Brand Banner URL</label>
+          <input type="url" value={webinarForm.co_brand_banner} onChange={e => setWebinarForm({ ...webinarForm, co_brand_banner: e.target.value })} placeholder="https://..." className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none" />
+        </div>
+
+        <div className="space-y-1">
           <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Syllabus Overview / Description</label>
           <textarea
             rows={2}
@@ -372,6 +419,11 @@ export const WebinarScheduler: React.FC = () => {
             placeholder="Outline of modules and strategies taught..."
             className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none resize-none"
           />
+        </div>
+
+        <div className="space-y-1">
+          <label className="text-[9px] font-black uppercase tracking-widest text-gray-500">Agenda (one item per line)</label>
+          <textarea rows={4} value={webinarForm.agenda_text} onChange={e => setWebinarForm({ ...webinarForm, agenda_text: e.target.value })} placeholder={"09:00 — Market structure\\n09:20 — Risk framework\\n09:40 — Q&A"} className="w-full bg-black border border-white/10 rounded-xl px-4 py-2 text-white text-xs outline-none resize-y" />
         </div>
 
         <div className="space-y-2">
@@ -418,6 +470,8 @@ export const WebinarScheduler: React.FC = () => {
                   status: "upcoming",
                   type: "free",
                   price: 0,
+                  currency: "USD",
+                  duration_minutes: 60,
                   max_attendees: 500,
                   recording_url: "",
                   streaming_url: "",
@@ -425,6 +479,7 @@ export const WebinarScheduler: React.FC = () => {
                   co_brand_logo: "",
                   co_brand_banner: "",
                   about_content: "",
+                  agenda_text: "",
                   learning_points: ["", "", ""],
                   q_and_a: []
                 });
