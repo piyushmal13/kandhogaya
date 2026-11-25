@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, CalendarDays, ChartNoAxesCombined, GraduationCap } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { WebinarHub } from "../components/events/WebinarHub";
+import { AdBanner } from "../components/ui/AdBanner";
 
 const LEARNING_PATHS = [
   {
@@ -83,6 +84,7 @@ export const Academy: React.FC = () => (
       </section>
 
       <section className="border-t border-white/[0.08] bg-[#090D13] py-10 sm:py-14">
+        <div className="mx-auto mb-8 max-w-[1280px] px-5 sm:px-8 lg:px-10"><AdBanner placement="webinar" /></div>
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
           <WebinarHub />
         </div>
