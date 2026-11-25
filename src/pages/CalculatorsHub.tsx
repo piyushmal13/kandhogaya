@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   RefreshCw,
   LineChart,
-  Sparkles,
+  MoreHorizontal,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { calculateLotSize } from "../lib/forexMath";
@@ -46,6 +46,46 @@ export const CalculatorsHub: React.FC = () => {
       setActiveTab(tool as TabType);
     }
   }, [tool]);
+
+  // TradingView widget — calculators only, single instance
+  useEffect(() => {
+    const scriptId = "tradingview-widget-script";
+    if (document.getElementById(scriptId)) {
+      initTradingView();
+      return;
+    }
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.src = "https://s3.tradingview.com/tv.js";
+    script.async = true;
+    script.onload = () => initTradingView();
+    document.head.appendChild(script);
+    return () => {
+      // Do not remove the script; TradingView manages its own lifecycle
+    };
+  }, []);
+
+  function initTradingView() {
+    if (typeof (window as any).TradingView === "undefined") return;
+    const el = document.getElementById("tradingview-widget");
+    if (!el) return;
+    el.innerHTML = "";
+    new (window as any).TradingView.widget({
+      autosize: true,
+      symbol: "FX:EURUSD",
+      interval: "60",
+      timezone: "Etc/UTC",
+      theme: "dark",
+      style: "1",
+      locale: "en",
+      toolbar_bg: "#06080D",
+      enable_publishing: false,
+      hide_side_toolbar: false,
+      allow_symbol_change: true,
+      studies: [],
+      container_id: "tradingview-widget",
+    });
+  }
 
   // Live Rates State
   const [liveQuotes, setLiveQuotes] = useState<Record<string, number>>({});
@@ -973,13 +1013,31 @@ export const CalculatorsHub: React.FC = () => {
           {/* Native Disclosed Broker Sponsor Card */}
           <BrokerSponsorSlot placement="blog_inline_sponsor" />
 
+          {/* Single TradingView Chart Widget (calculators only) */}
+          <section className="mt-12 rounded-2xl border border-white/[0.08] bg-[#0D121D] overflow-hidden">
+            <div className="px-6 py-4 border-b border-white/[0.06] bg-[#080C14]">
+              <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+                Live Chart Reference
+              </h3>
+            </div>
+            <div className="h-[400px] w-full overflow-hidden bg-[#06080D]">
+              <div
+                id="tradingview-widget"
+                className="h-full w-full"
+              />
+            </div>
+            <div className="px-6 py-3 text-[10px] text-slate-500 font-mono border-t border-white/[0.06] bg-[#080C14]">
+              Indicative chart reference only — not for execution or advisory use.
+            </div>
+          </section>
+
           {/* Institutional Funnel Conversion Banner */}
           <div className="mt-12 p-8 rounded-3xl bg-gradient-to-r from-[#0D121D] via-[#101827] to-[#0D121D] border border-[#D4AF37]/30 shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-96 h-96 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
             <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-mono uppercase tracking-widest font-bold">
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <MoreHorizontal className="w-3.5 h-3.5" />
                   Zero-Emotion Execution Machine
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">

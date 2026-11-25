@@ -129,6 +129,12 @@ const CUSTOM_ALGO_STEPS = [
 
 const DEFAULT_FALLBACK_COVER = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
+const formatHomePrice = (symbol: string, value: number | null) => {
+  if (value === null || !Number.isFinite(value)) return "—";
+  const digits = symbol.includes("JPY") ? 3 : symbol.includes("XAU") || symbol.includes("XAG") ? 2 : symbol.includes("BTC") || symbol.includes("ETH") ? 2 : 5;
+  return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
+
 export const Home: React.FC = () => {
   const [quotes, setQuotes] = useState<MarketTickerItem[]>([]);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
@@ -178,6 +184,7 @@ export const Home: React.FC = () => {
 
   const leadNews = newsPreview[0];
   const secondaryNews = newsPreview.slice(1, 5);
+  const availableQuotes = quotes.filter((q) => q.rawPrice !== null);
 
   return (
     <>
@@ -280,19 +287,17 @@ export const Home: React.FC = () => {
                 </div>
 
                 <div className="mt-2 divide-y divide-white/[0.06] font-mono text-xs">
-                  {quotes.length === 0 ? (
-                    <div className="py-5 text-slate-500">Connecting benchmark rate feeds…</div>
-                  ) : (
-                    quotes.map((q) => (
+                  {availableQuotes.length > 0 ? (
+                    availableQuotes.map((q) => (
                       <div key={q.symbol} className="flex items-center justify-between py-2.5">
                         <div>
                           <span className="font-semibold text-white">{q.symbol}</span>
                           <span className="ml-2 text-[10px] uppercase text-slate-500">
-                            {q.status === "reference_rate" ? "ECB Ref" : q.status}
+                            {q.status}
                           </span>
                         </div>
                         <div className="flex items-center gap-4 tabular-nums">
-                          <span className="font-semibold text-white">{q.price}</span>
+                          <span className="font-semibold text-white">{formatHomePrice(q.symbol, q.rawPrice)}</span>
                           <span
                             className={`w-16 text-right text-[11px] ${
                               q.up === true
@@ -300,13 +305,28 @@ export const Home: React.FC = () => {
                                 : q.up === false
                                 ? "text-rose-400"
                                 : "text-slate-400"
-                              }`}
+                            }`}
                           >
                             {q.change}
                           </span>
                         </div>
                       </div>
                     ))
+                  ) : (
+                    <div className="py-5 text-center">
+                      <div className="text-slate-500 text-xs">Market data initializing…</div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          marketService.getMarketPairs().then((data) => {
+                            if (Array.isArray(data)) setQuotes(data.slice(0, 6));
+                          });
+                        }}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[11px] font-bold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                      >
+                        <ArrowRight className="h-3 w-3" /> Retry Feed
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
