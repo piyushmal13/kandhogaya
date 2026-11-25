@@ -9,6 +9,7 @@ import {
   Building
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { AdBanner } from "../components/ui/AdBanner";
 import { MarketplaceGrid } from "../components/institutional/MarketplaceGrid";
 import { AlgoDetailModal } from "../components/algorithms/AlgoDetailModal";
 import { productService } from "../services/productService";
@@ -185,6 +186,7 @@ export const Marketplace: React.FC = () => {
           "algorithmic trading software registry"
         ]}
       />
+      <div className="mx-auto mt-8 max-w-[1280px] px-5 sm:px-8"><AdBanner placement="marketplace" /></div>
 
       {/* Atmospheric Background */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
