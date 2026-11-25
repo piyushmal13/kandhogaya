@@ -1186,6 +1186,8 @@ app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
 
 // Admin-managed creative banners and promotional placements.
 const BANNER_PLACEMENTS = ["global", "home", "webinar", "marketplace", "partner", "header", "footer", "sidebar"];
+app.get("/api/admin/manage/articles/review", AdminManageController.getArticleReviewQueue);
+app.patch("/api/admin/manage/articles/:id/review", AdminManageController.reviewArticle);
 app.get("/api/admin/manage/content", AdminManageController.getContentPosts);
 app.post("/api/admin/manage/content", AdminManageController.createContentPost);
 app.post("/api/admin/manage/content/import", AdminManageController.importContentPosts);
