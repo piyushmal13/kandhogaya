@@ -67,22 +67,7 @@
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://ifxtrades.com/webinars</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.90</priority>
-  </url>
-  <url>
-    <loc>https://ifxtrades.com/marketplace</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.90</priority>
-  </url>
-  <url>
     <loc>https://ifxtrades.com/results</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.90</priority>
-  </url>
-  <url>
-    <loc>https://ifxtrades.com/pricing</loc>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
@@ -2640,5 +2625,50 @@
     <loc>https://ifxtrades.com/blog/market-update-euro-area-trade-balance-posts-a-deficit-in-april-due-to-jump-in-energy-imports-vol-1--1781526900875-499</loc>
     <changefreq>weekly</changefreq>
     <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/traders-gym</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/academy</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/journal</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/auditor</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/calendar</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/intelligence</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.92</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/brokers</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/partners</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://ifxtrades.com/community</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.80</priority>
   </url>
 </urlset>
