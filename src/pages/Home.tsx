@@ -1,151 +1,95 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ShieldCheck, Users, Network } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { TheMarketDesk } from "../components/home/TheMarketDesk";
-import { WebinarHub } from "../components/events/WebinarHub";
-import { AdBanner } from "../components/ui/AdBanner";
 import { TraderToolsBento } from "../components/home/TraderToolsBento";
 import { BusinessServicesPillars } from "../components/home/BusinessServicesPillars";
 import { ImportantInformationMatrix } from "../components/home/ImportantInformationMatrix";
 import { BusinessEnquiriesBanner } from "../components/home/BusinessEnquiriesBanner";
+import { WebinarHub } from "../components/events/WebinarHub";
+import { AdBanner } from "../components/ui/AdBanner";
 
-const WORKFLOW = [
-  { icon: BookOpen, title: "Understand the market", copy: "Read research with its source and publication context." },
-  { icon: CalendarDays, title: "Prepare your process", copy: "Review scheduled events and the information available before a decision." },
-  { icon: ChartNoAxesCombined, title: "Review your records", copy: "Use your own trade history to understand decisions and risk." },
+const CORE_PATHWAYS = [
+  { number: "01", icon: ShieldCheck, title: "Strategy Auditor", description: "Inspect strategy assumptions, risk parameters and test results before relying on a trading system.", href: "/auditor", action: "Explore auditor" },
+  { number: "02", icon: ChartNoAxesCombined, title: "Traders Gym & Tradebook", description: "Organise your trades, import supported records and build a structured review habit.", href: "/journal", action: "Open trader workspace" },
+  { number: "03", icon: BookOpen, title: "Academy & Webinars", description: "Learn through published courses, confirmed live sessions and available recordings.", href: "/academy", action: "Explore academy" },
+  { number: "04", icon: Network, title: "Broker & IB Marketplace", description: "Explore broker services, partnership pathways and business technology solutions.", href: "/brokers", action: "Explore broker services" },
 ];
 
 export const Home: React.FC = () => (
   <>
     <PageMeta
-      title="IFXTrades | Market Research, Trading Tools & Broker Technology"
-      description="Independent market research, practical trading tools and technology services for brokers and financial businesses."
+      title="IFXTrades | Forex Research, Trader Tools, Academy & Broker Technology"
+      description="A connected forex and prop-trading technology ecosystem: market intelligence, economic calendar, Tradebook, strategy auditor, Academy, webinars and broker services."
       path="/"
-      keywords={["IFXTrades", "market research", "economic calendar", "trading journal", "broker technology"]}
+      keywords={["IFXTrades", "forex research", "market intelligence", "economic calendar", "trading journal", "strategy auditor", "forex academy", "broker technology"]}
     />
 
-    <div className="min-h-screen bg-[#080B10] text-white selection:bg-[#D6B46A] selection:text-[#080B10]">
-      <section className="relative overflow-hidden border-b border-white/[0.08] bg-[#080B10]">
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute -right-48 -top-64 h-[36rem] w-[36rem] rounded-full bg-[#D6B46A]/[0.055] blur-3xl" />
-          <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#D6B46A]/40 to-transparent" />
-        </div>
-
-        <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pb-24 sm:pt-16 lg:grid-cols-[1.15fr_.85fr] lg:gap-16 lg:px-10 lg:pb-28 lg:pt-20">
+    <main className="min-h-screen bg-[#06080D] text-white selection:bg-[#D4AF37] selection:text-[#06080D]">
+      {/* 01 — Brand and product proposition */}
+      <section className="relative isolate overflow-hidden border-b border-white/[0.08] bg-[#06080D] py-14 sm:py-20 lg:py-24">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_24%_12%,rgba(212,175,55,0.09),transparent_48%),linear-gradient(to_right,rgba(255,255,255,0.014)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.014)_1px,transparent_1px)] bg-[size:auto,4rem_4rem,4rem_4rem]" />
+        <div className="relative mx-auto grid max-w-[1440px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-14 lg:px-10">
           <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#D6B46A]" />
-              Independent research & trading technology
+            <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]"><span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" /> IFXTrades · Forex & financial markets</div>
+            <h1 className="mt-6 max-w-3xl text-4xl font-semibold leading-[1.03] tracking-[-0.045em] text-[#F8FAFC] sm:text-6xl lg:text-[68px]">One ecosystem for the work behind every trade.</h1>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">Market context, trader workspaces, strategy review, education and broker technology—connected under one IFXTrades experience.</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link to="/journal" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-6 py-3.5 text-sm font-semibold text-[#080B10] transition hover:bg-[#E8CC91]">Open trader workspace <ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/solutions" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/[0.03] px-6 py-3.5 text-sm font-semibold text-white transition hover:border-[#D4AF37]/50">Business & broker services <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" /></Link>
             </div>
-
-            <h1 className="mt-7 max-w-4xl text-[clamp(2.8rem,6.3vw,5.8rem)] font-semibold leading-[0.99] tracking-[-0.055em] text-white">
-              Make sense of the market.
-              <span className="mt-2 block text-[#D6B46A]">Make better-informed decisions.</span>
-            </h1>
-
-            <p className="mt-7 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-              Market research, economic context and practical trading tools—brought together in one clear workspace. Built for traders and the businesses that support them.
-            </p>
-
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link to="/research" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-[#D6B46A] px-6 py-3.5 text-sm font-semibold text-[#10151D] transition-colors hover:bg-[#E6CA8B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D6B46A]">
-                Explore research <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/journal" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg border border-white/15 bg-white/[0.025] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D6B46A]">
-                Open trader tools <ArrowUpRight className="h-4 w-4 text-[#D6B46A]" />
-              </Link>
-            </div>
-
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-xs text-slate-400">
-              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#D6B46A]" /> Source-aware information</span>
-              <span className="inline-flex items-center gap-2"><ChartNoAxesCombined className="h-4 w-4 text-[#D6B46A]" /> User-controlled records</span>
-              <span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4 text-[#D6B46A]" /> Research and education</span>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-6 text-xs text-slate-400">
+              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#D4AF37]" /> Source-aware research</span>
+              <span className="inline-flex items-center gap-2"><ChartNoAxesCombined className="h-4 w-4 text-[#D4AF37]" /> User-controlled trade records</span>
+              <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-[#D4AF37]" /> Trader and business pathways</span>
             </div>
           </div>
-
-          <aside className="rounded-2xl border border-white/10 bg-[#10151D] p-6 shadow-[0_24px_80px_rgba(0,0,0,.24)] sm:p-8">
-            <div className="flex items-center justify-between border-b border-white/10 pb-5">
-              <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">A clearer workflow</div>
-                <h2 className="mt-2 text-xl font-semibold tracking-tight text-white sm:text-2xl">From context to review</h2>
-              </div>
-              <div className="hidden h-11 w-11 items-center justify-center rounded-xl border border-[#D6B46A]/20 bg-[#D6B46A]/10 text-[#D6B46A] sm:flex">
-                <ChartNoAxesCombined className="h-5 w-5" />
+          <div className="relative">
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#10151D] shadow-[0_28px_90px_rgba(0,0,0,.4)]">
+              <img src="/backtest_dashboard.png" alt="IFXTrades strategy analysis and backtest dashboard" className="block aspect-[4/3] w-full object-cover object-top" />
+              <div className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-3 sm:px-5">
+                <div><div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#D4AF37]">Trader technology</div><div className="mt-1 text-sm font-medium text-white">Strategy analysis & risk review</div></div>
+                <Link to="/auditor" className="shrink-0 text-xs font-semibold text-[#D4AF37]">Explore <ArrowUpRight className="inline h-3.5 w-3.5" /></Link>
               </div>
             </div>
-            <div className="divide-y divide-white/[0.08]">
-              {WORKFLOW.map((step, index) => {
-                const Icon = step.icon;
-                return (
-                  <div key={step.title} className="flex gap-4 py-5 first:pt-6 last:pb-1">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-[#D6B46A]">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500">0{index + 1}</div>
-                      <h3 className="mt-1 text-sm font-semibold text-white">{step.title}</h3>
-                      <p className="mt-1 text-sm leading-6 text-slate-400">{step.copy}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </aside>
+            <div className="pointer-events-none absolute -bottom-5 -left-5 -z-10 h-36 w-36 rounded-full bg-[#D4AF37]/10 blur-3xl" />
+          </div>
         </div>
       </section>
 
+      {/* 02 — Market desk */}
       <TheMarketDesk />
+
+      {/* 03 — Trader tools */}
       <TraderToolsBento />
 
+      {/* 04 — Four original business funnels */}
       <section className="border-b border-white/10 bg-[#090D13] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">The IFXTrades ecosystem</div>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Four connected ways to build your trading business.</h2>
-              <p className="mt-3 text-sm leading-7 text-slate-400">From trade review and risk analysis to education and broker partnerships, each product has its own dedicated workspace.</p>
-            </div>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              { n: "01", title: "Strategy Auditor", copy: "Evaluate trading logic, risk parameters and strategy assumptions.", to: "/auditor", action: "Open auditor" },
-              { n: "02", title: "Traders Gym & Tradebook", copy: "Build a repeatable process with trade records, reviews and performance tools.", to: "/journal", action: "Open trader workspace" },
-              { n: "03", title: "Academy & Webinars", copy: "Learn through courses, scheduled sessions and recorded education.", to: "/academy", action: "Explore academy" },
-              { n: "04", title: "Broker & IB Marketplace", copy: "Explore broker services, partner relationships and referral pathways.", to: "/marketplace", action: "Explore marketplace" },
-            ].map(item => (
-              <article key={item.n} className="flex min-h-[220px] flex-col rounded-xl border border-white/10 bg-[#10151D] p-6 transition hover:border-[#D6B46A]/40">
-                <div className="text-xs font-medium tabular-nums text-[#D6B46A]">{item.n}</div>
-                <h3 className="mt-5 text-lg font-semibold text-white">{item.title}</h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-slate-400">{item.copy}</p>
-                <Link to={item.to} className="mt-5 inline-flex items-center gap-2 border-t border-white/10 pt-4 text-sm font-semibold text-[#D6B46A] hover:text-white">{item.action}<ArrowUpRight className="h-4 w-4" /></Link>
-              </article>
-            ))}
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10">
+          <div className="max-w-3xl"><div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">The IFXTrades ecosystem</div><h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Four connected business divisions.</h2><p className="mt-3 text-sm leading-7 text-slate-400">Each division has its own product experience and conversion path, while sharing the wider IFXTrades account and support ecosystem.</p></div>
+          <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {CORE_PATHWAYS.map(item => { const Icon = item.icon; return <article key={item.number} className="flex min-h-[245px] flex-col rounded-xl border border-white/10 bg-[#10151D] p-6 transition hover:border-[#D4AF37]/40"><div className="flex items-center justify-between"><span className="text-xs tabular-nums text-[#D4AF37]">{item.number}</span><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#D4AF37]/10 text-[#D4AF37]"><Icon className="h-5 w-5" /></span></div><h3 className="mt-5 text-lg font-semibold text-white">{item.title}</h3><p className="mt-2 flex-1 text-sm leading-6 text-slate-400">{item.description}</p><Link to={item.href} className="mt-5 inline-flex items-center gap-2 border-t border-white/10 pt-4 text-sm font-semibold text-[#D4AF37] hover:text-white">{item.action}<ArrowUpRight className="h-4 w-4" /></Link></article>; })}
           </div>
         </div>
       </section>
 
-      <section className="border-b border-white/10 bg-[#080B10] py-16 sm:py-20">
-        <div className="mx-auto max-w-[1280px] space-y-8 px-5 sm:px-8 lg:px-10">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">Education & live events</div>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Learn with IFXTrades.</h2>
-              <p className="mt-3 text-sm leading-7 text-slate-400">Browse published courses and confirmed webinars. Event dates, speakers, partners and registration availability come from the event catalogue.</p>
-            </div>
-            <div className="flex gap-3">
-              <Link to="/courses" className="text-sm font-semibold text-[#D6B46A] hover:text-white">Courses <ArrowUpRight className="inline h-4 w-4" /></Link>
-              <Link to="/webinars" className="text-sm font-semibold text-[#D6B46A] hover:text-white">All webinars <ArrowUpRight className="inline h-4 w-4" /></Link>
-            </div>
-          </div>
+      {/* 05 — Academy and webinars: events remain CRM-fed, not hard-coded */}
+      <section className="border-b border-white/10 bg-[#06080D] py-16 sm:py-20">
+        <div className="mx-auto max-w-[1440px] space-y-8 px-5 sm:px-8 lg:px-10">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div className="max-w-2xl"><div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Academy · Events · Partnerships</div><h2 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Education that stays connected to the market.</h2><p className="mt-3 text-sm leading-7 text-slate-400">Browse published learning resources and confirmed sessions. Speakers, dates, sponsor assets and registration status are drawn from the event catalogue.</p></div><div className="flex flex-wrap gap-4"><Link to="/courses" className="text-sm font-semibold text-[#D4AF37] hover:text-white">Courses <ArrowUpRight className="inline h-4 w-4" /></Link><Link to="/webinars" className="text-sm font-semibold text-[#D4AF37] hover:text-white">All webinars <ArrowUpRight className="inline h-4 w-4" /></Link></div></div>
           <AdBanner placement="home" />
           <WebinarHub compact />
         </div>
       </section>
+
+      {/* 06 — Business services */}
       <BusinessServicesPillars />
+
+      {/* 07 — Trust and business enquiry */}
       <ImportantInformationMatrix />
       <BusinessEnquiriesBanner />
-    </div>
+    </main>
   </>
 );
 
