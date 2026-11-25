@@ -25,6 +25,7 @@ import { IntelligenceController } from "../server-api/controllers/IntelligenceCo
 import { MacroNewsController } from "../server-api/controllers/MacroNewsController";
 import { OperationsController } from "../server-api/controllers/OperationsController";
 import { AdminController } from "../server-api/controllers/AdminController";
+import { AdminManageController } from "../server-api/controllers/AdminManageController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
 import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
 import { CrmController } from "../server-api/controllers/CrmController";
