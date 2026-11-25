@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { supabase } from "../../../lib/supabase";
 import { cn } from "../../../utils/cn";
 
 interface Webinar {
@@ -27,6 +26,17 @@ interface Webinar {
   learning_points?: string[];
   agenda?: string[];
 }
+
+const adminRequest = async (path: string, init?: RequestInit) => {
+  const key = sessionStorage.getItem("ifx_admin_key") || "";
+  const response = await fetch(path, {
+    ...init,
+    headers: { "Content-Type": "application/json", "x-admin-key": key, ...(init?.headers || {}) }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success === false) throw new Error(result.error || `Request failed (${response.status})`);
+  return result;
+};
 
 export const WebinarScheduler: React.FC = () => {
   const [webinarsList, setWebinarsList] = useState<Webinar[]>([]);
@@ -66,14 +76,11 @@ export const WebinarScheduler: React.FC = () => {
   const loadWebinars = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-         .from("webinar_events")
-        .select("*")
-        .order("scheduled_at", { ascending: false });
-      if (error) throw error;
-      setWebinarsList(data || []);
+      const result = await adminRequest("/api/admin/manage/webinars");
+      setWebinarsList(Array.isArray(result.data) ? result.data : []);
     } catch (err) {
       console.error("[WebinarScheduler] Load error:", err);
+      setFormError(err instanceof Error ? err.message : "Could not load the CRM webinar catalogue.");
     } finally {
       setLoading(false);
     }
@@ -124,16 +131,9 @@ export const WebinarScheduler: React.FC = () => {
 
     try {
       if (isWebinarFormEditing && webinarForm.id) {
-        const { error } = await supabase
-          .from("webinar_events")
-          .update(payload)
-          .eq("id", webinarForm.id);
-        if (error) throw error;
+        await adminRequest(`/api/admin/manage/webinars/${encodeURIComponent(webinarForm.id)}`, { method: "PATCH", body: JSON.stringify(payload) });
       } else {
-        const { error } = await supabase
-          .from("webinar_events")
-          .insert([payload]);
-        if (error) throw error;
+        await adminRequest("/api/admin/manage/webinars", { method: "POST", body: JSON.stringify(payload) });
       }
 
       setWebinarForm({
@@ -210,12 +210,8 @@ export const WebinarScheduler: React.FC = () => {
     if (!confirm("Unpublish this event? Its registrations and CRM history will be retained.")) return;
     setLoading(true);
     try {
-      const { error } = await supabase
-        .from("webinar_events")
-        .update({ is_published: false, registration_open: false, updated_at: new Date().toISOString() })
-        .eq("id", id);
-      if (error) throw error;
-      loadWebinars();
+      await adminRequest(`/api/admin/manage/webinars/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await loadWebinars();
     } catch (err) {
       console.error("[WebinarScheduler] Failed deleting webinar:", err);
     } finally {
