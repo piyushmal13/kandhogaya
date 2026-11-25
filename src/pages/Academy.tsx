@@ -90,6 +90,24 @@ export const Academy: React.FC = () => (
         </div>
       </section>
 
+      <section className="border-t border-white/10 bg-[#080B10] py-12 sm:py-16">
+        <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
+          <div className="max-w-2xl">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D6B46A]">Curriculum focus areas</div>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Learn the disciplines behind the trade.</h2>
+            <p className="mt-3 text-sm leading-7 text-slate-400">These are the Academy's core subject areas. Enrolment, lesson availability, instructor details and pricing are shown on a course record only when published.</p>
+          </div>
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { n: "01", title: "Macro regime analysis", text: "Central-bank policy, rate differentials, economic releases and cross-asset context." },
+              { n: "02", title: "Liquidity & market structure", text: "Session behaviour, liquidity pools, order-flow concepts and execution context." },
+              { n: "03", title: "Quantitative risk architecture", text: "Position sizing, drawdown limits, expectancy, exposure and capital preservation." },
+              { n: "04", title: "Algorithmic execution", text: "MQL5 concepts, testing methodology, platform compatibility and integration safeguards." }
+            ].map(track => <article key={track.n} className="rounded-xl border border-white/10 bg-[#10151D] p-5"><div className="text-xs tabular-nums text-[#D6B46A]">{track.n}</div><h3 className="mt-4 text-base font-semibold text-white">{track.title}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{track.text}</p></article>)}
+          </div>
+        </div>
+      </section>
+
       <section className="border-t border-white/[0.08] bg-[#090D13] py-10 sm:py-14">
         <div className="mx-auto mb-8 max-w-[1280px] px-5 sm:px-8 lg:px-10"><AdBanner placement="webinar" /></div>
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
