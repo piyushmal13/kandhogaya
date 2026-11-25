@@ -108,14 +108,14 @@ export const WebinarDetail: React.FC = () => {
                 <p className="mt-2 text-sm leading-6 text-slate-400">Your registration has been recorded. No calendar invite or confirmation email is sent automatically.</p>
                 {registration.stream_or_join_url && <a href={registration.stream_or_join_url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#D6B46A]">Open event link <ArrowUpRight className="h-3.5 w-3.5" /></a>}
                 <p className="mt-4 break-all text-[10px] text-slate-500">Reference: {registration.registration_id}</p>
+              </> : registrationClosed ? <>
+                <h2 className="text-lg font-semibold text-white">Registration closed</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-400">{event.status === "past" ? "This session has ended. Check the recording link if one is available." : "The organiser has closed registration for this event."}</p>
               </> : paidEvent ? <>
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#D6B46A]/10 text-[#D6B46A]"><Users className="h-5 w-5" /></div>
                 <h2 className="mt-4 text-lg font-semibold text-white">Paid event access</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-400">This session is listed as a paid event. Contact the IFXTrades team for current payment instructions and availability; registration is not marked complete here.</p>
                 <Link to={`/consultation?source=webinar&event=${encodeURIComponent(event.id)}`} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#D6B46A] px-4 py-3 text-sm font-semibold text-[#10151D]">Enquire about access <ArrowRight className="h-4 w-4" /></Link>
-              </> : registrationClosed ? <>
-                <h2 className="text-lg font-semibold text-white">Registration closed</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-400">{event.status === "past" ? "This session has ended. Check the recording link if one is available." : "The organiser has closed registration for this event."}</p>
               </> : <>
                 <h2 className="text-lg font-semibold text-white">Register for this event</h2>
                 <p className="mt-2 text-xs leading-5 text-slate-400">Submit your details to save a registration. Further event instructions are provided by the organiser.</p>
