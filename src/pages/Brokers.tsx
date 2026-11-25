@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, BarChart3, Building2, CheckCircle2, Globe2, Layers3, Network, ShieldCheck, Workflow } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { AdBanner } from "../components/ui/AdBanner";
 
 const SERVICES = [
   { icon: BarChart3, title: "Acquisition systems", text: "Review landing journeys, lead capture, attribution and campaign reporting against your target markets and commercial model." },
@@ -53,6 +54,7 @@ export const Brokers: React.FC = () => {
   return (
     <>
       <PageMeta title="Broker & Financial Business Services | IFXTrades" description="Explore IFXTrades services for brokers and financial businesses, including acquisition workflows, partner operations, platform integration discovery and market education." path="/brokers" keywords={["broker technology services","financial business technology","broker partner operations","MT4 MT5 integration discovery","financial marketing operations"]} />
+      <div className="mx-auto mt-8 max-w-[1280px] px-5 sm:px-8"><AdBanner placement="marketplace" /></div>
       <main className="min-h-screen bg-[#080B10] text-white">
         <section className="relative isolate overflow-hidden border-b border-white/10">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_10%,rgba(198,168,90,.16),transparent_42%),radial-gradient(ellipse_at_0%_90%,rgba(35,93,130,.14),transparent_40%)]" />
