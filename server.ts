@@ -114,6 +114,13 @@ async function startServer() {
 
   // ── Admin Control Plane (x-admin-key protected) ──────────────────────────
   apiRouter.get("/admin/manage/dashboard",        AdminManageController.getDashboard);
+  apiRouter.get("/admin/manage/content",              AdminManageController.getContentPosts);
+  apiRouter.post("/admin/manage/content",             AdminManageController.createContentPost);
+  apiRouter.post("/admin/manage/content/import",      AdminManageController.importContentPosts);
+  apiRouter.patch("/admin/manage/content/:id",        AdminManageController.updateContentPost);
+  apiRouter.delete("/admin/manage/content/:id",       AdminManageController.deleteContentPost);
+  apiRouter.get("/admin/manage/blog-comments",        AdminManageController.getPendingBlogComments);
+  apiRouter.patch("/admin/manage/blog-comments/:id",  AdminManageController.moderateBlogComment);
   apiRouter.get("/admin/manage/webinars",         AdminManageController.getWebinarEvents);
   apiRouter.post("/admin/manage/webinars",        AdminManageController.createWebinarEvent);
   apiRouter.patch("/admin/manage/webinars/:id",   AdminManageController.updateWebinarEvent);
