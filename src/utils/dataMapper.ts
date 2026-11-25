@@ -52,6 +52,9 @@ export const mapWebinar = (raw: any): Webinar => {
     about_content: raw.about_content || raw.description || undefined,
     is_paid: raw.is_paid === true,
     price: Number.isFinite(Number(raw.price_amount ?? raw.price)) ? Number(raw.price_amount ?? raw.price) : 0,
+    currency: typeof raw.currency === "string" ? raw.currency : "USD",
+    duration_minutes: Number.isFinite(Number(raw.duration_minutes)) ? Number(raw.duration_minutes) : undefined,
+    registration_open: raw.registration_open !== false,
     status,
     max_attendees: Number.isFinite(Number(raw.capacity ?? raw.max_attendees)) ? Number(raw.capacity ?? raw.max_attendees) : 0,
     registration_count: Number.isFinite(Number(raw.registration_count)) ? Number(raw.registration_count) : 0,
@@ -73,6 +76,9 @@ export const mapWebinar = (raw: any): Webinar => {
     metadata: {
       ...(raw.metadata && typeof raw.metadata === "object" ? raw.metadata : {}),
       ...(raw.sponsor_broker_name || raw.co_brand_name ? { partner_name: raw.sponsor_broker_name || raw.co_brand_name } : {}),
+      ...(raw.co_brand_name ? { co_brand_name: raw.co_brand_name } : {}),
+      ...(raw.co_brand_banner_url ? { co_brand_banner_url: raw.co_brand_banner_url } : {}),
+      agenda: Array.isArray(raw.agenda) ? raw.agenda.filter((item: unknown) => typeof item === "string") : [],
       learning_points: Array.isArray(raw.learning_points) ? raw.learning_points.filter((item: unknown) => typeof item === "string") : Array.isArray(advancedFeatures.learning_points)
         ? advancedFeatures.learning_points.filter((item: unknown) => typeof item === "string")
         : [],
