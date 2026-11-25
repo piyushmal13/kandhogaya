@@ -7,7 +7,7 @@ import { BRANDING } from "../../constants/branding";
 
 const NAV_GROUPS = [
   { name: "Markets", links: [{ name: "Market overview", path: "/#market-desk" }, { name: "Economic calendar", path: "/calendar" }, { name: "Market intelligence", path: "/intelligence" }, { name: "Research", path: "/research" }] },
-  { name: "Trader tools", links: [{ name: "Trading journal / Tradebook", path: "/journal" }, { name: "Traders Gym", path: "/journal" }, { name: "Strategy auditor", path: "/auditor" }, { name: "Calculators", path: "/calculators" }, { name: "Community", path: "/community" }] },
+  { name: "Trader tools", links: [{ name: "Trading journal / Tradebook", path: "/journal" }, { name: "Traders Gym", path: "/traders-gym" }, { name: "Strategy auditor", path: "/auditor" }, { name: "Calculators", path: "/calculators" }, { name: "Community", path: "/community" }] },
   { name: "Academy", links: [{ name: "Academy home", path: "/academy" }, { name: "Courses", path: "/courses" }, { name: "Webinars & masterclasses", path: "/webinars" }] },
   { name: "Brokers & partners", links: [{ name: "Broker marketplace", path: "/marketplace" }, { name: "Broker services", path: "/brokers" }, { name: "IB & partnerships", path: "/partners" }, { name: "Affiliate programme", path: "/affiliate" }] },
   { name: "Technology", links: [{ name: "Platforms", path: "/platforms" }, { name: "Algorithms", path: "/algorithms" }, { name: "MT4 / MT5 bridge", path: "/solutions/bridge" }, { name: "Liquidity solutions", path: "/b2b/liquidity" }, { name: "White-label solutions", path: "/b2b/white-label" }] },
