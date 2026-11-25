@@ -42,3 +42,19 @@ UPDATE public.publishers
 SET credibility_score = 0
 WHERE status = 'pending_review';
 
+
+-- Safe defaults prevent any alternate ingestion path from auto-verifying or publishing.
+ALTER TABLE public.canonical_articles
+  ALTER COLUMN source_confidence SET DEFAULT 0,
+  ALTER COLUMN relevance_score SET DEFAULT 0,
+  ALTER COLUMN verification_status SET DEFAULT 'unverified',
+  ALTER COLUMN editorial_status SET DEFAULT 'review_required';
+
+ALTER TABLE public.article_media
+  ALTER COLUMN rights_verified SET DEFAULT false;
+
+-- Publisher-enclosure images from the old automatic pipeline are candidates, not cleared assets.
+UPDATE public.article_media
+SET rights_verified = false,
+    license_type = 'unverified'
+WHERE source_provenance = 'publisher_enclosure';
