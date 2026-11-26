@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
   Calendar as CalendarIcon,
-  Flame,
   Search,
   ShieldAlert,
   ArrowUpRight,
@@ -224,71 +223,26 @@ export const CalendarWidget: React.FC = () => {
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4 sm:space-y-6">
 
-      {/* 1. Live Countdown Catalyst Hero */}
+      {/* Next scheduled high-impact release — compact context row */}
       {nextHighEvent && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#090D15] to-[#0D121D] border border-[#D4AF37]/30 p-6 shadow-2xl"
-        >
-          <div className="absolute top-0 right-0 w-96 h-96 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider">
-                <Flame className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-                Immediate High-Impact Catalyst
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {CURRENCY_FLAGS[nextHighEvent.currency] || "🌐"} {nextHighEvent.currency} — {nextHighEvent.title}
-              </h2>
-              <div className="flex flex-wrap items-center gap-4 text-xs font-mono tabular-nums text-[#CBD5E1]">
-                <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} · {formatEventTime(nextHighEvent.scheduled_at)}</span>
-                {nextHighEvent.volatilityPips && <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips}</span>}
-                {nextHighEvent.forecast && <span>Forecast: <strong className="text-white">{nextHighEvent.forecast}</strong></span>}
-                {nextHighEvent.previous && <span>Prior: <strong className="text-white">{nextHighEvent.previous}</strong></span>}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <div className="px-5 py-3 rounded-xl bg-[#06080D]/90 border border-white/10 text-center">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400">Catalyst Timer</div>
-                <div className="text-xl sm:text-2xl font-mono font-black tabular-nums text-[#D4AF37] tracking-wider">
-                  {countdown}
-                </div>
-              </div>
-
-              <ExplainWithAiButton
-                title={nextHighEvent.title}
-                eventName={nextHighEvent.title}
-                currency={nextHighEvent.currency}
-                impact={nextHighEvent.impact}
-                forecast={nextHighEvent.forecast}
-                previous={nextHighEvent.previous}
-                actual={nextHighEvent.actual}
-                scheduledTime={nextHighEvent.scheduled_at}
-                sourceName={nextHighEvent.source || "IFXTrades Market Desk"}
-                label="Explain With AI Desk"
-                size="md"
-              />
-
-              <Link
-                to="/tradebook"
-                className="px-5 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
-              >
-                Log Pre-News SL
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
-            </div>
+        <div className="flex flex-col gap-2 rounded-lg border border-white/[0.08] bg-[#0D121D] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Next high-impact release</p>
+            <p className="truncate text-sm font-medium text-white">{nextHighEvent.currency} — {nextHighEvent.title}</p>
+            <p className="text-xs text-slate-400">{formatEventDate(nextHighEvent.scheduled_at)} · {formatEventTime(nextHighEvent.scheduled_at)}</p>
           </div>
-        </motion.div>
+          <div className="flex items-baseline gap-2 sm:shrink-0 sm:text-right">
+            <span className="text-[10px] uppercase tracking-wider text-slate-500">Countdown</span>
+            <strong className="font-mono text-sm tabular-nums text-[#D4AF37]">{countdown}</strong>
+          </div>
+        </div>
       )}
 
+      {/* Calendar filters */}
       {/* 2. Controls & Filter Bar */}
-      <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] p-4 sm:p-5 space-y-4">
+      <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] p-3 sm:p-4 space-y-3">
 
         {/* Top row: Search and Time Horizon */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
@@ -385,9 +339,8 @@ export const CalendarWidget: React.FC = () => {
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
             <span>Macroeconomic Event Wire ({filteredEvents.length} events scheduled)</span>
           </div>
-          <span className={`text-[11px] font-mono flex items-center gap-1.5 ${feedStatus === "available" ? "text-emerald-400" : feedStatus === "loading" ? "text-amber-300" : "text-rose-300"}`}>
-            <span className={`h-2 w-2 rounded-full ${feedStatus === "available" ? "bg-emerald-400" : feedStatus === "loading" ? "bg-amber-300 animate-pulse" : "bg-rose-300"}`} />
-            {feedStatus === "loading" ? "Checking calendar feed" : feedStatus === "available" ? "Feed connected" : "Feed unavailable"}
+          <span className="text-[11px] text-slate-400">
+            {feedStatus === "loading" ? "Updating events" : feedStatus === "available" ? "Source feed connected" : "Source feed unavailable"}
           </span>
         </div>
 
