@@ -85,17 +85,8 @@ export const LiveMacroTicker: React.FC = () => {
           })}
         </div>
       ) : (
-        <div className="px-4 font-mono text-[10px] tracking-wider text-white/45 flex items-center gap-2">
-          <span>Market data initializing…</span>
-          <button
-            type="button"
-            onClick={() => {
-              void window.dispatchEvent(new Event("ifx:retry-market-data"));
-            }}
-            className="rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D]"
-          >
-            Retry
-          </button>
+        <div className="px-4 font-mono text-[10px] tracking-wider text-white/45">
+          Market quotes are updating
         </div>
       )}
     </div>
