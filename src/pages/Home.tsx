@@ -190,7 +190,7 @@ export const Home: React.FC = () => {
         keywords={[
           "IFXTrades",
           "live forex news",
-          "economic calendar AI explainer",
+          "economic calendar scenario synthesis",
           "trading journal diagnostics",
           "verified forex brokers audit",
           "custom trading algorithm development",
@@ -371,7 +371,7 @@ export const Home: React.FC = () => {
                                 actual: ev.actual != null ? String(ev.actual) : null,
                               }}
                               size="xs"
-                              label="AI Explain"
+                              label="Macro Scenario"
                             />
                           </div>
                         </div>
@@ -476,6 +476,7 @@ export const Home: React.FC = () => {
                           impact: leadNews.impact,
                         }}
                         size="xs"
+                        label="Macro Scenario"
                       />
                     </div>
                   </div>
@@ -530,7 +531,7 @@ export const Home: React.FC = () => {
                             impact: item.impact,
                           }}
                           size="xs"
-                          label="AI"
+                          label="Scenario"
                         />
                       </div>
                     </article>

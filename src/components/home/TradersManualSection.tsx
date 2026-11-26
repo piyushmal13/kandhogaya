@@ -49,7 +49,7 @@ export const TradersManualSection: React.FC = () => {
   };
 
   return (
-    <section id="manual" className="py-24 bg-[#0B0D10] relative overflow-hidden border-t border-white/[0.06]">
+    <section id="manual" className="py-24 bg-[#06080D] relative overflow-hidden border-t border-white/[0.06]">
       {/* Subtle luxury ambient glows */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-[radial-gradient(ellipse_at_center,rgba(198,168,90,0.06),transparent_70%)]" />
@@ -61,19 +61,19 @@ export const TradersManualSection: React.FC = () => {
           
           {/* Left: Authority Synopsis */}
           <div className="lg:col-span-7 space-y-8">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
-              <BookOpen className="w-3.5 h-3.5 text-[#C6A85A]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
+              <BookOpen className="w-3.5 h-3.5 text-[#D4AF37]" />
               Official Desk Publication · 2026 Edition
             </div>
 
             <div className="space-y-4">
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#F5F2EB] tracking-tight leading-[1.1] uppercase">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#F8FAFC] tracking-tight leading-[1.1] uppercase">
                 The IFX Traders Manual <br />
-                <span className="italic font-serif text-[#C6A85A] lowercase text-2xl sm:text-3xl lg:text-4xl block mt-1">
+                <span className="italic font-serif text-[#D4AF37] lowercase text-2xl sm:text-3xl lg:text-4xl block mt-1">
                   volume 1: systematic desk architecture
                 </span>
               </h2>
-              <p className="text-sm sm:text-base leading-relaxed text-[#8A9AAB] max-w-xl font-normal">
+              <p className="text-sm sm:text-base leading-relaxed text-[#CBD5E1] max-w-xl font-normal">
                 140+ pages of institutional market engineering compiled directly from our London and New York desk operations since 2018. Zero retail indicators—only pure central bank telemetry, deterministic liquidity pools, and algorithmic MQL5 frameworks.
               </p>
             </div>
@@ -86,16 +86,16 @@ export const TradersManualSection: React.FC = () => {
                 { title: "03. Non-Gaussian Risk Models", desc: "Fat-tail hedging, drawdown limits & Sharpe ratios" },
                 { title: "04. Broker Execution Mechanics", desc: "STP vs ECN models, raw spreads & dark pool routing" }
               ].map((item, idx) => (
-                <div key={idx} className="p-4 rounded-xl border border-white/[0.05] bg-[#0F141D]/60 backdrop-blur-sm">
-                  <div className="text-xs font-bold text-[#F5F2EB] mb-1">{item.title}</div>
-                  <div className="text-[11px] text-[#8A9AAB] leading-snug">{item.desc}</div>
+                <div key={idx} className="p-4 rounded-xl border border-white/[0.05] bg-[#0D121D]/60 backdrop-blur-sm">
+                  <div className="text-xs font-bold text-[#F8FAFC] mb-1">{item.title}</div>
+                  <div className="text-[11px] text-[#CBD5E1] leading-snug">{item.desc}</div>
                 </div>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-[#8A9AAB]">
+            <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-[#CBD5E1]">
               <span className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#C6A85A]" /> Verified Institutional Content
+                <ShieldCheck className="w-4 h-4 text-[#D4AF37]" /> Verified Institutional Content
               </span>
               <span className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#00a3ff]" /> PDF + MQL5 Source Snippets
@@ -108,8 +108,8 @@ export const TradersManualSection: React.FC = () => {
 
           {/* Right: Lead Capture Terminal */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-[#C6A85A]/20 bg-[#0F141D] p-8 sm:p-10 shadow-2xl relative">
-              <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#C6A85A] text-[#0B0D10] text-[9px] font-black uppercase tracking-widest shadow-lg">
+            <div className="rounded-3xl border border-[#D4AF37]/20 bg-[#0D121D] p-8 sm:p-10 shadow-2xl relative">
+              <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#D4AF37] text-[#06080D] text-[9px] font-black uppercase tracking-widest shadow-lg">
                 Complimentary Copy
               </div>
 
@@ -119,14 +119,14 @@ export const TradersManualSection: React.FC = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-6 space-y-6"
                 >
-                  <div className="w-16 h-16 rounded-2xl bg-[#C6A85A]/10 border border-[#C6A85A]/30 flex items-center justify-center mx-auto text-[#C6A85A]">
+                  <div className="w-16 h-16 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center mx-auto text-[#D4AF37]">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-[#F5F2EB] uppercase tracking-wide mb-2">
+                    <h3 className="text-xl font-bold text-[#F8FAFC] uppercase tracking-wide mb-2">
                       Authorization Confirmed
                     </h3>
-                    <p className="text-xs text-[#8A9AAB] leading-relaxed">
+                    <p className="text-xs text-[#CBD5E1] leading-relaxed">
                       Thank you, {form.name}. Your institutional copy of <strong>The IFX Traders Manual (Vol. 1)</strong> has been unlocked.
                     </p>
                   </div>
@@ -136,7 +136,7 @@ export const TradersManualSection: React.FC = () => {
                     onClick={() => {
                       addToast("Download initiated. Check your downloads folder.", "info");
                     }}
-                    className="w-full inline-flex items-center justify-center gap-3 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/20 cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-3 py-4 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#D4AF37]/20 cursor-pointer"
                   >
                     <Download className="w-4 h-4" /> Download Manual (PDF)
                   </a>
@@ -147,20 +147,20 @@ export const TradersManualSection: React.FC = () => {
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
-                    <div className="text-xs font-black uppercase tracking-[0.2em] text-[#C6A85A] mb-1">
+                    <div className="text-xs font-black uppercase tracking-[0.2em] text-[#D4AF37] mb-1">
                       Desk Access Protocol
                     </div>
-                    <h3 className="text-xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                    <h3 className="text-xl font-black text-[#F8FAFC] uppercase tracking-wide">
                       Request Your Manual
                     </h3>
-                    <p className="text-xs text-[#8A9AAB] mt-1">
+                    <p className="text-xs text-[#CBD5E1] mt-1">
                       Instant access delivered to verified professional and prop traders.
                     </p>
                   </div>
 
                   <div className="space-y-4 pt-2">
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-1.5">
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-1.5">
                         Full Name / Principal
                       </label>
                       <input
@@ -169,12 +169,12 @@ export const TradersManualSection: React.FC = () => {
                         placeholder="e.g. Marcus Vance"
                         value={form.name}
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                        className="w-full px-4 py-3 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-1.5">
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-1.5">
                         Business / Professional Email
                       </label>
                       <input
@@ -183,18 +183,18 @@ export const TradersManualSection: React.FC = () => {
                         placeholder="e.g. m.vance@quantfunds.com"
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                        className="w-full px-4 py-3 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-1.5">
+                      <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-1.5">
                         Primary Desk Profile
                       </label>
                       <select
                         value={form.role}
                         onChange={(e) => setForm({ ...form, role: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs focus:outline-none focus:border-[#C6A85A]"
+                        className="w-full px-4 py-3 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs focus:outline-none focus:border-[#D4AF37]"
                       >
                         <option value="Quantitative Trader">Quantitative / Algorithmic Trader</option>
                         <option value="Prop Firm Trader">Prop Firm / Funded Trader</option>
@@ -208,10 +208,10 @@ export const TradersManualSection: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-4 mt-2 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] disabled:opacity-50 text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/20 cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-4 mt-2 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] disabled:opacity-50 text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#D4AF37]/20 cursor-pointer flex items-center justify-center gap-2"
                   >
                     {loading ? (
-                      <span className="w-4 h-4 border-2 border-[#0B0D10] border-t-transparent rounded-full animate-spin" />
+                      <span className="w-4 h-4 border-2 border-[#06080D] border-t-transparent rounded-full animate-spin" />
                     ) : (
                       <>
                         Unlock Manual Now <ArrowRight className="w-4 h-4" />
@@ -219,7 +219,7 @@ export const TradersManualSection: React.FC = () => {
                     )}
                   </button>
 
-                  <p className="text-[10px] text-center text-[#8A9AAB]/60 leading-normal">
+                  <p className="text-[10px] text-center text-[#CBD5E1]/60 leading-normal">
                     By submitting, you agree to receive institutional research memos from IFXTrades. Zero spam. Unsubscribe at any time.
                   </p>
                 </form>

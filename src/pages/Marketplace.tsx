@@ -171,7 +171,7 @@ export const Marketplace: React.FC = () => {
   });
 
   return (
-    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <main className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
         title="Broker Directory & Algorithmic Registry | IFXTrades"
         description="Independent directory of third-party trading providers. Confirm current legal entities, regulation, fees, products and eligibility directly with each provider."
@@ -197,17 +197,17 @@ export const Marketplace: React.FC = () => {
         {/* Header Block */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 border-b border-white/[0.06] pb-10">
           <div className="space-y-4 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#C6A85A]/30 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
               <ShieldCheck className="w-3.5 h-3.5" />
               Pillar 04 · Execution Partners &amp; Software Registry
             </div>
 
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F2EB] uppercase tracking-tight leading-[1.05]">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F8FAFC] uppercase tracking-tight leading-[1.05]">
               Broker Directory <br />
-              <span className="italic font-serif text-[#C6A85A]">Providers &amp; Systems.</span>
+              <span className="italic font-serif text-[#D4AF37]">Providers &amp; Systems.</span>
             </h1>
 
-            <p className="text-xs sm:text-sm text-[#8A9AAB] leading-relaxed font-normal">
+            <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed font-normal">
               Explore external provider websites and algorithmic systems. Broker terms, legal entities, products, pricing and local eligibility are controlled by each provider and must be checked directly.
             </p>
           </div>
@@ -221,17 +221,17 @@ export const Marketplace: React.FC = () => {
                 placeholder={activeTab === "brokers" ? "Search provider..." : "Search algorithmic system..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full sm:w-64 bg-[#0F141D] border border-white/10 rounded-xl py-3 pl-11 pr-4 text-xs text-[#F5F2EB] placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                className="w-full sm:w-64 bg-[#0D121D] border border-white/10 rounded-xl py-3 pl-11 pr-4 text-xs text-[#F8FAFC] placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
 
             {/* Primary Tab Switcher */}
-            <div className="flex p-1 rounded-xl bg-[#0F141D] border border-white/10">
+            <div className="flex p-1 rounded-xl bg-[#0D121D] border border-white/10">
               <button
                 type="button"
                 onClick={() => setActiveTab("brokers")}
                 className={`flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${activeTab === "brokers"
-                    ? "bg-[#C6A85A] text-[#0B0D10] shadow-md shadow-[#C6A85A]/20"
+                    ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
                     : "text-white/40 hover:text-white"
                   }`}
               >
@@ -241,7 +241,7 @@ export const Marketplace: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab("algos")}
                 className={`flex-1 sm:flex-none px-5 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${activeTab === "algos"
-                    ? "bg-[#C6A85A] text-[#0B0D10] shadow-md shadow-[#C6A85A]/20"
+                    ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
                     : "text-white/40 hover:text-white"
                   }`}
               >
@@ -252,21 +252,21 @@ export const Marketplace: React.FC = () => {
         </div>
 
         {/* Third-party provider disclosure */}
-        <div className="p-4 rounded-2xl border border-white/10 bg-[#0F141D]/90 backdrop-blur-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-4 rounded-2xl border border-white/10 bg-[#0D121D]/90 backdrop-blur-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#C6A85A]/10 border border-[#C6A85A]/20 flex items-center justify-center text-[#C6A85A] shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/20 flex items-center justify-center text-[#D4AF37] shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-[10px] font-black uppercase tracking-widest text-[#F5F2EB]">
+              <div className="text-[10px] font-black uppercase tracking-widest text-[#F8FAFC]">
                 Third-party provider disclosure
               </div>
-              <div className="text-[9px] text-[#8A9AAB] leading-snug">
+              <div className="text-[9px] text-[#CBD5E1] leading-snug">
                 Listings are informational and do not imply endorsement, verification, affiliation or an execution guarantee. IFXTrades does not hold client funds or operate the accounts shown here.
               </div>
             </div>
           </div>
-          <a href="#faq" className="text-[9px] font-black uppercase tracking-widest text-[#C6A85A] hover:underline shrink-0">
+          <a href="#faq" className="text-[9px] font-black uppercase tracking-widest text-[#D4AF37] hover:underline shrink-0">
             Provider due diligence →
           </a>
         </div>
@@ -280,28 +280,28 @@ export const Marketplace: React.FC = () => {
                   key={broker.id}
                   initial={{ opacity: 0, y: 15 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="rounded-3xl border border-white/[0.08] bg-[#0F141D] p-7 flex flex-col justify-between hover:border-[#C6A85A]/40 transition-all duration-300 group shadow-2xl"
+                  className="rounded-3xl border border-white/[0.08] bg-[#0D121D] p-7 flex flex-col justify-between hover:border-[#D4AF37]/40 transition-all duration-300 group shadow-2xl"
                 >
                   <div className="space-y-6">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#8A9AAB] mb-2">
+                        <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#CBD5E1] mb-2">
                           Independent provider listing
                         </p>
-                        <h3 className="text-xl font-black text-[#F5F2EB] uppercase tracking-wide group-hover:text-[#C6A85A] transition-colors">
+                        <h3 className="text-xl font-black text-[#F8FAFC] uppercase tracking-wide group-hover:text-[#D4AF37] transition-colors">
                           {broker.name}
                         </h3>
                       </div>
-                      <div className="w-12 h-12 rounded-xl bg-[#0B0D10] border border-white/10 flex items-center justify-center p-2 shrink-0">
-                        <Building className="w-6 h-6 text-[#C6A85A]" />
+                      <div className="w-12 h-12 rounded-xl bg-[#06080D] border border-white/10 flex items-center justify-center p-2 shrink-0">
+                        <Building className="w-6 h-6 text-[#D4AF37]" />
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-[#0B0D10]/80 border border-white/[0.04] space-y-2">
-                      <div className="text-[10px] font-black uppercase tracking-wider text-[#C6A85A]">
+                    <div className="p-4 rounded-2xl bg-[#06080D]/80 border border-white/[0.04] space-y-2">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-[#D4AF37]">
                         Verify before account opening
                       </div>
-                      <p className="text-[11px] text-[#8A9AAB] leading-relaxed">
+                      <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
                         Check the contracting legal entity, regulator registration, current spreads and commissions, funding rules, platform availability and local eligibility on the provider's own website.
                       </p>
                     </div>
@@ -312,7 +312,7 @@ export const Marketplace: React.FC = () => {
                       href={broker.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-lg shadow-[#C6A85A]/20 cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
                     >
                       Visit provider website <ExternalLink className="w-3.5 h-3.5" />
                     </a>
@@ -328,45 +328,45 @@ export const Marketplace: React.FC = () => {
               <div className="py-20 text-center border border-dashed border-white/10 rounded-3xl space-y-3">
                 <Building className="w-8 h-8 text-white/20 mx-auto" />
                 <div className="text-sm font-bold text-white uppercase">No providers match this search</div>
-                <div className="text-xs text-[#8A9AAB]">Try another provider name.</div>
+                <div className="text-xs text-[#CBD5E1]">Try another provider name.</div>
               </div>
             )}
 
             {/* Provider due-diligence checklist */}
-            <div id="faq" className="mt-16 rounded-3xl border border-white/[0.08] bg-[#0F141D] p-8 sm:p-12 space-y-8">
+            <div id="faq" className="mt-16 rounded-3xl border border-white/[0.08] bg-[#0D121D] p-8 sm:p-12 space-y-8">
               <div>
-                <h3 className="text-xl sm:text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                <h3 className="text-xl sm:text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">
                   Before you open an account
                 </h3>
-                <p className="text-xs text-[#8A9AAB] mt-1 max-w-2xl">
+                <p className="text-xs text-[#CBD5E1] mt-1 max-w-2xl">
                   Compare the actual terms that apply to your country, account type and chosen instruments.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="p-6 rounded-2xl bg-[#0B0D10] border border-white/[0.05] space-y-2">
-                  <h4 className="text-xs font-bold text-[#C6A85A] uppercase tracking-wider">
+                <div className="p-6 rounded-2xl bg-[#06080D] border border-white/[0.05] space-y-2">
+                  <h4 className="text-xs font-bold text-[#D4AF37] uppercase tracking-wider">
                     1. Confirm the legal entity
                   </h4>
-                  <p className="text-[11px] text-[#8A9AAB] leading-relaxed">
+                  <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
                     Read the account agreement and check the named entity and its permissions with the relevant regulator. A brand may operate through different entities in different countries.
                   </p>
                 </div>
 
-                <div className="p-6 rounded-2xl bg-[#0B0D10] border border-white/[0.05] space-y-2">
-                  <h4 className="text-xs font-bold text-[#C6A85A] uppercase tracking-wider">
+                <div className="p-6 rounded-2xl bg-[#06080D] border border-white/[0.05] space-y-2">
+                  <h4 className="text-xs font-bold text-[#D4AF37] uppercase tracking-wider">
                     2. Compare total trading costs
                   </h4>
-                  <p className="text-[11px] text-[#8A9AAB] leading-relaxed">
+                  <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
                     Review spreads, commissions, swaps, conversion charges, slippage disclosures and withdrawal fees for the exact account type you plan to use.
                   </p>
                 </div>
 
-                <div className="p-6 rounded-2xl bg-[#0B0D10] border border-white/[0.05] space-y-2">
-                  <h4 className="text-xs font-bold text-[#C6A85A] uppercase tracking-wider">
+                <div className="p-6 rounded-2xl bg-[#06080D] border border-white/[0.05] space-y-2">
+                  <h4 className="text-xs font-bold text-[#D4AF37] uppercase tracking-wider">
                     3. Check local availability
                   </h4>
-                  <p className="text-[11px] text-[#8A9AAB] leading-relaxed">
+                  <p className="text-[11px] text-[#CBD5E1] leading-relaxed">
                     Confirm that the provider accepts residents of your jurisdiction and understand its funding, withdrawal, complaint and client-money arrangements before depositing.
                   </p>
                 </div>
@@ -379,19 +379,19 @@ export const Marketplace: React.FC = () => {
         {activeTab === "algos" && (
           <div className="space-y-12">
             {/* Custom Engineering Banner */}
-            <div className="p-6 rounded-2xl border border-[#C6A85A]/30 bg-[#0F141D] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="p-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="text-sm font-black uppercase text-white tracking-wide">
                   Have a strategy with rules you can explain?
                 </h3>
-                <p className="text-xs text-[#8A9AAB]">
+                <p className="text-xs text-[#CBD5E1]">
                   IFXTrades builds custom trading software around your requirements. Transparent process, written scope, and test criteria before development starts.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => navigate("/solutions/custom")}
-                className="shrink-0 px-5 py-2.5 rounded-xl bg-[#C6A85A] text-[#0B0D10] font-black text-xs uppercase tracking-wider hover:bg-[#d8b96a] transition-all cursor-pointer"
+                className="shrink-0 px-5 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-wider hover:bg-[#d8b96a] transition-all cursor-pointer"
               >
                 Request a project review
               </button>
@@ -408,7 +408,7 @@ export const Marketplace: React.FC = () => {
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
                   className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${activeCategory === cat.id
-                      ? "bg-[#C6A85A] text-[#0B0D10]"
+                      ? "bg-[#D4AF37] text-[#06080D]"
                       : "border border-white/10 bg-white/[0.02] text-white/50 hover:text-white"
                     }`}
                 >
@@ -453,7 +453,7 @@ export const Marketplace: React.FC = () => {
                 <div className="py-24 text-center border border-dashed border-white/10 rounded-3xl space-y-3">
                   <ShieldAlert className="w-8 h-8 text-white/20 mx-auto" />
                   <div className="text-sm font-bold text-white uppercase">No Algorithms Found</div>
-                  <div className="text-xs text-[#8A9AAB]">Try clearing your search query.</div>
+                  <div className="text-xs text-[#CBD5E1]">Try clearing your search query.</div>
                 </div>
               )}
             </div>

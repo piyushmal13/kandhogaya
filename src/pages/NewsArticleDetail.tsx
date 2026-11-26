@@ -390,7 +390,7 @@ export const NewsArticleDetail: React.FC = () => {
                       impact={article.impact}
                       publishedAt={article.timestamp}
                       sourceName="IFXTrades Market Desk"
-                      label="Explain With AI Desk"
+                      label="Macro Scenario"
                       size="sm"
                     />
                     <button

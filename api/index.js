@@ -10890,6 +10890,20 @@ var IntelligenceController = class {
             }
           }
         }
+        const remainingMissing = quotes.filter(
+          (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && normalizeSymbol2(q.symbol) !== "BTCUSD"
+        ).map((q) => q.symbol);
+        if (remainingMissing.length > 0) {
+          const liveFxQuotes = await freeForexProvider.getQuotes(remainingMissing);
+          for (const fxQuote of liveFxQuotes) {
+            if (fxQuote.price !== null && (fxQuote.status === "live" || fxQuote.status === "delayed")) {
+              const idx = quotes.findIndex((q) => q.symbol === fxQuote.symbol);
+              if (idx >= 0) {
+                quotes[idx] = fxQuote;
+              }
+            }
+          }
+        }
       }
       res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=15");
       res.status(200).json(quotes);

@@ -521,7 +521,7 @@ export const Intelligence: React.FC = () => {
                           impact={leadStory.impact}
                           publishedAt={leadStory.timestamp}
                           sourceName="IFXTrades Market Desk"
-                          label="Explain With AI Desk"
+                          label="Macro Scenario"
                           size="sm"
                         />
                       </div>
@@ -621,7 +621,7 @@ export const Intelligence: React.FC = () => {
                                   impact={item.impact}
                                   publishedAt={item.timestamp}
                                   sourceName="IFXTrades Market Desk"
-                                  label="Explain With AI Desk"
+                                  label="Scenario"
                                   size="xs"
                                 />
                               </div>
@@ -724,7 +724,7 @@ export const Intelligence: React.FC = () => {
                             previous={ev.previous}
                             actual={ev.actual}
                             scheduledTime={ev.scheduledAt}
-                            label="Explain"
+                            label="Scenario"
                             size="xs"
                           />
                         </div>

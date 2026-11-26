@@ -169,7 +169,7 @@ export const Solutions: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#0B0D10] text-[#F5F2EB] selection:bg-[#C6A85A]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <main className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
         title="B2B Broker Growth Agency | Client Acquisition & IB Operations | IFXTrades"
         description="Asia, MENA & SEA's premier B2B broker growth agency. Scale qualified trader acquisition, structure high-retention IB networks, and deploy vetted KOL influencer campaigns."
@@ -195,17 +195,17 @@ export const Solutions: React.FC = () => {
         
         {/* ── SECTION 1: EXECUTIVE HERO ── */}
         <section className="text-center space-y-8 max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#C6A85A]/40 bg-[#C6A85A]/10 text-[#C6A85A] text-[10px] font-black uppercase tracking-[0.25em]">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
             <Building2 className="w-3.5 h-3.5" />
             Institutional B2B Broker Revenue &amp; Growth Agency
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F5F2EB] tracking-tight leading-[1.05] uppercase">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F8FAFC] tracking-tight leading-[1.05] uppercase">
             Scale Brokerage Volume &amp; <br />
-            <span className="italic font-serif text-[#C6A85A]">Dominate Regional Corridors.</span>
+            <span className="italic font-serif text-[#D4AF37]">Dominate Regional Corridors.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-[#8A9AAB] leading-relaxed max-w-2xl mx-auto font-normal">
+          <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed max-w-2xl mx-auto font-normal">
             We partner directly with regulated broker principals, commercial directors, and master IB networks across India, MENA, and Southeast Asia. From performance client acquisition funnels to institutional IB retention and verified creator operations—we engineer predictable, sustainable volume.
           </p>
 
@@ -214,7 +214,7 @@ export const Solutions: React.FC = () => {
               onClick={() => {
                 document.getElementById("inquire")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#D4AF37]/25 cursor-pointer"
             >
               Submit Broker Inquiry <ArrowRight className="w-4 h-4" />
             </button>
@@ -223,7 +223,7 @@ export const Solutions: React.FC = () => {
               onClick={() => {
                 document.getElementById("modules")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F5F2EB] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#F8FAFC] text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
             >
               Explore Growth Modules
             </button>
@@ -232,20 +232,20 @@ export const Solutions: React.FC = () => {
           {/* Authority Trust Ribbon */}
           <div className="pt-8 border-t border-white/[0.05] grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
-              <div className="font-mono text-xl sm:text-2xl font-black text-[#C6A85A]">$1.8B+</div>
-              <div className="text-[9px] font-black uppercase tracking-widest text-[#8A9AAB] mt-1">Volume Supported</div>
+              <div className="font-mono text-xl sm:text-2xl font-black text-[#D4AF37]">$1.8B+</div>
+              <div className="text-[9px] font-black uppercase tracking-widest text-[#CBD5E1] mt-1">Volume Supported</div>
             </div>
             <div>
-              <div className="font-mono text-xl sm:text-2xl font-black text-[#F5F2EB]">420+</div>
-              <div className="text-[9px] font-black uppercase tracking-widest text-[#8A9AAB] mt-1">Active IBs Onboarded</div>
+              <div className="font-mono text-xl sm:text-2xl font-black text-[#F8FAFC]">420+</div>
+              <div className="text-[9px] font-black uppercase tracking-widest text-[#CBD5E1] mt-1">Active IBs Onboarded</div>
             </div>
             <div>
-              <div className="font-mono text-xl sm:text-2xl font-black text-[#C6A85A]">3 Key Corridors</div>
-              <div className="text-[9px] font-black uppercase tracking-widest text-[#8A9AAB] mt-1">India · MENA · SEA</div>
+              <div className="font-mono text-xl sm:text-2xl font-black text-[#D4AF37]">3 Key Corridors</div>
+              <div className="text-[9px] font-black uppercase tracking-widest text-[#CBD5E1] mt-1">India · MENA · SEA</div>
             </div>
             <div>
               <div className="font-mono text-xl sm:text-2xl font-black text-emerald-400">100% Non-Broker</div>
-              <div className="text-[9px] font-black uppercase tracking-widest text-[#8A9AAB] mt-1">Pure Agency Model</div>
+              <div className="text-[9px] font-black uppercase tracking-widest text-[#CBD5E1] mt-1">Pure Agency Model</div>
             </div>
           </div>
         </section>
@@ -253,13 +253,13 @@ export const Solutions: React.FC = () => {
         {/* ── SECTION 2: THE 4 B2B GROWTH MODULES ── */}
         <section id="modules" className="space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#C6A85A]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D4AF37]">
               Systematic Growth Engines
             </span>
-            <h2 className="text-2xl sm:text-4xl font-black text-[#F5F2EB] uppercase tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-black text-[#F8FAFC] uppercase tracking-tight">
               Four High-Leverage Growth Modules
             </h2>
-            <p className="text-xs sm:text-sm text-[#8A9AAB]">
+            <p className="text-xs sm:text-sm text-[#CBD5E1]">
               End-to-end commercial solutions designed to scale trading turnover without inflating internal headcount.
             </p>
           </div>
@@ -272,11 +272,11 @@ export const Solutions: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: idx * 0.1 }}
-                className="rounded-3xl border border-white/[0.08] bg-[#0F141D] p-8 sm:p-10 flex flex-col justify-between hover:border-[#C6A85A]/40 transition-all duration-300 relative group shadow-2xl"
+                className="rounded-3xl border border-white/[0.08] bg-[#0D121D] p-8 sm:p-10 flex flex-col justify-between hover:border-[#D4AF37]/40 transition-all duration-300 relative group shadow-2xl"
               >
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
-                    <span className="px-3.5 py-1 rounded-full bg-[#C6A85A]/10 border border-[#C6A85A]/30 text-[#C6A85A] text-[9px] font-black uppercase tracking-widest">
+                    <span className="px-3.5 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[9px] font-black uppercase tracking-widest">
                       {mod.badge}
                     </span>
                     <span className="text-[11px] font-mono font-bold text-emerald-400">
@@ -285,10 +285,10 @@ export const Solutions: React.FC = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <h3 className="text-xl sm:text-2xl font-bold text-[#F5F2EB] group-hover:text-[#C6A85A] transition-colors uppercase tracking-tight">
+                    <h3 className="text-xl sm:text-2xl font-bold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors uppercase tracking-tight">
                       {mod.title}
                     </h3>
-                    <p className="text-xs sm:text-sm text-[#8A9AAB] leading-relaxed font-normal">
+                    <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed font-normal">
                       {mod.description}
                     </p>
                   </div>
@@ -299,8 +299,8 @@ export const Solutions: React.FC = () => {
                       Strategic Deliverables:
                     </div>
                     {mod.deliverables.map((item, i) => (
-                      <div key={i} className="flex items-start gap-2.5 text-xs text-[#F5F2EB]/90">
-                        <CheckCircle2 className="w-4 h-4 text-[#C6A85A] shrink-0 mt-0.5" />
+                      <div key={i} className="flex items-start gap-2.5 text-xs text-[#F8FAFC]/90">
+                        <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
                         <span>{item}</span>
                       </div>
                     ))}
@@ -310,7 +310,7 @@ export const Solutions: React.FC = () => {
                 {/* Regions Footer */}
                 <div className="pt-8 mt-6 border-t border-white/[0.05] flex items-center justify-between text-[10px] text-white/40 font-mono">
                   <span>DEPLOYMENT HUBS:</span>
-                  <span className="text-[#F5F2EB] font-bold">{mod.regions.join(" · ")}</span>
+                  <span className="text-[#F8FAFC] font-bold">{mod.regions.join(" · ")}</span>
                 </div>
               </motion.div>
             ))}
@@ -318,46 +318,46 @@ export const Solutions: React.FC = () => {
         </section>
 
         {/* ── SECTION 3: REGIONAL CORRIDOR MASTERY ── */}
-        <section className="rounded-3xl border border-white/[0.08] bg-[#0F141D] p-8 sm:p-12 relative overflow-hidden">
+        <section className="rounded-3xl border border-white/[0.08] bg-[#0D121D] p-8 sm:p-12 relative overflow-hidden">
           <div className="space-y-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#C6A85A]">
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#D4AF37]">
                   Geographic Footprint
                 </span>
-                <h3 className="text-2xl sm:text-3xl font-black text-[#F5F2EB] uppercase tracking-tight mt-1">
+                <h3 className="text-2xl sm:text-3xl font-black text-[#F8FAFC] uppercase tracking-tight mt-1">
                   Dominating High-LTV Regional Corridors
                 </h3>
               </div>
-              <p className="text-xs text-[#8A9AAB] max-w-md">
+              <p className="text-xs text-[#CBD5E1] max-w-md">
                 We navigate local payment rails, cultural trading preferences, and regulatory nuances across emerging broker hotspots.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
-              <div className="p-6 rounded-2xl border border-white/[0.05] bg-[#0B0D10]/80 space-y-3">
-                <div className="text-sm font-black text-[#C6A85A] uppercase tracking-wider flex items-center gap-2">
+              <div className="p-6 rounded-2xl border border-white/[0.05] bg-[#06080D]/80 space-y-3">
+                <div className="text-sm font-black text-[#D4AF37] uppercase tracking-wider flex items-center gap-2">
                   <Globe className="w-4 h-4" /> India &amp; South Asia
                 </div>
-                <p className="text-xs text-[#8A9AAB] leading-relaxed">
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
                   Deep penetration into Tier-1 and Tier-2 algorithmic communities. UPI payment friction education, INR currency desk models, and conversion of retail prop firm traders into institutional broker accounts.
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl border border-white/[0.05] bg-[#0B0D10]/80 space-y-3">
-                <div className="text-sm font-black text-[#C6A85A] uppercase tracking-wider flex items-center gap-2">
+              <div className="p-6 rounded-2xl border border-white/[0.05] bg-[#06080D]/80 space-y-3">
+                <div className="text-sm font-black text-[#D4AF37] uppercase tracking-wider flex items-center gap-2">
                   <Globe className="w-4 h-4" /> MENA &amp; GCC Hubs
                 </div>
-                <p className="text-xs text-[#8A9AAB] leading-relaxed">
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
                   Global Institutional Coverage. High-net-worth VIP trader acquisition, swap-free institutional account positioning, luxury broker networking summits, and multi-lingual desk wire operations.
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl border border-white/[0.05] bg-[#0B0D10]/80 space-y-3">
-                <div className="text-sm font-black text-[#C6A85A] uppercase tracking-wider flex items-center gap-2">
+              <div className="p-6 rounded-2xl border border-white/[0.05] bg-[#06080D]/80 space-y-3">
+                <div className="text-sm font-black text-[#D4AF37] uppercase tracking-wider flex items-center gap-2">
                   <Globe className="w-4 h-4" /> Southeast Asia
                 </div>
-                <p className="text-xs text-[#8A9AAB] leading-relaxed">
+                <p className="text-xs text-[#CBD5E1] leading-relaxed">
                   Massive multi-tier master IB network activations across Vietnam, Thailand, and Indonesia. Local bank transfer onboarding funnels and offline multi-city educational trading tour logistics.
                 </p>
               </div>
@@ -366,16 +366,16 @@ export const Solutions: React.FC = () => {
         </section>
 
         {/* ── SECTION 4: STRUCTURED EXECUTIVE INQUIRY FORM ── */}
-        <section id="inquire" className="rounded-3xl border border-[#C6A85A]/30 bg-[#0F141D] p-8 sm:p-14 relative shadow-2xl">
+        <section id="inquire" className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D121D] p-8 sm:p-14 relative shadow-2xl">
           <div className="max-w-3xl mx-auto space-y-8">
             <div className="text-center space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#C6A85A]/10 border border-[#C6A85A]/30 text-[#C6A85A] text-[9px] font-black uppercase tracking-widest">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[9px] font-black uppercase tracking-widest">
                 Confidential Broker Consultation
               </div>
-              <h2 className="text-2xl sm:text-4xl font-black text-[#F5F2EB] uppercase tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-black text-[#F8FAFC] uppercase tracking-tight">
                 Submit Executive Growth Inquiry
               </h2>
-              <p className="text-xs sm:text-sm text-[#8A9AAB] max-w-xl mx-auto font-normal">
+              <p className="text-xs sm:text-sm text-[#CBD5E1] max-w-xl mx-auto font-normal">
                 Direct engagement for Broker CEOs, Managing Directors, Heads of Growth, and Master IBs. All inquiries protected under strict mutual NDA.
               </p>
             </div>
@@ -384,20 +384,20 @@ export const Solutions: React.FC = () => {
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="p-8 sm:p-10 rounded-2xl border border-[#C6A85A]/30 bg-[#0B0D10] text-center space-y-6"
+                className="p-8 sm:p-10 rounded-2xl border border-[#D4AF37]/30 bg-[#06080D] text-center space-y-6"
               >
-                <div className="w-16 h-16 rounded-2xl bg-[#C6A85A]/10 border border-[#C6A85A]/30 flex items-center justify-center mx-auto text-[#C6A85A]">
+                <div className="w-16 h-16 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center mx-auto text-[#D4AF37]">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-2xl font-black text-[#F5F2EB] uppercase tracking-wide">
+                  <h3 className="text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">
                     Executive Inquiry Transmitted
                   </h3>
-                  <p className="text-xs text-[#8A9AAB] max-w-md mx-auto leading-relaxed">
-                    Thank you, {form.executiveName}. Your inquiry for <strong>{form.firmName}</strong> has been assigned desk ticket <span className="text-[#C6A85A] font-mono font-bold">{inquiryId}</span>.
+                  <p className="text-xs text-[#CBD5E1] max-w-md mx-auto leading-relaxed">
+                    Thank you, {form.executiveName}. Your inquiry for <strong>{form.firmName}</strong> has been assigned desk ticket <span className="text-[#D4AF37] font-mono font-bold">{inquiryId}</span>.
                   </p>
                 </div>
-                <div className="p-4 rounded-xl border border-white/10 bg-[#0F141D] max-w-sm mx-auto text-left font-mono text-[11px] text-[#8A9AAB] space-y-1">
+                <div className="p-4 rounded-xl border border-white/10 bg-[#0D121D] max-w-sm mx-auto text-left font-mono text-[11px] text-[#CBD5E1] space-y-1">
                   <div>TICKET: <strong className="text-white">{inquiryId}</strong></div>
                   <div>REGION: <strong className="text-white">{form.targetRegion}</strong></div>
                   <div>VOLUME: <strong className="text-white">{form.monthlyVolume}</strong></div>
@@ -412,7 +412,7 @@ export const Solutions: React.FC = () => {
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                       Brokerage / Firm Legal Name *
                     </label>
                     <input
@@ -421,12 +421,12 @@ export const Solutions: React.FC = () => {
                       placeholder="e.g. Apex Multi-Asset Markets Ltd."
                       value={form.firmName}
                       onChange={(e) => setForm({ ...form, firmName: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                       Executive Name &amp; Title *
                     </label>
                     <input
@@ -435,14 +435,14 @@ export const Solutions: React.FC = () => {
                       placeholder="e.g. David Al-Mansoor, Head of BD"
                       value={form.executiveName}
                       onChange={(e) => setForm({ ...form, executiveName: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                       Corporate Work Email *
                     </label>
                     <input
@@ -451,12 +451,12 @@ export const Solutions: React.FC = () => {
                       placeholder="e.g. d.almansoor@apexmarkets.com"
                       value={form.workEmail}
                       onChange={(e) => setForm({ ...form, workEmail: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                       Direct WhatsApp or Telegram Handle
                     </label>
                     <input
@@ -464,20 +464,20 @@ export const Solutions: React.FC = () => {
                       placeholder="e.g. +971 50 123 4567 or @dalmansoor"
                       value={form.contactHandle}
                       onChange={(e) => setForm({ ...form, contactHandle: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                       Target Growth Region
                     </label>
                     <select
                       value={form.targetRegion}
                       onChange={(e) => setForm({ ...form, targetRegion: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs focus:outline-none focus:border-[#C6A85A]"
+                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs focus:outline-none focus:border-[#D4AF37]"
                     >
                       <option value="India & South Asia">India &amp; South Asia</option>
                       <option value="MENA & GCC">MENA &amp; GCC Region</option>
@@ -487,13 +487,13 @@ export const Solutions: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                       Current Monthly Volume
                     </label>
                     <select
                       value={form.monthlyVolume}
                       onChange={(e) => setForm({ ...form, monthlyVolume: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs focus:outline-none focus:border-[#C6A85A]"
+                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs focus:outline-none focus:border-[#D4AF37]"
                     >
                       <option value="Emerging (< $50M Monthly)">Emerging (&lt; $50M Monthly)</option>
                       <option value="$50M - $250M">$50M - $250M</option>
@@ -505,7 +505,7 @@ export const Solutions: React.FC = () => {
 
                 {/* Growth Focus Multi-select */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                     Primary Solutions Required (Select all that apply)
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -525,13 +525,13 @@ export const Solutions: React.FC = () => {
                           onClick={() => toggleService(service)}
                           className={`p-3 rounded-xl border text-left text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${
                             selected
-                              ? "border-[#C6A85A] bg-[#C6A85A]/15 text-[#F5F2EB]"
-                              : "border-white/10 bg-[#0B0D10] text-[#8A9AAB] hover:border-white/20"
+                              ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#F8FAFC]"
+                              : "border-white/10 bg-[#06080D] text-[#CBD5E1] hover:border-white/20"
                           }`}
                         >
                           <span>{service}</span>
                           <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-[9px] ${
-                            selected ? "border-[#C6A85A] bg-[#C6A85A] text-black font-bold" : "border-white/20"
+                            selected ? "border-[#D4AF37] bg-[#D4AF37] text-black font-bold" : "border-white/20"
                           }`}>
                             {selected ? "✓" : ""}
                           </span>
@@ -543,7 +543,7 @@ export const Solutions: React.FC = () => {
 
                 {/* Brief Notes */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#8A9AAB] mb-2">
+                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
                     Brief Project Scope / Growth Targets
                   </label>
                   <textarea
@@ -551,17 +551,17 @@ export const Solutions: React.FC = () => {
                     placeholder="Specify target monthly FTD count, target licensing jurisdictions, or specific regional bottlenecks..."
                     value={form.projectScope}
                     onChange={(e) => setForm({ ...form, projectScope: e.target.value })}
-                    className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#0B0D10] text-[#F5F2EB] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#C6A85A]"
+                    className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-4 rounded-xl bg-[#C6A85A] hover:bg-[#d8b96a] disabled:opacity-50 text-[#0B0D10] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#C6A85A]/25 cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-4 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] disabled:opacity-50 text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#D4AF37]/25 cursor-pointer flex items-center justify-center gap-2"
                 >
                   {loading ? (
-                    <span className="w-4 h-4 border-2 border-[#0B0D10] border-t-transparent rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-[#06080D] border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <>
                       Transmit Executive Brief <Send className="w-3.5 h-3.5" />
@@ -569,7 +569,7 @@ export const Solutions: React.FC = () => {
                   )}
                 </button>
 
-                <p className="text-[10px] text-center text-[#8A9AAB]/60">
+                <p className="text-[10px] text-center text-[#CBD5E1]/60">
                   Strict Confidentiality Guaranteed. IFXTrades acts strictly as a technology &amp; growth agency and does not act as a broker or liquidity counterparty.
                 </p>
               </form>

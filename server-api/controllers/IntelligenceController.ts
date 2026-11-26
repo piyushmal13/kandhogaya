@@ -13,6 +13,7 @@ import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websit
 import { websiteMarketAdapter } from "../../ifx-os/website/market/marketAdapter";
 import { LiveMarketFeedProvider } from "../../ifx-os/website/market/liveMarketFeedProvider";
 import { defaultForexReferenceRateProvider } from "../../ifx-os/website/market/forexReferenceRateProvider";
+import { freeForexProvider } from "../../ifx-os/website/market/freeForexProvider";
 import { type EconomicRelease } from "../../ifx-os/website/contracts/types";
 import { refreshFreeNewsWire } from "../services/freeNewsWireService";
 import {
@@ -287,6 +288,27 @@ export class IntelligenceController {
             const idx = quotes.findIndex((q) => q.symbol === ecbQuote.symbol);
             if (idx >= 0) {
               quotes[idx] = ecbQuote;
+            }
+          }
+        }
+
+        // Secondary fallback to freeForexProvider (ExchangeRate.Host) for metals (XAU/USD) or remaining unconfigured pairs
+        const remainingMissing = quotes
+          .filter(
+            (q) =>
+              (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) &&
+              normalizeSymbol(q.symbol) !== "BTCUSD"
+          )
+          .map((q) => q.symbol);
+
+        if (remainingMissing.length > 0) {
+          const liveFxQuotes = await freeForexProvider.getQuotes(remainingMissing);
+          for (const fxQuote of liveFxQuotes) {
+            if (fxQuote.price !== null && (fxQuote.status === "live" || fxQuote.status === "delayed")) {
+              const idx = quotes.findIndex((q) => q.symbol === fxQuote.symbol);
+              if (idx >= 0) {
+                quotes[idx] = fxQuote;
+              }
             }
           }
         }
