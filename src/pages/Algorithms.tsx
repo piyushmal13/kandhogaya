@@ -11,7 +11,6 @@ import {
   Layers,
   Terminal,
   Clock,
-  Sparkles
 } from "lucide-react";
 
 export const Algorithms: React.FC = () => {
