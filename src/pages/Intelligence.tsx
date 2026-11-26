@@ -59,15 +59,6 @@ export interface MacroNewsArticle {
   bias: "BULLISH" | "BEARISH" | "NEUTRAL";
 }
 
-interface MarketBoardQuote {
-  symbol: string;
-  label: string;
-  price: number | null;
-  changePct: number | null;
-  status: string;
-  chartSymbol: string;
-}
-
 interface UpcomingCalendarRelease {
   id: string;
   title: string;
@@ -81,15 +72,6 @@ interface UpcomingCalendarRelease {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function toFiniteNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
 }
 
 function readString(obj: Record<string, unknown>, keys: readonly string[], fallback = ""): string {
