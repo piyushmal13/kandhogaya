@@ -2,14 +2,12 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
-  Activity,
   ArrowRight,
   Calendar,
   Clock,
   Filter,
   Flame,
   Newspaper,
-  RefreshCw,
   ShieldCheck,
   TrendingDown,
   TrendingUp,
@@ -204,50 +202,6 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
   };
 }
 
-function parseMarketBoardPayload(payload: unknown): MarketBoardQuote[] {
-  const list = Array.isArray(payload)
-    ? payload
-    : isRecord(payload) && Array.isArray(payload.data)
-    ? payload.data
-    : isRecord(payload) && Array.isArray(payload.quotes)
-    ? payload.quotes
-    : isRecord(payload) && Array.isArray(payload.board)
-    ? payload.board
-    : isRecord(payload) && Array.isArray(payload.items)
-    ? payload.items
-    : [];
-
-  const quotes: MarketBoardQuote[] = [];
-  for (const item of list) {
-    if (!isRecord(item)) continue;
-    const symbol = readString(item, ["symbol", "pair", "ticker"]);
-    if (!symbol) continue;
-    const label = readString(item, ["label", "displayName", "name"], symbol);
-    const price = toFiniteNumber(item.price ?? item.last ?? item.close ?? item.bid);
-    const changePct = toFiniteNumber(item.change_24h_pct ?? item.changePct ?? item.change_pct ?? item.change24h);
-    const status = readString(item, ["status"], price !== null ? "live" : "unavailable");
-    quotes.push({
-      symbol,
-      label,
-      price,
-      changePct,
-      status,
-      chartSymbol: toChartSymbol(symbol),
-    });
-  }
-  return quotes;
-}
-
-function formatQuotePrice(symbol: string, price: number | null): string {
-  if (price === null) return "—";
-  const upper = symbol.toUpperCase();
-  if (upper.includes("JPY")) return price.toFixed(2);
-  if (upper.includes("XAU") || upper.includes("BTC") || upper.includes("S&P") || upper.includes("SPX") || upper.includes("SP500")) {
-    return price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-  return price.toFixed(4);
-}
-
 function formatRelativeOrDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Recent update";
@@ -272,38 +226,9 @@ export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsArticle[]>([]);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [feedStatus, setFeedStatus] = useState<"loading" | "available" | "unavailable">("loading");
-  const [lastUpdated, setLastUpdated] = useState<string>("Checking feed");
-
-  const [marketQuotes, setMarketQuotes] = useState<MarketBoardQuote[]>([]);
-  const [boardLoading, setBoardLoading] = useState<boolean>(true);
-  const [selectedChartSymbol, setSelectedChartSymbol] = useState<string>("XAUUSD");
+  const selectedChartSymbol = "XAUUSD";
 
   const [upcomingEvents, setUpcomingEvents] = useState<UpcomingCalendarRelease[]>([]);
-
-  const fetchMarketBoard = useCallback(async () => {
-    setBoardLoading(true);
-    try {
-      let parsed: MarketBoardQuote[] = [];
-      const res = await fetch("/api/intelligence/market-board", { headers: { Accept: "application/json" } });
-      if (res.ok) {
-        const json: unknown = await res.json();
-        parsed = parseMarketBoardPayload(json);
-      }
-      if (parsed.length === 0) {
-        const fallbackRes = await fetch("/api/intelligence/market", { headers: { Accept: "application/json" } });
-        if (fallbackRes.ok) {
-          const fallbackJson: unknown = await fallbackRes.json();
-          parsed = parseMarketBoardPayload(fallbackJson);
-        }
-      }
-      setMarketQuotes(parsed.slice(0, 8));
-    } catch {
-      setMarketQuotes([]);
-    } finally {
-      setBoardLoading(false);
-    }
-  }, []);
 
   const fetchNews = useCallback(async (cat: CategoryFilter) => {
     setIsLoading(true);
@@ -329,12 +254,8 @@ export const Intelligence: React.FC = () => {
         .filter((item): item is MacroNewsArticle => item !== null);
 
       setNews(normalized);
-      setFeedStatus(normalized.length > 0 ? "available" : "unavailable");
-      setLastUpdated(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
     } catch {
       setNews([]);
-      setFeedStatus("unavailable");
-      setLastUpdated("Feed unavailable");
     } finally {
       setIsLoading(false);
     }
@@ -397,9 +318,8 @@ export const Intelligence: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    void fetchMarketBoard();
     void fetchCalendarPreview();
-  }, [fetchMarketBoard, fetchCalendarPreview]);
+  }, [fetchCalendarPreview]);
 
   useEffect(() => {
     void fetchNews(activeFilter);
@@ -474,66 +394,6 @@ export const Intelligence: React.FC = () => {
       />
 
       <div className="min-h-screen bg-[#06080D] pt-20 pb-20 text-[#F8FAFC]">
-        {/* Top Live Multi-Asset Strip */}
-        <div className="border-y border-white/10 bg-[#0D121D]/90 backdrop-blur-md">
-          <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between gap-4 overflow-x-auto scrollbar-none">
-              <div className="flex shrink-0 items-center gap-2 pr-2">
-                <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-                  Live Market Board
-                </span>
-              </div>
-
-              {boardLoading && marketQuotes.length === 0 ? (
-                <div className="flex items-center gap-4">
-                  {["q1", "q2", "q3", "q4", "q5"].map((key) => (
-                    <div key={key} className="h-7 w-32 animate-pulse rounded-lg bg-white/5" />
-                  ))}
-                </div>
-              ) : marketQuotes.length > 0 ? (
-                <div className="flex items-center gap-2.5">
-                  {marketQuotes.map((quote) => {
-                    const isPositive = quote.changePct !== null && quote.changePct >= 0;
-                    const isSelected = selectedChartSymbol === quote.chartSymbol;
-                    return (
-                      <button
-                        key={quote.symbol}
-                        type="button"
-                        onClick={() => setSelectedChartSymbol(quote.chartSymbol)}
-                        className={`flex shrink-0 items-center gap-2.5 rounded-lg border px-3 py-1.5 text-left transition ${
-                          isSelected
-                            ? "border-[#D4AF37]/50 bg-[#D4AF37]/10"
-                            : "border-white/10 bg-[#06080D]/60 hover:border-white/20"
-                        }`}
-                      >
-                        <span className="font-mono text-[11px] font-bold text-[#F8FAFC]">{quote.label}</span>
-                        <span className="font-mono text-xs font-semibold tabular-nums text-[#CBD5E1]">
-                          {formatQuotePrice(quote.symbol, quote.price)}
-                        </span>
-                        {quote.changePct !== null && (
-                          <span
-                            className={`font-mono text-[10px] font-bold tabular-nums ${
-                              isPositive ? "text-[#10B981]" : "text-rose-400"
-                            }`}
-                          >
-                            {isPositive ? "+" : ""}
-                            {quote.changePct.toFixed(2)}%
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <span className="font-mono text-[11px] text-slate-400">
-                  Live multi-asset quotes reconnect automatically when market feeds update.
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
         {/* Editorial Desk Masthead */}
         <section className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06),transparent_65%)] pt-8 pb-6">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
