@@ -1,9 +1,7 @@
 import React from "react";
 import { PageMeta } from "../components/site/PageMeta";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
-import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
 import {
-  Cpu,
   FileText,
   CheckCircle2,
   Code2,
@@ -49,13 +47,10 @@ export const Algorithms: React.FC = () => {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_70%)] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-[0.2em] mb-6">
-              <Cpu className="w-4 h-4" /> Bespoke Algo Engineering
-            </div>
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">Custom software development</p>
 
-            <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
-              Custom trading <br />
-              <span className="text-[#D4AF37]">algorithm development</span>
+            <h1 className="mx-auto max-w-4xl text-[clamp(1.8rem,7vw,3rem)] font-semibold leading-[1.12] tracking-tight text-white sm:text-6xl">
+              Custom trading <span className="text-[#D4AF37]">algorithm development</span>
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto mt-5 leading-relaxed font-sans">
@@ -72,11 +67,6 @@ export const Algorithms: React.FC = () => {
               </button>
             </div>
           </div>
-        </section>
-
-        {/* Cinematic MQL5 / Python Scope Walkthrough */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
-          <CinematicTerminalExplainer variant="algos" />
         </section>
 
         {/* 5-Step Process Section */}
