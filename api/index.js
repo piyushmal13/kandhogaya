@@ -6521,9 +6521,12 @@ var MarketAdapter = class {
         delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
       });
       this.providerConfigured = true;
-    } else {
+    } else if (this.publicDisplayAuthorized) {
       this.primaryProvider = new FreeForexProvider();
       this.providerConfigured = true;
+    } else {
+      this.primaryProvider = new FreeForexProvider();
+      this.providerConfigured = false;
     }
     this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1e3;
     this.refreshIntervalMs = Math.max(15 * 60 * 1e3, refreshInterval);
@@ -6559,7 +6562,7 @@ var MarketAdapter = class {
     const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
     if (normalized.length === 0)
       return [];
-    if (!this.providerConfigured) {
+    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
       return normalized.map((symbol) => ({
         symbol,
         price: null,
@@ -6569,7 +6572,7 @@ var MarketAdapter = class {
         status: "unconfigured",
         timestamp: "",
         delay_seconds: 0,
-        source: "Market data provider not configured"
+        source: !this.publicDisplayAuthorized ? "Public redistribution authorization required" : "Provider key not configured"
       }));
     }
     if (this.sharedStore) {

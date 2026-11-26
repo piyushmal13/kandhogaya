@@ -53,19 +53,21 @@ export const LiveMacroTicker: React.FC = () => {
 
   const displayList = pairs.length > 0 ? [...pairs, ...pairs] : [];
 
-  const availablePairs = pairs.filter((p) => p.rawPrice !== null);
-
   return (
     <div
       role="region"
       aria-label="Market rates ticker"
       className="fixed top-0 inset-x-0 z-50 h-8 bg-[#06080D]/95 border-b border-white/[0.08] backdrop-blur-md overflow-hidden select-none flex items-center"
     >
-      {availablePairs.length > 0 ? (
+      {pairs.length > 0 ? (
         <div className="animate-ticker-roam flex items-center">
           {displayList.map((pair, idx) => {
             const isLive = pair.status === "live" && pair.rawPrice !== null;
-            const displayStatus = isLive ? "live" : pair.status === "live" ? "unavailable" : pair.status;
+            const displayStatus: MarketTickerItem["status"] = isLive
+              ? "live"
+              : pair.rawPrice === null || pair.status === "unavailable"
+              ? "unavailable"
+              : pair.status;
             return (
               <div
                 key={`${pair.symbol}-${idx}`}
@@ -86,7 +88,7 @@ export const LiveMacroTicker: React.FC = () => {
         </div>
       ) : (
         <div className="px-4 font-mono text-[10px] tracking-wider text-white/45">
-          Market quotes are updating
+          MARKET DATA UNAVAILABLE
         </div>
       )}
     </div>

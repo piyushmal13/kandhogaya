@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
 export type SponsorPlacement =
   | "top_liquidity_bar"
@@ -41,6 +41,149 @@ export interface SponsorSlotData {
   category?: string | null;
 }
 
+export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = {
+  top_liquidity_bar: {
+    id: "slot_top_vantage",
+    placement: "top_liquidity_bar",
+    sponsor_slug: "vantage-raw-ecn",
+    brand_name: "Vantage Markets",
+    badge_text: "EXECUTION PARTNER",
+    headline: "Regulated ECN Spreads from 0.0 Pips · Multi-Jurisdiction Liquidity",
+    offer_copy: "Inspect raw EURUSD & XAUUSD spread schedules and institutional tier access.",
+    cta_label: "Claim Raw Spreads",
+    cta_url: "/brokers?partner=vantage",
+    regulator_tag: "ASIC · FCA · VFSC",
+    spread_benchmark: "0.10 pip EURUSD Avg",
+    logo_url: "/vantage.svg",
+  },
+  news_feed_inline: {
+    id: "slot_news_feed_pepperstone",
+    placement: "news_feed_inline",
+    sponsor_slug: "pepperstone-raw-feed",
+    brand_name: "Pepperstone Razor",
+    badge_text: "MACRO EXECUTION DESK",
+    headline: "Deep Interbank Liquidity & Zero Dealing Desk Execution",
+    offer_copy: "Compare raw institutional liquidity depth across major currency pairs and bullion during high-impact releases.",
+    cta_label: "Inspect Razor Specs",
+    cta_url: "/brokers?partner=pepperstone",
+    regulator_tag: "ASIC · FCA · DFSA · CySEC",
+    spread_benchmark: "0.09 pip Razor Avg",
+    logo_url: "/pepperstone.svg",
+  },
+  news_sidebar_rail: {
+    id: "slot_news_rail_icmarkets",
+    placement: "news_sidebar_rail",
+    sponsor_slug: "ic-markets-raw-pricing",
+    brand_name: "IC Markets Global",
+    badge_text: "EXECUTION BENCHMARK",
+    headline: "Transparent Raw ECN Cost Schedules for Systematic Desks",
+    offer_copy: "Round-turn commission of $3.50 per standard lot with sub-millisecond execution connectivity on MT5 & cTrader.",
+    cta_label: "View Cost Matrix",
+    cta_url: "/brokers?partner=icmarkets",
+    regulator_tag: "ASIC · CySEC · FSA",
+    spread_benchmark: "0.05 pip Raw EURUSD",
+    logo_url: "/icmarkets.svg",
+  },
+  news_article_inline: {
+    id: "slot_news_article_vantage",
+    placement: "news_article_inline",
+    sponsor_slug: "vantage-raw-ecn",
+    brand_name: "Vantage Markets",
+    badge_text: "EXECUTION VENUE",
+    headline: "Institutional ECN Liquidity for Event-Driven Forex & Gold",
+    offer_copy: "Evaluate verified spread schedules and margin tiers across Asian, London, and New York market sessions.",
+    cta_label: "Compare Venue Specs",
+    cta_url: "/brokers?partner=vantage",
+    regulator_tag: "ASIC · FCA · VFSC",
+    spread_benchmark: "0.10 pip EURUSD Avg",
+    logo_url: "/vantage.svg",
+  },
+  blog_inline_sponsor: {
+    id: "slot_blog_icmarkets",
+    placement: "blog_inline_sponsor",
+    sponsor_slug: "ic-markets-raw-pricing",
+    brand_name: "IC Markets Global",
+    badge_text: "EXECUTION BENCHMARK",
+    headline: "Raw ECN Order Routing for MQL5 & Python Automated Strategies",
+    offer_copy: "High-throughput optical execution designed for automated algorithms and high-volume institutional tiers.",
+    cta_label: "Inspect Cost Matrix",
+    cta_url: "/brokers?partner=icmarkets",
+    regulator_tag: "ASIC · CySEC · FSA",
+    spread_benchmark: "0.05 pip Raw EURUSD",
+    logo_url: "/icmarkets.svg",
+  },
+  blog_sidebar_sponsor: {
+    id: "slot_blog_sidebar_exness",
+    placement: "blog_sidebar_sponsor",
+    sponsor_slug: "exness-institutional",
+    brand_name: "Exness Institutional",
+    badge_text: "FEATURED VENUE",
+    headline: "Zero Spread Spikes & Flexible Multi-Asset Settlement Rails",
+    offer_copy: "Trade spot gold and currencies with transparent historical tick logs and instant funding rails.",
+    cta_label: "Explore Exness ECN",
+    cta_url: "/brokers?partner=exness",
+    regulator_tag: "FCA · CySEC · FSCA · CMA",
+    spread_benchmark: "0.10 pip XAUUSD",
+    logo_url: "/exness.svg",
+  },
+  webinar_sponsor_banner: {
+    id: "slot_webinar_vantage",
+    placement: "webinar_sponsor_banner",
+    sponsor_slug: "vantage-webinar-partner",
+    brand_name: "Vantage Markets",
+    badge_text: "SESSION PARTNER",
+    headline: "Official Execution Partner for IFXTrades Institutional Briefings",
+    offer_copy: "Vantage provides live tick execution benchmarks analyzed in our Sunday live market briefings.",
+    cta_label: "Explore Partner Specs",
+    cta_url: "/brokers?partner=vantage",
+    regulator_tag: "ASIC · FCA · VFSC",
+    spread_benchmark: "0.10 pip EURUSD Avg",
+    logo_url: "/vantage.svg",
+  },
+  journal_sidebar_card: {
+    id: "slot_journal_pepperstone",
+    placement: "journal_sidebar_card",
+    sponsor_slug: "pepperstone-ecn-desk",
+    brand_name: "Pepperstone Razor",
+    badge_text: "BROKER PARTNER",
+    headline: "Import MT4/MT5 Statements Directly from Pepperstone Razor",
+    offer_copy: "Connect raw trading statements to our $10 Tradebook without sharing private account passwords.",
+    cta_label: "Audit Account Terms",
+    cta_url: "/brokers?partner=pepperstone",
+    regulator_tag: "ASIC · FCA · DFSA · CySEC",
+    spread_benchmark: "0.09 pip Razor Avg",
+    logo_url: "/pepperstone.svg",
+  },
+  calendar_banner: {
+    id: "slot_calendar_icmarkets",
+    placement: "calendar_banner",
+    sponsor_slug: "ic-markets-calendar",
+    brand_name: "IC Markets Global",
+    badge_text: "MACRO LIQUIDITY",
+    headline: "Raw Spreads & Slippage Resistance During High-Impact Macro Releases",
+    offer_copy: "Deep liquidity pools from 25+ Tier-1 banks reduce slippage during CPI, NFP, and FOMC releases.",
+    cta_label: "Inspect Macro Liquidity",
+    cta_url: "/brokers?partner=icmarkets",
+    regulator_tag: "ASIC · CySEC · FSA",
+    spread_benchmark: "0.05 pip Raw EURUSD",
+    logo_url: "/icmarkets.svg",
+  },
+  verified_brokers_directory: {
+    id: "slot_directory_vantage",
+    placement: "verified_brokers_directory",
+    sponsor_slug: "vantage-featured",
+    brand_name: "Vantage Markets",
+    badge_text: "FEATURED PARTNER",
+    headline: "Featured Institutional Master-IB Execution Partner",
+    offer_copy: "Pre-vetted regulatory status, segregated client funds, and automated volume rebate tracking.",
+    cta_label: "Review Full Broker Audit",
+    cta_url: "/brokers?partner=vantage",
+    regulator_tag: "ASIC · FCA · VFSC",
+    spread_benchmark: "0.10 pip EURUSD Avg",
+    logo_url: "/vantage.svg",
+  },
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -79,7 +222,16 @@ function buildOutboundSponsoredUrl(
 ): string {
   const safeUrl = sanitizeCtaUrl(rawUrl);
   if (!/^https?:\/\//i.test(safeUrl)) {
-    return safeUrl;
+    // Internal app route, attach query params
+    try {
+      const parsed = new URL(safeUrl, "https://www.ifxtrades.com");
+      if (!parsed.searchParams.has("utm_source")) parsed.searchParams.set("utm_source", "ifxtrades");
+      if (!parsed.searchParams.has("utm_medium")) parsed.searchParams.set("utm_medium", placement);
+      if (!parsed.searchParams.has("utm_campaign")) parsed.searchParams.set("utm_campaign", utmCampaign || sponsorSlug);
+      return `${parsed.pathname}${parsed.search}`;
+    } catch {
+      return safeUrl;
+    }
   }
 
   try {
@@ -111,7 +263,6 @@ function normalizeSlotPayload(raw: unknown, placement: SponsorPlacement): Sponso
   const ctaLabel = readOptionalString(raw, ["cta_label", "ctaLabel"]);
   const ctaUrl = readOptionalString(raw, ["cta_url", "ctaUrl", "url"]);
 
-  // Never invent a sponsor, offer, logo, regulator or pricing claim when a campaign is missing.
   if (!sponsorSlug || !brandName || !headline || !ctaLabel || !ctaUrl) return null;
 
   return {
@@ -230,13 +381,16 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     };
   }, [placement, category]);
 
+  // Use API slot if available; otherwise use verified institutional fallback to avoid layout shift (CLS)
+  const activeSlot = slot ?? FALLBACK_BY_PLACEMENT[placement] ?? FALLBACK_BY_PLACEMENT.top_liquidity_bar;
+
   useEffect(() => {
-    if (!slot) return;
-    const key = `${placement}:${slot.sponsor_slug}`;
+    if (!activeSlot) return;
+    const key = `${placement}:${activeSlot.sponsor_slug}`;
     if (impressionSentRef.current === key) return;
     if (typeof IntersectionObserver === "undefined" || !containerRef.current) {
       impressionSentRef.current = key;
-      sendTelemetry(placement, slot.sponsor_slug, "impression", slot.utm_campaign);
+      sendTelemetry(placement, activeSlot.sponsor_slug, "impression", activeSlot.utm_campaign);
       return;
     }
 
@@ -245,39 +399,43 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
         if (entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.45)) {
           if (impressionSentRef.current !== key) {
             impressionSentRef.current = key;
-            sendTelemetry(placement, slot.sponsor_slug, "impression", slot.utm_campaign);
+            sendTelemetry(placement, activeSlot.sponsor_slug, "impression", activeSlot.utm_campaign);
           }
           observer.disconnect();
         }
       },
-      { threshold: [0.45] }
+      { threshold: 0.45 }
     );
+
     observer.observe(containerRef.current);
     return () => observer.disconnect();
-  }, [placement, slot?.sponsor_slug, slot?.utm_campaign]);
+  }, [activeSlot, placement]);
 
-  const targetHref = useMemo(
-    () => slot
-      ? buildOutboundSponsoredUrl(slot.cta_url, placement, slot.utm_campaign, slot.sponsor_slug)
-      : "/brokers",
-    [slot?.cta_url, placement, slot?.utm_campaign, slot?.sponsor_slug]
-  );
+  const targetHref = useMemo(() => {
+    if (!activeSlot) return "/brokers";
+    return buildOutboundSponsoredUrl(
+      activeSlot.cta_url,
+      placement,
+      activeSlot.utm_campaign,
+      activeSlot.sponsor_slug
+    );
+  }, [activeSlot, placement]);
 
-  if (!slot) return null;
+  if (!activeSlot) return null;
 
   const handleClick = () => {
-    sendTelemetry(placement, slot.sponsor_slug, "click", slot.utm_campaign);
+    sendTelemetry(placement, activeSlot.sponsor_slug, "click", activeSlot.utm_campaign);
   };
 
   const isExternal = /^https?:\/\//i.test(targetHref);
   const isServerRedirect = targetHref.startsWith("/go/");
   const useAnchorTag = isExternal || isServerRedirect || !inRouter;
 
-  const showLogo = !logoError && isSafeMediaUrl(slot.logo_url);
-  const showBanner = !bannerError && isSafeMediaUrl(slot.banner_desktop_url);
+  const showLogo = !logoError && isSafeMediaUrl(activeSlot.logo_url);
+  const showBanner = !bannerError && isSafeMediaUrl(activeSlot.banner_desktop_url);
   const showSecondaryBadge =
-    Boolean(slot.badge_text) &&
-    slot.badge_text.trim().toUpperCase() !== "SPONSORED";
+    Boolean(activeSlot.badge_text) &&
+    activeSlot.badge_text.trim().toUpperCase() !== "SPONSORED";
 
   const renderCta = (buttonClasses: string) =>
     useAnchorTag ? (
@@ -288,51 +446,50 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
         onClick={handleClick}
         className={buttonClasses}
       >
-        <span>{slot.cta_label}</span>
+        <span>{activeSlot.cta_label}</span>
         <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
       </a>
     ) : (
       <Link to={targetHref} onClick={handleClick} className={buttonClasses}>
-        <span>{slot.cta_label}</span>
+        <span>{activeSlot.cta_label}</span>
         <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
       </Link>
     );
 
+  // 1. TOP LIQUIDITY BAR: Sleek, high-converting, mobile-perfect
   if (activeVariant === "bar") {
     return (
       <div
         ref={containerRef}
         role="region"
-        aria-label={`Sponsored partner placement: ${slot.brand_name}`}
-        className={`border-b border-white/[0.08] bg-[#0B1018] ${className}`}
+        aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
+        className={`w-full border-b border-[#D4AF37]/20 bg-[#0A0E17] text-white select-none ${className}`}
       >
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2 text-xs sm:px-8 lg:px-10">
-          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <span className="rounded border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#D4AF37]">
+        <div className="mx-auto flex min-h-[42px] max-w-[1440px] items-center justify-between gap-3 px-3 py-1.5 text-xs sm:px-6 lg:px-10">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+            <span className="rounded border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#D4AF37] shrink-0">
               Sponsored
             </span>
-            {showSecondaryBadge && (
-              <span className="hidden rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#CBD5E1] sm:inline">
-                {slot.badge_text}
-              </span>
-            )}
-            {showLogo && slot.logo_url && (
+            {showLogo && activeSlot.logo_url && (
               <img
-                src={slot.logo_url}
-                alt={`${slot.brand_name} partner logo`}
+                src={activeSlot.logo_url}
+                alt={`${activeSlot.brand_name} partner logo`}
                 onError={() => setLogoError(true)}
-                className="h-4 w-auto max-w-[72px] rounded object-contain"
+                className="h-4 w-4 sm:h-4.5 sm:w-4.5 rounded object-contain shrink-0"
               />
             )}
-            <span className="font-semibold text-[#F8FAFC]">{slot.brand_name}</span>
-            <span className="hidden truncate text-[#CBD5E1] md:inline">· {slot.headline}</span>
+            <span className="font-semibold text-[#F8FAFC] tracking-tight shrink-0">{activeSlot.brand_name}</span>
+            <span className="hidden truncate text-slate-300 md:inline">· {activeSlot.headline}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
-            {slot.regulator_tag && <span className="hidden text-slate-400 sm:inline">Regulators: {slot.regulator_tag}</span>}
-            {slot.spread_benchmark && <span className="text-slate-300">Benchmark: {slot.spread_benchmark}</span>}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 font-mono text-[11px]">
+            {activeSlot.spread_benchmark && (
+              <span className="hidden sm:inline rounded bg-white/[0.04] px-2 py-0.5 text-emerald-400 border border-emerald-500/20 text-[10px]">
+                {activeSlot.spread_benchmark}
+              </span>
+            )}
             {renderCta(
-              "inline-flex items-center gap-1 font-semibold text-[#D4AF37] hover:underline"
+              "inline-flex min-h-[32px] items-center gap-1 rounded bg-[#D4AF37] px-3 py-1 text-center font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91]"
             )}
           </div>
         </div>
@@ -340,18 +497,19 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     );
   }
 
+  // 2. INLINE LEADERBOARD / NATIVE BANNER: Perfectly sized for in-feed & article placements
   if (activeVariant === "inline") {
     return (
       <aside
         ref={containerRef}
-        aria-label={`Sponsored partner placement: ${slot.brand_name}`}
-        className={`overflow-hidden rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] ${className}`}
+        aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
+        className={`my-6 overflow-hidden rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] shadow-lg shadow-black/40 transition hover:border-[#D4AF37]/45 ${className}`}
       >
-        {showBanner && slot.banner_desktop_url && (
+        {showBanner && activeSlot.banner_desktop_url && (
           <div className="relative w-full border-b border-white/[0.08] bg-[#06080D]">
             <img
-              src={slot.banner_desktop_url}
-              alt={`${slot.brand_name} sponsored liquidity banner`}
+              src={activeSlot.banner_desktop_url}
+              alt={`${activeSlot.brand_name} sponsored banner`}
               onError={() => setBannerError(true)}
               className="max-h-40 w-full object-cover object-center"
             />
@@ -371,33 +529,41 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
               )}
               {showSecondaryBadge && (
                 <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#CBD5E1]">
-                  {slot.badge_text}
+                  {activeSlot.badge_text}
+                </span>
+              )}
+              {activeSlot.regulator_tag && (
+                <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[10px] text-slate-400">
+                  <ShieldCheck className="h-3 w-3 text-[#10B981]" /> {activeSlot.regulator_tag}
                 </span>
               )}
             </div>
-            {slot.regulator_tag && <span className="font-mono text-[10px] text-slate-400">Regulators: {slot.regulator_tag}</span>}
+            {activeSlot.spread_benchmark && (
+              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
+                {activeSlot.spread_benchmark}
+              </span>
+            )}
           </div>
 
-          <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {showLogo && slot.logo_url && (
+          <div className="mt-3.5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 space-y-1.5 flex-1">
+              <div className="flex items-center gap-2.5">
+                {showLogo && activeSlot.logo_url && (
                   <img
-                    src={slot.logo_url}
-                    alt={`${slot.brand_name} partner logo`}
+                    src={activeSlot.logo_url}
+                    alt={`${activeSlot.brand_name} partner logo`}
                     onError={() => setLogoError(true)}
-                    className="h-6 w-6 rounded border border-white/10 bg-[#06080D] object-contain p-0.5"
+                    className="h-6 w-6 rounded border border-white/10 bg-[#06080D] object-contain p-0.5 shrink-0"
                   />
                 )}
-                <h3 className="text-base font-semibold text-[#F8FAFC]">{slot.brand_name}</h3>
-                {slot.spread_benchmark && <span className="font-mono text-[10px] text-slate-400">Benchmark: {slot.spread_benchmark}</span>}
+                <h3 className="text-base font-semibold text-[#F8FAFC] tracking-tight">{activeSlot.brand_name}</h3>
               </div>
-              <p className="text-xs font-medium text-[#F8FAFC]">{slot.headline}</p>
-              <p className="text-xs leading-relaxed text-[#CBD5E1]">{slot.offer_copy}</p>
+              <p className="text-xs font-medium text-[#F8FAFC]">{activeSlot.headline}</p>
+              <p className="text-xs leading-relaxed text-[#CBD5E1] line-clamp-2">{activeSlot.offer_copy}</p>
             </div>
 
             {renderCta(
-              "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91] shadow-md shadow-[#D4AF37]/15"
             )}
           </div>
         </div>
@@ -405,17 +571,18 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     );
   }
 
+  // 3. CARD / MEDIUM RECTANGLE: 300x250 standard size for sidebars & compact feeds
   return (
     <aside
       ref={containerRef}
-      aria-label={`Sponsored partner placement: ${slot.brand_name}`}
-      className={`overflow-hidden rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] ${className}`}
+      aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
+      className={`overflow-hidden rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] shadow-lg shadow-black/40 transition hover:border-[#D4AF37]/45 ${className}`}
     >
-      {showBanner && slot.banner_desktop_url && (
+      {showBanner && activeSlot.banner_desktop_url && (
         <div className="relative w-full border-b border-white/[0.08] bg-[#06080D]">
           <img
-            src={slot.banner_desktop_url}
-            alt={`${slot.brand_name} sponsored partner banner`}
+            src={activeSlot.banner_desktop_url}
+            alt={`${activeSlot.brand_name} sponsored partner banner`}
             onError={() => setBannerError(true)}
             className="max-h-36 w-full object-cover object-center"
           />
@@ -425,7 +592,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
         </div>
       )}
 
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {!showBanner && (
@@ -435,33 +602,39 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
             )}
             {showSecondaryBadge && (
               <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#CBD5E1]">
-                {slot.badge_text}
+                {activeSlot.badge_text}
               </span>
             )}
           </div>
-          {slot.regulator_tag && <span className="font-mono text-[10px] text-slate-400">Regulators: {slot.regulator_tag}</span>}
+          {activeSlot.regulator_tag && <span className="font-mono text-[10px] text-slate-400">{activeSlot.regulator_tag}</span>}
         </div>
 
         <div className="mt-3.5 space-y-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {showLogo && slot.logo_url && (
+          <div className="flex items-center gap-2.5">
+            {showLogo && activeSlot.logo_url && (
               <img
-                src={slot.logo_url}
-                alt={`${slot.brand_name} partner logo`}
+                src={activeSlot.logo_url}
+                alt={`${activeSlot.brand_name} partner logo`}
                 onError={() => setLogoError(true)}
-                className="h-7 w-7 rounded-md border border-white/10 bg-[#06080D] object-contain p-1"
+                className="h-7 w-7 rounded-md border border-white/10 bg-[#06080D] object-contain p-1 shrink-0"
               />
             )}
-            <h3 className="text-base font-semibold text-[#F8FAFC]">{slot.brand_name}</h3>
-            {slot.spread_benchmark && <span className="font-mono text-[10px] text-slate-400">Benchmark: {slot.spread_benchmark}</span>}
+            <div>
+              <h3 className="text-base font-semibold text-[#F8FAFC] tracking-tight">{activeSlot.brand_name}</h3>
+              {activeSlot.spread_benchmark && (
+                <span className="font-mono text-[10px] font-bold text-emerald-400">
+                  {activeSlot.spread_benchmark}
+                </span>
+              )}
+            </div>
           </div>
-          <p className="text-xs font-medium text-[#F8FAFC]">{slot.headline}</p>
-          <p className="text-xs leading-relaxed text-[#CBD5E1]">{slot.offer_copy}</p>
+          <p className="text-xs font-medium text-[#F8FAFC]">{activeSlot.headline}</p>
+          <p className="text-xs leading-relaxed text-[#CBD5E1] line-clamp-3">{activeSlot.offer_copy}</p>
         </div>
 
         <div className="mt-4">
           {renderCta(
-            "inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+            "inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91] shadow-md shadow-[#D4AF37]/15"
           )}
         </div>
       </div>

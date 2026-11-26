@@ -139,11 +139,13 @@ export class MarketAdapter {
         delaySeconds: Number.isFinite(configuredDelay) ? configuredDelay : 900
       });
       this.providerConfigured = true;
-    } else {
-      // No licensed Twelve Data redistribution key: fall back to the free live
-      // forex feed so FX/metals show real prices instead of reference rates.
+    } else if (this.publicDisplayAuthorized) {
+      // Public display authorized but no Twelve Data key: fall back to the free live forex feed
       this.primaryProvider = new FreeForexProvider();
       this.providerConfigured = true;
+    } else {
+      this.primaryProvider = new FreeForexProvider();
+      this.providerConfigured = false;
     }
     this.maxStaleMs = options.maxStaleMs ?? 60 * 60 * 1000;
     this.refreshIntervalMs = Math.max(15 * 60 * 1000, refreshInterval);
@@ -179,11 +181,13 @@ export class MarketAdapter {
     const normalized = [...new Set(symbols.map((symbol) => this.normalizeSymbol(symbol)))];
     if (normalized.length === 0) return [];
 
-    if (!this.providerConfigured) {
+    if (!this.publicDisplayAuthorized || !this.providerConfigured) {
       return normalized.map(symbol => ({
         symbol, price: null, change_24h_pct: null, bid: null, ask: null,
         status: 'unconfigured' as const, timestamp: '', delay_seconds: 0,
-        source: 'Market data provider not configured'
+        source: !this.publicDisplayAuthorized
+          ? 'Public redistribution authorization required'
+          : 'Provider key not configured'
       }));
     }
 

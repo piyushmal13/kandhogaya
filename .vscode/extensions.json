@@ -2,6 +2,7 @@
     "recommendations": [
         "anthropic.claude-code",
         "openai.chatgpt",
-        "fiatinnovations.ola-code-buddy"
+        "fiatinnovations.ola-code-buddy",
+        "sumitkumarsingh.free-repo-agent"
     ]
 }
