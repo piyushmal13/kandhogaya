@@ -220,13 +220,12 @@ export const Home: React.FC = () => {
                 transition={{ duration: 0.35 }}
                 className="space-y-5"
               >
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">
-                  <span>Est. 2018</span>
-                  <span className="text-white/30">·</span>
-                  <span className="text-slate-300">Market Intelligence &amp; Quant Software</span>
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm">
+                  <span className="font-semibold tracking-[0.12em] text-[#D4AF37]">EST. 2018</span>
+                  <span className="text-slate-400">Independent market intelligence &amp; quantitative software</span>
                 </div>
 
-                <h1 className="max-w-2xl text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-[#F8FAFC] sm:text-5xl">
+                <h1 className="max-w-2xl text-[clamp(1.8rem,6.5vw,3.25rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-[#F8FAFC] sm:text-5xl">
                   Real-time market desk, trade diagnostics &amp; execution audits.
                 </h1>
 
@@ -234,40 +233,32 @@ export const Home: React.FC = () => {
                     Built for independent forex, gold, and index traders. Track live macro catalysts with instant market context, audit raw broker execution costs, log trades cleanly in the $10 Tradebook, or scope white-box MT4/MT5 software.
                   </p>
 
-                <div className="flex flex-wrap gap-3 pt-1">
+                <div className="grid max-w-2xl grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3">
                   <Link
                     to="/journal"
-                    className="inline-flex items-center gap-2 rounded-md bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91]"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#D4AF37] px-3 py-2.5 text-center font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#06080D] transition hover:bg-[#E8CC91] sm:text-xs"
                   >
                     Open $10 Tradebook <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[#0D121D] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:border-[#D4AF37]/50"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-white/15 bg-[#0D121D] px-3 py-2.5 text-center font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-white transition hover:border-[#D4AF37]/50 sm:text-xs"
                   >
                     Live News Wire <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/brokers"
-                    className="inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-300 transition hover:border-white/25 hover:text-white"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-white/10 px-3 py-2.5 text-center font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-300 transition hover:border-white/25 hover:text-white sm:text-xs"
                   >
                     Broker Spreads
                   </Link>
                 </div>
               </motion.div>
 
-              {/* Market Positioning Summary */}
-              <div className="pt-2 border-t border-white/[0.08] pt-4">
-                <div className="grid gap-4 md:grid-cols-2 text-xs">
-                  <div className="p-3 rounded bg-[#0D121D] border border-white/[0.06]">
-                    <div className="font-mono text-[10px] font-bold uppercase text-[#38BDF8]">Zero Custody</div>
-                    <div className="mt-0.5 text-slate-400">Never holds client funds or executes retail orders.</div>
-                  </div>
-                  <div className="p-3 rounded bg-[#0D121D] border border-white/[0.06]">
-                    <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">Non-Custodial Pass</div>
-                    <div className="mt-0.5 text-slate-400">USDT / USDC on-chain settlement verification.</div>
-                  </div>
-                </div>
+              <div className="border-t border-white/[0.08] pt-4">
+                <p className="max-w-xl text-xs leading-6 text-slate-400">
+                  IFXTrades is an independent financial software and market research publisher. We do not hold client funds or execute retail orders.
+                </p>
               </div>
             </div>
 
@@ -313,19 +304,8 @@ export const Home: React.FC = () => {
                       </div>
                     ))
                   ) : (
-                    <div className="py-5 text-center">
-                      <div className="text-slate-500 text-xs">Market data initializing…</div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          marketService.getMarketPairs().then((data) => {
-                            if (Array.isArray(data)) setQuotes(data.slice(0, 6));
-                          });
-                        }}
-                        className="mt-3 inline-flex items-center gap-1.5 rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[11px] font-bold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
-                      >
-                        <ArrowRight className="h-3 w-3" /> Retry Feed
-                      </button>
+                    <div className="py-5 text-sm leading-6 text-slate-400">
+                      Quotes are temporarily unavailable. Source data will appear here when it is available.
                     </div>
                   )}
                 </div>
@@ -403,19 +383,8 @@ export const Home: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-[11px]">
-                <div>
-                  <div className="font-mono text-[10px] font-bold uppercase text-[#D4AF37]">Zero Custody</div>
-                  <div className="mt-0.5 text-slate-400">Never holds client funds or executes orders.</div>
-                </div>
-                <div>
-                  <div className="font-mono text-[10px] font-bold uppercase text-[#38BDF8]">Live Feeds</div>
-                  <div className="mt-0.5 text-slate-400">Verified macro, FX &amp; bullion sources.</div>
-                </div>
-                <div>
-                  <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">On-Chain Pass</div>
-                  <div className="mt-0.5 text-slate-400">USDT / USDC non-custodial verification.</div>
-                </div>
+              <div className="border-t border-white/[0.08] pt-4 text-xs leading-6 text-slate-400">
+                IFXTrades provides software and market research. It does not hold client funds or execute retail orders.
               </div>
             </div>
           </div>
