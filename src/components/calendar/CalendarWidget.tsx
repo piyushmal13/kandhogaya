@@ -1,11 +1,9 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import {
   Calendar as CalendarIcon,
   Search,
   ShieldAlert,
-  ArrowUpRight,
   ChevronRight,
 } from "lucide-react";
 import { ExplainWithAiButton } from "../intelligence/AiEventExplainerModal";
