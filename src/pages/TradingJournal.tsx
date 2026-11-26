@@ -28,7 +28,6 @@ import { StatementImportModal } from "../components/journal/StatementImportModal
 import { TradebookDiagnosticsPanel } from "../components/journal/TradebookDiagnosticsPanel";
 import { TradeInterrogationModal } from "../components/journal/TradeInterrogationModal";
 import { TradeReplayCanvas } from "../components/journal/TradeReplayCanvas";
-import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import {
@@ -200,7 +199,6 @@ export const TradingJournal: React.FC = () => {
   const [calendarEvents, setCalendarEvents] = useState<CalendarReleaseInput[]>([]);
   const [interrogatingItem, setInterrogatingItem] = useState<{ trade: TradeExecution; key: string } | null>(null);
   const [replayingTrade, setReplayingTrade] = useState<TradeExecution | null>(null);
-  const [showWalkthrough, setShowWalkthrough] = useState(false);
   const [deskRules, setDeskRules] = useState<DeskRulesConfig>(() => {
     try {
       const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_rules") : null;
@@ -687,8 +685,8 @@ export const TradingJournal: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+    <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-24 pb-16 sm:pt-28 sm:pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-10">
 
         {/* Header Hero Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -697,24 +695,16 @@ export const TradingJournal: React.FC = () => {
               <BookOpen className="w-3.5 h-3.5 text-[#D4AF37]" />
               Systematic Execution Diary
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black text-[#F8FAFC] tracking-tight uppercase">
-              Advanced Trading <br />
-              <span className="italic font-serif text-[#D4AF37]">Journal &amp; Analytics.</span>
+            <h1 className="text-2xl leading-tight font-semibold text-[#F8FAFC] tracking-tight sm:text-4xl">
+              Tradebook <span className="text-[#D4AF37]">performance &amp; review</span>
             </h1>
             <p className="text-xs sm:text-sm text-white/60 max-w-xl">
-              Track executions, audit drawdowns, and import MT4/MT5 statements. Audited financial metrics, cryptographically verified track records, and automated risk enforcement.
+              Review your execution history, track drawdowns, and import MT4/MT5 statements. Performance summaries are calculated from the records you add or import.
             </p>
           </div>
 
           {/* Quick Import & Pro Pass Actions */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setShowWalkthrough((v) => !v)}
-              className="px-4 py-2.5 rounded-xl border border-white/15 bg-[#0D121D] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37]"
-            >
-              {showWalkthrough ? "Hide System Walkthrough" : "Watch Interactive Walkthrough"}
-            </button>
+          <div className="grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap">
             {!user && (
               <button
                 type="button"
@@ -779,11 +769,6 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* Optional Interactive System Walkthrough */}
-        {showWalkthrough && (
-          <CinematicTerminalExplainer variant="tradebook" />
-        )}
-
         {/* Always-On Pre-Warning & Overtrading Lockout Strip */}
         {diagnostics.preWarnings.length > 0 && diagnostics.preWarnings[0].severity !== "CLEAR" && (
           <div
@@ -810,55 +795,33 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* Myfxbook-Grade Cryptographically Verified Track Record Badge */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#09121D] to-[#0D121D] border border-[#D4AF37]/35 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-widest">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Cryptographically Verified Record
-                </span>
-                <span className="text-[10px] font-mono text-slate-400 px-2 py-0.5 rounded bg-white/[0.03] border border-white/5">
-                  Audit Hash: SHA256-MT5-{trades.length > 0 ? (trades.length * 8191).toString(16).toUpperCase() : "AUTHENTIC"}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight uppercase">
-                Audited Performance Track Record &amp; Risk Matrix
-              </h2>
-              <p className="text-xs text-slate-300 max-w-2xl font-sans leading-relaxed">
-                Statement metrics parsed directly from closed terminal ticket logs. Zero investor password sharing required. Compliant with proprietary trading desk audit standards.
-              </p>
+        <section className="rounded-xl border border-white/[0.08] bg-[#0D121D] p-4 sm:p-5">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-white">Trade performance</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
+              Calculated from the journal records currently loaded. Imported statements and manually entered trades remain your source records.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-white/10 bg-[#06080D] p-3 text-center font-mono text-xs">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Stop-loss compliance</div>
+              <div className={`mt-1 text-base font-bold ${Number(noSlComplianceRate) >= 95 ? "text-emerald-400" : "text-rose-400"}`}>{noSlComplianceRate}%</div>
+              <div className="text-[10px] text-slate-500">Trades with a stop loss</div>
             </div>
-
-            <div className="flex items-center gap-4 shrink-0 font-mono text-xs">
-              <div className="p-3 rounded-xl bg-[#06080D] border border-white/10 text-center min-w-[110px]">
-                <div className="text-[9px] uppercase tracking-wider text-slate-400">Compliance</div>
-                <div className={`text-base font-black ${Number(noSlComplianceRate) >= 95 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {noSlComplianceRate}%
-                </div>
-                <div className="text-[8px] text-slate-500">Stop-Loss Guard</div>
+            <div className="rounded-lg border border-white/10 bg-[#06080D] p-3 text-center font-mono text-xs">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Expectancy</div>
+              <div className="mt-1 text-base font-bold text-[#D4AF37]">
+                {metrics.expectancy >= 0 ? `+$${metrics.expectancy.toFixed(2)}` : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
               </div>
-
-              <div className="p-3 rounded-xl bg-[#06080D] border border-white/10 text-center min-w-[110px]">
-                <div className="text-[9px] uppercase tracking-wider text-slate-400">Expectancy</div>
-                <div className="text-base font-black text-[#D4AF37]">
-                  {metrics.expectancy >= 0 ? `+$${metrics.expectancy.toFixed(2)}` : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
-                </div>
-                <div className="text-[8px] text-slate-500">Per Trade Return</div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-[#06080D] border border-white/10 text-center min-w-[110px]">
-                <div className="text-[9px] uppercase tracking-wider text-slate-400">Direction Split</div>
-                <div className="text-base font-black text-sky-400">
-                  {longWinRate}% / {shortWinRate}%
-                </div>
-                <div className="text-[8px] text-slate-500">Long / Short Win</div>
-              </div>
+              <div className="text-[10px] text-slate-500">Average per trade</div>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-[#06080D] p-3 text-center font-mono text-xs">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Long / short win rate</div>
+              <div className="mt-1 text-base font-bold text-slate-200">{longWinRate}% / {shortWinRate}%</div>
+              <div className="text-[10px] text-slate-500">Based on loaded records</div>
             </div>
           </div>
-        </div>
+        </section>
 
         {journalLoading && <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 text-xs text-white/55">Loading persisted journal records…</div>}
         {journalError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-rose-300">{journalError}</div>}
