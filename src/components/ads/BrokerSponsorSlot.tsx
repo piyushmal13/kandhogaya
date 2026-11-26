@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
-import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 export type SponsorPlacement =
   | "top_liquidity_bar"
@@ -40,139 +40,6 @@ export interface SponsorSlotData {
   utm_campaign?: string | null;
   category?: string | null;
 }
-
-const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = {
-  top_liquidity_bar: {
-    id: "slot_top_vantage",
-    placement: "top_liquidity_bar",
-    sponsor_slug: "vantage-raw-ecn",
-    brand_name: "Vantage Markets",
-    badge_text: "EXECUTION PARTNER",
-    headline: "Regulated ECN Spreads from 0.0 Pips · Multi-Jurisdiction Liquidity",
-    offer_copy: "Inspect raw EURUSD & XAUUSD spread schedules and account tiers.",
-    cta_label: "View Partner Specs",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · FCA",
-    spread_benchmark: "0.10 pip EURUSD Avg",
-  },
-  news_feed_inline: {
-    id: "slot_news_feed_pepperstone",
-    placement: "news_feed_inline",
-    sponsor_slug: "pepperstone-raw-feed",
-    brand_name: "Pepperstone Razor",
-    badge_text: "MACRO EXECUTION DESK",
-    headline: "Regulated ECN Spreads from 0.0 Pips · Multi-Jurisdiction Liquidity",
-    offer_copy: "Compare non-dealing-desk liquidity depth across major FX pairs and spot metals during high-impact releases.",
-    cta_label: "Review Broker Terms",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · FCA · DFSA",
-    spread_benchmark: "0.09 pip Avg",
-  },
-  news_sidebar_rail: {
-    id: "slot_news_rail_icmarkets",
-    placement: "news_sidebar_rail",
-    sponsor_slug: "ic-markets-raw-pricing",
-    brand_name: "IC Markets Global",
-    badge_text: "EXECUTION BENCHMARK",
-    headline: "Transparent Raw ECN Cost Schedules for Macro Desks",
-    offer_copy: "Audit commission-plus-raw spread profiles on MT5 and cTrader before allocating trading capital.",
-    cta_label: "Inspect Cost Matrix",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · CySEC",
-    spread_benchmark: "0.05 pip Raw",
-  },
-  news_article_inline: {
-    id: "slot_news_article_vantage",
-    placement: "news_article_inline",
-    sponsor_slug: "vantage-raw-ecn",
-    brand_name: "Vantage Markets",
-    badge_text: "EXECUTION VENUE",
-    headline: "Multi-Regulated ECN Access for Event-Driven FX & Gold",
-    offer_copy: "Evaluate verified institutional spread benchmarks and margin tiers across major sessions.",
-    cta_label: "Compare Venue Specs",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · FCA",
-    spread_benchmark: "0.10 pip EURUSD Avg",
-  },
-  blog_inline_sponsor: {
-    id: "slot_blog_icmarkets",
-    placement: "blog_inline_sponsor",
-    sponsor_slug: "ic-markets-raw-pricing",
-    brand_name: "IC Markets Global",
-    badge_text: "EXECUTION BENCHMARK",
-    headline: "Raw ECN Order Routing for Systematic & Discretionary Strategies",
-    offer_copy: "Compare round-turn all-in costs ($6–$7/lot commission + raw spread) against standard retail markups.",
-    cta_label: "Inspect Cost Matrix",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · CySEC",
-    spread_benchmark: "0.05 pip Raw",
-  },
-  blog_sidebar_sponsor: {
-    id: "slot_blog_sidebar_exness",
-    placement: "blog_sidebar_sponsor",
-    sponsor_slug: "exness-institutional",
-    brand_name: "Exness Institutional",
-    badge_text: "FEATURED VENUE",
-    headline: "Transparent Tick Spread History & Flexible Settlement Rails",
-    offer_copy: "Review multi-entity regulatory coverage and published historical spread distributions.",
-    cta_label: "View Audit Profile",
-    cta_url: "/brokers",
-    regulator_tag: "FCA · CySEC · FSCA",
-    spread_benchmark: "0.10 pip XAUUSD",
-  },
-  webinar_sponsor_banner: {
-    id: "slot_webinar_vantage",
-    placement: "webinar_sponsor_banner",
-    sponsor_slug: "vantage-webinar-partner",
-    brand_name: "Vantage Markets",
-    badge_text: "SESSION PARTNER",
-    headline: "Regulated ECN Spreads from 0.0 Pips · Multi-Jurisdiction Liquidity",
-    offer_copy: "Official execution benchmark partner for IFXTrades institutional market briefings.",
-    cta_label: "Explore Partner Specs",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · FCA",
-    spread_benchmark: "0.10 pip EURUSD Avg",
-  },
-  journal_sidebar_card: {
-    id: "slot_journal_pepperstone",
-    placement: "journal_sidebar_card",
-    sponsor_slug: "pepperstone-ecn-desk",
-    brand_name: "Pepperstone Razor",
-    badge_text: "BROKER PARTNER",
-    headline: "Lower Execution Drag on MT5 & cTrader",
-    offer_copy: "No-dealing-desk liquidity matching engineered to help minimize negative slippage across London & New York overlaps.",
-    cta_label: "Audit Broker Terms",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · FCA · DFSA",
-    spread_benchmark: "0.09 pip Avg",
-  },
-  calendar_banner: {
-    id: "slot_calendar_icmarkets",
-    placement: "calendar_banner",
-    sponsor_slug: "ic-markets-calendar-venue",
-    brand_name: "IC Markets Global",
-    badge_text: "LIQUIDITY VENUE",
-    headline: "Macro Event Spread Monitoring & Raw ECN Pricing",
-    offer_copy: "Benchmark high-impact release spread behavior across tier-1 regulated execution counterparties.",
-    cta_label: "Compare Venues",
-    cta_url: "/brokers",
-    regulator_tag: "ASIC · CySEC",
-    spread_benchmark: "0.05 pip Raw",
-  },
-  verified_brokers_directory: {
-    id: "slot_directory_exness",
-    placement: "verified_brokers_directory",
-    sponsor_slug: "exness-instant-settlement",
-    brand_name: "Exness Institutional",
-    badge_text: "FEATURED VENUE",
-    headline: "Raw Spread ECN & Multi-Jurisdiction Settlement Rails",
-    offer_copy: "Evaluate multi-entity licensing, margin rules, and verified spread profiles before onboarding.",
-    cta_label: "Compare Venues",
-    cta_url: "/brokers",
-    regulator_tag: "FCA · CySEC · FSCA",
-    spread_benchmark: "0.10 pip XAUUSD",
-  },
-};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -235,21 +102,30 @@ function buildOutboundSponsoredUrl(
   }
 }
 
-function normalizeSlotPayload(raw: unknown, fallback: SponsorSlotData): SponsorSlotData {
-  if (!isRecord(raw)) return fallback;
+function normalizeSlotPayload(raw: unknown, placement: SponsorPlacement): SponsorSlotData | null {
+  if (!isRecord(raw)) return null;
+
+  const sponsorSlug = readOptionalString(raw, ["sponsor_slug", "sponsorSlug", "slug"]);
+  const brandName = readOptionalString(raw, ["brand_name", "brandName", "name"]);
+  const headline = readOptionalString(raw, ["headline", "title"]);
+  const ctaLabel = readOptionalString(raw, ["cta_label", "ctaLabel"]);
+  const ctaUrl = readOptionalString(raw, ["cta_url", "ctaUrl", "url"]);
+
+  // Never invent a sponsor, offer, logo, regulator or pricing claim when a campaign is missing.
+  if (!sponsorSlug || !brandName || !headline || !ctaLabel || !ctaUrl) return null;
 
   return {
-    id: readOptionalString(raw, ["id"]) ?? fallback.id,
-    placement: readOptionalString(raw, ["placement"]) ?? fallback.placement,
-    sponsor_slug: readOptionalString(raw, ["sponsor_slug", "sponsorSlug", "slug"]) ?? fallback.sponsor_slug,
-    brand_name: readOptionalString(raw, ["brand_name", "brandName", "name"]) ?? fallback.brand_name,
-    badge_text: readOptionalString(raw, ["badge_text", "badgeText"]) ?? fallback.badge_text,
-    headline: readOptionalString(raw, ["headline", "title"]) ?? fallback.headline,
-    offer_copy: readOptionalString(raw, ["offer_copy", "offerCopy", "description"]) ?? fallback.offer_copy,
-    cta_label: readOptionalString(raw, ["cta_label", "ctaLabel"]) ?? fallback.cta_label,
-    cta_url: sanitizeCtaUrl(readOptionalString(raw, ["cta_url", "ctaUrl", "url"]) ?? fallback.cta_url),
-    regulator_tag: readOptionalString(raw, ["regulator_tag", "regulatorTag"]) ?? fallback.regulator_tag,
-    spread_benchmark: readOptionalString(raw, ["spread_benchmark", "spreadBenchmark"]) ?? fallback.spread_benchmark,
+    id: readOptionalString(raw, ["id"]) ?? sponsorSlug,
+    placement: readOptionalString(raw, ["placement"]) ?? placement,
+    sponsor_slug: sponsorSlug,
+    brand_name: brandName,
+    badge_text: readOptionalString(raw, ["badge_text", "badgeText"]) ?? "SPONSORED",
+    headline,
+    offer_copy: readOptionalString(raw, ["offer_copy", "offerCopy", "description"]) ?? "",
+    cta_label: ctaLabel,
+    cta_url: sanitizeCtaUrl(ctaUrl),
+    regulator_tag: readOptionalString(raw, ["regulator_tag", "regulatorTag"]) ?? "",
+    spread_benchmark: readOptionalString(raw, ["spread_benchmark", "spreadBenchmark"]) ?? "",
     logo_url: readOptionalString(raw, ["logo_url", "logoUrl"]),
     banner_desktop_url: readOptionalString(raw, ["banner_desktop_url", "bannerDesktopUrl", "banner_url"]),
     utm_campaign: readOptionalString(raw, ["utm_campaign", "utmCampaign"]),
@@ -312,9 +188,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
   className = "",
 }) => {
   const inRouter = useInRouterContext();
-  const fallbackSlot = FALLBACK_BY_PLACEMENT[placement] ?? FALLBACK_BY_PLACEMENT.verified_brokers_directory;
-
-  const [slot, setSlot] = useState<SponsorSlotData>(fallbackSlot);
+  const [slot, setSlot] = useState<SponsorSlotData | null>(null);
   const [bannerError, setBannerError] = useState<boolean>(false);
   const [logoError, setLogoError] = useState<boolean>(false);
 
@@ -324,43 +198,40 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
   const activeVariant = variant ?? resolveDefaultVariant(placement);
 
   useEffect(() => {
-    setSlot(fallbackSlot);
+    setSlot(null);
     setBannerError(false);
     setLogoError(false);
-  }, [fallbackSlot]);
 
-  useEffect(() => {
     if (typeof window === "undefined" || !window.location?.protocol?.startsWith("http")) return;
     const controller = new AbortController();
     let active = true;
 
     const params = new URLSearchParams({ placement });
-    if (category && category.trim().length > 0) {
-      params.set("category", category.trim());
-    }
+    if (category && category.trim().length > 0) params.set("category", category.trim());
 
     fetch(`/api/ads/slots?${params.toString()}`, { signal: controller.signal })
       .then((res) => (res && res.ok ? res.json() : null))
       .then((json: unknown) => {
-        if (!active || !isRecord(json) || json.success !== true || !Array.isArray(json.data) || json.data.length === 0) {
+        if (!active) return;
+        if (!isRecord(json) || json.success !== true || !Array.isArray(json.data) || json.data.length === 0) {
+          setSlot(null);
           return;
         }
-        const normalized = normalizeSlotPayload(json.data[0], fallbackSlot);
+        const normalized = normalizeSlotPayload(json.data[0], placement);
         setSlot(normalized);
-        setBannerError(false);
-        setLogoError(false);
       })
       .catch(() => {
-        // Retain static fallback placement cleanly
+        if (active) setSlot(null);
       });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [placement, category, fallbackSlot]);
+  }, [placement, category]);
 
   useEffect(() => {
+    if (!slot) return;
     const key = `${placement}:${slot.sponsor_slug}`;
     if (impressionSentRef.current === key) return;
     if (typeof IntersectionObserver === "undefined" || !containerRef.current) {
@@ -383,16 +254,20 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     );
     observer.observe(containerRef.current);
     return () => observer.disconnect();
-  }, [placement, slot.sponsor_slug, slot.utm_campaign]);
+  }, [placement, slot?.sponsor_slug, slot?.utm_campaign]);
+
+  const targetHref = useMemo(
+    () => slot
+      ? buildOutboundSponsoredUrl(slot.cta_url, placement, slot.utm_campaign, slot.sponsor_slug)
+      : "/brokers",
+    [slot?.cta_url, placement, slot?.utm_campaign, slot?.sponsor_slug]
+  );
+
+  if (!slot) return null;
 
   const handleClick = () => {
     sendTelemetry(placement, slot.sponsor_slug, "click", slot.utm_campaign);
   };
-
-  const targetHref = useMemo(
-    () => buildOutboundSponsoredUrl(slot.cta_url, placement, slot.utm_campaign, slot.sponsor_slug),
-    [slot.cta_url, placement, slot.utm_campaign, slot.sponsor_slug]
-  );
 
   const isExternal = /^https?:\/\//i.test(targetHref);
   const isServerRedirect = targetHref.startsWith("/go/");
@@ -454,8 +329,8 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
-            <span className="hidden text-[#CBD5E1] sm:inline">{slot.regulator_tag}</span>
-            <span className="text-[#10B981]">{slot.spread_benchmark}</span>
+            {slot.regulator_tag && <span className="hidden text-slate-400 sm:inline">Regulators: {slot.regulator_tag}</span>}
+            {slot.spread_benchmark && <span className="text-slate-300">Benchmark: {slot.spread_benchmark}</span>}
             {renderCta(
               "inline-flex items-center gap-1 font-semibold text-[#D4AF37] hover:underline"
             )}
@@ -500,9 +375,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
                 </span>
               )}
             </div>
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#10B981]">
-              <ShieldCheck className="h-3 w-3" /> {slot.regulator_tag}
-            </span>
+            {slot.regulator_tag && <span className="font-mono text-[10px] text-slate-400">Regulators: {slot.regulator_tag}</span>}
           </div>
 
           <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -517,9 +390,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
                   />
                 )}
                 <h3 className="text-base font-semibold text-[#F8FAFC]">{slot.brand_name}</h3>
-                <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]">
-                  {slot.spread_benchmark}
-                </span>
+                {slot.spread_benchmark && <span className="font-mono text-[10px] text-slate-400">Benchmark: {slot.spread_benchmark}</span>}
               </div>
               <p className="text-xs font-medium text-[#F8FAFC]">{slot.headline}</p>
               <p className="text-xs leading-relaxed text-[#CBD5E1]">{slot.offer_copy}</p>
@@ -568,9 +439,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
               </span>
             )}
           </div>
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#10B981]">
-            <ShieldCheck className="h-3 w-3" /> {slot.regulator_tag}
-          </span>
+          {slot.regulator_tag && <span className="font-mono text-[10px] text-slate-400">Regulators: {slot.regulator_tag}</span>}
         </div>
 
         <div className="mt-3.5 space-y-2">
@@ -584,9 +453,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
               />
             )}
             <h3 className="text-base font-semibold text-[#F8FAFC]">{slot.brand_name}</h3>
-            <span className="rounded bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] text-[#38BDF8]">
-              {slot.spread_benchmark}
-            </span>
+            {slot.spread_benchmark && <span className="font-mono text-[10px] text-slate-400">Benchmark: {slot.spread_benchmark}</span>}
           </div>
           <p className="text-xs font-medium text-[#F8FAFC]">{slot.headline}</p>
           <p className="text-xs leading-relaxed text-[#CBD5E1]">{slot.offer_copy}</p>
