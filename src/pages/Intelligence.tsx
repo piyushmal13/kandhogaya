@@ -539,37 +539,9 @@ export const Intelligence: React.FC = () => {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-                    <Newspaper className="h-3 w-3" /> IFXTrades Market Desk · Est. 2018
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
-                      feedStatus === "available"
-                        ? "border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]"
-                        : feedStatus === "loading"
-                        ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                        : "border-white/10 bg-white/5 text-[#CBD5E1]"
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        feedStatus === "available"
-                          ? "bg-[#10B981]"
-                          : feedStatus === "loading"
-                          ? "bg-amber-400 animate-pulse"
-                          : "bg-slate-400"
-                      }`}
-                    />
-                    {feedStatus === "loading"
-                      ? "Syncing Desk Wire"
-                      : feedStatus === "available"
-                      ? `${filteredNews.length} Briefings Ready`
-                      : "Awaiting Fresh Wire"}
-                  </span>
-                </div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">Markets &amp; News</p>
 
-                <h1 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-4xl">
+                <h1 className="text-2xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-4xl">
                   Global Macro Intelligence &amp; Market Wire
                 </h1>
                 <p className="max-w-2xl text-sm leading-relaxed text-[#CBD5E1]">
@@ -577,27 +549,8 @@ export const Intelligence: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 self-start rounded-xl border border-white/10 bg-[#0D121D] px-4 py-2.5 md:self-auto">
-                <div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                    Desk Sync
-                  </div>
-                  <div className="flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums text-[#38BDF8]">
-                    <Activity className="h-3.5 w-3.5" /> {lastUpdated}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void fetchNews(activeFilter);
-                    void fetchMarketBoard();
-                  }}
-                  disabled={isLoading}
-                  aria-label="Refresh market intelligence wire"
-                  className="rounded-lg border border-white/10 bg-white/5 p-2 text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
-                >
-                  <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin text-[#D4AF37]" : ""}`} />
-                </button>
+              <div className="hidden md:block text-xs text-slate-500">
+                Source-linked market coverage
               </div>
             </div>
 
