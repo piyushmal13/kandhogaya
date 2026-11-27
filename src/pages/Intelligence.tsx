@@ -20,6 +20,22 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
+const PROXY_HOSTS = [
+  "content-media.investing.com", "trkd-images.reuters.com", "images.mktw.net",
+  "static2.finnhub.io", "i.imgur.com",
+];
+
+function proxyNewsImage(url: string): string {
+  if (!url || url.startsWith("/")) return url;
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    if (PROXY_HOSTS.some((p) => h === p || h.endsWith(`.${p}`))) {
+      return `/api/img-proxy?url=${encodeURIComponent(url)}`;
+    }
+  } catch { /* invalid url — return as-is */ }
+  return url;
+}
+
 export type NewsCategory =
   | "gold"
   | "majors"
@@ -174,7 +190,7 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
     impact,
     source: readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk"),
     sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
-    imageUrl: normalizeImageUrl(rawImage, category),
+    imageUrl: proxyNewsImage(normalizeImageUrl(rawImage, category)),
     imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
     timestamp: readString(raw, ["timestamp", "published_at", "created_at"], new Date().toISOString()),
     relatedSymbols,
@@ -380,10 +396,10 @@ export const Intelligence: React.FC = () => {
             <div className="space-y-1.5">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Markets &amp; News</p>
               <h1 className="text-2xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-3xl">
-                Global Macro &amp; Market Wire
+                Market Micro News
               </h1>
               <p className="max-w-xl text-xs sm:text-sm text-slate-400">
-                FX, bullion, commodities &amp; central bank coverage.
+                Live FX, gold, commodities &amp; central bank micro news with Desk Scenario Briefs.
               </p>
             </div>
 
@@ -442,7 +458,7 @@ export const Intelligence: React.FC = () => {
                         src={leadStory.imageUrl}
                         alt={leadStory.headline}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-                        referrerPolicy="no-referrer"
+                        
                         onError={(e) => {
                           const target = e.currentTarget;
                           target.onerror = null;
@@ -468,11 +484,11 @@ export const Intelligence: React.FC = () => {
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5 text-xs">
                         <span className="font-semibold text-[#D4AF37]">IFXTrades Market Desk</span>
-                        <span className="text-slate-600">·</span>
+                        <span className="text-slate-600">Â·</span>
                         <span className="font-mono text-[11px] uppercase tracking-wider text-[#38BDF8]">
                           {leadStory.category.replace("_", " ")}
                         </span>
-                        <span className="text-slate-600">·</span>
+                        <span className="text-slate-600">Â·</span>
                         <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
                           <Clock className="h-3 w-3" /> {formatRelativeOrDate(leadStory.timestamp)}
                         </span>
@@ -555,7 +571,7 @@ export const Intelligence: React.FC = () => {
                               src={item.imageUrl}
                               alt={item.headline}
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                              referrerPolicy="no-referrer"
+                              
                               onError={(e) => {
                                 const target = e.currentTarget;
                                 target.onerror = null;
@@ -620,9 +636,9 @@ export const Intelligence: React.FC = () => {
                               <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
                                 <span>IFXTrades Market Desk</span>
                                 {item.source && item.source !== "IFXTrades Market Desk" && (
-                                  <span>· Ref: {item.source}</span>
+                                  <span>Â· Ref: {item.source}</span>
                                 )}
-                                {item.imageAttribution && <span>· Photo: {item.imageAttribution}</span>}
+                                {item.imageAttribution && <span>Â· Photo: {item.imageAttribution}</span>}
                               </div>
                             </div>
                           </div>
@@ -669,7 +685,7 @@ export const Intelligence: React.FC = () => {
                     </h2>
                   </div>
                   <Link to="/calendar" className="font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline">
-                    Full Calendar →
+                    Full Calendar â†’
                   </Link>
                 </div>
 
@@ -703,8 +719,8 @@ export const Intelligence: React.FC = () => {
 
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-3 font-mono text-[10px] tabular-nums text-[#CBD5E1]">
-                            <span>Fcst: {ev.forecast || "—"}</span>
-                            <span className="text-slate-400">Prev: {ev.previous || "—"}</span>
+                            <span>Fcst: {ev.forecast || "â€”"}</span>
+                            <span className="text-slate-400">Prev: {ev.previous || "â€”"}</span>
                           </div>
                           <ExplainWithAiButton
                             title={ev.title}
@@ -788,3 +804,6 @@ export const Intelligence: React.FC = () => {
 };
 
 export default Intelligence;
+
+
+

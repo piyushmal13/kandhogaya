@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Calendar, CheckCircle2, ShieldCheck, Zap } from "lucide-react";
 
@@ -28,7 +28,7 @@ const TOOLS: TraderToolItem[] = [
     id: "intelligence",
     number: "02",
     title: "Market Intelligence",
-    description: "Independent macro wire aggregating 25+ verified canonical financial wires, central bank policy divergence, and multi-asset research.",
+    description: "Independent micro news wire aggregating 25+ verified canonical financial wires, central bank policy divergence, and multi-asset research.",
     ctaText: "Read research",
     to: "/intelligence",
     telemetryTag: "25+ CANONICAL WIRES",
@@ -141,3 +141,5 @@ export const TraderToolsBento: React.FC = () => {
     </section>
   );
 };
+
+

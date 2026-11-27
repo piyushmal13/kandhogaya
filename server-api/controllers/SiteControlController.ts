@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+﻿import { Request, Response } from "express";
 import crypto from "node:crypto";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { isCloudinaryConfigured, uploadMediaToCloudinary } from "../services/mediaAssetService";
@@ -43,12 +43,12 @@ export interface FullSiteConfig {
 export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
   homepage: {
     hero_eyebrow: "Institutional Desk Infrastructure",
-    hero_title: "Precision Tradebook, AI Macro Wire & Custom Desk Systems.",
+    hero_title: "Precision Tradebook, Micro News & Custom Desk Systems.",
     hero_subtitle:
       "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
     primary_cta_label: "Open Tradebook",
     primary_cta_url: "/journal",
-    secondary_cta_label: "AI Macro Wire",
+    secondary_cta_label: "Micro News",
     secondary_cta_url: "/intelligence",
     show_webinar_spotlight: true,
     show_ai_briefings_block: true,
@@ -543,3 +543,4 @@ export class SiteControlController {
     }
   }
 }
+

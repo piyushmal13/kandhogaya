@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+﻿import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Download, Globe2, ImagePlus, Loader2, MessageCircle, Save, Trash2, Upload } from "lucide-react";
 import { getAdminAuthHeaders } from "../../lib/adminAuth";
 
@@ -30,11 +30,11 @@ export const SiteControlManager: React.FC = () => {
 
   const [homepage, setHomepage] = useState({
     hero_eyebrow: "Institutional Desk Infrastructure",
-    hero_title: "Precision Tradebook, AI Macro Wire & Custom Desk Systems.",
+    hero_title: "Precision Tradebook, Micro News & Custom Desk Systems.",
     hero_subtitle: "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
     primary_cta_label: "Open Tradebook",
     primary_cta_url: "/journal",
-    secondary_cta_label: "AI Macro Wire",
+    secondary_cta_label: "Micro News",
     secondary_cta_url: "/intelligence",
     show_webinar_spotlight: true,
     show_ai_briefings_block: true,
@@ -438,8 +438,8 @@ export const SiteControlManager: React.FC = () => {
                 {subscribers.map((s) => (
                   <tr key={s.id}>
                     <td className="py-2 pr-4 font-semibold text-white">{s.email}</td>
-                    <td className="py-2 pr-4 text-emerald-300">{s.whatsapp_number || "—"}</td>
-                    <td className="py-2 pr-4 text-[#38BDF8]">{s.telegram_handle || "—"}</td>
+                    <td className="py-2 pr-4 text-emerald-300">{s.whatsapp_number || "â€”"}</td>
+                    <td className="py-2 pr-4 text-[#38BDF8]">{s.telegram_handle || "â€”"}</td>
                     <td className="py-2 pr-4">{s.currencies.join(", ")}</td>
                     <td className="py-2 text-slate-400">{new Date(s.updated_at).toLocaleDateString()}</td>
                   </tr>
@@ -452,3 +452,4 @@ export const SiteControlManager: React.FC = () => {
     </div>
   );
 };
+

@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { BRANDING } from "../../constants/branding";
@@ -66,7 +66,7 @@ export const Footer: React.FC = () => (
             Independent digital financial software and market research publisher providing Tradebook analytics, custom MQL4/MQL5/Python engineering, quantitative risk tools, and broker comparison infrastructure.
           </p>
           <div className="font-mono text-xs text-slate-300">
-            Independent Market Intelligence &amp; Quant Tools · Est. 2018
+            Independent Market Intelligence &amp; Quant Tools Â· Est. 2018
           </div>
           <a
             href={`mailto:${BRANDING.supportEmail}`}
@@ -102,7 +102,7 @@ export const Footer: React.FC = () => (
       <div className="space-y-4 pt-6 text-xs leading-6 text-slate-300">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-slate-400">
-            © {new Date().getFullYear()} IFXTrades · Independent financial software &amp; research publisher (non-broker). Est. 2018.
+            Â© {new Date().getFullYear()} IFXTrades Â· Independent financial software &amp; research publisher (non-broker). Est. 2018.
           </span>
           <nav aria-label="Legal and compliance" className="flex flex-wrap gap-5 text-[#CBD5E1]">
             <Link to="/privacy" className="transition-colors hover:text-[#D4AF37]">
@@ -140,3 +140,4 @@ export const Footer: React.FC = () => (
     </div>
   </footer>
 );
+

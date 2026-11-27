@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -77,12 +77,12 @@ interface HomeCmsConfig {
 
 const DEFAULT_HOME_CMS: HomeCmsConfig = {
   hero_eyebrow: "Institutional Desk Infrastructure",
-  hero_title: "Precision Tradebook, AI Macro Wire & Custom Desk Systems.",
+  hero_title: "Precision Tradebook, Micro News & Custom Desk Systems.",
   hero_subtitle:
     "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
   primary_cta_label: "Open Tradebook",
   primary_cta_url: "/journal",
-  secondary_cta_label: "AI Macro Wire",
+  secondary_cta_label: "Micro News",
   secondary_cta_url: "/intelligence",
   show_webinar_spotlight: true,
   show_ai_briefings_block: true,
@@ -264,8 +264,8 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="IFXTrades — Tradebook, AI Macro News & Quantitative Infrastructure"
-        description="Log MT5 trades fast, get AI macro scenario briefings & high-impact economic release alerts, join live CRM webinars, or commission white-box algorithms."
+        title="IFXTrades â€” Tradebook, AI Macro News & Quantitative Infrastructure"
+        description="Log MT5 trades fast, get Desk Scenario Briefings & high-impact economic release alerts, join live CRM webinars, or commission white-box algorithms."
         path="/"
         keywords={[
           "IFXTrades",
@@ -416,7 +416,7 @@ export const Home: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
-                        Tradebook Pro · Monthly Pass
+                        Tradebook Pro Â· Monthly Pass
                       </span>
                       <h2 className="mt-0.5 text-lg font-bold text-white">
                         Stop losing $1,000+ to repeat SL mistakes
@@ -439,7 +439,7 @@ export const Home: React.FC = () => {
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <span className="font-mono text-[11px] text-slate-400">
-                      10 free MT5 tickets · Installable mobile shortcut
+                      10 free MT5 tickets Â· Installable mobile shortcut
                     </span>
                     <Link
                       to="/journal"
@@ -530,7 +530,7 @@ export const Home: React.FC = () => {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                    <Sparkles className="h-3.5 w-3.5" /> AI Macro Wire &amp; Scenario Engine
+                    <Sparkles className="h-3.5 w-3.5" /> Micro News &amp; Scenario Engine
                   </div>
                   <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-white sm:text-2xl">
                     Real-time news broken down into Gold, FX &amp; yield scenarios
@@ -540,7 +540,7 @@ export const Home: React.FC = () => {
                   to="/intelligence"
                   className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
                 >
-                  Open Live AI Wire <ArrowRight className="h-3.5 w-3.5" />
+                  Open Live Micro News <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
@@ -563,7 +563,7 @@ export const Home: React.FC = () => {
                         />
                       </Link>
                       <div className="mt-3 font-mono text-[10px] text-[#38BDF8] uppercase">
-                        {leadNews.category.replace("_", " ")} · {leadNews.impact} IMPACT · AI BRIEFING READY
+                        {leadNews.category.replace("_", " ")} Â· {leadNews.impact} IMPACT Â· DESK SCENARIO READY
                       </div>
                       <Link to={`/intelligence/${leadNews.id}`} state={{ article: leadNews }}>
                         <h3 className="mt-1.5 text-lg sm:text-xl font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
@@ -580,7 +580,7 @@ export const Home: React.FC = () => {
                         state={{ article: leadNews }}
                         className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
                       >
-                        Open AI Scenario Breakdown <ArrowRight className="h-3.5 w-3.5" />
+                        Open Desk Scenario Brief <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
                   </article>
@@ -603,7 +603,7 @@ export const Home: React.FC = () => {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-[10px] uppercase text-[#38BDF8]">
-                            {item.category.replace("_", " ")} · {item.impact}
+                            {item.category.replace("_", " ")} Â· {item.impact}
                           </div>
                           <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
                             {item.headline}
@@ -764,7 +764,7 @@ export const Home: React.FC = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-emerald-300">{b.regulators.slice(0, 2).map(r => r.split(" ")[0]).join(" · ")}</td>
+                        <td className="px-4 py-3.5 text-emerald-300">{b.regulators.slice(0, 2).map(r => r.split(" ")[0]).join(" Â· ")}</td>
                         <td className="px-4 py-3.5 font-bold text-[#D4AF37]">{b.trust_score.toFixed(1)} / 10</td>
                         <td className="px-4 py-3.5 text-white">{b.raw_spread_eurusd.toFixed(2)} pip</td>
                         <td className="px-4 py-3.5 text-white">{b.raw_spread_xauusd.toFixed(2)}</td>
@@ -874,7 +874,7 @@ export const Home: React.FC = () => {
                     </span>
                     <div className="text-xs">
                       <span className="font-semibold text-white">{step.title}</span>
-                      <span className="text-slate-400"> — {step.detail}</span>
+                      <span className="text-slate-400"> â€” {step.detail}</span>
                     </div>
                   </div>
                 ))}
@@ -890,3 +890,4 @@ export const Home: React.FC = () => {
 };
 
 export default Home;
+
