@@ -133,17 +133,17 @@ const DEAL_PACKAGES: readonly DealPackage[] = [
   "Sticky Ticker Bar",
 ];
 
-const PLACEMENT_OPTIONS: ReadonlyArray<{ key: PlacementKey; label: string; zone: string }> = [
-  { key: "top_liquidity_bar", label: "Top Liquidity Bar", zone: "Global Header" },
-  { key: "news_feed_inline", label: "News Feed Inline", zone: "Macro Wire" },
-  { key: "news_sidebar_rail", label: "News Sidebar Rail", zone: "Macro Wire" },
-  { key: "news_article_inline", label: "News Article Inline", zone: "Article Detail" },
-  { key: "blog_inline_sponsor", label: "Blog Inline Sponsor", zone: "Editorial" },
-  { key: "blog_sidebar_sponsor", label: "Blog Sidebar Sponsor", zone: "Editorial" },
-  { key: "webinar_sponsor_banner", label: "Webinar Sponsor Banner", zone: "Academy" },
-  { key: "journal_sidebar_card", label: "Journal Sidebar Card", zone: "Tradebook" },
-  { key: "calendar_banner", label: "Calendar Banner", zone: "Macro Calendar" },
-  { key: "verified_brokers_directory", label: "Verified Brokers Directory", zone: "Partners" },
+const PLACEMENT_OPTIONS: ReadonlyArray<{ key: PlacementKey; label: string; zone: string; spec: string }> = [
+  { key: "top_liquidity_bar", label: "Top Liquidity Bar", zone: "Global Header", spec: "36px full-width slim strip" },
+  { key: "news_feed_inline", label: "News Feed Inline", zone: "Macro Wire", spec: "16:4 leaderboard" },
+  { key: "news_sidebar_rail", label: "News Sidebar Rail", zone: "Macro Wire", spec: "300×250 right rail" },
+  { key: "news_article_inline", label: "News Article Inline", zone: "Article Detail", spec: "Inline briefing card" },
+  { key: "blog_inline_sponsor", label: "Blog Inline Sponsor", zone: "Research & Community", spec: "16:4 horizontal strip" },
+  { key: "blog_sidebar_sponsor", label: "Blog Sidebar Sponsor", zone: "Research", spec: "300×250 card" },
+  { key: "webinar_sponsor_banner", label: "Webinar Sponsor Banner", zone: "Webinars", spec: "Full-width banner" },
+  { key: "journal_sidebar_card", label: "Journal Sidebar Card", zone: "Tradebook", spec: "Compact desk card" },
+  { key: "calendar_banner", label: "Calendar Banner", zone: "Macro Calendar", spec: "Header/footer strip" },
+  { key: "verified_brokers_directory", label: "Verified Brokers Directory", zone: "Partners", spec: "Directory feature" },
 ];
 
 const ASSET_CATEGORY_OPTIONS: ReadonlyArray<{ key: AssetCategoryKey; label: string }> = [
@@ -588,19 +588,19 @@ export const SponsorAdDealsManager: React.FC = () => {
     setFeedback(null);
     try {
       const dataUrl = await readFileAsDataUrl(file);
-      const res = await fetch("/api/admin/ops/media/upload", {
+      const res = await fetch("/api/admin/media", {
         method: "POST",
         headers: adminHeaders(),
         body: JSON.stringify({
           dataUrl,
-          filename: file.name,
+          label: file.name,
           folder: "ifxtrades/sponsors",
         }),
       });
       const json: unknown = await res.json().catch(() => ({}));
       if (!res.ok || !isRecord(json) || json.success === false) {
         const errMsg = isRecord(json) ? readString(json, "error", "message") : "";
-        throw new Error(errMsg || "Cloudinary upload failed.");
+        throw new Error(errMsg || "Media upload failed.");
       }
 
       const dataObj = isRecord(json.data) ? json.data : json;
@@ -612,7 +612,7 @@ export const SponsorAdDealsManager: React.FC = () => {
       setForm((prev) => ({ ...prev, [field]: uploadedUrl }));
       setFeedback({
         kind: "success",
-        message: `Uploaded ${field === "logo_url" ? "sponsor logo" : "desktop banner"} to Cloudinary CDN.`,
+        message: `Uploaded ${field === "logo_url" ? "sponsor logo" : "desktop banner"} into CRM Media Vault.`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -1306,7 +1306,10 @@ export const SponsorAdDealsManager: React.FC = () => {
                             onChange={() => togglePlacement(opt.key)}
                             className="accent-[#D4AF37]"
                           />
-                          <span className="font-mono text-[11px]">{opt.key}</span>
+                          <span>
+                            <span className="block font-mono text-[11px]">{opt.key}</span>
+                            <span className="block font-mono text-[9px] text-slate-400">{opt.spec}</span>
+                          </span>
                         </span>
                         <span className="font-mono text-[9px] uppercase text-[#CBD5E1]/60">{opt.zone}</span>
                       </label>

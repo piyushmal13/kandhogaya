@@ -14,7 +14,10 @@ import {
   Filter,
   DollarSign,
   Activity,
-  Calendar
+  Calendar,
+  Smartphone,
+  BellRing,
+  Lock
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
@@ -30,6 +33,7 @@ import { TradeInterrogationModal } from "../components/journal/TradeInterrogatio
 import { TradeReplayCanvas } from "../components/journal/TradeReplayCanvas";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
+import { ProUpgradeModal } from "../components/journal/ProUpgradeModal";
 import { Mt5QuickTicket, type QuickTicketSubmit } from "../components/journal/Mt5QuickTicket";
 import {
   analyzeTradebookDiagnostics,
@@ -189,7 +193,22 @@ export const TradingJournal: React.FC = () => {
   const [statementImportOpen, setStatementImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [dismissedAlerts, setDismissedAlerts] = useState<Record<string, boolean>>({});
+  const [proShowcaseOpen, setProShowcaseOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
+  const [installDismissed, setInstallDismissed] = useState(() => {
+    try {
+      return typeof window !== "undefined" && window.localStorage.getItem("ifx_install_dismissed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [showIosGuide, setShowIosGuide] = useState(false);
+  const [alertEmail, setAlertEmail] = useState("");
+  const [alertWhatsApp, setAlertWhatsApp] = useState("");
+  const [alertTelegram, setAlertTelegram] = useState("");
+  const [alertSaving, setAlertSaving] = useState(false);
+  const [alertMsg, setAlertMsg] = useState<string | null>(null);
   const [proUnlocked, setProUnlocked] = useState(() => {
     try {
       const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_unlocked") : null;
@@ -249,6 +268,69 @@ export const TradingJournal: React.FC = () => {
       active = false;
     };
   }, []);
+
+  // Register PWA Service Worker & capture native Install Prompt for Home Screen shortcut
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+  }, []);
+
+  useEffect(() => {
+    if (user?.email && !alertEmail) {
+      setAlertEmail(user.email);
+    }
+  }, [user?.email, alertEmail]);
+
+  const handleInstallShortcut = async () => {
+    if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === "function") {
+      try {
+        await deferredInstallPrompt.prompt();
+        setDeferredInstallPrompt(null);
+        setInstallDismissed(true);
+      } catch {
+        setShowIosGuide(true);
+      }
+    } else {
+      setShowIosGuide((v) => !v);
+    }
+  };
+
+  const handleSaveProAlerts = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAlertSaving(true);
+    setAlertMsg(null);
+    try {
+      const res = await fetch("/api/journal/alert-preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: (alertEmail || user?.email || "").trim(),
+          whatsapp_number: alertWhatsApp.trim(),
+          telegram_handle: alertTelegram.trim(),
+          high_impact_only: true,
+          currencies: ["USD", "XAU", "EUR"],
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setAlertMsg("High-Impact CPI/FOMC/NFP WhatsApp & Telegram alerts activated.");
+      } else {
+        setAlertMsg(json?.error || "Unable to save alert preferences.");
+      }
+    } catch {
+      setAlertMsg("Network error saving alert settings.");
+    } finally {
+      setAlertSaving(false);
+    }
+  };
 
   const updateDeskRules = (next: DeskRulesConfig) => {
     setDeskRules(next);
@@ -843,7 +925,7 @@ export const TradingJournal: React.FC = () => {
             {!proUnlocked ? (
               <button
                 type="button"
-                onClick={() => setCheckoutOpen(true)}
+                onClick={() => setProShowcaseOpen(true)}
                 className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] text-[#F8FAFC] font-bold text-xs uppercase tracking-wider backdrop-blur-md hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
               >
                 Upgrade Pro ($10/mo · 30d)
@@ -878,6 +960,141 @@ export const TradingJournal: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Compact App Shortcut Install Popup (Mobile & Desktop) */}
+        {!installDismissed && (
+          <div className="rounded-xl border border-[#D4AF37]/30 bg-[#0D121D] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-2.5">
+              <Smartphone className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5 sm:mt-0" />
+              <div className="text-xs">
+                <span className="font-semibold text-white">Install IFX Tradebook App Shortcut</span>
+                <span className="text-slate-400"> — Add to your phone Home Screen for 1-tap MT5 quick logging.</span>
+                {showIosGuide && (
+                  <p className="mt-1 font-mono text-[11px] text-[#38BDF8]">
+                    On iPhone/Safari: tap Share (□↑) → &quot;Add to Home Screen&quot;. On Android/Chrome: tap browser menu → &quot;Install App&quot;.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleInstallShortcut()}
+                className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+              >
+                Install App
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInstallDismissed(true);
+                  try {
+                    window.localStorage.setItem("ifx_install_dismissed", "1");
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="font-mono text-[11px] text-slate-400 hover:text-white px-2 cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile-First MT5 One-Click Execution Ticket at Top */}
+        <Mt5QuickTicket
+          onQuickLog={handleQuickTicketLog}
+          freeLimitReached={!user && !proUnlocked && trades.length >= 10}
+          onUpgradeClick={() => setProShowcaseOpen(true)}
+        />
+
+        {/* Behavioral Cost Showcase for Non-Pro OR High-Impact Alert Enrollment for Pro */}
+        {!proUnlocked ? (
+          <div className="rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-br from-[#0D121D] to-[#080B12] p-5 space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1 max-w-2xl">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-rose-400">
+                  Free Trial ({Math.min(trades.length, 10)}/10 local tickets) · Why Pro Pays For Itself
+                </div>
+                <h2 className="text-base sm:text-lg font-bold text-white">
+                  One unguarded SL mistake loses $1,000+ across a month. Protect every ticket for $10/mo.
+                </h2>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Upgrade to unlock automated No-SL &amp; Tilt Risk Guard, direct WhatsApp &amp; Telegram alerts 15m before CPI/FOMC/NFP, MT4/MT5 EA auto-sync, and Monthly Performance Tear Sheets.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProShowcaseOpen(true)}
+                className="shrink-0 rounded-full bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-[#06080D] hover:bg-[#E5C665] cursor-pointer"
+              >
+                See Pro Benefits &amp; Unlock ($10/mo)
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 border-t border-white/[0.08] pt-3">
+              {[
+                { label: "No-SL & Tilt Risk Guard", status: "Locked · $10/mo" },
+                { label: "WhatsApp & Telegram News Alerts", status: "Locked · $10/mo" },
+                { label: "MT4/MT5 EA Webhook + Monthly PDF", status: "Locked · $10/mo" },
+              ].map((feat) => (
+                <button
+                  key={feat.label}
+                  type="button"
+                  onClick={() => setProShowcaseOpen(true)}
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-[#06080D]/80 px-3.5 py-2.5 text-left hover:border-[#D4AF37]/40 cursor-pointer"
+                >
+                  <span className="text-xs font-medium text-slate-200">{feat.label}</span>
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#D4AF37] shrink-0">
+                    <Lock className="h-3 w-3" /> {feat.status}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSaveProAlerts} className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.04] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <BellRing className="h-4 w-4" /> Pro High-Impact Catalyst Alerts (WhatsApp &amp; Telegram)
+              </div>
+              <span className="font-mono text-[10px] text-slate-400">Sent 15m before CPI, FOMC &amp; NFP</span>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-4">
+              <input
+                type="email"
+                required
+                placeholder="Pro Email"
+                value={alertEmail}
+                onChange={(e) => setAlertEmail(e.target.value)}
+                className="h-9 rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white"
+              />
+              <input
+                type="text"
+                placeholder="WhatsApp (+1...)"
+                value={alertWhatsApp}
+                onChange={(e) => setAlertWhatsApp(e.target.value)}
+                className="h-9 rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white"
+              />
+              <input
+                type="text"
+                placeholder="Telegram (@handle)"
+                value={alertTelegram}
+                onChange={(e) => setAlertTelegram(e.target.value)}
+                className="h-9 rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white"
+              />
+              <button
+                type="submit"
+                disabled={alertSaving}
+                className="h-9 rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase text-[#06080D] hover:bg-[#E5C665] disabled:opacity-50 cursor-pointer"
+              >
+                {alertSaving ? "Saving..." : "Save Alert Channels"}
+              </button>
+            </div>
+            {alertMsg && <p className="font-mono text-[11px] text-emerald-300">{alertMsg}</p>}
+          </form>
+        )}
 
         {/* Demo Mode Isolation Banner */}
         {!user && demoMode && (
@@ -1050,33 +1267,6 @@ export const TradingJournal: React.FC = () => {
               <div className="flex justify-end gap-3"><button type="button" onClick={() => setTradeModalOpen(false)} disabled={tradeMutationLoading} className="rounded-lg border border-white/20 px-4 py-2 text-xs text-white">Cancel</button>
                 <button type="submit" disabled={tradeMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2 text-xs font-bold text-black disabled:opacity-50">{tradeMutationLoading ? "Saving…" : editingTrade ? "Update Trade" : "Save Trade"}</button></div>
             </form>
-          </div>
-        )}
-
-        {/* MT5 One-Click Execution Ticket + Free vs $10/mo Pro Status */}
-        <Mt5QuickTicket
-          onQuickLog={handleQuickTicketLog}
-          freeLimitReached={!user && !proUnlocked && trades.length >= 10}
-          onUpgradeClick={() => setCheckoutOpen(true)}
-        />
-
-        {!proUnlocked && (
-          <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0D121D]/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
-                Free Local ({Math.min(trades.length, 10)}/10 trades) vs $10/mo Pro (30 Days)
-              </div>
-              <p className="text-xs text-slate-300">
-                Upgrade for unlimited cloud trades, No-SL &amp; Tilt Risk Guard alerts, MT5 statement/EA auto-sync, Daily P&amp;L Calendar, and Monthly Email Reports.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCheckoutOpen(true)}
-              className="shrink-0 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
-            >
-              Unlock Pro · $10/mo
-            </button>
           </div>
         )}
 
@@ -1643,7 +1833,19 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
           </div>
         )}
 
-        {/* $10 Non-Custodial Crypto Settlement Pass Modal */}
+        {/* Step 1: Behavioral Cost & Pro Value Showcase -> Step 2: Checkout */}
+        {proShowcaseOpen && (
+          <ProUpgradeModal
+            localTradeCount={trades.length}
+            onClose={() => setProShowcaseOpen(false)}
+            onProceedToPayment={() => {
+              setProShowcaseOpen(false);
+              setCheckoutOpen(true);
+            }}
+          />
+        )}
+
+        {/* Step 2: $10 30-Day Pro Subscription Checkout */}
         {checkoutOpen && (
           <PurchaseModal
             plan="IFX Quant Tradebook Pro Pass"

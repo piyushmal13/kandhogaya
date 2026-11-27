@@ -70,6 +70,8 @@ export interface UnifiedWebinarRecord {
   cta_label?: string;
   cta_url?: string | null;
   q_and_a?: WebinarQaItem[];
+  featured_on_home?: boolean;
+  show_countdown?: boolean;
   metadata?: Record<string, unknown>;
   stream_url: string | null;
   streaming_url?: string | null;
@@ -549,6 +551,11 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
   const qAndA = parseQaItems(metadata.q_and_a);
   const ctaLabel = cleanText(readStr(metadata, "cta_label", "ctaLabel"), 80);
   const ctaUrl = sanitizeMediaUrl(readOptStr(metadata, "cta_url", "ctaUrl"), null);
+  const featuredOnHome = Boolean(metadata.featured_on_home ?? metadata.featuredOnHome);
+  const showCountdown =
+    metadata.show_countdown === undefined && metadata.showCountdown === undefined
+      ? true
+      : Boolean(metadata.show_countdown ?? metadata.showCountdown);
 
   return {
     id,
@@ -581,6 +588,8 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
     cta_label: ctaLabel,
     cta_url: ctaUrl,
     q_and_a: qAndA,
+    featured_on_home: featuredOnHome,
+    show_countdown: showCountdown,
     metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
@@ -648,6 +657,15 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
     readOptStr(row, "cta_url", "ctaUrl") ?? readOptStr(metadata, "cta_url", "ctaUrl"),
     null
   );
+  const featuredOnHome = Boolean(
+    row.featured_on_home ?? metadata.featured_on_home ?? false
+  );
+  const showCountdown =
+    row.show_countdown !== undefined
+      ? Boolean(row.show_countdown)
+      : metadata.show_countdown !== undefined
+        ? Boolean(metadata.show_countdown)
+        : true;
 
   return {
     id,
@@ -687,6 +705,8 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
     cta_label: ctaLabel,
     cta_url: ctaUrl,
     q_and_a: qAndA,
+    featured_on_home: featuredOnHome,
+    show_countdown: showCountdown,
     metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
@@ -809,15 +829,26 @@ async function loadMergedWebinars(options: {
   for (const r of tursoRecords) registerRecord(r);
   for (const r of supabaseEventRecords) registerRecord(r);
   for (const r of supabaseLegacyRecords) registerRecord(r);
-  for (const r of DEFAULT_WEBINARS) registerRecord(r);
 
   if (sources.length === 0) {
-    sources.push("institutional_catalog");
+    sources.push("crm_empty");
   }
 
-  const all = Array.from(byKey.values()).sort(
-    (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at)
-  );
+  const priorityRank = (w: UnifiedWebinarRecord): number => {
+    if (w.featured_on_home) return 0;
+    if (w.status === "live") return 1;
+    if (w.status === "upcoming") return 2;
+    return 3;
+  };
+
+  const all = Array.from(byKey.values()).sort((a, b) => {
+    const rankDiff = priorityRank(a) - priorityRank(b);
+    if (rankDiff !== 0) return rankDiff;
+    if (a.status === "past" && b.status === "past") {
+      return Date.parse(b.scheduled_at) - Date.parse(a.scheduled_at);
+    }
+    return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at);
+  });
 
   const filtered = options.includeUnpublished
     ? all
@@ -1524,10 +1555,19 @@ export class WebinarController {
         readOptStr(body, "cta_url", "ctaUrl") ?? readOptStr(bodyMeta, "cta_url", "ctaUrl"),
         null
       );
+      const featuredOnHome = Boolean(
+        body.featured_on_home ?? body.featuredOnHome ?? bodyMeta.featured_on_home
+      );
+      const showCountdown =
+        body.show_countdown === undefined && body.showCountdown === undefined && bodyMeta.show_countdown === undefined
+          ? true
+          : Boolean(body.show_countdown ?? body.showCountdown ?? bodyMeta.show_countdown);
       const mergedMetadata: Record<string, unknown> = {
         ...bodyMeta,
         co_hosts: coHosts,
         q_and_a: qAndA,
+        featured_on_home: featuredOnHome,
+        show_countdown: showCountdown,
         ...(ctaLabel ? { cta_label: ctaLabel } : {}),
         ...(ctaUrl ? { cta_url: ctaUrl } : {}),
       };
@@ -1703,6 +1743,8 @@ export class WebinarController {
         cta_label: ctaLabel,
         cta_url: ctaUrl,
         q_and_a: qAndA,
+        featured_on_home: featuredOnHome,
+        show_countdown: showCountdown,
         metadata: mergedMetadata,
         stream_url: streamUrl,
         streaming_url: streamUrl,

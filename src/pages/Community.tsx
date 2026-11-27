@@ -4,6 +4,8 @@ import {
   ThumbsUp,
   Plus,
   Clock,
+  ExternalLink,
+  MessageCircle,
   ShieldCheck,
   AlertTriangle,
   Send,
@@ -46,6 +48,28 @@ export const Community: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [communityLinks, setCommunityLinks] = useState({
+    whatsapp_url: "https://chat.whatsapp.com/IFXTradesDesk",
+    whatsapp_label: "Join WhatsApp Trader Desk",
+    telegram_url: "https://t.me/ifxtrades_official",
+    telegram_label: "Join Telegram Macro Channel",
+    pinned_notice: "Direct desk updates, high-impact release alerts, and live webinar reminders.",
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/site-config")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.data?.community) {
+          setCommunityLinks((prev) => ({ ...prev, ...json.data.community }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -299,6 +323,45 @@ export const Community: React.FC = () => {
               <CommunityChatPanel />
             </div>
           </div>
+
+          {/* Official WhatsApp & Telegram Community Join Section (CRM Controlled) */}
+          <section className="border-t border-white/[0.08] pt-8">
+            <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-6 sm:p-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-1.5 max-w-xl">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+                  Direct Desk Channels
+                </div>
+                <h2 className="text-xl font-bold text-white">
+                  Join Official WhatsApp &amp; Telegram Communities
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-400">
+                  {communityLinks.pinned_notice}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <a
+                  href={communityLinks.whatsapp_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-5 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500 hover:text-[#06080D]"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  {communityLinks.whatsapp_label}
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href={communityLinks.telegram_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#38BDF8]/45 bg-[#38BDF8]/15 px-5 font-mono text-xs font-bold text-[#E0F2FE] transition hover:bg-[#38BDF8] hover:text-[#06080D]"
+                >
+                  <Send className="h-4 w-4" />
+                  {communityLinks.telegram_label}
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </>

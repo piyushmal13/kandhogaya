@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Minus, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Minus, Plus, Search } from "lucide-react";
 
 const KNOWN_SYMBOLS = [
   "XAUUSD",
@@ -58,6 +58,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
   const [closePrice, setClosePrice] = useState("2655.00");
   const [pnl, setPnl] = useState("50.00");
   const [stopLoss, setStopLoss] = useState("");
+  const [showDetails, setShowDetails] = useState(false);
   const [submittingSide, setSubmittingSide] = useState<"BUY" | "SELL" | null>(null);
 
   const suggestions = useMemo(() => {
@@ -102,35 +103,35 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-4 sm:p-5 space-y-4">
+    <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#0D121D] p-4 sm:p-5 space-y-3.5 shadow-xl shadow-black/40">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
             MT5 One-Click Execution Ticket
           </span>
-          <p className="text-xs text-slate-400">
-            Type 2–3 letters to pick any pair, adjust lot size in the center, and tap SELL or BUY.
+          <p className="text-[11px] sm:text-xs text-slate-400">
+            Search pair (2–3 chars), set lot size in center, and tap SELL or BUY.
           </p>
         </div>
         {freeLimitReached && (
           <button
             type="button"
             onClick={onUpgradeClick}
-            className="rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+            className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[10px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
           >
-            10 Free Limit Reached · Upgrade $10/mo
+            10 Free Limit · Unlock Pro $10/mo
           </button>
         )}
       </div>
 
-      {/* Pair Search + MT5 [ SELL | Lot Size | BUY ] Bar */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[220px_1fr]">
+      {/* Mobile-First Pair Search + MT5 [ SELL | Lot Size +/- | BUY ] Bar */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[230px_1fr]">
         <div className="relative">
           <label className="block font-mono text-[10px] uppercase text-slate-400 mb-1">
             Instrument Pair
           </label>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D4AF37]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D4AF37]" />
             <input
               type="text"
               value={symbolInput}
@@ -141,11 +142,11 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
                 setShowSuggestions(true);
               }}
               placeholder="XAU, EUR, NAS..."
-              className="h-11 w-full rounded-xl border border-white/15 bg-[#06080D] pl-9 pr-3 font-mono text-sm font-bold uppercase text-white focus:border-[#D4AF37] focus:outline-none"
+              className="h-12 w-full rounded-xl border border-white/15 bg-[#06080D] pl-9 pr-3 font-mono text-sm font-bold uppercase text-white focus:border-[#D4AF37] focus:outline-none"
             />
           </div>
           {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-xl border border-white/15 bg-[#06080D] p-1 shadow-2xl">
+            <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-y-auto rounded-xl border border-white/15 bg-[#06080D] p-1 shadow-2xl">
               {suggestions.map((sym) => (
                 <button
                   key={sym}
@@ -155,10 +156,10 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
                     setSymbolInput(sym);
                     setShowSuggestions(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-mono text-xs text-slate-200 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37] cursor-pointer"
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left font-mono text-xs text-slate-200 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37] cursor-pointer"
                 >
                   <span className="font-bold">{sym}</span>
-                  <span className="text-[10px] text-slate-500">Select</span>
+                  <span className="text-[10px] text-slate-500">Tap to pick</span>
                 </button>
               ))}
             </div>
@@ -170,22 +171,22 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
           <span className="block font-mono text-[10px] uppercase text-slate-400 mb-1">
             One-Click Execution Bar
           </span>
-          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#06080D]">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/20 bg-[#06080D]">
             <button
               type="button"
               disabled={disabled || submittingSide !== null}
               onClick={() => void handleTrigger("SELL")}
-              className="flex h-11 items-center justify-center bg-rose-500/15 px-3 font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-rose-300 transition hover:bg-rose-500 hover:text-white disabled:opacity-50 cursor-pointer"
+              className="flex h-12 items-center justify-center bg-rose-500/20 px-2 font-mono text-sm font-black uppercase tracking-wider text-rose-300 transition hover:bg-rose-500 hover:text-white active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               {submittingSide === "SELL" ? "Logging…" : "SELL"}
             </button>
 
-            <div className="flex items-center border-x border-white/10 bg-[#0D121D] px-1">
+            <div className="flex items-center border-x border-white/15 bg-[#0D121D] px-1">
               <button
                 type="button"
                 aria-label="Decrease lot size"
                 onClick={() => adjustLots(-0.01)}
-                className="flex h-9 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="flex h-10 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -196,13 +197,13 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
                 step="0.01"
                 value={lots}
                 onChange={(e) => setLots(e.target.value)}
-                className="w-16 bg-transparent text-center font-mono text-sm font-bold text-[#D4AF37] focus:outline-none"
+                className="w-14 sm:w-16 bg-transparent text-center font-mono text-sm font-bold text-[#D4AF37] focus:outline-none"
               />
               <button
                 type="button"
                 aria-label="Increase lot size"
                 onClick={() => adjustLots(0.01)}
-                className="flex h-9 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="flex h-10 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -212,7 +213,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
               type="button"
               disabled={disabled || submittingSide !== null}
               onClick={() => void handleTrigger("BUY")}
-              className="flex h-11 items-center justify-center bg-emerald-500/15 px-3 font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500 hover:text-white disabled:opacity-50 cursor-pointer"
+              className="flex h-12 items-center justify-center bg-emerald-500/20 px-2 font-mono text-sm font-black uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500 hover:text-white active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               {submittingSide === "BUY" ? "Logging…" : "BUY"}
             </button>
@@ -220,8 +221,19 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
         </div>
       </div>
 
-      {/* Compact Optional Price / P&L Inputs */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      {/* Mobile Collapsible Prices / SL Strip (always open on sm+) */}
+      <div className="sm:hidden">
+        <button
+          type="button"
+          onClick={() => setShowDetails((v) => !v)}
+          className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#D4AF37]"
+        >
+          {showDetails ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {showDetails ? "Hide Entry / Exit / SL / P&L" : "Set Entry, Exit, Stop Loss & P&L"}
+        </button>
+      </div>
+
+      <div className={`${showDetails ? "grid" : "hidden sm:grid"} grid-cols-2 gap-2.5 sm:grid-cols-4`}>
         <label className="font-mono text-[10px] uppercase text-slate-400">
           Entry
           <input
@@ -253,14 +265,14 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
           />
         </label>
         <label className="font-mono text-[10px] uppercase text-slate-400">
-          Stop Loss (Opt)
+          Stop Loss (SL)
           <input
             type="number"
             step="any"
-            placeholder="None"
+            placeholder="Optional"
             value={stopLoss}
             onChange={(e) => setStopLoss(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white placeholder-slate-600 focus:border-[#D4AF37] focus:outline-none"
+            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
           />
         </label>
       </div>

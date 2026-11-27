@@ -16164,6 +16164,8 @@ function mapTursoWebinarRow(row) {
   const qAndA = parseQaItems(metadata.q_and_a);
   const ctaLabel = cleanText(readStr(metadata, "cta_label", "ctaLabel"), 80);
   const ctaUrl = sanitizeMediaUrl(readOptStr(metadata, "cta_url", "ctaUrl"), null);
+  const featuredOnHome = Boolean(metadata.featured_on_home ?? metadata.featuredOnHome);
+  const showCountdown = metadata.show_countdown === void 0 && metadata.showCountdown === void 0 ? true : Boolean(metadata.show_countdown ?? metadata.showCountdown);
   return {
     id,
     title,
@@ -16191,6 +16193,8 @@ function mapTursoWebinarRow(row) {
     cta_label: ctaLabel,
     cta_url: ctaUrl,
     q_and_a: qAndA,
+    featured_on_home: featuredOnHome,
+    show_countdown: showCountdown,
     metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
@@ -16253,6 +16257,10 @@ function mapSupabaseWebinarEventRow(raw) {
     readOptStr(row, "cta_url", "ctaUrl") ?? readOptStr(metadata, "cta_url", "ctaUrl"),
     null
   );
+  const featuredOnHome = Boolean(
+    row.featured_on_home ?? metadata.featured_on_home ?? false
+  );
+  const showCountdown = row.show_countdown !== void 0 ? Boolean(row.show_countdown) : metadata.show_countdown !== void 0 ? Boolean(metadata.show_countdown) : true;
   return {
     id,
     title,
@@ -16289,6 +16297,8 @@ function mapSupabaseWebinarEventRow(raw) {
     cta_label: ctaLabel,
     cta_url: ctaUrl,
     q_and_a: qAndA,
+    featured_on_home: featuredOnHome,
+    show_countdown: showCountdown,
     metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
@@ -16400,14 +16410,27 @@ async function loadMergedWebinars(options) {
     registerRecord(r);
   for (const r of supabaseLegacyRecords)
     registerRecord(r);
-  for (const r of DEFAULT_WEBINARS)
-    registerRecord(r);
   if (sources.length === 0) {
-    sources.push("institutional_catalog");
+    sources.push("crm_empty");
   }
-  const all = Array.from(byKey.values()).sort(
-    (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at)
-  );
+  const priorityRank = (w) => {
+    if (w.featured_on_home)
+      return 0;
+    if (w.status === "live")
+      return 1;
+    if (w.status === "upcoming")
+      return 2;
+    return 3;
+  };
+  const all = Array.from(byKey.values()).sort((a, b) => {
+    const rankDiff = priorityRank(a) - priorityRank(b);
+    if (rankDiff !== 0)
+      return rankDiff;
+    if (a.status === "past" && b.status === "past") {
+      return Date.parse(b.scheduled_at) - Date.parse(a.scheduled_at);
+    }
+    return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at);
+  });
   const filtered = options.includeUnpublished ? all : all.filter((w) => w.is_published);
   return { webinars: filtered, sources };
 }
@@ -16991,10 +17014,16 @@ Join link: ${streamUrl}`;
         readOptStr(body, "cta_url", "ctaUrl") ?? readOptStr(bodyMeta, "cta_url", "ctaUrl"),
         null
       );
+      const featuredOnHome = Boolean(
+        body.featured_on_home ?? body.featuredOnHome ?? bodyMeta.featured_on_home
+      );
+      const showCountdown = body.show_countdown === void 0 && body.showCountdown === void 0 && bodyMeta.show_countdown === void 0 ? true : Boolean(body.show_countdown ?? body.showCountdown ?? bodyMeta.show_countdown);
       const mergedMetadata = {
         ...bodyMeta,
         co_hosts: coHosts,
         q_and_a: qAndA,
+        featured_on_home: featuredOnHome,
+        show_countdown: showCountdown,
         ...ctaLabel ? { cta_label: ctaLabel } : {},
         ...ctaUrl ? { cta_url: ctaUrl } : {}
       };
@@ -17155,6 +17184,8 @@ Join link: ${streamUrl}`;
         cta_label: ctaLabel,
         cta_url: ctaUrl,
         q_and_a: qAndA,
+        featured_on_home: featuredOnHome,
+        show_countdown: showCountdown,
         metadata: mergedMetadata,
         stream_url: streamUrl,
         streaming_url: streamUrl,
@@ -22404,7 +22435,7 @@ var CrmOffloadController = class {
       if (db && id.startsWith("lead_")) {
         await db.update(crmLeadsOffload).set({ stage, updatedAt: (/* @__PURE__ */ new Date()).toISOString() }).where(eq3(crmLeadsOffload.id, id));
       } else {
-        await supabaseAdmin.from("leads").update({ status: stage.toLowerCase() }).eq("id", id);
+        await supabaseAdmin.from("leads").update({ stage, status: stage.toLowerCase(), last_action_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", id);
       }
       res.status(200).json({ success: true, data: { id, stage }, error: null, meta: {} });
     } catch (err) {
@@ -24437,6 +24468,473 @@ var CronController = class {
   }
 };
 
+// server-api/controllers/SiteControlController.ts
+import crypto19 from "node:crypto";
+init_supabase();
+var DEFAULT_SITE_CONFIG = {
+  homepage: {
+    hero_eyebrow: "Institutional Desk Infrastructure",
+    hero_title: "Precision Tradebook, AI Macro Wire & Custom Desk Systems.",
+    hero_subtitle: "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
+    primary_cta_label: "Open Tradebook",
+    primary_cta_url: "/journal",
+    secondary_cta_label: "AI Macro Wire",
+    secondary_cta_url: "/intelligence",
+    show_webinar_spotlight: true,
+    show_ai_briefings_block: true,
+    show_calendar_block: true,
+    show_pro_tradebook_block: true
+  },
+  community: {
+    whatsapp_url: "https://chat.whatsapp.com/IFXTradesDesk",
+    whatsapp_label: "Join WhatsApp Trader Desk",
+    telegram_url: "https://t.me/ifxtrades_official",
+    telegram_label: "Join Telegram Macro Channel",
+    pinned_notice: "Direct desk updates, high-impact release alerts, and live webinar reminders."
+  },
+  pro_alerts: {
+    enabled: true,
+    whatsapp_channel_url: "https://chat.whatsapp.com/IFXTradesProAlerts",
+    telegram_channel_url: "https://t.me/ifxtrades_pro_alerts",
+    alert_summary: "Direct WhatsApp & Telegram high-impact news alerts 15 minutes before CPI, FOMC & NFP."
+  }
+};
+function isAuthorizedAdmin6(req) {
+  const crmPrincipal = req.crmPrincipal;
+  if (crmPrincipal?.authorized)
+    return true;
+  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const provided = req.headers["x-admin-key"]?.trim();
+  if (adminSecret.length >= 8 && provided === adminSecret)
+    return true;
+  const user = req.user;
+  return Boolean(user && ["admin", "agent", "sales_agent"].includes(String(user.role || "")));
+}
+async function ensureSiteControlTables() {
+  await ensureOffloadSchema();
+  const client = getOffloadClient();
+  if (!client)
+    return null;
+  await client.batch(
+    [
+      `CREATE TABLE IF NOT EXISTS crm_site_config (
+        key TEXT PRIMARY KEY,
+        value_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS crm_media_assets (
+        id TEXT PRIMARY KEY,
+        label TEXT NOT NULL,
+        folder TEXT NOT NULL DEFAULT 'general',
+        url TEXT NOT NULL,
+        mime_type TEXT NOT NULL DEFAULT 'image/webp',
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS crm_pro_alert_subscribers (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        whatsapp_number TEXT,
+        telegram_handle TEXT,
+        high_impact_only INTEGER NOT NULL DEFAULT 1,
+        currencies_json TEXT NOT NULL DEFAULT '["USD","XAU","EUR"]',
+        active INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      )`
+    ],
+    "write"
+  );
+  return client;
+}
+function asRecord4(val) {
+  return typeof val === "object" && val !== null && !Array.isArray(val) ? val : {};
+}
+function mergeSiteConfig(partial) {
+  return {
+    homepage: { ...DEFAULT_SITE_CONFIG.homepage, ...asRecord4(partial.homepage) },
+    community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord4(partial.community) },
+    pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord4(partial.pro_alerts) }
+  };
+}
+var inMemoryConfig = mergeSiteConfig({});
+async function readSiteConfigFromStorage() {
+  try {
+    const client = await ensureSiteControlTables();
+    if (client) {
+      const res = await client.execute(`SELECT key, value_json FROM crm_site_config LIMIT 20`);
+      const partial = {};
+      for (const row of res.rows || []) {
+        const key = String(row.key || "");
+        try {
+          partial[key] = JSON.parse(String(row.value_json || "{}"));
+        } catch {
+        }
+      }
+      if (Object.keys(partial).length > 0) {
+        inMemoryConfig = mergeSiteConfig(partial);
+        return inMemoryConfig;
+      }
+    }
+  } catch (err) {
+    logger2.warn({ err }, "Turso site config read fallback");
+  }
+  try {
+    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_site_config_v1").maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      inMemoryConfig = mergeSiteConfig(parsed);
+    }
+  } catch {
+  }
+  return inMemoryConfig;
+}
+var SiteControlController = class {
+  static async getPublicSiteConfig(_req, res) {
+    try {
+      const config3 = await readSiteConfigFromStorage();
+      res.status(200).json({ success: true, data: config3, error: null, meta: {} });
+    } catch {
+      res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });
+    }
+  }
+  static async getAdminSiteConfig(req, res) {
+    if (!isAuthorizedAdmin6(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    const config3 = await readSiteConfigFromStorage();
+    res.status(200).json({ success: true, data: config3, error: null, meta: {} });
+  }
+  static async saveAdminSiteConfig(req, res) {
+    if (!isAuthorizedAdmin6(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const current = await readSiteConfigFromStorage();
+      const body = asRecord4(req.body);
+      const nextConfig = mergeSiteConfig({
+        homepage: { ...current.homepage, ...asRecord4(body.homepage) },
+        community: { ...current.community, ...asRecord4(body.community) },
+        pro_alerts: { ...current.pro_alerts, ...asRecord4(body.pro_alerts) }
+      });
+      inMemoryConfig = nextConfig;
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const client = await ensureSiteControlTables();
+      if (client) {
+        await client.batch(
+          [
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('homepage', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.homepage), nowIso]
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('community', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.community), nowIso]
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('pro_alerts', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.pro_alerts), nowIso]
+            }
+          ],
+          "write"
+        );
+      }
+      try {
+        await supabaseAdmin.from("site_settings").upsert({ key: "ifx_site_config_v1", value: JSON.stringify(nextConfig) }, { onConflict: "key" });
+      } catch {
+      }
+      res.status(200).json({ success: true, data: nextConfig, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed saving site config",
+        meta: {}
+      });
+    }
+  }
+  static async listMediaAssets(req, res) {
+    if (!isAuthorizedAdmin6(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureSiteControlTables();
+      if (!client) {
+        res.status(200).json({ success: true, data: [], error: null, meta: { cloudinary: isCloudinaryConfigured() } });
+        return;
+      }
+      const result = await client.execute(
+        `SELECT id, label, folder, url, mime_type, created_at FROM crm_media_assets ORDER BY created_at DESC LIMIT 80`
+      );
+      const assets = (result.rows || []).map((r) => ({
+        id: String(r.id),
+        label: String(r.label),
+        folder: String(r.folder || "general"),
+        url: String(r.url),
+        mime_type: String(r.mime_type || "image/webp"),
+        created_at: String(r.created_at)
+      }));
+      res.status(200).json({
+        success: true,
+        data: assets,
+        error: null,
+        meta: { cloudinary: isCloudinaryConfigured() }
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed loading media vault",
+        meta: {}
+      });
+    }
+  }
+  static async uploadMediaAsset(req, res) {
+    if (!isAuthorizedAdmin6(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const body = asRecord4(req.body);
+      const dataUrl = typeof body.dataUrl === "string" ? body.dataUrl.trim() : "";
+      const directUrl = typeof body.url === "string" ? body.url.trim() : "";
+      const folder = typeof body.folder === "string" && body.folder.trim() || "ifxtrades/crm";
+      const label = typeof body.label === "string" && body.label.trim() || "CRM Asset";
+      let finalUrl = "";
+      let storageProvider = "vault_db";
+      if (dataUrl.startsWith("data:image/")) {
+        if (dataUrl.length > 25e5) {
+          res.status(400).json({
+            success: false,
+            data: null,
+            error: "Image payload exceeds 1.8 MB limit. Compress image before uploading.",
+            meta: {}
+          });
+          return;
+        }
+        if (isCloudinaryConfigured()) {
+          const uploaded = await uploadMediaToCloudinary(dataUrl, folder);
+          if (uploaded?.url) {
+            finalUrl = uploaded.url;
+            storageProvider = "cloudinary";
+          }
+        }
+        if (!finalUrl) {
+          finalUrl = dataUrl;
+        }
+      } else if (/^https?:\/\//i.test(directUrl) || directUrl.startsWith("/")) {
+        finalUrl = directUrl;
+        storageProvider = "external_url";
+      } else {
+        res.status(400).json({ success: false, data: null, error: "Provide a valid image file or URL.", meta: {} });
+        return;
+      }
+      const id = `asset_${crypto19.randomUUID()}`;
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
+      const client = await ensureSiteControlTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+          args: [id, label.slice(0, 100), folder.slice(0, 80), finalUrl, mimeType, nowIso]
+        });
+      }
+      res.status(201).json({
+        success: true,
+        data: { id, label, folder, url: finalUrl, mime_type: mimeType, created_at: nowIso, provider: storageProvider },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed storing media asset",
+        meta: {}
+      });
+    }
+  }
+  static async deleteMediaAsset(req, res) {
+    if (!isAuthorizedAdmin6(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureSiteControlTables();
+      if (client && req.params.id) {
+        await client.execute({ sql: `DELETE FROM crm_media_assets WHERE id = ?`, args: [req.params.id] });
+      }
+      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed deleting asset",
+        meta: {}
+      });
+    }
+  }
+  static async getAlertPreferences(req, res) {
+    try {
+      const email = String(req.query.email || "").trim().toLowerCase();
+      if (!email) {
+        res.status(200).json({ success: true, data: null, error: null, meta: {} });
+        return;
+      }
+      const client = await ensureSiteControlTables();
+      if (!client) {
+        res.status(200).json({ success: true, data: null, error: null, meta: {} });
+        return;
+      }
+      const result = await client.execute({
+        sql: `SELECT * FROM crm_pro_alert_subscribers WHERE lower(email) = ? LIMIT 1`,
+        args: [email]
+      });
+      const row = result.rows?.[0];
+      if (!row) {
+        res.status(200).json({ success: true, data: null, error: null, meta: {} });
+        return;
+      }
+      let currencies = ["USD", "XAU", "EUR"];
+      try {
+        currencies = JSON.parse(String(row.currencies_json || "[]"));
+      } catch {
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          email: String(row.email),
+          whatsapp_number: row.whatsapp_number ? String(row.whatsapp_number) : "",
+          telegram_handle: row.telegram_handle ? String(row.telegram_handle) : "",
+          high_impact_only: Boolean(row.high_impact_only),
+          currencies,
+          active: Boolean(row.active),
+          updated_at: String(row.updated_at)
+        },
+        error: null,
+        meta: {}
+      });
+    } catch {
+      res.status(200).json({ success: true, data: null, error: null, meta: {} });
+    }
+  }
+  static async saveAlertPreferences(req, res) {
+    try {
+      const body = asRecord4(req.body);
+      const email = String(body.email || "").trim().toLowerCase();
+      const whatsapp = String(body.whatsapp_number || "").trim().slice(0, 32);
+      const telegram = String(body.telegram_handle || "").trim().slice(0, 64);
+      const highImpactOnly = body.high_impact_only !== false;
+      const active = body.active !== false;
+      const currencies = Array.isArray(body.currencies) ? body.currencies.map((c) => String(c).toUpperCase().slice(0, 6)).slice(0, 10) : ["USD", "XAU", "EUR"];
+      if (!email || !email.includes("@")) {
+        res.status(400).json({ success: false, data: null, error: "Valid subscriber email required.", meta: {} });
+        return;
+      }
+      if (!whatsapp && !telegram) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Enter at least a WhatsApp number or Telegram handle to receive high-impact alerts.",
+          meta: {}
+        });
+        return;
+      }
+      const id = `alert_${crypto19.randomUUID()}`;
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const client = await ensureSiteControlTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO crm_pro_alert_subscribers (id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(email) DO UPDATE SET
+                  whatsapp_number = excluded.whatsapp_number,
+                  telegram_handle = excluded.telegram_handle,
+                  high_impact_only = excluded.high_impact_only,
+                  currencies_json = excluded.currencies_json,
+                  active = excluded.active,
+                  updated_at = excluded.updated_at`,
+          args: [
+            id,
+            email,
+            whatsapp,
+            telegram,
+            highImpactOnly ? 1 : 0,
+            JSON.stringify(currencies),
+            active ? 1 : 0,
+            nowIso
+          ]
+        });
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          email,
+          whatsapp_number: whatsapp,
+          telegram_handle: telegram,
+          high_impact_only: highImpactOnly,
+          currencies,
+          active,
+          updated_at: nowIso
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed saving alert preferences",
+        meta: {}
+      });
+    }
+  }
+  static async adminListProAlerts(req, res) {
+    if (!isAuthorizedAdmin6(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureSiteControlTables();
+      if (!client) {
+        res.status(200).json({ success: true, data: [], error: null, meta: {} });
+        return;
+      }
+      const resRows = await client.execute(
+        `SELECT id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at
+         FROM crm_pro_alert_subscribers ORDER BY updated_at DESC LIMIT 200`
+      );
+      const list = (resRows.rows || []).map((r) => {
+        let currencies = [];
+        try {
+          currencies = JSON.parse(String(r.currencies_json || "[]"));
+        } catch {
+          currencies = [];
+        }
+        return {
+          id: String(r.id),
+          email: String(r.email),
+          whatsapp_number: r.whatsapp_number ? String(r.whatsapp_number) : "",
+          telegram_handle: r.telegram_handle ? String(r.telegram_handle) : "",
+          high_impact_only: Boolean(r.high_impact_only),
+          currencies,
+          active: Boolean(r.active),
+          updated_at: String(r.updated_at)
+        };
+      });
+      res.status(200).json({ success: true, data: list, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed loading pro alert subscribers",
+        meta: {}
+      });
+    }
+  }
+};
+
 // server-api/utils/crmAccess.ts
 init_supabase();
 var OWNER_EMAIL = "piyushmal1301@gmail.com";
@@ -25540,6 +26038,15 @@ app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.d
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
 app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+app.get("/api/public/site-config", SiteControlController.getPublicSiteConfig);
+app.get("/api/admin/site-config", requireAdminKey, SiteControlController.getAdminSiteConfig);
+app.put("/api/admin/site-config", requireAdminKey, SiteControlController.saveAdminSiteConfig);
+app.get("/api/admin/media", requireAdminKey, SiteControlController.listMediaAssets);
+app.post("/api/admin/media", requireAdminKey, SiteControlController.uploadMediaAsset);
+app.delete("/api/admin/media/:id", requireAdminKey, SiteControlController.deleteMediaAsset);
+app.get("/api/journal/alert-preferences", SiteControlController.getAlertPreferences);
+app.post("/api/journal/alert-preferences", SiteControlController.saveAlertPreferences);
+app.get("/api/admin/pro-alerts", requireAdminKey, SiteControlController.adminListProAlerts);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);

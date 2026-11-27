@@ -332,11 +332,12 @@ export const DualKanbanCrm: React.FC = () => {
         <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-5">
           {B2B_STAGES.map((stage) => {
             const col = b2bDeals.filter((d) => d.stage === stage);
+            const stageIdx = B2B_STAGES.indexOf(stage);
+            const prevStage = stageIdx > 0 ? B2B_STAGES[stageIdx - 1] : null;
+            const nextStage = stageIdx + 1 < B2B_STAGES.length ? B2B_STAGES[stageIdx + 1] : null;
             const stageVal = col.reduce((s, d) => s + (d.monthlyValueUsd || 0), 0);
-            const nextStageIdx = B2B_STAGES.indexOf(stage) + 1;
-            const nextStage = nextStageIdx < B2B_STAGES.length ? B2B_STAGES[nextStageIdx] : null;
             return (
-              <div key={stage} className="rounded-xl border border-white/10 bg-[#0D121D] p-3.5 space-y-3 min-w-[210px]">
+              <div key={stage} className="rounded-xl border border-white/10 bg-[#0D121D] p-3.5 space-y-3 min-w-[220px]">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="font-mono text-[10px] font-bold text-[#D4AF37]">{stage}</span>
                   <span className="font-mono text-[10px] text-slate-400">${stageVal.toLocaleString()}/mo</span>
@@ -350,15 +351,36 @@ export const DualKanbanCrm: React.FC = () => {
                         <span className="text-emerald-400">${deal.monthlyValueUsd}/mo</span>
                         <span className="text-[#38BDF8] truncate max-w-[105px]">{deal.placementScope}</span>
                       </div>
-                      {nextStage && (
-                        <button
-                          type="button"
-                          onClick={() => void moveB2bStage(deal.id, nextStage)}
-                          className="flex w-full items-center justify-center gap-1 rounded border border-white/10 py-1 font-mono text-[9px] uppercase text-slate-300 hover:border-[#D4AF37] hover:text-[#D4AF37]"
-                        >
-                          Move -&gt; {nextStage} <ArrowRight className="h-2.5 w-2.5" />
-                        </button>
-                      )}
+                      <select
+                        aria-label={`Move deal ${deal.companyName} to stage`}
+                        value={deal.stage}
+                        onChange={(e) => void moveB2bStage(deal.id, e.target.value)}
+                        className="w-full rounded border border-white/15 bg-[#0D121D] px-2 py-1 font-mono text-[10px] text-slate-200 focus:border-[#D4AF37] focus:outline-none"
+                      >
+                        {B2B_STAGES.map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                      <div className="flex gap-1.5">
+                        {prevStage && (
+                          <button
+                            type="button"
+                            onClick={() => void moveB2bStage(deal.id, prevStage)}
+                            className="flex-1 rounded border border-white/10 py-1 font-mono text-[9px] uppercase text-slate-400 hover:border-[#D4AF37] hover:text-[#D4AF37] cursor-pointer"
+                          >
+                            &larr; {prevStage.slice(0, 6)}
+                          </button>
+                        )}
+                        {nextStage && (
+                          <button
+                            type="button"
+                            onClick={() => void moveB2bStage(deal.id, nextStage)}
+                            className="flex-1 rounded border border-white/10 py-1 font-mono text-[9px] uppercase text-slate-300 hover:border-[#D4AF37] hover:text-[#D4AF37] cursor-pointer"
+                          >
+                            {nextStage.slice(0, 6)} &rarr;
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                   {col.length === 0 && <div className="py-4 text-center font-mono text-[10px] text-slate-600">Empty</div>}
@@ -371,10 +393,11 @@ export const DualKanbanCrm: React.FC = () => {
         <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-5">
           {RETAIL_STAGES.map((stage) => {
             const col = retailLeads.filter((l) => l.stage === stage);
-            const nextIdx = RETAIL_STAGES.indexOf(stage) + 1;
-            const nextStage = nextIdx < RETAIL_STAGES.length ? RETAIL_STAGES[nextIdx] : null;
+            const stageIdx = RETAIL_STAGES.indexOf(stage);
+            const prevStage = stageIdx > 0 ? RETAIL_STAGES[stageIdx - 1] : null;
+            const nextStage = stageIdx + 1 < RETAIL_STAGES.length ? RETAIL_STAGES[stageIdx + 1] : null;
             return (
-              <div key={stage} className="rounded-xl border border-white/10 bg-[#0D121D] p-3.5 space-y-3 min-w-[210px]">
+              <div key={stage} className="rounded-xl border border-white/10 bg-[#0D121D] p-3.5 space-y-3 min-w-[220px]">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
                   <span className="font-mono text-[10px] font-bold text-[#38BDF8]">{stage}</span>
                   <span className="font-mono text-[10px] text-slate-400">{col.length}</span>
@@ -390,15 +413,36 @@ export const DualKanbanCrm: React.FC = () => {
                       </div>
                       <div className="truncate text-[11px] text-slate-400">{lead.email}</div>
                       <div className="font-mono text-[10px] text-slate-500">{lead.leadType}</div>
-                      {nextStage && (
-                        <button
-                          type="button"
-                          onClick={() => void moveRetailStage(lead.id, nextStage)}
-                          className="flex w-full items-center justify-center gap-1 rounded border border-white/10 py-1 font-mono text-[9px] uppercase text-slate-300 hover:border-[#D4AF37] hover:text-[#D4AF37]"
-                        >
-                          Advance -&gt; {nextStage}
-                        </button>
-                      )}
+                      <select
+                        aria-label={`Move lead ${lead.fullName} to stage`}
+                        value={lead.stage}
+                        onChange={(e) => void moveRetailStage(lead.id, e.target.value)}
+                        className="w-full rounded border border-white/15 bg-[#0D121D] px-2 py-1 font-mono text-[10px] text-slate-200 focus:border-[#D4AF37] focus:outline-none"
+                      >
+                        {RETAIL_STAGES.map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                      <div className="flex gap-1.5">
+                        {prevStage && (
+                          <button
+                            type="button"
+                            onClick={() => void moveRetailStage(lead.id, prevStage)}
+                            className="flex-1 rounded border border-white/10 py-1 font-mono text-[9px] uppercase text-slate-400 hover:border-[#D4AF37] hover:text-[#D4AF37] cursor-pointer"
+                          >
+                            &larr; {prevStage.slice(0, 6)}
+                          </button>
+                        )}
+                        {nextStage && (
+                          <button
+                            type="button"
+                            onClick={() => void moveRetailStage(lead.id, nextStage)}
+                            className="flex-1 rounded border border-white/10 py-1 font-mono text-[9px] uppercase text-slate-300 hover:border-[#D4AF37] hover:text-[#D4AF37] cursor-pointer"
+                          >
+                            {nextStage.slice(0, 6)} &rarr;
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                   {col.length === 0 && <div className="py-4 text-center font-mono text-[10px] text-slate-600">Empty</div>}

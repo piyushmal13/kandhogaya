@@ -22,9 +22,11 @@ import { SponsorAdDealsManager } from "../components/crm/SponsorAdDealsManager";
 import { WebinarCrmManager } from "../components/crm/WebinarCrmManager";
 import { BlogEditorialCms } from "../components/crm/BlogEditorialCms";
 import { PaymentManager } from "../modules/admin/PaymentManager";
+import { SiteControlManager } from "../components/crm/SiteControlManager";
 
 type Tab =
   | "dashboard"
+  | "site_cms"
   | "kanban_crm"
   | "sponsor_deals"
   | "webinars_cms"
@@ -418,6 +420,7 @@ export const Admin: React.FC = () => {
 
   const ALL_TABS: { id: Tab; label: string; permission: CrmPermission; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", permission: "dashboard", icon: <BarChart3 className="w-4 h-4" /> },
+    { id: "site_cms", label: "Site, Media & Alerts", permission: "dashboard", icon: <Globe2 className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "kanban_crm", label: "Dual Kanban & Ad ROI", permission: "leads", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsor_deals", label: "Ad Deals & Inventory", permission: "sponsors", icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "webinars_cms", label: "Webinars & Emailer", permission: "webinars", icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
@@ -532,6 +535,9 @@ export const Admin: React.FC = () => {
               ))}
             </div>
           )}
+
+          {/* SITE CMS, MEDIA VAULT & PRO ALERT SUBSCRIBERS */}
+          {tab === "site_cms" && <SiteControlManager />}
 
           {/* DUAL KANBAN CRM & AD TELEMETRY */}
           {tab === "kanban_crm" && <DualKanbanCrm />}

@@ -6,8 +6,8 @@ import {
   Calendar,
   Check,
   ChevronRight,
+  Building2,
   Clock,
-  HeartHandshake,
   Mail,
   MessageSquare,
   Play,
@@ -179,17 +179,17 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
     (meta ? readStringArray(meta, ["learning_points"]) : []).length > 0
       ? readStringArray(meta as Record<string, unknown>, ["learning_points"])
       : adv
-      ? readStringArray(adv, ["learning_points"])
-      : [];
+        ? readStringArray(adv, ["learning_points"])
+        : [];
 
   const learningPoints =
     learningPointsRaw.length > 0
       ? learningPointsRaw
       : [
-          "Pre-event liquidity mapping and central bank policy drivers.",
-          "Drawdown survival rules (<4.5% daily risk ceilings) around news releases.",
-          "Transparent MQL5 & Python risk parameter configuration.",
-        ];
+        "Pre-event liquidity mapping and central bank policy drivers.",
+        "Drawdown survival rules (<4.5% daily risk ceilings) around news releases.",
+        "Transparent MQL5 & Python risk parameter configuration.",
+      ];
 
   const sponsorLogos = readStringArray(raw, ["sponsor_logos"]);
   if (sponsorLogos.length === 0 && sponsorBrokerName) {
@@ -370,8 +370,8 @@ export const WebinarDetail: React.FC = () => {
           const rows = Array.isArray(json)
             ? json
             : isRecord(json) && Array.isArray(json.data)
-            ? json.data
-            : [];
+              ? json.data
+              : [];
           const decodedId = decodeURIComponent(id);
           const matched = rows.find(
             (row): row is Record<string, unknown> =>
@@ -602,19 +602,18 @@ export const WebinarDetail: React.FC = () => {
             <div>
               <div className="mb-1 flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                    webinar.status === "live"
-                      ? "bg-rose-500 text-white"
-                      : webinar.status === "past"
+                  className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${webinar.status === "live"
+                    ? "bg-rose-500 text-white"
+                    : webinar.status === "past"
                       ? "border border-white/15 bg-white/5 text-slate-300"
                       : "bg-[#D4AF37] text-[#06080D]"
-                  }`}
+                    }`}
                 >
                   {webinar.cadenceBadge}
                 </span>
                 {webinar.sponsorBrokerName && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#D4AF37]">
-                    <HeartHandshake className="h-3 w-3" /> {webinar.sponsorBrokerName}
+                    <Building2 className="h-3 w-3" /> {webinar.sponsorBrokerName}
                   </span>
                 )}
               </div>
@@ -805,9 +804,8 @@ export const WebinarDetail: React.FC = () => {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`relative px-5 py-3 text-xs font-bold uppercase tracking-wider transition ${
-                        isActive ? "text-[#D4AF37]" : "text-slate-400 hover:text-[#F8FAFC]"
-                      }`}
+                      className={`relative px-5 py-3 text-xs font-bold uppercase tracking-wider transition ${isActive ? "text-[#D4AF37]" : "text-slate-400 hover:text-[#F8FAFC]"
+                        }`}
                     >
                       {tab.label}
                       {isActive && (

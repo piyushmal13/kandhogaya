@@ -71,6 +71,8 @@ interface WebinarRecord {
   cta_label: string;
   cta_url: string;
   q_and_a: QaItemEntry[];
+  featured_on_home: boolean;
+  show_countdown: boolean;
 }
 
 interface WebinarFormState {
@@ -97,6 +99,8 @@ interface WebinarFormState {
   cta_label: string;
   cta_url: string;
   q_and_a: QaItemEntry[];
+  featured_on_home: boolean;
+  show_countdown: boolean;
 }
 
 interface WebinarRegistrant {
@@ -273,6 +277,10 @@ function normalizeWebinar(raw: unknown): WebinarRecord | null {
     cta_label,
     cta_url,
     q_and_a,
+    featured_on_home: readBoolean(raw, false, "featured_on_home", "featuredOnHome") || Boolean(meta.featured_on_home),
+    show_countdown: raw.show_countdown === undefined && meta.show_countdown === undefined
+      ? true
+      : Boolean(raw.show_countdown ?? meta.show_countdown),
   };
 }
 
@@ -383,6 +391,8 @@ function createEmptyWebinarForm(): WebinarFormState {
     cta_label: "",
     cta_url: "",
     q_and_a: [],
+    featured_on_home: true,
+    show_countdown: true,
   };
 }
 
@@ -411,6 +421,8 @@ function webinarToForm(w: WebinarRecord): WebinarFormState {
     cta_label: w.cta_label,
     cta_url: w.cta_url,
     q_and_a: w.q_and_a.map((q) => ({ ...q })),
+    featured_on_home: w.featured_on_home,
+    show_countdown: w.show_countdown,
   };
 }
 
@@ -515,21 +527,21 @@ export const WebinarCrmManager: React.FC = () => {
     setFeedback(null);
     try {
       const dataUrl = await readFileAsDataUrl(file);
-      const res = await fetch("/api/admin/ops/media/upload", {
+      const res = await fetch("/api/admin/media", {
         method: "POST",
         headers: adminHeaders(),
-        body: JSON.stringify({ dataUrl, filename: file.name, folder }),
+        body: JSON.stringify({ dataUrl, label: file.name, folder }),
       });
       const json: unknown = await res.json().catch(() => ({}));
       if (!res.ok || !isRecord(json) || json.success === false) {
         const errMsg = isRecord(json) ? readString(json, "error", "message") : "";
-        throw new Error(errMsg || "Cloudinary upload failed.");
+        throw new Error(errMsg || "Media upload failed.");
       }
       const dataObj = isRecord(json.data) ? json.data : json;
       const uploadedUrl = readString(dataObj, "url", "secure_url", "publicUrl");
       if (!uploadedUrl) throw new Error("Upload succeeded without a returned URL.");
       onUrl(uploadedUrl);
-      setFeedback({ kind: "success", message: "Media uploaded to Cloudinary CDN." });
+      setFeedback({ kind: "success", message: "Media uploaded and saved to CRM Media Vault." });
     } catch (err: unknown) {
       setFeedback({
         kind: "error",
@@ -653,6 +665,8 @@ export const WebinarCrmManager: React.FC = () => {
       q_and_a: form.q_and_a
         .map((q) => ({ question: q.question.trim(), answer: q.answer.trim() }))
         .filter((q) => q.question && q.answer),
+      featured_on_home: form.featured_on_home,
+      show_countdown: form.show_countdown,
     };
 
     try {
@@ -1143,15 +1157,35 @@ export const WebinarCrmManager: React.FC = () => {
                   <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
                     1. Session Schedule &amp; Syllabus
                   </div>
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
-                    <input
-                      type="checkbox"
-                      checked={form.is_published}
-                      onChange={(e) => setForm((prev) => ({ ...prev, is_published: e.target.checked }))}
-                      className="accent-emerald-400"
-                    />
-                    Published Live
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1 font-mono text-xs text-[#D4AF37]">
+                      <input
+                        type="checkbox"
+                        checked={form.featured_on_home}
+                        onChange={(e) => setForm((prev) => ({ ...prev, featured_on_home: e.target.checked }))}
+                        className="accent-[#D4AF37]"
+                      />
+                      Feature on Homepage
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1 font-mono text-xs text-[#38BDF8]">
+                      <input
+                        type="checkbox"
+                        checked={form.show_countdown}
+                        onChange={(e) => setForm((prev) => ({ ...prev, show_countdown: e.target.checked }))}
+                        className="accent-[#38BDF8]"
+                      />
+                      Live Countdown Timer
+                    </label>
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-300">
+                      <input
+                        type="checkbox"
+                        checked={form.is_published}
+                        onChange={(e) => setForm((prev) => ({ ...prev, is_published: e.target.checked }))}
+                        className="accent-emerald-400"
+                      />
+                      Published Live
+                    </label>
+                  </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">

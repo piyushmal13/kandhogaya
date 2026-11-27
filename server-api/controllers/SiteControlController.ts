@@ -1,0 +1,545 @@
+import { Request, Response } from "express";
+import crypto from "node:crypto";
+import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
+import { isCloudinaryConfigured, uploadMediaToCloudinary } from "../services/mediaAssetService";
+import { supabaseAdmin } from "../utils/supabase";
+import { logger } from "../config";
+
+export interface HomepageSiteConfig {
+  hero_eyebrow: string;
+  hero_title: string;
+  hero_subtitle: string;
+  primary_cta_label: string;
+  primary_cta_url: string;
+  secondary_cta_label: string;
+  secondary_cta_url: string;
+  show_webinar_spotlight: boolean;
+  show_ai_briefings_block: boolean;
+  show_calendar_block: boolean;
+  show_pro_tradebook_block: boolean;
+}
+
+export interface CommunitySiteConfig {
+  whatsapp_url: string;
+  whatsapp_label: string;
+  telegram_url: string;
+  telegram_label: string;
+  pinned_notice: string;
+}
+
+export interface ProAlertsSiteConfig {
+  enabled: boolean;
+  whatsapp_channel_url: string;
+  telegram_channel_url: string;
+  alert_summary: string;
+}
+
+export interface FullSiteConfig {
+  homepage: HomepageSiteConfig;
+  community: CommunitySiteConfig;
+  pro_alerts: ProAlertsSiteConfig;
+}
+
+export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
+  homepage: {
+    hero_eyebrow: "Institutional Desk Infrastructure",
+    hero_title: "Precision Tradebook, AI Macro Wire & Custom Desk Systems.",
+    hero_subtitle:
+      "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
+    primary_cta_label: "Open Tradebook",
+    primary_cta_url: "/journal",
+    secondary_cta_label: "AI Macro Wire",
+    secondary_cta_url: "/intelligence",
+    show_webinar_spotlight: true,
+    show_ai_briefings_block: true,
+    show_calendar_block: true,
+    show_pro_tradebook_block: true,
+  },
+  community: {
+    whatsapp_url: "https://chat.whatsapp.com/IFXTradesDesk",
+    whatsapp_label: "Join WhatsApp Trader Desk",
+    telegram_url: "https://t.me/ifxtrades_official",
+    telegram_label: "Join Telegram Macro Channel",
+    pinned_notice: "Direct desk updates, high-impact release alerts, and live webinar reminders.",
+  },
+  pro_alerts: {
+    enabled: true,
+    whatsapp_channel_url: "https://chat.whatsapp.com/IFXTradesProAlerts",
+    telegram_channel_url: "https://t.me/ifxtrades_pro_alerts",
+    alert_summary: "Direct WhatsApp & Telegram high-impact news alerts 15 minutes before CPI, FOMC & NFP.",
+  },
+};
+
+function isAuthorizedAdmin(req: Request): boolean {
+  const crmPrincipal = (req as { crmPrincipal?: { authorized?: boolean } }).crmPrincipal;
+  if (crmPrincipal?.authorized) return true;
+  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
+  if (adminSecret.length >= 8 && provided === adminSecret) return true;
+  const user = (req as { user?: { role?: string } }).user;
+  return Boolean(user && ["admin", "agent", "sales_agent"].includes(String(user.role || "")));
+}
+
+async function ensureSiteControlTables() {
+  await ensureOffloadSchema();
+  const client = getOffloadClient();
+  if (!client) return null;
+  await client.batch(
+    [
+      `CREATE TABLE IF NOT EXISTS crm_site_config (
+        key TEXT PRIMARY KEY,
+        value_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS crm_media_assets (
+        id TEXT PRIMARY KEY,
+        label TEXT NOT NULL,
+        folder TEXT NOT NULL DEFAULT 'general',
+        url TEXT NOT NULL,
+        mime_type TEXT NOT NULL DEFAULT 'image/webp',
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS crm_pro_alert_subscribers (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        whatsapp_number TEXT,
+        telegram_handle TEXT,
+        high_impact_only INTEGER NOT NULL DEFAULT 1,
+        currencies_json TEXT NOT NULL DEFAULT '["USD","XAU","EUR"]',
+        active INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      )`,
+    ],
+    "write"
+  );
+  return client;
+}
+
+function asRecord(val: unknown): Record<string, unknown> {
+  return typeof val === "object" && val !== null && !Array.isArray(val)
+    ? (val as Record<string, unknown>)
+    : {};
+}
+
+function mergeSiteConfig(partial: Partial<FullSiteConfig>): FullSiteConfig {
+  return {
+    homepage: { ...DEFAULT_SITE_CONFIG.homepage, ...asRecord(partial.homepage) },
+    community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord(partial.community) },
+    pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord(partial.pro_alerts) },
+  };
+}
+
+let inMemoryConfig: FullSiteConfig = mergeSiteConfig({});
+
+async function readSiteConfigFromStorage(): Promise<FullSiteConfig> {
+  try {
+    const client = await ensureSiteControlTables();
+    if (client) {
+      const res = await client.execute(`SELECT key, value_json FROM crm_site_config LIMIT 20`);
+      const partial: Record<string, unknown> = {};
+      for (const row of res.rows || []) {
+        const key = String(row.key || "");
+        try {
+          partial[key] = JSON.parse(String(row.value_json || "{}"));
+        } catch {
+          // ignore malformed JSON
+        }
+      }
+      if (Object.keys(partial).length > 0) {
+        inMemoryConfig = mergeSiteConfig(partial as Partial<FullSiteConfig>);
+        return inMemoryConfig;
+      }
+    }
+  } catch (err) {
+    logger.warn({ err }, "Turso site config read fallback");
+  }
+
+  try {
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "ifx_site_config_v1")
+      .maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      inMemoryConfig = mergeSiteConfig(parsed as Partial<FullSiteConfig>);
+    }
+  } catch {
+    // use memory/default fallback
+  }
+
+  return inMemoryConfig;
+}
+
+export class SiteControlController {
+  static async getPublicSiteConfig(_req: Request, res: Response): Promise<void> {
+    try {
+      const config = await readSiteConfigFromStorage();
+      res.status(200).json({ success: true, data: config, error: null, meta: {} });
+    } catch {
+      res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });
+    }
+  }
+
+  static async getAdminSiteConfig(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    const config = await readSiteConfigFromStorage();
+    res.status(200).json({ success: true, data: config, error: null, meta: {} });
+  }
+
+  static async saveAdminSiteConfig(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const current = await readSiteConfigFromStorage();
+      const body = asRecord(req.body);
+      const nextConfig = mergeSiteConfig({
+        homepage: { ...current.homepage, ...asRecord(body.homepage) } as HomepageSiteConfig,
+        community: { ...current.community, ...asRecord(body.community) } as CommunitySiteConfig,
+        pro_alerts: { ...current.pro_alerts, ...asRecord(body.pro_alerts) } as ProAlertsSiteConfig,
+      });
+      inMemoryConfig = nextConfig;
+      const nowIso = new Date().toISOString();
+
+      const client = await ensureSiteControlTables();
+      if (client) {
+        await client.batch(
+          [
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('homepage', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.homepage), nowIso],
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('community', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.community), nowIso],
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('pro_alerts', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.pro_alerts), nowIso],
+            },
+          ],
+          "write"
+        );
+      }
+
+      try {
+        await supabaseAdmin
+          .from("site_settings")
+          .upsert({ key: "ifx_site_config_v1", value: JSON.stringify(nextConfig) }, { onConflict: "key" });
+      } catch {
+        // non-blocking
+      }
+
+      res.status(200).json({ success: true, data: nextConfig, error: null, meta: {} });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed saving site config",
+        meta: {},
+      });
+    }
+  }
+
+  static async listMediaAssets(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureSiteControlTables();
+      if (!client) {
+        res.status(200).json({ success: true, data: [], error: null, meta: { cloudinary: isCloudinaryConfigured() } });
+        return;
+      }
+      const result = await client.execute(
+        `SELECT id, label, folder, url, mime_type, created_at FROM crm_media_assets ORDER BY created_at DESC LIMIT 80`
+      );
+      const assets = (result.rows || []).map((r) => ({
+        id: String(r.id),
+        label: String(r.label),
+        folder: String(r.folder || "general"),
+        url: String(r.url),
+        mime_type: String(r.mime_type || "image/webp"),
+        created_at: String(r.created_at),
+      }));
+      res.status(200).json({
+        success: true,
+        data: assets,
+        error: null,
+        meta: { cloudinary: isCloudinaryConfigured() },
+      });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed loading media vault",
+        meta: {},
+      });
+    }
+  }
+
+  static async uploadMediaAsset(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const body = asRecord(req.body);
+      const dataUrl = typeof body.dataUrl === "string" ? body.dataUrl.trim() : "";
+      const directUrl = typeof body.url === "string" ? body.url.trim() : "";
+      const folder = (typeof body.folder === "string" && body.folder.trim()) || "ifxtrades/crm";
+      const label = (typeof body.label === "string" && body.label.trim()) || "CRM Asset";
+
+      let finalUrl = "";
+      let storageProvider = "vault_db";
+
+      if (dataUrl.startsWith("data:image/")) {
+        if (dataUrl.length > 2_500_000) {
+          res.status(400).json({
+            success: false,
+            data: null,
+            error: "Image payload exceeds 1.8 MB limit. Compress image before uploading.",
+            meta: {},
+          });
+          return;
+        }
+        if (isCloudinaryConfigured()) {
+          const uploaded = await uploadMediaToCloudinary(dataUrl, folder);
+          if (uploaded?.url) {
+            finalUrl = uploaded.url;
+            storageProvider = "cloudinary";
+          }
+        }
+        if (!finalUrl) {
+          finalUrl = dataUrl;
+        }
+      } else if (/^https?:\/\//i.test(directUrl) || directUrl.startsWith("/")) {
+        finalUrl = directUrl;
+        storageProvider = "external_url";
+      } else {
+        res.status(400).json({ success: false, data: null, error: "Provide a valid image file or URL.", meta: {} });
+        return;
+      }
+
+      const id = `asset_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+      const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
+
+      const client = await ensureSiteControlTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+          args: [id, label.slice(0, 100), folder.slice(0, 80), finalUrl, mimeType, nowIso],
+        });
+      }
+
+      res.status(201).json({
+        success: true,
+        data: { id, label, folder, url: finalUrl, mime_type: mimeType, created_at: nowIso, provider: storageProvider },
+        error: null,
+        meta: {},
+      });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed storing media asset",
+        meta: {},
+      });
+    }
+  }
+
+  static async deleteMediaAsset(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureSiteControlTables();
+      if (client && req.params.id) {
+        await client.execute({ sql: `DELETE FROM crm_media_assets WHERE id = ?`, args: [req.params.id] });
+      }
+      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed deleting asset",
+        meta: {},
+      });
+    }
+  }
+
+  static async getAlertPreferences(req: Request, res: Response): Promise<void> {
+    try {
+      const email = String(req.query.email || "").trim().toLowerCase();
+      if (!email) {
+        res.status(200).json({ success: true, data: null, error: null, meta: {} });
+        return;
+      }
+      const client = await ensureSiteControlTables();
+      if (!client) {
+        res.status(200).json({ success: true, data: null, error: null, meta: {} });
+        return;
+      }
+      const result = await client.execute({
+        sql: `SELECT * FROM crm_pro_alert_subscribers WHERE lower(email) = ? LIMIT 1`,
+        args: [email],
+      });
+      const row = result.rows?.[0];
+      if (!row) {
+        res.status(200).json({ success: true, data: null, error: null, meta: {} });
+        return;
+      }
+      let currencies = ["USD", "XAU", "EUR"];
+      try {
+        currencies = JSON.parse(String(row.currencies_json || "[]"));
+      } catch {
+        // default
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          email: String(row.email),
+          whatsapp_number: row.whatsapp_number ? String(row.whatsapp_number) : "",
+          telegram_handle: row.telegram_handle ? String(row.telegram_handle) : "",
+          high_impact_only: Boolean(row.high_impact_only),
+          currencies,
+          active: Boolean(row.active),
+          updated_at: String(row.updated_at),
+        },
+        error: null,
+        meta: {},
+      });
+    } catch {
+      res.status(200).json({ success: true, data: null, error: null, meta: {} });
+    }
+  }
+
+  static async saveAlertPreferences(req: Request, res: Response): Promise<void> {
+    try {
+      const body = asRecord(req.body);
+      const email = String(body.email || "").trim().toLowerCase();
+      const whatsapp = String(body.whatsapp_number || "").trim().slice(0, 32);
+      const telegram = String(body.telegram_handle || "").trim().slice(0, 64);
+      const highImpactOnly = body.high_impact_only !== false;
+      const active = body.active !== false;
+      const currencies = Array.isArray(body.currencies)
+        ? body.currencies.map((c) => String(c).toUpperCase().slice(0, 6)).slice(0, 10)
+        : ["USD", "XAU", "EUR"];
+
+      if (!email || !email.includes("@")) {
+        res.status(400).json({ success: false, data: null, error: "Valid subscriber email required.", meta: {} });
+        return;
+      }
+      if (!whatsapp && !telegram) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Enter at least a WhatsApp number or Telegram handle to receive high-impact alerts.",
+          meta: {},
+        });
+        return;
+      }
+
+      const id = `alert_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+      const client = await ensureSiteControlTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO crm_pro_alert_subscribers (id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(email) DO UPDATE SET
+                  whatsapp_number = excluded.whatsapp_number,
+                  telegram_handle = excluded.telegram_handle,
+                  high_impact_only = excluded.high_impact_only,
+                  currencies_json = excluded.currencies_json,
+                  active = excluded.active,
+                  updated_at = excluded.updated_at`,
+          args: [
+            id,
+            email,
+            whatsapp,
+            telegram,
+            highImpactOnly ? 1 : 0,
+            JSON.stringify(currencies),
+            active ? 1 : 0,
+            nowIso,
+          ],
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          email,
+          whatsapp_number: whatsapp,
+          telegram_handle: telegram,
+          high_impact_only: highImpactOnly,
+          currencies,
+          active,
+          updated_at: nowIso,
+        },
+        error: null,
+        meta: {},
+      });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed saving alert preferences",
+        meta: {},
+      });
+    }
+  }
+
+  static async adminListProAlerts(req: Request, res: Response): Promise<void> {
+    if (!isAuthorizedAdmin(req)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+      return;
+    }
+    try {
+      const client = await ensureSiteControlTables();
+      if (!client) {
+        res.status(200).json({ success: true, data: [], error: null, meta: {} });
+        return;
+      }
+      const resRows = await client.execute(
+        `SELECT id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at
+         FROM crm_pro_alert_subscribers ORDER BY updated_at DESC LIMIT 200`
+      );
+      const list = (resRows.rows || []).map((r) => {
+        let currencies: string[] = [];
+        try {
+          currencies = JSON.parse(String(r.currencies_json || "[]"));
+        } catch {
+          currencies = [];
+        }
+        return {
+          id: String(r.id),
+          email: String(r.email),
+          whatsapp_number: r.whatsapp_number ? String(r.whatsapp_number) : "",
+          telegram_handle: r.telegram_handle ? String(r.telegram_handle) : "",
+          high_impact_only: Boolean(r.high_impact_only),
+          currencies,
+          active: Boolean(r.active),
+          updated_at: String(r.updated_at),
+        };
+      });
+      res.status(200).json({ success: true, data: list, error: null, meta: {} });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed loading pro alert subscribers",
+        meta: {},
+      });
+    }
+  }
+}

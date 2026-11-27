@@ -215,7 +215,7 @@ export class CrmOffloadController {
       } else {
         await supabaseAdmin
           .from("leads")
-          .update({ status: stage.toLowerCase() })
+          .update({ stage, status: stage.toLowerCase(), last_action_at: new Date().toISOString() })
           .eq("id", id);
       }
 

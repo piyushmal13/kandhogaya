@@ -41,6 +41,7 @@ import { SponsorSlotController } from "../server-api/controllers/SponsorSlotCont
 import { CrmOffloadController } from "../server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "../server-api/controllers/AdminAiOpsController";
 import { CronController } from "../server-api/controllers/CronController";
+import { SiteControlController } from "../server-api/controllers/SiteControlController";
 import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "../server-api/utils/crmAccess";
 
 // ============================================================================
@@ -1128,6 +1129,17 @@ app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.d
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
 app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+
+// Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
+app.get("/api/public/site-config", SiteControlController.getPublicSiteConfig);
+app.get("/api/admin/site-config", requireAdminKey, SiteControlController.getAdminSiteConfig);
+app.put("/api/admin/site-config", requireAdminKey, SiteControlController.saveAdminSiteConfig);
+app.get("/api/admin/media", requireAdminKey, SiteControlController.listMediaAssets);
+app.post("/api/admin/media", requireAdminKey, SiteControlController.uploadMediaAsset);
+app.delete("/api/admin/media/:id", requireAdminKey, SiteControlController.deleteMediaAsset);
+app.get("/api/journal/alert-preferences", SiteControlController.getAlertPreferences);
+app.post("/api/journal/alert-preferences", SiteControlController.saveAlertPreferences);
+app.get("/api/admin/pro-alerts", requireAdminKey, SiteControlController.adminListProAlerts);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);

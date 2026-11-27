@@ -41,6 +41,7 @@ import { SponsorSlotController } from "./server-api/controllers/SponsorSlotContr
 import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
 import { CronController } from "./server-api/controllers/CronController";
+import { SiteControlController } from "./server-api/controllers/SiteControlController";
 import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "./server-api/utils/crmAccess";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -203,6 +204,17 @@ async function startServer() {
   apiRouter.get("/admin/subscriptions", requireCrmAccess, SubscriptionController.listSubscriptions);
   apiRouter.post("/admin/subscriptions", requireCrmAccess, SubscriptionController.manageSubscription);
   apiRouter.post("/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
+
+  // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
+  apiRouter.get("/public/site-config", SiteControlController.getPublicSiteConfig);
+  apiRouter.get("/admin/site-config", requireCrmAccess, SiteControlController.getAdminSiteConfig);
+  apiRouter.put("/admin/site-config", requireCrmAccess, SiteControlController.saveAdminSiteConfig);
+  apiRouter.get("/admin/media", requireCrmAccess, SiteControlController.listMediaAssets);
+  apiRouter.post("/admin/media", requireCrmAccess, SiteControlController.uploadMediaAsset);
+  apiRouter.delete("/admin/media/:id", requireCrmAccess, SiteControlController.deleteMediaAsset);
+  apiRouter.get("/journal/alert-preferences", SiteControlController.getAlertPreferences);
+  apiRouter.post("/journal/alert-preferences", sensitiveLimiter, SiteControlController.saveAlertPreferences);
+  apiRouter.get("/admin/pro-alerts", requireCrmAccess, SiteControlController.adminListProAlerts);
 
   // IFXTrades Community Chat & Forum Threads
   apiRouter.get("/community/messages", CommunityController.getMessages);

@@ -285,6 +285,7 @@ export const AdminManageController = {
       };
       const { data, error } = await supabase.from("leads").update({
         stage,
+        status: stage.toLowerCase(),
         last_action_at: now,
         crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
       }).eq("id", req.params.id).select("*").single();
