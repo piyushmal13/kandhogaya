@@ -143,11 +143,11 @@ export const PurchaseModal = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/85 px-3 pt-28 pb-8 backdrop-blur-md sm:items-center sm:p-6"
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/85 px-3 pt-28 pb-8 backdrop-blur-md sm:px-6"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[calc(100vh-8rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] shadow-2xl sm:max-h-[88vh]"
+        className="relative flex max-h-[calc(100vh-8.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
