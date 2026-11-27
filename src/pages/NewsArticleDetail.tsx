@@ -341,64 +341,49 @@ export const NewsArticleDetail: React.FC = () => {
         keywords={[article.category, ...article.relatedSymbols, "IFXTrades Market Desk"]}
       />
 
-      <div className="min-h-screen bg-[#06080D] pt-6 sm:pt-8 pb-24 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#06080D] pt-4 sm:pt-6 pb-20 text-[#F8FAFC]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Breadcrumb Navigation */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          {/* Compact Breadcrumb */}
+          <div className="mb-4">
             <Link
               to="/intelligence"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#0D121D] px-3.5 py-2 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
             >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#D4AF37]" /> Back to Market Wire
+              <ArrowLeft className="h-3.5 w-3.5" /> Market Wire
             </Link>
-
-            <span className="font-mono text-[11px] text-slate-400">
-              IFXTrades Market Desk · Est. 2018
-            </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-            {/* Main Editorial Reader Column (max-w-3xl) */}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Main Editorial Reader Column */}
             <main className="lg:col-span-8">
               <motion.article
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
-                className="max-w-3xl space-y-6"
+                className="max-w-3xl space-y-5"
               >
-                {/* Badges & Timestamp */}
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="rounded bg-[#D4AF37]/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                {/* Clean Inline Editorial Metadata */}
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+                  <span className="font-bold uppercase text-[#D4AF37]">
                     {article.category.replace("_", " ")}
                   </span>
-                  {article.impact === "HIGH" ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                      <Flame className="h-3 w-3" /> High Impact
-                    </span>
-                  ) : (
-                    <span className="rounded border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                      {article.impact} Impact
-                    </span>
+                  <span>·</span>
+                  <span className={article.impact === "HIGH" ? "text-rose-400 font-semibold" : "text-slate-300"}>
+                    {article.impact} Volatility
+                  </span>
+                  {article.bias !== "NEUTRAL" && (
+                    <>
+                      <span>·</span>
+                      <span className={article.bias === "BULLISH" ? "text-emerald-400" : "text-rose-400"}>
+                        {article.bias} Skew
+                      </span>
+                    </>
                   )}
-                  {article.bias === "BULLISH" ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#10B981]">
-                      <TrendingUp className="h-3.5 w-3.5" /> Bullish Skew
-                    </span>
-                  ) : article.bias === "BEARISH" ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-rose-400">
-                      <TrendingDown className="h-3.5 w-3.5" /> Bearish Skew
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#CBD5E1]">
-                      <Minus className="h-3.5 w-3.5" /> Neutral
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400">
-                    <Clock className="h-3.5 w-3.5" />
+                  <span>·</span>
+                  <span>
                     {new Date(article.timestamp).toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",
-                      year: "numeric",
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
@@ -470,23 +455,42 @@ export const NewsArticleDetail: React.FC = () => {
                   </figcaption>
                 </figure>
 
-                {/* Full Readable Editorial Analysis */}
-                <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0D121D]/70 p-6 sm:p-8">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
-                    Market Desk Briefing
+                {/* Structured Market Desk Briefing + Integrated Sponsor Banner */}
+                <div className="space-y-5 rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-5 sm:p-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+                    <span className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
+                      Market Desk Briefing
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      Focus: {primaryCurrency}
+                    </span>
                   </div>
-                  {readableParagraphs.map((paragraph, index) => (
-                    <p
-                      key={`${article.id}-p-${index}`}
-                      className="text-base leading-relaxed text-[#CBD5E1]"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                </div>
 
-                {/* Inline CRM Broker Sponsor Unit */}
-                <BrokerSponsorSlot placement="news_article_inline" />
+                  <div className="space-y-4">
+                    {readableParagraphs.map((paragraph, index) => (
+                      <p
+                        key={`${article.id}-p-${index}`}
+                        className="text-sm sm:text-base leading-relaxed text-[#CBD5E1]"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+
+                  {/* Key Desk Takeaways */}
+                  <div className="rounded-xl border border-white/10 bg-[#06080D]/80 p-4 space-y-2">
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                      Desk Implications &amp; Risk Checklist
+                    </div>
+                    <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
+                      <li>Watch {primaryCurrency} liquidity around London/NY session overlaps for headline follow-through.</li>
+                      <li>Verify stop-loss placement ahead of secondary data releases; log slippage in Tradebook.</li>
+                    </ul>
+                  </div>
+
+                  {/* Overlapping / Embedded Editorial Partner Banner */}
+                  <BrokerSponsorSlot placement="news_article_inline" className="!my-2" />
+                </div>
 
                 {/* External Reference Attribution & Compliance */}
                 <footer className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5">

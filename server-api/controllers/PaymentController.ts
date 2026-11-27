@@ -11,6 +11,7 @@ import { logger } from "../config";
 import { supabaseAdmin } from "../utils/supabase";
 import { USDT_NETWORKS, getNetworkById } from "../../src/config/cryptoAddresses";
 import { getOffloadDb, ensureOffloadSchema, cryptoCheckouts } from "../../src/lib/db/client";
+import { getActiveSubscriptionForEmail, grant30DaySubscription } from "./SubscriptionController";
 
 const ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
@@ -351,6 +352,10 @@ export const PaymentController = {
         // Non-fatal mirror
       }
 
+      if (result.verified && email) {
+        await grant30DaySubscription(email, "crypto", null).catch(() => {});
+      }
+
       return res.status(result.verified ? 200 : 202).json({
         success: true,
         data: {
@@ -383,6 +388,19 @@ export const PaymentController = {
       if (!email) {
         return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
       }
+      const activeSub = await getActiveSubscriptionForEmail(email);
+      if (activeSub) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            unlocked: true,
+            source: activeSub.source,
+            expires_at: activeSub.expiresAt,
+          },
+          error: null,
+          meta: {},
+        });
+      }
       await ensureOffloadSchema();
       const db = getOffloadDb();
       if (db) {
@@ -391,11 +409,22 @@ export const PaymentController = {
             .select()
             .from(cryptoCheckouts)
             .where(eq(cryptoCheckouts.email, email));
-          const unlocked = rows.some((r) => r.verifiedOnChain || r.status === "verified");
-          if (unlocked) {
+          const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+          const validRow = rows.find((r) => {
+            if (!(r.verifiedOnChain || r.status === "verified")) return false;
+            const createdMs = Date.parse(r.createdAt || "");
+            return !Number.isFinite(createdMs) || Date.now() - createdMs <= thirtyDaysMs;
+          });
+          if (validRow) {
+            const createdMs = Date.parse(validRow.createdAt || "") || Date.now();
             return res.status(200).json({
               success: true,
-              data: { unlocked: true, verified_on_chain: true, tx_hash: rows[0]?.txHash || null },
+              data: {
+                unlocked: true,
+                verified_on_chain: true,
+                tx_hash: validRow.txHash || null,
+                expires_at: new Date(createdMs + thirtyDaysMs).toISOString(),
+              },
               error: null,
               meta: {},
             });

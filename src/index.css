@@ -137,14 +137,36 @@ body {
   margin: 0;
   padding: 0;
   background:
-    radial-gradient(circle at top, rgba(0, 163, 255, 0.16), transparent 40%),
-    radial-gradient(circle at bottom right, rgba(99, 230, 255, 0.12), transparent 32%),
+    radial-gradient(circle at top, rgba(212, 175, 55, 0.05), transparent 45%),
     var(--ifx-bg);
   color: var(--ifx-text);
   font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+/* ── Split Button System ── */
+.ifx-btn-glass {
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: rgba(212, 175, 55, 0.08);
+  backdrop-filter: blur(12px);
+  color: #f8fafc;
+}
+.ifx-btn-glass:hover {
+  background: #d4af37;
+  color: #06080d;
+  border-color: #d4af37;
+}
+.ifx-btn-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+  color: #cbd5e1;
+}
+.ifx-btn-ghost:hover {
+  border-color: rgba(212, 175, 55, 0.5);
+  color: #f8fafc;
 }
 #root {
   min-height: 100vh;

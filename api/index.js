@@ -13280,6 +13280,317 @@ function getNetworkById(id) {
   return USDT_NETWORKS.find((n) => n.id === normalized);
 }
 
+// server-api/controllers/SubscriptionController.ts
+init_supabase();
+var COUPONS_KEY = "ifx_crm_coupons";
+var SUBS_KEY = "ifx_crm_subscriptions";
+var memoryCoupons = [
+  {
+    code: "LAUNCH20",
+    discountPct: 20,
+    maxUses: 500,
+    usedCount: 0,
+    active: true,
+    expiresAt: null,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString()
+  }
+];
+var memorySubs = [];
+async function loadSettingArray(key, fallback) {
+  try {
+    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", key).maybeSingle();
+    if (data && typeof data.value === "string") {
+      const parsed = JSON.parse(data.value);
+      if (Array.isArray(parsed))
+        return parsed;
+    } else if (data && Array.isArray(data.value)) {
+      return data.value;
+    }
+  } catch {
+  }
+  return fallback;
+}
+async function saveSettingArray(key, items) {
+  try {
+    await supabaseAdmin.from("site_settings").upsert({ key, value: JSON.stringify(items) }, { onConflict: "key" });
+  } catch {
+  }
+}
+async function getActiveSubscriptionForEmail(email) {
+  const clean = email.trim().toLowerCase();
+  if (!clean)
+    return null;
+  const subs = await loadSettingArray(SUBS_KEY, memorySubs);
+  const now = Date.now();
+  const active = subs.find(
+    (s) => s.email.toLowerCase() === clean && s.active && Number.isFinite(Date.parse(s.expiresAt)) && Date.parse(s.expiresAt) > now
+  );
+  return active || null;
+}
+async function grant30DaySubscription(email, source, couponCode) {
+  const clean = email.trim().toLowerCase();
+  const subs = await loadSettingArray(SUBS_KEY, memorySubs);
+  const now = /* @__PURE__ */ new Date();
+  const existing = subs.find((s) => s.email.toLowerCase() === clean);
+  const baseMs = existing && existing.active && Date.parse(existing.expiresAt) > now.getTime() ? Date.parse(existing.expiresAt) : now.getTime();
+  const expiresAt = new Date(baseMs + 30 * 24 * 60 * 60 * 1e3).toISOString();
+  const updated = {
+    email: clean,
+    plan: "tradebook_10_monthly",
+    source,
+    couponCode: couponCode || null,
+    startedAt: existing?.startedAt || now.toISOString(),
+    expiresAt,
+    active: true
+  };
+  const next = [updated, ...subs.filter((s) => s.email.toLowerCase() !== clean)];
+  memorySubs = next;
+  await saveSettingArray(SUBS_KEY, next);
+  return updated;
+}
+function isCouponValid(c) {
+  if (!c.active)
+    return false;
+  if (c.maxUses > 0 && c.usedCount >= c.maxUses)
+    return false;
+  if (c.expiresAt && Number.isFinite(Date.parse(c.expiresAt)) && Date.parse(c.expiresAt) <= Date.now()) {
+    return false;
+  }
+  return true;
+}
+var SubscriptionController = {
+  validateCoupon: async (req, res) => {
+    try {
+      const code = String((req.body || {}).code || "").trim().toUpperCase();
+      if (!code) {
+        return res.status(400).json({ success: false, data: null, error: "Coupon code is required.", meta: {} });
+      }
+      const coupons = await loadSettingArray(COUPONS_KEY, memoryCoupons);
+      const found = coupons.find((c) => c.code.toUpperCase() === code);
+      if (!found || !isCouponValid(found)) {
+        return res.status(404).json({ success: false, data: null, error: "Invalid or expired coupon code.", meta: {} });
+      }
+      const baseAmount = Number((req.body || {}).amount || 10);
+      const finalAmount = Math.max(0, Number((baseAmount * (1 - found.discountPct / 100)).toFixed(2)));
+      return res.json({
+        success: true,
+        data: {
+          code: found.code,
+          discountPct: found.discountPct,
+          finalAmountUsd: finalAmount
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Coupon validation failed",
+        meta: {}
+      });
+    }
+  },
+  redeemCoupon: async (req, res) => {
+    try {
+      const body = req.body || {};
+      const code = String(body.code || "").trim().toUpperCase();
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!code || !email || !email.includes("@")) {
+        return res.status(400).json({
+          success: false,
+          data: null,
+          error: "Valid email and coupon code are required.",
+          meta: {}
+        });
+      }
+      const coupons = await loadSettingArray(COUPONS_KEY, memoryCoupons);
+      const idx = coupons.findIndex((c) => c.code.toUpperCase() === code);
+      if (idx < 0 || !isCouponValid(coupons[idx])) {
+        return res.status(404).json({
+          success: false,
+          data: null,
+          error: "Invalid, expired, or exhausted coupon code.",
+          meta: {}
+        });
+      }
+      const coupon = coupons[idx];
+      if (coupon.discountPct < 100) {
+        return res.status(400).json({
+          success: false,
+          data: null,
+          error: `Coupon ${coupon.code} gives ${coupon.discountPct}% off at crypto checkout.`,
+          meta: {}
+        });
+      }
+      coupons[idx] = { ...coupon, usedCount: coupon.usedCount + 1 };
+      memoryCoupons = coupons;
+      await saveSettingArray(COUPONS_KEY, coupons);
+      const sub = await grant30DaySubscription(email, "coupon", coupon.code);
+      try {
+        await supabaseAdmin.from("leads").insert([{
+          full_name: email.split("@")[0],
+          email,
+          lead_type: "tradebook_pro_coupon",
+          source_channel: "coupon_redeem",
+          status: "converted",
+          metadata: { coupon_code: coupon.code, expires_at: sub.expiresAt }
+        }]);
+      } catch {
+      }
+      return res.json({
+        success: true,
+        data: { unlocked: true, subscription: sub },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Coupon redemption failed",
+        meta: {}
+      });
+    }
+  },
+  listCoupons: async (_req, res) => {
+    const coupons = await loadSettingArray(COUPONS_KEY, memoryCoupons);
+    return res.json({ success: true, data: coupons, error: null, meta: {} });
+  },
+  upsertCoupon: async (req, res) => {
+    const body = req.body || {};
+    const code = String(body.code || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const discountPct = Math.min(100, Math.max(1, Number(body.discountPct || 20)));
+    const maxUses = Math.max(0, Number(body.maxUses || 100));
+    const active = body.active !== false;
+    const expiresAt = typeof body.expiresAt === "string" && body.expiresAt.trim() ? body.expiresAt.trim() : null;
+    if (!code || code.length < 3) {
+      return res.status(400).json({ success: false, data: null, error: "Coupon code must be at least 3 characters.", meta: {} });
+    }
+    const coupons = await loadSettingArray(COUPONS_KEY, memoryCoupons);
+    const existingIdx = coupons.findIndex((c) => c.code === code);
+    const nextItem = {
+      code,
+      discountPct,
+      maxUses,
+      usedCount: existingIdx >= 0 ? coupons[existingIdx].usedCount : 0,
+      active,
+      expiresAt,
+      createdAt: existingIdx >= 0 ? coupons[existingIdx].createdAt : (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const next = existingIdx >= 0 ? coupons.map((c, i) => i === existingIdx ? nextItem : c) : [nextItem, ...coupons];
+    memoryCoupons = next;
+    await saveSettingArray(COUPONS_KEY, next);
+    return res.json({ success: true, data: nextItem, error: null, meta: {} });
+  },
+  deleteCoupon: async (req, res) => {
+    const code = String(req.params.code || "").trim().toUpperCase();
+    const coupons = await loadSettingArray(COUPONS_KEY, memoryCoupons);
+    const next = coupons.filter((c) => c.code !== code);
+    memoryCoupons = next;
+    await saveSettingArray(COUPONS_KEY, next);
+    return res.json({ success: true, data: { deleted: code }, error: null, meta: {} });
+  },
+  listSubscriptions: async (_req, res) => {
+    const subs = await loadSettingArray(SUBS_KEY, memorySubs);
+    return res.json({ success: true, data: subs, error: null, meta: {} });
+  },
+  manageSubscription: async (req, res) => {
+    const body = req.body || {};
+    const email = String(body.email || "").trim().toLowerCase();
+    const action = String(body.action || "grant_30d");
+    if (!email || !email.includes("@")) {
+      return res.status(400).json({ success: false, data: null, error: "Valid email required.", meta: {} });
+    }
+    if (action === "revoke") {
+      const subs = await loadSettingArray(SUBS_KEY, memorySubs);
+      const next = subs.map((s) => s.email.toLowerCase() === email ? { ...s, active: false } : s);
+      memorySubs = next;
+      await saveSettingArray(SUBS_KEY, next);
+      return res.json({ success: true, data: { email, active: false }, error: null, meta: {} });
+    }
+    const sub = await grant30DaySubscription(email, "admin_grant", null);
+    return res.json({ success: true, data: sub, error: null, meta: {} });
+  },
+  sendMonthlyReport: async (req, res) => {
+    try {
+      const body = req.body || {};
+      const email = String(body.email || "").trim().toLowerCase();
+      const summary = body.summary || {};
+      if (!email || !email.includes("@")) {
+        return res.status(400).json({ success: false, data: null, error: "Valid recipient email required.", meta: {} });
+      }
+      const monthLabel = String(summary.monthLabel || (/* @__PURE__ */ new Date()).toLocaleDateString("en-US", { month: "long", year: "numeric" }));
+      const totalTrades = Number(summary.totalTrades || 0);
+      const netPnL = Number(summary.netPnL || 0);
+      const winRate = String(summary.winRate || "0.0");
+      const profitFactor = String(summary.profitFactor || "0.00");
+      const maxDrawdown = String(summary.maxDrawdown || "0.0");
+      const topSymbol = String(summary.topSymbol || "XAUUSD");
+      const html = `
+        <div style="font-family:Arial,sans-serif;background:#06080D;color:#F8FAFC;padding:24px;border-radius:12px;">
+          <h2 style="color:#D4AF37;margin:0 0 8px;">IFXTrades Monthly Performance Report</h2>
+          <p style="color:#CBD5E1;font-size:13px;margin:0 0 18px;">Period: ${monthLabel}</p>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <tr><td style="padding:8px;border-bottom:1px solid #1E293B;color:#94A3B8;">Total Closed Trades</td><td style="padding:8px;border-bottom:1px solid #1E293B;text-align:right;font-weight:bold;">${totalTrades}</td></tr>
+            <tr><td style="padding:8px;border-bottom:1px solid #1E293B;color:#94A3B8;">Net Realized P&amp;L</td><td style="padding:8px;border-bottom:1px solid #1E293B;text-align:right;font-weight:bold;color:${netPnL >= 0 ? "#10B981" : "#F87171"};">${netPnL >= 0 ? `+$${netPnL.toFixed(2)}` : `-$${Math.abs(netPnL).toFixed(2)}`}</td></tr>
+            <tr><td style="padding:8px;border-bottom:1px solid #1E293B;color:#94A3B8;">Win Rate</td><td style="padding:8px;border-bottom:1px solid #1E293B;text-align:right;font-weight:bold;">${winRate}%</td></tr>
+            <tr><td style="padding:8px;border-bottom:1px solid #1E293B;color:#94A3B8;">Profit Factor</td><td style="padding:8px;border-bottom:1px solid #1E293B;text-align:right;font-weight:bold;">${profitFactor}</td></tr>
+            <tr><td style="padding:8px;border-bottom:1px solid #1E293B;color:#94A3B8;">Max Drawdown</td><td style="padding:8px;border-bottom:1px solid #1E293B;text-align:right;font-weight:bold;color:#F87171;">${maxDrawdown}%</td></tr>
+            <tr><td style="padding:8px;color:#94A3B8;">Primary Symbol</td><td style="padding:8px;text-align:right;font-weight:bold;color:#D4AF37;">${topSymbol}</td></tr>
+          </table>
+        </div>
+      `;
+      let delivered = false;
+      let provider = "preview";
+      const resendKey = process.env.RESEND_API_KEY;
+      if (resendKey && resendKey.trim().length > 0) {
+        try {
+          const mailRes = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendKey.trim()}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              from: process.env.RESEND_FROM_EMAIL || "IFXTrades Desk <reports@ifxtrades.com>",
+              to: [email],
+              subject: `IFXTrades Tradebook Monthly Report \u2014 ${monthLabel}`,
+              html
+            }),
+            signal: AbortSignal.timeout(7e3)
+          });
+          if (mailRes.ok) {
+            delivered = true;
+            provider = "resend";
+          }
+        } catch (mailErr) {
+          logger2.warn({ err: mailErr }, "Resend monthly report failed");
+        }
+      }
+      return res.json({
+        success: true,
+        data: {
+          delivered,
+          provider,
+          email,
+          monthLabel,
+          message: delivered ? `Monthly report delivered to ${email}.` : `Monthly report compiled for ${email} (email delivery awaits RESEND_API_KEY configuration).`
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      return res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Unable to send monthly report",
+        meta: {}
+      });
+    }
+  }
+};
+
 // server-api/controllers/PaymentController.ts
 var ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 var POLYGON_USDC_CONTRACTS = [
@@ -13564,6 +13875,10 @@ var PaymentController = {
         }]);
       } catch {
       }
+      if (result.verified && email) {
+        await grant30DaySubscription(email, "crypto", null).catch(() => {
+        });
+      }
       return res.status(result.verified ? 200 : 202).json({
         success: true,
         data: {
@@ -13595,16 +13910,41 @@ var PaymentController = {
       if (!email) {
         return res.status(200).json({ success: true, data: { unlocked: false }, error: null, meta: {} });
       }
+      const activeSub = await getActiveSubscriptionForEmail(email);
+      if (activeSub) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            unlocked: true,
+            source: activeSub.source,
+            expires_at: activeSub.expiresAt
+          },
+          error: null,
+          meta: {}
+        });
+      }
       await ensureOffloadSchema();
       const db = getOffloadDb();
       if (db) {
         try {
           const rows = await db.select().from(cryptoCheckouts).where(eq2(cryptoCheckouts.email, email));
-          const unlocked = rows.some((r) => r.verifiedOnChain || r.status === "verified");
-          if (unlocked) {
+          const thirtyDaysMs = 30 * 24 * 60 * 60 * 1e3;
+          const validRow = rows.find((r) => {
+            if (!(r.verifiedOnChain || r.status === "verified"))
+              return false;
+            const createdMs = Date.parse(r.createdAt || "");
+            return !Number.isFinite(createdMs) || Date.now() - createdMs <= thirtyDaysMs;
+          });
+          if (validRow) {
+            const createdMs = Date.parse(validRow.createdAt || "") || Date.now();
             return res.status(200).json({
               success: true,
-              data: { unlocked: true, verified_on_chain: true, tx_hash: rows[0]?.txHash || null },
+              data: {
+                unlocked: true,
+                verified_on_chain: true,
+                tx_hash: validRow.txHash || null,
+                expires_at: new Date(createdMs + thirtyDaysMs).toISOString()
+              },
               error: null,
               meta: {}
             });
@@ -15665,6 +16005,45 @@ function parseSponsorLogos(raw) {
   }
   return items;
 }
+function parseJsonRecord(raw) {
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return asRecord(parsed);
+    } catch {
+      return {};
+    }
+  }
+  return asRecord(raw);
+}
+function parseCoHosts(raw) {
+  if (!Array.isArray(raw))
+    return [];
+  const list = [];
+  for (const item of raw) {
+    const rec = asRecord(item);
+    const name = cleanText(readStr(rec, "name", "full_name"), 100);
+    if (!name)
+      continue;
+    const role = cleanText(readStr(rec, "role", "title") || "Co-Host", 120);
+    list.push({ name, role });
+  }
+  return list.slice(0, 8);
+}
+function parseQaItems(raw) {
+  if (!Array.isArray(raw))
+    return [];
+  const list = [];
+  for (const item of raw) {
+    const rec = asRecord(item);
+    const question = cleanText(readStr(rec, "question", "q"), 300);
+    const answer = cleanText(readStr(rec, "answer", "a"), 1e3);
+    if (!question || !answer)
+      continue;
+    list.push({ question, answer });
+  }
+  return list.slice(0, 12);
+}
 function isUuid(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value
@@ -15709,6 +16088,7 @@ async function ensureWebinarTursoSchema() {
           banner_image_url TEXT,
           sponsor_brand_name TEXT NOT NULL,
           sponsor_logos_json TEXT NOT NULL DEFAULT '[]',
+          metadata_json TEXT NOT NULL DEFAULT '{}',
           stream_url TEXT,
           recording_url TEXT,
           max_attendees INTEGER NOT NULL DEFAULT 250,
@@ -15741,6 +16121,12 @@ async function ensureWebinarTursoSchema() {
       ],
       "write"
     );
+    try {
+      await client.execute(
+        `ALTER TABLE cms_webinars ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'`
+      );
+    } catch {
+    }
     ensuredWebinarClients.add(client);
     return client;
   } catch (err) {
@@ -15773,6 +16159,11 @@ function mapTursoWebinarRow(row) {
     DEFAULT_BANNER_A
   );
   const sponsorLogos = parseSponsorLogos(rowStr(row, "sponsor_logos_json"));
+  const metadata = parseJsonRecord(rowStr(row, "metadata_json"));
+  const coHosts = parseCoHosts(metadata.co_hosts);
+  const qAndA = parseQaItems(metadata.q_and_a);
+  const ctaLabel = cleanText(readStr(metadata, "cta_label", "ctaLabel"), 80);
+  const ctaUrl = sanitizeMediaUrl(readOptStr(metadata, "cta_url", "ctaUrl"), null);
   return {
     id,
     title,
@@ -15796,6 +16187,11 @@ function mapTursoWebinarRow(row) {
     sponsor_broker_name: sponsorBrand,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
+    co_hosts: coHosts,
+    cta_label: ctaLabel,
+    cta_url: ctaUrl,
+    q_and_a: qAndA,
+    metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
     stream_or_join_url: streamUrl,
@@ -15846,6 +16242,17 @@ function mapSupabaseWebinarEventRow(raw) {
   const sponsorLogos = parseSponsorLogos(
     row.sponsor_logos_json ?? row.sponsor_logos ?? row.sponsors
   );
+  const metadata = parseJsonRecord(row.metadata_json ?? row.metadata);
+  const coHosts = parseCoHosts(row.co_hosts ?? metadata.co_hosts);
+  const qAndA = parseQaItems(row.q_and_a ?? metadata.q_and_a);
+  const ctaLabel = cleanText(
+    readStr(row, "cta_label", "ctaLabel") || readStr(metadata, "cta_label", "ctaLabel"),
+    80
+  );
+  const ctaUrl = sanitizeMediaUrl(
+    readOptStr(row, "cta_url", "ctaUrl") ?? readOptStr(metadata, "cta_url", "ctaUrl"),
+    null
+  );
   return {
     id,
     title,
@@ -15878,6 +16285,11 @@ function mapSupabaseWebinarEventRow(raw) {
     sponsor_broker_name: sponsorBrand,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
+    co_hosts: coHosts,
+    cta_label: ctaLabel,
+    cta_url: ctaUrl,
+    q_and_a: qAndA,
+    metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
     stream_or_join_url: streamUrl,
@@ -16568,6 +16980,24 @@ Join link: ${streamUrl}`;
       const sponsorLogos = parseSponsorLogos(
         body.sponsor_logos_json ?? body.sponsorLogos ?? body.sponsor_logos ?? body.sponsors
       );
+      const bodyMeta = parseJsonRecord(body.metadata ?? body.metadata_json);
+      const coHosts = parseCoHosts(body.co_hosts ?? body.coHosts ?? bodyMeta.co_hosts);
+      const qAndA = parseQaItems(body.q_and_a ?? body.qAndA ?? bodyMeta.q_and_a);
+      const ctaLabel = cleanText(
+        readStr(body, "cta_label", "ctaLabel") || readStr(bodyMeta, "cta_label", "ctaLabel"),
+        80
+      );
+      const ctaUrl = sanitizeMediaUrl(
+        readOptStr(body, "cta_url", "ctaUrl") ?? readOptStr(bodyMeta, "cta_url", "ctaUrl"),
+        null
+      );
+      const mergedMetadata = {
+        ...bodyMeta,
+        co_hosts: coHosts,
+        q_and_a: qAndA,
+        ...ctaLabel ? { cta_label: ctaLabel } : {},
+        ...ctaUrl ? { cta_url: ctaUrl } : {}
+      };
       const streamUrl = sanitizeMediaUrl(
         readOptStr(body, "stream_url", "streamUrl", "streaming_url", "stream_or_join_url"),
         null
@@ -16605,9 +17035,9 @@ Join link: ${streamUrl}`;
                   id, title, slug, summary, about_content, cadence, scheduled_at,
                   duration_mins, status, speaker_name, speaker_role, speaker_photo_url,
                   cover_image_url, banner_image_url, sponsor_brand_name, sponsor_logos_json,
-                  stream_url, recording_url, max_attendees, registration_count,
+                  metadata_json, stream_url, recording_url, max_attendees, registration_count,
                   is_published, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                   title = excluded.title,
                   slug = excluded.slug,
@@ -16624,6 +17054,7 @@ Join link: ${streamUrl}`;
                   banner_image_url = excluded.banner_image_url,
                   sponsor_brand_name = excluded.sponsor_brand_name,
                   sponsor_logos_json = excluded.sponsor_logos_json,
+                  metadata_json = excluded.metadata_json,
                   stream_url = excluded.stream_url,
                   recording_url = excluded.recording_url,
                   max_attendees = excluded.max_attendees,
@@ -16651,6 +17082,7 @@ Join link: ${streamUrl}`;
             bannerImageUrl,
             sponsorBrandName,
             JSON.stringify(sponsorLogos),
+            JSON.stringify(mergedMetadata),
             streamUrl,
             recordingUrl,
             maxAttendees,
@@ -16719,6 +17151,11 @@ Join link: ${streamUrl}`;
         sponsor_broker_name: sponsorBrandName,
         sponsor_logos_json: sponsorLogos,
         sponsors: sponsorLogos,
+        co_hosts: coHosts,
+        cta_label: ctaLabel,
+        cta_url: ctaUrl,
+        q_and_a: qAndA,
+        metadata: mergedMetadata,
         stream_url: streamUrl,
         streaming_url: streamUrl,
         stream_or_join_url: streamUrl,
@@ -24871,6 +25308,14 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req, res) => {
     return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
   }
 });
+app.post("/api/coupons/validate", SubscriptionController.validateCoupon);
+app.post("/api/coupons/redeem", SubscriptionController.redeemCoupon);
+app.get("/api/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
+app.post("/api/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
+app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);
+app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
+app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
+app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);

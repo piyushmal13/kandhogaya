@@ -34,6 +34,16 @@ interface SponsorEntry {
   ctaUrl: string;
 }
 
+interface CoHostEntry {
+  name: string;
+  role: string;
+}
+
+interface QaItemEntry {
+  question: string;
+  answer: string;
+}
+
 interface WebinarRecord {
   id: string;
   title: string;
@@ -56,6 +66,10 @@ interface WebinarRecord {
   sponsor_banner_url: string;
   sponsor_brand_name: string;
   sponsors: SponsorEntry[];
+  co_hosts: CoHostEntry[];
+  cta_label: string;
+  cta_url: string;
+  q_and_a: QaItemEntry[];
 }
 
 interface WebinarFormState {
@@ -78,6 +92,10 @@ interface WebinarFormState {
   sponsor_banner_url: string;
   sponsor_brand_name: string;
   sponsors: SponsorEntry[];
+  co_hosts: CoHostEntry[];
+  cta_label: string;
+  cta_url: string;
+  q_and_a: QaItemEntry[];
 }
 
 interface WebinarRegistrant {
@@ -215,6 +233,18 @@ function normalizeWebinar(raw: unknown): WebinarRecord | null {
   const sponsorsFromField = parseSponsorsList(raw.sponsors);
   const sponsorsFromMeta = parseSponsorsList(meta.sponsors);
   const sponsors = sponsorsFromField.length > 0 ? sponsorsFromField : sponsorsFromMeta;
+  const coHostsRaw = Array.isArray(raw.co_hosts) ? raw.co_hosts : Array.isArray(meta.co_hosts) ? meta.co_hosts : [];
+  const co_hosts: CoHostEntry[] = coHostsRaw
+    .filter(isRecord)
+    .map((h) => ({ name: readString(h, "name", "full_name"), role: readString(h, "role", "title") }))
+    .filter((h) => Boolean(h.name));
+  const qaRaw = Array.isArray(raw.q_and_a) ? raw.q_and_a : Array.isArray(meta.q_and_a) ? meta.q_and_a : [];
+  const q_and_a: QaItemEntry[] = qaRaw
+    .filter(isRecord)
+    .map((q) => ({ question: readString(q, "question", "q"), answer: readString(q, "answer", "a") }))
+    .filter((q) => Boolean(q.question && q.answer));
+  const cta_label = readString(raw, "cta_label", "ctaLabel") || readString(meta, "cta_label", "ctaLabel");
+  const cta_url = readString(raw, "cta_url", "ctaUrl") || readString(meta, "cta_url", "ctaUrl");
 
   return {
     id: id || `webinar_${slugify(title)}`,
@@ -241,6 +271,10 @@ function normalizeWebinar(raw: unknown): WebinarRecord | null {
       readString(meta, "co_brand_name", "partner_name") ||
       (sponsors[0]?.name ?? ""),
     sponsors,
+    co_hosts,
+    cta_label,
+    cta_url,
+    q_and_a,
   };
 }
 
@@ -347,6 +381,10 @@ function createEmptyWebinarForm(): WebinarFormState {
     sponsor_banner_url: "",
     sponsor_brand_name: "",
     sponsors: [],
+    co_hosts: [],
+    cta_label: "",
+    cta_url: "",
+    q_and_a: [],
   };
 }
 
@@ -371,6 +409,10 @@ function webinarToForm(w: WebinarRecord): WebinarFormState {
     sponsor_banner_url: w.sponsor_banner_url,
     sponsor_brand_name: w.sponsor_brand_name,
     sponsors: w.sponsors.map((s) => ({ ...s })),
+    co_hosts: w.co_hosts.map((h) => ({ ...h })),
+    cta_label: w.cta_label,
+    cta_url: w.cta_url,
+    q_and_a: w.q_and_a.map((q) => ({ ...q })),
   };
 }
 
@@ -605,6 +647,14 @@ export const WebinarCrmManager: React.FC = () => {
       sponsor_brand_name:
         form.sponsor_brand_name.trim() || cleanedSponsors.map((s) => s.name).join(", "),
       sponsors: cleanedSponsors,
+      co_hosts: form.co_hosts
+        .map((h) => ({ name: h.name.trim(), role: h.role.trim() }))
+        .filter((h) => h.name),
+      cta_label: form.cta_label.trim(),
+      cta_url: form.cta_url.trim(),
+      q_and_a: form.q_and_a
+        .map((q) => ({ question: q.question.trim(), answer: q.answer.trim() }))
+        .filter((q) => q.question && q.answer),
     };
 
     try {
@@ -1588,6 +1638,166 @@ export const WebinarCrmManager: React.FC = () => {
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* 4. Co-Hosts, Custom CTA & Q&A Controls */}
+              <section className="space-y-4 rounded-xl border border-white/10 bg-[#0D121D] p-4">
+                <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                  4. Co-Hosts, Custom CTA &amp; Session Q&amp;A
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block font-mono text-[11px] uppercase text-[#CBD5E1]">
+                      Custom Sidebar CTA Label
+                    </label>
+                    <input
+                      type="text"
+                      value={form.cta_label}
+                      onChange={(e) => setForm((p) => ({ ...p, cta_label: e.target.value }))}
+                      placeholder="Open ECN Account / Download Brief"
+                      className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-[#F8FAFC] outline-none focus:border-[#D4AF37]"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-mono text-[11px] uppercase text-[#CBD5E1]">
+                      Custom Sidebar CTA URL
+                    </label>
+                    <input
+                      type="text"
+                      value={form.cta_url}
+                      onChange={(e) => setForm((p) => ({ ...p, cta_url: e.target.value }))}
+                      placeholder="https://... or /partners"
+                      className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-[#F8FAFC] outline-none focus:border-[#D4AF37]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2 border-t border-white/10 pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] uppercase text-[#CBD5E1]">
+                      Session Co-Hosts ({form.co_hosts.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((p) => ({ ...p, co_hosts: [...p.co_hosts, { name: "", role: "" }] }))
+                      }
+                      className="inline-flex items-center gap-1 rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/20"
+                    >
+                      <Plus className="h-3 w-3" /> Add Co-Host
+                    </button>
+                  </div>
+                  {form.co_hosts.map((host, idx) => (
+                    <div key={idx} className="grid items-center gap-2 sm:grid-cols-12">
+                      <input
+                        type="text"
+                        value={host.name}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            co_hosts: p.co_hosts.map((row, i) =>
+                              i === idx ? { ...row, name: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        placeholder="Co-Host Name / Desk"
+                        className="sm:col-span-5 rounded border border-white/15 bg-[#06080D] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                      />
+                      <input
+                        type="text"
+                        value={host.role}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            co_hosts: p.co_hosts.map((row, i) =>
+                              i === idx ? { ...row, role: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        placeholder="Role (e.g. Execution Risk Lead)"
+                        className="sm:col-span-6 rounded border border-white/15 bg-[#06080D] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((p) => ({
+                            ...p,
+                            co_hosts: p.co_hosts.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="sm:col-span-1 flex justify-center rounded border border-rose-500/25 p-1.5 text-rose-300 hover:bg-rose-500/15"
+                        aria-label="Remove co-host"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2 border-t border-white/10 pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] uppercase text-[#CBD5E1]">
+                      Pre-Published Q&amp;A Items ({form.q_and_a.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((p) => ({ ...p, q_and_a: [...p.q_and_a, { question: "", answer: "" }] }))
+                      }
+                      className="inline-flex items-center gap-1 rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[10px] font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/20"
+                    >
+                      <Plus className="h-3 w-3" /> Add Q&amp;A
+                    </button>
+                  </div>
+                  {form.q_and_a.map((qa, idx) => (
+                    <div key={idx} className="space-y-2 rounded-lg border border-white/10 bg-[#06080D] p-3">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={qa.question}
+                          onChange={(e) =>
+                            setForm((p) => ({
+                              ...p,
+                              q_and_a: p.q_and_a.map((row, i) =>
+                                i === idx ? { ...row, question: e.target.value } : row
+                              ),
+                            }))
+                          }
+                          placeholder="Participant question..."
+                          className="flex-1 rounded border border-white/15 bg-[#0D121D] px-2.5 py-1.5 text-xs text-[#F8FAFC]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm((p) => ({
+                              ...p,
+                              q_and_a: p.q_and_a.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="rounded border border-rose-500/25 p-1.5 text-rose-300 hover:bg-rose-500/15"
+                          aria-label="Remove Q&A item"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={qa.answer}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            q_and_a: p.q_and_a.map((row, i) =>
+                              i === idx ? { ...row, answer: e.target.value } : row
+                            ),
+                          }))
+                        }
+                        placeholder="Desk answer..."
+                        className="w-full rounded border border-white/15 bg-[#0D121D] px-2.5 py-1.5 text-xs text-[#CBD5E1]"
+                      />
                     </div>
                   ))}
                 </div>

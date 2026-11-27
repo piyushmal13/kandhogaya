@@ -2,7 +2,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { BRANDING } from "../../constants/branding";
-import { IfxBrandMark } from "../brand/IfxBrandMarks";
 
 interface FooterLink {
   label: string;
@@ -58,9 +57,8 @@ export const Footer: React.FC = () => (
     <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-10">
       <div className="grid gap-12 border-b border-white/10 pb-12 lg:grid-cols-[1.35fr_2fr]">
         <div className="max-w-md space-y-5">
-          <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-3">
-            <IfxBrandMark size={28} />
-            <span className="text-xl font-semibold tracking-tight text-[#F8FAFC]">
+          <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center">
+            <span className="text-xl font-bold tracking-tight text-[#F8FAFC]">
               IFX<span className="text-[#D4AF37]">Trades</span>
             </span>
           </Link>

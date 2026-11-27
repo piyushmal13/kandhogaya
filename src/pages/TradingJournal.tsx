@@ -30,6 +30,7 @@ import { TradeInterrogationModal } from "../components/journal/TradeInterrogatio
 import { TradeReplayCanvas } from "../components/journal/TradeReplayCanvas";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
+import { Mt5QuickTicket, type QuickTicketSubmit } from "../components/journal/Mt5QuickTicket";
 import {
   analyzeTradebookDiagnostics,
   DEFAULT_DESK_RULES,
@@ -191,11 +192,19 @@ export const TradingJournal: React.FC = () => {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [proUnlocked, setProUnlocked] = useState(() => {
     try {
-      return Boolean(typeof window !== "undefined" && window.localStorage.getItem("ifx_tradebook_unlocked"));
+      const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_unlocked") : null;
+      if (!raw) return false;
+      if (raw === "1") return true;
+      const parsed = JSON.parse(raw) as { expiresAt?: string };
+      if (parsed?.expiresAt && Number.isFinite(Date.parse(parsed.expiresAt))) {
+        return Date.parse(parsed.expiresAt) > Date.now();
+      }
+      return true;
     } catch {
       return false;
     }
   });
+  const [reportSending, setReportSending] = useState(false);
   const [calendarEvents, setCalendarEvents] = useState<CalendarReleaseInput[]>([]);
   const [interrogatingItem, setInterrogatingItem] = useState<{ trade: TradeExecution; key: string } | null>(null);
   const [replayingTrade, setReplayingTrade] = useState<TradeExecution | null>(null);
@@ -298,7 +307,16 @@ export const TradingJournal: React.FC = () => {
   useEffect(() => {
     let active = true;
     if (!user) {
-      setTrades(demoMode ? BUILD_SAMPLE_DEMO_TRADES() : []);
+      if (demoMode) {
+        setTrades(BUILD_SAMPLE_DEMO_TRADES());
+      } else {
+        try {
+          const savedLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
+          setTrades(savedLocal ? (JSON.parse(savedLocal) as JournalTrade[]) : []);
+        } catch {
+          setTrades([]);
+        }
+      }
       setSyncToken(null);
       setAccountId(null);
       setJournalLoading(false);
@@ -340,6 +358,111 @@ export const TradingJournal: React.FC = () => {
       .finally(() => { if (active) setJournalLoading(false); });
     return () => { active = false; };
   }, [user?.id, demoMode]);
+
+  const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
+    const nowIso = new Date().toISOString();
+    const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+    const payload: JournalTradeInput = {
+      symbol: ticket.symbol,
+      direction: ticket.direction,
+      lots: ticket.lots,
+      openTime: fiveMinAgo,
+      closeTime: nowIso,
+      openPrice: ticket.openPrice,
+      closePrice: ticket.closePrice,
+      pnl: ticket.pnl,
+      commission: 0,
+      swap: 0,
+      stopLoss: ticket.stopLoss,
+      tag: "MT5 Quick Ticket",
+    };
+
+    if (!user) {
+      if (!proUnlocked && trades.length >= 10) {
+        setCheckoutOpen(true);
+        return;
+      }
+      const localItem: JournalTrade = {
+        ...payload,
+        id: "local-" + Date.now(),
+        account_id: "local-acct",
+        user_id: "local-user",
+        ticket_number: null,
+        open_time: payload.openTime,
+        close_time: payload.closeTime,
+        open_price: payload.openPrice,
+        close_price: payload.closePrice,
+        account_currency: "USD",
+      };
+      const next = [...trades, localItem];
+      setTrades(next);
+      if (!demoMode) {
+        try {
+          window.localStorage.setItem("ifx_tradebook_local_trades_v1", JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+      setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} cleanly.`);
+      return;
+    }
+
+    const pendingId = "pending-" + Date.now();
+    const optimistic = {
+      ...payload,
+      id: pendingId,
+      account_id: accountId || "",
+      user_id: user.id || "",
+      ticket_number: null,
+      open_time: payload.openTime,
+      close_time: payload.closeTime,
+      open_price: payload.openPrice,
+      close_price: payload.closePrice,
+      account_currency: "USD",
+    } as JournalTrade;
+    setTrades((current) => [...current, optimistic]);
+    try {
+      const saved = await createTrade(payload, accountId || undefined);
+      setTrades((current) => current.map((item) => (item.id === pendingId ? saved : item)));
+      setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} to Tradebook.`);
+    } catch (error) {
+      setJournalError(error instanceof Error ? error.message : "Unable to save quick trade.");
+    }
+  };
+
+  const handleSendMonthlyReport = async () => {
+    if (!proUnlocked) {
+      setCheckoutOpen(true);
+      return;
+    }
+    const targetEmail = user?.email || window.prompt("Enter email for Monthly Performance Report:") || "";
+    if (!targetEmail || !targetEmail.includes("@")) return;
+    setReportSending(true);
+    try {
+      const topSymbol = trades[0]?.symbol || "XAUUSD";
+      const res = await fetch("/api/journal/send-monthly-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: targetEmail.trim(),
+          summary: {
+            totalTrades: metrics.totalTrades,
+            netPnL: metrics.netRealizedPnL,
+            winRate: metrics.winRate,
+            profitFactor: metrics.profitFactor === Infinity ? "∞" : metrics.profitFactor.toFixed(2),
+            maxDrawdown: metrics.maxDrawdownPercent,
+            topSymbol,
+          },
+        }),
+      });
+      const json = await res.json();
+      setImportNotice(json?.data?.message || "Monthly report processed.");
+    } catch {
+      setImportNotice("Unable to dispatch monthly email report right now.");
+    } finally {
+      setReportSending(false);
+    }
+  };
 
   const openTradeForm = (trade?: JournalTrade) => {
     setJournalError(null);
@@ -721,24 +844,34 @@ export const TradingJournal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(true)}
-                className="px-4 py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 font-bold text-xs uppercase tracking-wider hover:bg-emerald-500/20"
+                className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] text-[#F8FAFC] font-bold text-xs uppercase tracking-wider backdrop-blur-md hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
               >
-                Unlock $10 Pro Pass (USDT/USDC)
+                Upgrade Pro ($10/mo · 30d)
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2.5 rounded-xl border border-white/15 bg-[#0D121D] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37]"
-              >
-                Print PDF Tear Sheet
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={reportSending}
+                  onClick={() => void handleSendMonthlyReport()}
+                  className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] text-[#F8FAFC] font-bold text-xs uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer disabled:opacity-50"
+                >
+                  {reportSending ? "Sending Report..." : "Email Monthly Report"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2.5 rounded-xl border border-white/15 bg-[#0D121D] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37] cursor-pointer"
+                >
+                  Print PDF Tear Sheet
+                </button>
+              </>
             )}
-            <button type="button" onClick={() => openTradeForm()} className="px-5 py-2.5 rounded-xl border border-[#D4AF37]/50 text-[#D4AF37] font-bold text-xs uppercase tracking-widest hover:bg-[#D4AF37]/10">Add Trade</button>
+            <button type="button" onClick={() => openTradeForm()} className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/[0.03] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37]/50 cursor-pointer">Add Trade</button>
             <button
               type="button"
               onClick={() => setStatementImportOpen(true)}
-              className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               Import Statement
@@ -917,6 +1050,33 @@ export const TradingJournal: React.FC = () => {
               <div className="flex justify-end gap-3"><button type="button" onClick={() => setTradeModalOpen(false)} disabled={tradeMutationLoading} className="rounded-lg border border-white/20 px-4 py-2 text-xs text-white">Cancel</button>
                 <button type="submit" disabled={tradeMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2 text-xs font-bold text-black disabled:opacity-50">{tradeMutationLoading ? "Saving…" : editingTrade ? "Update Trade" : "Save Trade"}</button></div>
             </form>
+          </div>
+        )}
+
+        {/* MT5 One-Click Execution Ticket + Free vs $10/mo Pro Status */}
+        <Mt5QuickTicket
+          onQuickLog={handleQuickTicketLog}
+          freeLimitReached={!user && !proUnlocked && trades.length >= 10}
+          onUpgradeClick={() => setCheckoutOpen(true)}
+        />
+
+        {!proUnlocked && (
+          <div className="rounded-xl border border-[#D4AF37]/25 bg-[#0D121D]/90 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
+                Free Local ({Math.min(trades.length, 10)}/10 trades) vs $10/mo Pro (30 Days)
+              </div>
+              <p className="text-xs text-slate-300">
+                Upgrade for unlimited cloud trades, No-SL &amp; Tilt Risk Guard alerts, MT5 statement/EA auto-sync, Daily P&amp;L Calendar, and Monthly Email Reports.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCheckoutOpen(true)}
+              className="shrink-0 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+            >
+              Unlock Pro · $10/mo
+            </button>
           </div>
         )}
 

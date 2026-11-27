@@ -279,49 +279,30 @@ export const Webinars: React.FC = () => {
         ]}
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
-        {/* Executive Header */}
-        <div className="mx-auto max-w-3xl space-y-4 pt-2 text-center">
-          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-            Live Sessions &amp; Partner Briefings
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
-            Live Webinars &amp;{" "}
-            <span className="text-[#D4AF37]">Weekend Strategy Briefings</span>
-          </h1>
-          <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
-            Join scheduled Sunday macro breakdowns, central bank liquidity sessions, and white-box MQL5 risk engineering workshops co-hosted with vetted institutional partners.
-          </p>
-        </div>
-
-        {/* Structured Curriculum & Trust Strip */}
-        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-[#0D121D] p-4 sm:p-6 lg:grid-cols-4">
-          {[
-            { icon: ShieldCheck, title: "Risk Discipline", desc: "Prop-firm drawdown survival (<4.5%)" },
-            { icon: BookOpen, title: "Macro Liquidity", desc: "Central bank & FOMC prep" },
-            { icon: Video, title: "Live & Replays", desc: "Weekend desk schedule" },
-            { icon: HelpCircle, title: "Interactive Q&A", desc: "Direct strategy desk review" },
-          ].map((metric) => (
-            <div
-              key={metric.title}
-              className="flex flex-col items-center rounded-xl border border-white/5 bg-[#06080D]/60 p-4 text-center transition hover:border-[#D4AF37]/30"
-            >
-              <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 text-[#D4AF37]">
-                <metric.icon className="h-5 w-5" />
-              </div>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
-                {metric.title}
-              </h2>
-              <p className="mt-1 text-[11px] text-[#CBD5E1]">{metric.desc}</p>
+      <div className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 pt-5 pb-16 sm:px-6 lg:px-8">
+        {/* Compact Executive Header */}
+        <div className="flex flex-col justify-between gap-3 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+              Live Sessions &amp; Partner Briefings
             </div>
-          ))}
+            <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
+              Webinars &amp; Strategy Briefings
+            </h1>
+            <p className="text-xs sm:text-sm text-[#CBD5E1]">
+              Weekend macro breakdowns, live risk reviews, and archived session replays.
+            </p>
+          </div>
+          <Link
+            to="/academy"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/[0.08] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] self-start sm:self-auto"
+          >
+            <BookOpen className="h-3.5 w-3.5" /> Free Track 01
+          </Link>
         </div>
 
-        {/* CRM Sponsor Banner */}
-        <BrokerSponsorSlot placement="webinar_sponsor_banner" />
-
-        {/* Webinars Grid Section */}
-        <div className="space-y-8">
+        {/* Webinars Grid Section — Immediately Above the Fold on Mobile */}
+        <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
             <div className="flex gap-6 sm:gap-8">
               {(["upcoming", "past"] as const).map((tab) => {
@@ -505,7 +486,7 @@ export const Webinars: React.FC = () => {
                           </button>
                         )}
 
-                        <div className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2.5 text-xs font-bold text-[#06080D] transition group-hover:bg-[#e6c86e]">
+                        <div className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-4 font-mono text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition group-hover:bg-[#D4AF37] group-hover:text-[#06080D]">
                           {webinar.status === "past"
                             ? "Watch Session Replay"
                             : webinar.status === "live"
@@ -527,6 +508,9 @@ export const Webinars: React.FC = () => {
             </div>
           )}
         </div>
+
+        {/* Sponsor Placement After Webinars Grid */}
+        <BrokerSponsorSlot placement="webinar_sponsor_banner" />
 
         {/* Non-Broker Compliance Notice */}
         <footer className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 text-center text-xs leading-relaxed text-slate-400">

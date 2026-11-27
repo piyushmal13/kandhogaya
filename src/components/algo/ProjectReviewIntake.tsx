@@ -245,27 +245,19 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
   }
 
   return (
-    <div className={`rounded-2xl border border-white/10 bg-[#0D121D] shadow-2xl relative overflow-hidden ${compact ? "p-5 sm:p-7" : "p-6 sm:p-10"}`}>
-      {/* Top Accent Line */}
-      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent opacity-50" />
-
-      {/* Security Disclaimer Banner */}
-      <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#D4AF37]/20 bg-[#D4AF37]/5 p-4 text-xs text-[#CBD5E1]">
-        <ShieldAlert className="h-5 w-5 shrink-0 text-[#D4AF37] mt-0.5" />
-        <div className="space-y-1">
-          <div className="font-bold text-white uppercase tracking-wider text-[11px]">Strict Security & Anonymity Policy</div>
-          <p className="leading-relaxed text-slate-300">
-            Do <strong>not</strong> submit broker credentials, live account passwords, API secret keys, or proprietary compiled binaries. Strategy requirements are scoped strictly on logic, math, and verification criteria.
-          </p>
-        </div>
+    <div className={`rounded-2xl border border-white/10 bg-[#0D121D] relative overflow-hidden ${compact ? "p-4 sm:p-6" : "p-5 sm:p-8"}`}>
+      {/* Compact Security Policy Note */}
+      <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#D4AF37]/20 bg-[#D4AF37]/[0.05] px-3 py-2 text-[11px] text-[#CBD5E1]">
+        <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
+        <span>Share rules only — never broker passwords or API secret keys.</span>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Full Name */}
           <div>
-            <label htmlFor="algo-intake-name" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Full Name <span className="text-[#D4AF37]">*</span>
+            <label htmlFor="algo-intake-name" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Name <span className="text-[#D4AF37]">*</span>
             </label>
             <input
               id="algo-intake-name"
@@ -275,15 +267,15 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
               aria-required="true"
               value={formData.name}
               onChange={(e) => updateField("name", e.target.value)}
-              placeholder="e.g. Alex Mercer"
-              className="w-full rounded-xl border border-white/10 bg-[#06080D] px-4 py-3 text-sm text-white placeholder-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              placeholder="Your name"
+              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-3 text-sm text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
             />
           </div>
 
           {/* Email */}
           <div>
-            <label htmlFor="algo-intake-email" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Contact / Business Email <span className="text-[#D4AF37]">*</span>
+            <label htmlFor="algo-intake-email" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Email <span className="text-[#D4AF37]">*</span>
             </label>
             <input
               id="algo-intake-email"
@@ -293,23 +285,23 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
               aria-required="true"
               value={formData.email}
               onChange={(e) => updateField("email", e.target.value)}
-              placeholder="e.g. alex@fundcapital.com"
-              className="w-full rounded-xl border border-white/10 bg-[#06080D] px-4 py-3 text-sm text-white placeholder-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              placeholder="you@desk.com"
+              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-3 text-sm text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {/* Target Platform */}
           <div>
-            <label htmlFor="algo-intake-platform" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Platform <span className="text-[#D4AF37]">*</span>
+            <label htmlFor="algo-intake-platform" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Platform
             </label>
             <select
               id="algo-intake-platform"
               value={formData.platform}
               onChange={(e) => updateField("platform", e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#06080D] px-3.5 py-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs sm:text-sm text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
             >
               {PLATFORMS.map((p) => (
                 <option key={p.id} value={p.id} className="bg-[#06080D] text-white">
@@ -321,14 +313,14 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
 
           {/* Target Market */}
           <div>
-            <label htmlFor="algo-intake-market" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Market <span className="text-[#D4AF37]">*</span>
+            <label htmlFor="algo-intake-market" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Market
             </label>
             <select
               id="algo-intake-market"
               value={formData.market}
               onChange={(e) => updateField("market", e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#06080D] px-3.5 py-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs sm:text-sm text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
             >
               {MARKETS.map((m) => (
                 <option key={m.id} value={m.id} className="bg-[#06080D] text-white">
@@ -339,15 +331,15 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
           </div>
 
           {/* Timeline */}
-          <div>
-            <label htmlFor="algo-intake-timeline" className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Target Timeline
+          <div className="col-span-2 sm:col-span-1">
+            <label htmlFor="algo-intake-timeline" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Timeline
             </label>
             <select
               id="algo-intake-timeline"
               value={formData.timeline}
               onChange={(e) => updateField("timeline", e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#06080D] px-3.5 py-3 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs sm:text-sm text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
             >
               {TIMELINES.map((t) => (
                 <option key={t.id} value={t.id} className="bg-[#06080D] text-white">
@@ -360,31 +352,31 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
 
         {/* Project Summary */}
         <div>
-          <div className="flex items-center justify-between mb-2">
-            <label htmlFor="algo-intake-summary" className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Strategy Rules & Project Summary <span className="text-[#D4AF37]">*</span>
+          <div className="flex items-center justify-between mb-1.5">
+            <label htmlFor="algo-intake-summary" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+              Strategy Rules <span className="text-[#D4AF37]">*</span>
             </label>
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-[10px] text-slate-500 font-mono">
               {formData.project_summary.length} / 5000
             </span>
           </div>
           <textarea
             id="algo-intake-summary"
-            rows={compact ? 4 : 5}
+            rows={3}
             required
             aria-required="true"
             minLength={20}
             maxLength={5000}
             value={formData.project_summary}
             onChange={(e) => updateField("project_summary", e.target.value)}
-            placeholder="Explain your rules in plain terms: What triggers entry? What sets invalidation / stop-loss? What are the position-sizing rules and target holding timeframes?"
-            className="w-full rounded-xl border border-white/10 bg-[#06080D] p-4 text-sm text-white placeholder-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] leading-relaxed"
+            placeholder="Entry rules, SL/TP logic, session filters..."
+            className="w-full rounded-lg border border-white/10 bg-[#06080D] p-3 text-sm text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37] leading-relaxed"
           />
         </div>
 
         {/* Error / Conflict Banner */}
         {errorMsg && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-300">
+          <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
             <div className="flex-1 space-y-1">
               <p>{errorMsg}</p>
@@ -402,26 +394,21 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
         )}
 
         {/* Submit Button */}
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-[11px] text-slate-500 font-mono flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-            <span>Encrypted transmission · Zero broker key sharing</span>
-          </div>
-
+        <div className="pt-1 flex justify-end">
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-xl bg-[#D4AF37] px-8 py-4 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] shadow-lg shadow-[#D4AF37]/15 transition-all hover:bg-[#E8CC91] hover:shadow-xl hover:shadow-[#D4AF37]/25 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition-all hover:bg-[#E8CC91] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <RefreshCw className="h-4 w-4 animate-spin" />
-                <span>Recording Enquiry…</span>
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                <span>Submitting…</span>
               </>
             ) : (
               <>
-                <span>Request a project review</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>Request Project Review</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </>
             )}
           </button>

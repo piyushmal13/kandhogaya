@@ -33,6 +33,7 @@ import { WebinarController } from "../server-api/controllers/WebinarController";
 import { PromotionsController } from "../server-api/controllers/PromotionsController";
 import { JournalSyncController } from "../server-api/controllers/JournalSyncController";
 import { StrategyBacktestController } from "../server-api/controllers/StrategyBacktestController";
+import { SubscriptionController } from "../server-api/controllers/SubscriptionController";
 import { BroadcastController } from "../server-api/controllers/BroadcastController";
 import { CustomAlgoProjectController } from "../server-api/controllers/CustomAlgoProjectController";
 import { OgImageController } from "../server-api/controllers/OgImageController";
@@ -1123,6 +1124,14 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req: Request, res: R
     return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
   }
 });
+app.post("/api/coupons/validate", SubscriptionController.validateCoupon);
+app.post("/api/coupons/redeem", SubscriptionController.redeemCoupon);
+app.get("/api/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
+app.post("/api/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
+app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);
+app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
+app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
+app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);

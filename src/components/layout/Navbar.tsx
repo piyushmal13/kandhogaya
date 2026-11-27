@@ -3,7 +3,6 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, X, User, LogOut } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
-import { IfxBrandMark } from "../brand/IfxBrandMarks";
 
 const NAV_LINKS = [
   { name: "Markets & News", path: "/intelligence" },
@@ -44,9 +43,8 @@ export const Navbar: React.FC = () => {
       }`}
     >
       <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
-        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2.5">
-          <IfxBrandMark size={28} />
-          <span className="text-lg font-semibold tracking-[-0.04em] text-white">
+        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center">
+          <span className="text-lg font-bold tracking-[-0.04em] text-white">
             IFX<span className="text-[#D4AF37]">Trades</span>
           </span>
         </Link>
@@ -107,7 +105,7 @@ export const Navbar: React.FC = () => {
               </button>
               <Link
                 to="/journal"
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#D4AF37] px-3.5 py-2 text-xs font-semibold text-[#06080D] transition hover:bg-[#E8CC91]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-3.5 text-xs font-semibold text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
               >
                 Open Tradebook <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>

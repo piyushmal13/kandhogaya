@@ -456,40 +456,41 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
       </Link>
     );
 
-  // 1. TOP LIQUIDITY BAR: Sleek, high-converting, mobile-perfect
+  // 1. TOP LIQUIDITY BAR: Sleek, transparent fintech styling, mobile-first proportion
   if (activeVariant === "bar") {
     return (
       <div
         ref={containerRef}
         role="region"
         aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
-        className={`w-full border-b border-[#D4AF37]/20 bg-[#0A0E17] text-white select-none ${className}`}
+        className={`w-full border-b border-white/[0.08] bg-[#080B12]/90 backdrop-blur-md text-white select-none ${className}`}
       >
-        <div className="mx-auto flex min-h-[42px] max-w-[1440px] items-center justify-between gap-3 px-3 py-1.5 text-xs sm:px-6 lg:px-10">
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-            <span className="rounded border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#D4AF37] shrink-0">
+        <div className="mx-auto flex min-h-[38px] max-w-[1440px] items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 lg:px-10">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37]/90 shrink-0">
               Sponsored
             </span>
+            <span className="text-white/20 shrink-0">·</span>
             {showLogo && activeSlot.logo_url && (
               <img
                 src={activeSlot.logo_url}
                 alt={`${activeSlot.brand_name} partner logo`}
                 onError={() => setLogoError(true)}
-                className="h-4 w-4 sm:h-4.5 sm:w-4.5 rounded object-contain shrink-0"
+                className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded object-contain shrink-0"
               />
             )}
-            <span className="font-semibold text-[#F8FAFC] tracking-tight shrink-0">{activeSlot.brand_name}</span>
-            <span className="hidden truncate text-slate-300 md:inline">· {activeSlot.headline}</span>
+            <span className="truncate font-semibold text-[#F8FAFC] text-[11.5px] sm:text-xs tracking-tight">{activeSlot.brand_name}</span>
+            <span className="hidden truncate text-slate-400 md:inline">· {activeSlot.headline}</span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 font-mono text-[11px]">
+          <div className="flex items-center gap-2 shrink-0 font-mono">
             {activeSlot.spread_benchmark && (
-              <span className="hidden sm:inline rounded bg-white/[0.04] px-2 py-0.5 text-emerald-400 border border-emerald-500/20 text-[10px]">
+              <span className="hidden lg:inline text-emerald-400/90 text-[10px]">
                 {activeSlot.spread_benchmark}
               </span>
             )}
             {renderCta(
-              "inline-flex min-h-[32px] items-center gap-1 rounded bg-[#D4AF37] px-3 py-1 text-center font-mono text-[10.5px] font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91]"
+              "inline-flex h-7 items-center gap-1 rounded-md border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-2.5 text-center font-mono text-[10px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
             )}
           </div>
         </div>
@@ -497,13 +498,13 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     );
   }
 
-  // 2. INLINE LEADERBOARD / NATIVE BANNER: Perfectly sized for in-feed & article placements
+  // 2. INLINE LEADERBOARD / NATIVE BANNER: Clean fintech surface + translucent CTA
   if (activeVariant === "inline") {
     return (
       <aside
         ref={containerRef}
         aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
-        className={`my-6 overflow-hidden rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] shadow-lg shadow-black/40 transition hover:border-[#D4AF37]/45 ${className}`}
+        className={`my-5 overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D121D]/90 backdrop-blur-md transition hover:border-[#D4AF37]/40 ${className}`}
       >
         {showBanner && activeSlot.banner_desktop_url && (
           <div className="relative w-full border-b border-white/[0.08] bg-[#06080D]">
@@ -511,9 +512,9 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
               src={activeSlot.banner_desktop_url}
               alt={`${activeSlot.brand_name} sponsored banner`}
               onError={() => setBannerError(true)}
-              className="max-h-40 w-full object-cover object-center"
+              className="max-h-36 w-full object-cover object-center"
             />
-            <span className="absolute left-3 top-3 rounded border border-[#D4AF37]/45 bg-[#06080D]/85 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#D4AF37] backdrop-blur-sm">
+            <span className="absolute left-3 top-2.5 rounded border border-white/15 bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
               Sponsored
             </span>
           </div>
@@ -521,49 +522,49 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
 
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
               {!showBanner && (
-                <span className="rounded border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37]">
                   Sponsored
                 </span>
               )}
               {showSecondaryBadge && (
-                <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#CBD5E1]">
-                  {activeSlot.badge_text}
+                <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  · {activeSlot.badge_text}
                 </span>
               )}
               {activeSlot.regulator_tag && (
-                <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[10px] text-slate-400">
+                <span className="hidden sm:inline-flex items-center gap-1 text-slate-400">
                   <ShieldCheck className="h-3 w-3 text-[#10B981]" /> {activeSlot.regulator_tag}
                 </span>
               )}
             </div>
             {activeSlot.spread_benchmark && (
-              <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
+              <span className="font-mono text-[10px] font-semibold text-emerald-400">
                 {activeSlot.spread_benchmark}
               </span>
             )}
           </div>
 
-          <div className="mt-3.5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="min-w-0 space-y-1.5 flex-1">
-              <div className="flex items-center gap-2.5">
+          <div className="mt-3 flex flex-col justify-between gap-3.5 sm:flex-row sm:items-center">
+            <div className="min-w-0 space-y-1 flex-1">
+              <div className="flex items-center gap-2">
                 {showLogo && activeSlot.logo_url && (
                   <img
                     src={activeSlot.logo_url}
                     alt={`${activeSlot.brand_name} partner logo`}
                     onError={() => setLogoError(true)}
-                    className="h-6 w-6 rounded border border-white/10 bg-[#06080D] object-contain p-0.5 shrink-0"
+                    className="h-5 w-5 rounded border border-white/10 bg-[#06080D] object-contain p-0.5 shrink-0"
                   />
                 )}
-                <h3 className="text-base font-semibold text-[#F8FAFC] tracking-tight">{activeSlot.brand_name}</h3>
+                <h3 className="text-sm sm:text-base font-semibold text-[#F8FAFC] tracking-tight">{activeSlot.brand_name}</h3>
               </div>
-              <p className="text-xs font-medium text-[#F8FAFC]">{activeSlot.headline}</p>
-              <p className="text-xs leading-relaxed text-[#CBD5E1] line-clamp-2">{activeSlot.offer_copy}</p>
+              <p className="text-xs font-medium text-slate-200">{activeSlot.headline}</p>
+              <p className="text-xs leading-relaxed text-slate-400 line-clamp-2">{activeSlot.offer_copy}</p>
             </div>
 
             {renderCta(
-              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91] shadow-md shadow-[#D4AF37]/15"
+              "inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
             )}
           </div>
         </div>
@@ -571,12 +572,12 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     );
   }
 
-  // 3. CARD / MEDIUM RECTANGLE: 300x250 standard size for sidebars & compact feeds
+  // 3. CARD / MEDIUM RECTANGLE: Compact sidebar/briefing sponsor card with translucent button
   return (
     <aside
       ref={containerRef}
       aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
-      className={`overflow-hidden rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] shadow-lg shadow-black/40 transition hover:border-[#D4AF37]/45 ${className}`}
+      className={`overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D121D]/90 backdrop-blur-md transition hover:border-[#D4AF37]/40 ${className}`}
     >
       {showBanner && activeSlot.banner_desktop_url && (
         <div className="relative w-full border-b border-white/[0.08] bg-[#06080D]">
@@ -584,57 +585,57 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
             src={activeSlot.banner_desktop_url}
             alt={`${activeSlot.brand_name} sponsored partner banner`}
             onError={() => setBannerError(true)}
-            className="max-h-36 w-full object-cover object-center"
+            className="max-h-32 w-full object-cover object-center"
           />
-          <span className="absolute left-3 top-3 rounded border border-[#D4AF37]/45 bg-[#06080D]/85 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#D4AF37] backdrop-blur-sm">
+          <span className="absolute left-3 top-2.5 rounded border border-white/15 bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
             Sponsored
           </span>
         </div>
       )}
 
       <div className="p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+          <div className="flex flex-wrap items-center gap-1.5">
             {!showBanner && (
-              <span className="rounded border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37]">
                 Sponsored
               </span>
             )}
             {showSecondaryBadge && (
-              <span className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#CBD5E1]">
-                {activeSlot.badge_text}
+              <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                · {activeSlot.badge_text}
               </span>
             )}
           </div>
-          {activeSlot.regulator_tag && <span className="font-mono text-[10px] text-slate-400">{activeSlot.regulator_tag}</span>}
+          {activeSlot.regulator_tag && <span className="text-slate-400">{activeSlot.regulator_tag}</span>}
         </div>
 
-        <div className="mt-3.5 space-y-2">
+        <div className="mt-3 space-y-1.5">
           <div className="flex items-center gap-2.5">
             {showLogo && activeSlot.logo_url && (
               <img
                 src={activeSlot.logo_url}
                 alt={`${activeSlot.brand_name} partner logo`}
                 onError={() => setLogoError(true)}
-                className="h-7 w-7 rounded-md border border-white/10 bg-[#06080D] object-contain p-1 shrink-0"
+                className="h-6 w-6 rounded-md border border-white/10 bg-[#06080D] object-contain p-0.5 shrink-0"
               />
             )}
             <div>
-              <h3 className="text-base font-semibold text-[#F8FAFC] tracking-tight">{activeSlot.brand_name}</h3>
+              <h3 className="text-sm font-semibold text-[#F8FAFC] tracking-tight">{activeSlot.brand_name}</h3>
               {activeSlot.spread_benchmark && (
-                <span className="font-mono text-[10px] font-bold text-emerald-400">
+                <span className="font-mono text-[10px] font-semibold text-emerald-400">
                   {activeSlot.spread_benchmark}
                 </span>
               )}
             </div>
           </div>
-          <p className="text-xs font-medium text-[#F8FAFC]">{activeSlot.headline}</p>
-          <p className="text-xs leading-relaxed text-[#CBD5E1] line-clamp-3">{activeSlot.offer_copy}</p>
+          <p className="text-xs font-medium text-slate-200">{activeSlot.headline}</p>
+          <p className="text-xs leading-relaxed text-slate-400 line-clamp-2">{activeSlot.offer_copy}</p>
         </div>
 
-        <div className="mt-4">
+        <div className="mt-3.5">
           {renderCta(
-            "inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91] shadow-md shadow-[#D4AF37]/15"
+            "inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
           )}
         </div>
       </div>

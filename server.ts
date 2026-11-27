@@ -33,6 +33,7 @@ import { WebinarController } from "./server-api/controllers/WebinarController";
 import { PromotionsController } from "./server-api/controllers/PromotionsController";
 import { JournalSyncController } from "./server-api/controllers/JournalSyncController";
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
+import { SubscriptionController } from "./server-api/controllers/SubscriptionController";
 import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
 import { OgImageController } from "./server-api/controllers/OgImageController";
@@ -189,6 +190,16 @@ async function startServer() {
   apiRouter.patch("/crm/leads/:id/stage", AdminManageController.updateLeadStage);
   apiRouter.post("/crm/leads/:id/activities", AdminManageController.addLeadActivity);
   apiRouter.post("/crm/partners", AdminManageController.createCrmPartner);
+
+  // 30-Day Pro Subscriptions, Promo Coupons & Monthly Email Reports
+  apiRouter.post("/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
+  apiRouter.post("/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
+  apiRouter.get("/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
+  apiRouter.post("/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
+  apiRouter.delete("/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);
+  apiRouter.get("/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
+  apiRouter.post("/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
+  apiRouter.post("/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
 
   // IFXTrades Community Chat & Forum Threads
   apiRouter.get("/community/messages", CommunityController.getMessages);

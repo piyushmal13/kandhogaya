@@ -1,0 +1,269 @@
+import React, { useMemo, useState } from "react";
+import { Minus, Plus, Search } from "lucide-react";
+
+const KNOWN_SYMBOLS = [
+  "XAUUSD",
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "GBPJPY",
+  "EURJPY",
+  "AUDUSD",
+  "USDCAD",
+  "USDCHF",
+  "NZDUSD",
+  "EURGBP",
+  "EURAUD",
+  "XAGUSD",
+  "US30",
+  "NAS100",
+  "SPX500",
+  "GER40",
+  "UK100",
+  "WTI",
+  "BRENT",
+  "BTCUSD",
+  "ETHUSD",
+  "SOLUSD",
+  "XRPUSD",
+];
+
+export interface QuickTicketSubmit {
+  symbol: string;
+  direction: "BUY" | "SELL";
+  lots: number;
+  openPrice: number;
+  closePrice: number;
+  pnl: number;
+  stopLoss?: number;
+}
+
+interface Mt5QuickTicketProps {
+  onQuickLog: (ticket: QuickTicketSubmit) => Promise<void> | void;
+  disabled?: boolean;
+  freeLimitReached?: boolean;
+  onUpgradeClick?: () => void;
+}
+
+export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
+  onQuickLog,
+  disabled = false,
+  freeLimitReached = false,
+  onUpgradeClick,
+}) => {
+  const [symbolInput, setSymbolInput] = useState("XAUUSD");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [lots, setLots] = useState("0.10");
+  const [openPrice, setOpenPrice] = useState("2650.00");
+  const [closePrice, setClosePrice] = useState("2655.00");
+  const [pnl, setPnl] = useState("50.00");
+  const [stopLoss, setStopLoss] = useState("");
+  const [submittingSide, setSubmittingSide] = useState<"BUY" | "SELL" | null>(null);
+
+  const suggestions = useMemo(() => {
+    const q = symbolInput.trim().toUpperCase();
+    if (!q) return KNOWN_SYMBOLS.slice(0, 8);
+    return KNOWN_SYMBOLS.filter((s) => s.includes(q)).slice(0, 8);
+  }, [symbolInput]);
+
+  const adjustLots = (delta: number) => {
+    const current = Number(lots) || 0.01;
+    const next = Math.max(0.01, Number((current + delta).toFixed(2)));
+    setLots(next.toFixed(2));
+  };
+
+  const handleTrigger = async (direction: "BUY" | "SELL") => {
+    if (freeLimitReached) {
+      onUpgradeClick?.();
+      return;
+    }
+    const cleanSymbol = symbolInput.trim().toUpperCase();
+    const parsedLots = Number(lots);
+    const parsedOpen = Number(openPrice) || 1;
+    const parsedClose = Number(closePrice) || parsedOpen;
+    const parsedPnl = Number(pnl) || 0;
+    const parsedSl = stopLoss.trim() ? Number(stopLoss) : undefined;
+    if (!cleanSymbol || !Number.isFinite(parsedLots) || parsedLots <= 0) return;
+
+    setSubmittingSide(direction);
+    try {
+      await onQuickLog({
+        symbol: cleanSymbol,
+        direction,
+        lots: parsedLots,
+        openPrice: parsedOpen,
+        closePrice: parsedClose,
+        pnl: parsedPnl,
+        stopLoss: parsedSl && Number.isFinite(parsedSl) ? parsedSl : undefined,
+      });
+    } finally {
+      setSubmittingSide(null);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+            MT5 One-Click Execution Ticket
+          </span>
+          <p className="text-xs text-slate-400">
+            Type 2–3 letters to pick any pair, adjust lot size in the center, and tap SELL or BUY.
+          </p>
+        </div>
+        {freeLimitReached && (
+          <button
+            type="button"
+            onClick={onUpgradeClick}
+            className="rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+          >
+            10 Free Limit Reached · Upgrade $10/mo
+          </button>
+        )}
+      </div>
+
+      {/* Pair Search + MT5 [ SELL | Lot Size | BUY ] Bar */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[220px_1fr]">
+        <div className="relative">
+          <label className="block font-mono text-[10px] uppercase text-slate-400 mb-1">
+            Instrument Pair
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#D4AF37]" />
+            <input
+              type="text"
+              value={symbolInput}
+              onFocus={() => setShowSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 160)}
+              onChange={(e) => {
+                setSymbolInput(e.target.value.toUpperCase());
+                setShowSuggestions(true);
+              }}
+              placeholder="XAU, EUR, NAS..."
+              className="h-11 w-full rounded-xl border border-white/15 bg-[#06080D] pl-9 pr-3 font-mono text-sm font-bold uppercase text-white focus:border-[#D4AF37] focus:outline-none"
+            />
+          </div>
+          {showSuggestions && suggestions.length > 0 && (
+            <div className="absolute left-0 right-0 z-30 mt-1 max-h-48 overflow-y-auto rounded-xl border border-white/15 bg-[#06080D] p-1 shadow-2xl">
+              {suggestions.map((sym) => (
+                <button
+                  key={sym}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setSymbolInput(sym);
+                    setShowSuggestions(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-mono text-xs text-slate-200 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37] cursor-pointer"
+                >
+                  <span className="font-bold">{sym}</span>
+                  <span className="text-[10px] text-slate-500">Select</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* MT5 SELL | Lots +/- | BUY */}
+        <div>
+          <span className="block font-mono text-[10px] uppercase text-slate-400 mb-1">
+            One-Click Execution Bar
+          </span>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#06080D]">
+            <button
+              type="button"
+              disabled={disabled || submittingSide !== null}
+              onClick={() => void handleTrigger("SELL")}
+              className="flex h-11 items-center justify-center bg-rose-500/15 px-3 font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-rose-300 transition hover:bg-rose-500 hover:text-white disabled:opacity-50 cursor-pointer"
+            >
+              {submittingSide === "SELL" ? "Logging…" : "SELL"}
+            </button>
+
+            <div className="flex items-center border-x border-white/10 bg-[#0D121D] px-1">
+              <button
+                type="button"
+                aria-label="Decrease lot size"
+                onClick={() => adjustLots(-0.01)}
+                className="flex h-9 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+              <input
+                type="number"
+                aria-label="Lot size"
+                min="0.01"
+                step="0.01"
+                value={lots}
+                onChange={(e) => setLots(e.target.value)}
+                className="w-16 bg-transparent text-center font-mono text-sm font-bold text-[#D4AF37] focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label="Increase lot size"
+                onClick={() => adjustLots(0.01)}
+                className="flex h-9 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={disabled || submittingSide !== null}
+              onClick={() => void handleTrigger("BUY")}
+              className="flex h-11 items-center justify-center bg-emerald-500/15 px-3 font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500 hover:text-white disabled:opacity-50 cursor-pointer"
+            >
+              {submittingSide === "BUY" ? "Logging…" : "BUY"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Compact Optional Price / P&L Inputs */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <label className="font-mono text-[10px] uppercase text-slate-400">
+          Entry
+          <input
+            type="number"
+            step="any"
+            value={openPrice}
+            onChange={(e) => setOpenPrice(e.target.value)}
+            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+          />
+        </label>
+        <label className="font-mono text-[10px] uppercase text-slate-400">
+          Exit
+          <input
+            type="number"
+            step="any"
+            value={closePrice}
+            onChange={(e) => setClosePrice(e.target.value)}
+            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+          />
+        </label>
+        <label className="font-mono text-[10px] uppercase text-slate-400">
+          Realized P&amp;L ($)
+          <input
+            type="number"
+            step="any"
+            value={pnl}
+            onChange={(e) => setPnl(e.target.value)}
+            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+          />
+        </label>
+        <label className="font-mono text-[10px] uppercase text-slate-400">
+          Stop Loss (Opt)
+          <input
+            type="number"
+            step="any"
+            placeholder="None"
+            value={stopLoss}
+            onChange={(e) => setStopLoss(e.target.value)}
+            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white placeholder-slate-600 focus:border-[#D4AF37] focus:outline-none"
+          />
+        </label>
+      </div>
+    </div>
+  );
+};

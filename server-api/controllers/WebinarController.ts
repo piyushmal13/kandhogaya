@@ -33,6 +33,16 @@ export interface SponsorLogoItem {
   ctaUrl?: string;
 }
 
+export interface WebinarCoHostItem {
+  name: string;
+  role: string;
+}
+
+export interface WebinarQaItem {
+  question: string;
+  answer: string;
+}
+
 export interface UnifiedWebinarRecord {
   id: string;
   title: string;
@@ -56,6 +66,11 @@ export interface UnifiedWebinarRecord {
   sponsor_broker_name: string;
   sponsor_logos_json: SponsorLogoItem[];
   sponsors?: SponsorLogoItem[];
+  co_hosts?: WebinarCoHostItem[];
+  cta_label?: string;
+  cta_url?: string | null;
+  q_and_a?: WebinarQaItem[];
+  metadata?: Record<string, unknown>;
   stream_url: string | null;
   streaming_url?: string | null;
   stream_or_join_url: string | null;
@@ -363,6 +378,44 @@ function parseSponsorLogos(raw: unknown): SponsorLogoItem[] {
   return items;
 }
 
+function parseJsonRecord(raw: unknown): Record<string, unknown> {
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return asRecord(parsed);
+    } catch {
+      return {};
+    }
+  }
+  return asRecord(raw);
+}
+
+function parseCoHosts(raw: unknown): WebinarCoHostItem[] {
+  if (!Array.isArray(raw)) return [];
+  const list: WebinarCoHostItem[] = [];
+  for (const item of raw) {
+    const rec = asRecord(item);
+    const name = cleanText(readStr(rec, "name", "full_name"), 100);
+    if (!name) continue;
+    const role = cleanText(readStr(rec, "role", "title") || "Co-Host", 120);
+    list.push({ name, role });
+  }
+  return list.slice(0, 8);
+}
+
+function parseQaItems(raw: unknown): WebinarQaItem[] {
+  if (!Array.isArray(raw)) return [];
+  const list: WebinarQaItem[] = [];
+  for (const item of raw) {
+    const rec = asRecord(item);
+    const question = cleanText(readStr(rec, "question", "q"), 300);
+    const answer = cleanText(readStr(rec, "answer", "a"), 1000);
+    if (!question || !answer) continue;
+    list.push({ question, answer });
+  }
+  return list.slice(0, 12);
+}
+
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     value
@@ -415,6 +468,7 @@ async function ensureWebinarTursoSchema(): Promise<Client | null> {
           banner_image_url TEXT,
           sponsor_brand_name TEXT NOT NULL,
           sponsor_logos_json TEXT NOT NULL DEFAULT '[]',
+          metadata_json TEXT NOT NULL DEFAULT '{}',
           stream_url TEXT,
           recording_url TEXT,
           max_attendees INTEGER NOT NULL DEFAULT 250,
@@ -447,6 +501,13 @@ async function ensureWebinarTursoSchema(): Promise<Client | null> {
       ],
       "write"
     );
+    try {
+      await client.execute(
+        `ALTER TABLE cms_webinars ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'`
+      );
+    } catch {
+      // Column already exists on upgraded schemas
+    }
     ensuredWebinarClients.add(client);
     return client;
   } catch (err: unknown) {
@@ -483,6 +544,11 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
     DEFAULT_BANNER_A
   );
   const sponsorLogos = parseSponsorLogos(rowStr(row, "sponsor_logos_json"));
+  const metadata = parseJsonRecord(rowStr(row, "metadata_json"));
+  const coHosts = parseCoHosts(metadata.co_hosts);
+  const qAndA = parseQaItems(metadata.q_and_a);
+  const ctaLabel = cleanText(readStr(metadata, "cta_label", "ctaLabel"), 80);
+  const ctaUrl = sanitizeMediaUrl(readOptStr(metadata, "cta_url", "ctaUrl"), null);
 
   return {
     id,
@@ -511,6 +577,11 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
     sponsor_broker_name: sponsorBrand,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
+    co_hosts: coHosts,
+    cta_label: ctaLabel,
+    cta_url: ctaUrl,
+    q_and_a: qAndA,
+    metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
     stream_or_join_url: streamUrl,
@@ -566,6 +637,17 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
   const sponsorLogos = parseSponsorLogos(
     row.sponsor_logos_json ?? row.sponsor_logos ?? row.sponsors
   );
+  const metadata = parseJsonRecord(row.metadata_json ?? row.metadata);
+  const coHosts = parseCoHosts(row.co_hosts ?? metadata.co_hosts);
+  const qAndA = parseQaItems(row.q_and_a ?? metadata.q_and_a);
+  const ctaLabel = cleanText(
+    readStr(row, "cta_label", "ctaLabel") || readStr(metadata, "cta_label", "ctaLabel"),
+    80
+  );
+  const ctaUrl = sanitizeMediaUrl(
+    readOptStr(row, "cta_url", "ctaUrl") ?? readOptStr(metadata, "cta_url", "ctaUrl"),
+    null
+  );
 
   return {
     id,
@@ -601,6 +683,11 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
     sponsor_broker_name: sponsorBrand,
     sponsor_logos_json: sponsorLogos,
     sponsors: sponsorLogos,
+    co_hosts: coHosts,
+    cta_label: ctaLabel,
+    cta_url: ctaUrl,
+    q_and_a: qAndA,
+    metadata,
     stream_url: streamUrl,
     streaming_url: streamUrl,
     stream_or_join_url: streamUrl,
@@ -1426,6 +1513,24 @@ export class WebinarController {
       const sponsorLogos = parseSponsorLogos(
         body.sponsor_logos_json ?? body.sponsorLogos ?? body.sponsor_logos ?? body.sponsors
       );
+      const bodyMeta = parseJsonRecord(body.metadata ?? body.metadata_json);
+      const coHosts = parseCoHosts(body.co_hosts ?? body.coHosts ?? bodyMeta.co_hosts);
+      const qAndA = parseQaItems(body.q_and_a ?? body.qAndA ?? bodyMeta.q_and_a);
+      const ctaLabel = cleanText(
+        readStr(body, "cta_label", "ctaLabel") || readStr(bodyMeta, "cta_label", "ctaLabel"),
+        80
+      );
+      const ctaUrl = sanitizeMediaUrl(
+        readOptStr(body, "cta_url", "ctaUrl") ?? readOptStr(bodyMeta, "cta_url", "ctaUrl"),
+        null
+      );
+      const mergedMetadata: Record<string, unknown> = {
+        ...bodyMeta,
+        co_hosts: coHosts,
+        q_and_a: qAndA,
+        ...(ctaLabel ? { cta_label: ctaLabel } : {}),
+        ...(ctaUrl ? { cta_url: ctaUrl } : {}),
+      };
       const streamUrl = sanitizeMediaUrl(
         readOptStr(body, "stream_url", "streamUrl", "streaming_url", "stream_or_join_url"),
         null
@@ -1473,9 +1578,9 @@ export class WebinarController {
                   id, title, slug, summary, about_content, cadence, scheduled_at,
                   duration_mins, status, speaker_name, speaker_role, speaker_photo_url,
                   cover_image_url, banner_image_url, sponsor_brand_name, sponsor_logos_json,
-                  stream_url, recording_url, max_attendees, registration_count,
+                  metadata_json, stream_url, recording_url, max_attendees, registration_count,
                   is_published, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                   title = excluded.title,
                   slug = excluded.slug,
@@ -1492,6 +1597,7 @@ export class WebinarController {
                   banner_image_url = excluded.banner_image_url,
                   sponsor_brand_name = excluded.sponsor_brand_name,
                   sponsor_logos_json = excluded.sponsor_logos_json,
+                  metadata_json = excluded.metadata_json,
                   stream_url = excluded.stream_url,
                   recording_url = excluded.recording_url,
                   max_attendees = excluded.max_attendees,
@@ -1519,6 +1625,7 @@ export class WebinarController {
             bannerImageUrl,
             sponsorBrandName,
             JSON.stringify(sponsorLogos),
+            JSON.stringify(mergedMetadata),
             streamUrl,
             recordingUrl,
             maxAttendees,
@@ -1592,6 +1699,11 @@ export class WebinarController {
         sponsor_broker_name: sponsorBrandName,
         sponsor_logos_json: sponsorLogos,
         sponsors: sponsorLogos,
+        co_hosts: coHosts,
+        cta_label: ctaLabel,
+        cta_url: ctaUrl,
+        q_and_a: qAndA,
+        metadata: mergedMetadata,
         stream_url: streamUrl,
         streaming_url: streamUrl,
         stream_or_join_url: streamUrl,

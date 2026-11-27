@@ -375,23 +375,16 @@ export const Intelligence: React.FC = () => {
 
       <div className="min-h-screen bg-[#06080D] pt-0 pb-20 text-[#F8FAFC]">
         {/* Editorial Desk Masthead */}
-        <section className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06),transparent_65%)] pt-8 pb-6">
+        <section className="border-b border-white/10 bg-[#06080D] pt-5 pb-5">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-              <div className="space-y-2.5">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">Markets &amp; News</p>
-
-                <h1 className="text-2xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-4xl">
-                  Global Macro Intelligence &amp; Market Wire
-                </h1>
-                <p className="max-w-2xl text-sm leading-relaxed text-[#CBD5E1]">
-                  Source-attributed macro briefings, central bank rate sensitivity notes, and cross-asset price telemetry reviewed by the IFXTrades Market Desk.
-                </p>
-              </div>
-
-              <div className="hidden md:block text-xs text-slate-500">
-                Source-linked market coverage
-              </div>
+            <div className="space-y-1.5">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Markets &amp; News</p>
+              <h1 className="text-2xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-3xl">
+                Global Macro &amp; Market Wire
+              </h1>
+              <p className="max-w-xl text-xs sm:text-sm text-slate-400">
+                FX, bullion, commodities &amp; central bank coverage.
+              </p>
             </div>
 
             {/* Category Filter Strip */}

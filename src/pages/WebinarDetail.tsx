@@ -58,10 +58,14 @@ interface NormalizedDetailWebinar {
   brandLogoUrl?: string;
   sponsorLogos: string[];
   learningPoints: string[];
+  coHosts: Array<{ name: string; role: string }>;
+  ctaLabel?: string;
+  ctaUrl?: string;
   registrationCount: number;
   maxAttendees: number;
   streamingUrl?: string;
   recordingUrl?: string;
+  durationMins?: number;
   speakerImages: string[];
   qAndA: Array<QA & { asked_by?: string }>;
   cadenceBadge: string;
@@ -113,15 +117,16 @@ function resolveSafeAsset(url: string, fallback: string): string {
   return fallback;
 }
 
-function computeStatus(rawStatus: string, isoDate: string): "upcoming" | "live" | "past" {
+function computeStatus(rawStatus: string, isoDate: string, durationMins = 60): "upcoming" | "live" | "past" {
   const lowered = rawStatus.toLowerCase();
   if (lowered === "live") return "live";
   if (lowered === "past" || lowered === "archived") return "past";
   const ts = new Date(isoDate).getTime();
   if (!Number.isNaN(ts)) {
-    const diff = ts - Date.now();
-    if (diff < -2 * 60 * 60 * 1000) return "past";
-    if (diff <= 0) return "live";
+    const now = Date.now();
+    const endTs = ts + Math.max(15, durationMins) * 60_000;
+    if (now > endTs) return "past";
+    if (now >= ts && now <= endTs) return "live";
   }
   return "upcoming";
 }
@@ -143,9 +148,27 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
   if (!title) return null;
 
   const dateTime = readString(raw, ["scheduled_at", "date_time", "date"], new Date().toISOString());
-  const status = computeStatus(readString(raw, ["status"], "upcoming"), dateTime);
+  const durationMins = readNumber(raw, ["duration_mins"], 60);
+  const status = computeStatus(readString(raw, ["status"], "upcoming"), dateTime, durationMins);
   const meta = isRecord(raw.metadata) ? raw.metadata : null;
   const adv = isRecord(raw.advanced_features) ? raw.advanced_features : null;
+
+  const coHostsRaw =
+    (Array.isArray(raw.co_hosts) ? raw.co_hosts : null) ||
+    (meta && Array.isArray(meta.co_hosts) ? meta.co_hosts : null) ||
+    [];
+  const coHosts = coHostsRaw
+    .filter(isRecord)
+    .map((h) => ({
+      name: readString(h, ["name"]),
+      role: readString(h, ["role"], "Co-Host"),
+    }))
+    .filter((h) => Boolean(h.name));
+
+  const ctaLabel =
+    readString(raw, ["cta_label"]) || (meta ? readString(meta, ["cta_label"]) : "") || undefined;
+  const ctaUrl =
+    readString(raw, ["cta_url"]) || (meta ? readString(meta, ["cta_url"]) : "") || undefined;
 
   const sponsorBrokerName =
     readString(raw, ["sponsor_broker_name", "co_brand_name"]) ||
@@ -221,6 +244,10 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
     brandLogoUrl: readString(raw, ["brand_logo_url"]) || undefined,
     sponsorLogos,
     learningPoints,
+    coHosts,
+    ctaLabel,
+    ctaUrl,
+    durationMins,
     registrationCount: readNumber(raw, ["registration_count"], 142),
     maxAttendees: readNumber(raw, ["max_attendees"], 500),
     streamingUrl: readString(raw, ["streaming_url", "stream_or_join_url"]) || undefined,
