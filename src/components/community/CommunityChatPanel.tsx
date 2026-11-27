@@ -42,6 +42,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
   const [lastSentText, setLastSentText] = useState("");
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Cooldown countdown timer
@@ -102,9 +103,11 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
     };
   }, [activeRoom]);
 
-  // Scroll to bottom on new messages
+  // Keep scroll inside the chat panel only (never jump the browser viewport on page open)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = messagesContainerRef.current;
+    if (!el || messages.length === 0) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -232,7 +235,10 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       </div>
 
       {/* Messages Feed */}
-      <div className={`p-4 overflow-y-auto space-y-3.5 ${compact ? "h-64" : "h-96"} bg-[#06080D]/40`}>
+      <div
+        ref={messagesContainerRef}
+        className={`p-4 overflow-y-auto space-y-3.5 ${compact ? "h-64" : "h-96"} bg-[#06080D]/40`}
+      >
         {loading ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
             Loading {activeRoom} desk telemetry…

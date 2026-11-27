@@ -691,9 +691,8 @@ export const TradingJournal: React.FC = () => {
         {/* Header Hero Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest">
-              <BookOpen className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Systematic Execution Diary
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+              Tradebook &amp; Risk Diary
             </div>
             <h1 className="text-2xl leading-tight font-semibold text-[#F8FAFC] tracking-tight sm:text-4xl">
               Tradebook <span className="text-[#D4AF37]">performance &amp; review</span>
@@ -842,10 +841,7 @@ export const TradingJournal: React.FC = () => {
           <div role="region" aria-label="Risk Guard Telemetry" className="p-4 sm:p-5 rounded-2xl bg-[#0D121D] border border-rose-500/40 shadow-xl shadow-rose-950/20 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-rose-500/20 pb-3">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="flex h-2.5 w-2.5 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
-                </span>
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 inline-block" />
                 <span className="text-xs font-mono font-bold tracking-widest uppercase text-rose-400">
                   REAL-TIME RISK GUARD: {riskEvaluation.tradesWithoutStopLoss > 0 ? "NO-SL EXPOSURE DETECTED" : "ELEVATED RISK LEVEL"}
                 </span>

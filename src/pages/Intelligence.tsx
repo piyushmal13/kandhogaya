@@ -15,7 +15,6 @@ import {
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { InteractiveSymbolChart } from "../components/charts/InteractiveSymbolChart";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 
@@ -208,7 +207,6 @@ export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsArticle[]>([]);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const selectedChartSymbol = "XAUUSD";
 
   const [upcomingEvents, setUpcomingEvents] = useState<UpcomingCalendarRelease[]>([]);
 
@@ -745,13 +743,22 @@ export const Intelligence: React.FC = () => {
               {/* Sidebar CRM Sponsor Rail */}
               <BrokerSponsorSlot placement="news_sidebar_rail" />
 
-              {/* Interactive Quick Chart */}
-              <InteractiveSymbolChart
-                key={selectedChartSymbol}
-                defaultSymbol={selectedChartSymbol}
-                compact
-                height={240}
-              />
+              {/* Research & Quantitative Playbooks Link Card */}
+              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 space-y-3">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                  Research &amp; Briefings
+                </div>
+                <h3 className="text-base font-bold text-[#F8FAFC]">Deep Macro Studies</h3>
+                <p className="text-xs leading-relaxed text-[#CBD5E1]">
+                  Read full institutional research publications, central bank balance-sheet breakdowns, and drawdown frameworks.
+                </p>
+                <Link
+                  to="/blog"
+                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+                >
+                  Open Research Hub <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
 
               {/* Strategy Risk Auditor Card */}
               <div className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-br from-[#0D121D] to-[#081322] p-5">

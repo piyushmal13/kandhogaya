@@ -183,8 +183,8 @@ export const Blog: React.FC = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-                <BookOpen className="h-3.5 w-3.5" /> IFXTrades Research &amp; Editorial Hub · Est. 2018
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+                Research &amp; Quantitative Playbooks
               </div>
               <h1 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
                 Institutional Market Research &amp;{" "}

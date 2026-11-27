@@ -16,7 +16,6 @@ import {
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { InteractiveSymbolChart } from "../components/charts/InteractiveSymbolChart";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
@@ -484,19 +483,6 @@ export const NewsArticleDetail: React.FC = () => {
                       {paragraph}
                     </p>
                   ))}
-                </div>
-
-                {/* Live Interactive Symbol Chart (with built-in PNG Screenshot Export) */}
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-bold text-[#F8FAFC]">
-                      Live Price Action &amp; Chart Telemetry ({chartSymbol})
-                    </h2>
-                    <span className="font-mono text-[11px] text-slate-400">
-                      Interactive OHLCV · Export PNG via camera button
-                    </span>
-                  </div>
-                  <InteractiveSymbolChart defaultSymbol={chartSymbol} height={340} />
                 </div>
 
                 {/* Inline CRM Broker Sponsor Unit */}

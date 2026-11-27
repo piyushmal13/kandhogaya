@@ -194,8 +194,8 @@ export const Academy: React.FC = () => {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_70%)] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-[0.2em] mb-4">
-              <GraduationCap className="w-4 h-4" /> Institutional Quantitative Academy
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] mb-3">
+              Structured Quantitative Curriculum
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">

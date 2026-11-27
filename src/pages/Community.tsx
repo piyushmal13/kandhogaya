@@ -31,7 +31,7 @@ const CATEGORIES = [
   { id: "ALL", label: "All Discussions" },
   { id: "macro_discussion", label: "Macro & Rates" },
   { id: "prop_firms", label: "Prop Risk Rules" },
-  { id: "execution_notes", label: "Broker Spreads" },
+  { id: "execution_notes", label: "Execution & Session Notes" },
   { id: "algo_trading", label: "MQL5 / Algo" },
 ];
 
@@ -56,7 +56,7 @@ export const Community: React.FC = () => {
           setThreads(json.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -115,7 +115,7 @@ export const Community: React.FC = () => {
 
   const handleUpvote = async (id: string) => {
     setThreads((curr) => curr.map((t) => (t.id === id ? { ...t, upvotes: t.upvotes + 1 } : t)));
-    await fetch(`/api/community/threads/${encodeURIComponent(id)}/upvote`, { method: "POST" }).catch(() => {});
+    await fetch(`/api/community/threads/${encodeURIComponent(id)}/upvote`, { method: "POST" }).catch(() => { });
   };
 
   return (
@@ -127,28 +127,28 @@ export const Community: React.FC = () => {
         keywords={["forex community forum", "prop firm risk discussion", "MQL5 engineering forum", "broker execution audits"]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-24 pb-20">
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 space-y-8">
+      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-6 sm:pt-8 pb-20">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 space-y-6 sm:space-y-8">
           {/* Header */}
-          <div className="flex flex-col justify-between gap-6 border-b border-white/[0.08] pb-8 md:flex-row md:items-end">
-            <div className="space-y-3 max-w-2xl">
-              <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                <MessageSquare className="h-3.5 w-3.5" /> Moderated Desk Forum &amp; Floor
+          <div className="flex flex-col justify-between gap-5 border-b border-white/[0.08] pb-6 md:flex-row md:items-end">
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+                Moderated Desk Forum &amp; Floor
               </div>
-              <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-4xl">
                 Systematic Trader Forum
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Zero signal selling, zero Telegram promo spam. Share verifiable trade post-mortems, broker spread comparisons, prop firm risk rules, and MQL5 questions.
+                Zero signal selling, zero Telegram promo spam. Share verifiable trade post-mortems, session notes, prop firm risk rules, and MQL5 questions.
               </p>
             </div>
 
             <button
               type="button"
               onClick={handleOpenComposer}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#D4AF37] px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] shrink-0"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] shrink-0 cursor-pointer self-start md:self-auto"
             >
-              <Plus className="h-4 w-4" /> Open Thread
+              <Plus className="h-4 w-4" /> New Discussion
             </button>
           </div>
 
@@ -172,7 +172,7 @@ export const Community: React.FC = () => {
                 >
                   <option value="macro_discussion">Macro &amp; Rates</option>
                   <option value="prop_firms">Prop Risk Rules</option>
-                  <option value="execution_notes">Broker Spreads</option>
+                  <option value="execution_notes">Execution &amp; Session Notes</option>
                   <option value="algo_trading">MQL5 / Algo</option>
                 </select>
               </div>
@@ -213,11 +213,10 @@ export const Community: React.FC = () => {
                     key={c.id}
                     type="button"
                     onClick={() => setFilter(c.id)}
-                    className={`rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase transition ${
-                      filter === c.id
-                        ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
-                        : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
-                    }`}
+                    className={`rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase transition ${filter === c.id
+                      ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
+                      : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
+                      }`}
                   >
                     {c.label}
                   </button>

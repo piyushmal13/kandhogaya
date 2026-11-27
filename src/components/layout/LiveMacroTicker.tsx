@@ -1,18 +1,25 @@
 import React, { useEffect, useState } from "react";
-import { marketService, MarketTickerItem } from "../../services/marketService";
+import { marketService, MarketTickerItem, normalizeMarketQuote } from "../../services/marketService";
 import { formatSpotQuotePrice } from "../../utils/formatQuote";
 
-type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status">;
+type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status" | "change" | "up">;
 
-const STATUS_LABELS: Record<MarketTickerItem["status"], string> = {
-  live: "LIVE",
-  delayed: "DELAYED",
-  stale_cache: "CACHED",
-  unconfigured: "UNCONFIGURED",
-  last_known: "LAST KNOWN",
-  unavailable: "UNAVAILABLE",
-  reference_rate: "REF RATE"
-};
+const EXTENDED_TICKER_SYMBOLS = [
+  "EUR/USD",
+  "GBP/USD",
+  "USD/JPY",
+  "AUD/USD",
+  "USD/CAD",
+  "USD/CHF",
+  "NZD/USD",
+  "EUR/GBP",
+  "EUR/JPY",
+  "GBP/JPY",
+  "XAU/USD",
+  "XAG/USD",
+  "BTC/USD",
+  "ETH/USD",
+];
 
 export const LiveMacroTicker: React.FC = () => {
   const [pairs, setPairs] = useState<TickerDisplayPair[]>([]);
@@ -21,19 +28,58 @@ export const LiveMacroTicker: React.FC = () => {
     let active = true;
     const refresh = async () => {
       try {
-        const next = await marketService.getMarketPairs();
-        if (active && Array.isArray(next)) {
-          setPairs(next.map(({ symbol, rawPrice, status }) => ({ symbol, rawPrice, status })));
+        const corePairs = await marketService.getMarketPairs();
+        let combined: TickerDisplayPair[] = corePairs
+          .filter((p) => p.rawPrice !== null && Number.isFinite(p.rawPrice))
+          .map(({ symbol, rawPrice, status, change, up }) => ({
+            symbol,
+            rawPrice,
+            status,
+            change,
+            up,
+          }));
+
+        // Expand ticker with additional live FX crosses, Silver & ETH if reachable
+        try {
+          const res = await fetch(
+            `/api/intelligence/market?symbols=${encodeURIComponent(EXTENDED_TICKER_SYMBOLS.join(","))}`,
+            { headers: { Accept: "application/json" }, cache: "no-store" }
+          );
+          if (res.ok) {
+            const payload: unknown = await res.json();
+            if (Array.isArray(payload)) {
+              const seen = new Set(combined.map((p) => p.symbol.toUpperCase()));
+              for (const raw of payload) {
+                const q = normalizeMarketQuote(raw);
+                if (!q || q.price === null || seen.has(q.symbol.toUpperCase())) continue;
+                seen.add(q.symbol.toUpperCase());
+                const chg = q.change_24h_pct;
+                combined.push({
+                  symbol: q.symbol,
+                  rawPrice: q.price,
+                  status: q.status,
+                  change: chg === null ? "—" : `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`,
+                  up: chg === null ? undefined : chg >= 0,
+                });
+              }
+            }
+          }
+        } catch {
+          // keep corePairs
+        }
+
+        if (active) {
+          setPairs(combined);
         }
       } catch {
         if (active) {
-          setPairs(current => current.map(pair => ({ ...pair, rawPrice: null, status: "unavailable" })));
+          setPairs([]);
         }
       }
     };
 
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
+    const timer = window.setInterval(() => void refresh(), 45_000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
@@ -46,7 +92,8 @@ export const LiveMacroTicker: React.FC = () => {
     };
   }, []);
 
-  const displayList = pairs.length > 0 ? [...pairs, ...pairs] : [];
+  const validPairs = pairs.filter((p) => p.rawPrice !== null && Number.isFinite(p.rawPrice));
+  const displayList = validPairs.length > 0 ? [...validPairs, ...validPairs] : [];
 
   return (
     <div
@@ -54,32 +101,33 @@ export const LiveMacroTicker: React.FC = () => {
       aria-label="Market rates ticker"
       className="fixed top-0 inset-x-0 z-50 h-8 bg-[#06080D]/95 border-b border-white/[0.08] backdrop-blur-md overflow-hidden select-none flex items-center"
     >
-      {pairs.length > 0 ? (
+      {validPairs.length > 0 ? (
         <div className="animate-ticker-roam flex items-center">
-          {displayList.map((pair, idx) => {
-            const isLive = pair.status === "live" && pair.rawPrice !== null;
-            const displayStatus: MarketTickerItem["status"] = isLive
-              ? "live"
-              : pair.rawPrice === null || pair.status === "unavailable"
-              ? "unavailable"
-              : pair.status;
-            return (
-              <div
-                key={`${pair.symbol}-${idx}`}
-                className="flex items-center gap-2 px-4 whitespace-nowrap font-mono text-[11px]"
-              >
-                <span className={`w-1.5 h-1.5 rounded-full inline-block ${isLive ? "bg-emerald-400" : "bg-white/25"}`} />
-                <span className="text-white font-semibold tracking-wide">{pair.symbol}</span>
-                <span className={`tabular-nums ${pair.rawPrice === null ? "text-white/35" : "text-[#D4AF37] font-medium"}`}>
-                  {formatSpotQuotePrice(pair.symbol, pair.rawPrice)}
+          {displayList.map((pair, idx) => (
+            <div
+              key={`${pair.symbol}-${idx}`}
+              className="flex items-center gap-2 px-3.5 whitespace-nowrap font-mono text-[11px]"
+            >
+              <span className="text-white/90 font-semibold tracking-wide">{pair.symbol}</span>
+              <span className="tabular-nums text-[#D4AF37] font-semibold">
+                {formatSpotQuotePrice(pair.symbol, pair.rawPrice)}
+              </span>
+              {pair.change && pair.change !== "—" && (
+                <span
+                  className={`tabular-nums text-[10px] ${
+                    pair.up === true
+                      ? "text-emerald-400"
+                      : pair.up === false
+                      ? "text-rose-400"
+                      : "text-slate-400"
+                  }`}
+                >
+                  {pair.change}
                 </span>
-                <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold border ${isLive ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-white/[0.04] text-white/45 border-white/10"}`}>
-                  {STATUS_LABELS[displayStatus]}
-                </span>
-                <span className="text-white/20 pl-2">•</span>
-              </div>
-            );
-          })}
+              )}
+              <span className="text-white/20 pl-1.5">•</span>
+            </div>
+          ))}
         </div>
       ) : (
         <div className="px-4 font-mono text-[10px] tracking-wider text-white/45">

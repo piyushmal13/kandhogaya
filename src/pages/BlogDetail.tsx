@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
-import { InteractiveSymbolChart } from "../components/charts/InteractiveSymbolChart";
 import { PageMeta } from "../components/site/PageMeta";
 import { WebinarPromoInline } from "../components/webinars/WebinarPromoInline";
 import { getBlogPostBySlug } from "../services/apiHandlers";
@@ -28,19 +27,6 @@ import { resolveBlogImage } from "../utils/blogUtils";
 import { articleSchema, breadcrumbSchema } from "../utils/structuredData";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
-
-function inferChartSymbol(post: Blog | null): string {
-  if (!post) return "XAUUSD";
-  const tags = Array.isArray(post.metadata?.tags) ? post.metadata.tags.join(" ") : "";
-  const haystack = `${post.title} ${post.category || ""} ${tags}`.toUpperCase();
-  if (haystack.includes("XAU") || haystack.includes("GOLD") || haystack.includes("FOMC")) return "XAUUSD";
-  if (haystack.includes("EUR") || haystack.includes("ECN") || haystack.includes("SPREAD")) return "EURUSD";
-  if (haystack.includes("GBP")) return "GBPUSD";
-  if (haystack.includes("JPY")) return "USDJPY";
-  if (haystack.includes("BTC") || haystack.includes("CRYPTO")) return "BTCUSD";
-  if (haystack.includes("SPX") || haystack.includes("INDICES")) return "SPX";
-  return "XAUUSD";
-}
 
 export const BlogDetail: React.FC = () => {
   const { pathname } = useLocation();
@@ -118,8 +104,6 @@ export const BlogDetail: React.FC = () => {
       active = false;
     };
   }, [slug]);
-
-  const inferredSymbol = useMemo(() => inferChartSymbol(post), [post]);
 
   const handleShare = async () => {
     try {
@@ -402,19 +386,6 @@ export const BlogDetail: React.FC = () => {
                     {String(post.body || post.content || "")}
                   </ReactMarkdown>
                 )}
-              </div>
-
-              {/* Embedded Live Market Chart */}
-              <div className="space-y-3 pt-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-[#F8FAFC]">
-                    Live Market Reference Chart ({inferredSymbol})
-                  </h2>
-                  <span className="font-mono text-[11px] text-slate-400">
-                    Interactive OHLCV · Switch symbols or export PNG
-                  </span>
-                </div>
-                <InteractiveSymbolChart defaultSymbol={inferredSymbol} compact height={320} />
               </div>
 
               {/* Inline Broker Sponsor */}

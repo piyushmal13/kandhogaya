@@ -281,9 +281,9 @@ export const Webinars: React.FC = () => {
 
       <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 sm:px-6 lg:px-8">
         {/* Executive Header */}
-        <div className="mx-auto max-w-3xl space-y-5 pt-4 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-            <Award className="h-3.5 w-3.5" /> IFXTrades Market Desk · Est. 2018
+        <div className="mx-auto max-w-3xl space-y-4 pt-2 text-center">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+            Live Sessions &amp; Partner Briefings
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
             Live Webinars &amp;{" "}

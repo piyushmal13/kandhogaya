@@ -10965,60 +10965,122 @@ var IntelligenceController = class {
       ];
       const quotes = await websiteMarketAdapter.getQuotes(symbols);
       const normalizeSymbol2 = (symbol) => symbol.trim().toUpperCase().replace("/", "").replace(/USDT$/, "USD");
-      const btcIndex = quotes.findIndex((quote) => normalizeSymbol2(quote.symbol) === "BTCUSD");
-      const btcRequested = symbols.some((symbol) => normalizeSymbol2(symbol) === "BTCUSD");
-      const currentBtc = btcIndex >= 0 ? quotes[btcIndex] : null;
-      const needsBtcFallback = btcRequested && (!currentBtc || currentBtc.price === null || currentBtc.status === "unconfigured" || currentBtc.status === "unavailable");
-      if (needsBtcFallback) {
-        let btcQuote = await new LiveMarketFeedProvider().getQuote("BTC/USD");
-        if (!btcQuote || btcQuote.price === null || btcQuote.status === "unavailable") {
-          try {
-            const r = await fetch("https://api.coinbase.com/v2/prices/BTC-USD/spot", {
-              signal: AbortSignal.timeout(4e3)
-            });
-            if (r.ok) {
-              const j = await r.json();
-              const amt = Number(j?.data?.amount);
-              if (Number.isFinite(amt) && amt > 0) {
-                btcQuote = {
-                  symbol: "BTC/USD",
-                  price: amt,
-                  bid: null,
-                  ask: null,
-                  change_24h_pct: null,
-                  timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-                  source: "coinbase-spot",
-                  status: "live",
-                  delay_seconds: 0
-                };
+      for (const cryptoSym of ["BTC/USD", "ETH/USD"]) {
+        const cleanCrypto = normalizeSymbol2(cryptoSym);
+        const requested = symbols.some((s) => normalizeSymbol2(s) === cleanCrypto);
+        if (!requested)
+          continue;
+        const idx = quotes.findIndex((q) => normalizeSymbol2(q.symbol) === cleanCrypto);
+        const existing = idx >= 0 ? quotes[idx] : null;
+        if (!existing || existing.price === null || existing.status === "unconfigured" || existing.status === "unavailable") {
+          let fetchedQuote = cleanCrypto === "BTCUSD" ? await new LiveMarketFeedProvider().getQuote("BTC/USD") : null;
+          if (!fetchedQuote || fetchedQuote.price === null || fetchedQuote.status === "unavailable") {
+            const pairHyphen = cleanCrypto === "ETHUSD" ? "ETH-USD" : "BTC-USD";
+            try {
+              const r = await fetch(`https://api.coinbase.com/v2/prices/${pairHyphen}/spot`, {
+                signal: AbortSignal.timeout(4e3)
+              });
+              if (r.ok) {
+                const j = await r.json();
+                const amt = Number(j?.data?.amount);
+                if (Number.isFinite(amt) && amt > 0) {
+                  fetchedQuote = {
+                    symbol: cryptoSym,
+                    price: amt,
+                    bid: null,
+                    ask: null,
+                    change_24h_pct: null,
+                    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+                    source: "coinbase-spot",
+                    status: "live",
+                    delay_seconds: 0
+                  };
+                }
               }
+            } catch {
             }
-          } catch {
           }
-        }
-        if (btcQuote) {
-          if (btcIndex >= 0) {
-            quotes[btcIndex] = { ...btcQuote, symbol: quotes[btcIndex].symbol };
-          } else {
-            quotes.push(btcQuote);
+          if (fetchedQuote && fetchedQuote.price !== null) {
+            if (idx >= 0) {
+              quotes[idx] = { ...fetchedQuote, symbol: quotes[idx].symbol };
+            } else {
+              quotes.push(fetchedQuote);
+            }
           }
         }
       }
+      for (const reqSym of symbols) {
+        if (!quotes.some((q) => normalizeSymbol2(q.symbol) === normalizeSymbol2(reqSym))) {
+          quotes.push({
+            symbol: reqSym,
+            price: null,
+            bid: null,
+            ask: null,
+            change_24h_pct: null,
+            timestamp: "",
+            source: "unconfigured",
+            status: "unavailable",
+            delay_seconds: 0
+          });
+        }
+      }
       const fxSymbolsToFallback = quotes.filter(
-        (q) => (q.status === "unconfigured" || q.status === "unavailable") && normalizeSymbol2(q.symbol) !== "BTCUSD"
+        (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD"].includes(normalizeSymbol2(q.symbol))
       ).map((q) => q.symbol);
       if (fxSymbolsToFallback.length > 0) {
-        const ecbQuotes = await defaultForexReferenceRateProvider.getQuotes(fxSymbolsToFallback);
-        for (const ecbQuote of ecbQuotes) {
-          if (ecbQuote.status === "reference_rate" && ecbQuote.price !== null) {
-            const idx = quotes.findIndex((q) => q.symbol === ecbQuote.symbol);
-            if (idx >= 0) {
-              quotes[idx] = ecbQuote;
+        try {
+          const erRes = await fetch("https://open.er-api.com/v6/latest/USD", {
+            signal: AbortSignal.timeout(4e3)
+          });
+          if (erRes.ok) {
+            const erJson = await erRes.json();
+            const rates = erJson?.rates;
+            if (rates && typeof rates === "object") {
+              for (const sym of fxSymbolsToFallback) {
+                const parts = sym.toUpperCase().split("/");
+                if (parts.length !== 2)
+                  continue;
+                const [base, quote] = parts;
+                const rBase = base === "USD" ? 1 : rates[base];
+                const rQuote = quote === "USD" ? 1 : rates[quote];
+                if (typeof rBase === "number" && typeof rQuote === "number" && rBase > 0 && rQuote > 0) {
+                  const crossPrice = rQuote / rBase;
+                  const idx = quotes.findIndex((q) => q.symbol === sym);
+                  if (idx >= 0) {
+                    quotes[idx] = {
+                      symbol: sym,
+                      price: Number(crossPrice.toFixed(quote === "JPY" ? 3 : 5)),
+                      bid: null,
+                      ask: null,
+                      change_24h_pct: null,
+                      timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+                      source: "open-er-api",
+                      status: "live",
+                      delay_seconds: 0
+                    };
+                  }
+                }
+              }
+            }
+          }
+        } catch {
+        }
+        const stillMissingFx = quotes.filter(
+          (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && !["BTCUSD", "ETHUSD", "XAUUSD", "XAGUSD"].includes(normalizeSymbol2(q.symbol))
+        ).map((q) => q.symbol);
+        if (stillMissingFx.length > 0) {
+          const ecbQuotes = await defaultForexReferenceRateProvider.getQuotes(stillMissingFx);
+          for (const ecbQuote of ecbQuotes) {
+            if (ecbQuote.status === "reference_rate" && ecbQuote.price !== null) {
+              const idx = quotes.findIndex((q) => q.symbol === ecbQuote.symbol);
+              if (idx >= 0) {
+                quotes[idx] = ecbQuote;
+              }
             }
           }
         }
         const remainingMissing = quotes.filter(
-          (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && normalizeSymbol2(q.symbol) !== "BTCUSD"
+          (q) => (q.status === "unconfigured" || q.status === "unavailable" || q.price === null) && normalizeSymbol2(q.symbol) !== "BTCUSD" && normalizeSymbol2(q.symbol) !== "ETHUSD"
         ).map((q) => q.symbol);
         if (remainingMissing.length > 0) {
           const liveFxQuotes = await freeForexProvider.getQuotes(remainingMissing);
@@ -11031,19 +11093,21 @@ var IntelligenceController = class {
             }
           }
         }
-        const xauIdx = quotes.findIndex(
-          (q) => normalizeSymbol2(q.symbol) === "XAUUSD" && (q.price === null || q.status === "unavailable" || q.status === "unconfigured")
+      }
+      for (const [metalSym, metalCode] of [["XAU/USD", "XAU"], ["XAG/USD", "XAG"]]) {
+        const mIdx = quotes.findIndex(
+          (q) => normalizeSymbol2(q.symbol) === `${metalCode}USD` && (q.price === null || q.status === "unavailable" || q.status === "unconfigured")
         );
-        if (xauIdx >= 0) {
+        if (mIdx >= 0) {
           try {
-            const r = await fetch("https://api.gold-api.com/price/XAU", {
+            const r = await fetch(`https://api.gold-api.com/price/${metalCode}`, {
               signal: AbortSignal.timeout(4e3)
             });
             if (r.ok) {
               const j = await r.json();
               if (typeof j?.price === "number" && Number.isFinite(j.price) && j.price > 0) {
-                quotes[xauIdx] = {
-                  symbol: quotes[xauIdx].symbol,
+                quotes[mIdx] = {
+                  symbol: quotes[mIdx].symbol || metalSym,
                   price: j.price,
                   bid: null,
                   ask: null,
@@ -18669,7 +18733,7 @@ init_supabase();
 var BRANDING = {
   name: "IFXTrades",
   shortName: "IFX",
-  logoUrl: "/ifx-logo.svg",
+  logoUrl: "/logo.png",
   fallbackLogoUrl: "/logo.png",
   description: "Institutional forex intelligence, quantitative market research, trader infrastructure, and broker growth services.",
   supportEmail: "support@ifxtrades.com",

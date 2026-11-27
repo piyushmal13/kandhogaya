@@ -6,46 +6,20 @@ export interface BrandMarkProps {
 }
 
 /**
- * Geometric IFXTrades institutional crest matching `public/ifx-logo.svg`.
- * Uses Quiet Luxury Obsidian (#06080D), Deep Navy Slate (#0D121D), and Champagne Gold (#D4AF37).
+ * Authentic IFXTrades logo mark using `public/logo.png` (no synthetic IX monogram).
  */
 export const IfxBrandMark: React.FC<BrandMarkProps> = ({
   size = 28,
   className = "",
 }) => (
-  <svg
+  <img
+    src="/logo.png"
+    alt="IFXTrades"
     width={size}
     height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-    className={`shrink-0 ${className}`}
-  >
-    <rect x="2" y="2" width="60" height="60" rx="14" fill="#06080D" />
-    <path
-      d="M16 6H48L58 16V48L48 58H16L6 48V16L16 6Z"
-      fill="#0D121D"
-      stroke="#D4AF37"
-      strokeWidth="2.2"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M19 13H45L51 19V45L45 51H19L13 45V19L19 13Z"
-      stroke="#D4AF37"
-      strokeOpacity="0.28"
-      strokeWidth="1"
-    />
-    <rect x="19" y="20" width="4.5" height="24" rx="1.25" fill="#F8FAFC" />
-    <path
-      d="M28.5 21L44 43M44 21L28.5 43"
-      stroke="#D4AF37"
-      strokeWidth="3.2"
-      strokeLinecap="round"
-    />
-    <rect x="19" y="47" width="12" height="2" rx="1" fill="#D4AF37" />
-    <circle cx="46" cy="18" r="2.2" fill="#38BDF8" />
-  </svg>
+    style={{ width: size, height: size }}
+    className={`shrink-0 rounded object-contain ${className}`}
+  />
 );
 
 /**

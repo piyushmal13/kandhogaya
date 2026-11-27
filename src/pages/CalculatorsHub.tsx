@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   RefreshCw,
   LineChart,
-  MoreHorizontal,
+  Sparkles,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { calculateLotSize } from "../lib/forexMath";
@@ -46,46 +46,6 @@ export const CalculatorsHub: React.FC = () => {
       setActiveTab(tool as TabType);
     }
   }, [tool]);
-
-  // TradingView widget — calculators only, single instance
-  useEffect(() => {
-    const scriptId = "tradingview-widget-script";
-    if (document.getElementById(scriptId)) {
-      initTradingView();
-      return;
-    }
-    const script = document.createElement("script");
-    script.id = scriptId;
-    script.src = "https://s3.tradingview.com/tv.js";
-    script.async = true;
-    script.onload = () => initTradingView();
-    document.head.appendChild(script);
-    return () => {
-      // Do not remove the script; TradingView manages its own lifecycle
-    };
-  }, []);
-
-  function initTradingView() {
-    if (typeof (window as any).TradingView === "undefined") return;
-    const el = document.getElementById("tradingview-widget");
-    if (!el) return;
-    el.innerHTML = "";
-    new (window as any).TradingView.widget({
-      autosize: true,
-      symbol: "FX:EURUSD",
-      interval: "60",
-      timezone: "Etc/UTC",
-      theme: "dark",
-      style: "1",
-      locale: "en",
-      toolbar_bg: "#06080D",
-      enable_publishing: false,
-      hide_side_toolbar: false,
-      allow_symbol_change: true,
-      studies: [],
-      container_id: "tradingview-widget",
-    });
-  }
 
   // Live Rates State
   const [liveQuotes, setLiveQuotes] = useState<Record<string, number>>({});
@@ -260,9 +220,9 @@ export const CalculatorsHub: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-6 pb-16 sm:pt-8 sm:pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          
+
           {/* Header Hero Section */}
           <div className="space-y-3 max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest">
@@ -282,101 +242,91 @@ export const CalculatorsHub: React.FC = () => {
           <div className="flex flex-wrap border-b border-white/[0.08] gap-4 sm:gap-6">
             <button
               onClick={() => setActiveTab('lot')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'lot'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'lot'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               Position Size &amp; Lots
             </button>
             <button
               onClick={() => setActiveTab('pip')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'pip'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'pip'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               Pip Value Converter
             </button>
             <button
               onClick={() => setActiveTab('margin')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'margin'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'margin'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               Margin &amp; Leverage
             </button>
             <button
               onClick={() => setActiveTab('prop')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'prop'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'prop'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               Prop Firm Simulator
             </button>
             <button
               onClick={() => setActiveTab('rr')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'rr'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'rr'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               Risk / Reward &amp; Breakeven
             </button>
             <button
               onClick={() => setActiveTab('compound')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'compound'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'compound'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               7. Compounding
             </button>
             <button
               onClick={() => setActiveTab('swap')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'swap'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'swap'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               8. Overnight Swap
             </button>
             <button
               onClick={() => setActiveTab('atr')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'atr'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'atr'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               9. ATR Volatility Stop
             </button>
             <button
               onClick={() => setActiveTab('hedge')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'hedge'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'hedge'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               Correlation Hedge
             </button>
             <button
               onClick={() => setActiveTab('kelly')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${
-                activeTab === 'kelly'
-                  ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                  : 'text-white/50 hover:text-white'
-              }`}
+              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'kelly'
+                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+                : 'text-white/50 hover:text-white'
+                }`}
             >
               10. Expectancy &amp; Kelly
             </button>
@@ -395,7 +345,7 @@ export const CalculatorsHub: React.FC = () => {
                     </span>
                   )}
                 </div>
-                
+
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-mono text-white/50 uppercase mb-2">Account Balance (USD)</label>
@@ -498,7 +448,7 @@ export const CalculatorsHub: React.FC = () => {
           {activeTab === 'pip' && (
             <div className="p-6 sm:p-8 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-6 shadow-2xl max-w-3xl">
               <h2 className="text-base font-bold text-white uppercase tracking-wider">Exact Value per Pip / Point</h2>
-              
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-mono text-white/50 uppercase mb-2">Instrument</label>
@@ -666,7 +616,7 @@ export const CalculatorsHub: React.FC = () => {
                     Sync Live Price
                   </button>
                 </div>
-                
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
                     <label className="block text-xs font-mono text-white/50 uppercase mb-2">Entry Price</label>
@@ -1013,31 +963,13 @@ export const CalculatorsHub: React.FC = () => {
           {/* Native Disclosed Broker Sponsor Card */}
           <BrokerSponsorSlot placement="blog_inline_sponsor" />
 
-          {/* Single TradingView Chart Widget (calculators only) */}
-          <section className="mt-12 rounded-2xl border border-white/[0.08] bg-[#0D121D] overflow-hidden">
-            <div className="px-6 py-4 border-b border-white/[0.06] bg-[#080C14]">
-              <h3 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                Live Chart Reference
-              </h3>
-            </div>
-            <div className="h-[400px] w-full overflow-hidden bg-[#06080D]">
-              <div
-                id="tradingview-widget"
-                className="h-full w-full"
-              />
-            </div>
-            <div className="px-6 py-3 text-[10px] text-slate-500 font-mono border-t border-white/[0.06] bg-[#080C14]">
-              Indicative chart reference only — not for execution or advisory use.
-            </div>
-          </section>
-
           {/* Institutional Funnel Conversion Banner */}
           <div className="mt-12 p-8 rounded-3xl bg-gradient-to-r from-[#0D121D] via-[#101827] to-[#0D121D] border border-[#D4AF37]/30 shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-96 h-96 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
             <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-mono uppercase tracking-widest font-bold">
-                  <MoreHorizontal className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5" />
                   Zero-Emotion Execution Machine
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
