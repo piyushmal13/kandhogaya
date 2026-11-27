@@ -41,7 +41,7 @@ export const PageMeta = ({
   const fullTitle = title.includes(BRANDING.name) ? title : `${title} | ${BRANDING.name}`;
   const currentPath = typeof window === "undefined" ? "/" : window.location.pathname;
   const url = getAbsoluteUrl(path || currentPath);
-  const imageUrl = getAbsoluteUrl(image || BRANDING.logoUrl);
+  const imageUrl = getAbsoluteUrl(image || BRANDING.fallbackLogoUrl || BRANDING.logoUrl);
   const schema = structuredData ? JSON.stringify(structuredData) : "";
 
   return (

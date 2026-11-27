@@ -40,20 +40,8 @@
       backdrop-filter: blur(16px);
       border: 1px border-white/5;
     }
-    .gemini-border-glow {
-      position: relative;
-    }
-    .gemini-border-glow::after {
-      content: '';
-      position: absolute;
-      inset: -1.5px;
-      border-radius: inherit;
-      padding: 1.5px;
-      background: linear-gradient(135deg, rgba(0, 163, 255, 0.4) 0%, rgba(0, 229, 255, 0.4) 50%, rgba(139, 92, 246, 0.2) 100%);
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
+    .ifx-gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.28);
     }
     @media print {
       body {
@@ -122,11 +110,11 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-12 border-t border-white/5 print-border font-mono text-[9px] text-white/40 print-text-muted uppercase tracking-[0.2em]">
         <div>
           <span class="block text-white print-text-dark font-black text-xs font-sans">ESTABLISHED</span>
-          2018 (Prague/London)
+          Est. 2018 · Digital Desk
         </div>
         <div>
-          <span class="block text-white print-text-dark font-black text-xs font-sans">ECN SERVERS</span>
-          Equinix NY4 / LD4
+          <span class="block text-white print-text-dark font-black text-xs font-sans">BRIDGE MODEL</span>
+          Zero-Custody IPC
         </div>
         <div>
           <span class="block text-white print-text-dark font-black text-xs font-sans">ECOSYSTEM</span>
@@ -175,9 +163,9 @@
           <div class="absolute left-2.5 top-1.5 w-3 h-3 rounded-full bg-cyan-400 border border-black shadow" />
           <div class="p-6 rounded-2xl bg-white/[0.02] border border-white/5 print-card print-bg-light space-y-2">
             <span class="font-mono text-xs font-black text-cyan-400">2021 — Infrastructure Pivot</span>
-            <h4 class="text-sm font-black uppercase text-white print-text-dark">Equinix Co-Location Expansion</h4>
+            <h4 class="text-sm font-black uppercase text-white print-text-dark">Zero-Custody IPC Architecture</h4>
             <p class="text-xs text-white/40 print-text-muted">
-              Co-located physical bare-metal hardware inside Equinix NY4 and LD4 data centers. Connected direct fiber-optic cross connects with Prime-of-Prime ECN liquidity networks.
+              Engineered encrypted named-pipe token bridges and deterministic spread-gate controls for client-hosted MT4/MT5 terminals without password custody.
             </p>
           </div>
         </div>
@@ -228,7 +216,7 @@
           </div>
           <h3 class="text-lg font-black uppercase text-white print-text-dark">Infrastructure Group</h3>
           <p class="text-xs text-white/40 print-text-muted leading-relaxed">
-            Maintains physical server blocks in Secaucus (NY4) and London (LD4). Governs bridge sockets, active MT5 websocket interfaces, and handles automated VPS deployment systems.
+            Maintains local terminal IPC token bridges, active MT5 websocket interfaces, and client-hosted execution risk guardrails.
           </p>
         </div>
 
@@ -326,7 +314,7 @@
             <tr>
               <td class="p-4 font-bold text-white print-text-dark">Execution Speed / HFT Flagging</td>
               <td class="p-4 text-white/40 print-text-muted">Arbitrage spikes create latency gaps which the prop firm flags as toxic trading.</td>
-              <td class="p-4 text-cyan-400 font-medium font-mono">Sub-5ms Equinix ECN routing fills trades immediately, matching standard institutional latency.</td>
+              <td class="p-4 text-cyan-400 font-medium font-mono">Deterministic pre-trade spread gates filter thin-book ticks before order dispatch.</td>
             </tr>
             <tr>
               <td class="p-4 font-bold text-white print-text-dark">Consistency Rule Compliance</td>

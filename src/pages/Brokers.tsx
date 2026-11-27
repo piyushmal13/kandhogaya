@@ -96,9 +96,9 @@ export const Brokers: React.FC = () => {
         ]}
       />
 
-      <main className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
+      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
         {/* Header Band */}
-        <section className="border-b border-white/[0.08] bg-[#06080D] pt-12 pb-12 sm:pt-16 sm:pb-16">
+        <section className="border-b border-white/[0.08] bg-[#06080D] pt-6 pb-10 sm:pt-10 sm:pb-12">
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10">
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <div className="max-w-3xl space-y-4">
@@ -399,8 +399,16 @@ export const Brokers: React.FC = () => {
               )}
             </div>
           </section>
+
+          {/* Permanent Non-Broker Compliance Disclaimer */}
+          <div className="rounded-xl border border-white/10 bg-[#0D121D] px-5 py-4 text-xs leading-relaxed text-[#CBD5E1] flex items-start gap-2.5">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#D4AF37] mt-0.5" />
+            <p>
+              IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+            </p>
+          </div>
         </div>
-      </main>
+      </div>
     </>
   );
 };

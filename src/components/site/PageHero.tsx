@@ -35,8 +35,8 @@ const ActionButton = ({ action }: { action: HeroAction }) => {
   const sharedClassName = cn(
     "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300",
     action.variant === "secondary"
-      ? "border border-white/10 bg-white/5 text-white hover:border-emerald-300/30 hover:bg-white/10"
-      : "bg-emerald-300 text-slate-950 shadow-[0_16px_40px_rgba(88,242,182,0.18)] hover:bg-emerald-200",
+      ? "border border-white/15 bg-white/5 text-[#F8FAFC] hover:border-[#D4AF37]/40 hover:bg-white/10"
+      : "bg-[#D4AF37] text-[#06080D] shadow-[0_16px_40px_rgba(212,175,55,0.2)] hover:bg-[#E5C65C]",
   );
 
   const content = (
@@ -70,15 +70,15 @@ export const PageHero = ({
   aside,
   className,
 }: PageHeroProps) => (
-  <section className={cn("relative overflow-hidden pt-24 pb-16 md:pt-40 md:pb-24", className)}>
-    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(88,242,182,0.18),transparent_32%),radial-gradient(circle_at_82%_14%,rgba(89,180,255,0.16),transparent_24%),linear-gradient(180deg,rgba(255,255,255,0.03),transparent_30%)]" />
+  <section className={cn("relative overflow-hidden pt-8 pb-12 md:pt-12 md:pb-16", className)}>
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(212,175,55,0.14),transparent_34%),radial-gradient(circle_at_82%_14%,rgba(56,189,248,0.12),transparent_26%),linear-gradient(180deg,rgba(255,255,255,0.03),transparent_30%)]" />
     <div className="site-grid pointer-events-none absolute inset-0 opacity-50" />
 
     <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div className={cn("grid gap-12", aside ? "items-end lg:grid-cols-[minmax(0,1fr)_360px]" : "max-w-4xl")}>
         <div>
           <Reveal>
-            <div className="site-pill mb-6 inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.35em] text-emerald-100/85">
+            <div className="site-pill mb-6 inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">
               {eyebrow}
             </div>
           </Reveal>

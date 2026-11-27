@@ -119,7 +119,7 @@ export const Login = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-black px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#06080D] px-4 py-12">
       <PageMeta
         title="Client Access"
         description="Sign in to IFXTrades to access dashboards, trading products, and client workflows."
@@ -127,26 +127,29 @@ export const Login = () => {
         robots="noindex,follow"
       />
 
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(88,242,182,0.18),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0.03),transparent_35%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(212,175,55,0.14),transparent_36%),linear-gradient(180deg,rgba(255,255,255,0.03),transparent_35%)]" />
       <div className="site-grid absolute inset-0 opacity-30" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="relative z-10 w-full max-w-[390px] rounded-[2rem] border border-white/10 bg-zinc-900/65 p-8 shadow-2xl backdrop-blur-xl"
+        className="relative z-10 w-full max-w-[400px] rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-6 sm:p-8 shadow-2xl"
       >
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-12 w-auto items-center justify-center">
-            <img src={BRANDING.logoUrl} alt={`${BRANDING.name} logo`} className="h-full w-auto object-contain" />
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-4 flex items-center justify-center gap-2.5">
+            <img src={BRANDING.logoUrl} alt={`${BRANDING.name} logo`} className="h-10 w-10 object-contain" />
+            <span className="text-xl font-semibold tracking-tight text-[#F8FAFC]">
+              IFX<span className="text-[#D4AF37]">Trades</span>
+            </span>
           </div>
-          <p className="text-sm text-gray-500">Access the operating surface for disciplined retail traders.</p>
+          <p className="text-sm text-[#CBD5E1]">Access the operating surface for disciplined retail traders.</p>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="flex w-full items-center justify-center gap-3 rounded-xl bg-white py-3 font-bold text-black shadow-lg transition-all hover:bg-emerald-300"
+            className="flex min-h-[44px] w-full items-center justify-center gap-3 rounded-xl bg-[#F8FAFC] py-3 text-sm font-bold text-[#06080D] shadow-lg transition-all hover:bg-[#D4AF37]"
           >
             <GoogleIcon />
             Continue with Google
@@ -154,7 +157,7 @@ export const Login = () => {
 
           <div className="flex items-center gap-4">
             <div className="h-px flex-1 bg-white/10" />
-            <span className="text-[10px] font-bold uppercase text-gray-600">or continue with credentials</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">or continue with credentials</span>
             <div className="h-px flex-1 bg-white/10" />
           </div>
 
@@ -162,26 +165,26 @@ export const Login = () => {
             {isSignUp && !signupSent && (
               <>
                 <div>
-                  <label htmlFor="fullName" className="mb-2 ml-1 block text-[10px] font-bold uppercase text-gray-500">Full Name</label>
+                  <label htmlFor="fullName" className="mb-1.5 ml-1 block text-xs font-semibold uppercase tracking-wider text-[#CBD5E1]">Full Name</label>
                   <input
                     id="fullName"
                     required
                     type="text"
                     value={fullName}
                     onChange={(event) => setFullName(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white outline-none transition-all focus:border-emerald-500"
+                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06080D] px-4 py-2.5 text-base sm:text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/80 outline-none transition-all focus:border-[#D4AF37]"
                     placeholder="John Doe"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="phone" className="mb-2 ml-1 block text-[10px] font-bold uppercase text-gray-500">Phone / Telegram (Optional)</label>
+                  <label htmlFor="phone" className="mb-1.5 ml-1 block text-xs font-semibold uppercase tracking-wider text-[#CBD5E1]">Phone / Telegram (Optional)</label>
                   <input
                     id="phone"
                     type="tel"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white outline-none transition-all focus:border-emerald-500"
+                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06080D] px-4 py-2.5 text-base sm:text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/80 outline-none transition-all focus:border-[#D4AF37]"
                     placeholder="+1 (555) 000-0000 or @handle"
                   />
                 </div>
@@ -189,45 +192,45 @@ export const Login = () => {
             )}
 
             <div>
-              <label htmlFor="email" className="mb-2 ml-1 block text-[10px] font-bold uppercase text-gray-500">Email Address</label>
+              <label htmlFor="email" className="mb-1.5 ml-1 block text-xs font-semibold uppercase tracking-wider text-[#CBD5E1]">Email Address</label>
               <input
                 id="email"
                 required
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white outline-none transition-all focus:border-emerald-500"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06080D] px-4 py-2.5 text-base sm:text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/80 outline-none transition-all focus:border-[#D4AF37]"
                 placeholder="name@company.com"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-2 ml-1 block text-[10px] font-bold uppercase text-gray-500">Password</label>
+              <label htmlFor="password" className="mb-1.5 ml-1 block text-xs font-semibold uppercase tracking-wider text-[#CBD5E1]">Password</label>
               <input
                 id="password"
                 required
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white outline-none transition-all focus:border-emerald-500"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06080D] px-4 py-2.5 text-base sm:text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/80 outline-none transition-all focus:border-[#D4AF37]"
                 placeholder="********"
               />
             </div>
 
             {signupSent && (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-center text-xs font-bold text-emerald-300">
+                <div className="rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 p-4 text-center text-xs font-semibold text-[#D4AF37]">
                   Enter the verification code from your confirmation email.
                 </div>
                 <div>
-                  <label htmlFor="otp-token" className="mb-2 ml-1 block text-[10px] font-bold uppercase text-gray-500">Verification Code</label>
+                  <label htmlFor="otp-token" className="mb-1.5 ml-1 block text-xs font-semibold uppercase tracking-wider text-[#CBD5E1]">Verification Code</label>
                   <input
                     id="otp-token"
                     required
                     type="text"
                     value={token}
                     onChange={(event) => setToken(event.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white outline-none transition-all focus:border-emerald-500 text-center text-xl tracking-[0.5em] font-mono"
+                    className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#06080D] px-4 py-2.5 text-center font-mono text-xl tracking-[0.5em] text-[#F8FAFC] outline-none transition-all focus:border-[#D4AF37]"
                     placeholder="000000"
                     maxLength={6}
                   />
@@ -237,16 +240,16 @@ export const Login = () => {
 
             <button
               disabled={loading}
-              className="w-full rounded-xl bg-emerald-500 py-3 font-bold text-black shadow-lg shadow-emerald-500/20 transition-all hover:bg-emerald-400 disabled:opacity-50"
+              className="min-h-[44px] w-full rounded-xl bg-[#D4AF37] py-3 text-sm font-bold text-[#06080D] shadow-lg shadow-[#D4AF37]/15 transition-all hover:bg-[#E5C65C] disabled:opacity-50"
             >
               {getButtonText()}
             </button>
 
-            <p className="text-[9px] text-white/25 text-center leading-normal mt-2 font-mono">
+            <p className="mt-2 text-center font-mono text-[11px] leading-normal text-[#94A3B8]">
               By accessing the hub, you agree to our{" "}
-              <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Terms</a>,{" "}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Privacy</a>, and{" "}
-              <a href="/risk" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Risk Disclosures</a>.
+              <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#F8FAFC]">Terms</a>,{" "}
+              <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#F8FAFC]">Privacy</a>, and{" "}
+              <a href="/risk" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#F8FAFC]">Risk Disclosures</a>.
             </p>
           </form>
 
@@ -257,7 +260,7 @@ export const Login = () => {
                 setIsSignUp((value) => !value);
                 setSignupSent(false);
               }}
-              className="block w-full text-xs font-bold text-white transition-colors hover:text-emerald-500"
+              className="block min-h-[44px] w-full text-xs font-bold text-[#F8FAFC] transition-colors hover:text-[#D4AF37]"
             >
               {isSignUp ? "Already have an account? Sign In" : "Don't have an account? Sign Up"}
             </button>

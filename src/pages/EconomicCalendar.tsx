@@ -20,7 +20,7 @@ export const EconomicCalendar: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-24 pb-16 sm:pt-28 sm:pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-6 pb-14 sm:pt-8 sm:pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
           
           {/* Header Hero Section */}

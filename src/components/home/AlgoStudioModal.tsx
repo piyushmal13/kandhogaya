@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Cpu, ShieldCheck, CheckCircle2, ArrowRight, X, Sparkles, Layers } from "lucide-react";
+import { Cpu, ShieldCheck, CheckCircle2, ArrowRight, X, Layers } from "lucide-react";
 import { getAttribution } from "../../lib/attribution";
 
 interface AlgoStudioModalProps {

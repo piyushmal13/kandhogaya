@@ -6,7 +6,6 @@ import {
   BookOpen,
   ArrowRight,
   ShieldCheck,
-  Sparkles,
   Download,
   CheckCircle2,
   Lock

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Building2, Mail, PhoneCall, Sparkles } from "lucide-react";
+import { ArrowRight, Building2, Mail, PhoneCall } from "lucide-react";
 
 export const BusinessEnquiriesBanner: React.FC = () => {
   return (

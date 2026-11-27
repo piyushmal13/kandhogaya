@@ -245,7 +245,7 @@ export const Webinars: React.FC = () => {
   const isLoading = legacyLoading && apiLoading && mergedWebinars.length === 0;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#06080D] pt-24 pb-24 text-[#F8FAFC] md:pt-28">
+    <div className="relative min-h-screen overflow-hidden bg-[#06080D] pt-4 pb-20 text-[#F8FAFC] sm:pt-6">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="absolute top-0 left-1/2 h-[420px] w-full max-w-5xl -translate-x-1/2 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_65%)]" />
       </div>

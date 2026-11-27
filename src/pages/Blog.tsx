@@ -160,7 +160,7 @@ export const Blog: React.FC = () => {
   const archivePosts = filteredPosts.length > 1 ? filteredPosts.slice(1) : [];
 
   return (
-    <div className="min-h-screen bg-[#06080D] pt-24 pb-24 text-[#F8FAFC]">
+    <div className="min-h-screen bg-[#06080D] pt-0 pb-24 text-[#F8FAFC]">
       <PageMeta
         title="Research & Editorial Hub | IFXTrades"
         description="Institutional macro briefings, quantitative risk engineering studies, raw ECN liquidity benchmarks, and systematic execution playbooks from the IFXTrades Market Desk."

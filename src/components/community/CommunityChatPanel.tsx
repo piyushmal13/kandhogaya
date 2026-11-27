@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { MessageSquare, Send, ShieldCheck, User, Sparkles, Hash, Lock, CheckCircle2 } from "lucide-react";
+import { MessageSquare, Send, ShieldCheck, User, Hash, Lock, CheckCircle2 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../lib/supabase";
 
@@ -23,7 +23,7 @@ interface CommunityChatPanelProps {
 
 const ROOM_TOPICS: Record<ChatRoomSlug, { label: string; topic: string }> = {
   general: { label: "#general", topic: "Institutional Risk Protocol, Drawdown Rules & Execution Diary" },
-  xauusd: { label: "#xauusd", topic: "Gold Liquidity Grabs, NY4/LD4 Pricing & Institutional Order Flow" },
+  xauusd: { label: "#xauusd", topic: "Gold Liquidity Grabs, Bullion Pricing & Institutional Order Flow" },
   crypto: { label: "#crypto", topic: "BTC/ETH Macro Correlations, CME Futures Gaps & On-Chain Flow" },
   macro: { label: "#macro", topic: "Central Bank Wire, FOMC Dot Plots, Yield Curves & COT Positioning" }
 };

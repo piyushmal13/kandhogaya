@@ -35,11 +35,6 @@ const BACKUP_PARTNERS = [
     logoUrl: "/metatrader4.svg"
   },
   {
-    name: "TradingView",
-    category: "Charting Terminal",
-    logoUrl: "/tradingview.svg"
-  },
-  {
     name: "cTrader",
     category: "Trading Client",
     logoUrl: "/ctrader.png"
@@ -51,26 +46,15 @@ const BACKUP_PARTNERS = [
   }
 ];
 
-const BACKUP_SUCCESS_STORIES = [
-  {
-    name: "Arjun Mehta",
-    company: "Independent Prop Trader",
-    location: "Mumbai, India",
-    quote: "IFX Trades gave me the institutional-grade algo framework I needed. Passed my prop firm FTMO challenge on the first attempt.",
-    result: "Passed FTMO — $100K Account",
-    avatar: "A",
-    rating: 5,
-  },
-  {
-    name: "Sheikh Khalid",
-    company: "Family Office, UAE",
-    location: "Dubai, UAE",
-    quote: "The Gold Algo Masterclass covers XAUUSD institutional mechanics like nothing else in the Middle East.",
-    result: "+38% Portfolio Gain",
-    avatar: "K",
-    rating: 5,
-  },
-];
+const BACKUP_SUCCESS_STORIES: Array<{
+  name: string;
+  company: string;
+  location: string;
+  quote: string;
+  result: string;
+  avatar: string;
+  rating: number;
+}> = [];
 
 // GORGEOUS BREADCRUMB STAR RENDERING
 const StarRating = ({ count }: { count: number }) => {
@@ -189,12 +173,12 @@ export const PartnerLogos = () => {
 
         if (data && data.length > 0) {
           const mapped = data.map((item) => ({
-            name: item.name,
-            company: item.role || "Professional Trader",
-            location: item.region || "Global Hub",
+            name: "Desk Participant",
+            company: item.role || "Verified Trader",
+            location: item.region || "Global Desk",
             quote: item.text,
             result: item.rating === 5 ? "Institutional Grade Approved" : "Verified Client",
-            avatar: item.name.charAt(0).toUpperCase(),
+            avatar: "D",
             rating: item.rating || 5,
           }));
           setSuccessStories(mapped);

@@ -130,7 +130,7 @@ export const BlogDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#06080D] pt-36 text-center text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#06080D] pt-16 text-center text-[#F8FAFC]">
         <PageMeta
           title="Market Research | IFXTrades"
           description="Loading IFXTrades quantitative market research."
@@ -146,7 +146,7 @@ export const BlogDetail: React.FC = () => {
 
   if (!post) {
     return (
-      <div className="min-h-screen bg-[#06080D] pt-36 text-center text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#06080D] pt-16 text-center text-[#F8FAFC]">
         <PageMeta
           title="Research Not Found | IFXTrades"
           description="The requested IFXTrades research article could not be found."
@@ -220,7 +220,7 @@ export const BlogDetail: React.FC = () => {
       />
 
       {/* Hero Header */}
-      <header className="relative border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(212,175,55,0.08),transparent_65%)] pt-28 pb-12">
+      <header className="relative border-b border-white/10 bg-[radial-gradient(circle_at_50%_0%,rgba(212,175,55,0.08),transparent_65%)] pt-6 pb-12 sm:pt-8">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-4">

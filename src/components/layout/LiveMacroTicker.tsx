@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { marketService, MarketTickerItem } from "../../services/marketService";
+import { formatSpotQuotePrice } from "../../utils/formatQuote";
 
 type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status">;
 
@@ -11,12 +12,6 @@ const STATUS_LABELS: Record<MarketTickerItem["status"], string> = {
   last_known: "LAST KNOWN",
   unavailable: "UNAVAILABLE",
   reference_rate: "REF RATE"
-};
-
-const formatPrice = (symbol: string, value: number | null) => {
-  if (value === null || !Number.isFinite(value)) return "—";
-  const digits = symbol.includes("JPY") ? 3 : symbol.includes("XAU") || symbol.includes("XAG") ? 2 : symbol.includes("BTC") || symbol.includes("ETH") ? 2 : 5;
-  return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 };
 
 export const LiveMacroTicker: React.FC = () => {
@@ -76,7 +71,7 @@ export const LiveMacroTicker: React.FC = () => {
                 <span className={`w-1.5 h-1.5 rounded-full inline-block ${isLive ? "bg-emerald-400 animate-pulse" : "bg-white/25"}`} />
                 <span className="text-white font-semibold tracking-wide">{pair.symbol}</span>
                 <span className={`tabular-nums ${pair.rawPrice === null ? "text-white/35" : "text-[#D4AF37] font-medium"}`}>
-                  {formatPrice(pair.symbol, pair.rawPrice)}
+                  {formatSpotQuotePrice(pair.symbol, pair.rawPrice)}
                 </span>
                 <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold border ${isLive ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-white/[0.04] text-white/45 border-white/10"}`}>
                   {STATUS_LABELS[displayStatus]}

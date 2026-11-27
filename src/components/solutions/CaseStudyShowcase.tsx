@@ -4,7 +4,7 @@ import { tracker } from '@/core/tracker';
 
 const STUDIES = [
   {
-    client: 'Dubai Family Office',
+    client: 'EMEA Quantitative Desk',
     industry: 'Gold / XAUUSD',
     result: '+34% Annualized',
     metric: '$2.4M Net Profit',

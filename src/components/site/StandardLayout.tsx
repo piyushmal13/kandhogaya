@@ -23,7 +23,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     <>
       <ScrollToTop />
       <ReferralHandler />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] text-[#F8FAFC]">
+      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] pb-20 text-[#F8FAFC] md:pb-0">
         <div className="noise-overlay" />
         <SiteBackdrop />
 
@@ -33,8 +33,8 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Content container adjusted for 32px ticker + 64px navbar */}
-        <main id="main-content" className="relative z-10 pt-20 md:pt-24">
+        {/* Content container adjusted for 32px ticker + 68px navbar */}
+        <main id="main-content" className="relative z-10 pt-[100px]">
           {children}
         </main>
 

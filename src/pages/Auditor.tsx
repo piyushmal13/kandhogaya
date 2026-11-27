@@ -17,7 +17,6 @@ import {
   Activity,
   BarChart3,
   Clock,
-  Sparkles,
   Info
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -601,7 +600,7 @@ export const Auditor: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* TradingView Lightweight Charts Interactive Equity & Drawdown Canvas */}
+                    {/* Interactive Lightweight Charts Equity & Drawdown Canvas */}
                     <div className="w-full bg-[#06080D] border border-white/10 rounded-xl p-4 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between text-xs">
                         <span className="font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1.5">

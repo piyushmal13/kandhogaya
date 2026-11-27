@@ -685,7 +685,7 @@ export const TradingJournal: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-24 pb-16 sm:pt-28 sm:pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+    <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-6 pb-14 sm:pt-8 sm:pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-10">
 
         {/* Header Hero Section */}
@@ -1451,7 +1451,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
           />
         )}
 
-        {/* TradingView Lightweight-Charts Trade Execution Replay Modal */}
+        {/* Interactive Lightweight-Charts Trade Execution Replay Modal */}
         {replayingTrade && (
           <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
             <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 sm:p-6 space-y-4">

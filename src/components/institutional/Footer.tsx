@@ -11,13 +11,7 @@ export function Footer() {
       'https://twitter.com/ifxtrades',
       'https://linkedin.com/company/ifxtrades',
       'https://youtube.com/ifxtrades'
-    ],
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Dubai',
-      addressRegion: 'Dubai',
-      addressCountry: 'AE'
-    }
+    ]
   };
 
   return (

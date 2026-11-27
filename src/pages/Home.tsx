@@ -24,6 +24,7 @@ import { InteractiveSymbolChart } from "../components/charts/InteractiveSymbolCh
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
 import { marketService, type MarketTickerItem } from "../services/marketService";
+import { formatSpotQuotePrice } from "../utils/formatQuote";
 
 interface UpcomingRelease {
   id: string;
@@ -82,8 +83,8 @@ const PRODUCT_TOOLS = [
   {
     icon: CalendarDays,
     tag: "LIVE SCHEDULES",
-    title: "Economic Calendar & AI Desk",
-    desc: "Live weekly releases with actual vs. forecast deltas and 1-click AI scenario explanations.",
+    title: "Economic Calendar & Macro Desk",
+    desc: "Live weekly releases with actual vs. forecast deltas and 1-click Desk Scenario Briefs.",
     to: "/calendar",
     cta: "Open Calendar",
   },
@@ -131,11 +132,19 @@ const CUSTOM_ALGO_STEPS = [
 
 const DEFAULT_FALLBACK_COVER = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
+const BROKER_LOGO_MAP: Record<string, string> = {
+  "exness-instant-settlement": "/exness.svg",
+  "ic-markets-raw-pricing": "/icmarkets.svg",
+  "pepperstone-ecn-desk": "/pepperstone.svg",
+  "vantage-markets-institutional": "/vantage.svg",
+};
+
 export const Home: React.FC = () => {
   const [quotes, setQuotes] = useState<MarketTickerItem[]>([]);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
   const [newsPreview, setNewsPreview] = useState<LiveNewsCardItem[]>([]);
   const [webinarPreview, setWebinarPreview] = useState<HomeWebinarItem[]>([]);
+  const [mobilePulseTab, setMobilePulseTab] = useState<"quotes" | "calendar" | "chart">("quotes");
 
   const blogs = getAllMdxBlogs().slice(0, 3);
   const brokers = getAllMdxBrokers().slice(0, 4);
@@ -153,7 +162,16 @@ export const Home: React.FC = () => {
     fetch("/api/intelligence/calendar")
       .then((res) => (res.ok ? res.json() : []))
       .then((rows) => {
-        if (active && Array.isArray(rows)) setCalendarPreview(rows.slice(0, 5));
+        const list = Array.isArray(rows)
+          ? rows
+          : Array.isArray(rows?.data?.events)
+            ? rows.data.events
+            : Array.isArray(rows?.events)
+              ? rows.events
+              : Array.isArray(rows?.data)
+                ? rows.data
+                : [];
+        if (active) setCalendarPreview(list.slice(0, 5));
       })
       .catch(() => { });
 
@@ -198,17 +216,17 @@ export const Home: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pt-[100px]">
+      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC]">
         {/* Native Disclosed Sponsor Liquidity Strip */}
         <BrokerSponsorSlot placement="top_liquidity_bar" />
 
         {/* =====================================================================
-            HERO: INVESTING.COM / VIBETRADER WORKSPACE SPLIT
+            HERO: INSTITUTIONAL MARKET WORKSPACE SPLIT
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-[#06080D]">
           <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1.08fr_0.92fr] lg:divide-x lg:divide-white/[0.08]">
             {/* Left Column: Direct Positioning + Interactive Chart Deck */}
-            <div className="flex flex-col justify-between gap-8 px-5 py-10 sm:px-8 lg:px-10 lg:py-12">
+            <div className="flex flex-col justify-between gap-6 px-5 py-8 sm:px-8 lg:gap-8 lg:px-10 lg:py-12">
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -218,7 +236,7 @@ export const Home: React.FC = () => {
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">
                   <span>Est. 2018</span>
                   <span className="text-white/30">·</span>
-                  <span className="text-slate-300">Market Intelligence &amp; Quant Software</span>
+                  <span className="text-[#CBD5E1]">Market Intelligence &amp; Quant Software</span>
                 </div>
 
                 <h1 className="max-w-2xl text-3xl font-semibold leading-[1.08] tracking-[-0.03em] text-[#F8FAFC] sm:text-5xl">
@@ -226,40 +244,77 @@ export const Home: React.FC = () => {
                 </h1>
 
                 <p className="max-w-xl text-sm leading-7 text-[#CBD5E1] sm:text-base">
-                  Built for independent forex, gold, and index traders. Track live macro catalysts with instant AI scenario breakdowns, audit raw broker execution costs, log trades cleanly in the $10 Tradebook, or scope white-box MT4/MT5 software.
+                  Built for independent forex, gold, and index traders. Track live macro catalysts with institutional Desk Scenario Briefs, audit raw broker execution costs, log trades cleanly in the $10 Tradebook, or scope white-box MT4/MT5 software.
                 </p>
 
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Link
                     to="/journal"
-                    className="inline-flex items-center gap-2 rounded-md bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91]"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91]"
                   >
                     Open $10 Tradebook <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[#0D121D] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:border-[#D4AF37]/50"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/15 bg-[#0D121D] px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:border-[#D4AF37]/50"
                   >
                     Live News Wire <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/brokers"
-                    className="inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-300 transition hover:border-white/25 hover:text-white"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/10 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#CBD5E1] transition hover:border-white/25 hover:text-white"
                   >
                     Broker Spreads
                   </Link>
                 </div>
+
+                {/* Mobile Hero Market Pulse Switcher (<lg) */}
+                <div
+                  role="tablist"
+                  aria-label="Mobile market pulse view"
+                  className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-[#0D121D] p-1 lg:hidden"
+                >
+                  {(
+                    [
+                      { id: "quotes", label: "Quotes" },
+                      { id: "calendar", label: "Catalyst Calendar" },
+                      { id: "chart", label: "Chart" },
+                    ] as const
+                  ).map((tab) => {
+                    const active = mobilePulseTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setMobilePulseTab(tab.id)}
+                        className={`min-h-[44px] rounded-lg px-2 py-2 font-mono text-[11px] font-bold tracking-wide transition ${
+                          active
+                            ? "bg-[#D4AF37] text-[#06080D] shadow-sm"
+                            : "text-[#CBD5E1] hover:bg-white/[0.04] hover:text-[#F8FAFC]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </motion.div>
 
-              {/* Embedded VibeTrader-Grade Interactive Candlestick Chart */}
-              <div className="pt-2">
+              {/* Embedded Interactive Candlestick Chart */}
+              <div className={mobilePulseTab === "chart" ? "block pt-1" : "hidden pt-2 lg:block"}>
                 <InteractiveSymbolChart defaultSymbol="XAUUSD" defaultTimeframe="1h" compact height={270} />
               </div>
             </div>
 
-            {/* Right Column: Live Market Quotes + Economic Releases with Explain With AI Desk */}
-            <div className="flex flex-col justify-between space-y-6 bg-[#090D14] px-5 py-8 sm:px-8 lg:py-10">
-              <div>
+            {/* Right Column: Live Market Quotes + Economic Releases with Desk Scenario Brief */}
+            <div
+              className={`flex-col justify-between space-y-6 bg-[#090D14] px-5 py-6 sm:px-8 lg:flex lg:py-10 ${
+                mobilePulseTab === "chart" ? "hidden lg:flex" : "flex"
+              }`}
+            >
+              <div className={mobilePulseTab === "quotes" ? "block" : "hidden lg:block"}>
                 <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                   <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
                     Live Benchmark Quotes
@@ -274,18 +329,20 @@ export const Home: React.FC = () => {
 
                 <div className="mt-2 divide-y divide-white/[0.06] font-mono text-xs">
                   {quotes.length === 0 ? (
-                    <div className="py-5 text-slate-500">Connecting benchmark rate feeds…</div>
+                    <div className="py-5 text-slate-400">Connecting benchmark rate feeds…</div>
                   ) : (
                     quotes.map((q) => (
                       <div key={q.symbol} className="flex items-center justify-between py-2.5">
                         <div>
                           <span className="font-semibold text-white">{q.symbol}</span>
-                          <span className="ml-2 text-[10px] uppercase text-slate-500">
+                          <span className="ml-2 text-[10px] uppercase text-slate-400">
                             {q.status === "reference_rate" ? "ECB Ref" : q.status}
                           </span>
                         </div>
                         <div className="flex items-center gap-4 tabular-nums">
-                          <span className="font-semibold text-white">{q.price}</span>
+                          <span className="font-semibold text-white">
+                            {formatSpotQuotePrice(q.symbol, q.rawPrice)}
+                          </span>
                           <span
                             className={`w-16 text-right text-[11px] ${q.up === true
                               ? "text-emerald-400"
@@ -303,7 +360,7 @@ export const Home: React.FC = () => {
                 </div>
               </div>
 
-              <div>
+              <div className={mobilePulseTab === "calendar" ? "block" : "hidden lg:block"}>
                 <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                   <span className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-white">
                     This Week&apos;s Economic Calendar
@@ -318,7 +375,7 @@ export const Home: React.FC = () => {
 
                 <div className="mt-2 divide-y divide-white/[0.06] text-xs">
                   {calendarPreview.length === 0 ? (
-                    <div className="py-4 font-mono text-slate-500">
+                    <div className="py-4 font-mono text-slate-400">
                       Open Economic Calendar for scheduled releases.
                     </div>
                   ) : (
@@ -348,7 +405,7 @@ export const Home: React.FC = () => {
                               >
                                 {ev.impact}
                               </span>
-                              <span className="font-mono text-[10px] text-slate-500">{formattedTime}</span>
+                              <span className="font-mono text-[10px] text-slate-400">{formattedTime}</span>
                             </div>
                             <div className="mt-1 truncate font-medium text-slate-200">{title}</div>
                             {(ev.forecast != null || ev.previous != null) && (
@@ -371,7 +428,7 @@ export const Home: React.FC = () => {
                                 actual: ev.actual != null ? String(ev.actual) : null,
                               }}
                               size="xs"
-                              label="Macro Scenario"
+                              label="Scenario Brief"
                             />
                           </div>
                         </div>
@@ -381,26 +438,41 @@ export const Home: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-[11px]">
+              <div className="hidden grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-[11px] lg:grid">
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase text-[#D4AF37]">Zero Custody</div>
-                  <div className="mt-0.5 text-slate-400">Never holds client funds or executes orders.</div>
+                  <div className="mt-0.5 text-slate-300">Never holds client funds or executes orders.</div>
                 </div>
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase text-[#38BDF8]">Live Feeds</div>
-                  <div className="mt-0.5 text-slate-400">Verified macro, FX &amp; bullion sources.</div>
+                  <div className="mt-0.5 text-slate-300">Verified macro, FX &amp; bullion sources.</div>
                 </div>
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">On-Chain Pass</div>
-                  <div className="mt-0.5 text-slate-400">USDT / USDC non-custodial verification.</div>
+                  <div className="mt-0.5 text-slate-300">USDT / USDC non-custodial verification.</div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 border-t border-white/[0.08] bg-[#090D14] px-5 py-4 text-[11px] sm:grid-cols-3 sm:px-8 lg:hidden">
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase text-[#D4AF37]">Zero Custody</div>
+              <div className="mt-0.5 text-slate-300">Never holds client funds or executes orders.</div>
+            </div>
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase text-[#38BDF8]">Live Feeds</div>
+              <div className="mt-0.5 text-slate-300">Verified macro, FX &amp; bullion sources.</div>
+            </div>
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">On-Chain Pass</div>
+              <div className="mt-0.5 text-slate-300">USDT / USDC non-custodial verification.</div>
             </div>
           </div>
         </section>
 
         {/* =====================================================================
-            SECTION 2: INVESTING.COM STYLE LIVE MARKET NEWS WITH REAL PHOTOGRAPHY
+            SECTION 2: LIVE MARKET NEWSROOM WITH EDITORIAL PHOTOGRAPHY
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-[#080B11] px-5 py-12 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-6">
@@ -476,7 +548,7 @@ export const Home: React.FC = () => {
                           impact: leadNews.impact,
                         }}
                         size="xs"
-                        label="Macro Scenario"
+                        label="Desk Scenario Brief"
                       />
                     </div>
                   </div>
@@ -531,7 +603,7 @@ export const Home: React.FC = () => {
                             impact: item.impact,
                           }}
                           size="xs"
-                          label="Scenario"
+                          label="Scenario Brief"
                         />
                       </div>
                     </article>
@@ -673,7 +745,7 @@ export const Home: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SECTION 4: VANTAGE / WIKIFX STYLE REGULATED BROKER COMPARISON
+            SECTION 4: REGULATED BROKER AUDIT & COST COMPARISON
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-[#080B11] px-5 py-14 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-6">
@@ -694,12 +766,84 @@ export const Home: React.FC = () => {
               </Link>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-400 sm:hidden">
-              <span className="font-medium text-slate-300">Compare Institutional ECN Spreads</span>
-              <span className="font-mono text-[10px] text-[#D4AF37]">Swipe horizontally →</span>
+            {/* Mobile Broker Audit Cards (<md) */}
+            <div className="grid grid-cols-1 gap-4 md:hidden">
+              {brokers.map((b) => {
+                const logoSrc = BROKER_LOGO_MAP[b.slug];
+                return (
+                  <article
+                    key={b.slug}
+                    className="rounded-xl border border-white/10 bg-[#0D121D] p-4 shadow-lg"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#06080D] p-1.5">
+                          {logoSrc ? (
+                            <img
+                              src={logoSrc}
+                              alt={`${b.name} logo`}
+                              className="h-full w-full object-contain"
+                            />
+                          ) : (
+                            <Building2 className="h-5 w-5 text-[#D4AF37]" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-semibold text-[#F8FAFC]">{b.name}</h3>
+                          <p className="truncate font-mono text-[11px] text-[#CBD5E1]">{b.tier}</p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[11px] font-bold text-[#D4AF37]">
+                        {b.trust_score.toFixed(1)} / 10
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                      <span className="rounded-md border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-1 font-semibold text-[#10B981]">
+                        EUR/USD Raw: {b.raw_spread_eurusd.toFixed(2)} pip
+                      </span>
+                      <span className="rounded-md border border-white/10 bg-[#06080D] px-2.5 py-1 text-[#CBD5E1]">
+                        XAU: {b.raw_spread_xauusd.toFixed(2)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-white/[0.06] bg-[#06080D] p-2.5 font-mono text-[11px] tabular-nums">
+                      <div>
+                        <span className="block text-[10px] uppercase text-[#94A3B8]">Comm / Lot</span>
+                        <span className="font-semibold text-[#F8FAFC]">
+                          ${b.commission_per_lot_usd.toFixed(2)} RT
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] uppercase text-[#94A3B8]">Avg Fill</span>
+                        <span className="font-semibold text-[#38BDF8]">{b.avg_execution_ms} ms</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {b.regulators.slice(0, 3).map((reg) => (
+                        <span
+                          key={reg}
+                          className="rounded border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300"
+                        >
+                          {reg.split(" ")[0]}
+                        </span>
+                      ))}
+                    </div>
+
+                    <Link
+                      to={`/brokers#${b.slug}`}
+                      className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                    >
+                      Inspect Audit Profile <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </article>
+                );
+              })}
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-white/[0.1] bg-[#0D121D]">
+            {/* Desktop Broker Audit Table (md+) */}
+            <div className="hidden overflow-x-auto rounded-xl border border-white/[0.1] bg-[#0D121D] md:block">
               <table className="w-full min-w-[760px] text-left text-xs">
                 <thead className="border-b border-white/10 bg-[#06080D] font-mono text-[10px] uppercase tracking-wider text-slate-400">
                   <tr>
@@ -714,39 +858,57 @@ export const Home: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] font-mono tabular-nums">
-                  {brokers.map((b) => (
-                    <tr key={b.slug} className="hover:bg-white/[0.02]">
-                      <td className="px-5 py-4 font-sans">
-                        <div className="font-semibold text-white">{b.name}</div>
-                        <div className="text-[11px] text-slate-400">{b.tier}</div>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex flex-wrap gap-1">
-                          {b.regulators.slice(0, 3).map((reg) => (
-                            <span
-                              key={reg}
-                              className="rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300"
-                            >
-                              {reg.split(" ")[0]}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-4 py-4 font-bold text-[#D4AF37]">{b.trust_score.toFixed(1)} / 10</td>
-                      <td className="px-4 py-4 text-white">{b.raw_spread_eurusd.toFixed(2)} pip</td>
-                      <td className="px-4 py-4 text-white">{b.raw_spread_xauusd.toFixed(2)}</td>
-                      <td className="px-4 py-4 text-slate-300">${b.commission_per_lot_usd.toFixed(2)} RT</td>
-                      <td className="px-4 py-4 text-[#38BDF8]">{b.avg_execution_ms} ms</td>
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          to={`/brokers#${b.slug}`}
-                          className="inline-flex items-center gap-1 rounded border border-white/15 px-3 py-1.5 text-[11px] text-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
-                        >
-                          Inspect <ArrowUpRight className="h-3 w-3" />
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {brokers.map((b) => {
+                    const logoSrc = BROKER_LOGO_MAP[b.slug];
+                    return (
+                      <tr key={b.slug} className="hover:bg-white/[0.02]">
+                        <td className="px-5 py-4 font-sans">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#06080D] p-1.5">
+                              {logoSrc ? (
+                                <img
+                                  src={logoSrc}
+                                  alt={`${b.name} logo`}
+                                  className="h-full w-full object-contain"
+                                />
+                              ) : (
+                                <Building2 className="h-4 w-4 text-[#D4AF37]" />
+                              )}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-white">{b.name}</div>
+                              <div className="text-[11px] text-slate-400">{b.tier}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4">
+                          <div className="flex flex-wrap gap-1">
+                            {b.regulators.slice(0, 3).map((reg) => (
+                              <span
+                                key={reg}
+                                className="rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300"
+                              >
+                                {reg.split(" ")[0]}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 font-bold text-[#D4AF37]">{b.trust_score.toFixed(1)} / 10</td>
+                        <td className="px-4 py-4 text-white">{b.raw_spread_eurusd.toFixed(2)} pip</td>
+                        <td className="px-4 py-4 text-white">{b.raw_spread_xauusd.toFixed(2)}</td>
+                        <td className="px-4 py-4 text-slate-300">${b.commission_per_lot_usd.toFixed(2)} RT</td>
+                        <td className="px-4 py-4 text-[#38BDF8]">{b.avg_execution_ms} ms</td>
+                        <td className="px-5 py-4 text-right">
+                          <Link
+                            to={`/brokers#${b.slug}`}
+                            className="inline-flex items-center gap-1 rounded border border-white/15 px-3 py-1.5 text-[11px] text-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                          >
+                            Inspect <ArrowUpRight className="h-3 w-3" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

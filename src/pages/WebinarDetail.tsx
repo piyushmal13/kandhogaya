@@ -518,7 +518,7 @@ export const WebinarDetail: React.FC = () => {
 
   if ((legacyLoading || apiLoading) && !webinar) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#06080D] pt-24 text-[#F8FAFC]">
+      <div className="flex min-h-screen items-center justify-center bg-[#06080D] text-[#F8FAFC]">
         <div className="space-y-4 text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#D4AF37] border-t-transparent" />
           <p className="font-mono text-xs uppercase tracking-widest text-slate-400">
@@ -531,7 +531,7 @@ export const WebinarDetail: React.FC = () => {
 
   if (!webinar) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#06080D] px-4 pt-24 text-[#F8FAFC]">
+      <div className="flex min-h-screen items-center justify-center bg-[#06080D] px-4 text-[#F8FAFC]">
         <div className="max-w-md space-y-5 text-center">
           <h1 className="text-2xl font-bold text-[#F8FAFC]">Webinar Session Not Found</h1>
           <p className="text-sm text-[#CBD5E1]">
@@ -553,7 +553,7 @@ export const WebinarDetail: React.FC = () => {
   const isUpcoming = !isRecorded;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#06080D] pt-20 pb-24 text-[#F8FAFC]">
+    <div className="relative min-h-screen overflow-hidden bg-[#06080D] pt-0 pb-24 text-[#F8FAFC]">
       <PageMeta
         title={`${webinar.title} | IFXTrades Webinars`}
         description={webinar.description.slice(0, 155)}

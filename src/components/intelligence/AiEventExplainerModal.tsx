@@ -1,17 +1,16 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Activity,
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   TrendingDown,
   TrendingUp,
   X,
 } from "lucide-react";
+import { IfxMacroDeskMark } from "../brand/IfxBrandMarks";
 
 export interface ExplainableEventInput {
   id?: string;
@@ -167,7 +166,7 @@ function parseMarketImpactList(rawList: unknown): MarketImpactAsset[] {
 
 function parseExplanationPayload(raw: unknown): AiEventExplanation {
   if (!isRecord(raw)) {
-    throw new Error("Invalid response payload from AI Event Desk.");
+    throw new Error("Invalid response payload from IFX Macro Desk.");
   }
 
   if (raw.success === false) {
@@ -419,7 +418,7 @@ export const AiEventExplainerModal: React.FC<AiEventExplainerModalProps> = ({
           const message =
             isRecord(json) && typeof json.error === "string"
               ? json.error
-              : `AI Event Desk returned HTTP ${res.status}`;
+              : `IFX Macro Desk returned HTTP ${res.status}`;
           throw new Error(message);
         }
         return parseExplanationPayload(json);
@@ -481,8 +480,11 @@ export const AiEventExplainerModal: React.FC<AiEventExplainerModalProps> = ({
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  <Activity className="h-3 w-3" />
-                  Macro Desk Synthesis
+                  <IfxMacroDeskMark size={13} />
+                  IFX Macro Desk
+                </span>
+                <span className="rounded border border-white/10 bg-[#06080D] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
+                  Desk Scenario Brief
                 </span>
                 <span className="rounded border border-white/15 bg-[#06080D] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC]">
                   {resolvedCurrency}
@@ -549,7 +551,7 @@ export const AiEventExplainerModal: React.FC<AiEventExplainerModalProps> = ({
             <div aria-live="polite" className="space-y-4">
               <div className="flex items-center gap-3 rounded-xl border border-[#D4AF37]/30 bg-[#0D121D] p-4">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D4AF37]/15">
-                  <Activity className="h-4 w-4 animate-pulse text-[#D4AF37]" />
+                  <IfxMacroDeskMark size={18} className="animate-pulse" />
                 </div>
                 <div>
                   <p className="font-mono text-xs font-semibold text-[#F8FAFC]">
@@ -595,7 +597,7 @@ export const AiEventExplainerModal: React.FC<AiEventExplainerModalProps> = ({
               {/* Plain-English Summary */}
               <article className="rounded-xl border border-[#D4AF37]/25 bg-[#0D121D] p-4 sm:p-5">
                 <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                  <Activity className="h-3.5 w-3.5" />
+                  <IfxMacroDeskMark size={14} />
                   Plain-English Summary
                 </div>
                 <p className="text-sm leading-relaxed text-[#CBD5E1]">
@@ -750,7 +752,7 @@ export const ExplainWithAiButton: React.FC<ExplainWithAiButtonProps> = ({
   publishedAt,
   sourceName,
   size = "sm",
-  label = "Explain With AI Desk",
+  label = "Desk Scenario Brief",
   className = "",
 }) => {
   const [open, setOpen] = useState<boolean>(false);
@@ -815,8 +817,8 @@ export const ExplainWithAiButton: React.FC<ExplainWithAiButtonProps> = ({
         onMouseDown={(e) => e.stopPropagation()}
         className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 font-mono font-semibold text-[#D4AF37] transition hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${sizeClasses} ${className}`}
       >
-        <Activity className={size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5"} />
-        <span>{label || "Macro Scenario Analysis"}</span>
+        <IfxMacroDeskMark size={size === "xs" ? 13 : 15} />
+        <span>{label || "Desk Scenario Brief"}</span>
       </button>
 
       <AiEventExplainerModal

@@ -153,8 +153,8 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "slippage",
-      label: "02 · NY4 / LD4 Latency",
-      title: "Equinix Matching & Negative Slippage Audits",
+      label: "02 · Execution Slippage",
+      title: "ECN Spread & Negative Slippage Audits",
       caption: "Compare public fill latency across multi-regulated entities (ASIC, FCA, DFSA, CySEC) before depositing margin.",
       metricLabel: "Benchmark Fill Speed",
       metricValue: "11ms - 18ms",
@@ -414,7 +414,7 @@ export const CinematicTerminalExplainer: React.FC<{
                   : variant === "algos"
                   ? "Every deliverable includes written test specs + source handover."
                   : variant === "brokers"
-                  ? "All spreads audited against Equinix NY4/LD4 benchmarks."
+                  ? "All spreads benchmarked against verified Tier-1 ECN feeds."
                   : "Inspect live Tradebook sample diagnostics in 1 click without signup."}
               </span>
             </div>

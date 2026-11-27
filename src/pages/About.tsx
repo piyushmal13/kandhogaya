@@ -20,10 +20,10 @@ const CAPABILITIES = [
 export const About: React.FC = () => (
   <>
     <PageMeta title="About IFXTrades | Financial Technology & Market Research" description="Learn about IFXTrades, a financial technology and market research company building practical tools, education and technology services for market participants." path="/about" />
-    <main className="min-h-screen bg-[#07101D] text-white">
+    <div className="min-h-screen bg-[#06080D] text-white">
       <section className="relative isolate overflow-hidden border-b border-white/10">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_70%_10%,rgba(198,168,90,.17),transparent_42%),radial-gradient(ellipse_at_0%_90%,rgba(35,93,130,.16),transparent_40%)]" />
-        <div className="mx-auto max-w-7xl px-5 pb-20 pt-28 sm:px-8 sm:pb-28 sm:pt-36">
+        <div className="mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#D6B46A]/30 bg-[#D6B46A]/[0.08] px-4 py-2 text-[10px] font-semibold uppercase tracking-[.2em] text-[#E8CC91]"><Compass className="h-3.5 w-3.5" /> About IFXTrades</div>
             <h1 className="mt-7 text-4xl font-semibold leading-[1.08] tracking-[-.045em] sm:text-6xl">A more considered way to work with <span className="font-serif font-normal italic text-[#D6B46A]">financial markets.</span></h1>
@@ -66,7 +66,7 @@ export const About: React.FC = () => (
           <div className="flex flex-col gap-3 sm:flex-row"><Link to="/solutions" className="rounded-lg border border-white/20 px-5 py-3 text-center text-sm font-medium hover:border-[#D6B46A]/60">Business services</Link><Link to="/contact" className="rounded-lg bg-[#D6B46A] px-5 py-3 text-center text-sm font-semibold text-[#101827] hover:bg-[#E8CC91]">Contact IFXTrades</Link></div>
         </div>
       </section>
-    </main>
+    </div>
   </>
 );
 

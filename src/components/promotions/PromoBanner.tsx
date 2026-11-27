@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Sparkles, ArrowRight, X } from "lucide-react";
+import { ShieldCheck, ArrowRight, X } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export interface PromoItem {
@@ -46,7 +46,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ placement = "top_bar",
             id: "d1000000-0000-0000-0000-000000000001",
             title: "Institutional Execution Partner Sponsorship",
             badge_text: "BROKER SPONSORSHIP",
-            offer_copy: "Trade with Raw 0.0 Pip ECN Spreads, Sub-12ms LD4 Execution, and get a $0 Free Algorithmic Risk Auditor Pass.",
+            offer_copy: "Trade with Raw 0.0 Pip ECN Spreads, Institutional Raw ECN Execution, and get a $0 Free Algorithmic Risk Auditor Pass.",
             cta_label: "View Partner Desk",
             cta_url: "/partners",
             placement: "top_bar",
@@ -85,7 +85,7 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({ placement = "top_bar",
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
         <div className="flex-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-center sm:text-left">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#D4AF37] font-bold text-[10px] tracking-widest uppercase">
-            <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+            <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
             {promo.badge_text}
           </span>
           <span className="text-slate-300 font-sans text-xs">

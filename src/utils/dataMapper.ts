@@ -118,7 +118,7 @@ export const mapReview = (raw: any): Review => ({
   text: raw.text || '',
   rating: Number(raw.rating) || 5,
   created_at: raw.created_at,
-  image_url: raw.image_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(raw.name || 'A')}&background=10b981&color=fff`,
+  image_url: raw.image_url || '',
   region: raw.region || 'Global',
   status: raw.status || 'pending',
   priority: Number(raw.priority) || 0,

@@ -10,7 +10,7 @@ interface CommandOption {
 
 const COMMANDS: CommandOption[] = [
   { cmd: "GO SIGNALS", desc: "Access live systematic trade signals", path: "/signals" },
-  { cmd: "GO BRIDGE", desc: "Deploy Equinix NY4 latency bridge", path: "/solutions/bridge" },
+  { cmd: "GO BRIDGE", desc: "Deploy zero-custody execution bridge", path: "/solutions/bridge" },
   { cmd: "GO ACADEMY", desc: "Enter systematic trader academy", path: "/academy" },
   { cmd: "GO SOLUTIONS", desc: "Explore custom strategy engineering", path: "/solutions" },
   { cmd: "GO MARKETPLACE", desc: "Browse MT5 expert advisor catalog", path: "/marketplace" },

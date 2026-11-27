@@ -10,7 +10,6 @@ import {
   Terminal,
   Cpu,
   Layers,
-  Sparkles,
   HelpCircle,
   Building,
   CreditCard,
@@ -38,7 +37,7 @@ export const Pricing: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-8 pb-16 md:pt-10 md:pb-24 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
         title="Institutional Pricing & Commercial Tracks | IFXTrades"
         description="Transparent institutional pricing for IFX Pro Desk Research and QuantX MQL5 algorithmic bridge licensing. Compare commercial licenses and sponsored broker allocations."
@@ -211,7 +210,7 @@ export const Pricing: React.FC = () => {
                       "Anti-overtrading & revenge-sizing lockout rails",
                       "Ask-Every-Trade discipline rubric + leak attribution",
                       "Unlimited MT4/MT5 HTML/XML/CSV statement imports",
-                      "Print PDF tear sheet & TradingView chart replay"
+                      "Print PDF tear sheet & Interactive candlestick chart replay"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-[#F8FAFC]">
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -261,7 +260,7 @@ export const Pricing: React.FC = () => {
                   <div className="space-y-3 pt-4 border-t border-white/[0.05]">
                     {[
                       "Everything in Free Wire Tier included",
-                      "Real-time institutional order flow telemetry (NY4 / LD4)",
+                      "Real-time institutional order flow telemetry (ECN Liquidity Telemetry)",
                       "Proprietary CFTC COT positioning models & raw spreadsheets",
                       "Daily morning audio brief & institutional desk memos",
                       "Direct desk analyst Q&A & macro scenario briefings",
@@ -338,7 +337,7 @@ export const Pricing: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2 text-xs text-[#CBD5E1] font-mono">
                     <span className="p-2 rounded bg-white/5 border border-white/5">MT5 (MQL5)</span>
                     <span className="p-2 rounded bg-white/5 border border-white/5">MT4 (MQL4)</span>
-                    <span className="p-2 rounded bg-white/5 border border-white/5">TradingView</span>
+                    <span className="p-2 rounded bg-white/5 border border-white/5">PineScript Strategy Code</span>
                     <span className="p-2 rounded bg-white/5 border border-white/5">Python Async</span>
                     <span className="p-2 rounded bg-white/5 border border-white/5">cTrader cBot</span>
                     <span className="p-2 rounded bg-white/5 border border-white/5">FIX Protocol</span>
@@ -401,6 +400,6 @@ export const Pricing: React.FC = () => {
           />
         )}
       </AnimatePresence>
-    </main>
+    </div>
   );
 };

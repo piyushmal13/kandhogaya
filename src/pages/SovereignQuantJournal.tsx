@@ -11,7 +11,6 @@ import {
   Upload,
   RefreshCw,
   Clock,
-  Sparkles,
   Award,
   ChevronRight,
   Crosshair,
@@ -605,7 +604,7 @@ export const SovereignQuantJournal: React.FC = () => {
             { id: 'REPLAY', label: 'Trade Replay Canvas', icon: Crosshair },
             { id: 'OPTIMIZER', label: 'MAE/MFE SL Optimizer', icon: Target },
             { id: 'KILLZONE', label: '24x5 Killzones & Tilt Matrix', icon: Clock },
-            { id: 'DEBRIEF', label: 'Institutional AI Debrief', icon: Sparkles },
+            { id: 'DEBRIEF', label: 'Institutional Quant Debrief', icon: FileText },
             { id: 'VERIFIED', label: 'Cryptographic Share Card', icon: Award }
           ].map(tab => {
             const Icon = tab.icon;
@@ -711,7 +710,7 @@ export const SovereignQuantJournal: React.FC = () => {
           <div className="p-6 rounded-2xl bg-[#06080D] border border-[#D4AF37]/30 space-y-6 font-mono">
             <div className="flex items-center gap-3 border-b border-white/[0.08] pb-4">
               <div className="p-2.5 rounded-xl bg-[#D4AF37]/10 text-[#D4AF37]">
-                <Sparkles className="w-5 h-5" />
+                <FileText className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="text-lg font-black text-[#F8FAFC] uppercase">

@@ -6,10 +6,10 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  Compass,
   Cpu,
   Globe,
   ShieldCheck,
-  Sparkles,
   Tag,
   Users,
   Video,
@@ -144,7 +144,7 @@ const WorkspaceShortcutsCard = () => (
           Navigation Shortcuts
         </h3>
       </div>
-      <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+      <Compass className="w-4 h-4 text-[#D4AF37]" />
     </div>
 
     <div className="space-y-2.5">

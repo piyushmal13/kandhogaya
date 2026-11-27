@@ -12,17 +12,28 @@ import {
 } from "lucide-react";
 import { EliteButton } from "../components/ui/Button";
 import { PageMeta } from "../components/site/PageMeta";
+import {
+  IfxFieldLabel,
+  IfxFormCard,
+  IfxFormStatus,
+  IfxInput,
+  IfxSelect,
+  IfxSubmitButton,
+  IfxTextarea,
+} from "../components/ui/FormPrimitives";
+import { withAttribution } from "../lib/attribution";
 import { supabase } from "../lib/supabase";
 import { tracker } from "@/core/tracker";
 
 const BENEFITS = [
   { icon: BarChart, title: "Macro Alignment", desc: "Sync your portfolio with global liquidity shifts." },
   { icon: Shield, title: "Risk Hardening", desc: "Enterprise-grade hedging and exposure limits." },
-  { icon: MessageSquare, title: "Direct Access", desc: "1-on-1 session with our proprietary desk lead." }
+  { icon: MessageSquare, title: "Direct Access", desc: "1-on-1 session with our quantitative desk lead." }
 ];
 
 export const Consultation = () => {
-  const [formState, setFormState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [formState, setFormState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -35,13 +46,14 @@ export const Consultation = () => {
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormState('loading');
+    setErrorMessage("");
 
     try {
       const { error } = await supabase.from("consultations").insert([
         { 
           ...formData, 
           status: "pending",
-          crm_metadata: { source: "consultation_page_v10" }
+          crm_metadata: withAttribution({ source: "consultation_page_v10" })
         }
       ]);
 
@@ -49,28 +61,31 @@ export const Consultation = () => {
 
       tracker.track("consultation_requested", { strategy: formData.strategy });
       setFormState('success');
-      
-      // Auto-redirect or reset after success is handled in UI
     } catch (err) {
       console.error(err);
-      setFormState('idle');
+      setErrorMessage(
+        err instanceof Error && err.message
+          ? err.message
+          : "Unable to log consultation request right now. Please try again shortly."
+      );
+      setFormState('error');
     }
   };
 
   if (formState === 'success') {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-6">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center bg-[#06080D] text-center px-6 py-12">
         <motion.div 
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="w-24 h-24 bg-emerald-500/20 rounded-full flex items-center justify-center mb-8 border border-emerald-500/30"
+          className="w-20 h-20 bg-[#10B981]/15 rounded-full flex items-center justify-center mb-6 border border-[#10B981]/30"
         >
-          <CheckCircle2 className="w-12 h-12 text-emerald-500" />
+          <CheckCircle2 className="w-10 h-10 text-[#10B981]" />
         </motion.div>
-        <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter mb-4">
+        <h2 className="text-3xl font-black text-[#F8FAFC] uppercase tracking-tight mb-3">
           Request Authorized
         </h2>
-        <p className="text-gray-400 max-w-md mx-auto mb-12">
+        <p className="text-[#CBD5E1] max-w-md mx-auto mb-8 text-sm leading-relaxed">
           Your institutional consultation request has been logged. A senior desk analyst will reach out to verify your credentials within 24 business hours.
         </p>
         <EliteButton variant="secondary" onClick={() => globalThis.location.href = "/"}>
@@ -81,174 +96,153 @@ export const Consultation = () => {
   }
 
   return (
-    <div className="py-32 md:py-64 relative overflow-hidden bg-[#020202]">
-      {/* Dynamic Ambient Background */}
+    <div className="bg-[#06080D] pt-8 pb-16 sm:pt-10 sm:pb-20 relative overflow-hidden">
+      {/* Subtle Ambient Background */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.05)_0%,transparent_70%)]" />
-        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-[0.02]" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06)_0%,transparent_70%)]" />
       </div>
 
       <PageMeta 
-        title="Institutional Consultation | Elite Boardroom"
-        description="Book a strategic session with the IFX Trades proprietary desk leads. Elite quantitative architecture and risk governance."
+        title="Institutional Consultation | Desk Advisory"
+        description="Book a strategic session with the IFXTrades quantitative desk. Execution architecture and risk governance."
         path="/consultation"
       />
 
-      <div className="max-w-7xl mx-auto px-6 sm:px-12 relative z-10">
-        <div className="grid lg:grid-cols-2 gap-20 md:gap-32 items-center">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 relative z-10">
+        <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-start">
           
           {/* ── LEFT: REPUTATION & VALUE ── */}
-          <div className="space-y-16">
+          <div className="space-y-8">
             <motion.div 
-              initial={{ opacity: 0, x: -30 }}
+              initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="space-y-10"
+              className="space-y-5"
             >
-              <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-emerald-500/[0.04] border border-emerald-500/[0.15] text-emerald-500 text-[10px] font-black uppercase tracking-[0.4em]">
+              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[11px] font-bold uppercase tracking-[0.2em]">
                 Executive Access Tier
               </div>
-              <h1 className="text-shimmer leading-[0.9]">
-                Strategic <br />
-                <span className="italic font-serif text-gradient-emerald">Boardroom.</span>
+              <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#F8FAFC] leading-[1.08]">
+                Strategic <span className="italic font-serif text-[#D4AF37]">Boardroom.</span>
               </h1>
-              <p className="text-lg md:text-xl text-gray-400 leading-relaxed max-w-xl font-light">
-                Elevate beyond retail methodologies. Engage in a deep-dive analysis 
-                of your execution engine with IFX Trades' senior quantitative architects.
+              <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed max-w-xl">
+                Engage in a structured technical review of your execution architecture, drawdown controls, and quantitative systems with IFXTrades architects.
               </p>
             </motion.div>
 
-            <div className="space-y-6">
+            <div className="space-y-4">
               {BENEFITS.map((benefit, i) => (
                 <motion.div 
                   key={benefit.title} 
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="flex items-start gap-8 p-8 rounded-[2.5rem] border border-white/[0.05] bg-white/[0.02] hover:bg-white/[0.04] transition-all duration-500 group"
+                  transition={{ delay: i * 0.08 }}
+                  className="flex items-start gap-4 p-5 rounded-2xl border border-white/10 bg-[#0D121D] hover:border-[#D4AF37]/35 transition-colors group"
                 >
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-500/[0.05] border border-emerald-500/[0.1] flex items-center justify-center text-emerald-500 group-hover:bg-emerald-500 group-hover:text-black transition-all shrink-0">
-                    <benefit.icon className="w-6 h-6" />
+                  <div className="w-11 h-11 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/25 flex items-center justify-center text-[#D4AF37] group-hover:bg-[#D4AF37] group-hover:text-[#06080D] transition-all shrink-0">
+                    <benefit.icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-[13px] font-black text-white uppercase tracking-[0.2em] mb-2">{benefit.title}</h3>
-                    <p className="text-gray-500 text-sm leading-relaxed font-light">{benefit.desc}</p>
+                    <h3 className="text-sm font-bold text-[#F8FAFC] uppercase tracking-wider mb-1">{benefit.title}</h3>
+                    <p className="text-[#CBD5E1] text-xs sm:text-sm leading-relaxed">{benefit.desc}</p>
                   </div>
                 </motion.div>
               ))}
             </div>
 
-            <div className="flex items-center gap-4 text-emerald-500/60">
-               <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-               <span className="text-[10px] font-black uppercase tracking-[0.4em]">3 Open Slots This Week</span>
+            <div className="flex items-center gap-3 text-[#D4AF37]">
+              <div className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]">Desk Intake Active · Weekly Review Slots</span>
             </div>
           </div>
 
-          {/* ── RIGHT: THE FORM ── */}
+          {/* ── RIGHT: COMPACT INTAKE FORM ── */}
           <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             className="relative"
           >
-            <div className="absolute -inset-1 blur-3xl opacity-20 bg-emerald-500 -z-10" />
-            <div className="bg-[#080B12] border border-white/[0.08] p-10 md:p-16 rounded-[3.5rem] shadow-[0_40px_80px_rgba(0,0,0,0.6)]">
-              <form onSubmit={handleSubmit} className="space-y-10">
-                <div className="space-y-8">
-                  <div className="grid md:grid-cols-2 gap-8">
-                    <div className="space-y-3">
-                      <label htmlFor="full-name" className="text-[10px] font-black uppercase tracking-widest text-white/20 ml-2">Full Name</label>
-                      <div className="relative">
-                        <User className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                        <input 
-                          id="full-name"
-                          required
-                          type="text" 
-                          value={formData.name}
-                          onChange={(e) => setFormData({...formData, name: e.target.value})}
-                          className="w-full bg-black/40 border border-white/[0.08] px-14 py-5 rounded-2xl text-white outline-none focus:border-emerald-500/50 transition-all font-medium text-sm"
-                          placeholder="Johnathan Doe"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      <label htmlFor="institutional-email" className="text-[10px] font-black uppercase tracking-widest text-white/20 ml-2">Institutional Email</label>
-                      <div className="relative">
-                        <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                        <input 
-                          id="institutional-email"
-                          required
-                          type="email" 
-                          value={formData.email}
-                          onChange={(e) => setFormData({...formData, email: e.target.value})}
-                          className="w-full bg-black/40 border border-white/[0.08] px-14 py-5 rounded-2xl text-white outline-none focus:border-emerald-500/50 transition-all font-medium text-sm"
-                          placeholder="j.doe@institution.com"
-                        />
-                      </div>
-                    </div>
-                  </div>
+            <IfxFormCard>
+              <div className="mb-5 border-b border-white/10 pb-4">
+                <h2 className="text-xl font-semibold text-[#F8FAFC]">Request Strategic Review</h2>
+                <p className="mt-1 text-xs text-[#CBD5E1]">Compact intake for execution architecture and desk advisory.</p>
+              </div>
 
-                  <div className="grid md:grid-cols-2 gap-8">
-                    <div className="space-y-3">
-                      <label htmlFor="mobile-telegram" className="text-[10px] font-black uppercase tracking-widest text-white/20 ml-2">Mobile / Telegram</label>
-                      <div className="relative">
-                        <Phone className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                        <input 
-                          id="mobile-telegram"
-                          required
-                          type="tel" 
-                          value={formData.phone}
-                          onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                          className="w-full bg-black/40 border border-white/[0.08] px-14 py-5 rounded-2xl text-white outline-none focus:border-emerald-500/50 transition-all font-medium text-sm"
-                          placeholder="+1 (555) 000-0000"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      <label htmlFor="strategy-focus" className="text-[10px] font-black uppercase tracking-widest text-white/20 ml-2">Strategy Focus</label>
-                      <div className="relative">
-                        <select 
-                          id="strategy-focus"
-                          value={formData.strategy}
-                          onChange={(e) => setFormData({...formData, strategy: e.target.value})}
-                          className="w-full bg-black/40 border border-white/[0.08] px-6 py-5 rounded-2xl text-white outline-none focus:border-emerald-500/50 transition-all font-black uppercase tracking-[0.2em] text-[10px] appearance-none"
-                        >
-                          <option value="Algo Trading">Algo Trading Masterclass</option>
-                          <option value="Macro Research">Macro Intelligence Hub</option>
-                          <option value="Hybrid">Hybrid (Retail to Institutional)</option>
-                        </select>
-                        <ArrowRight className="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 rotate-90" />
-                      </div>
-                    </div>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <IfxFieldLabel htmlFor="full-name" requiredMark>Full Name</IfxFieldLabel>
+                    <IfxInput
+                      id="full-name"
+                      required
+                      type="text"
+                      leftIcon={<User className="h-4 w-4" />}
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      placeholder="Full name"
+                    />
                   </div>
-
-                  <div className="space-y-3">
-                    <label htmlFor="additional-intel" className="text-[10px] font-black uppercase tracking-widest text-white/20 ml-2">Additional Intel</label>
-                    <textarea 
-                      id="additional-intel"
-                      rows={4}
-                      value={formData.notes}
-                      onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                      placeholder="Tell us about your current desk setup or trading history..."
-                      className="w-full bg-black/40 border border-white/[0.08] px-6 py-5 rounded-2xl text-white outline-none focus:border-emerald-500/50 transition-all font-medium text-sm resize-none"
+                  <div>
+                    <IfxFieldLabel htmlFor="institutional-email" requiredMark>Institutional Email</IfxFieldLabel>
+                    <IfxInput
+                      id="institutional-email"
+                      required
+                      type="email"
+                      leftIcon={<Mail className="h-4 w-4" />}
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="name@institution.com"
                     />
                   </div>
                 </div>
 
-                <button 
-                  disabled={formState === 'loading'}
-                  type="submit"
-                  className="w-full group relative px-12 py-6 bg-white text-black font-black text-[11px] uppercase tracking-[0.3em] rounded-2xl overflow-hidden transition-all duration-500 hover:scale-[1.02] hover:shadow-[0_20px_40px_rgba(255,255,255,0.1)] active:scale-95 flex items-center justify-center gap-4"
-                >
-                  {formState === 'loading' ? (
-                    <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      Confirm Strategic Request
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform" />
-                    </>
-                  )}
-                </button>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <IfxFieldLabel htmlFor="mobile-telegram" requiredMark>Mobile / Telegram</IfxFieldLabel>
+                    <IfxInput
+                      id="mobile-telegram"
+                      required
+                      type="tel"
+                      leftIcon={<Phone className="h-4 w-4" />}
+                      value={formData.phone}
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      placeholder="+1 (555) 000-0000 or @handle"
+                    />
+                  </div>
+                  <div>
+                    <IfxFieldLabel htmlFor="strategy-focus">Strategy Focus</IfxFieldLabel>
+                    <IfxSelect
+                      id="strategy-focus"
+                      value={formData.strategy}
+                      onChange={(e) => setFormData({ ...formData, strategy: e.target.value })}
+                    >
+                      <option value="Algo Trading">Algo Trading Architecture</option>
+                      <option value="Macro Research">Macro Intelligence Hub</option>
+                      <option value="Hybrid">Hybrid (Retail to Institutional)</option>
+                    </IfxSelect>
+                  </div>
+                </div>
+
+                <div>
+                  <IfxFieldLabel htmlFor="additional-intel">Additional Context</IfxFieldLabel>
+                  <IfxTextarea
+                    id="additional-intel"
+                    rows={3}
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    placeholder="Tell us about your current desk setup, platform, or risk rules..."
+                  />
+                </div>
+
+                {formState === 'error' && errorMessage ? (
+                  <IfxFormStatus variant="error" title="Submission Interrupted" message={errorMessage} />
+                ) : null}
+
+                <IfxSubmitButton loading={formState === 'loading'} loadingLabel="Submitting Request...">
+                  <span>Confirm Strategic Request</span>
+                  <ArrowRight className="w-4 h-4" />
+                </IfxSubmitButton>
               </form>
-            </div>
+            </IfxFormCard>
           </motion.div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Download, BookOpen, CheckCircle2, ShieldCheck, ArrowRight, Lock, Sparkles, FileText } from "lucide-react";
+import { Download, BookOpen, CheckCircle2, ShieldCheck, ArrowRight, Lock, FileText } from "lucide-react";
 import { CRMService } from "../../core/crmService";
 import { useToast } from "../../contexts/ToastContext";
 

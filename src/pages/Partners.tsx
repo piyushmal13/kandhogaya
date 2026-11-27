@@ -11,7 +11,7 @@ import {
   CheckCircle2,
   ArrowRight,
   Share2,
-  Sparkles,
+  Cpu,
   BarChart3,
   Layers,
   Check,
@@ -92,7 +92,7 @@ export const Partners: React.FC = () => {
 
       <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
         {/* Header Hero */}
-        <section className="relative pt-16 pb-16 border-b border-white/5 overflow-hidden">
+        <section className="relative pt-8 pb-12 sm:pt-10 sm:pb-14 border-b border-white/5 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_70%)] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
@@ -331,7 +331,7 @@ export const Partners: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
               <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] flex items-center justify-center mb-4">
-                <Sparkles className="w-5 h-5" />
+                <Cpu className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-white">Co-Branded Algorithmic Tools</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
@@ -464,7 +464,7 @@ export const Partners: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50"
+                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50"
                   >
                     {isSubmitting ? "Submitting Partner Request..." : "Submit Partner Application"}
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -474,6 +474,16 @@ export const Partners: React.FC = () => {
             )}
           </div>
         </section>
+
+        {/* Permanent Non-Broker Compliance Disclaimer */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <div className="rounded-xl border border-white/10 bg-[#0D121D] px-5 py-4 text-xs leading-relaxed text-[#CBD5E1] flex items-start gap-2.5">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#D4AF37] mt-0.5" />
+            <p>
+              IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+            </p>
+          </div>
+        </div>
       </div>
     </>
   );

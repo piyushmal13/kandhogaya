@@ -253,7 +253,7 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (loading && !article) {
     return (
-      <div className="min-h-screen bg-[#06080D] pt-28 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#06080D] pt-8 pb-20 text-[#F8FAFC]">
         <PageMeta
           title="Loading Market Briefing | IFXTrades"
           description="Loading market intelligence briefing from the IFXTrades Market Desk."
@@ -273,7 +273,7 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (!article) {
     return (
-      <div className="min-h-screen bg-[#06080D] pt-32 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#06080D] pt-12 pb-20 text-[#F8FAFC]">
         <PageMeta
           title="Briefing Unavailable | IFXTrades"
           description="This market briefing could not be found."
@@ -309,7 +309,7 @@ export const NewsArticleDetail: React.FC = () => {
         keywords={[article.category, ...article.relatedSymbols, "IFXTrades Market Desk"]}
       />
 
-      <div className="min-h-screen bg-[#06080D] pt-24 pb-24 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#06080D] pt-6 sm:pt-8 pb-24 text-[#F8FAFC]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb Navigation */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -390,7 +390,7 @@ export const NewsArticleDetail: React.FC = () => {
                       impact={article.impact}
                       publishedAt={article.timestamp}
                       sourceName="IFXTrades Market Desk"
-                      label="Macro Scenario"
+                      label="Desk Scenario Brief"
                       size="sm"
                     />
                     <button

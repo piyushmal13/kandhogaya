@@ -375,7 +375,7 @@ export const Intelligence: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] pt-20 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#06080D] pt-0 pb-20 text-[#F8FAFC]">
         {/* Editorial Desk Masthead */}
         <section className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06),transparent_65%)] pt-8 pb-6">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -521,7 +521,7 @@ export const Intelligence: React.FC = () => {
                           impact={leadStory.impact}
                           publishedAt={leadStory.timestamp}
                           sourceName="IFXTrades Market Desk"
-                          label="Macro Scenario"
+                          label="Desk Scenario Brief"
                           size="sm"
                         />
                       </div>
@@ -621,7 +621,7 @@ export const Intelligence: React.FC = () => {
                                   impact={item.impact}
                                   publishedAt={item.timestamp}
                                   sourceName="IFXTrades Market Desk"
-                                  label="Scenario"
+                                  label="Scenario Brief"
                                   size="xs"
                                 />
                               </div>
@@ -724,7 +724,7 @@ export const Intelligence: React.FC = () => {
                             previous={ev.previous}
                             actual={ev.actual}
                             scheduledTime={ev.scheduledAt}
-                            label="Scenario"
+                            label="Scenario Brief"
                             size="xs"
                           />
                         </div>

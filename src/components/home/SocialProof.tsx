@@ -2,12 +2,12 @@ import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ShieldCheck, Verified, Star } from "lucide-react";
 
-// Institutional Tone Fallback
+// Institutional Tone Fallback (Anonymized Desk Roles)
 const FALLBACK_REVIEWS = [
-  { name: "James Carter", role: "Prop Firm Trader", text: "The Gold Algo Masterclass completely shifted my execution style. Institutional mechanics broken down perfectly.", location: "Dubai, UAE", rating: 5 },
-  { name: "Aarav Sharma", role: "HNWI Portfolio Manager", text: "IFX Trades delivers unmatched macro research. Their algorithmic framework is world-class.", location: "Mumbai, India", rating: 5 },
-  { name: "Michael T.", role: "Independent Algo", text: "Finally, an education platform that doesn't feel like a retail broker. Pure quantitative execution.", location: "London, UK", rating: 5 },
-  { name: "Elena R.", role: "Forex Fund Analyst", text: "The deep dive into XAUUSD market micro-structure is exactly what our junior traders needed.", location: "Singapore", rating: 5 },
+  { name: "Desk Participant #01", role: "Prop Desk Trader", text: "The XAUUSD execution framework shifted my risk discipline. Macro and liquidity mechanics broken down clearly.", location: "Global Desk", rating: 5 },
+  { name: "Desk Participant #02", role: "Portfolio Risk Analyst", text: "IFXTrades delivers structured macro research and transparent algorithmic validation.", location: "APAC Desk", rating: 5 },
+  { name: "Desk Participant #03", role: "Independent Algo Operator", text: "A technical research platform focused on quantitative execution, drawdown limits, and verifiable risk metrics.", location: "Europe Desk", rating: 5 },
+  { name: "Desk Participant #04", role: "Multi-Asset Desk Analyst", text: "The deep dive into XAUUSD market micro-structure is exactly what our systematic desk needed.", location: "Global Desk", rating: 5 },
 ];
 
 import { getReviews } from "../../services/apiHandlers";

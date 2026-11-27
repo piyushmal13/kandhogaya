@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, X, User, LogOut } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
+import { IfxBrandMark } from "../brand/IfxBrandMarks";
 
 const NAV_LINKS = [
   { name: "Markets & News", path: "/intelligence" },
@@ -44,6 +45,7 @@ export const Navbar: React.FC = () => {
     >
       <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
         <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2.5">
+          <IfxBrandMark size={28} />
           <span className="text-lg font-semibold tracking-[-0.04em] text-white">
             IFX<span className="text-[#D4AF37]">Trades</span>
           </span>

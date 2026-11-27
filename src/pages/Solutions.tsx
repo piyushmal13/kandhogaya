@@ -1,28 +1,23 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import {
-  Briefcase,
-  TrendingUp,
-  Users,
-  Megaphone,
   Globe,
-  Share2,
   CheckCircle2,
   ArrowRight,
-  ShieldCheck,
   Building2,
-  DollarSign,
-  Activity,
-  Layers,
   Send,
-  Sparkles,
-  Lock,
-  ChevronRight,
-  BarChart3
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import {
+  IfxFieldLabel,
+  IfxInput,
+  IfxSelect,
+  IfxSubmitButton,
+  IfxTextarea,
+} from "../components/ui/FormPrimitives";
 import { CRMService } from "../core/crmService";
 import { useToast } from "../contexts/ToastContext";
+import { withAttribution } from "../lib/attribution";
 
 interface GrowthModule {
   id: string;
@@ -141,7 +136,7 @@ export const Solutions: React.FC = () => {
         form.workEmail,
         "B2B_BROKER_GROWTH_INQUIRY",
         `Broker Growth Inquiry: ${form.firmName} (${form.targetRegion} · Volume: ${form.monthlyVolume})`,
-        {
+        withAttribution({
           inquiry_id: generatedId,
           broker_firm_name: form.firmName,
           executive_name: form.executiveName,
@@ -152,7 +147,7 @@ export const Solutions: React.FC = () => {
           project_scope: form.projectScope,
           submitted_at: new Date().toISOString(),
           status: "EXECUTIVE_REVIEW",
-        }
+        })
       );
 
       setInquiryId(generatedId);
@@ -169,7 +164,7 @@ export const Solutions: React.FC = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-28 pb-24 md:pt-36 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-8 pb-16 md:pt-10 md:pb-24 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
         title="B2B Broker Growth Agency | Client Acquisition & IB Operations | IFXTrades"
         description="Asia, MENA & SEA's premier B2B broker growth agency. Scale qualified trader acquisition, structure high-retention IB networks, and deploy vetted KOL influencer campaigns."
@@ -366,10 +361,10 @@ export const Solutions: React.FC = () => {
         </section>
 
         {/* ── SECTION 4: STRUCTURED EXECUTIVE INQUIRY FORM ── */}
-        <section id="inquire" className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D121D] p-8 sm:p-14 relative shadow-2xl">
-          <div className="max-w-3xl mx-auto space-y-8">
-            <div className="text-center space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[9px] font-black uppercase tracking-widest">
+        <section id="inquire" className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 sm:p-8 lg:p-10 relative shadow-2xl">
+          <div className="max-w-3xl mx-auto space-y-6">
+            <div className="text-center space-y-2.5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-[10px] font-black uppercase tracking-widest">
                 Confidential Broker Consultation
               </div>
               <h2 className="text-2xl sm:text-4xl font-black text-[#F8FAFC] uppercase tracking-tight">
@@ -384,16 +379,16 @@ export const Solutions: React.FC = () => {
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="p-8 sm:p-10 rounded-2xl border border-[#D4AF37]/30 bg-[#06080D] text-center space-y-6"
+                className="p-6 sm:p-8 rounded-2xl border border-[#D4AF37]/30 bg-[#06080D] text-center space-y-5"
               >
-                <div className="w-16 h-16 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center mx-auto text-[#D4AF37]">
-                  <CheckCircle2 className="w-8 h-8" />
+                <div className="w-14 h-14 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 flex items-center justify-center mx-auto text-[#D4AF37]">
+                  <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">
+                  <h3 className="text-xl font-black text-[#F8FAFC] uppercase tracking-wide">
                     Executive Inquiry Transmitted
                   </h3>
-                  <p className="text-xs text-[#CBD5E1] max-w-md mx-auto leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#CBD5E1] max-w-md mx-auto leading-relaxed">
                     Thank you, {form.executiveName}. Your inquiry for <strong>{form.firmName}</strong> has been assigned desk ticket <span className="text-[#D4AF37] font-mono font-bold">{inquiryId}</span>.
                   </p>
                 </div>
@@ -403,112 +398,98 @@ export const Solutions: React.FC = () => {
                   <div>VOLUME: <strong className="text-white">{form.monthlyVolume}</strong></div>
                   <div>STATUS: <strong className="text-emerald-400">ASSIGNED TO BD PRINCIPAL</strong></div>
                 </div>
-                <p className="text-[10px] text-white/40 uppercase tracking-widest font-mono">
+                <p className="text-[11px] text-[#94A3B8] uppercase tracking-widest font-mono">
                   Our team will review your inquiry and follow up using the contact details provided.
                 </p>
               </motion.div>
             ) : (
-              <form onSubmit={handleExecutiveSubmit} className="space-y-6">
+              <form onSubmit={handleExecutiveSubmit} className="space-y-4">
                 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                      Brokerage / Firm Legal Name *
-                    </label>
-                    <input
+                    <IfxFieldLabel htmlFor="sol-firm" requiredMark>Brokerage / Firm Legal Name</IfxFieldLabel>
+                    <IfxInput
+                      id="sol-firm"
                       type="text"
                       required
                       placeholder="e.g. Apex Multi-Asset Markets Ltd."
                       value={form.firmName}
                       onChange={(e) => setForm({ ...form, firmName: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                      Executive Name &amp; Title *
-                    </label>
-                    <input
+                    <IfxFieldLabel htmlFor="sol-exec" requiredMark>Executive Name &amp; Title</IfxFieldLabel>
+                    <IfxInput
+                      id="sol-exec"
                       type="text"
                       required
-                      placeholder="e.g. David Al-Mansoor, Head of BD"
+                      placeholder="e.g. Head of Business Development"
                       value={form.executiveName}
                       onChange={(e) => setForm({ ...form, executiveName: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                      Corporate Work Email *
-                    </label>
-                    <input
+                    <IfxFieldLabel htmlFor="sol-email" requiredMark>Corporate Work Email</IfxFieldLabel>
+                    <IfxInput
+                      id="sol-email"
                       type="email"
                       required
-                      placeholder="e.g. d.almansoor@apexmarkets.com"
+                      placeholder="e.g. growth@broker-firm.com"
                       value={form.workEmail}
                       onChange={(e) => setForm({ ...form, workEmail: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                      Direct WhatsApp or Telegram Handle
-                    </label>
-                    <input
+                    <IfxFieldLabel htmlFor="sol-handle">Direct WhatsApp or Telegram Handle</IfxFieldLabel>
+                    <IfxInput
+                      id="sol-handle"
                       type="text"
-                      placeholder="e.g. +971 50 123 4567 or @dalmansoor"
+                      placeholder="e.g. +971 50 123 4567 or @handle"
                       value={form.contactHandle}
                       onChange={(e) => setForm({ ...form, contactHandle: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                      Target Growth Region
-                    </label>
-                    <select
+                    <IfxFieldLabel htmlFor="sol-region">Target Growth Region</IfxFieldLabel>
+                    <IfxSelect
+                      id="sol-region"
                       value={form.targetRegion}
                       onChange={(e) => setForm({ ...form, targetRegion: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs focus:outline-none focus:border-[#D4AF37]"
                     >
                       <option value="India & South Asia">India &amp; South Asia</option>
                       <option value="MENA & GCC">MENA &amp; GCC Region</option>
                       <option value="Southeast Asia (Vietnam, Thailand, ID)">Southeast Asia (Vietnam, Thailand, ID)</option>
                       <option value="Multi-Regional / Global Expansion">Multi-Regional / Global Expansion</option>
-                    </select>
+                    </IfxSelect>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                      Current Monthly Volume
-                    </label>
-                    <select
+                    <IfxFieldLabel htmlFor="sol-volume">Current Monthly Volume</IfxFieldLabel>
+                    <IfxSelect
+                      id="sol-volume"
                       value={form.monthlyVolume}
                       onChange={(e) => setForm({ ...form, monthlyVolume: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs focus:outline-none focus:border-[#D4AF37]"
                     >
                       <option value="Emerging (< $50M Monthly)">Emerging (&lt; $50M Monthly)</option>
                       <option value="$50M - $250M">$50M - $250M</option>
                       <option value="$250M - $1B">$250M - $1B</option>
                       <option value="Tier-1 Scale (> $1B Monthly)">Tier-1 Scale (&gt; $1B Monthly)</option>
-                    </select>
+                    </IfxSelect>
                   </div>
                 </div>
 
                 {/* Growth Focus Multi-select */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                    Primary Solutions Required (Select all that apply)
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <IfxFieldLabel>Primary Solutions Required (Select all that apply)</IfxFieldLabel>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {[
                       "Client Acquisition Funnels",
                       "IB Network Onboarding & Retention",
@@ -523,15 +504,15 @@ export const Solutions: React.FC = () => {
                           key={service}
                           type="button"
                           onClick={() => toggleService(service)}
-                          className={`p-3 rounded-xl border text-left text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${
+                          className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs font-medium transition-all flex items-center justify-between gap-2 cursor-pointer ${
                             selected
                               ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#F8FAFC]"
-                              : "border-white/10 bg-[#06080D] text-[#CBD5E1] hover:border-white/20"
+                              : "border-white/15 bg-[#06080D] text-[#CBD5E1] hover:border-white/25"
                           }`}
                         >
                           <span>{service}</span>
-                          <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-[9px] ${
-                            selected ? "border-[#D4AF37] bg-[#D4AF37] text-black font-bold" : "border-white/20"
+                          <span className={`w-4 h-4 shrink-0 rounded-full border flex items-center justify-center text-[10px] ${
+                            selected ? "border-[#D4AF37] bg-[#D4AF37] text-[#06080D] font-bold" : "border-white/25"
                           }`}>
                             {selected ? "✓" : ""}
                           </span>
@@ -543,33 +524,22 @@ export const Solutions: React.FC = () => {
 
                 {/* Brief Notes */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-widest text-[#CBD5E1] mb-2">
-                    Brief Project Scope / Growth Targets
-                  </label>
-                  <textarea
-                    rows={4}
+                  <IfxFieldLabel htmlFor="sol-scope">Brief Project Scope / Growth Targets</IfxFieldLabel>
+                  <IfxTextarea
+                    id="sol-scope"
+                    rows={3}
                     placeholder="Specify target monthly FTD count, target licensing jurisdictions, or specific regional bottlenecks..."
                     value={form.projectScope}
                     onChange={(e) => setForm({ ...form, projectScope: e.target.value })}
-                    className="w-full px-4 py-3.5 rounded-xl border border-white/10 bg-[#06080D] text-[#F8FAFC] text-xs placeholder:text-white/20 focus:outline-none focus:border-[#D4AF37]"
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-4 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] disabled:opacity-50 text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#D4AF37]/25 cursor-pointer flex items-center justify-center gap-2"
-                >
-                  {loading ? (
-                    <span className="w-4 h-4 border-2 border-[#06080D] border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      Transmit Executive Brief <Send className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
+                <IfxSubmitButton loading={loading} loadingLabel="Transmitting Brief...">
+                  <span>Transmit Executive Brief</span>
+                  <Send className="w-4 h-4" />
+                </IfxSubmitButton>
 
-                <p className="text-[10px] text-center text-[#CBD5E1]/60">
+                <p className="text-[11px] text-center text-[#CBD5E1]">
                   Strict Confidentiality Guaranteed. IFXTrades acts strictly as a technology &amp; growth agency and does not act as a broker or liquidity counterparty.
                 </p>
               </form>
@@ -578,6 +548,6 @@ export const Solutions: React.FC = () => {
         </section>
 
       </div>
-    </main>
+    </div>
   );
 };

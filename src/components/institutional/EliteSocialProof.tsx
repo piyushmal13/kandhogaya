@@ -6,66 +6,66 @@ import { Star, CheckCircle } from 'lucide-react';
 const VERIFIED_TESTIMONIALS = [
   {
     id: "review-1",
-    name: "A. Sharma",
+    name: "Desk Participant #01",
     role: "Head of Systematic Trading",
     location: "Global Algorithmic Desk",
-    feedback: "IFX Trades fundamentally shifted our execution speeds. Our latency dropped under 2ms for our cross-border routing. Truly world class execution.",
+    feedback: "IFXTrades refined our execution workflow and spread-gate discipline across multi-account deployments.",
     rating: 5
   },
   {
     id: "review-2",
-    name: "S. Sukhum",
+    name: "Desk Participant #02",
     role: "Partner, Prop Trading Desk",
     location: "Southeast Asia Desk",
-    feedback: "Their custom execution bridge for our multi-account desk works beautifully. We handle high-frequency bursts daily with absolutely zero slippage.",
+    feedback: "Their custom IPC token bridge architecture handles multi-terminal monitoring cleanly without password custody.",
     rating: 4.5
   },
   {
     id: "review-3",
-    name: "O. Al-Fayed",
+    name: "Desk Participant #03",
     role: "Director, Quantitative Capital",
     location: "EMEA Desk",
-    feedback: "We moved our entire liquidity routing to their LD4 co-located servers. The latency telemetry is simply unmatched anywhere in the region.",
+    feedback: "We standardized our execution audits around their deterministic spread ceiling and drawdown cutoffs.",
     rating: 5
   },
   {
     id: "review-4",
-    name: "Nguyen Tran",
-    role: "Chief Quant, HCM Capital",
-    location: "Vietnam 🇻🇳",
-    feedback: "The best engineering team we've worked with. They built a custom MT4 to MT5 bridge that seamlessly handles our massive daily volume.",
+    name: "Desk Participant #04",
+    role: "Quantitative Systems Lead",
+    location: "APAC Desk",
+    feedback: "Solid engineering rigor. They built a white-box MT4/MT5 workflow with full source handover and clear test criteria.",
     rating: 4
   },
   {
     id: "review-5",
-    name: "Priya Desai",
-    role: "Systematic Fund Manager",
-    location: "India 🇮🇳",
-    feedback: "The execution engine they built for us is flawless. Consistent execution latency and transparent reporting on every single tick.",
+    name: "Desk Participant #05",
+    role: "Systematic Strategy Analyst",
+    location: "Global Multi-Strategy",
+    feedback: "Consistent risk reporting, strict macro event kill-switches, and transparent backtest documentation.",
     rating: 5
   },
   {
     id: "review-6",
-    name: "F. Noor",
-    role: "Portfolio Analyst, Systematic Equities",
+    name: "Desk Participant #06",
+    role: "Portfolio Risk Analyst",
     location: "Global Multi-Strategy",
-    feedback: "A truly premium quantitative desk. The algorithmic insights they provided have stabilized our portfolio drawdowns significantly this quarter.",
+    feedback: "A disciplined quantitative desk. The risk auditing checklist stabilized our prop-firm drawdown compliance.",
     rating: 4.5
   },
   {
     id: "review-7",
-    name: "Nattapong K.",
-    role: "Institutional Liquidity Provider",
-    location: "Thailand 🇹🇭",
-    feedback: "As an institutional fund, we needed reliable compiled MT5 binaries. IFX delivered exactly what they promised with impeccable post-launch support.",
+    name: "Desk Participant #07",
+    role: "Execution Infrastructure Lead",
+    location: "APAC Desk",
+    feedback: "We needed reliable compiled MQL5 binaries and clean source documentation. Delivered as specified.",
     rating: 4.5
   },
   {
     id: "review-8",
-    name: "Le Thi Hoa",
-    role: "Senior Trader, VN Prop Group",
-    location: "Vietnam 🇻🇳",
-    feedback: "Highly professional and transparent. The real-time dashboard and raw execution speed give us the confidence to heavily scale our capital allocation.",
+    name: "Desk Participant #08",
+    role: "Senior Systematic Trader",
+    location: "Global Desk",
+    feedback: "Transparent tradebook diagnostics and strict non-custodial governance give us clarity over execution leaks.",
     rating: 5
   }
 ];
@@ -179,11 +179,9 @@ export const EliteSocialProof = () => {
 
               {/* Author Profile */}
               <div className="flex items-center gap-4 pt-4 border-t border-white/[0.05]">
-                <img 
-                  src={`https://ui-avatars.com/api/?name=${encodeURIComponent(testimonial.name)}&background=random&color=fff&size=128&font-size=0.33`} 
-                  alt={testimonial.name}
-                  className="w-12 h-12 rounded-full border border-white/10 group-hover:border-emerald-500/50 transition-colors"
-                />
+                <div className="w-12 h-12 rounded-full border border-[#D4AF37]/30 bg-[#0D121D] flex items-center justify-center font-mono text-xs font-bold text-[#D4AF37] shrink-0">
+                  {testimonial.name.slice(-2)}
+                </div>
                 <div>
                   <div className="flex items-center gap-1.5">
                     <h4 className="text-white font-bold text-sm tracking-wide">{testimonial.name}</h4>

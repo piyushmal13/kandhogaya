@@ -1,8 +1,8 @@
 export const BRANDING = {
   name: "IFXTrades",
   shortName: "IFX",
-  logoUrl: "",
-  fallbackLogoUrl: "",
+  logoUrl: "/ifx-logo.svg",
+  fallbackLogoUrl: "/logo.png",
   description:
     "Institutional forex intelligence, quantitative market research, trader infrastructure, and broker growth services.",
   supportEmail: "support@ifxtrades.com",

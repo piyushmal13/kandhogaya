@@ -55,7 +55,7 @@ const PILLARS: Pillar[] = [
     number: "04",
     title: "Execution Partners",
     subtitle: "Vetted Raw-Spread Liquidity Matrix",
-    description: "We audit and curate Tier-1 regulated multi-asset brokers with 0.0 pip spreads, Equinix NY4/LD4 cross-connects, and automated weekly IB rebate cashback.",
+    description: "We audit and curate Tier-1 regulated multi-asset brokers with 0.0 pip spreads, institutional ECN execution rails, and automated weekly IB rebate cashback.",
     highlights: ["Raw ECN Spreads From 0.0 Pips", "Automated Weekly Volume Cash Rebates", "Sponsored $0/mo Algorithmic Licenses"],
     link: "/marketplace",
     badge: "0.0 Pips ECN"

@@ -80,7 +80,7 @@ export const Academy: React.FC = () => {
 
       <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
         {/* Header Hero */}
-        <section className="relative pt-16 pb-16 border-b border-white/5 overflow-hidden">
+        <section className="relative pt-8 pb-12 sm:pt-10 sm:pb-14 border-b border-white/5 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_70%)] pointer-events-none" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
