@@ -84,7 +84,7 @@ export const Brokers: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Verified Broker Audit Directory & B2B Sponsorships | IFXTrades"
+        title="Broker Audit Directory & Cost Benchmarks | IFXTrades"
         description="Compare multi-regulated FX and CFD execution venues by license credentials, raw ECN spreads, commissions, latency benchmarks, and trading platforms."
         path="/brokers"
         keywords={[
@@ -106,7 +106,7 @@ export const Brokers: React.FC = () => {
                   <Building2 className="h-3.5 w-3.5" /> Execution Venue &amp; Regulation Audit
                 </div>
                 <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                  Verified Broker Directory &amp; Cost Benchmarks
+                  Broker Directory &amp; Cost Benchmarks
                 </h1>
                 <p className="text-sm leading-7 text-slate-300 sm:text-base">
                   Inspect public licensing IDs, execution models, raw spread benchmarks, round-turn commissions, and platform compatibility before allocating margin.

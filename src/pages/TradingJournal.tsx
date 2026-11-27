@@ -1246,7 +1246,7 @@ export const TradingJournal: React.FC = () => {
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-widest">
                     <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    Verified Broker Statement Importer
+                    Broker Statement Importer
                   </div>
                   <h2 className="text-xl font-black text-white uppercase tracking-tight">
                     Import Real MT5 / MT4 Closed Executions

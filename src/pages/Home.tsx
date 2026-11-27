@@ -445,7 +445,7 @@ export const Home: React.FC = () => {
                 </div>
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase text-[#38BDF8]">Live Feeds</div>
-                  <div className="mt-0.5 text-slate-300">Verified macro, FX &amp; bullion sources.</div>
+                  <div className="mt-0.5 text-slate-300">Multi-source macro, FX &amp; bullion feeds.</div>
                 </div>
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">On-Chain Pass</div>
@@ -462,7 +462,7 @@ export const Home: React.FC = () => {
             </div>
             <div>
               <div className="font-mono text-[10px] font-bold uppercase text-[#38BDF8]">Live Feeds</div>
-              <div className="mt-0.5 text-slate-300">Verified macro, FX &amp; bullion sources.</div>
+              <div className="mt-0.5 text-slate-300">Multi-source macro, FX &amp; bullion feeds.</div>
             </div>
             <div>
               <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">On-Chain Pass</div>

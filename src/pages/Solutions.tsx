@@ -58,7 +58,7 @@ const GROWTH_MODULES: GrowthModule[] = [
       "Sub-IB hierarchy gamification & monthly leaderboard ops",
       "Automated churn detection & re-engagement sequences"
     ],
-    regions: ["India Tier-1/2", "GCC Sovereign Corridors", "Southeast Asia Networks"]
+    regions: ["India Tier-1/2", "GCC Institutional Corridors", "Southeast Asia Networks"]
   },
   {
     id: "kol-influencer",

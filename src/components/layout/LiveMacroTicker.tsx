@@ -68,7 +68,7 @@ export const LiveMacroTicker: React.FC = () => {
                 key={`${pair.symbol}-${idx}`}
                 className="flex items-center gap-2 px-4 whitespace-nowrap font-mono text-[11px]"
               >
-                <span className={`w-1.5 h-1.5 rounded-full inline-block ${isLive ? "bg-emerald-400 animate-pulse" : "bg-white/25"}`} />
+                <span className={`w-1.5 h-1.5 rounded-full inline-block ${isLive ? "bg-emerald-400" : "bg-white/25"}`} />
                 <span className="text-white font-semibold tracking-wide">{pair.symbol}</span>
                 <span className={`tabular-nums ${pair.rawPrice === null ? "text-white/35" : "text-[#D4AF37] font-medium"}`}>
                   {formatSpotQuotePrice(pair.symbol, pair.rawPrice)}

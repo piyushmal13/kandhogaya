@@ -10970,7 +10970,32 @@ var IntelligenceController = class {
       const currentBtc = btcIndex >= 0 ? quotes[btcIndex] : null;
       const needsBtcFallback = btcRequested && (!currentBtc || currentBtc.price === null || currentBtc.status === "unconfigured" || currentBtc.status === "unavailable");
       if (needsBtcFallback) {
-        const btcQuote = await new LiveMarketFeedProvider().getQuote("BTC/USD");
+        let btcQuote = await new LiveMarketFeedProvider().getQuote("BTC/USD");
+        if (!btcQuote || btcQuote.price === null || btcQuote.status === "unavailable") {
+          try {
+            const r = await fetch("https://api.coinbase.com/v2/prices/BTC-USD/spot", {
+              signal: AbortSignal.timeout(4e3)
+            });
+            if (r.ok) {
+              const j = await r.json();
+              const amt = Number(j?.data?.amount);
+              if (Number.isFinite(amt) && amt > 0) {
+                btcQuote = {
+                  symbol: "BTC/USD",
+                  price: amt,
+                  bid: null,
+                  ask: null,
+                  change_24h_pct: null,
+                  timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+                  source: "coinbase-spot",
+                  status: "live",
+                  delay_seconds: 0
+                };
+              }
+            }
+          } catch {
+          }
+        }
         if (btcQuote) {
           if (btcIndex >= 0) {
             quotes[btcIndex] = { ...btcQuote, symbol: quotes[btcIndex].symbol };
@@ -11004,6 +11029,33 @@ var IntelligenceController = class {
                 quotes[idx] = fxQuote;
               }
             }
+          }
+        }
+        const xauIdx = quotes.findIndex(
+          (q) => normalizeSymbol2(q.symbol) === "XAUUSD" && (q.price === null || q.status === "unavailable" || q.status === "unconfigured")
+        );
+        if (xauIdx >= 0) {
+          try {
+            const r = await fetch("https://api.gold-api.com/price/XAU", {
+              signal: AbortSignal.timeout(4e3)
+            });
+            if (r.ok) {
+              const j = await r.json();
+              if (typeof j?.price === "number" && Number.isFinite(j.price) && j.price > 0) {
+                quotes[xauIdx] = {
+                  symbol: quotes[xauIdx].symbol,
+                  price: j.price,
+                  bid: null,
+                  ask: null,
+                  change_24h_pct: null,
+                  timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+                  source: "gold-api",
+                  status: "live",
+                  delay_seconds: 0
+                };
+              }
+            }
+          } catch {
           }
         }
       }
