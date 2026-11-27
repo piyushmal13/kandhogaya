@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { motion, useScroll, useSpring } from "motion/react";
 import {
   ArrowLeft,
@@ -353,6 +356,8 @@ export const BlogDetail: React.FC = () => {
                   </div>
                 ) : (
                   <ReactMarkdown
+                    remarkPlugins={[remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
                     components={{
                       h2: ({ children }) => (
                         <h2 className="mt-8 mb-3 border-b border-white/10 pb-2 text-2xl font-bold text-[#F8FAFC]">

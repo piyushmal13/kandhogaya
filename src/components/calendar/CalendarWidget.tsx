@@ -2,13 +2,44 @@ import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   Calendar as CalendarIcon,
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
   Flame,
+  LayoutGrid,
+  List,
   Search,
   ShieldAlert,
   ArrowUpRight,
-  RefreshCw,
-  ChevronRight
 } from "lucide-react";
+
+function buildGoogleCalendarUrl(event: MacroEconomicEvent): string {
+  const start = new Date(event.scheduled_at);
+  if (Number.isNaN(start.getTime())) {
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE";
+  }
+  const end = new Date(start.getTime() + 30 * 60 * 1000);
+  const fmt = (d: Date) =>
+    d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const title = `[${event.currency}] ${event.title}`;
+  const details = [
+    `Impact: ${event.impact.toUpperCase()}`,
+    event.forecast ? `Forecast: ${event.forecast}` : null,
+    event.previous ? `Prior: ${event.previous}` : null,
+    event.volatilityPips ? `Expected Range: ${event.volatilityPips}` : null,
+    `Tracked via IFXTrades Economic Calendar: https://www.ifxtrades.com/calendar`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: title,
+    dates: `${fmt(start)}/${fmt(end)}`,
+    details,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
 
 export interface MacroEconomicEvent {
   id: string;
@@ -147,6 +178,15 @@ export const CalendarWidget: React.FC = () => {
   const [currencyFilter, setCurrencyFilter] = useState<string>("ALL");
   const [impactFilter, setImpactFilter] = useState<"ALL" | "high" | "medium" | "low">("ALL");
   const [timeHorizon, setTimeHorizon] = useState<"ALL" | "TODAY" | "TOMORROW" | "WEEK">("WEEK");
+  const [viewMode, setViewMode] = useState<"weekly" | "monthly">("weekly");
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [countdown, setCountdown] = useState<string>("00:00:00");
   const [nextHighEvent, setNextHighEvent] = useState<MacroEconomicEvent | null>(null);
@@ -275,7 +315,7 @@ export const CalendarWidget: React.FC = () => {
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider">
-                <Flame className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
+                <Flame className="w-3.5 h-3.5 text-rose-400" />
                 Immediate High-Impact Catalyst
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
@@ -296,6 +336,16 @@ export const CalendarWidget: React.FC = () => {
                   {countdown}
                 </div>
               </div>
+
+              <a
+                href={buildGoogleCalendarUrl(nextHighEvent)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/15 text-white font-semibold text-xs uppercase tracking-wider transition-all flex items-center gap-2"
+              >
+                <CalendarPlus className="w-4 h-4 text-[#D4AF37]" />
+                Add to Google Calendar
+              </a>
 
               <Link
                 to="/tradebook"
@@ -325,8 +375,36 @@ export const CalendarWidget: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            {[
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Dual View Toggle: Weekly Schedule vs Monthly Grid */}
+            <div className="inline-flex rounded-lg bg-[#06080D] border border-white/10 p-0.5 mr-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("weekly")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-bold transition-all cursor-pointer ${
+                  viewMode === "weekly"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                Weekly Schedule
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("monthly")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono font-bold transition-all cursor-pointer ${
+                  viewMode === "monthly"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                Monthly View
+              </button>
+            </div>
+
+            {viewMode === "weekly" && [
               { id: "TODAY", label: "Today" },
               { id: "TOMORROW", label: "Tomorrow" },
               { id: "WEEK", label: "This Week" },
@@ -396,20 +474,156 @@ export const CalendarWidget: React.FC = () => {
 
       </div>
 
-      {/* 3. Event Schedule Feed Table */}
+      {/* 3. Event Schedule Feed (Weekly Schedule OR Monthly Grid) */}
       <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] overflow-hidden shadow-2xl">
-        <div className="p-4 border-b border-white/[0.06] bg-[#06080D]/60 flex items-center justify-between">
+        <div className="p-4 border-b border-white/[0.06] bg-[#06080D]/60 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white">
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
-            <span>Macroeconomic Event Wire ({filteredEvents.length} events scheduled)</span>
+            <span>
+              {viewMode === "monthly"
+                ? `${calendarMonth.toLocaleDateString([], { month: "long", year: "numeric" })} — Macro Schedule`
+                : `Macroeconomic Event Wire (${filteredEvents.length} events scheduled)`}
+            </span>
           </div>
-          <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            Institutional Telemetry Active
-          </span>
+          {viewMode === "monthly" ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1))}
+                className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white cursor-pointer"
+                aria-label="Previous month"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const now = new Date();
+                  setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                  setSelectedDayKey(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] font-mono text-white cursor-pointer"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1))}
+                className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white cursor-pointer"
+                aria-label="Next month"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Macro Release Feed
+            </span>
+          )}
         </div>
 
-        {filteredEvents.length === 0 ? (
+        {viewMode === "monthly" ? (() => {
+          const year = calendarMonth.getFullYear();
+          const month = calendarMonth.getMonth();
+          const firstDay = new Date(year, month, 1).getDay();
+          const daysInMonth = new Date(year, month + 1, 0).getDate();
+          const eventsByDay = new Map<string, MacroEconomicEvent[]>();
+          for (const ev of events) {
+            if (currencyFilter !== "ALL" && ev.currency !== currencyFilter) continue;
+            if (impactFilter !== "ALL" && ev.impact !== impactFilter) continue;
+            const d = new Date(ev.scheduled_at);
+            if (Number.isNaN(d.getTime())) continue;
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            const list = eventsByDay.get(key) || [];
+            list.push(ev);
+            eventsByDay.set(key, list);
+          }
+          const cells: Array<{ day: number | null; key: string | null }> = [];
+          for (let i = 0; i < firstDay; i++) cells.push({ day: null, key: null });
+          for (let d = 1; d <= daysInMonth; d++) {
+            const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            cells.push({ day: d, key });
+          }
+          const dayEvents = selectedDayKey ? (eventsByDay.get(selectedDayKey) || []) : [];
+
+          return (
+            <div className="p-4 sm:p-5 space-y-5">
+              <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-mono uppercase tracking-wider text-white/40">
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(w => (
+                  <div key={w} className="py-1">{w}</div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-1.5">
+                {cells.map((cell, idx) => {
+                  if (!cell.day || !cell.key) {
+                    return <div key={`empty-${idx}`} className="h-14 sm:h-20 rounded-xl bg-[#06080D]/30 border border-white/[0.03]" />;
+                  }
+                  const list = eventsByDay.get(cell.key) || [];
+                  const isSelected = selectedDayKey === cell.key;
+                  const highCount = list.filter(e => e.impact === "high").length;
+                  const medCount = list.filter(e => e.impact === "medium").length;
+                  return (
+                    <button
+                      type="button"
+                      key={cell.key}
+                      onClick={() => setSelectedDayKey(cell.key)}
+                      className={`h-14 sm:h-20 rounded-xl p-1.5 sm:p-2 text-left flex flex-col justify-between transition-all cursor-pointer border ${
+                        isSelected
+                          ? "bg-[#D4AF37]/15 border-[#D4AF37]/60 text-white"
+                          : "bg-[#06080D]/60 border-white/[0.06] hover:border-white/20 text-white/80"
+                      }`}
+                    >
+                      <span className="text-xs font-mono font-bold">{cell.day}</span>
+                      {list.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {highCount > 0 && <span className="h-2 w-2 rounded-full bg-rose-400" title={`${highCount} High impact`} />}
+                          {medCount > 0 && <span className="h-2 w-2 rounded-full bg-amber-400" title={`${medCount} Medium impact`} />}
+                          <span className="text-[9px] font-mono text-white/50 hidden sm:inline">{list.length}</span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl bg-[#06080D]/80 border border-white/[0.08] p-4 space-y-3">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#D4AF37] font-bold">
+                  {selectedDayKey ? `Releases on ${selectedDayKey}` : "Select a day"} ({dayEvents.length})
+                </div>
+                {dayEvents.length === 0 ? (
+                  <p className="text-xs text-white/50">No scheduled releases on this date matching current filters.</p>
+                ) : (
+                  <div className="divide-y divide-white/[0.05]">
+                    {dayEvents.map(ev => (
+                      <div key={ev.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 text-xs font-mono">
+                            <span className="text-white/60">{formatEventTime(ev.scheduled_at)}</span>
+                            <span className="font-bold text-white">{CURRENCY_FLAGS[ev.currency] || ""} {ev.currency}</span>
+                            <span className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ${ev.impact === "high" ? "bg-rose-500/15 text-rose-400" : "bg-amber-500/15 text-amber-400"}`}>
+                              {ev.impact}
+                            </span>
+                          </div>
+                          <div className="text-sm font-semibold text-white">{ev.title}</div>
+                        </div>
+                        <a
+                          href={buildGoogleCalendarUrl(ev)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 text-[#D4AF37] text-[11px] font-semibold transition-all self-start sm:self-auto"
+                        >
+                          <CalendarPlus className="w-3.5 h-3.5" />
+                          Add to Google Calendar
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })() : filteredEvents.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <ShieldAlert className="w-8 h-8 text-white/30 mx-auto" />
             <h4 className="text-sm font-bold text-white">No Macro Events Matching Criteria</h4>
@@ -458,7 +672,7 @@ export const CalendarWidget: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Right: Actual / Forecast / Prior, AI Explainer & Action */}
+                  {/* Right: Actual / Forecast / Prior, Google Calendar & Tradebook */}
                   <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 w-full lg:w-auto pt-3 lg:pt-0 border-t border-white/[0.06] lg:border-t-0 shrink-0">
                     <div className="grid grid-cols-3 gap-3 w-full sm:w-auto text-center sm:text-right font-mono text-xs tabular-nums bg-[#06080D]/50 sm:bg-transparent p-2 sm:p-0 rounded-lg sm:rounded-none">
                       <div>
@@ -480,6 +694,17 @@ export const CalendarWidget: React.FC = () => {
                         </div>
                       </div>
                     </div>
+
+                    <a
+                      href={buildGoogleCalendarUrl(event)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Add this release to Google Calendar"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/30 text-[11px] font-semibold transition-all"
+                    >
+                      <CalendarPlus className="w-3.5 h-3.5" />
+                      <span className="hidden xl:inline">Google Cal</span>
+                    </a>
 
                     <Link
                       to="/tradebook"

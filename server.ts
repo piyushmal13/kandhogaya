@@ -110,6 +110,19 @@ async function startServer() {
   apiRouter.get("/intelligence/candles", IntelligenceController.getCandles);
   apiRouter.get("/intelligence/market-board", IntelligenceController.getMarketBoard);
   apiRouter.post("/intelligence/explain-event", sensitiveLimiter, IntelligenceController.explainEvent);
+  apiRouter.post("/intelligence/enrich", sensitiveLimiter, async (req, res) => {
+    try {
+      const { extractJournalismFromUrl } = await import("./src/lib/tinyfish");
+      const body = (req.body || {}) as Record<string, unknown>;
+      const url = typeof body.url === "string" ? body.url : "";
+      const title = typeof body.title === "string" ? body.title : "Macro Market Briefing";
+      const summary = typeof body.summary === "string" ? body.summary : "";
+      const result = await extractJournalismFromUrl(url, title, summary);
+      res.json({ success: true, data: result, error: null, meta: { provider: result.provider } });
+    } catch (err: unknown) {
+      res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
+    }
+  });
   apiRouter.get("/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
   apiRouter.get("/cron/ingest-wire", IntelligenceController.cronIngestWire);
 
@@ -130,8 +143,33 @@ async function startServer() {
   // Institutional Lead Intake & Webhook Relay
   apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);
 
-  // Public Config — Active Sponsor, Execution Partners, Campaigns
+  // Public Config — Active Sponsor, Execution Partners, Campaigns & Single Partner Tracking Link
   apiRouter.get("/config/public", PublicConfigController.getPublicConfig);
+  let partnerTrackingUrlMemory = "";
+  apiRouter.get("/public/partner-link", async (_req, res) => {
+    try {
+      const { data } = await getSupabase().from("site_settings").select("value").eq("key", "partner_tracking_url").maybeSingle();
+      const url = typeof data?.value === "string" && data.value.trim() ? data.value.trim() : partnerTrackingUrlMemory;
+      return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
+    } catch {
+      return res.json({ success: true, data: { url: partnerTrackingUrlMemory || "/partners" }, error: null, meta: {} });
+    }
+  });
+  apiRouter.post("/admin/partner-link", requireAdminKey, async (req, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const url = typeof body.url === "string" ? body.url.trim() : "";
+      partnerTrackingUrlMemory = url;
+      try {
+        await getSupabase().from("site_settings").upsert({ key: "partner_tracking_url", value: url }, { onConflict: "key" });
+      } catch {
+        // memory fallback already updated
+      }
+      return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
+    } catch (err: unknown) {
+      return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
+    }
+  });
 
   // ── Admin Control Plane (x-admin-key protected) ──────────────────────────
   apiRouter.get("/admin/manage/dashboard", AdminManageController.getDashboard);

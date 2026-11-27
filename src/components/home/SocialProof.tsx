@@ -30,20 +30,20 @@ export const SocialProof = () => {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(16,185,129,0.02),transparent_70%)]" />
       
       <div className="max-w-7xl mx-auto px-6 lg:px-8 mb-16 text-center relative z-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full mb-6">
-          <Star className="w-3 h-3 text-emerald-500 fill-emerald-500" />
-          <span className="text-[10px] uppercase font-bold text-emerald-500 tracking-widest">Global Trust Engine</span>
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#D4AF37]/10 border border-[#D4AF37]/25 rounded-full mb-6">
+          <Star className="w-3 h-3 text-[#D4AF37] fill-[#D4AF37]" />
+          <span className="text-[10px] uppercase font-bold text-[#D4AF37] tracking-widest">Trader &amp; Desk Feedback</span>
         </div>
-        <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4 uppercase italic">
-          Elite Status <span className="text-emerald-500">Verified</span> by <br className="md:hidden" />10k+ Analysts
+        <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight mb-4">
+          Trusted by <span className="text-[#D4AF37]">Independent</span> &amp; <br className="md:hidden" />Prop Desk Traders
         </h2>
         
         <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mt-8">
-            <div className="h-10 px-6 rounded border border-emerald-500/30 bg-emerald-500/5 flex items-center gap-2 text-[10px] font-bold text-emerald-400 uppercase tracking-[0.2em]">
-               <ShieldCheck className="w-3.5 h-3.5" /> INSTITUTIONAL TRUST INDEX: VERIFIED
+            <div className="h-10 px-6 rounded border border-[#D4AF37]/30 bg-[#D4AF37]/5 flex items-center gap-2 text-[10px] font-bold text-[#D4AF37] uppercase tracking-[0.2em]">
+               <ShieldCheck className="w-3.5 h-3.5" /> EST. 2018 · NON-CUSTODIAL INFRASTRUCTURE
             </div>
-            <div className="h-10 px-6 rounded border border-white/10 bg-white/5 flex items-center gap-2 text-[10px] font-bold text-white/50 uppercase tracking-[0.2em]">
-               <Verified className="w-3.5 h-3.5" /> AUDITED FULFILLMENT
+            <div className="h-10 px-6 rounded border border-white/10 bg-white/5 flex items-center gap-2 text-[10px] font-bold text-white/60 uppercase tracking-[0.2em]">
+               <Verified className="w-3.5 h-3.5" /> TRANSPARENT WHITE-BOX RESEARCH
             </div>
         </div>
       </div>
@@ -74,9 +74,9 @@ export const SocialProof = () => {
                            />
                          ))}
                       </div>
-                      <div className="flex items-center gap-2 px-3 py-1 bg-emerald-500/5 border border-emerald-500/10 rounded-full">
-                         <ShieldCheck className="w-3 h-3 text-emerald-500/60" />
-                         <span className="text-[8px] font-black text-emerald-500/60 uppercase tracking-widest">Verified</span>
+                      <div className="flex items-center gap-2 px-3 py-1 bg-[#D4AF37]/5 border border-[#D4AF37]/15 rounded-full">
+                         <ShieldCheck className="w-3 h-3 text-[#D4AF37]/80" />
+                         <span className="text-[8px] font-black text-[#D4AF37]/80 uppercase tracking-widest">Desk Member</span>
                       </div>
                    </div>
                    

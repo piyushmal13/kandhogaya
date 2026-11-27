@@ -302,8 +302,8 @@ export const PerformanceHistory = () => {
         {/* Global Security Footer */}
         <div className="mt-16 pt-10 border-t border-white/[0.04] flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-3">
-            <ShieldCheck className="w-5 h-5 text-blue-500" />
-            <span className="text-[10px] font-black text-white/60 uppercase tracking-[0.2em]">Institutional Audit Verified</span>
+            <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
+            <span className="text-[10px] font-black text-white/60 uppercase tracking-[0.2em]">Systematic Execution Standards</span>
           </div>
           <div className="text-[9px] font-mono text-gray-600 uppercase tracking-widest text-center md:text-right">
             Backtesting metrics compiled using real historical spread modeling algorithms.

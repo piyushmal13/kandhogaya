@@ -1,30 +1,38 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useEffect, useMemo, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import {
-  GraduationCap,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  BookOpen,
   ArrowRight,
-  ShieldCheck,
-  Zap,
-  Globe2,
-  Lock,
-  Layers,
-  Sparkles,
-  Download,
+  Award,
+  BookOpen,
+  Calendar,
   Check,
-  Send,
-  CreditCard,
-  QrCode,
-  Copy
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  GraduationCap,
+  HelpCircle,
+  Lock,
+  ShieldCheck,
+  Unlock,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { WebinarHub } from "../components/events/WebinarHub";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
+import { CertificateModal } from "../components/academy/CertificateModal";
 import { withAttribution } from "../lib/attribution";
+import { fetchPartnerTrackingUrl, getCachedPartnerTrackingUrl } from "../lib/partnerLink";
+import {
+  ACADEMY_TRACKS,
+  ACADEMY_TRADER_REVIEWS,
+  type AcademyTrack,
+} from "../data/academyCurriculum";
+
+const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
+const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
 
 export const Academy: React.FC = () => {
   const [webinarEmail, setWebinarEmail] = useState("");
@@ -32,8 +40,107 @@ export const Academy: React.FC = () => {
   const [isSubmittingWebinar, setIsSubmittingWebinar] = useState(false);
   const [webinarError, setWebinarError] = useState("");
 
-  // $10 Pass Modal state
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // Checkout Modal state ($10 Survival Manual OR $99 Full Academy Pass)
+  const [modalPlan, setModalPlan] = useState<{
+    plan: string;
+    amount: number;
+    productId: string;
+  } | null>(null);
+
+  // Partner Broker Account Verification state
+  const [partnerUrl, setPartnerUrl] = useState<string>(() => getCachedPartnerTrackingUrl());
+  const [partnerEmail, setPartnerEmail] = useState("");
+  const [partnerAccountId, setPartnerAccountId] = useState("");
+  const [partnerSubmitted, setPartnerSubmitted] = useState(false);
+  const [partnerSubmitting, setPartnerSubmitting] = useState(false);
+
+  // Curriculum & Progress state
+  const [selectedTrackId, setSelectedTrackId] = useState<string>(ACADEMY_TRACKS[0].id);
+  const [openLessonId, setOpenLessonId] = useState<string>(ACADEMY_TRACKS[0].lessons[0].id);
+  const [revealedQa, setRevealedQa] = useState<Record<string, boolean>>({});
+  const [completedLessons, setCompletedLessons] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [unlockedTracks, setUnlockedTracks] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(UNLOCKED_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : ["track-01"];
+    } catch {
+      return ["track-01"];
+    }
+  });
+  const [certificateTrack, setCertificateTrack] = useState<AcademyTrack | null>(null);
+
+  useEffect(() => {
+    void fetchPartnerTrackingUrl().then(setPartnerUrl);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(completedLessons));
+    } catch {
+      // ignore storage errors
+    }
+  }, [completedLessons]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(UNLOCKED_STORAGE_KEY, JSON.stringify(unlockedTracks));
+    } catch {
+      // ignore storage errors
+    }
+  }, [unlockedTracks]);
+
+  const totalLessons = useMemo(
+    () => ACADEMY_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),
+    []
+  );
+  const overallProgressPct = totalLessons > 0 ? Math.round((completedLessons.length / totalLessons) * 100) : 0;
+
+  const activeTrack = useMemo(
+    () => ACADEMY_TRACKS.find((t) => t.id === selectedTrackId) || ACADEMY_TRACKS[0],
+    [selectedTrackId]
+  );
+
+  const isTrackUnlocked = (track: AcademyTrack) =>
+    track.isFree || unlockedTracks.includes(track.id);
+
+  const toggleLessonComplete = (lessonId: string) => {
+    setCompletedLessons((prev) =>
+      prev.includes(lessonId) ? prev.filter((id) => id !== lessonId) : [...prev, lessonId]
+    );
+  };
+
+  const handlePartnerUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!partnerEmail.includes("@") || !partnerAccountId.trim()) return;
+    setPartnerSubmitting(true);
+    try {
+      await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          withAttribution({
+            name: "Academy Partner Applicant",
+            email: partnerEmail.trim(),
+            leadType: "academy_partner_unlock",
+            notes: `Partner Broker Account ID submitted for Academy unlock: ${partnerAccountId.trim()}`,
+          })
+        ),
+      });
+      setPartnerSubmitted(true);
+      setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+    } catch {
+      // keep form usable
+    } finally {
+      setPartnerSubmitting(false);
+    }
+  };
 
   const handleWebinarRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,18 +152,21 @@ export const Academy: React.FC = () => {
       const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(withAttribution({
-          name: "Webinar Attendee",
-          email: webinarEmail,
-          leadType: "webinar",
-          notes: "Registered for Sunday Live Institutional Macro Briefing"
-        }))
+        body: JSON.stringify(
+          withAttribution({
+            name: "Webinar Attendee",
+            email: webinarEmail,
+            leadType: "webinar",
+            notes: "Registered for Sunday Live Institutional Macro Briefing",
+          })
+        ),
       });
       if (!response.ok) throw new Error(`Lead service returned ${response.status}`);
       setWebinarRegistered(true);
-    } catch (err) {
-      console.error("Webinar registration failed:", err);
-      setWebinarError("Registration could not be submitted. Please try again or contact support@ifxtrades.com.");
+    } catch {
+      setWebinarError(
+        "Registration could not be submitted. Please try again or contact support@ifxtrades.com."
+      );
     } finally {
       setIsSubmittingWebinar(false);
     }
@@ -66,7 +176,7 @@ export const Academy: React.FC = () => {
     <>
       <PageMeta
         title="Institutional Trading Academy & Sunday Live Briefing | IFXTrades"
-        description="Explore market education, trading workflows and structured learning resources. Register interest in upcoming sessions or review the available learning materials."
+        description="Start Track 1 completely free. Master institutional market structure, central bank macro regimes, prop drawdown math, and MQL5 execution with completion certificates."
         path="/academy"
         keywords={[
           "institutional forex academy",
@@ -74,7 +184,7 @@ export const Academy: React.FC = () => {
           "IFX Traders Manual",
           "order flow training",
           "central bank balance sheet trading",
-          "MQL5 quantitative curriculum"
+          "MQL5 quantitative curriculum",
         ]}
       />
 
@@ -94,27 +204,350 @@ export const Academy: React.FC = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              Learn how bank market-makers engineer liquidity, how central bank interest rate differentials drive multi-month FX trends, and how to execute with MQL5 algorithmic discipline.
+              Track 01 is 100% free and open immediately. Complete all 5 tracks, pass the embedded Q&amp;A checkpoints, and claim your completion certificate.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
               <a
-                href="#webinar-section"
+                href="#curriculum-tracks"
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-wider hover:bg-white transition-all shadow-lg shadow-[#D4AF37]/20"
               >
-                <Calendar className="w-4 h-4" /> Reserve Free Sunday Webinar Seat
+                <BookOpen className="w-4 h-4" /> Start Free Track &amp; Q&amp;A
+              </a>
+              <a
+                href="#webinar-section"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D121D] text-white border border-white/15 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37] transition-all"
+              >
+                <Calendar className="w-4 h-4 text-[#D4AF37]" /> Sunday Live Briefing
               </a>
               <button
-                onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D121D] text-white border border-[#D4AF37]/40 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37] transition-all"
+                type="button"
+                onClick={() =>
+                  setModalPlan({
+                    plan: "Institutional Survival Manual & Tradebook Pass",
+                    amount: 10,
+                    productId: "tradebook_10_pass",
+                  })
+                }
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D121D] text-white border border-[#D4AF37]/40 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37] transition-all cursor-pointer"
               >
-                <BookOpen className="w-4 h-4 text-[#D4AF37]" /> Get $10 Survival Manual & App Pass
+                $10 Survival Manual &amp; Pass
               </button>
             </div>
           </div>
         </section>
 
-        {/* Section 1: Broker-Sponsored Webinars Hub */}
+        {/* Section 1: 5-Track Interactive Curriculum, Progress & Certificate */}
+        <section id="curriculum-tracks" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">
+                5-Track Curriculum
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight mt-1">
+                Structured Desk Training &amp; Progress
+              </h2>
+            </div>
+
+            <div className="rounded-xl bg-[#0D121D] border border-white/10 px-4 py-3 min-w-[240px]">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-300 mb-1.5">
+                <span>Overall Completion</span>
+                <span className="text-[#D4AF37] font-bold">
+                  {completedLessons.length}/{totalLessons} ({overallProgressPct}%)
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-[#06080D] overflow-hidden">
+                <div
+                  className="h-full bg-[#D4AF37] transition-all duration-300"
+                  style={{ width: `${overallProgressPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Track Selector Tabs */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {ACADEMY_TRACKS.map((track) => {
+              const unlocked = isTrackUnlocked(track);
+              const doneCount = track.lessons.filter((l) => completedLessons.includes(l.id)).length;
+              const isSelected = track.id === activeTrack.id;
+
+              return (
+                <button
+                  type="button"
+                  key={track.id}
+                  onClick={() => {
+                    setSelectedTrackId(track.id);
+                    setOpenLessonId(track.lessons[0]?.id || "");
+                  }}
+                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                    isSelected
+                      ? "bg-[#0D121D] border-[#D4AF37] shadow-lg shadow-[#D4AF37]/10"
+                      : "bg-[#0D121D]/60 border-white/10 hover:border-white/25"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D4AF37]">
+                      {track.number}
+                    </span>
+                    {track.isFree ? (
+                      <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[9px] font-bold uppercase">
+                        Free
+                      </span>
+                    ) : unlocked ? (
+                      <Unlock className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="text-xs font-bold text-white leading-snug line-clamp-2">
+                    {track.title}
+                  </div>
+                  <div className="text-[10px] font-mono text-slate-400">
+                    {doneCount}/{track.lessons.length} lessons · {track.level}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Track Content */}
+          <div className="rounded-3xl bg-[#0D121D] border border-white/10 p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-white/10">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-mono text-[#D4AF37] uppercase">
+                  <span>{activeTrack.number}</span>
+                  <span>·</span>
+                  <span>{activeTrack.duration}</span>
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black text-white mt-1">
+                  {activeTrack.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 mt-1">{activeTrack.subtitle}</p>
+              </div>
+
+              {isTrackUnlocked(activeTrack) && (
+                <button
+                  type="button"
+                  onClick={() => setCertificateTrack(activeTrack)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 text-[#D4AF37] text-xs font-bold uppercase tracking-wider cursor-pointer shrink-0"
+                >
+                  <Award className="w-4 h-4" />
+                  Claim Completion Certificate
+                </button>
+              )}
+            </div>
+
+            {!isTrackUnlocked(activeTrack) ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                {/* Option A: Open Partner Broker Account */}
+                <div className="rounded-2xl bg-[#06080D] border border-[#D4AF37]/30 p-6 space-y-4">
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#D4AF37] font-bold">
+                    Option 01 · Free via Partner Broker Account
+                  </div>
+                  <h4 className="text-lg font-bold text-white">
+                    Open &amp; Link a Partner Trading Account
+                  </h4>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Open an account through our partner link, then submit your account ID below for CRM verification to unlock Tracks 02–05 at zero course fee.
+                  </p>
+                  <a
+                    href={partnerUrl}
+                    target={partnerUrl.startsWith("http") ? "_blank" : undefined}
+                    rel={partnerUrl.startsWith("http") ? "noopener noreferrer" : undefined}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white"
+                  >
+                    Open Partner Account <ExternalLink className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  </a>
+
+                  {partnerSubmitted ? (
+                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+                      Partner account submitted to CRM. Tracks 02–05 unlocked for this session.
+                    </div>
+                  ) : (
+                    <form onSubmit={handlePartnerUnlockSubmit} className="space-y-3 pt-2">
+                      <input
+                        type="email"
+                        required
+                        value={partnerEmail}
+                        onChange={(e) => setPartnerEmail(e.target.value)}
+                        placeholder="Your email address"
+                        className="w-full rounded-xl bg-[#0D121D] border border-white/10 px-3.5 py-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={partnerAccountId}
+                        onChange={(e) => setPartnerAccountId(e.target.value)}
+                        placeholder="Partner Broker Account ID (e.g. MT5-884120)"
+                        className="w-full rounded-xl bg-[#0D121D] border border-white/10 px-3.5 py-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={partnerSubmitting}
+                        className="w-full py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                      >
+                        {partnerSubmitting ? "Submitting..." : "Verify Account & Unlock All Tracks"}
+                      </button>
+                    </form>
+                  )}
+                </div>
+
+                {/* Option B: Direct Course Fee */}
+                <div className="rounded-2xl bg-[#06080D] border border-white/10 p-6 space-y-4">
+                  <div className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
+                    Option 02 · Direct Course Enrollment
+                  </div>
+                  <h4 className="text-lg font-bold text-white">
+                    Full 5-Track Academy Pass — $99 One-Time
+                  </h4>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Prefer to keep your existing broker? Unlock Tracks 02–05 directly with one-time tuition, including all MQL5 risk snippets and completion certificates.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModalPlan({
+                        plan: "IFXTrades Full 5-Track Academy Pass",
+                        amount: 99,
+                        productId: "academy_full_99",
+                      })
+                    }
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] text-xs font-black uppercase tracking-wider cursor-pointer"
+                  >
+                    Enroll for $99 <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {activeTrack.lessons.map((lesson, idx) => {
+                  const isOpen = openLessonId === lesson.id;
+                  const isDone = completedLessons.includes(lesson.id);
+                  const showAnswer = Boolean(revealedQa[lesson.id]);
+
+                  return (
+                    <div
+                      key={lesson.id}
+                      className="rounded-2xl bg-[#06080D] border border-white/10 overflow-hidden"
+                    >
+                      <div className="p-4 sm:p-5 flex items-center justify-between gap-4">
+                        <button
+                          type="button"
+                          onClick={() => setOpenLessonId(isOpen ? "" : lesson.id)}
+                          className="flex items-center gap-3 text-left flex-1 cursor-pointer"
+                        >
+                          <span className="text-xs font-mono font-bold text-[#D4AF37]">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <div>
+                            <div className="text-sm font-bold text-white">{lesson.title}</div>
+                            <div className="text-[11px] text-slate-400">{lesson.duration} · {lesson.summary}</div>
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => toggleLessonComplete(lesson.id)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                              isDone
+                                ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+                                : "bg-white/5 border-white/10 text-slate-300 hover:border-white/25"
+                            }`}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            {isDone ? "Completed" : "Mark Complete"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setOpenLessonId(isOpen ? "" : lesson.id)}
+                            aria-label="Toggle lesson"
+                            className="p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                          >
+                            {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      {isOpen && (
+                        <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-white/5 space-y-4">
+                          <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed">
+                            <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+                              {lesson.content}
+                            </ReactMarkdown>
+                          </div>
+
+                          <div className="rounded-xl bg-[#0D121D] border border-[#D4AF37]/25 p-4 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
+                                <HelpCircle className="w-4 h-4" /> Checkpoint Q&amp;A
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRevealedQa((prev) => ({ ...prev, [lesson.id]: !prev[lesson.id] }))
+                                }
+                                className="text-[11px] font-mono text-[#D4AF37] underline cursor-pointer"
+                              >
+                                {showAnswer ? "Hide Answer" : "Reveal Answer"}
+                              </button>
+                            </div>
+                            <p className="text-xs text-white font-medium">{lesson.qaPrompt}</p>
+                            {showAnswer && (
+                              <p className="text-xs text-emerald-300 pt-1 border-t border-white/5">
+                                {lesson.qaAnswer}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Section 2: 40+ Name-Only Trader Reviews Marquee */}
+        <section className="py-12 border-y border-white/5 bg-[#04060A] overflow-hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37]">
+                Desk &amp; Student Feedback ({ACADEMY_TRADER_REVIEWS.length} Traders)
+              </span>
+              <h2 className="text-2xl font-black text-white mt-1">
+                What Traders Say After Completing Track 01
+              </h2>
+            </div>
+            <a
+              href="#curriculum-tracks"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] text-xs font-black uppercase tracking-wider hover:bg-white transition-all self-start sm:self-auto"
+            >
+              Start Course &amp; Q&amp;A <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <div className="relative flex overflow-hidden">
+            <div className="animate-ticker flex gap-4 px-4">
+              {[...ACADEMY_TRADER_REVIEWS, ...ACADEMY_TRADER_REVIEWS].map((rev, i) => (
+                <div
+                  key={`${rev.name}-${i}`}
+                  className="w-72 sm:w-80 shrink-0 rounded-2xl bg-[#0D121D] border border-white/10 p-5 space-y-3"
+                >
+                  <p className="text-xs text-slate-300 leading-relaxed">"{rev.quote}"</p>
+                  <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-white">{rev.name}</span>
+                    <span className="font-mono text-[#D4AF37]">{rev.focus}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Broker-Sponsored Webinars Hub */}
         <section id="webinar-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
           <WebinarHub />
 
@@ -122,25 +555,25 @@ export const Academy: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7">
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-black uppercase tracking-wider mb-4">
-                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                  <span className="w-2 h-2 rounded-full bg-rose-500" />
                   LIVE EVERY SUNDAY AT 20:00 GMT
                 </div>
 
                 <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
                   Sunday Live Institutional <br />
-                  <span className="text-[#D4AF37]">Macro & FX Desk Briefing</span>
+                  <span className="text-[#D4AF37]">Macro &amp; FX Desk Briefing</span>
                 </h2>
 
                 <p className="text-xs sm:text-sm text-slate-300 mt-4 leading-relaxed font-sans">
-                  Join our Senior Macro Strategists live before the Asian and London sessions open. We review upcoming Tier-1 economic catalysts, COT positioning reports, sovereign bond yields, and precise institutional trading levels.
+                  Join our macro strategists live before the Asian and London sessions open. We review upcoming Tier-1 economic catalysts, COT positioning reports, bond yields, and key market structure levels.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
                   {[
                     "Federal Reserve & ECB Rate Path Scenarios",
                     "COT Institutional Positioning Breakdown",
-                    "XAUUSD Liquidity Pools & Stop Runs",
-                    "Live Q&A with Quantitative System Architects"
+                    "XAUUSD Liquidity Pools & Session Levels",
+                    "Live Q&A with Quantitative System Architects",
                   ].map((feat, i) => (
                     <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
                       <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
@@ -159,7 +592,8 @@ export const Academy: React.FC = () => {
                     </div>
                     <h3 className="text-lg font-bold text-white">Registration request received</h3>
                     <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                      We have sent your exclusive private streaming access link and calendar invite to <strong>{webinarEmail}</strong>.
+                      We have sent your streaming access link and calendar invite to{" "}
+                      <strong>{webinarEmail}</strong>.
                     </p>
                     <div className="mt-6 p-3 rounded-lg bg-white/5 border border-white/10 text-xs font-mono text-[#D4AF37]">
                       Next Session: Sunday 20:00 GMT
@@ -169,7 +603,7 @@ export const Academy: React.FC = () => {
                   <div>
                     <h3 className="text-lg font-bold text-white">Reserve Your Free Seat</h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      No spam. Only institutional calendar invites and live session recordings.
+                      No spam. Only calendar invites and live session recordings.
                     </p>
 
                     <form onSubmit={handleWebinarRegister} className="mt-5 space-y-4">
@@ -182,18 +616,22 @@ export const Academy: React.FC = () => {
                           required
                           value={webinarEmail}
                           onChange={(e) => setWebinarEmail(e.target.value)}
-                          placeholder="trader@institution.com"
+                          placeholder="trader@desk.com"
                           className="w-full bg-[#0D121D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
                         />
                       </div>
 
-                      {webinarError && <p role="alert" className="text-xs text-rose-300">{webinarError}</p>}
+                      {webinarError && (
+                        <p role="alert" className="text-xs text-rose-300">
+                          {webinarError}
+                        </p>
+                      )}
                       <button
                         type="submit"
                         disabled={isSubmittingWebinar}
-                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-[#D4AF37]/20 disabled:opacity-50"
+                        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-[#D4AF37]/20 disabled:opacity-50 cursor-pointer"
                       >
-                        {isSubmittingWebinar ? "Registering Desk Seat..." : "Confirm Free Live Access"}
+                        {isSubmittingWebinar ? "Registering Seat..." : "Confirm Free Live Access"}
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
 
@@ -208,80 +646,13 @@ export const Academy: React.FC = () => {
           </div>
         </section>
 
-        {/* Section 2: Structured Institutional Curriculum */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Institutional Curriculum</span>
-            <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight mt-2">
-              4-Module Quantitative Framework
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400 mt-2">
-              Engineered by quantitative desk veterans to replace flawed retail indicators with real market structure.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                module: "Module 01",
-                title: "Macro Regime Analysis",
-                desc: "Understand central bank monetary policy cycles, sovereign bond yield spreads, and how interest rate differentials create directional multi-month trends.",
-                hours: "12 Hours",
-                topics: ["Federal Reserve Balance Sheet", "Yield Curve Inversion", "Real Yields vs. Gold"]
-              },
-              {
-                module: "Module 02",
-                title: "Liquidity Pools & Order Flow",
-                desc: "Strip retail support/resistance. Learn how Tier-1 liquidity providers engineer liquidity sweeps above prior highs/lows to fill institutional orders.",
-                hours: "16 Hours",
-                topics: ["Fair Value Gaps (FVG)", "Buy-Side / Sell-Side Liquidity", "Session Rollover Timing"]
-              },
-              {
-                module: "Module 03",
-                title: "Algorithmic Risk Architecture",
-                desc: "Mathematical risk management models that pass prop firm evaluations. Position sizing based on ATR volatility instead of static fixed lots.",
-                hours: "14 Hours",
-                topics: ["Kelly Criterion Sizing", "Risk sizing and drawdown concepts", "Automated News Kill-Switch"]
-              },
-              {
-                module: "Module 04",
-                title: "MQL5 & Named-Pipe Execution",
-                desc: "Deploy automated trading robots using MT5 local IPC pipes. Connect strategy logic to institutional brokers with zero master password exposure.",
-                hours: "18 Hours",
-                topics: ["MQL5 Execution Functions", "White-Box Algo Deployment", "Zero-Password Architecture"]
-              }
-            ].map((m, idx) => (
-              <div key={idx} className="bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-2xl p-6 transition-all">
-                <span className="text-[10px] font-mono font-bold text-[#D4AF37] uppercase tracking-wider">{m.module}</span>
-                <h3 className="text-base font-bold text-white mt-1">{m.title}</h3>
-                <p className="text-xs text-slate-400 mt-2 leading-relaxed">{m.desc}</p>
-
-                <div className="mt-4 pt-4 border-t border-white/5 space-y-1.5">
-                  <div className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Key Frameworks:</div>
-                  {m.topics.map((t, i) => (
-                    <div key={i} className="text-[11px] text-slate-300 flex items-center gap-1.5">
-                      <span className="w-1 h-1 rounded-full bg-[#D4AF37]" />
-                      <span>{t}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between text-[11px] font-mono text-slate-500">
-                  <span>Duration:</span>
-                  <span className="text-white font-bold">{m.hours}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Section 3: $10 Survival Manual & App Pass Showcase */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
+        {/* Section 4: $10 Survival Manual & App Pass Showcase */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-white/5">
           <div className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-3xl p-8 sm:p-12 relative overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-8">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-wider mb-4">
-                  <BookOpen className="w-3.5 h-3.5" /> High-Value Low-Barrier Entry Pass
+                  <BookOpen className="w-3.5 h-3.5" /> Entry Pass
                 </div>
 
                 <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
@@ -290,7 +661,7 @@ export const Academy: React.FC = () => {
                 </h2>
 
                 <p className="text-sm text-slate-300 mt-4 leading-relaxed font-sans max-w-2xl">
-                  The one-time $10 learning pass provides access to the listed manual and digital learning resources. Review the current inclusions and payment instructions before submitting a payment reference.
+                  The one-time $10 learning pass provides access to the listed manual and digital learning resources.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
@@ -298,7 +669,7 @@ export const Academy: React.FC = () => {
                     "Trading and market-structure learning manual",
                     "Digital learning-resource access",
                     "Ready-to-Compile MQL5 ATR Risk Snippets",
-                    "Direct Invitation to Closed Discord Desk"
+                    "Direct Invitation to Closed Discord Desk",
                   ].map((item, idx) => (
                     <div key={idx} className="flex items-center gap-2 text-xs text-slate-200">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -310,21 +681,32 @@ export const Academy: React.FC = () => {
 
               <div className="lg:col-span-4 text-center lg:text-right">
                 <div className="inline-block bg-[#06080D] border border-white/10 rounded-2xl p-6 text-center w-full max-w-xs">
-                  <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">One-Time Lifetime Price</div>
+                  <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">
+                    One-Time Lifetime Price
+                  </div>
                   <div className="text-4xl font-mono font-black text-white mt-1">
                     $10 <span className="text-xs font-sans text-slate-400 font-normal">USDT</span>
                   </div>
-                  <div className="text-[11px] text-emerald-400 font-semibold mt-1">Zero Recurring SaaS Lock-in</div>
+                  <div className="text-[11px] text-emerald-400 font-semibold mt-1">
+                    Zero Recurring SaaS Lock-in
+                  </div>
 
                   <button
-                    onClick={() => setIsModalOpen(true)}
-                    className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-[#D4AF37]/20"
+                    type="button"
+                    onClick={() =>
+                      setModalPlan({
+                        plan: "Institutional Survival Manual & Tradebook Pass",
+                        amount: 10,
+                        productId: "tradebook_10_pass",
+                      })
+                    }
+                    className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-[#D4AF37]/20 cursor-pointer"
                   >
                     Unlock Instant Access <ArrowRight className="w-3.5 h-3.5" />
                   </button>
 
                   <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-slate-400">
-                    <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> Instant Webhook & Download Delivery
+                    <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> Instant Webhook &amp; Download Delivery
                   </div>
                 </div>
               </div>
@@ -332,13 +714,20 @@ export const Academy: React.FC = () => {
           </div>
         </section>
 
-        {/* $10 Non-Custodial Crypto Checkout Modal */}
-        {isModalOpen && (
+        {modalPlan && (
           <PurchaseModal
-            plan="Institutional Survival Manual & Tradebook Pass"
-            amount={10}
-            productId="tradebook_10_pass"
-            onClose={() => setIsModalOpen(false)}
+            plan={modalPlan.plan}
+            amount={modalPlan.amount}
+            productId={modalPlan.productId}
+            onClose={() => setModalPlan(null)}
+          />
+        )}
+
+        {certificateTrack && (
+          <CertificateModal
+            trackNumber={certificateTrack.number}
+            trackTitle={certificateTrack.title}
+            onClose={() => setCertificateTrack(null)}
           />
         )}
       </div>

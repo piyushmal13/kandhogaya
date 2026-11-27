@@ -225,8 +225,41 @@ export const NewsArticleDetail: React.FC = () => {
     };
   }, [id, state]);
 
+  const [enrichedParagraphs, setEnrichedParagraphs] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    if (!article || !article.sourceUrl) return;
+    if ((article.paragraphs && article.paragraphs.length >= 2) || (article.fullBody && article.fullBody.length > 350)) {
+      return;
+    }
+    let active = true;
+    fetch("/api/intelligence/enrich", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: article.sourceUrl,
+        title: article.headline,
+        summary: article.summary,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const paragraphs = json?.data?.paragraphs;
+        if (active && Array.isArray(paragraphs) && paragraphs.length > 1) {
+          setEnrichedParagraphs(paragraphs);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [article]);
+
   const readableParagraphs = useMemo(() => {
     if (!article) return [];
+    if (enrichedParagraphs && enrichedParagraphs.length > 0) {
+      return enrichedParagraphs;
+    }
     if (article.paragraphs && article.paragraphs.length > 0) {
       return article.paragraphs;
     }
@@ -239,7 +272,7 @@ export const NewsArticleDetail: React.FC = () => {
       if (blocks.length > 0) return blocks;
     }
     return [article.summary];
-  }, [article]);
+  }, [article, enrichedParagraphs]);
 
   const handleCopyLink = async () => {
     try {

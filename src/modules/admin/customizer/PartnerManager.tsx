@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../../../lib/supabase";
+import { fetchPartnerTrackingUrl, setCachedPartnerTrackingUrl } from "../../../lib/partnerLink";
 
 interface PartnerBanner {
   id: string;
@@ -14,6 +15,36 @@ interface PartnerBanner {
 export const PartnerManager: React.FC = () => {
   const [partnerBanners, setPartnerBanners] = useState<PartnerBanner[]>([]);
   const [loading, setLoading] = useState(false);
+  const [globalPartnerLink, setGlobalPartnerLink] = useState("");
+  const [partnerLinkStatus, setPartnerLinkStatus] = useState("");
+
+  useEffect(() => {
+    void fetchPartnerTrackingUrl().then((url) => setGlobalPartnerLink(url === "/partners" ? "" : url));
+  }, []);
+
+  const handleSaveGlobalPartnerLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPartnerLinkStatus("Saving...");
+    setCachedPartnerTrackingUrl(globalPartnerLink);
+    try {
+      const adminKey = localStorage.getItem("ifx_admin_key") || sessionStorage.getItem("ifx_admin_key") || "";
+      const res = await fetch("/api/admin/partner-link", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(adminKey ? { "x-admin-key": adminKey } : {}),
+        },
+        body: JSON.stringify({ url: globalPartnerLink }),
+      });
+      if (res.ok) {
+        setPartnerLinkStatus("Saved & synced across site.");
+      } else {
+        setPartnerLinkStatus("Saved locally (enter x-admin-key to persist server-wide).");
+      }
+    } catch {
+      setPartnerLinkStatus("Saved locally.");
+    }
+  };
   
   // Partner Form State
   const [partnerForm, setPartnerForm] = useState({
@@ -126,7 +157,36 @@ export const PartnerManager: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-in fade-in duration-300">
+    <div className="space-y-6 animate-in fade-in duration-300">
+      {/* Single Partner Tracking Link Slot */}
+      <form
+        onSubmit={handleSaveGlobalPartnerLink}
+        className="bg-black/40 border border-[#D4AF37]/30 p-5 rounded-3xl flex flex-col md:flex-row md:items-end gap-4"
+      >
+        <div className="flex-1 space-y-1">
+          <label className="text-[10px] font-black uppercase tracking-widest text-[#D4AF37]">
+            Single Partner Tracking Link Slot (Academy &amp; Broker Unlock CTA)
+          </label>
+          <input
+            type="url"
+            value={globalPartnerLink}
+            onChange={(e) => setGlobalPartnerLink(e.target.value)}
+            placeholder="https://your-broker-partner.com/?ref=ifxtrades"
+            className="w-full bg-black border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs outline-none focus:border-[#D4AF37]"
+          />
+          {partnerLinkStatus && (
+            <p className="text-[11px] text-emerald-400 pt-1">{partnerLinkStatus}</p>
+          )}
+        </div>
+        <button
+          type="submit"
+          className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] text-xs font-black uppercase tracking-wider cursor-pointer shrink-0"
+        >
+          Save Partner Link
+        </button>
+      </form>
+
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
       {/* Partner Form */}
       <form onSubmit={handleSavePartner} className="lg:col-span-5 space-y-4 bg-black/40 border border-white/5 p-6 rounded-3xl">
         <h4 className="text-xs font-black text-white uppercase tracking-wider">
@@ -261,6 +321,7 @@ export const PartnerManager: React.FC = () => {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 };

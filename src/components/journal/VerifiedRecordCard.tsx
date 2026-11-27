@@ -59,12 +59,12 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
           <div>
             <div className="flex items-center gap-1.5 text-xs font-black text-[#D4AF37] tracking-wider uppercase">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{isPrivateUnverified ? 'PRIVATE TRADEBOOK AUDIT' : 'IFX SOVEREIGN VERIFIED'}</span>
+              <span>{isPrivateUnverified ? 'PRIVATE TRADEBOOK AUDIT' : 'IFX TRADEBOOK RECORD'}</span>
             </div>
             <div className="text-[10px] text-slate-300">
               {isPrivateUnverified
                 ? 'Client Self-Imported Execution History'
-                : 'Zero-Tamper Server Telemetry Verified'}
+                : 'Cryptographically Hashed Execution Log'}
             </div>
           </div>
         </div>

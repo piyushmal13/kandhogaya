@@ -4955,6 +4955,108 @@ var init_jobWorker = __esm({
   }
 });
 
+// src/lib/tinyfish.ts
+var tinyfish_exports = {};
+__export(tinyfish_exports, {
+  extractJournalismFromUrl: () => extractJournalismFromUrl
+});
+import * as cheerio from "cheerio";
+function splitParagraphs(text2) {
+  return text2.split(/\n{2,}|\r\n\r\n/).map((p) => p.replace(/\s+/g, " ").trim()).filter((p) => p.length >= 60);
+}
+async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Briefing", fallbackSummary = "") {
+  if (!url || !/^https?:\/\//i.test(url)) {
+    return {
+      url: url || "",
+      title: fallbackTitle,
+      paragraphs: fallbackSummary ? [fallbackSummary] : [],
+      summary: fallbackSummary,
+      provider: "cheerio-fallback"
+    };
+  }
+  const apiKey = process.env.TINYFISH_API_KEY;
+  if (apiKey && apiKey.trim().length > 0) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9e3);
+      const res = await fetch("https://agent.tinyfish.ai/v1/automation/run", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Key": apiKey.trim()
+        },
+        body: JSON.stringify({
+          url,
+          goal: "Extract the full article headline and main journalistic body paragraphs as clean plain text without ads or navigation."
+        }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const json = await res.json();
+        const rawText = typeof json.result === "string" && json.result || typeof json.text === "string" && json.text || typeof json.content === "string" && json.content || "";
+        const paragraphs = splitParagraphs(rawText).slice(0, 8);
+        if (paragraphs.length >= 2) {
+          return {
+            url,
+            title: fallbackTitle,
+            paragraphs,
+            summary: paragraphs[0],
+            provider: "tinyfish"
+          };
+        }
+      }
+    } catch {
+    }
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7e3);
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "IFXTrades-Editorial-Desk/1.0 (+https://www.ifxtrades.com)",
+        Accept: "text/html,application/xhtml+xml"
+      },
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const html = await res.text();
+      const $ = cheerio.load(html);
+      $("script, style, nav, footer, header, aside, form").remove();
+      const pageTitle = $("h1").first().text().trim() || $("title").text().trim() || fallbackTitle;
+      const paragraphs = [];
+      $("article p, main p, p").each((_, el) => {
+        const txt = $(el).text().replace(/\s+/g, " ").trim();
+        if (txt.length >= 60 && paragraphs.length < 8 && !paragraphs.includes(txt)) {
+          paragraphs.push(txt);
+        }
+      });
+      if (paragraphs.length > 0) {
+        return {
+          url,
+          title: pageTitle,
+          paragraphs,
+          summary: paragraphs[0],
+          provider: "cheerio-fallback"
+        };
+      }
+    }
+  } catch {
+  }
+  return {
+    url,
+    title: fallbackTitle,
+    paragraphs: fallbackSummary ? [fallbackSummary] : [],
+    summary: fallbackSummary,
+    provider: "cheerio-fallback"
+  };
+}
+var init_tinyfish = __esm({
+  "src/lib/tinyfish.ts"() {
+  }
+});
+
 // api/_index.ts
 import express from "express";
 import jwt from "jsonwebtoken";
@@ -24599,6 +24701,19 @@ app.get("/api/content/:slug", ContentController.getPostBySlug);
 app.get("/api/intelligence/home", IntelligenceController.getHome);
 app.get("/api/intelligence/events", IntelligenceController.getEvents);
 app.get("/api/intelligence/calendar", IntelligenceController.getCalendar);
+app.post("/api/intelligence/enrich", async (req, res) => {
+  try {
+    const { extractJournalismFromUrl: extractJournalismFromUrl2 } = await Promise.resolve().then(() => (init_tinyfish(), tinyfish_exports));
+    const body = req.body || {};
+    const url = typeof body.url === "string" ? body.url : "";
+    const title = typeof body.title === "string" ? body.title : "Macro Market Briefing";
+    const summary = typeof body.summary === "string" ? body.summary : "";
+    const result = await extractJournalismFromUrl2(url, title, summary);
+    return res.json({ success: true, data: result, error: null, meta: { provider: result.provider } });
+  } catch (err) {
+    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
+  }
+});
 app.get("/api/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
 app.get("/api/cron/ingest-wire", IntelligenceController.cronIngestWire);
 app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req, res) => {
@@ -24616,6 +24731,30 @@ app.post("/api/payments/verify-crypto", PaymentController.verifyCryptoTx);
 app.get("/api/payments/entitlement", PaymentController.getEntitlement);
 app.get("/api/og/blog", OgImageController.getBlogOgImage);
 app.get("/api/ads/slots", SponsorSlotController.getSlots);
+var partnerTrackingUrlMemory = "";
+app.get("/api/public/partner-link", async (_req, res) => {
+  try {
+    const { data } = await getSupabase().from("site_settings").select("value").eq("key", "partner_tracking_url").maybeSingle();
+    const url = typeof data?.value === "string" && data.value.trim() ? data.value.trim() : partnerTrackingUrlMemory;
+    return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
+  } catch {
+    return res.json({ success: true, data: { url: partnerTrackingUrlMemory || "/partners" }, error: null, meta: {} });
+  }
+});
+app.post("/api/admin/partner-link", requireAdminKey, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const url = typeof body.url === "string" ? body.url.trim() : "";
+    partnerTrackingUrlMemory = url;
+    try {
+      await getSupabase().from("site_settings").upsert({ key: "partner_tracking_url", value: url }, { onConflict: "key" });
+    } catch {
+    }
+    return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
+  } catch (err) {
+    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
+  }
+});
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);

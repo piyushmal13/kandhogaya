@@ -1068,6 +1068,19 @@ app.get("/api/content/:slug", ContentController.getPostBySlug);
 app.get("/api/intelligence/home", IntelligenceController.getHome);
 app.get("/api/intelligence/events", IntelligenceController.getEvents);
 app.get("/api/intelligence/calendar", IntelligenceController.getCalendar);
+app.post("/api/intelligence/enrich", async (req: Request, res: Response) => {
+  try {
+    const { extractJournalismFromUrl } = await import("../src/lib/tinyfish");
+    const body = (req.body || {}) as Record<string, unknown>;
+    const url = typeof body.url === "string" ? body.url : "";
+    const title = typeof body.title === "string" ? body.title : "Macro Market Briefing";
+    const summary = typeof body.summary === "string" ? body.summary : "";
+    const result = await extractJournalismFromUrl(url, title, summary);
+    return res.json({ success: true, data: result, error: null, meta: { provider: result.provider } });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Enrichment failed", meta: {} });
+  }
+});
 app.get("/api/intelligence/research/:slug", IntelligenceController.getResearchBySlug);
 app.get("/api/cron/ingest-wire", IntelligenceController.cronIngestWire);
 app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Request, res: Response) => {
@@ -1085,6 +1098,31 @@ app.post("/api/payments/verify-crypto", PaymentController.verifyCryptoTx);
 app.get("/api/payments/entitlement", PaymentController.getEntitlement);
 app.get("/api/og/blog", OgImageController.getBlogOgImage);
 app.get("/api/ads/slots", SponsorSlotController.getSlots);
+let partnerTrackingUrlMemory = "";
+app.get("/api/public/partner-link", async (_req: Request, res: Response) => {
+  try {
+    const { data } = await getSupabase().from("site_settings").select("value").eq("key", "partner_tracking_url").maybeSingle();
+    const url = typeof data?.value === "string" && data.value.trim() ? data.value.trim() : partnerTrackingUrlMemory;
+    return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
+  } catch {
+    return res.json({ success: true, data: { url: partnerTrackingUrlMemory || "/partners" }, error: null, meta: {} });
+  }
+});
+app.post("/api/admin/partner-link", requireAdminKey, async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const url = typeof body.url === "string" ? body.url.trim() : "";
+    partnerTrackingUrlMemory = url;
+    try {
+      await getSupabase().from("site_settings").upsert({ key: "partner_tracking_url", value: url }, { onConflict: "key" });
+    } catch {
+      // memory fallback already updated
+    }
+    return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
+  }
+});
 app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);

@@ -174,10 +174,10 @@ export const PartnerLogos = () => {
         if (data && data.length > 0) {
           const mapped = data.map((item) => ({
             name: "Desk Participant",
-            company: item.role || "Verified Trader",
+            company: item.role || "Trader",
             location: item.region || "Global Desk",
             quote: item.text,
-            result: item.rating === 5 ? "Institutional Grade Approved" : "Verified Client",
+            result: item.rating === 5 ? "5.0 / 5.0 Rating" : "Desk Feedback",
             avatar: "D",
             rating: item.rating || 5,
           }));
@@ -207,20 +207,20 @@ export const PartnerLogos = () => {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#00A3FF]/10 border border-[#00A3FF]/20 rounded-full mb-6">
-            <Globe className="w-3.5 h-3.5 text-[#00A3FF]" />
-            <span className="text-[10px] font-black text-[#00A3FF] uppercase tracking-widest">
-              Trusted Platform Integrations
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#D4AF37]/10 border border-[#D4AF37]/25 rounded-full mb-6">
+            <Globe className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span className="text-[10px] font-black text-[#D4AF37] uppercase tracking-widest">
+              Execution &amp; Platform Compatibility
             </span>
           </div>
           <h2 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tighter mb-4">
             Running on Platforms{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00A3FF] to-[#00E5FF]">
+            <span className="text-[#D4AF37]">
               Traders Already Trust
             </span>
           </h2>
-          <p className="text-gray-500 max-w-2xl mx-auto text-base leading-relaxed">
-            Our systematic strategies are dynamic, compliant, and powered by institutional execution networks loaded live from Supabase.
+          <p className="text-slate-400 max-w-2xl mx-auto text-base leading-relaxed">
+            Our systematic strategies and risk frameworks integrate with standard institutional execution venues and broker feeds.
           </p>
         </motion.div>
 
@@ -272,14 +272,14 @@ export const PartnerLogos = () => {
               className="text-center mb-12"
             >
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-full mb-5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#00A3FF]" />
-                <span className="text-[10px] font-black text-white/60 uppercase tracking-widest">
-                  Verified Client Outcomes
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span className="text-[10px] font-black text-white/70 uppercase tracking-widest">
+                  Trader &amp; Desk Feedback
                 </span>
               </div>
               <h3 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-                Real Performance from{" "}
-                <span className="text-[#00A3FF]">Verified Portfolios</span>
+                Real Feedback from{" "}
+                <span className="text-[#D4AF37]">Active Desks</span>
               </h3>
             </motion.div>
 

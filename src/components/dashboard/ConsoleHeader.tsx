@@ -23,16 +23,16 @@ export const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
   const isHealthy = getSupabaseHealth();
   
   // Refactored logic to satisfy SonarQube complexity audits
-  let statusColor = "bg-red-500 animate-pulse";
-  let statusText = "INITIALIZING QUANTUM PULSE • HANDSHAKING...";
+  let statusColor = "bg-amber-500";
+  let statusText = "CONNECTING WORKSTATION SESSION...";
 
   if (sessionReady) {
     if (isHealthy) {
-      statusColor = "bg-emerald-500 shadow-[0_0_10px_var(--color8)]";
-      statusText = "SYSTEMS OPERATIONAL • LIVE CONNECTION";
+      statusColor = "bg-emerald-500";
+      statusText = "DESK CONNECTED • ACTIVE SESSION";
     } else {
-      statusColor = "bg-yellow-500 animate-pulse";
-      statusText = "RESILIENCE MODE • SYNCING...";
+      statusColor = "bg-amber-500";
+      statusText = "OFFLINE CACHE • RECONNECTING...";
     }
   }
   
@@ -51,8 +51,8 @@ export const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
           </h1>
           <div className="mt-6 flex items-center gap-4 overflow-hidden">
              <div className="h-px bg-white/5 flex-1" />
-             <span className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.5em] font-mono whitespace-nowrap">
-               AUTHENTICATED NODE: {userProfile?.full_name || (user?.email ? user.email.split('@')[0].toUpperCase() : "ANONYMOUS_CORE")}
+             <span className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.4em] font-mono whitespace-nowrap">
+               TRADER SESSION: {userProfile?.full_name || (user?.email ? user.email.split('@')[0].toUpperCase() : "GUEST_DESK")}
              </span>
              <div className="h-px bg-white/5 flex-1" />
           </div>

@@ -6,7 +6,7 @@ import { fetchReviews } from "../services/reviewService";
 import { getProducts } from "../services/apiHandlers";
 import { Product } from "../types";
 
-const algoKeywords = ["algo", "algorithm", "logic", "analytical", "pattern", "neural", "automated", "system", "win rate", "institutional"];
+const algoKeywords = ["algo", "algorithm", "logic", "analytical", "pattern", "quantitative", "automated", "system", "win rate", "institutional"];
 
 const isAlgoReview = (rev: any) => {
   const role = rev.role?.toLowerCase() || "";
@@ -17,8 +17,8 @@ const isAlgoReview = (rev: any) => {
 const ALGO_FEATURES = [
   {
     icon: Cpu,
-    title: "Neural Logic Engine",
-    desc: "Advanced architectural mapping of order-flow imbalances across 28 global currency pairs with adaptive weighting.",
+    title: "Systematic Logic Engine",
+    desc: "Structured architectural mapping of order-flow imbalances across 28 global currency pairs with transparent rules.",
     color: "emerald",
   },
   {
@@ -31,22 +31,22 @@ const ALGO_FEATURES = [
     icon: ShieldCheck,
     title: "Protocol Hardening",
     desc: "Hard-coded news event pausing — all analysis pipelines halt during high-impact fundamental releases.",
-    color: "violet",
+    color: "gold",
   },
 ];
 
 const colorMap: Record<string, { bg: string; border: string; text: string; glow: string }> = {
-  emerald: { bg: "bg-emerald-500/[0.07]", border: "border-emerald-500/[0.12]", text: "text-emerald-400", glow: "group-hover:shadow-[0_0_40px_rgba(16,185,129,0.15)]" },
-  cyan: { bg: "bg-cyan-500/[0.07]", border: "border-cyan-500/[0.12]", text: "text-cyan-400", glow: "group-hover:shadow-[0_0_40px_rgba(6,182,212,0.15)]" },
-  violet: { bg: "bg-violet-500/[0.07]", border: "border-violet-500/[0.12]", text: "text-violet-400", glow: "group-hover:shadow-[0_0_40px_rgba(139,92,246,0.15)]" },
+  emerald: { bg: "bg-emerald-500/[0.07]", border: "border-emerald-500/[0.15]", text: "text-emerald-400", glow: "group-hover:shadow-[0_0_40px_rgba(16,185,129,0.12)]" },
+  cyan: { bg: "bg-sky-500/[0.07]", border: "border-sky-500/[0.15]", text: "text-[#38BDF8]", glow: "group-hover:shadow-[0_0_40px_rgba(56,189,248,0.12)]" },
+  gold: { bg: "bg-[#D4AF37]/[0.07]", border: "border-[#D4AF37]/[0.20]", text: "text-[#D4AF37]", glow: "group-hover:shadow-[0_0_40px_rgba(212,175,55,0.12)]" },
 };
 
 // Animated algo stats ticker
 const ALGO_STATS = [
-  { label: "Probability Rate", value: "High", suffix: "" },
+  { label: "Execution Mode", value: "Systematic", suffix: "" },
   { label: "Instruments", value: "40", suffix: "+" },
   { label: "Signals/Month", value: "240", suffix: "+" },
-  { label: "Logic Type", value: "Neural", suffix: "" },
+  { label: "Logic Type", value: "White-Box", suffix: "" },
 ];
 
 const CountUp = ({ target, suffix = "" }: { target: string; suffix?: string }) => {
@@ -72,7 +72,7 @@ const CountUp = ({ target, suffix = "" }: { target: string; suffix?: string }) =
     requestAnimationFrame(raf);
   }, [isInView, num, isFloat, suffix]);
 
-  if (target === "High" || target === "Neural") {
+  if (target === "Systematic" || target === "White-Box") {
     return <span>{target}</span>;
   }
 

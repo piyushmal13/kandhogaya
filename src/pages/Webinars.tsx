@@ -6,12 +6,29 @@ import {
   Award,
   BookOpen,
   Calendar,
+  CalendarPlus,
   Clock,
   HelpCircle,
   ShieldCheck,
   Users,
   Video,
 } from "lucide-react";
+
+function buildWebinarGoogleCalendarUrl(webinar: NormalizedWebinar): string {
+  const start = new Date(webinar.dateTime);
+  if (Number.isNaN(start.getTime())) {
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE";
+  }
+  const end = new Date(start.getTime() + 60 * 60 * 1000);
+  const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `[IFXTrades Webinar] ${webinar.title}`,
+    dates: `${fmt(start)}/${fmt(end)}`,
+    details: `${webinar.description}\n\nRegister / Join: https://www.ifxtrades.com/webinars/${encodeURIComponent(webinar.slug || webinar.id)}`,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
 import { useWebinars } from "@/hooks/useWebinars";
 import { WebinarCardSkeleton } from "@/components/ui/Skeleton";
 import { PageMeta } from "@/components/site/PageMeta";
@@ -376,7 +393,7 @@ export const Webinars: React.FC = () => {
                         <span
                           className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider ${
                             webinar.status === "live"
-                              ? "bg-rose-500 text-white animate-pulse"
+                              ? "bg-rose-500 text-white"
                               : webinar.status === "past"
                               ? "border border-white/15 bg-[#06080D]/80 text-slate-300"
                               : "bg-[#D4AF37] text-[#06080D]"
@@ -471,6 +488,21 @@ export const Webinars: React.FC = () => {
                               </div>
                             )}
                           </div>
+                        )}
+
+                        {webinar.status !== "past" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              window.open(buildWebinarGoogleCalendarUrl(webinar), "_blank", "noopener,noreferrer");
+                            }}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D4AF37] hover:underline cursor-pointer"
+                          >
+                            <CalendarPlus className="h-3.5 w-3.5" />
+                            Add to Google Calendar
+                          </button>
                         )}
 
                         <div className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2.5 text-xs font-bold text-[#06080D] transition group-hover:bg-[#e6c86e]">

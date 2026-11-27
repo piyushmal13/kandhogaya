@@ -134,9 +134,9 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
       <div className="relative z-10 p-5 md:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 md:gap-8">
         <div className="max-w-2xl">
           <div className="flex items-center gap-4 mb-3 lg:mb-4">
-            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[7px] md:text-[8px] font-black uppercase tracking-[0.2em]">
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/25 text-[#D4AF37] text-[7px] md:text-[8px] font-black uppercase tracking-[0.2em]">
               <Shield className="w-2.5 h-2.5" />
-              {isInstitutional ? "Institutional Broadcast" : "Sovereign Node"}
+              {isInstitutional ? "Institutional Briefing" : "Partner Desk"}
             </div>
           </div>
 
@@ -175,13 +175,13 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
             {isInstitutional && (
               <div className="flex items-center gap-4 py-2.5 px-4 rounded-xl bg-white/5 border border-white/10">
                 <div className="flex flex-col">
-                  <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest leading-none mb-1">1.2K+ Connected</span>
-                  <span className="text-[7px] text-white/30 uppercase tracking-widest">Active Nodes</span>
+                  <span className="text-[9px] font-black text-[#D4AF37] uppercase tracking-widest leading-none mb-1">Open Access</span>
+                  <span className="text-[7px] text-white/40 uppercase tracking-widest">Desk Briefing</span>
                 </div>
                 <div className="w-px h-4 bg-white/10" />
                 <div className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
-                  <span className="text-[9px] font-black text-white uppercase tracking-widest">Audited</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span className="text-[9px] font-black text-white uppercase tracking-widest">Est. 2018</span>
                 </div>
               </div>
             )}
@@ -190,14 +190,13 @@ export const AdBanner: React.FC<{ placement?: string }> = ({ placement = "webina
 
         <div className="hidden lg:flex items-center gap-8 shrink-0">
           <div className="relative">
-            <div className="absolute inset-0 bg-blue-500/10 blur-[40px] rounded-full animate-pulse" />
-            <div className="relative p-6 lg:p-8 rounded-[2.5rem] bg-black/40 backdrop-blur-2xl border border-white/10 flex flex-col items-center gap-4 shadow-2xl">
-              <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-                <Users className="w-6 h-6 lg:w-8 lg:h-8 text-blue-500" />
+            <div className="relative p-6 lg:p-8 rounded-[2.5rem] bg-black/40 backdrop-blur-2xl border border-[#D4AF37]/20 flex flex-col items-center gap-4 shadow-2xl">
+              <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/25 flex items-center justify-center">
+                <Users className="w-6 h-6 lg:w-8 lg:h-8 text-[#D4AF37]" />
               </div>
               <div className="text-center">
-                <div className="text-lg lg:text-xl font-black text-white tracking-tighter uppercase">Vault Access</div>
-                <div className="text-[8px] font-black text-white/30 uppercase tracking-[0.3em]">Verified Tier</div>
+                <div className="text-lg lg:text-xl font-black text-white tracking-tighter uppercase">Desk Access</div>
+                <div className="text-[8px] font-black text-white/40 uppercase tracking-[0.3em]">Institutional Tier</div>
               </div>
             </div>
           </div>
