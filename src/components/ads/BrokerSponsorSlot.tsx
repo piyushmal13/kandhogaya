@@ -118,7 +118,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     sponsor_slug: "exness-institutional",
     brand_name: "Exness Institutional",
     badge_text: "FEATURED VENUE",
-    headline: "Zero Spread Spikes & Flexible Multi-Asset Settlement Rails",
+    headline: "Zero Spread Spikes & Institutional ECN Execution",
     offer_copy: "Trade spot gold and currencies with transparent historical tick logs and instant funding rails.",
     cta_label: "Explore Exness ECN",
     cta_url: "/brokers?partner=exness",
@@ -456,7 +456,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
       </Link>
     );
 
-  // 1. TOP LIQUIDITY BAR: Sleek, transparent fintech styling, mobile-first proportion
+  // 1. TOP LIQUIDITY BAR: Ultra-compact 36px mobile-first strip showing full brand clearly
   if (activeVariant === "bar") {
     return (
       <div
@@ -465,32 +465,54 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
         aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
         className={`w-full border-b border-white/[0.08] bg-[#080B12]/90 backdrop-blur-md text-white select-none ${className}`}
       >
-        <div className="mx-auto flex min-h-[38px] max-w-[1440px] items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6 lg:px-10">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37]/90 shrink-0">
+        <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between gap-2 px-3 text-xs sm:px-6 lg:px-10">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#D4AF37]/90 shrink-0">
               Sponsored
             </span>
-            <span className="text-white/20 shrink-0">·</span>
+            <span className="text-white/25 shrink-0">·</span>
             {showLogo && activeSlot.logo_url && (
               <img
                 src={activeSlot.logo_url}
                 alt={`${activeSlot.brand_name} partner logo`}
                 onError={() => setLogoError(true)}
-                className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded object-contain shrink-0"
+                className="hidden sm:block h-3.5 w-3.5 rounded object-contain shrink-0"
               />
             )}
-            <span className="truncate font-semibold text-[#F8FAFC] text-[11.5px] sm:text-xs tracking-tight">{activeSlot.brand_name}</span>
-            <span className="hidden truncate text-slate-400 md:inline">· {activeSlot.headline}</span>
+            <span className="whitespace-nowrap font-semibold text-[#F8FAFC] text-[11.5px] sm:text-xs tracking-tight shrink-0">
+              {activeSlot.brand_name}
+            </span>
+            <span className="hidden truncate text-slate-400 lg:inline">· {activeSlot.headline}</span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0 font-mono">
             {activeSlot.spread_benchmark && (
-              <span className="hidden lg:inline text-emerald-400/90 text-[10px]">
+              <span className="hidden xl:inline text-emerald-400/90 text-[10px]">
                 {activeSlot.spread_benchmark}
               </span>
             )}
-            {renderCta(
-              "inline-flex h-7 items-center gap-1 rounded-md border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-2.5 text-center font-mono text-[10px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+            {useAnchorTag ? (
+              <a
+                href={targetHref}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer sponsored" : isServerRedirect ? "sponsored" : undefined}
+                onClick={handleClick}
+                className="inline-flex h-6 items-center gap-1 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+              >
+                <span className="sm:hidden">Visit</span>
+                <span className="hidden sm:inline">{activeSlot.cta_label}</span>
+                <ArrowUpRight className="h-3 w-3 shrink-0" />
+              </a>
+            ) : (
+              <Link
+                to={targetHref}
+                onClick={handleClick}
+                className="inline-flex h-6 items-center gap-1 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+              >
+                <span className="sm:hidden">Visit</span>
+                <span className="hidden sm:inline">{activeSlot.cta_label}</span>
+                <ArrowUpRight className="h-3 w-3 shrink-0" />
+              </Link>
             )}
           </div>
         </div>

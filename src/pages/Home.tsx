@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
-import { PaymentGateways } from "../components/home/PaymentGateways";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
 
@@ -94,11 +93,11 @@ const PRODUCT_TOOLS = [
   },
   {
     icon: GraduationCap,
-    tag: "TRACK 01 FREE",
-    title: "Quantitative Academy",
-    desc: "Track 01 is free forever. Complete all 5 tracks, pass Q&A checks, and claim your certificate.",
+    tag: "FREE TRACK 01",
+    title: "Research & Academy",
+    desc: "6-lesson zero-to-mastery trading manual free forever, paired with deep quantitative playbooks.",
     to: "/academy",
-    cta: "Start Free",
+    cta: "Start Manual",
   },
   {
     icon: Calculator,
@@ -210,45 +209,45 @@ export const Home: React.FC = () => {
             HERO: CONCISE FINTECH DESK + $10/MO PRO PERKS + VOLATILITY HOOKS
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-[#06080D]">
-          <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1.05fr_0.95fr] lg:divide-x lg:divide-white/[0.08]">
-            {/* Left Column: Crisp Copy, Translucent CTAs & Sponsored Webinar Spotlight */}
-            <div className="flex flex-col justify-between gap-7 px-4 py-8 sm:px-8 lg:px-10 lg:py-12">
+          <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[1.08fr_0.92fr] lg:divide-x lg:divide-white/[0.08]">
+            {/* Left Column: Crisp Copy, Translucent CTAs & Open Webinar Spotlight */}
+            <div className="flex flex-col justify-between gap-8 px-4 py-7 sm:px-8 lg:px-10 lg:py-12">
               <div className="space-y-4">
-                <h1 className="max-w-xl text-2xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[42px]">
-                  Disciplined trading tools, macro news &amp; sponsored desks.
+                <h1 className="max-w-xl text-[26px] font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[42px]">
+                  Precision Tradebook, macro news &amp; custom desk software.
                 </h1>
 
                 <p className="max-w-lg text-sm leading-relaxed text-[#CBD5E1]">
-                  Built for independent forex and gold traders. Log trades fast, track macro catalysts, and protect funded accounts.
+                  Built for disciplined forex and gold traders. Log MT5 tickets cleanly, track high-impact macro releases, and eliminate prop drawdown surprises.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2.5 pt-2">
                   <Link
                     to="/journal"
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/[0.12] px-4 font-mono text-xs font-bold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/[0.14] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
                   >
                     Open Tradebook <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.03] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-md transition hover:border-[#D4AF37]/50 hover:text-white"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-md transition hover:border-[#D4AF37]/50 hover:text-white"
                   >
-                    Market News <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    Markets &amp; News <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/calendar"
-                    className="inline-flex h-10 items-center gap-1.5 px-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37] hover:underline"
+                    className="inline-flex h-10 items-center gap-1.5 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37] hover:underline"
                   >
                     <CalendarDays className="h-3.5 w-3.5" />
-                    Explore Calendar
+                    Calendar
                   </Link>
                 </div>
               </div>
 
-              {/* Sponsored Webinar Spotlight Card */}
-              <div className="overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D121D]/90">
-                <div className="grid sm:grid-cols-[180px_1fr]">
-                  <div className="relative aspect-video sm:aspect-auto sm:h-full bg-[#06080D]">
+              {/* Clean Hairline Sponsored Webinar Spotlight (Un-boxed editorial layout) */}
+              <div className="border-t border-white/[0.08] pt-6">
+                <div className="grid items-center gap-4 sm:grid-cols-[170px_1fr]">
+                  <div className="relative aspect-video overflow-hidden rounded-lg bg-[#0D121D]">
                     <img
                       src={featuredWebinar?.cover_image_url || featuredWebinar?.webinar_image_url || "/webinar_masterclass.png"}
                       alt={featuredWebinar?.title || "Sponsored Desk Briefing"}
@@ -257,12 +256,12 @@ export const Home: React.FC = () => {
                       }}
                       className="h-full w-full object-cover"
                     />
-                    <span className="absolute left-2.5 top-2.5 rounded border border-white/15 bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#D4AF37] backdrop-blur-sm">
-                      Sponsored Session
+                    <span className="absolute left-2 top-2 rounded bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#D4AF37] backdrop-blur-sm">
+                      Live Desk
                     </span>
                   </div>
 
-                  <div className="flex flex-col justify-between gap-3 p-4">
+                  <div className="flex flex-col justify-between gap-2.5">
                     <div className="space-y-1">
                       <div className="font-mono text-[10px] text-[#38BDF8]">
                         {featuredWebinar?.sponsor_brand_name || featuredWebinar?.sponsor_broker_name
@@ -277,15 +276,15 @@ export const Home: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Link
                         to={featuredWebinar ? `/webinars/${featuredWebinar.id}` : "/webinars"}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-3 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
                       >
                         Reserve Seat <ArrowRight className="h-3 w-3" />
                       </Link>
                       <Link
-                        to="/academy"
-                        className="inline-flex h-8 items-center rounded-md border border-white/10 px-3 font-mono text-[11px] text-slate-300 transition hover:border-white/25 hover:text-white"
+                        to="/academy#curriculum-tracks"
+                        className="inline-flex h-8 items-center rounded-full border border-white/10 px-3.5 font-mono text-[11px] text-slate-300 transition hover:border-white/25 hover:text-white"
                       >
-                        Free Track 01
+                        Free Track 01 Manual
                       </Link>
                     </div>
                   </div>
@@ -293,17 +292,16 @@ export const Home: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: $10/Month Pro Tradebook Value + High-Impact Calendar Hooks */}
-            <div className="flex flex-col justify-between gap-6 bg-[#080C14] px-4 py-7 sm:px-8 lg:py-10">
-              {/* $10/month Pro Tradebook Conversion Card */}
-              <div className="rounded-xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 space-y-4">
+            {/* Right Column: $10/Month Pro Tradebook + High-Impact Calendar Hooks */}
+            <div className="flex flex-col justify-between gap-7 border-t border-white/[0.08] bg-[#080C14]/70 px-4 py-7 sm:px-8 lg:border-t-0 lg:py-12">
+              <div className="border-l-2 border-[#D4AF37]/60 pl-4 space-y-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
                       Tradebook Pro · Monthly Pass
                     </span>
-                    <h2 className="mt-1 text-lg font-bold text-white">
-                      Why serious traders upgrade for $10/mo
+                    <h2 className="mt-0.5 text-lg font-bold text-white">
+                      Unlock Risk Guard &amp; Statement Sync
                     </h2>
                   </div>
                   <div className="text-right shrink-0">
@@ -312,7 +310,7 @@ export const Home: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {PRO_TRADEBOOK_PERKS.map((perk) => (
                     <div key={perk} className="flex items-start gap-2 text-xs text-slate-300">
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
@@ -321,13 +319,13 @@ export const Home: React.FC = () => {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <span className="font-mono text-[11px] text-slate-400">
-                    Try 10 local trades free · Coupons supported
+                    10 local trades free · Promo coupons active
                   </span>
                   <Link
                     to="/journal"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] px-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] px-3.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
                   >
                     Launch Tradebook <ArrowRight className="h-3 w-3" />
                   </Link>
@@ -538,13 +536,13 @@ export const Home: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 divide-y divide-white/[0.08] md:grid-cols-2 md:divide-y-0 md:gap-8 lg:grid-cols-3">
               {PRODUCT_TOOLS.map((item) => {
                 const Icon = item.icon;
                 return (
                   <article
                     key={item.to}
-                    className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#0D121D] p-5 transition hover:border-[#D4AF37]/40"
+                    className="flex flex-col justify-between py-5 md:border-t md:border-white/[0.08] md:py-0 md:pt-5"
                   >
                     <div>
                       <div className="flex items-center justify-between">
@@ -553,13 +551,13 @@ export const Home: React.FC = () => {
                         </span>
                         <Icon className="h-4 w-4 text-[#D4AF37]" />
                       </div>
-                      <h3 className="mt-3 text-base font-semibold text-white">{item.title}</h3>
+                      <h3 className="mt-2.5 text-base font-semibold text-white">{item.title}</h3>
                       <p className="mt-1.5 text-xs leading-5 text-slate-400">{item.desc}</p>
                     </div>
                     <div className="mt-4">
                       <Link
                         to={item.to}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/[0.06] px-3 font-mono text-[11px] font-semibold text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/[0.06] px-3.5 font-mono text-[11px] font-semibold text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
                       >
                         {item.cta} <ArrowUpRight className="h-3 w-3" />
                       </Link>
@@ -593,14 +591,14 @@ export const Home: React.FC = () => {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 md:hidden">
+            <div className="divide-y divide-white/[0.08] md:hidden">
               {brokers.map((b) => {
                 const logoSrc = BROKER_LOGO_MAP[b.slug];
                 return (
-                  <article key={b.slug} className="rounded-xl border border-white/10 bg-[#0D121D] p-4">
+                  <article key={b.slug} className="py-3.5">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#06080D] p-1.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/10 bg-[#06080D] p-1">
                           {logoSrc ? (
                             <img src={logoSrc} alt={`${b.name} logo`} className="h-full w-full object-contain" />
                           ) : (
@@ -614,7 +612,7 @@ export const Home: React.FC = () => {
                       </div>
                       <Link
                         to={`/brokers#${b.slug}`}
-                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-[#D4AF37]/40 bg-[#D4AF37]/[0.08] px-3 font-mono text-[10px] font-semibold uppercase text-[#F8FAFC]"
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/[0.08] px-3.5 font-mono text-[10px] font-semibold uppercase text-[#F8FAFC]"
                       >
                         Inspect
                       </Link>
@@ -696,21 +694,21 @@ export const Home: React.FC = () => {
                 Research &amp; Quantitative Playbooks
               </h2>
               <Link
-                to="/blog"
+                to="/academy#research-briefs"
                 className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
               >
-                All Research <ArrowRight className="h-3.5 w-3.5" />
+                Open Research &amp; Academy <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-3">
               {blogs.map((post) => (
                 <Link
                   key={post.slug}
                   to={`/blog/${post.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-[#0D121D] transition hover:border-[#D4AF37]/40"
+                  className="group flex flex-col border-t border-white/10 pt-4 transition hover:border-[#D4AF37]/60"
                 >
-                  <div className="aspect-[1200/630] w-full overflow-hidden border-b border-white/[0.08] bg-[#06080D]">
+                  <div className="aspect-[1200/630] w-full overflow-hidden rounded-lg bg-[#0D121D]">
                     <img
                       src={post.image_url || DEFAULT_FALLBACK_COVER}
                       alt={post.title}
@@ -720,17 +718,17 @@ export const Home: React.FC = () => {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   </div>
-                  <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+                  <div className="flex flex-1 flex-col justify-between pt-3">
                     <div>
                       <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider">
                         <span className="font-semibold text-[#38BDF8]">{post.category}</span>
                         <span className="text-slate-500">{post.reading_time}</span>
                       </div>
-                      <h3 className="mt-2 text-base font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
+                      <h3 className="mt-1.5 text-base font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
                         {post.title}
                       </h3>
                     </div>
-                    <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5 font-mono text-[10px] text-slate-400">
+                    <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] text-slate-400">
                       <span>{post.author}</span>
                       <span className="inline-flex items-center gap-1 text-[#D4AF37]">
                         Read <BookOpen className="h-3 w-3" />
@@ -742,8 +740,6 @@ export const Home: React.FC = () => {
             </div>
           </div>
         </section>
-
-        <PaymentGateways />
 
         {/* =====================================================================
             SECTION 6: COMPACT STRATEGY INTAKE FORM
@@ -761,11 +757,16 @@ export const Home: React.FC = () => {
                 Explicit rule engineering with full source code handover.
               </p>
 
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
                 {CUSTOM_ALGO_STEPS.map((step) => (
-                  <div key={step.n} className="rounded-lg border border-white/[0.08] bg-[#0D121D] p-3">
-                    <div className="font-mono text-[10px] font-bold text-[#D4AF37]">{step.n} · {step.title}</div>
-                    <div className="mt-1 text-[11px] text-slate-400">{step.detail}</div>
+                  <div key={step.n} className="flex items-baseline gap-3 py-2.5">
+                    <span className="font-mono text-[10px] font-bold text-[#D4AF37] shrink-0">
+                      {step.n}
+                    </span>
+                    <div className="text-xs">
+                      <span className="font-semibold text-white">{step.title}</span>
+                      <span className="text-slate-400"> — {step.detail}</span>
+                    </div>
                   </div>
                 ))}
               </div>

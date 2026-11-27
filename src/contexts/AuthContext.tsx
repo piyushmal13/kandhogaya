@@ -166,6 +166,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         
         if (isMountedRef.current) {
           setSession(currentSession);
+          try {
+            if (currentSession?.access_token) {
+              sessionStorage.setItem("ifx_admin_jwt", currentSession.access_token);
+            } else {
+              sessionStorage.removeItem("ifx_admin_jwt");
+            }
+          } catch {
+            // ignore storage errors
+          }
           const currentUser = currentSession?.user ?? null;
           setUser(currentUser);
 
@@ -189,6 +198,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       if (!isMountedRef.current) return;
+
+      try {
+        if (newSession?.access_token) {
+          sessionStorage.setItem("ifx_admin_jwt", newSession.access_token);
+        } else {
+          sessionStorage.removeItem("ifx_admin_jwt");
+        }
+      } catch {
+        // ignore storage errors
+      }
 
       if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
         clearCache();

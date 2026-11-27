@@ -41,6 +41,7 @@ import { SponsorSlotController } from "../server-api/controllers/SponsorSlotCont
 import { CrmOffloadController } from "../server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "../server-api/controllers/AdminAiOpsController";
 import { CronController } from "../server-api/controllers/CronController";
+import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "../server-api/utils/crmAccess";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -131,16 +132,11 @@ const authenticate = async (req: any, res: Response, next: NextFunction) => {
   }
 };
 
-/** Admin Header Guard (x-admin-key) */
-const requireAdminKey = (req: Request, res: Response, next: NextFunction) => {
-  const adminKey = getAdminSecretKey();
-  if (!adminKey) return res.status(503).json({ success: false, error: "Admin authentication is not configured" });
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  if (!provided || provided !== adminKey) {
-    return res.status(401).json({ success: false, error: "Unauthorized: Invalid Admin Clearance" });
-  }
-  next();
-};
+/** Admin Clearance Guard (Owner email, Active CRM Team Seat, or x-admin-key) */
+const requireAdminKey = requireCrmAccess;
+
+app.use(["/api/admin", "/api/crm"], attachCrmPrincipal);
+app.get("/api/admin/session", getCrmSession);
 
 // ============================================================================
 // SYSTEM & HEALTH ENDPOINTS

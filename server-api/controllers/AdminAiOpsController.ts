@@ -47,9 +47,17 @@ async function ensureOpsTables() {
     email TEXT NOT NULL,
     role TEXT NOT NULL,
     desk_region TEXT NOT NULL DEFAULT 'Global',
+    permissions_json TEXT NOT NULL DEFAULT '[]',
     active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
   )`);
+  try {
+    await client.execute(
+      `ALTER TABLE crm_staff_seats ADD COLUMN permissions_json TEXT NOT NULL DEFAULT '[]'`
+    );
+  } catch {
+    // Column already exists
+  }
   await client.execute(`CREATE TABLE IF NOT EXISTS admin_rss_sources (
     id TEXT PRIMARY KEY,
     url TEXT NOT NULL,
@@ -98,15 +106,25 @@ export class AdminAiOpsController {
             client.execute(`SELECT * FROM admin_ai_config WHERE id = 'default' LIMIT 1`),
             client.execute(`SELECT id, slug, title, category, cover_url, status, created_at FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 20`),
           ]);
-          seats = (sRes.rows || []).map((r: any) => ({
-            id: String(r.id),
-            full_name: String(r.full_name),
-            email: String(r.email),
-            role: String(r.role),
-            desk_region: String(r.desk_region || "Global"),
-            active: Boolean(r.active),
-            created_at: String(r.created_at),
-          }));
+          seats = (sRes.rows || []).map((r: any) => {
+            let permissions: string[] = [];
+            try {
+              const parsed = JSON.parse(String(r.permissions_json || "[]"));
+              if (Array.isArray(parsed)) permissions = parsed.map(String);
+            } catch {
+              permissions = [];
+            }
+            return {
+              id: String(r.id),
+              full_name: String(r.full_name),
+              email: String(r.email),
+              role: String(r.role),
+              desk_region: String(r.desk_region || "Global"),
+              permissions,
+              active: Boolean(r.active),
+              created_at: String(r.created_at),
+            };
+          });
           if (aRes.rows?.[0]?.custom_endpoint_url) {
             setRuntimeCustomAiEndpoint(
               String(aRes.rows[0].custom_endpoint_url),
@@ -257,9 +275,23 @@ export class AdminAiOpsController {
     try {
       const fullName = String(req.body?.full_name || "").trim();
       const email = String(req.body?.email || "").trim().toLowerCase();
-      const validRoles = ["OWNER", "BDM_BROKER", "ACCOUNT_MANAGER", "CONTENT_EDITOR", "QUANT_ANALYST"];
-      const role = validRoles.includes(String(req.body?.role)) ? String(req.body.role) : "ACCOUNT_MANAGER";
+      const validRoles = [
+        "OWNER",
+        "ADMIN",
+        "WEBINAR_MANAGER",
+        "SPONSOR_MANAGER",
+        "BDM_BROKER",
+        "ACCOUNT_MANAGER",
+        "CONTENT_EDITOR",
+        "QUANT_ANALYST",
+      ];
+      const requestedRole = String(req.body?.role || "").toUpperCase();
+      const role = validRoles.includes(requestedRole) ? requestedRole : "ACCOUNT_MANAGER";
       const deskRegion = String(req.body?.desk_region || "Global").trim();
+      const rawPerms = Array.isArray(req.body?.permissions)
+        ? req.body.permissions.map((p: unknown) => String(p).trim()).filter(Boolean)
+        : [];
+      const permissionsJson = JSON.stringify(rawPerms);
 
       if (!fullName || !email.includes("@")) {
         res.status(400).json({ success: false, data: null, error: "Valid employee full_name and email are required", meta: {} });
@@ -272,13 +304,32 @@ export class AdminAiOpsController {
         return;
       }
 
-      const id = `seat_${crypto.randomUUID()}`;
-      await client.execute({
-        sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)`,
-        args: [id, fullName, email, role, deskRegion, new Date().toISOString()],
+      const existing = await client.execute({
+        sql: `SELECT id FROM crm_staff_seats WHERE lower(email) = ? LIMIT 1`,
+        args: [email],
       });
+      const existingId = existing.rows?.[0]?.id ? String(existing.rows[0].id) : "";
+      const id = existingId || `seat_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
 
-      res.status(201).json({ success: true, data: { id, full_name: fullName, email, role, desk_region: deskRegion, active: true }, error: null, meta: {} });
+      if (existingId) {
+        await client.execute({
+          sql: `UPDATE crm_staff_seats SET full_name = ?, role = ?, desk_region = ?, permissions_json = ?, active = 1 WHERE id = ?`,
+          args: [fullName, role, deskRegion, permissionsJson, id],
+        });
+      } else {
+        await client.execute({
+          sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, permissions_json, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+          args: [id, fullName, email, role, deskRegion, permissionsJson, nowIso],
+        });
+      }
+
+      res.status(existingId ? 200 : 201).json({
+        success: true,
+        data: { id, full_name: fullName, email, role, desk_region: deskRegion, permissions: rawPerms, active: true },
+        error: null,
+        meta: {},
+      });
     } catch (err: any) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving team seat", meta: {} });
     }

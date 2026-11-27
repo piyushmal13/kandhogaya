@@ -2,19 +2,20 @@ import { Request, Response } from "express";
 import { supabaseAdmin as supabase } from "../utils/supabase";
 import { logger } from "../config";
 
-/** Validates the x-admin-key header against ADMIN_SECRET_KEY env var */
+/** Validates owner/staff CRM session OR x-admin-key header */
 function authorizeAdmin(req: Request, res: Response): boolean {
+  const crmPrincipal = (req as { crmPrincipal?: { authorized?: boolean } }).crmPrincipal;
+  if (crmPrincipal?.authorized) return true;
+  const user = (req as { user?: { role?: string } }).user;
+  if (user && ["admin", "agent", "sales_agent"].includes(String(user.role || ""))) return true;
+
   const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
-  if (!adminKey) {
-    res.status(503).json({ error: "Admin facility is not configured." });
-    return false;
-  }
   const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  if (!provided || provided !== adminKey) {
-    res.status(401).json({ error: "Unauthorized — invalid admin key." });
-    return false;
+  if (adminKey && provided === adminKey) {
+    return true;
   }
-  return true;
+  res.status(401).json({ error: "Unauthorized — owner email or admin key required." });
+  return false;
 }
 
 // ── Generic CRUD helpers ───────────────────────────────────────────────────────

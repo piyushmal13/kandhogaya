@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { name: "Calendar", path: "/calendar" },
   { name: "Tradebook", path: "/journal" },
   { name: "Webinars", path: "/webinars" },
-  { name: "Research & Blogs", path: "/blog" },
+  { name: "Research & Academy", path: "/academy" },
   { name: "Brokers", path: "/brokers" },
   { name: "Calculators", path: "/calculators" },
   { name: "Custom Algos", path: "/algorithms" },
@@ -56,7 +56,10 @@ export const Navbar: React.FC = () => {
               (item.path === "/intelligence" && location.pathname.startsWith("/intelligence")) ||
               (item.path === "/journal" && location.pathname.startsWith("/journal")) ||
               (item.path === "/webinars" && location.pathname.startsWith("/webinars")) ||
-              (item.path === "/blog" && (location.pathname.startsWith("/blog") || location.pathname === "/research")) ||
+              (item.path === "/academy" &&
+                (location.pathname.startsWith("/academy") ||
+                  location.pathname.startsWith("/blog") ||
+                  location.pathname === "/research")) ||
               (item.path === "/calculators" && location.pathname.startsWith("/calculators"));
             return (
               <Link

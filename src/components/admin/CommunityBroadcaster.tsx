@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { getAdminAuthHeaders } from "../../lib/adminAuth";
 import {
   Send,
   Radio,
@@ -82,8 +83,6 @@ export const CommunityBroadcaster: React.FC = () => {
   const [whatsappDirectLink, setWhatsappDirectLink] = useState("");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  const adminKey = typeof window !== "undefined" ? sessionStorage.getItem("ifx_admin_key") || "" : "";
-
   // Fetch status and history
   const loadStatusAndHistory = async () => {
     setLoading(true);
@@ -91,7 +90,7 @@ export const CommunityBroadcaster: React.FC = () => {
       const [statusRes, histRes] = await Promise.all([
         fetch("/api/broadcast/status"),
         fetch("/api/broadcast/history", {
-          headers: { "x-admin-key": adminKey }
+          headers: getAdminAuthHeaders()
         })
       ]);
 
@@ -156,10 +155,7 @@ export const CommunityBroadcaster: React.FC = () => {
     try {
       const res = await fetch("/api/broadcast/generate-ai-brief", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-key": adminKey,
-        },
+        headers: getAdminAuthHeaders(),
         body: JSON.stringify({
           topic: headline || `Institutional ${type.replace("_", " ")} update`,
           channel: channel === "LINKEDIN" ? "LINKEDIN" : "COMMUNITY",
@@ -190,10 +186,7 @@ export const CommunityBroadcaster: React.FC = () => {
     try {
       const res = await fetch("/api/broadcast/dispatch", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-key": adminKey
-        },
+        headers: getAdminAuthHeaders(),
         body: JSON.stringify({
           channel,
           type,

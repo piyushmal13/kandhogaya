@@ -28,7 +28,7 @@ const FOOTER_GROUPS: FooterGroup[] = [
     links: [
       { label: "Economic calendar", to: "/calendar" },
       { label: "Market intelligence", to: "/intelligence" },
-      { label: "Research & insights", to: "/blog" },
+      { label: "Research & Academy", to: "/academy" },
       { label: "Webinars", to: "/webinars" },
     ],
   },
@@ -99,37 +99,10 @@ export const Footer: React.FC = () => (
         </div>
       </div>
 
-      <div className="grid gap-4 border-b border-white/10 py-7 text-xs leading-6 text-[#CBD5E1] md:grid-cols-[1fr_1.4fr]">
-        <div className="space-y-1">
-          <p className="font-semibold text-[#F8FAFC]">
-            Independent technology &amp; research publisher. Non-broker status.
-          </p>
-          <p className="text-slate-300">
-            Digital operations without retail brokerage branches or client fund custody.
-          </p>
-        </div>
-        <p className="text-slate-300">
-          IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, store broker investor passwords, execute retail orders, or act as a broker-dealer. Trading foreign exchange, CFDs, and digital assets involves substantial risk and may result in loss of capital. Research, webinars, calculators, and custom tools are informational and are not investment advice.
-        </p>
-      </div>
-
       <div className="space-y-4 pt-6 text-xs leading-6 text-slate-300">
-        <p className="border-b border-white/10 pb-4">
-          <strong className="font-semibold text-[#D4AF37]">
-            Sponsored Content &amp; Affiliate Disclosure:
-          </strong>{" "}
-          Broker directory listings, comparison placements, sponsored webinars, and outbound partner links may generate commercial sponsorship, affiliate, or Master-IB compensation. Commercial relationships never alter objective Tradebook analytics, Strategy Risk Auditor checks, or quantitative calculator formulas.{" "}
-          <Link
-            to="/terms#affiliate-disclosure"
-            className="font-medium text-[#D4AF37] underline decoration-[#D4AF37]/40 underline-offset-4 hover:text-[#F8FAFC]"
-          >
-            Full disclosure
-          </Link>
-        </p>
-
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-slate-300">
-            © {new Date().getFullYear()} IFXTrades. All rights reserved. Independent Digital Software &amp; Research Publisher · Est. 2018.
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-slate-400">
+            © {new Date().getFullYear()} IFXTrades · Independent financial software &amp; research publisher (non-broker). Est. 2018.
           </span>
           <nav aria-label="Legal and compliance" className="flex flex-wrap gap-5 text-[#CBD5E1]">
             <Link to="/privacy" className="transition-colors hover:text-[#D4AF37]">
@@ -146,6 +119,23 @@ export const Footer: React.FC = () => (
             </Link>
           </nav>
         </div>
+
+        <details className="border-t border-white/[0.06] pt-3 text-[11px] text-slate-400">
+          <summary className="cursor-pointer select-none font-mono text-[10px] uppercase tracking-wider text-[#D4AF37] hover:text-[#F8FAFC]">
+            Full Regulatory &amp; Affiliate Disclosure
+          </summary>
+          <div className="mt-2.5 space-y-2 leading-relaxed text-slate-400">
+            <p>
+              IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, store broker investor passwords, execute retail orders, or act as a broker-dealer. Trading foreign exchange, CFDs, and digital assets involves substantial risk and may result in loss of capital.
+            </p>
+            <p>
+              Broker directory listings, comparison placements, sponsored webinars, and outbound partner links may generate commercial sponsorship, affiliate, or Master-IB compensation. Commercial relationships never alter objective Tradebook analytics or risk formulas.{" "}
+              <Link to="/terms#affiliate-disclosure" className="text-[#D4AF37] underline">
+                Full terms &amp; disclosures
+              </Link>
+            </p>
+          </div>
+        </details>
       </div>
     </div>
   </footer>

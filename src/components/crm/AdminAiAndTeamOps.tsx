@@ -26,6 +26,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { CRM_PERMISSION_OPTIONS, getAdminAuthHeaders } from "../../lib/adminAuth";
 
 interface AiProviderItem {
   id: string;
@@ -42,6 +43,7 @@ interface StaffSeat {
   email: string;
   role: string;
   desk_region: string;
+  permissions?: string[];
   active: boolean;
 }
 
@@ -131,8 +133,7 @@ const CRON_JOBS: ReadonlyArray<CronJobDefinition> = [
 ];
 
 function opsHeaders(): Record<string, string> {
-  const key = sessionStorage.getItem("ifx_admin_key") || "";
-  return { "Content-Type": "application/json", "x-admin-key": key };
+  return getAdminAuthHeaders();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -239,7 +240,13 @@ export const AdminAiAndTeamOps: React.FC = () => {
   const [savingAi, setSavingAi] = useState(false);
 
   // Team Seat Form
-  const [newSeat, setNewSeat] = useState({ full_name: "", email: "", role: "BDM_BROKER", desk_region: "Global" });
+  const [newSeat, setNewSeat] = useState({
+    full_name: "",
+    email: "",
+    role: "WEBINAR_MANAGER",
+    desk_region: "Global",
+    permissions: ["dashboard", "webinars", "leads"] as string[],
+  });
 
   // RSS Feed Form
   const [newFeed, setNewFeed] = useState({ url: "", source: "", category: "macro", impact: "MEDIUM", currencies: "EURUSD, XAUUSD" });
@@ -431,7 +438,13 @@ export const AdminAiAndTeamOps: React.FC = () => {
     });
     const json = await res.json();
     if (res.ok && json.success) {
-      setNewSeat({ full_name: "", email: "", role: "BDM_BROKER", desk_region: "Global" });
+      setNewSeat({
+        full_name: "",
+        email: "",
+        role: "WEBINAR_MANAGER",
+        desk_region: "Global",
+        permissions: ["dashboard", "webinars", "leads"],
+      });
       setFeedback(`Staff seat assigned for ${json.data.full_name} (${json.data.role}).`);
       void loadOverview();
     } else {
@@ -1084,17 +1097,19 @@ jobs:
               onChange={(e) => setNewSeat({ ...newSeat, email: e.target.value })}
               className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 text-xs text-white"
             />
-            <select
-              value={newSeat.role}
-              onChange={(e) => setNewSeat({ ...newSeat, role: e.target.value })}
-              className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
-            >
-              <option value="BDM_BROKER">BDM (Broker Sponsors)</option>
-              <option value="ACCOUNT_MANAGER">Account Manager (IB/Traders)</option>
-              <option value="CONTENT_EDITOR">Content &amp; Social Editor</option>
-              <option value="QUANT_ANALYST">Quant / MQL5 Engineer</option>
-              <option value="OWNER">Owner / Admin</option>
-            </select>
+              <select
+                value={newSeat.role}
+                onChange={(e) => setNewSeat({ ...newSeat, role: e.target.value })}
+                className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              >
+                <option value="WEBINAR_MANAGER">Webinar Manager</option>
+                <option value="SPONSOR_MANAGER">Sponsor &amp; Partner Manager</option>
+                <option value="BDM_BROKER">BDM (Broker Sponsors)</option>
+                <option value="ACCOUNT_MANAGER">Account Manager (Leads &amp; Coupons)</option>
+                <option value="CONTENT_EDITOR">Content &amp; Research Editor</option>
+                <option value="QUANT_ANALYST">Quant / MQL5 Engineer</option>
+                <option value="OWNER">Co-Owner / Admin</option>
+              </select>
             <div className="flex gap-2">
               <input
                 placeholder="Region (MENA/EU/APAC)"
@@ -1106,12 +1121,38 @@ jobs:
                 <Plus className="h-4 w-4" />
               </button>
             </div>
+            <div className="sm:col-span-2 flex flex-wrap gap-1.5 pt-1">
+              {CRM_PERMISSION_OPTIONS.map((perm) => {
+                const checked = newSeat.permissions.includes(perm.id);
+                return (
+                  <button
+                    key={perm.id}
+                    type="button"
+                    onClick={() =>
+                      setNewSeat((prev) => ({
+                        ...prev,
+                        permissions: checked
+                          ? prev.permissions.filter((p) => p !== perm.id)
+                          : [...prev.permissions, perm.id],
+                      }))
+                    }
+                    className={`rounded-md border px-2 py-1 font-mono text-[10px] transition ${
+                      checked
+                        ? "border-[#D4AF37]/60 bg-[#D4AF37]/15 text-[#D4AF37]"
+                        : "border-white/10 bg-[#06080D] text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {checked ? "✓ " : ""}{perm.label}
+                  </button>
+                );
+              })}
+            </div>
           </form>
 
           <div className="divide-y divide-white/[0.06]">
             {seats.length === 0 ? (
               <div className="py-4 font-mono text-xs text-slate-500">
-                Single-owner mode active. Add BDMs or Content Editors as your team grows.
+                Owner mode active (piyushmal1301@gmail.com). Invite agents by email and assign their exact job scopes above.
               </div>
             ) : (
               seats.map((seat) => (
@@ -1121,6 +1162,11 @@ jobs:
                     <div className="font-mono text-[10px] text-slate-400">
                       {seat.email} · {seat.role} ({seat.desk_region})
                     </div>
+                    {seat.permissions && seat.permissions.length > 0 && (
+                      <div className="mt-0.5 font-mono text-[10px] text-[#38BDF8]">
+                        Jobs: {seat.permissions.join(", ")}
+                      </div>
+                    )}
                   </div>
                   <button type="button" onClick={() => void handleDeleteSeat(seat.id)} className="text-rose-400 hover:text-rose-300">
                     <Trash2 className="h-3.5 w-3.5" />

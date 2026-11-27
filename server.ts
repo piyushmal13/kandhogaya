@@ -41,6 +41,7 @@ import { SponsorSlotController } from "./server-api/controllers/SponsorSlotContr
 import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
 import { CronController } from "./server-api/controllers/CronController";
+import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "./server-api/utils/crmAccess";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -87,6 +88,7 @@ async function startServer() {
   const apiRouter = express.Router();
   apiRouter.use(globalLimiter);
   apiRouter.use(maintenanceGuard);
+  apiRouter.use(["/admin", "/crm"], attachCrmPrincipal);
 
   // System
   apiRouter.get("/health", SystemController.getHealth);
@@ -156,7 +158,7 @@ async function startServer() {
       return res.json({ success: true, data: { url: partnerTrackingUrlMemory || "/partners" }, error: null, meta: {} });
     }
   });
-  apiRouter.post("/admin/partner-link", requireAdminKey, async (req, res) => {
+  apiRouter.post("/admin/partner-link", requireCrmAccess, async (req, res) => {
     try {
       const body = (req.body || {}) as Record<string, unknown>;
       const url = typeof body.url === "string" ? body.url.trim() : "";
@@ -191,14 +193,15 @@ async function startServer() {
   apiRouter.post("/crm/leads/:id/activities", AdminManageController.addLeadActivity);
   apiRouter.post("/crm/partners", AdminManageController.createCrmPartner);
 
-  // 30-Day Pro Subscriptions, Promo Coupons & Monthly Email Reports
+  // Admin Session + 30-Day Pro Subscriptions, Promo Coupons & Monthly Email Reports
+  apiRouter.get("/admin/session", getCrmSession);
   apiRouter.post("/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
   apiRouter.post("/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
-  apiRouter.get("/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
-  apiRouter.post("/admin/coupons", requireAdminKey, SubscriptionController.upsertCoupon);
-  apiRouter.delete("/admin/coupons/:code", requireAdminKey, SubscriptionController.deleteCoupon);
-  apiRouter.get("/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
-  apiRouter.post("/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
+  apiRouter.get("/admin/coupons", requireCrmAccess, SubscriptionController.listCoupons);
+  apiRouter.post("/admin/coupons", requireCrmAccess, SubscriptionController.upsertCoupon);
+  apiRouter.delete("/admin/coupons/:code", requireCrmAccess, SubscriptionController.deleteCoupon);
+  apiRouter.get("/admin/subscriptions", requireCrmAccess, SubscriptionController.listSubscriptions);
+  apiRouter.post("/admin/subscriptions", requireCrmAccess, SubscriptionController.manageSubscription);
   apiRouter.post("/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
 
   // IFXTrades Community Chat & Forum Threads

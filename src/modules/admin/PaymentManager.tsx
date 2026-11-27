@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { getAdminAuthHeaders } from "@/lib/adminAuth";
 import {
   CheckCircle,
   XCircle,
@@ -59,14 +60,7 @@ export const PaymentManager = () => {
   const [grantEmail, setGrantEmail] = useState("");
   const [crmMsg, setCrmMsg] = useState<string | null>(null);
 
-  const adminKeyHeader = (): Record<string, string> => {
-    try {
-      const k = localStorage.getItem("ifx_admin_key") || sessionStorage.getItem("ifx_admin_key") || "";
-      return k ? { "x-admin-key": k } : {};
-    } catch {
-      return {};
-    }
-  };
+  const adminKeyHeader = (): Record<string, string> => getAdminAuthHeaders();
 
   const fetchCrmBilling = async () => {
     try {

@@ -22505,9 +22505,16 @@ async function ensureOpsTables() {
     email TEXT NOT NULL,
     role TEXT NOT NULL,
     desk_region TEXT NOT NULL DEFAULT 'Global',
+    permissions_json TEXT NOT NULL DEFAULT '[]',
     active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
   )`);
+  try {
+    await client.execute(
+      `ALTER TABLE crm_staff_seats ADD COLUMN permissions_json TEXT NOT NULL DEFAULT '[]'`
+    );
+  } catch {
+  }
   await client.execute(`CREATE TABLE IF NOT EXISTS admin_rss_sources (
     id TEXT PRIMARY KEY,
     url TEXT NOT NULL,
@@ -22553,15 +22560,26 @@ var AdminAiOpsController = class {
             client.execute(`SELECT * FROM admin_ai_config WHERE id = 'default' LIMIT 1`),
             client.execute(`SELECT id, slug, title, category, cover_url, status, created_at FROM generated_blog_drafts ORDER BY created_at DESC LIMIT 20`)
           ]);
-          seats = (sRes.rows || []).map((r) => ({
-            id: String(r.id),
-            full_name: String(r.full_name),
-            email: String(r.email),
-            role: String(r.role),
-            desk_region: String(r.desk_region || "Global"),
-            active: Boolean(r.active),
-            created_at: String(r.created_at)
-          }));
+          seats = (sRes.rows || []).map((r) => {
+            let permissions = [];
+            try {
+              const parsed = JSON.parse(String(r.permissions_json || "[]"));
+              if (Array.isArray(parsed))
+                permissions = parsed.map(String);
+            } catch {
+              permissions = [];
+            }
+            return {
+              id: String(r.id),
+              full_name: String(r.full_name),
+              email: String(r.email),
+              role: String(r.role),
+              desk_region: String(r.desk_region || "Global"),
+              permissions,
+              active: Boolean(r.active),
+              created_at: String(r.created_at)
+            };
+          });
           if (aRes.rows?.[0]?.custom_endpoint_url) {
             setRuntimeCustomAiEndpoint(
               String(aRes.rows[0].custom_endpoint_url),
@@ -22689,9 +22707,21 @@ var AdminAiOpsController = class {
     try {
       const fullName = String(req.body?.full_name || "").trim();
       const email = String(req.body?.email || "").trim().toLowerCase();
-      const validRoles = ["OWNER", "BDM_BROKER", "ACCOUNT_MANAGER", "CONTENT_EDITOR", "QUANT_ANALYST"];
-      const role = validRoles.includes(String(req.body?.role)) ? String(req.body.role) : "ACCOUNT_MANAGER";
+      const validRoles = [
+        "OWNER",
+        "ADMIN",
+        "WEBINAR_MANAGER",
+        "SPONSOR_MANAGER",
+        "BDM_BROKER",
+        "ACCOUNT_MANAGER",
+        "CONTENT_EDITOR",
+        "QUANT_ANALYST"
+      ];
+      const requestedRole = String(req.body?.role || "").toUpperCase();
+      const role = validRoles.includes(requestedRole) ? requestedRole : "ACCOUNT_MANAGER";
       const deskRegion = String(req.body?.desk_region || "Global").trim();
+      const rawPerms = Array.isArray(req.body?.permissions) ? req.body.permissions.map((p) => String(p).trim()).filter(Boolean) : [];
+      const permissionsJson = JSON.stringify(rawPerms);
       if (!fullName || !email.includes("@")) {
         res.status(400).json({ success: false, data: null, error: "Valid employee full_name and email are required", meta: {} });
         return;
@@ -22701,12 +22731,30 @@ var AdminAiOpsController = class {
         res.status(503).json({ success: false, data: null, error: "Turso offload database required for persistent staff seats.", meta: {} });
         return;
       }
-      const id = `seat_${crypto17.randomUUID()}`;
-      await client.execute({
-        sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)`,
-        args: [id, fullName, email, role, deskRegion, (/* @__PURE__ */ new Date()).toISOString()]
+      const existing = await client.execute({
+        sql: `SELECT id FROM crm_staff_seats WHERE lower(email) = ? LIMIT 1`,
+        args: [email]
       });
-      res.status(201).json({ success: true, data: { id, full_name: fullName, email, role, desk_region: deskRegion, active: true }, error: null, meta: {} });
+      const existingId = existing.rows?.[0]?.id ? String(existing.rows[0].id) : "";
+      const id = existingId || `seat_${crypto17.randomUUID()}`;
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      if (existingId) {
+        await client.execute({
+          sql: `UPDATE crm_staff_seats SET full_name = ?, role = ?, desk_region = ?, permissions_json = ?, active = 1 WHERE id = ?`,
+          args: [fullName, role, deskRegion, permissionsJson, id]
+        });
+      } else {
+        await client.execute({
+          sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, permissions_json, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+          args: [id, fullName, email, role, deskRegion, permissionsJson, nowIso]
+        });
+      }
+      res.status(existingId ? 200 : 201).json({
+        success: true,
+        data: { id, full_name: fullName, email, role, desk_region: deskRegion, permissions: rawPerms, active: true },
+        error: null,
+        meta: {}
+      });
     } catch (err) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving team seat", meta: {} });
     }
@@ -24389,6 +24437,190 @@ var CronController = class {
   }
 };
 
+// server-api/utils/crmAccess.ts
+init_supabase();
+var OWNER_EMAIL = "piyushmal1301@gmail.com";
+var ROLE_DEFAULT_PERMISSIONS = {
+  OWNER: ["all"],
+  ADMIN: ["all"],
+  BDM_BROKER: ["dashboard", "sponsors", "leads"],
+  SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
+  WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
+  ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
+  CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
+  QUANT_ANALYST: ["dashboard", "algos", "blogs"]
+};
+function parsePermissions(raw, role) {
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.filter((p) => typeof p === "string");
+      }
+    } catch {
+    }
+  } else if (Array.isArray(raw) && raw.length > 0) {
+    return raw.filter((p) => typeof p === "string");
+  }
+  return ROLE_DEFAULT_PERMISSIONS[role] ?? ["dashboard", "leads"];
+}
+async function resolveCrmPrincipal(req) {
+  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const providedKey = typeof req.headers["x-admin-key"] === "string" ? req.headers["x-admin-key"].trim() : "";
+  if (adminSecret.length >= 8 && providedKey === adminSecret) {
+    return {
+      authorized: true,
+      isOwner: true,
+      authMethod: "admin_key",
+      email: OWNER_EMAIL,
+      role: "OWNER",
+      permissions: ["all"]
+    };
+  }
+  const authHeader = req.headers.authorization;
+  const token = typeof authHeader === "string" && authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) {
+    return {
+      authorized: false,
+      isOwner: false,
+      authMethod: "none",
+      email: null,
+      role: "guest",
+      permissions: []
+    };
+  }
+  try {
+    const authClient = createAuthedClient(token);
+    const { data, error } = await authClient.auth.getUser(token);
+    const authUser = data?.user;
+    if (error || !authUser || !authUser.email) {
+      return {
+        authorized: false,
+        isOwner: false,
+        authMethod: "none",
+        email: null,
+        role: "guest",
+        permissions: []
+      };
+    }
+    const email = authUser.email.trim().toLowerCase();
+    const crmReq = req;
+    crmReq.supabase = authClient;
+    if (email === OWNER_EMAIL) {
+      crmReq.user = {
+        ...authUser,
+        email,
+        role: "admin",
+        crmRole: "OWNER",
+        crmPermissions: ["all"]
+      };
+      return {
+        authorized: true,
+        isOwner: true,
+        authMethod: "email_owner",
+        email,
+        role: "OWNER",
+        permissions: ["all"]
+      };
+    }
+    try {
+      await ensureOffloadSchema();
+      const client = getOffloadClient();
+      if (client) {
+        try {
+          await client.execute(
+            `ALTER TABLE crm_staff_seats ADD COLUMN permissions_json TEXT NOT NULL DEFAULT '[]'`
+          );
+        } catch {
+        }
+        const seatRes = await client.execute({
+          sql: `SELECT id, full_name, email, role, permissions_json, active FROM crm_staff_seats WHERE lower(email) = ? AND active = 1 LIMIT 1`,
+          args: [email]
+        });
+        const row = seatRes.rows?.[0];
+        if (row) {
+          const staffRole = String(row.role || "ACCOUNT_MANAGER").toUpperCase();
+          const permissions = parsePermissions(row.permissions_json, staffRole);
+          crmReq.user = {
+            ...authUser,
+            email,
+            role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : "agent",
+            crmRole: staffRole,
+            crmPermissions: permissions
+          };
+          return {
+            authorized: true,
+            isOwner: staffRole === "OWNER",
+            authMethod: "email_staff",
+            email,
+            role: staffRole,
+            permissions
+          };
+        }
+      }
+    } catch (seatErr) {
+      logger2.warn({ err: seatErr }, "CRM staff seat lookup skipped");
+    }
+    return {
+      authorized: false,
+      isOwner: false,
+      authMethod: "none",
+      email,
+      role: "user",
+      permissions: []
+    };
+  } catch {
+    return {
+      authorized: false,
+      isOwner: false,
+      authMethod: "none",
+      email: null,
+      role: "guest",
+      permissions: []
+    };
+  }
+}
+var attachCrmPrincipal = async (req, _res, next) => {
+  const crmReq = req;
+  if (!crmReq.crmPrincipal) {
+    crmReq.crmPrincipal = await resolveCrmPrincipal(req);
+  }
+  next();
+};
+var requireCrmAccess = async (req, res, next) => {
+  const crmReq = req;
+  const principal = crmReq.crmPrincipal ?? await resolveCrmPrincipal(req);
+  crmReq.crmPrincipal = principal;
+  if (!principal.authorized) {
+    res.status(401).json({
+      success: false,
+      data: null,
+      error: `Unauthorized: Sign in with ${OWNER_EMAIL}, an invited team email, or provide ADMIN_SECRET_KEY.`,
+      meta: {}
+    });
+    return;
+  }
+  next();
+};
+var getCrmSession = async (req, res) => {
+  const crmReq = req;
+  const principal = crmReq.crmPrincipal ?? await resolveCrmPrincipal(req);
+  res.status(200).json({
+    success: true,
+    data: {
+      authorized: principal.authorized,
+      isOwner: principal.isOwner,
+      authMethod: principal.authMethod,
+      email: principal.email,
+      role: principal.role,
+      permissions: principal.permissions,
+      ownerEmail: OWNER_EMAIL
+    },
+    error: null,
+    meta: {}
+  });
+};
+
 // api/_index.ts
 var getEnv = (key, fallback = "") => {
   if (typeof process === "undefined" || !process.env)
@@ -24400,7 +24632,6 @@ var getJwtSecret = () => getEnv("JWT_SECRET") || getEnv("SUPABASE_JWT_SECRET") |
 var getSupabaseUrl = () => getEnv("VITE_SUPABASE_URL") || getEnv("SUPABASE_URL") || getEnv("NEXT_PUBLIC_SUPABASE_URL") || "https://placeholder.supabase.co";
 var getSupabaseAnonKey = () => getEnv("VITE_SUPABASE_ANON_KEY") || getEnv("SUPABASE_ANON_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || "placeholder";
 var getSupabaseServiceKey = () => getEnv("SUPABASE_SERVICE_ROLE_KEY") || getEnv("SUPABASE_SERVICE_KEY") || void 0;
-var getAdminSecretKey = () => (getEnv("ADMIN_SECRET_KEY") || "").trim();
 var supabaseInstance = null;
 var getSupabase = () => {
   if (!supabaseInstance) {
@@ -24444,16 +24675,9 @@ var authenticate2 = async (req, res, next) => {
     res.status(401).json({ success: false, error: "Invalid or expired token" });
   }
 };
-var requireAdminKey = (req, res, next) => {
-  const adminKey = getAdminSecretKey();
-  if (!adminKey)
-    return res.status(503).json({ success: false, error: "Admin authentication is not configured" });
-  const provided = req.headers["x-admin-key"]?.trim();
-  if (!provided || provided !== adminKey) {
-    return res.status(401).json({ success: false, error: "Unauthorized: Invalid Admin Clearance" });
-  }
-  next();
-};
+var requireAdminKey = requireCrmAccess;
+app.use(["/api/admin", "/api/crm"], attachCrmPrincipal);
+app.get("/api/admin/session", getCrmSession);
 app.get("/api/health", (_req, res) => {
   res.json({
     success: true,

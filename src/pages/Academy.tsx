@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   BookOpen,
   Calendar,
@@ -13,7 +15,6 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
-  GraduationCap,
   HelpCircle,
   Lock,
   ShieldCheck,
@@ -25,6 +26,9 @@ import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { CertificateModal } from "../components/academy/CertificateModal";
 import { withAttribution } from "../lib/attribution";
 import { fetchPartnerTrackingUrl, getCachedPartnerTrackingUrl } from "../lib/partnerLink";
+import { getBlogPosts } from "../services/apiHandlers";
+import { Blog as BlogPost } from "../types";
+import { resolveBlogImage } from "../utils/blogUtils";
 import {
   ACADEMY_TRACKS,
   ACADEMY_TRADER_REVIEWS,
@@ -35,6 +39,13 @@ const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
 const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
 
 export const Academy: React.FC = () => {
+  const location = useLocation();
+  const [hubSection, setHubSection] = useState<"manual" | "research">(() =>
+    location.pathname === "/research" || location.hash === "#research-briefs" ? "research" : "manual"
+  );
+  const [researchPosts, setResearchPosts] = useState<BlogPost[]>([]);
+  const [researchLoading, setResearchLoading] = useState(false);
+
   const [webinarEmail, setWebinarEmail] = useState("");
   const [webinarRegistered, setWebinarRegistered] = useState(false);
   const [isSubmittingWebinar, setIsSubmittingWebinar] = useState(false);
@@ -78,6 +89,22 @@ export const Academy: React.FC = () => {
 
   useEffect(() => {
     void fetchPartnerTrackingUrl().then(setPartnerUrl);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setResearchLoading(true);
+    void getBlogPosts(0, 9, "")
+      .then((posts) => {
+        if (active && Array.isArray(posts)) setResearchPosts(posts);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setResearchLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -175,67 +202,138 @@ export const Academy: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Trading Academy & Sunday Live Briefing | IFXTrades"
-        description="Start Track 1 completely free. Master institutional market structure, central bank macro regimes, prop drawdown math, and MQL5 execution with completion certificates."
+        title="Research & Academy — Free Trading Manual & Quant Desk | IFXTrades"
+        description="Complete zero-to-mastery Free Track 01 trading manual (6 structured 1-hour lessons), quantitative research briefs, prop drawdown math, and live session briefings."
         path="/academy"
         keywords={[
-          "institutional forex academy",
-          "forex macro webinar",
-          "IFX Traders Manual",
+          "IFXTrades research and academy",
+          "forex trading manual",
+          "macro quantitative research",
+          "position sizing curriculum",
           "order flow training",
-          "central bank balance sheet trading",
-          "MQL5 quantitative curriculum",
+          "MQL5 execution manual",
         ]}
       />
 
       <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
-        {/* Header Hero */}
-        <section className="relative pt-8 pb-12 sm:pt-10 sm:pb-14 border-b border-white/5 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_70%)] pointer-events-none" />
+        {/* Clean Architectural Header + Hub Mode Switcher */}
+        <section className="border-b border-white/[0.08] py-8 sm:py-10">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+              <div className="max-w-3xl space-y-2">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+                  Research &amp; Academy · Open Desk Manual
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                  Zero-to-Mastery Trading Manual &amp; Quantitative Research
+                </h1>
+                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                  Track 01 is free in full — 6 one-hour lessons covering market mechanics, session liquidity, drawdown survival, macro catalysts, and systematic execution.
+                </p>
+              </div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] mb-3">
-              Structured Quantitative Curriculum
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a
+                  href="#curriculum-tracks"
+                  onClick={() => setHubSection("manual")}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-4 font-mono text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                >
+                  <BookOpen className="h-3.5 w-3.5" /> Start Free Track 01
+                </a>
+                <a
+                  href="#webinar-section"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-md transition hover:border-[#D4AF37]/50 hover:text-white"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" /> Live Briefings
+                </a>
+              </div>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
-              Trade with Institutional Rigor. <br />
-              <span className="text-[#D4AF37]">Abandon Retail Illusions.</span>
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              Track 01 is 100% free and open immediately. Complete all 5 tracks, pass the embedded Q&amp;A checkpoints, and claim your completion certificate.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
-              <a
-                href="#curriculum-tracks"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-wider hover:bg-white transition-all shadow-lg shadow-[#D4AF37]/20"
-              >
-                <BookOpen className="w-4 h-4" /> Start Free Track &amp; Q&amp;A
-              </a>
-              <a
-                href="#webinar-section"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D121D] text-white border border-white/15 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37] transition-all"
-              >
-                <Calendar className="w-4 h-4 text-[#D4AF37]" /> Sunday Live Briefing
-              </a>
+            {/* Unified Switcher: Free Trading Manual vs Quantitative Research Briefs */}
+            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-4">
               <button
                 type="button"
-                onClick={() =>
-                  setModalPlan({
-                    plan: "Institutional Survival Manual & Tradebook Pass",
-                    amount: 10,
-                    productId: "tradebook_10_pass",
-                  })
-                }
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D121D] text-white border border-[#D4AF37]/40 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37] transition-all cursor-pointer"
+                onClick={() => setHubSection("manual")}
+                className={`rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
+                  hubSection === "manual"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "border border-white/15 bg-white/[0.03] text-slate-300 hover:border-[#D4AF37]/50 hover:text-white"
+                }`}
               >
-                $10 Survival Manual &amp; Pass
+                Free Track 01 &amp; Manual ({ACADEMY_TRACKS.length} Tracks)
+              </button>
+              <button
+                type="button"
+                onClick={() => setHubSection("research")}
+                className={`rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
+                  hubSection === "research"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "border border-white/15 bg-white/[0.03] text-slate-300 hover:border-[#D4AF37]/50 hover:text-white"
+                }`}
+              >
+                Quantitative Research Desk ({researchPosts.length || "Archive"})
               </button>
             </div>
           </div>
         </section>
+
+        {hubSection === "research" && (
+          <section id="research-briefs" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6 border-b border-white/[0.08]">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#38BDF8]">
+                  Deep-Dive Playbooks &amp; Notes
+                </div>
+                <h2 className="mt-1 text-xl sm:text-2xl font-bold text-white">
+                  Quantitative Research Publications
+                </h2>
+              </div>
+              <Link
+                to="/blog"
+                className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+              >
+                Open Full Archive <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {researchLoading ? (
+              <div className="py-10 font-mono text-xs text-slate-400">Loading research publications...</div>
+            ) : researchPosts.length === 0 ? (
+              <div className="border-t border-white/10 py-8 text-sm text-slate-400">
+                No long-form briefs loaded yet. Visit <Link to="/intelligence" className="text-[#D4AF37] underline">Markets &amp; News</Link> for live daily coverage.
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {researchPosts.map((post) => (
+                  <Link
+                    key={post.slug}
+                    to={`/blog/${post.slug}`}
+                    className="group flex flex-col justify-between border-t border-white/10 pt-4 transition hover:border-[#D4AF37]/60"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="aspect-[16/9] w-full overflow-hidden rounded-lg bg-[#0D121D]">
+                        <img
+                          src={resolveBlogImage(post)}
+                          alt={post.title}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        />
+                      </div>
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8]">
+                        {post.category || "Research"}
+                      </div>
+                      <h3 className="text-base font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
+                        {post.title}
+                      </h3>
+                    </div>
+                    <div className="mt-3 font-mono text-[11px] text-[#D4AF37]">
+                      Read Brief →
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Section 1: 5-Track Interactive Curriculum, Progress & Certificate */}
         <section id="curriculum-tracks" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
@@ -682,13 +780,13 @@ export const Academy: React.FC = () => {
               <div className="lg:col-span-4 text-center lg:text-right">
                 <div className="inline-block bg-[#06080D] border border-white/10 rounded-2xl p-6 text-center w-full max-w-xs">
                   <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">
-                    One-Time Lifetime Price
+                    30-Day Pro Subscription
                   </div>
                   <div className="text-4xl font-mono font-black text-white mt-1">
-                    $10 <span className="text-xs font-sans text-slate-400 font-normal">USDT</span>
+                    $10 <span className="text-xs font-sans text-slate-400 font-normal">/ 30 days</span>
                   </div>
                   <div className="text-[11px] text-emerald-400 font-semibold mt-1">
-                    Zero Recurring SaaS Lock-in
+                    Auto-expires after 30 days · Promo coupons accepted
                   </div>
 
                   <button

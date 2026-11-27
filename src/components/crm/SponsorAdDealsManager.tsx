@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { getAdminAuthHeaders } from "../../lib/adminAuth";
 import {
   BarChart3,
   Check,
@@ -155,10 +156,7 @@ const ASSET_CATEGORY_OPTIONS: ReadonlyArray<{ key: AssetCategoryKey; label: stri
   { key: "algo", label: "Algo & API" },
 ];
 
-const adminHeaders = (): Record<string, string> => ({
-  "Content-Type": "application/json",
-  "x-admin-key": sessionStorage.getItem("ifx_admin_key") || "",
-});
+const adminHeaders = (): Record<string, string> => getAdminAuthHeaders();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

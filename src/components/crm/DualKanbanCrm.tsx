@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { getAdminAuthHeaders } from "../../lib/adminAuth";
 import { Plus, RefreshCw, Download, Building2, Users, BarChart3, ArrowRight, Loader2 } from "lucide-react";
 
 interface RetailLeadCard {
@@ -43,8 +44,7 @@ const RETAIL_STAGES = ["NEW", "QUALIFIED", "PROPOSAL", "PAYMENT_PENDING", "CONVE
 const B2B_STAGES = ["DISCOVERY", "AUDITED", "CONTRACT_SENT", "LIVE_SPONSOR", "CHURNED"];
 
 function adminHeaders() {
-  const key = sessionStorage.getItem("ifx_admin_key") || "";
-  return { "Content-Type": "application/json", "x-admin-key": key };
+  return getAdminAuthHeaders();
 }
 
 export const DualKanbanCrm: React.FC = () => {

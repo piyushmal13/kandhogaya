@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { getAdminAuthHeaders } from "../../lib/adminAuth";
 import {
   X,
   AlertTriangle,
@@ -69,14 +70,7 @@ interface Props {
   onUpdated: () => void;
 }
 
-function getAdminAuthHeaders(): Record<string, string> {
-  const adminKey = sessionStorage.getItem("ifx_admin_key") || "";
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (adminKey) {
-    headers["x-admin-key"] = adminKey;
-  }
-  return headers;
-}
+// Admin headers resolved from shared getAdminAuthHeaders (Bearer JWT + fallback x-admin-key)
 
 export const CustomAlgoProjectDetailModal: React.FC<Props> = ({ projectId, onClose, onUpdated }) => {
   const [project, setProject] = useState<ProjectDetail | null>(null);

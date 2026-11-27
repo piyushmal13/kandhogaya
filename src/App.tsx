@@ -93,7 +93,7 @@ const AnimatedRoutes = () => {
               <Route path="/intelligence" element={<Intelligence />} />
               <Route path="/intelligence/:id" element={<NewsArticleDetail />} />
               <Route path="/calendar" element={<EconomicCalendar />} />
-              <Route path="/research" element={<Navigate to="/blog" replace />} />
+              <Route path="/research" element={<Academy />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogDetail />} />
               <Route path="/search" element={<SearchRedirect />} />

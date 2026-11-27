@@ -1,10 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
-  ShieldCheck, Users, Link2, BarChart3, LogOut, Plus, Pencil,
-  Trash2, Copy, Check, Eye, Download, RefreshCw, Loader2,
-  Building2, Globe2, Radio, Cpu, Video, FileText, Megaphone
+  ShieldCheck, Users, Link2, BarChart3, LogOut, Plus,
+  Trash2, Copy, Check, Download, RefreshCw, Loader2,
+  Building2, Globe2, Radio, Cpu, Video, FileText, Megaphone, Tag
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import { supabase } from "../lib/supabase";
+import {
+  CRM_OWNER_EMAIL,
+  CrmPermission,
+  getAdminAuthHeaders,
+  hasCrmPermission,
+} from "../lib/adminAuth";
 import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
 import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 import { CustomAlgoProjectRegister } from "../components/crm/CustomAlgoProjectRegister";
@@ -13,12 +21,14 @@ import { AdminAiAndTeamOps } from "../components/crm/AdminAiAndTeamOps";
 import { SponsorAdDealsManager } from "../components/crm/SponsorAdDealsManager";
 import { WebinarCrmManager } from "../components/crm/WebinarCrmManager";
 import { BlogEditorialCms } from "../components/crm/BlogEditorialCms";
+import { PaymentManager } from "../modules/admin/PaymentManager";
 
 type Tab =
   | "dashboard"
   | "kanban_crm"
   | "sponsor_deals"
   | "webinars_cms"
+  | "coupons"
   | "blogs_cms"
   | "ai_ops"
   | "algo_projects"
@@ -28,68 +38,186 @@ type Tab =
   | "campaigns"
   | "leads";
 
+interface AdminSessionState {
+  checked: boolean;
+  authorized: boolean;
+  isOwner: boolean;
+  email: string | null;
+  role: string;
+  permissions: string[];
+}
+
 interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
 
 // ── Utility ───────────────────────────────────────────────────────────────────
 function adminFetch(path: string, opts?: RequestInit) {
-  const key = sessionStorage.getItem("ifx_admin_key") || "";
   return fetch(path, {
     ...opts,
-    headers: { "Content-Type": "application/json", "x-admin-key": key, ...(opts?.headers || {}) },
+    headers: getAdminAuthHeaders(opts?.headers as Record<string, string> | undefined),
   });
 }
 
-function AdminGate({ onAuth }: { onAuth: () => void }) {
+function AdminGate({
+  onAuth,
+  signedInEmail,
+  onSignOutUser,
+}: {
+  onAuth: () => void;
+  signedInEmail?: string | null;
+  onSignOutUser: () => Promise<void>;
+}) {
+  const { login } = useAuth();
+  const [email, setEmail] = useState(CRM_OWNER_EMAIL);
+  const [password, setPassword] = useState("");
   const [key, setKey] = useState("");
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true); setErr("");
-    sessionStorage.setItem("ifx_admin_key", key);
-    const res = await adminFetch("/api/admin/manage/dashboard");
-    if (res.ok) { onAuth(); }
-    else { sessionStorage.removeItem("ifx_admin_key"); setErr("Invalid admin key — access denied."); }
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await login(email.trim(), password);
+      if (!res.success) {
+        setErr(res.error || "Invalid email or password.");
+      } else {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          sessionStorage.setItem("ifx_admin_jwt", session.access_token);
+        }
+        onAuth();
+      }
+    } catch {
+      setErr("Email login failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setErr("");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/admin` },
+    });
+    if (error) setErr(error.message);
+  };
+
+  const handleKeyLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErr("");
+    sessionStorage.setItem("ifx_admin_key", key.trim());
+    const res = await adminFetch("/api/admin/session");
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.data?.authorized) {
+      onAuth();
+    } else {
+      sessionStorage.removeItem("ifx_admin_key");
+      setErr("Invalid secondary admin key — access denied.");
+    }
     setLoading(false);
   };
 
   return (
     <div className="min-h-screen bg-[#06080D] flex items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-8">
+      <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[9px] font-black uppercase tracking-widest">
-            <Radio className="w-3 h-3" /> Control Plane
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+            CRM Control Plane
           </div>
-          <h1 className="text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">IFX Admin<br />
-            <span className="text-[#D4AF37] italic font-serif text-xl normal-case">Command Center</span>
+          <h1 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">
+            IFXTrades <span className="text-[#D4AF37]">Admin Center</span>
           </h1>
-          <p className="text-xs text-white/40 font-mono">Stealth Access — Not linked in public navigation</p>
+          <p className="text-xs text-slate-400">
+            Primary Access: <span className="font-mono text-white">{CRM_OWNER_EMAIL}</span> or invited team email
+          </p>
         </div>
-        <form onSubmit={handleLogin} className="space-y-4">
+
+        {signedInEmail && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 space-y-2">
+            <div>
+              Signed in as <span className="font-mono font-bold">{signedInEmail}</span> — not authorized for CRM access yet.
+            </div>
+            <button
+              type="button"
+              onClick={() => void onSignOutUser()}
+              className="font-mono text-[11px] text-[#D4AF37] underline cursor-pointer"
+            >
+              Sign out and switch account
+            </button>
+          </div>
+        )}
+
+        <form onSubmit={handleEmailLogin} className="space-y-3.5">
           <div>
-            <label className="block text-[10px] font-mono text-white/50 uppercase tracking-wider mb-1.5">
-              Admin Secret Key
+            <label className="block text-[10px] font-mono text-white/50 uppercase tracking-wider mb-1">
+              Owner / Team Email
             </label>
             <input
-              type="password"
-              value={key}
-              onChange={e => setKey(e.target.value)}
-              placeholder="Enter ADMIN_SECRET_KEY…"
-              className="w-full px-4 py-3 rounded-xl bg-[#0D121D] border border-white/10 text-[#F8FAFC] font-mono text-sm focus:outline-none focus:border-[#D4AF37]/50 placeholder:text-white/20"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={CRM_OWNER_EMAIL}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D121D] border border-white/10 text-[#F8FAFC] font-mono text-xs focus:outline-none focus:border-[#D4AF37]/60"
               required
             />
           </div>
-          {err && <p className="text-xs text-red-400 font-mono">{err}</p>}
+          <div>
+            <label className="block text-[10px] font-mono text-white/50 uppercase tracking-wider mb-1">
+              Account Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D121D] border border-white/10 text-[#F8FAFC] font-mono text-xs focus:outline-none focus:border-[#D4AF37]/60"
+              required
+            />
+          </div>
+          {err && <p className="text-xs text-rose-400 font-mono">{err}</p>}
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+            className="w-full py-2.5 rounded-full bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-            Authenticate
+            Sign In with Email
           </button>
         </form>
+
+        <button
+          type="button"
+          onClick={() => void handleGoogleSignIn()}
+          className="w-full py-2.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-white transition cursor-pointer"
+        >
+          Continue with Google ({CRM_OWNER_EMAIL})
+        </button>
+
+        <details className="border-t border-white/10 pt-4">
+          <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-slate-400 hover:text-[#D4AF37]">
+            Secondary Key Fallback (ADMIN_SECRET_KEY)
+          </summary>
+          <form onSubmit={handleKeyLogin} className="mt-3 flex gap-2">
+            <input
+              type="password"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              placeholder="ADMIN_SECRET_KEY"
+              className="flex-1 px-3 py-2 rounded-lg bg-[#0D121D] border border-white/10 text-[#F8FAFC] font-mono text-xs focus:outline-none focus:border-[#D4AF37]/50"
+              required
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-3.5 py-2 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/10 text-[#D4AF37] font-mono text-xs font-semibold hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+            >
+              Unlock
+            </button>
+          </form>
+        </details>
       </div>
     </div>
   );
@@ -212,7 +340,15 @@ function CampaignForm({ onSave }: { onSave: () => void }) {
 // ── Main Admin Page ────────────────────────────────────────────────────────────
 export const Admin: React.FC = () => {
   const location = useLocation();
-  const [authed, setAuthed] = useState(() => !!sessionStorage.getItem("ifx_admin_key"));
+  const { user, session, logout: signOutSupabase } = useAuth();
+  const [sessionInfo, setSessionInfo] = useState<AdminSessionState>({
+    checked: false,
+    authorized: false,
+    isOwner: false,
+    email: null,
+    role: "guest",
+    permissions: [],
+  });
   const [tab, setTab] = useState<Tab>(() =>
     location.pathname.endsWith("/crm") ? "kanban_crm" : "dashboard"
   );
@@ -222,6 +358,34 @@ export const Admin: React.FC = () => {
   const [campaigns, setCampaigns] = useState<Record<string, unknown>[]>([]);
   const [leads, setLeads] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const verifyCrmSession = useCallback(async () => {
+    try {
+      if (session?.access_token) {
+        sessionStorage.setItem("ifx_admin_jwt", session.access_token);
+      }
+      const res = await fetch("/api/admin/session", { headers: getAdminAuthHeaders() });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.data) {
+        setSessionInfo({
+          checked: true,
+          authorized: Boolean(json.data.authorized),
+          isOwner: Boolean(json.data.isOwner),
+          email: json.data.email || null,
+          role: String(json.data.role || "guest"),
+          permissions: Array.isArray(json.data.permissions) ? json.data.permissions : [],
+        });
+        return;
+      }
+    } catch {
+      // fall through
+    }
+    setSessionInfo((prev) => ({ ...prev, checked: true, authorized: false }));
+  }, [session?.access_token]);
+
+  useEffect(() => {
+    void verifyCrmSession();
+  }, [verifyCrmSession, user?.email]);
 
   const load = async (t: Tab) => {
     setLoading(true);
@@ -250,38 +414,79 @@ export const Admin: React.FC = () => {
     setLoading(false);
   };
 
-  useEffect(() => { if (authed) load(tab); }, [authed, tab]);
+  useEffect(() => { if (sessionInfo.authorized) void load(tab); }, [sessionInfo.authorized, tab]);
 
-  const logout = () => { sessionStorage.removeItem("ifx_admin_key"); setAuthed(false); };
-
-  if (!authed) return <AdminGate onAuth={() => setAuthed(true)} />;
-
-  const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: "dashboard", label: "Dashboard", icon: <BarChart3 className="w-4 h-4" /> },
-    { id: "kanban_crm", label: "Dual Kanban & Ad ROI", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "sponsor_deals", label: "Ad Deals & Inventory", icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "webinars_cms", label: "Webinars & Emailer", icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
-    { id: "blogs_cms", label: "Blogs & Research", icon: <FileText className="w-4 h-4 text-emerald-400" /> },
-    { id: "ai_ops", label: "24/7 Crons, AI & Team", icon: <Cpu className="w-4 h-4 text-[#38BDF8]" /> },
-    { id: "algo_projects", label: "Algo Projects", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "broadcast", label: "Broadcaster", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "sponsors",  label: "Legacy Sponsors",  icon: <Building2 className="w-4 h-4" /> },
-    { id: "partners",  label: "Partners",  icon: <Globe2 className="w-4 h-4" /> },
-    { id: "campaigns", label: "Campaigns", icon: <Link2 className="w-4 h-4" /> },
-    { id: "leads", label: "Leads Register", icon: <Users className="w-4 h-4" /> },
+  const ALL_TABS: { id: Tab; label: string; permission: CrmPermission; icon: React.ReactNode }[] = [
+    { id: "dashboard", label: "Dashboard", permission: "dashboard", icon: <BarChart3 className="w-4 h-4" /> },
+    { id: "kanban_crm", label: "Dual Kanban & Ad ROI", permission: "leads", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "sponsor_deals", label: "Ad Deals & Inventory", permission: "sponsors", icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "webinars_cms", label: "Webinars & Emailer", permission: "webinars", icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
+    { id: "coupons", label: "Coupons & 30d Pro", permission: "coupons", icon: <Tag className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "blogs_cms", label: "Research & Editorial", permission: "blogs", icon: <FileText className="w-4 h-4 text-emerald-400" /> },
+    { id: "ai_ops", label: "Team, AI & Crons", permission: "ai_ops", icon: <Cpu className="w-4 h-4 text-[#38BDF8]" /> },
+    { id: "algo_projects", label: "Algo Projects", permission: "algos", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "broadcast", label: "Broadcaster", permission: "broadcast", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "sponsors", label: "Legacy Sponsors", permission: "sponsors", icon: <Building2 className="w-4 h-4" /> },
+    { id: "partners", label: "Partners", permission: "sponsors", icon: <Globe2 className="w-4 h-4" /> },
+    { id: "campaigns", label: "Campaigns", permission: "sponsors", icon: <Link2 className="w-4 h-4" /> },
+    { id: "leads", label: "Leads Register", permission: "leads", icon: <Users className="w-4 h-4" /> },
   ];
+
+  const TABS = ALL_TABS.filter((t) =>
+    hasCrmPermission(sessionInfo.permissions, t.permission)
+  );
+
+  useEffect(() => {
+    if (sessionInfo.authorized && TABS.length > 0 && !TABS.some((t) => t.id === tab)) {
+      setTab(TABS[0].id);
+    }
+  }, [sessionInfo.authorized, TABS, tab]);
+
+  const logout = async () => {
+    sessionStorage.removeItem("ifx_admin_key");
+    sessionStorage.removeItem("ifx_admin_jwt");
+    if (user) await signOutSupabase();
+    setSessionInfo({
+      checked: true,
+      authorized: false,
+      isOwner: false,
+      email: null,
+      role: "guest",
+      permissions: [],
+    });
+  };
+
+  if (!sessionInfo.checked) {
+    return (
+      <div className="min-h-screen bg-[#06080D] flex items-center justify-center font-mono text-xs text-slate-400 gap-2">
+        <Loader2 className="h-4 w-4 animate-spin text-[#D4AF37]" /> Verifying CRM credentials...
+      </div>
+    );
+  }
+
+  if (!sessionInfo.authorized) {
+    return (
+      <AdminGate
+        onAuth={() => void verifyCrmSession()}
+        signedInEmail={user?.email || null}
+        onSignOutUser={signOutSupabase}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#06080D] text-[#F8FAFC]">
       {/* Top Bar */}
-      <div className="border-b border-white/[0.06] bg-[#0D121D] px-4 py-4 sm:px-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="font-black text-sm tracking-wide text-[#D4AF37]">IFX</span>
+      <div className="border-b border-white/[0.06] bg-[#0D121D] px-4 py-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="font-bold text-sm tracking-tight text-white">IFX<span className="text-[#D4AF37]">Trades</span></span>
           <span className="text-white/20">|</span>
-          <span className="font-mono text-xs text-white/50 uppercase tracking-widest">Control Plane</span>
+          <span className="font-mono text-xs text-white/60 uppercase tracking-wider truncate">
+            {sessionInfo.email || CRM_OWNER_EMAIL} · {sessionInfo.role}
+          </span>
         </div>
-        <button onClick={logout} className="flex items-center gap-1.5 text-xs font-mono text-white/40 hover:text-white/70 transition-colors">
-          <LogOut className="w-3.5 h-3.5" /> Logout
+        <button onClick={() => void logout()} className="flex items-center gap-1.5 text-xs font-mono text-white/50 hover:text-white transition-colors shrink-0 cursor-pointer">
+          <LogOut className="w-3.5 h-3.5" /> Sign Out
         </button>
       </div>
 
@@ -336,6 +541,9 @@ export const Admin: React.FC = () => {
 
           {/* WEEKEND WEBINAR CMS & 1-CLICK EMAILER */}
           {tab === "webinars_cms" && <WebinarCrmManager />}
+
+          {/* PROMO COUPONS & 30-DAY PRO PASSES */}
+          {tab === "coupons" && <PaymentManager />}
 
           {/* EDITORIAL BLOGS CMS WITH CLOUDINARY & UNSPLASH */}
           {tab === "blogs_cms" && <BlogEditorialCms />}

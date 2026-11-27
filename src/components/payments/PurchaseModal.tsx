@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, CheckCircle2, ShieldCheck, Tag, Wallet } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { CryptoPaymentFlow } from "./CryptoPaymentFlow";
@@ -140,16 +141,22 @@ export const PurchaseModal = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
-      <div className="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] shadow-2xl">
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/85 px-3 pt-28 pb-8 backdrop-blur-md sm:items-center sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        className="relative flex max-h-[calc(100vh-8rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] shadow-2xl sm:max-h-[88vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-white/10 px-5 py-4 sm:px-6 sm:py-5">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-6 sm:py-5">
           <div>
             <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
               <Wallet className="h-3.5 w-3.5" /> 30-Day Pro Subscription Checkout
             </div>
-            <h2 className="mt-1 text-lg sm:text-xl font-semibold tracking-tight text-white">
+            <h2 className="mt-1 text-base sm:text-xl font-semibold tracking-tight text-white">
               {plan} — ${effectiveAmount.toFixed(2)} USD
               {couponApplied && (
                 <span className="ml-2 text-xs font-mono text-emerald-400">
@@ -162,7 +169,7 @@ export const PurchaseModal = ({
             type="button"
             onClick={onClose}
             aria-label="Close settlement modal"
-            className="rounded-lg border border-white/10 p-2 text-slate-400 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            className="shrink-0 rounded-lg border border-white/15 bg-white/[0.04] p-2 text-slate-300 hover:bg-white/10 hover:text-white transition cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -291,4 +298,7 @@ export const PurchaseModal = ({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return modalContent;
+  return createPortal(modalContent, document.body);
 };

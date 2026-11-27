@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { X, Lock, Mail, User, ShieldCheck, ArrowRight, CheckCircle2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import { X, Lock, Mail, User, ArrowRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { supabase } from "../../lib/supabase";
@@ -80,33 +81,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div 
-        className="relative w-full max-w-md rounded-2xl bg-[#0D121D] border border-white/10 p-6 sm:p-8 shadow-2xl shadow-black/80 text-white space-y-6"
-        onClick={e => e.stopPropagation()}
+  const dialog = (
+    <div
+      className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-black/80 px-3 pt-28 pb-8 backdrop-blur-md sm:items-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0D121D] p-6 text-white shadow-2xl shadow-black/80 sm:p-8 space-y-5"
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          aria-label="Close sign in dialog"
+          className="absolute right-4 top-4 rounded-lg border border-white/10 bg-white/[0.04] p-1.5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Header */}
-        <div className="space-y-2 text-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-widest">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-            IFX Institutional Auth
+        <div className="space-y-1.5 pr-8">
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">
+            IFXTrades Account
           </div>
-          <h2 className="text-2xl font-black uppercase tracking-tight text-white">
-            {mode === "signin" ? "Trader Desk Sign In" : "Create Free Account"}
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            {mode === "signin" ? "Sign in to your account" : "Create free account"}
           </h2>
-          <p className="text-xs text-white/50">
-            {mode === "signin" 
-              ? "Access your zero-VPS tradebook, community chat & algo brief auditor." 
-              : "Get instant access to free MT5 audits, live webinars & trader network."}
+          <p className="text-xs text-slate-400">
+            {mode === "signin"
+              ? "Save your Tradebook logs, webinar seats, and training progress."
+              : "Free access to Tradebook local log, Free Track 01 manual, and live sessions."}
           </p>
         </div>
 
@@ -224,8 +227,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </svg>
           Google
         </button>
-
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return dialog;
+  return createPortal(dialog, document.body);
 };

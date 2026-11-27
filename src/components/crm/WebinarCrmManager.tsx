@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { getAdminAuthHeaders } from "../../lib/adminAuth";
 import {
   Calendar,
   Check,
@@ -124,10 +125,7 @@ interface UnsplashPhotoItem {
   photographerUrl: string;
 }
 
-const adminHeaders = (): Record<string, string> => ({
-  "Content-Type": "application/json",
-  "x-admin-key": sessionStorage.getItem("ifx_admin_key") || "",
-});
+const adminHeaders = (): Record<string, string> => getAdminAuthHeaders();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

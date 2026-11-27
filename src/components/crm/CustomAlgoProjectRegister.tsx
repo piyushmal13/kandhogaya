@@ -15,6 +15,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { CustomAlgoProjectDetailModal } from "./CustomAlgoProjectDetailModal";
+import { getAdminAuthHeaders } from "../../lib/adminAuth";
 
 interface ProjectRow {
   id: string;
@@ -37,14 +38,7 @@ interface ProjectRow {
   created_at: string;
 }
 
-function getAdminAuthHeaders(): Record<string, string> {
-  const adminKey = sessionStorage.getItem("ifx_admin_key") || "";
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (adminKey) {
-    headers["x-admin-key"] = adminKey;
-  }
-  return headers;
-}
+// Admin auth headers loaded from centralized getAdminAuthHeaders (Bearer JWT + fallback x-admin-key)
 
 const STAGE_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   "Enquiry Received": { bg: "bg-amber-500/10", text: "text-amber-400", border: "border-amber-500/30" },

@@ -294,10 +294,10 @@ export const Webinars: React.FC = () => {
             </p>
           </div>
           <Link
-            to="/academy"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/[0.08] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] self-start sm:self-auto"
+            to="/academy#curriculum-tracks"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/[0.08] px-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D] self-start sm:self-auto"
           >
-            <BookOpen className="h-3.5 w-3.5" /> Free Track 01
+            <BookOpen className="h-3.5 w-3.5" /> Free Track 01 Manual
           </Link>
         </div>
 
