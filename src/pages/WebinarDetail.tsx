@@ -722,7 +722,6 @@ export const WebinarDetail: React.FC = () => {
                     src={webinar.coverImageUrl}
                     alt={webinar.title}
                     className="h-full w-full object-cover"
-                    referrerPolicy="no-referrer"
                     onError={(e) => {
                       const target = e.currentTarget;
                       target.onerror = null;
@@ -872,7 +871,6 @@ export const WebinarDetail: React.FC = () => {
                       src={webinar.speakerPortraitUrl}
                       alt={webinar.speakerName}
                       className="h-24 w-24 shrink-0 rounded-2xl border border-white/15 object-cover"
-                      referrerPolicy="no-referrer"
                       onError={(e) => {
                         const target = e.currentTarget;
                         target.onerror = null;

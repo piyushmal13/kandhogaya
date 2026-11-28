@@ -20,6 +20,7 @@ import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainer
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
 import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
+import { proxyNewsImage } from "../utils/newsImageProxy";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
@@ -105,7 +106,7 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
   const rawImg = readString(raw, ["imageUrl", "image_url", "thumbnailUrl", "thumbnail_url", "coverImage"]);
   const imageUrl =
     rawImg && (rawImg.startsWith("http://") || rawImg.startsWith("https://") || rawImg.startsWith("/"))
-      ? rawImg
+      ? proxyNewsImage(rawImg)
       : DEFAULT_FALLBACK_IMAGE;
   const primarySymbol =
     readString(raw, ["primarySymbol", "primary_symbol"]) ||
@@ -437,10 +438,9 @@ export const NewsArticleDetail: React.FC = () => {
                 {/* Hero Photography with Quiet Corner Credit */}
                 <figure className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
                   <img
-                    src={article.imageUrl}
+                    src={proxyNewsImage(article.imageUrl)}
                     alt={article.headline}
                     className="h-full w-full object-cover"
-                    referrerPolicy="no-referrer"
                     onError={(e) => {
                       const target = e.currentTarget;
                       target.onerror = null;

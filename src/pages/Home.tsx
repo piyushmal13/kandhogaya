@@ -20,6 +20,7 @@ import {
   Video,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { proxyNewsImage } from "../utils/newsImageProxy";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
@@ -554,7 +555,7 @@ export const Home: React.FC = () => {
                         className="relative block aspect-[16/9] w-full overflow-hidden rounded-lg bg-[#06080D]"
                       >
                         <img
-                          src={leadNews.imageUrl || DEFAULT_FALLBACK_COVER}
+                          src={proxyNewsImage(leadNews.imageUrl) || DEFAULT_FALLBACK_COVER}
                           alt={leadNews.headline}
                           onError={(e) => {
                             e.currentTarget.src = DEFAULT_FALLBACK_COVER;
@@ -594,7 +595,7 @@ export const Home: React.FC = () => {
                         className="group flex items-start gap-4 py-3.5 transition hover:bg-white/[0.02]"
                       >
                         <img
-                          src={item.imageUrl || DEFAULT_FALLBACK_COVER}
+                          src={proxyNewsImage(item.imageUrl) || DEFAULT_FALLBACK_COVER}
                           alt={item.headline}
                           onError={(e) => {
                             e.currentTarget.src = DEFAULT_FALLBACK_COVER;

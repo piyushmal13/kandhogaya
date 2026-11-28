@@ -263,7 +263,6 @@ export const BlogDetail: React.FC = () => {
                     src={authorAvatar}
                     alt={authorName}
                     className="h-11 w-11 rounded-xl border border-white/10 object-cover"
-                    referrerPolicy="no-referrer"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
                       e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
@@ -312,7 +311,6 @@ export const BlogDetail: React.FC = () => {
               src={coverImage}
               alt={post.title}
               className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.01]"
-              referrerPolicy="no-referrer"
               onError={(e) => {
                 const target = e.currentTarget;
                 target.onerror = null;
@@ -430,7 +428,6 @@ export const BlogDetail: React.FC = () => {
                         src={authorAvatar}
                         alt={authorName}
                         className="h-full w-full object-cover"
-                        referrerPolicy="no-referrer"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
                           e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;

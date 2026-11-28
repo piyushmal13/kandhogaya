@@ -24,6 +24,7 @@
     "test": "npm run alt-check && vitest run",
     "verify:api-parity": "node scripts/verify-api-route-parity.mjs",
     "qa:headless": "node scripts/qa-headless.mjs",
+    "setup:agents": "node scripts/setup-local-agents.mjs",
     "ifx:ingest": "tsx ifx-os/engine/ingest/cli.ts",
     "ifx:ingest:dry-run": "tsx ifx-os/engine/ingest/cli.ts --dry-run",
     "ifx:ingest:smoke": "tsx ifx-os/engine/ingest/cli.ts --smoke",

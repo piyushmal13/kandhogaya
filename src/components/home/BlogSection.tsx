@@ -50,7 +50,6 @@ export const BlogSection = () => {
                     src={resolveBlogImage(blog, "thumb")} 
                     alt={blog.title}
                     className="w-full h-full object-cover transform scale-105 group-hover:scale-100 transition-transform duration-[2s] opacity-70 group-hover:opacity-100"
-                    referrerPolicy="no-referrer"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />
                   

@@ -17,24 +17,9 @@ import {
 import { PageMeta } from "../components/site/PageMeta";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
+import { proxyNewsImage } from "../utils/newsImageProxy";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
-
-const PROXY_HOSTS = [
-  "content-media.investing.com", "trkd-images.reuters.com", "images.mktw.net",
-  "static2.finnhub.io", "i.imgur.com",
-];
-
-function proxyNewsImage(url: string): string {
-  if (!url || url.startsWith("/")) return url;
-  try {
-    const h = new URL(url).hostname.toLowerCase();
-    if (PROXY_HOSTS.some((p) => h === p || h.endsWith(`.${p}`))) {
-      return `/api/img-proxy?url=${encodeURIComponent(url)}`;
-    }
-  } catch { /* invalid url — return as-is */ }
-  return url;
-}
 
 export type NewsCategory =
   | "gold"

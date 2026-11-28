@@ -286,7 +286,6 @@ export const Blog: React.FC = () => {
                         src={resolveBlogImage(featuredPost, "full")}
                         alt={featuredPost.title}
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-                        referrerPolicy="no-referrer"
                         onError={(event) => {
                           const image = event.currentTarget;
                           image.onerror = null;
@@ -366,7 +365,6 @@ export const Blog: React.FC = () => {
                             src={resolveBlogImage(post, "thumb")}
                             alt={post.title}
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            referrerPolicy="no-referrer"
                             onError={(event) => {
                               const image = event.currentTarget;
                               image.onerror = null;

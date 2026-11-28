@@ -360,7 +360,6 @@ export const Webinars: React.FC = () => {
                         src={webinar.coverImageUrl}
                         alt={webinar.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        referrerPolicy="no-referrer"
                         onError={(e) => {
                           const target = e.currentTarget;
                           target.onerror = null;
@@ -428,7 +427,6 @@ export const Webinars: React.FC = () => {
                             src={webinar.speakerPortraitUrl}
                             alt={webinar.speakerName}
                             className="h-9 w-9 shrink-0 rounded-full border border-white/15 object-cover"
-                            referrerPolicy="no-referrer"
                             onError={(e) => {
                               const target = e.currentTarget;
                               target.onerror = null;
