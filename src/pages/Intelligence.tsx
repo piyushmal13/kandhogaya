@@ -534,17 +534,17 @@ export const Intelligence: React.FC = () => {
                 </motion.article>
               ) : null}
 
-              {/* News Stream */}
+              {/* News Stream (Open Editorial Rows) */}
               {streamItems.length > 0 && (
-                <div className="space-y-4">
+                <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
                   {streamItems.map((item, idx) => (
                     <React.Fragment key={item.id}>
                       <motion.article
-                        initial={{ opacity: 0, y: 12 }}
+                        initial={{ opacity: 0, y: 10 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.15 }}
-                        transition={{ duration: 0.25 }}
-                        className="group overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] p-4 transition hover:border-[#D4AF37]/35 sm:p-5"
+                        transition={{ duration: 0.2 }}
+                        className="group py-6"
                       >
                         <div className="flex flex-col gap-5 sm:flex-row">
                           <Link

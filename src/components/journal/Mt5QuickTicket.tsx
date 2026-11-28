@@ -22,11 +22,40 @@ const KNOWN_SYMBOLS = [
   "UK100",
   "WTI",
   "BRENT",
+  "USOIL",
+  "DXY",
   "BTCUSD",
   "ETHUSD",
   "SOLUSD",
   "XRPUSD",
+  "AAPL",
+  "NVDA",
+  "TSLA",
+  "MSFT",
+  "AMZN",
+  "META",
+  "GOOGL",
+  "SPY",
+  "QQQ",
+  "NIFTY50",
+  "BANKNIFTY",
+  "RELIANCE",
+  "TCS",
 ];
+
+const SYMBOL_DEFAULTS: Record<string, { open: number; step: number }> = {
+  XAUUSD: { open: 2650.0, step: 5.0 },
+  EURUSD: { open: 1.085, step: 0.0025 },
+  GBPUSD: { open: 1.268, step: 0.003 },
+  USDJPY: { open: 154.2, step: 0.45 },
+  BTCUSD: { open: 91400, step: 650 },
+  ETHUSD: { open: 3280, step: 45 },
+  NVDA: { open: 138.5, step: 2.5 },
+  AAPL: { open: 234.0, step: 2.0 },
+  TSLA: { open: 332.0, step: 5.0 },
+  NAS100: { open: 20850, step: 75 },
+  SPX500: { open: 5980, step: 20 },
+};
 
 export interface QuickTicketSubmit {
   symbol: string;
@@ -58,14 +87,33 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
   const [closePrice, setClosePrice] = useState("2655.00");
   const [pnl, setPnl] = useState("50.00");
   const [stopLoss, setStopLoss] = useState("");
+  const [pnlTouched, setPnlTouched] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [submittingSide, setSubmittingSide] = useState<"BUY" | "SELL" | null>(null);
 
+  const normalizedQuery = symbolInput.trim().toUpperCase();
+
   const suggestions = useMemo(() => {
-    const q = symbolInput.trim().toUpperCase();
-    if (!q) return KNOWN_SYMBOLS.slice(0, 8);
-    return KNOWN_SYMBOLS.filter((s) => s.includes(q)).slice(0, 8);
-  }, [symbolInput]);
+    if (!normalizedQuery) return KNOWN_SYMBOLS.slice(0, 8);
+    return KNOWN_SYMBOLS.filter((s) => s.includes(normalizedQuery)).slice(0, 8);
+  }, [normalizedQuery]);
+
+  const fallbackRandomPicks = useMemo(() => {
+    if (suggestions.length > 0) return [];
+    return ["XAUUSD", "BTCUSD", "NVDA"];
+  }, [suggestions.length]);
+
+  const applySymbolPreset = (sym: string) => {
+    const clean = sym.trim().toUpperCase();
+    setSymbolInput(clean);
+    setShowSuggestions(false);
+    const preset = SYMBOL_DEFAULTS[clean];
+    if (preset) {
+      setOpenPrice(String(preset.open));
+      setClosePrice(String(Number((preset.open + preset.step).toFixed(4))));
+    }
+    setPnlTouched(false);
+  };
 
   const adjustLots = (delta: number) => {
     const current = Number(lots) || 0.01;
@@ -80,9 +128,15 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
     }
     const cleanSymbol = symbolInput.trim().toUpperCase();
     const parsedLots = Number(lots);
-    const parsedOpen = Number(openPrice) || 1;
-    const parsedClose = Number(closePrice) || parsedOpen;
-    const parsedPnl = Number(pnl) || 0;
+    const parsedOpen = Number(openPrice) || 100;
+    let parsedClose = Number(closePrice) || parsedOpen;
+    if (!pnlTouched && direction === "SELL" && parsedClose > parsedOpen) {
+      // Automatically mirror the target move downward for a SELL execution if user hasn't set custom exit/PnL
+      parsedClose = Math.max(0.0001, Number((parsedOpen - Math.abs(parsedClose - parsedOpen)).toFixed(4)));
+      setClosePrice(String(parsedClose));
+    }
+    const directionalDiff = direction === "BUY" ? parsedClose - parsedOpen : parsedOpen - parsedClose;
+    const parsedPnl = pnlTouched ? (Number(pnl) || 0) : Number((directionalDiff * parsedLots * 10 || 50).toFixed(2));
     const parsedSl = stopLoss.trim() ? Number(stopLoss) : undefined;
     if (!cleanSymbol || !Number.isFinite(parsedLots) || parsedLots <= 0) return;
 
@@ -141,20 +195,32 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
                 setSymbolInput(e.target.value.toUpperCase());
                 setShowSuggestions(true);
               }}
-              placeholder="XAU, EUR, NAS..."
-              className="h-12 w-full rounded-xl border border-white/15 bg-[#06080D] pl-9 pr-3 font-mono text-sm font-bold uppercase text-white focus:border-[#D4AF37] focus:outline-none"
+              placeholder="XAU, EUR, NVDA, AAPL..."
+              className="h-12 w-full rounded-xl border border-white/15 bg-[#06080D] pl-9 pr-3 font-mono text-base sm:text-sm font-bold uppercase text-white focus:border-[#D4AF37] focus:outline-none"
             />
           </div>
-          {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-y-auto rounded-xl border border-white/15 bg-[#06080D] p-1 shadow-2xl">
+          {showSuggestions && (normalizedQuery.length > 0 || suggestions.length > 0) && (
+            <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-white/15 bg-[#06080D] p-1 shadow-2xl">
+              {normalizedQuery.length >= 2 && !KNOWN_SYMBOLS.includes(normalizedQuery) && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    applySymbolPreset(normalizedQuery);
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg bg-[#D4AF37]/10 px-3 py-2.5 text-left font-mono text-xs text-[#D4AF37] hover:bg-[#D4AF37]/20 cursor-pointer"
+                >
+                  <span className="font-bold">Use custom: {normalizedQuery}</span>
+                  <span className="text-[10px]">Stock / Custom</span>
+                </button>
+              )}
               {suggestions.map((sym) => (
                 <button
                   key={sym}
                   type="button"
                   onMouseDown={(e) => {
                     e.preventDefault();
-                    setSymbolInput(sym);
-                    setShowSuggestions(false);
+                    applySymbolPreset(sym);
                   }}
                   className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left font-mono text-xs text-slate-200 hover:bg-[#D4AF37]/15 hover:text-[#D4AF37] cursor-pointer"
                 >
@@ -162,6 +228,25 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
                   <span className="text-[10px] text-slate-500">Tap to pick</span>
                 </button>
               ))}
+              {fallbackRandomPicks.length > 0 && (
+                <div className="border-t border-white/10 mt-1 pt-1">
+                  <div className="px-3 py-1 font-mono text-[10px] uppercase text-slate-500">Quick picks</div>
+                  {fallbackRandomPicks.map((sym) => (
+                    <button
+                      key={sym}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        applySymbolPreset(sym);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-mono text-xs text-slate-300 hover:bg-white/5 cursor-pointer"
+                    >
+                      <span className="font-bold">{sym}</span>
+                      <span className="text-[10px] text-slate-500">Popular</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -260,8 +345,11 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
             type="number"
             step="any"
             value={pnl}
-            onChange={(e) => setPnl(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+            onChange={(e) => {
+              setPnl(e.target.value);
+              setPnlTouched(true);
+            }}
+            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-base sm:text-xs text-white focus:border-[#D4AF37] focus:outline-none"
           />
         </label>
         <label className="font-mono text-[10px] uppercase text-slate-400">

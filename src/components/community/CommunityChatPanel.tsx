@@ -74,6 +74,10 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
 
     void loadMessages();
 
+    const pollTimer = window.setInterval(() => {
+      void loadMessages();
+    }, 12000);
+
     // Setup Supabase Realtime channel
     const channel = supabase
       .channel(`community_chat:${activeRoom}`)
@@ -99,6 +103,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
 
     return () => {
       active = false;
+      window.clearInterval(pollTimer);
       void supabase.removeChannel(channel);
     };
   }, [activeRoom]);

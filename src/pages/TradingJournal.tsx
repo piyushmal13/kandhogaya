@@ -429,6 +429,36 @@ export const TradingJournal: React.FC = () => {
         if (!active) return;
         setAccountId(account.id);
         setStartingBalance(Number(account.starting_balance));
+        // Migrate any guest local trades into the authenticated Supabase account automatically
+        try {
+          const rawLocal = window.localStorage.getItem("ifx_tradebook_local_trades_v1");
+          if (rawLocal) {
+            const parsedLocal = JSON.parse(rawLocal) as JournalTrade[];
+            if (Array.isArray(parsedLocal) && parsedLocal.length > 0) {
+              const inputs: JournalTradeInput[] = parsedLocal.map((t) => ({
+                ticket: t.ticket || t.ticket_number || undefined,
+                symbol: t.symbol,
+                direction: t.direction,
+                lots: Number(t.lots) || 0.01,
+                openTime: t.openTime || t.open_time || new Date().toISOString(),
+                closeTime: t.closeTime || t.close_time || new Date().toISOString(),
+                openPrice: Number(t.openPrice ?? t.open_price) || 1,
+                closePrice: Number(t.closePrice ?? t.close_price) || 1,
+                pnl: Number(t.pnl) || 0,
+                commission: Number(t.commission ?? 0),
+                swap: Number(t.swap ?? 0),
+                stopLoss: t.stopLoss,
+                takeProfit: t.takeProfit,
+                tag: t.tag || "Migrated Draft",
+                notes: t.notes,
+              }));
+              await bulkUpsertTrades(inputs);
+              window.localStorage.removeItem("ifx_tradebook_local_trades_v1");
+            }
+          }
+        } catch {
+          // Non-fatal: keep local draft if migration fails
+        }
         const persisted = await fetchTrades(account.id);
         if (active) setTrades(persisted);
         void fetchLogbookEntries()
@@ -506,8 +536,9 @@ export const TradingJournal: React.FC = () => {
     try {
       const saved = await createTrade(payload, accountId || undefined);
       setTrades((current) => current.map((item) => (item.id === pendingId ? saved : item)));
-      setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} to Tradebook.`);
+      setImportNotice(`Logged ${ticket.direction} ${ticket.lots.toFixed(2)} ${ticket.symbol} to your account.`);
     } catch (error) {
+      setTrades((current) => current.filter((item) => item.id !== pendingId));
       setJournalError(error instanceof Error ? error.message : "Unable to save quick trade.");
     }
   };
@@ -1009,49 +1040,24 @@ export const TradingJournal: React.FC = () => {
           onUpgradeClick={() => setProShowcaseOpen(true)}
         />
 
-        {/* Behavioral Cost Showcase for Non-Pro OR High-Impact Alert Enrollment for Pro */}
+        {/* Transparent Account Sync Status & Optional Pro Strip */}
         {!proUnlocked ? (
-          <div className="rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-br from-[#0D121D] to-[#080B12] p-5 space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1 max-w-2xl">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-rose-400">
-                  Free Trial ({Math.min(trades.length, 10)}/10 local tickets) · Why Pro Pays For Itself
-                </div>
-                <h2 className="text-base sm:text-lg font-bold text-white">
-                  One unguarded SL mistake loses $1,000+ across a month. Protect every ticket for $10/mo.
-                </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Upgrade to unlock automated No-SL &amp; Tilt Risk Guard, direct WhatsApp &amp; Telegram alerts 15m before CPI/FOMC/NFP, MT4/MT5 EA auto-sync, and Monthly Performance Tear Sheets.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setProShowcaseOpen(true)}
-                className="shrink-0 rounded-full bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-[#06080D] hover:bg-[#E5C665] cursor-pointer"
-              >
-                See Pro Benefits &amp; Unlock ($10/mo)
-              </button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-y border-white/[0.08] py-3.5 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-slate-300">
+              <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold ${user ? "text-emerald-400" : "text-[#38BDF8]"}`}>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {user ? `Cloud Synced (${user.email})` : `Browser Draft (${Math.min(trades.length, 10)}/10 Free Tickets) — Sign in to save to account`}
+              </span>
+              <span className="text-slate-500">·</span>
+              <span className="text-slate-400">Optional Pro ($10/30d) adds EA auto-sync, WhatsApp news alerts &amp; monthly tear sheets.</span>
             </div>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 border-t border-white/[0.08] pt-3">
-              {[
-                { label: "No-SL & Tilt Risk Guard", status: "Locked · $10/mo" },
-                { label: "WhatsApp & Telegram News Alerts", status: "Locked · $10/mo" },
-                { label: "MT4/MT5 EA Webhook + Monthly PDF", status: "Locked · $10/mo" },
-              ].map((feat) => (
-                <button
-                  key={feat.label}
-                  type="button"
-                  onClick={() => setProShowcaseOpen(true)}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-[#06080D]/80 px-3.5 py-2.5 text-left hover:border-[#D4AF37]/40 cursor-pointer"
-                >
-                  <span className="text-xs font-medium text-slate-200">{feat.label}</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#D4AF37] shrink-0">
-                    <Lock className="h-3 w-3" /> {feat.status}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setProShowcaseOpen(true)}
+              className="shrink-0 font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline cursor-pointer text-left sm:text-right"
+            >
+              Compare Free vs Pro &rarr;
+            </button>
           </div>
         ) : (
           <form onSubmit={handleSaveProAlerts} className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.04] p-4 space-y-3">

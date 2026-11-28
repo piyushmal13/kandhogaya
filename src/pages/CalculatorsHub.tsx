@@ -249,21 +249,21 @@ export const CalculatorsHub: React.FC = () => {
         })}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-8 sm:pt-12 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
 
           {/* Header Hero Section */}
           <div className="space-y-3 max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-xs font-bold uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
               <Calculator className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Deterministic Financial Mathematics
+              Position Sizing &amp; Risk Desk
             </div>
-            <h1 className="text-3xl sm:text-5xl font-black text-[#F8FAFC] tracking-tight uppercase">
-              {normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"} <br />
-              <span className="italic font-serif text-[#D4AF37]">&amp; Prop-Firm Risk Tools.</span>
+            <h1 className="text-3xl sm:text-5xl font-bold text-[#F8FAFC] tracking-tight">
+              {normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"}{" "}
+              <span className="text-[#D4AF37]">&amp; Risk Tools</span>
             </h1>
-            <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-normal">
-              Precision position sizing, tick-level pip conversions, margin requirements, risk-to-reward ratios, and prop firm survival thresholds. 100% deterministic arithmetic with live market telemetry.
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
+              Calculate exact MT5 lot sizes, pip values, margin requirements, risk-to-reward ratios, and prop-firm drawdown limits using live market quotes.
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
               {["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"].map((sym) => (

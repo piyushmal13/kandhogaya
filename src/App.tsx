@@ -101,10 +101,10 @@ const AnimatedRoutes = () => {
 
               {/* Flagship $10 Tradebook & Quant Journal App */}
               <Route path="/journal" element={<TradingJournal />} />
-              <Route path="/terminal/journal" element={<SovereignQuantJournal />} />
-              <Route path="/journal/pro" element={<SovereignQuantJournal />} />
+              <Route path="/terminal/journal" element={<Navigate to="/journal" replace />} />
+              <Route path="/journal/pro" element={<Navigate to="/journal?upgrade=pro" replace />} />
               <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
-              <Route path="/verify/journal/:hash" element={<VerifiedRecordPage />} />
+              <Route path="/verify/journal/:hash" element={<Navigate to="/journal" replace />} />
 
               {/* 10 Institutional Calculators */}
               <Route path="/calculators" element={<CalculatorsHub />} />
@@ -123,11 +123,12 @@ const AnimatedRoutes = () => {
               <Route path="/partners" element={<Partners />} />
               <Route path="/algorithms" element={<Algorithms />} />
               <Route path="/auditor" element={<Auditor />} />
-              <Route path="/solutions" element={<Solutions />} />
+              <Route path="/solutions" element={<Navigate to="/algorithms" replace />} />
               <Route path="/solutions/custom" element={<CustomRequestTerminal />} />
-              <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/marketplace" element={<Navigate to="/algorithms" replace />} />
               <Route path="/pricing" element={<Pricing />} />
-              <Route path="/consultation" element={<Consultation />} />
+              <Route path="/consultation" element={<Navigate to="/contact" replace />} />
+              <Route path="/coming-soon" element={<Navigate to="/webinars" replace />} />
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
 

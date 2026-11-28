@@ -223,7 +223,32 @@ const IGNORED_IMAGE_SUBSTRINGS: ReadonlyArray<string> = [
   "badge",
   "favicon",
   ".svg",
+  "reuters_logo",
+  "cointelegraph.webp",
+  "hmpimage/",
+  "social-default",
+  "/logo",
+  "_logo",
+  "-logo",
+  "brand-logo",
+  "site-icon",
+  "avatar",
 ];
+
+const OFF_TOPIC_NEWS_REGEX =
+  /\b(explosion at|school in|flogging of|buying a new bmw|i'm in my \d+s|murdered|shooting at|celebrity|dating|horoscope|recipe|premier league|nfl|nba)\b/i;
+
+const MARKET_RELEVANCE_REGEX =
+  /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|bullion|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|crypto|binance|coinbase|stablecoin|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
+
+function isMarketRelevantStory(headline: string, summary: string, sourceName: string): boolean {
+  const combined = `${headline} ${summary}`;
+  if (OFF_TOPIC_NEWS_REGEX.test(combined)) return false;
+  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|federal reserve|european central bank|bank of england)/i.test(sourceName)) {
+    return true;
+  }
+  return MARKET_RELEVANCE_REGEX.test(combined);
+}
 
 const BOILERPLATE_PARAGRAPH_PATTERN =
   /^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|accept cookies|follow us|advertisement|sponsored|click here|share this|terms of service|privacy policy)\b/i;
@@ -827,6 +852,11 @@ async function fetchFinnhubLiveNews(): Promise<{ items: DraftWireItem[]; rejecte
         continue;
       }
 
+      if (!isMarketRelevantStory(rawHeadline, rawSummary, rawSource)) {
+        rejected += 1;
+        continue;
+      }
+
       if (containsForbiddenBranding(rawHeadline) || containsForbiddenBranding(rawSummary)) {
         rejected += 1;
         continue;
@@ -1039,6 +1069,23 @@ async function resolveValidatedWireItems(
     const resolvedBatch = await Promise.all(
       batch.map(async (idx) => {
         const draft = drafts[idx];
+        // First try scraping real og:image from the article page (avoiding publisher logos)
+        if (!draft.candidate_image_url) {
+          await enrichMissingImageAndParagraphs(draft).catch(() => false);
+        }
+        if (draft.candidate_image_url && isAcceptableCandidateImage(draft.candidate_image_url)) {
+          const ok = await validateImageUrl(draft.candidate_image_url).catch(() => false);
+          if (ok) {
+            return {
+              idx,
+              photo: {
+                imageUrl: draft.candidate_image_url,
+                attribution: `Source: ${draft.source_name}`,
+                attributionUrl: draft.source_url,
+              },
+            };
+          }
+        }
         const photo = await resolveTopicEditorialImage(draft.category, draft.headline);
         return { idx, photo };
       })

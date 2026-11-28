@@ -37,7 +37,7 @@ const FOOTER_GROUPS: FooterGroup[] = [
     links: [
       { label: "Tradebook & diary", to: "/journal" },
       { label: "Calculators", to: "/calculators" },
-      { label: "Academy", to: "/academy" },
+      { label: "Risk auditor", to: "/auditor" },
       { label: "Community", to: "/community" },
     ],
   },

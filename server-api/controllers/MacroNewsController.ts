@@ -81,6 +81,13 @@ const BLOCKED_IMAGE_PATTERNS: ReadonlyArray<string> = [
   "wikimedia.org",
   "placeholder.com",
   ".supabase.co/storage",
+  "reuters_logo",
+  "cointelegraph.webp",
+  "hmpimage/",
+  "social-default",
+  "/logo",
+  "_logo",
+  "-logo",
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {

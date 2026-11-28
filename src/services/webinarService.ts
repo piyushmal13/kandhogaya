@@ -11,22 +11,13 @@ import { mapWebinar } from "../utils/dataMapper";
 export const webinarService = {
   getWebinars: async (): Promise<Webinar[]> => {
     try {
-      const query = supabase
-        .from("webinars")
-        .select(`
-          id, title, description, date_time, speaker_name, speaker_role,
-          status, is_paid, price, speaker_profile_url,
-          brand_logo_url, webinar_image_url, sponsor_logos,
-          speaker_images, about_content, q_and_a,
-          advanced_features, max_attendees, registration_count,
-          type, recording_url, streaming_url
-        `)
-        .order("date_time", { ascending: false })
-        .limit(50);
-
-      const rawData = await safeQuery<any[]>(query);
-      if (!rawData || !Array.isArray(rawData)) return [];
-      return rawData.map(mapWebinar);
+      const res = await fetch("/api/webinars", { headers: { Accept: "application/json" } });
+      if (res.ok) {
+        const json = await res.json();
+        const rows = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
+        return rows.map(mapWebinar);
+      }
+      return [];
     } catch {
       return [];
     }
@@ -34,21 +25,15 @@ export const webinarService = {
 
   getWebinarById: async (id: string): Promise<Webinar | null> => {
     try {
-      const { data, error } = await supabase
-        .from("webinars")
-        .select(`
-          id, title, description, date_time, speaker_name, speaker_role,
-          status, is_paid, price, speaker_profile_url,
-          brand_logo_url, webinar_image_url, sponsor_logos,
-          speaker_images, about_content, q_and_a,
-          advanced_features, max_attendees, registration_count,
-          type, recording_url
-        `)
-        .eq("id", id)
-        .single();
-
-      if (error) return null;
-      return mapWebinar(data);
+      const res = await fetch(`/api/webinars/${encodeURIComponent(id)}`, {
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const row = json?.data ?? json;
+        return row ? mapWebinar(row) : null;
+      }
+      return null;
     } catch {
       return null;
     }

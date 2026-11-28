@@ -19,18 +19,58 @@ export const TradebookHeroWidget: React.FC = () => {
     setLots((prev) => Math.max(0.01, Math.min(20, Number((prev + delta).toFixed(2)))));
   };
 
+  const handleQuickLogPreview = (side: "BUY" | "SELL") => {
+    setLastSimSide(side);
+    try {
+      const key = "ifx_tradebook_local_trades_v1";
+      const existing = JSON.parse(window.localStorage.getItem(key) || "[]");
+      const list = Array.isArray(existing) ? existing : [];
+      const cleanSym = pair.symbol.replace("/", "");
+      const basePrice = Number(pair.bid.replace(/,/g, "")) || 100;
+      const delta = cleanSym === "XAUUSD" ? 4.5 : cleanSym === "BTCUSD" ? 450 : 0.0025;
+      const closePrice = side === "BUY" ? basePrice + delta : Math.max(0.0001, basePrice - delta);
+      const nowIso = new Date().toISOString();
+      const openIso = new Date(Date.now() - 5 * 60_000).toISOString();
+      const entry = {
+        id: `local-${Date.now()}`,
+        account_id: "local-acct",
+        user_id: "local-user",
+        ticket_number: null,
+        symbol: cleanSym,
+        direction: side,
+        lots,
+        openTime: openIso,
+        closeTime: nowIso,
+        open_time: openIso,
+        close_time: nowIso,
+        openPrice: basePrice,
+        closePrice,
+        open_price: basePrice,
+        close_price: closePrice,
+        pnl: Number((lots * 250).toFixed(2)),
+        commission: 0,
+        swap: 0,
+        account_currency: "USD",
+        tag: "Tradebook Quick Log",
+      };
+      window.localStorage.setItem(key, JSON.stringify([...list, entry]));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
   return (
-    <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-4 sm:p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
-      {/* Top Sponsored Product Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+    <div className="rounded-2xl border border-white/[0.12] bg-[#0D121D]/90 p-5 sm:p-6">
+      {/* Top Product Header (Our Flagship Product — Not a Sponsor Ad) */}
+      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-            IFX Tradebook Pro · Sponsored Flagship
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F8FAFC]">
+            IFX Tradebook Pro · Live Diary
           </span>
         </div>
-        <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC]">
-          $10 / 30d
+        <span className="rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#D4AF37]">
+          10 Free · $10 / 30d
         </span>
       </div>
 
@@ -56,7 +96,7 @@ export const TradebookHeroWidget: React.FC = () => {
       <div className="mt-3.5 grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#06080D]">
         <button
           type="button"
-          onClick={() => setLastSimSide("SELL")}
+          onClick={() => handleQuickLogPreview("SELL")}
           className="flex flex-col items-center justify-center bg-rose-500/10 py-2.5 px-2 text-rose-300 transition hover:bg-rose-500/20 cursor-pointer"
         >
           <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">SELL MARKET</span>
@@ -88,7 +128,7 @@ export const TradebookHeroWidget: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setLastSimSide("BUY")}
+          onClick={() => handleQuickLogPreview("BUY")}
           className="flex flex-col items-center justify-center bg-emerald-500/10 py-2.5 px-2 text-emerald-300 transition hover:bg-emerald-500/20 cursor-pointer"
         >
           <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">BUY MARKET</span>

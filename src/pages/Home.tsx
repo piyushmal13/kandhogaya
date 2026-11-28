@@ -213,7 +213,6 @@ function formatCountdownParts(targetIso?: string) {
 
 export const Home: React.FC = () => {
   const [cms, setCms] = useState<HomeCmsConfig>(DEFAULT_HOME_CMS);
-  const [audienceTrack, setAudienceTrack] = useState<"trader" | "partner">("trader");
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
   const [newsPreview, setNewsPreview] = useState<LiveNewsCardItem[]>([]);
   const [featuredWebinar, setFeaturedWebinar] = useState<HomeWebinarItem | null>(null);
@@ -253,7 +252,11 @@ export const Home: React.FC = () => {
     fetch("/api/news?limit=5")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        const items = Array.isArray(json?.news) ? (json.news as LiveNewsCardItem[]) : [];
+        const items = Array.isArray(json?.data)
+          ? (json.data as LiveNewsCardItem[])
+          : Array.isArray(json?.news)
+            ? (json.news as LiveNewsCardItem[])
+            : [];
         if (active) setNewsPreview(items);
       })
       .catch(() => { });
@@ -321,94 +324,39 @@ export const Home: React.FC = () => {
         <section className="border-b border-white/[0.08] bg-[#06080D]">
           <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-7 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-12">
             {/* Left Column: Clear Positioning, Audience Flow Switcher & Webinar Spotlight */}
-            <div className="flex flex-col justify-between gap-6">
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                    {cms.hero_eyebrow} · Est. 2018
-                  </div>
-
-                  {/* Audience Path Switcher */}
-                  <div className="inline-flex rounded-lg border border-white/10 bg-[#0D121D] p-0.5 font-mono text-[10px]">
-                    <button
-                      type="button"
-                      onClick={() => setAudienceTrack("trader")}
-                      className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
-                        audienceTrack === "trader"
-                          ? "bg-[#D4AF37] font-bold text-[#06080D]"
-                          : "text-slate-300 hover:text-white"
-                      }`}
-                    >
-                      Trader Tools
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAudienceTrack("partner")}
-                      className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
-                        audienceTrack === "partner"
-                          ? "bg-[#D4AF37] font-bold text-[#06080D]"
-                          : "text-slate-300 hover:text-white"
-                      }`}
-                    >
-                      Brokers &amp; Algos
-                    </button>
-                  </div>
+            <div className="flex flex-col justify-between gap-8">
+              <div className="space-y-5">
+                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+                  {cms.hero_eyebrow} · Est. 2018
                 </div>
 
-                {audienceTrack === "trader" ? (
-                  <>
-                    <h1 className="max-w-xl text-[26px] font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[42px]">
-                      {cms.hero_title}
-                    </h1>
-                    <p className="max-w-lg text-sm leading-relaxed text-[#CBD5E1]">
-                      {cms.hero_subtitle}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center">
-                      <Link
-                        to={cms.primary_cta_url}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e]"
-                      >
-                        {cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        to={cms.secondary_cta_url}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-md transition hover:border-[#D4AF37]/50 hover:text-white"
-                      >
-                        {cms.secondary_cta_label} <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
-                      </Link>
-                      <Link
-                        to="/calendar"
-                        className="col-span-2 inline-flex h-9 items-center justify-center sm:justify-start gap-1.5 px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#D4AF37] hover:underline"
-                      >
-                        <CalendarDays className="h-3.5 w-3.5" />
-                        Economic Calendar
-                      </Link>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <h1 className="max-w-xl text-[26px] font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[42px]">
-                      Bespoke MQL5 Engineering &amp; High-Intent Broker Sponsorships.
-                    </h1>
-                    <p className="max-w-lg text-sm leading-relaxed text-[#CBD5E1]">
-                      Sponsor native Micro News &amp; Calendar placements reaching active traders, or commission transparent white-box MQL4, MQL5, Python, and Pine algorithms with source handover.
-                    </p>
-                    <div className="grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center">
-                      <Link
-                        to="/algorithms"
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e]"
-                      >
-                        Custom Algo Desk <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        to="/brokers"
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-md transition hover:border-[#D4AF37]/50 hover:text-white"
-                      >
-                        Sponsor Benchmarks <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
-                      </Link>
-                    </div>
-                  </>
-                )}
+                <h1 className="max-w-xl text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[44px]">
+                  {cms.hero_title}
+                </h1>
+                <p className="max-w-lg text-[15px] leading-relaxed text-[#CBD5E1]">
+                  {cms.hero_subtitle}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    to={cms.primary_cta_url}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e]"
+                  >
+                    {cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    to={cms.secondary_cta_url}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 transition hover:border-[#D4AF37]/50 hover:text-white"
+                  >
+                    {cms.secondary_cta_label} <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
+                  </Link>
+                  <Link
+                    to="/calendar"
+                    className="inline-flex h-10 items-center gap-1.5 px-2 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+                  >
+                    <CalendarDays className="h-3.5 w-3.5" />
+                    Economic Calendar
+                  </Link>
+                </div>
               </div>
 
               {/* CRM-Controlled Upcoming/Live Webinar Spotlight + Countdown */}
@@ -591,35 +539,33 @@ export const Home: React.FC = () => {
                 </Link>
               </div>
 
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid gap-10 border-t border-white/[0.08] pt-8 md:grid-cols-2 md:gap-12">
                 {TRADEBOOK_COMPARISON.map((plan) => (
                   <div
                     key={plan.tier}
-                    className={`flex flex-col justify-between rounded-2xl border p-6 ${
-                      plan.highlight
-                        ? "border-[#D4AF37]/45 bg-gradient-to-b from-[#0D121D] to-[#080B11] shadow-[0_20px_50px_-20px_rgba(212,175,55,0.2)]"
-                        : "border-white/10 bg-[#0D121D]"
+                    className={`flex flex-col justify-between ${
+                      plan.highlight ? "md:border-l md:border-white/[0.08] md:pl-10" : ""
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
                         <div>
-                          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+                          <div className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
                             {plan.tier}
                           </div>
-                          <div className="mt-1 text-lg font-bold text-white">
+                          <div className="mt-1 text-xl font-semibold text-white">
                             {plan.highlight ? "Full Guardrail & EA Automation" : "Instant Browser & Mobile Sandbox"}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="font-mono text-2xl font-black text-white">{plan.price}</span>
-                          <span className="block font-mono text-[10px] text-slate-400">{plan.cadence}</span>
+                          <span className="font-mono text-3xl font-black text-white tabular-nums">{plan.price}</span>
+                          <span className="block font-mono text-[11px] text-slate-400">{plan.cadence}</span>
                         </div>
                       </div>
 
-                      <div className="mt-4 space-y-2.5">
+                      <div className="mt-5 space-y-3">
                         {plan.features.map((feat) => (
-                          <div key={feat} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300">
+                          <div key={feat} className="flex items-start gap-2.5 text-sm text-slate-300">
                             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                             <span>{feat}</span>
                           </div>
@@ -627,10 +573,10 @@ export const Home: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="mt-6">
+                    <div className="mt-7">
                       <Link
                         to={plan.ctaTo}
-                        className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition ${
+                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-6 font-mono text-xs font-bold uppercase tracking-wider transition ${
                           plan.highlight
                             ? "bg-[#D4AF37] text-[#06080D] hover:bg-[#e6c86e]"
                             : "border border-white/15 bg-white/[0.04] text-white hover:border-[#D4AF37]/50"
@@ -670,13 +616,13 @@ export const Home: React.FC = () => {
               </div>
 
               {leadNews ? (
-                <div className="grid gap-6 lg:grid-cols-12">
-                  <article className="group flex flex-col justify-between rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-5 lg:col-span-7">
+                <div className="grid gap-10 border-t border-white/[0.08] pt-8 lg:grid-cols-12">
+                  <article className="group flex flex-col justify-between lg:col-span-7">
                     <div>
                       <Link
                         to={`/intelligence/${encodeURIComponent(leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="relative block aspect-video w-full overflow-hidden rounded-xl bg-[#06080D]"
+                        className="relative block aspect-video w-full overflow-hidden rounded-xl bg-[#0D121D]"
                       >
                         <img
                           src={proxyNewsImage(leadNews.imageUrl) || DEFAULT_FALLBACK_COVER}
@@ -687,7 +633,7 @@ export const Home: React.FC = () => {
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                       </Link>
-                      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#38BDF8] uppercase">
+                      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#38BDF8] uppercase">
                         <span>{leadNews.category.replace("_", " ")}</span>
                         <span>·</span>
                         <span>{leadNews.impact} IMPACT</span>
@@ -695,15 +641,15 @@ export const Home: React.FC = () => {
                         <span className="text-[#D4AF37]">DESK SCENARIO READY</span>
                       </div>
                       <Link to={`/intelligence/${encodeURIComponent(leadNews.id)}`} state={{ article: leadNews }}>
-                        <h3 className="mt-2 text-xl sm:text-2xl font-bold leading-snug text-white group-hover:text-[#D4AF37]">
+                        <h3 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug text-white group-hover:text-[#D4AF37]">
                           {leadNews.headline}
                         </h3>
                       </Link>
-                      <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-300">
+                      <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-slate-300">
                         {leadNews.summary}
                       </p>
                     </div>
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-2">
                       <Link
                         to={`/intelligence/${encodeURIComponent(leadNews.id)}`}
                         state={{ article: leadNews }}
@@ -711,11 +657,11 @@ export const Home: React.FC = () => {
                       >
                         Read Full Briefing <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
-                      <span className="font-mono text-[11px] text-slate-400">Source: {leadNews.source}</span>
+                      <span className="font-mono text-xs text-slate-400">Source: {leadNews.source}</span>
                     </div>
                   </article>
 
-                  <div className="divide-y divide-white/[0.08] rounded-2xl border border-white/10 bg-[#0D121D] px-5 py-2 lg:col-span-5">
+                  <div className="divide-y divide-white/[0.08] lg:border-l lg:border-white/[0.08] lg:pl-8 lg:col-span-5">
                     {secondaryNews.map((item) => (
                       <Link
                         key={item.id}
@@ -778,13 +724,13 @@ export const Home: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
               {PRODUCT_TOOLS.map((item) => {
                 const Icon = item.icon;
                 return (
                   <article
                     key={item.to}
-                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0D121D] p-5 transition hover:border-[#D4AF37]/40"
+                    className="flex flex-col justify-between border-t border-white/[0.08] pt-5"
                   >
                     <div>
                       <div className="flex items-center justify-between">
@@ -793,15 +739,15 @@ export const Home: React.FC = () => {
                         </span>
                         <Icon className="h-4 w-4 text-[#D4AF37]" />
                       </div>
-                      <h3 className="mt-2.5 text-base font-semibold text-white">{item.title}</h3>
-                      <p className="mt-1.5 text-xs leading-5 text-slate-400">{item.desc}</p>
+                      <h3 className="mt-2.5 text-lg font-semibold text-white">{item.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-300">{item.desc}</p>
                     </div>
                     <div className="mt-4">
                       <Link
                         to={item.to}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#D4AF37]/35 bg-[#D4AF37]/[0.06] px-3.5 font-mono text-[11px] font-semibold text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                        className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
                       >
-                        {item.cta} <ArrowUpRight className="h-3 w-3" />
+                        {item.cta} <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
                   </article>
@@ -810,15 +756,15 @@ export const Home: React.FC = () => {
             </div>
 
             {/* Quick SEO & Trader Shortcuts */}
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#0D121D] px-4 py-3">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-5">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-2">
                 Quick Position Tools:
               </span>
               {PAIR_CALCULATOR_LINKS.map((lnk) => (
                 <Link
                   key={lnk.to}
                   to={lnk.to}
-                  className="rounded-md border border-white/10 bg-[#06080D] px-2.5 py-1 font-mono text-[11px] text-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                  className="rounded-md border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
                 >
                   {lnk.label}
                 </Link>
@@ -967,14 +913,14 @@ export const Home: React.FC = () => {
               </Link>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="grid gap-8 md:grid-cols-3">
               {blogs.map((post) => (
                 <Link
                   key={post.slug}
                   to={`/blog/${post.slug}`}
-                  className="group flex flex-col rounded-2xl border border-white/10 bg-[#0D121D] p-4 transition hover:border-[#D4AF37]/50"
+                  className="group flex flex-col"
                 >
-                  <div className="aspect-[1200/630] w-full overflow-hidden rounded-lg bg-[#06080D]">
+                  <div className="aspect-[1200/630] w-full overflow-hidden rounded-xl bg-[#06080D]">
                     <img
                       src={post.image_url || DEFAULT_FALLBACK_COVER}
                       alt={post.title}
@@ -984,20 +930,20 @@ export const Home: React.FC = () => {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   </div>
-                  <div className="flex flex-1 flex-col justify-between pt-3.5">
+                  <div className="flex flex-1 flex-col justify-between pt-4">
                     <div>
-                      <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-wider">
+                      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
                         <span className="font-semibold text-[#38BDF8]">{post.category}</span>
-                        <span className="text-slate-500">{post.reading_time}</span>
+                        <span className="text-slate-400">{post.reading_time}</span>
                       </div>
-                      <h3 className="mt-1.5 text-base font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
+                      <h3 className="mt-2 text-lg font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
                         {post.title}
                       </h3>
                     </div>
-                    <div className="mt-3 flex items-center justify-between font-mono text-[10px] text-slate-400">
+                    <div className="mt-3 flex items-center justify-between font-mono text-xs text-slate-400">
                       <span>{post.author}</span>
                       <span className="inline-flex items-center gap-1 text-[#D4AF37]">
-                        Read <BookOpen className="h-3 w-3" />
+                        Read <BookOpen className="h-3.5 w-3.5" />
                       </span>
                     </div>
                   </div>

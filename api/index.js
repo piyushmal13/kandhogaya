@@ -5023,6 +5023,7 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
     if (res.ok) {
       const html = await res.text();
       const $ = cheerio.load(html);
+      const ogImage = $('meta[property="og:image:secure_url"]').attr("content") || $('meta[property="og:image"]').attr("content") || $('meta[name="twitter:image"]').attr("content") || "";
       $("script, style, nav, footer, header, aside, form").remove();
       const pageTitle = $("h1").first().text().trim() || $("title").text().trim() || fallbackTitle;
       const paragraphs = [];
@@ -5032,12 +5033,13 @@ async function extractJournalismFromUrl(url, fallbackTitle = "Macro Market Brief
           paragraphs.push(txt);
         }
       });
-      if (paragraphs.length > 0) {
+      if (paragraphs.length > 0 || ogImage) {
         return {
           url,
           title: pageTitle,
           paragraphs,
-          summary: paragraphs[0],
+          summary: paragraphs[0] || fallbackSummary,
+          imageUrl: ogImage && /^https:\/\//i.test(ogImage.trim()) ? ogImage.trim() : void 0,
           provider: "cheerio-fallback"
         };
       }
@@ -8219,8 +8221,29 @@ var IGNORED_IMAGE_SUBSTRINGS = [
   "emoji",
   "badge",
   "favicon",
-  ".svg"
+  ".svg",
+  "reuters_logo",
+  "cointelegraph.webp",
+  "hmpimage/",
+  "social-default",
+  "/logo",
+  "_logo",
+  "-logo",
+  "brand-logo",
+  "site-icon",
+  "avatar"
 ];
+var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new bmw|i'm in my \d+s|murdered|shooting at|celebrity|dating|horoscope|recipe|premier league|nfl|nba)\b/i;
+var MARKET_RELEVANCE_REGEX = /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|bullion|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|crypto|binance|coinbase|stablecoin|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
+function isMarketRelevantStory(headline, summary, sourceName) {
+  const combined = `${headline} ${summary}`;
+  if (OFF_TOPIC_NEWS_REGEX.test(combined))
+    return false;
+  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|federal reserve|european central bank|bank of england)/i.test(sourceName)) {
+    return true;
+  }
+  return MARKET_RELEVANCE_REGEX.test(combined);
+}
 var BOILERPLATE_PARAGRAPH_PATTERN = /^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|accept cookies|follow us|advertisement|sponsored|click here|share this|terms of service|privacy policy)\b/i;
 var VALID_PRIMARY_SYMBOLS = /* @__PURE__ */ new Set([
   "XAUUSD",
@@ -8754,6 +8777,10 @@ async function fetchFinnhubLiveNews() {
         rejected += 1;
         continue;
       }
+      if (!isMarketRelevantStory(rawHeadline, rawSummary, rawSource)) {
+        rejected += 1;
+        continue;
+      }
       if (containsForbiddenBranding(rawHeadline) || containsForbiddenBranding(rawSummary)) {
         rejected += 1;
         continue;
@@ -8936,6 +8963,22 @@ async function resolveValidatedWireItems(drafts) {
     const resolvedBatch = await Promise.all(
       batch.map(async (idx) => {
         const draft = drafts[idx];
+        if (!draft.candidate_image_url) {
+          await enrichMissingImageAndParagraphs(draft).catch(() => false);
+        }
+        if (draft.candidate_image_url && isAcceptableCandidateImage(draft.candidate_image_url)) {
+          const ok = await validateImageUrl(draft.candidate_image_url).catch(() => false);
+          if (ok) {
+            return {
+              idx,
+              photo: {
+                imageUrl: draft.candidate_image_url,
+                attribution: `Source: ${draft.source_name}`,
+                attributionUrl: draft.source_url
+              }
+            };
+          }
+        }
         const photo = await resolveTopicEditorialImage(draft.category, draft.headline);
         return { idx, photo };
       })
@@ -11410,7 +11453,14 @@ var BLOCKED_IMAGE_PATTERNS = [
   "picsum.photos",
   "wikimedia.org",
   "placeholder.com",
-  ".supabase.co/storage"
+  ".supabase.co/storage",
+  "reuters_logo",
+  "cointelegraph.webp",
+  "hmpimage/",
+  "social-default",
+  "/logo",
+  "_logo",
+  "-logo"
 ];
 function isRecord7(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);

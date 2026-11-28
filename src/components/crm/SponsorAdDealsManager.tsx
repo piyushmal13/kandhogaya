@@ -1541,7 +1541,7 @@ export const SponsorAdDealsManager: React.FC = () => {
                         <img
                           src={form.banner_desktop_url}
                           alt="Desktop banner preview"
-                          className="aspect-[16/5] w-full rounded object-cover"
+                          className="max-h-32 w-full rounded object-contain bg-[#06080D]"
                         />
                         <span className="block truncate font-mono text-[10px] text-emerald-400">
                           <Check className="mr-1 inline h-3 w-3" />
@@ -1549,6 +1549,45 @@ export const SponsorAdDealsManager: React.FC = () => {
                         </span>
                       </div>
                     )}
+                  </div>
+                </div>
+
+                {/* Live Sponsor Slot Preview */}
+                <div className="mt-3 rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-3">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                    Live Placement Preview
+                  </div>
+                  {form.banner_desktop_url && (
+                    <img
+                      src={form.banner_desktop_url}
+                      alt="Sponsor banner live preview"
+                      className="max-h-32 w-full rounded-lg object-contain bg-[#080B12]"
+                    />
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {form.logo_url && (
+                        <img
+                          src={form.logo_url}
+                          alt="Sponsor logo live preview"
+                          className="h-8 w-auto max-w-[120px] object-contain"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-mono text-[10px] text-[#D4AF37]">
+                          {form.badge_text || "SPONSORED"} {form.regulator_tag ? `· ${form.regulator_tag}` : ""}
+                        </div>
+                        <div className="truncate text-sm font-semibold text-white">
+                          {form.headline || form.brand_name || "Sponsor Headline"}
+                        </div>
+                        <div className="truncate text-xs text-slate-400">
+                          {form.offer_copy || "Custom partner offer details appear here."}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="rounded-lg bg-[#D4AF37] px-3 py-1.5 font-mono text-[11px] font-bold text-[#06080D]">
+                      {form.cta_label || "Inspect Specs"}
+                    </span>
                   </div>
                 </div>
               </section>

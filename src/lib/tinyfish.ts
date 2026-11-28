@@ -5,6 +5,7 @@ export interface TinyFishArticleExtract {
   title: string;
   paragraphs: string[];
   summary: string;
+  imageUrl?: string;
   provider: "tinyfish" | "cheerio-fallback";
 }
 
@@ -92,6 +93,11 @@ export async function extractJournalismFromUrl(
     if (res.ok) {
       const html = await res.text();
       const $ = cheerio.load(html);
+      const ogImage =
+        $('meta[property="og:image:secure_url"]').attr("content") ||
+        $('meta[property="og:image"]').attr("content") ||
+        $('meta[name="twitter:image"]').attr("content") ||
+        "";
       $("script, style, nav, footer, header, aside, form").remove();
       const pageTitle = $("h1").first().text().trim() || $("title").text().trim() || fallbackTitle;
       const paragraphs: string[] = [];
@@ -102,12 +108,13 @@ export async function extractJournalismFromUrl(
         }
       });
 
-      if (paragraphs.length > 0) {
+      if (paragraphs.length > 0 || ogImage) {
         return {
           url,
           title: pageTitle,
           paragraphs,
-          summary: paragraphs[0],
+          summary: paragraphs[0] || fallbackSummary,
+          imageUrl: ogImage && /^https:\/\//i.test(ogImage.trim()) ? ogImage.trim() : undefined,
           provider: "cheerio-fallback",
         };
       }

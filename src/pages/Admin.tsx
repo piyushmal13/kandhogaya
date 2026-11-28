@@ -429,7 +429,6 @@ export const Admin: React.FC = () => {
     { id: "ai_ops", label: "Team, AI & Crons", permission: "ai_ops", icon: <Cpu className="w-4 h-4 text-[#38BDF8]" /> },
     { id: "algo_projects", label: "Algo Projects", permission: "algos", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "broadcast", label: "Broadcaster", permission: "broadcast", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "sponsors", label: "Legacy Sponsors", permission: "sponsors", icon: <Building2 className="w-4 h-4" /> },
     { id: "partners", label: "Partners", permission: "sponsors", icon: <Globe2 className="w-4 h-4" /> },
     { id: "campaigns", label: "Campaigns", permission: "sponsors", icon: <Link2 className="w-4 h-4" /> },
     { id: "leads", label: "Leads Register", permission: "leads", icon: <Users className="w-4 h-4" /> },

@@ -92,21 +92,43 @@ export const DualKanbanCrm: React.FC = () => {
   }, [loadData]);
 
   const moveRetailStage = async (id: string, nextStage: string) => {
+    const previous = retailLeads;
+    setError(null);
     setRetailLeads((curr) => curr.map((l) => (l.id === id ? { ...l, stage: nextStage } : l)));
-    await fetch(`/api/crm/kanban/leads/${id}`, {
-      method: "PATCH",
-      headers: adminHeaders(),
-      body: JSON.stringify({ stage: nextStage }),
-    });
+    try {
+      const res = await fetch(`/api/crm/kanban/leads/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: adminHeaders(),
+        body: JSON.stringify({ stage: nextStage }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.error || `HTTP ${res.status} updating lead stage`);
+      }
+    } catch (err) {
+      setRetailLeads(previous);
+      setError(err instanceof Error ? err.message : "Failed moving lead stage.");
+    }
   };
 
   const moveB2bStage = async (id: string, nextStage: string) => {
+    const previous = b2bDeals;
+    setError(null);
     setB2bDeals((curr) => curr.map((d) => (d.id === id ? { ...d, stage: nextStage } : d)));
-    await fetch(`/api/crm/kanban/deals/${id}`, {
-      method: "PATCH",
-      headers: adminHeaders(),
-      body: JSON.stringify({ stage: nextStage }),
-    });
+    try {
+      const res = await fetch(`/api/crm/kanban/deals/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: adminHeaders(),
+        body: JSON.stringify({ stage: nextStage }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.error || `HTTP ${res.status} updating deal stage`);
+      }
+    } catch (err) {
+      setB2bDeals(previous);
+      setError(err instanceof Error ? err.message : "Failed moving deal stage.");
+    }
   };
 
   const handleCreateDeal = async (e: React.FormEvent) => {
