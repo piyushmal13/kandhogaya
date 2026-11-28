@@ -1,4 +1,4 @@
-﻿import { Request, Response } from "express";
+import { Request, Response } from "express";
 import crypto from "node:crypto";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { isCloudinaryConfigured, uploadMediaToCloudinary } from "../services/mediaAssetService";

@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Download, Globe2, ImagePlus, Loader2, MessageCircle, Save, Trash2, Upload } from "lucide-react";
 import { getAdminAuthHeaders } from "../../lib/adminAuth";
 
@@ -438,8 +438,8 @@ export const SiteControlManager: React.FC = () => {
                 {subscribers.map((s) => (
                   <tr key={s.id}>
                     <td className="py-2 pr-4 font-semibold text-white">{s.email}</td>
-                    <td className="py-2 pr-4 text-emerald-300">{s.whatsapp_number || "â€”"}</td>
-                    <td className="py-2 pr-4 text-[#38BDF8]">{s.telegram_handle || "â€”"}</td>
+                    <td className="py-2 pr-4 text-emerald-300">{s.whatsapp_number || "—"}</td>
+                    <td className="py-2 pr-4 text-[#38BDF8]">{s.telegram_handle || "—"}</td>
                     <td className="py-2 pr-4">{s.currencies.join(", ")}</td>
                     <td className="py-2 text-slate-400">{new Date(s.updated_at).toLocaleDateString()}</td>
                   </tr>

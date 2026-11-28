@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -264,7 +264,7 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="IFXTrades â€” Tradebook, AI Macro News & Quantitative Infrastructure"
+        title="IFXTrades — Tradebook, Micro News & Quantitative Infrastructure"
         description="Log MT5 trades fast, get Desk Scenario Briefings & high-impact economic release alerts, join live CRM webinars, or commission white-box algorithms."
         path="/"
         keywords={[
@@ -416,7 +416,7 @@ export const Home: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
-                        Tradebook Pro Â· Monthly Pass
+                        Tradebook Pro · Monthly Pass
                       </span>
                       <h2 className="mt-0.5 text-lg font-bold text-white">
                         Stop losing $1,000+ to repeat SL mistakes
@@ -439,7 +439,7 @@ export const Home: React.FC = () => {
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <span className="font-mono text-[11px] text-slate-400">
-                      10 free MT5 tickets Â· Installable mobile shortcut
+                      10 free MT5 tickets · Installable mobile shortcut
                     </span>
                     <Link
                       to="/journal"
@@ -563,7 +563,7 @@ export const Home: React.FC = () => {
                         />
                       </Link>
                       <div className="mt-3 font-mono text-[10px] text-[#38BDF8] uppercase">
-                        {leadNews.category.replace("_", " ")} Â· {leadNews.impact} IMPACT Â· DESK SCENARIO READY
+                        {leadNews.category.replace("_", " ")} · {leadNews.impact} IMPACT · DESK SCENARIO READY
                       </div>
                       <Link to={`/intelligence/${leadNews.id}`} state={{ article: leadNews }}>
                         <h3 className="mt-1.5 text-lg sm:text-xl font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
@@ -603,7 +603,7 @@ export const Home: React.FC = () => {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-[10px] uppercase text-[#38BDF8]">
-                            {item.category.replace("_", " ")} Â· {item.impact}
+                            {item.category.replace("_", " ")} · {item.impact}
                           </div>
                           <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
                             {item.headline}
@@ -764,7 +764,7 @@ export const Home: React.FC = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-emerald-300">{b.regulators.slice(0, 2).map(r => r.split(" ")[0]).join(" Â· ")}</td>
+                        <td className="px-4 py-3.5 text-emerald-300">{b.regulators.slice(0, 2).map(r => r.split(" ")[0]).join(" · ")}</td>
                         <td className="px-4 py-3.5 font-bold text-[#D4AF37]">{b.trust_score.toFixed(1)} / 10</td>
                         <td className="px-4 py-3.5 text-white">{b.raw_spread_eurusd.toFixed(2)} pip</td>
                         <td className="px-4 py-3.5 text-white">{b.raw_spread_xauusd.toFixed(2)}</td>
@@ -874,7 +874,7 @@ export const Home: React.FC = () => {
                     </span>
                     <div className="text-xs">
                       <span className="font-semibold text-white">{step.title}</span>
-                      <span className="text-slate-400"> â€” {step.detail}</span>
+                      <span className="text-slate-400"> — {step.detail}</span>
                     </div>
                   </div>
                 ))}

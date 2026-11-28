@@ -32,10 +32,7 @@ html {
   display: flex;
   width: max-content;
   animation: ticker-roam 35s linear infinite;
-}
-
-.animate-ticker-roam:hover {
-  animation-play-state: paused;
+  will-change: transform;
 }
 
 

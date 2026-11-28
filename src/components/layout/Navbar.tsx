@@ -25,7 +25,8 @@ export const Navbar: React.FC = () => {
   useEffect(() => setIsOpen(false), [location.pathname]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -36,10 +37,10 @@ export const Navbar: React.FC = () => {
 
   return (
     <header
-      className={`fixed top-8 inset-x-0 z-40 border-b transition-colors duration-200 ${
+      className={`fixed inset-x-0 z-40 border-b transition-[top,background-color,border-color] duration-200 ${
         scrolled
-          ? "bg-[#06080D]/95 border-white/12 shadow-[0_8px_30px_rgba(0,0,0,.45)] backdrop-blur-xl"
-          : "bg-[#06080D]/85 border-white/[0.08] backdrop-blur-lg"
+          ? "top-0 bg-[#06080D]/95 border-white/12 shadow-[0_8px_30px_rgba(0,0,0,.45)] backdrop-blur-xl"
+          : "top-8 bg-[#06080D]/85 border-white/[0.08] backdrop-blur-lg"
       }`}
     >
       <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">

@@ -43,6 +43,7 @@ import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsControl
 import { CronController } from "./server-api/controllers/CronController";
 import { SiteControlController } from "./server-api/controllers/SiteControlController";
 import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "./server-api/utils/crmAccess";
+import { supabaseAdmin } from "./server-api/utils/supabase";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -193,7 +194,7 @@ async function startServer() {
   let partnerTrackingUrlMemory = "";
   apiRouter.get("/public/partner-link", async (_req, res) => {
     try {
-      const { data } = await getSupabase().from("site_settings").select("value").eq("key", "partner_tracking_url").maybeSingle();
+      const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "partner_tracking_url").maybeSingle();
       const url = typeof data?.value === "string" && data.value.trim() ? data.value.trim() : partnerTrackingUrlMemory;
       return res.json({ success: true, data: { url: url || "/partners" }, error: null, meta: {} });
     } catch {
@@ -206,7 +207,7 @@ async function startServer() {
       const url = typeof body.url === "string" ? body.url.trim() : "";
       partnerTrackingUrlMemory = url;
       try {
-        await getSupabase().from("site_settings").upsert({ key: "partner_tracking_url", value: url }, { onConflict: "key" });
+        await supabaseAdmin.from("site_settings").upsert({ key: "partner_tracking_url", value: url }, { onConflict: "key" });
       } catch {
         // memory fallback already updated
       }
@@ -434,18 +435,24 @@ async function startServer() {
     const channel = req.query.channel || "";
     try {
       // Increment click counter in background (non-blocking)
-      import("./src/lib/supabase").then(({ supabase }) => {
-        supabase.rpc("increment_campaign_clicks" as any, { p_slug: slug }).catch(() => {
-          // Fallback: manual update if RPC not available
-          supabase.from("campaigns")
-            .select("id, clicks")
-            .eq("slug", slug)
-            .maybeSingle()
-            .then(({ data }) => {
-              if (data) supabase.from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
-            });
-        });
-      }).catch(() => { });
+      void (async () => {
+        try {
+          const { supabase } = await import("./src/lib/supabase");
+          const { error: rpcErr } = await supabase.rpc("increment_campaign_clicks" as never, { p_slug: slug } as never);
+          if (rpcErr) {
+            const { data } = await supabase
+              .from("campaigns")
+              .select("id, clicks")
+              .eq("slug", slug)
+              .maybeSingle();
+            if (data) {
+              await supabase.from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
+            }
+          }
+        } catch {
+          // non-blocking analytics update
+        }
+      })();
 
       // Fetch destination
       const { supabase } = await import("./src/lib/supabase");

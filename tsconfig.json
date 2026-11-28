@@ -23,6 +23,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "ifx-os", "api", "server-api"],
+  "include": ["src", "ifx-os", "api", "server-api", "server.ts"],
   "exclude": ["node_modules", "dist", "vscode-antigravity-cockpit", ".agents"]
 }

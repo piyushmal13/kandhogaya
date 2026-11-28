@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Calendar, CheckCircle2, ShieldCheck, Zap } from "lucide-react";
 

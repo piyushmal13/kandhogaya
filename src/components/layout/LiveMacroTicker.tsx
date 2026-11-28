@@ -23,6 +23,16 @@ const EXTENDED_TICKER_SYMBOLS = [
 
 export const LiveMacroTicker: React.FC = () => {
   const [pairs, setPairs] = useState<TickerDisplayPair[]>([]);
+  const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setHiddenOnScroll(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -99,7 +109,10 @@ export const LiveMacroTicker: React.FC = () => {
     <div
       role="region"
       aria-label="Market rates ticker"
-      className="fixed top-0 inset-x-0 z-50 h-8 bg-[#06080D]/95 border-b border-white/[0.08] backdrop-blur-md overflow-hidden select-none flex items-center"
+      aria-hidden={hiddenOnScroll}
+      className={`fixed top-0 inset-x-0 z-50 h-8 bg-[#06080D]/95 border-b border-white/[0.08] backdrop-blur-md overflow-hidden select-none pointer-events-none flex items-center transition-all duration-200 ${
+        hiddenOnScroll ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
+      }`}
     >
       {validPairs.length > 0 ? (
         <div className="animate-ticker-roam flex items-center">
