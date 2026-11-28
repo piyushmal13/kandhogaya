@@ -68,7 +68,7 @@
   <url>
     <loc>https://www.ifxtrades.com/academy</loc>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.88</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/partners</loc>
@@ -79,6 +79,81 @@
     <loc>https://www.ifxtrades.com/pricing</loc>
     <changefreq>weekly</changefreq>
     <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/lot/xauusd</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/lot/eurusd</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/lot/gbpusd</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/lot/usdjpy</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/lot/btcusd</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.84</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/pip/xauusd</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.84</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calculators/margin/eurusd</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.86</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/brokers/compare/ic-markets-raw-pricing-vs-exness-instant-settlement</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.86</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calendar/usd</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.86</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calendar/eur</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.84</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calendar/gbp</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.84</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calendar/jpy</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.84</priority>
+  </url>
+  <url>
+    <loc>https://www.ifxtrades.com/calendar/xau</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.86</priority>
   </url>
   <url>
     <loc>https://www.ifxtrades.com/about</loc>

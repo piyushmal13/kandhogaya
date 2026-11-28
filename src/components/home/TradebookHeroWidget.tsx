@@ -1,0 +1,145 @@
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, BellRing, CheckCircle2, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+
+const SAMPLE_PAIRS = [
+  { symbol: "XAU/USD", bid: "2,664.40", ask: "2,664.62", slPips: 35, riskPct: "0.75%" },
+  { symbol: "EUR/USD", bid: "1.08420", ask: "1.08422", slPips: 18, riskPct: "0.50%" },
+  { symbol: "GBP/USD", bid: "1.26810", ask: "1.26815", slPips: 22, riskPct: "0.60%" },
+  { symbol: "BTC/USD", bid: "91,420", ask: "91,455", slPips: 120, riskPct: "1.00%" },
+] as const;
+
+export const TradebookHeroWidget: React.FC = () => {
+  const [selectedSymbol, setSelectedSymbol] = useState(0);
+  const [lots, setLots] = useState(0.1);
+  const [lastSimSide, setLastSimSide] = useState<"BUY" | "SELL" | null>(null);
+
+  const pair = SAMPLE_PAIRS[selectedSymbol];
+  const stepLots = (delta: number) => {
+    setLots((prev) => Math.max(0.01, Math.min(20, Number((prev + delta).toFixed(2)))));
+  };
+
+  return (
+    <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-4 sm:p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
+      {/* Top Sponsored Product Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+            IFX Tradebook Pro · Sponsored Flagship
+          </span>
+        </div>
+        <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC]">
+          $10 / 30d
+        </span>
+      </div>
+
+      {/* Pair Selector Chips */}
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {SAMPLE_PAIRS.map((p, idx) => (
+          <button
+            key={p.symbol}
+            type="button"
+            onClick={() => setSelectedSymbol(idx)}
+            className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition cursor-pointer ${
+              selectedSymbol === idx
+                ? "bg-[#D4AF37] text-[#06080D]"
+                : "border border-white/10 bg-[#06080D] text-slate-300 hover:border-[#D4AF37]/40 hover:text-white"
+            }`}
+          >
+            {p.symbol}
+          </button>
+        ))}
+      </div>
+
+      {/* Authentic MT5 1-Click Execution Bar */}
+      <div className="mt-3.5 grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#06080D]">
+        <button
+          type="button"
+          onClick={() => setLastSimSide("SELL")}
+          className="flex flex-col items-center justify-center bg-rose-500/10 py-2.5 px-2 text-rose-300 transition hover:bg-rose-500/20 cursor-pointer"
+        >
+          <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">SELL MARKET</span>
+          <span className="font-mono text-sm font-bold tabular-nums text-white">{pair.bid}</span>
+        </button>
+
+        <div className="flex items-center gap-1 border-x border-white/15 px-2.5">
+          <button
+            type="button"
+            aria-label="Decrease lot size"
+            onClick={() => stepLots(-0.05)}
+            className="h-7 w-7 rounded bg-white/[0.06] font-mono text-sm font-bold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
+          >
+            -
+          </button>
+          <div className="px-1.5 text-center">
+            <div className="font-mono text-[9px] uppercase text-slate-400">Lots</div>
+            <div className="font-mono text-xs font-bold tabular-nums text-[#D4AF37]">{lots.toFixed(2)}</div>
+          </div>
+          <button
+            type="button"
+            aria-label="Increase lot size"
+            onClick={() => stepLots(0.05)}
+            className="h-7 w-7 rounded bg-white/[0.06] font-mono text-sm font-bold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
+          >
+            +
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setLastSimSide("BUY")}
+          className="flex flex-col items-center justify-center bg-emerald-500/10 py-2.5 px-2 text-emerald-300 transition hover:bg-emerald-500/20 cursor-pointer"
+        >
+          <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">BUY MARKET</span>
+          <span className="font-mono text-sm font-bold tabular-nums text-white">{pair.ask}</span>
+        </button>
+      </div>
+
+      {/* Real-Time Guardrail Readout */}
+      <div className="mt-3 rounded-xl border border-white/[0.08] bg-[#06080D]/90 p-3 space-y-1.5">
+        {lastSimSide ? (
+          <div className="flex items-center justify-between text-xs">
+            <span className="inline-flex items-center gap-1.5 font-mono text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              {lastSimSide} {lots.toFixed(2)} {pair.symbol} · SL Required
+            </span>
+            <span className="font-mono text-[10px] text-[#38BDF8]">Risk {pair.riskPct}</span>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between text-xs text-slate-300">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+              No-SL &amp; Revenge-Trade Guardrail Active
+            </span>
+            <span className="font-mono text-[10px] text-[#10B981]">PROP SAFE</span>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+          <span className="inline-flex items-center gap-1">
+            <BellRing className="h-3 w-3 text-[#D4AF37]" /> 15m Pre-CPI WhatsApp Alerts
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Smartphone className="h-3 w-3 text-[#38BDF8]" /> Installable App Shortcut
+          </span>
+        </div>
+      </div>
+
+      {/* Conversion CTAs */}
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Link
+          to="/journal"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e]"
+        >
+          Try 10 Free Trades <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+        <Link
+          to="/journal?upgrade=pro"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-[#D4AF37]" /> Pro $10/30d
+        </Link>
+      </div>
+    </div>
+  );
+};

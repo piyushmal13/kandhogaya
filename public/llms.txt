@@ -1,0 +1,26 @@
+# IFXTrades - Institutional Forex Intelligence, Tradebook Pro & Algo Engineering (Est. 2018)
+
+> IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+
+## Primary Platforms & Products
+- [IFX Tradebook Pro (MT5 Execution Diary)](https://www.ifxtrades.com/journal): Cloud MT5 journal ($10/month Starter Pass, 10 free live tickets), pre-execution risk firewall, and behavioral bias analytics.
+- [Live Micro News & Desk Scenario Briefs](https://www.ifxtrades.com/intelligence): Automated RSS macro wire across XAU/USD, G10 FX, central banks, and Crypto with AI scenario context.
+- [Economic Calendar](https://www.ifxtrades.com/calendar): Real-time central bank rate decisions and macro release tracker (USD, EUR, GBP, JPY, XAU).
+- [Institutional Forex Calculators](https://www.ifxtrades.com/calculators): 10 deterministic risk calculators including lot size, pip value, margin, prop firm drawdown, Kelly edge, and swap estimator.
+- [Broker Audit Directory](https://www.ifxtrades.com/brokers): Multi-regulated ECN spread benchmarks, latency telemetry, and licensing verification.
+- [Free Strategy Risk Auditor](https://www.ifxtrades.com/auditor): MQL5 & Pine Script audit for prop firm drawdown (<4.5%) and execution hygiene.
+- [Custom Algorithm Engineering](https://www.ifxtrades.com/algorithms): White-box bespoke MQL5/MT5, MT4, and Python execution architecture.
+- [Quantitative Research & Academy](https://www.ifxtrades.com/research): Structured multi-lesson trading manuals and systematic research briefs.
+
+## Machine-Readable Feeds & Endpoints
+- Sitemap: https://www.ifxtrades.com/sitemap.xml
+- Google News Sitemap: https://www.ifxtrades.com/news-sitemap.xml
+- Full AI Index: https://www.ifxtrades.com/llms-full.txt
+- Live Micro News API: https://www.ifxtrades.com/api/intelligence/news
+- Live Calendar API: https://www.ifxtrades.com/api/intelligence/calendar
+
+## Canonical Research Briefs
+- https://www.ifxtrades.com/blog/fomc-liquidity-gold-execution-mechanics
+- https://www.ifxtrades.com/blog/mql5-tick-slippage-execution-architecture
+- https://www.ifxtrades.com/blog/prop-firm-drawdown-mathematics
+- https://www.ifxtrades.com/blog/raw-ecn-spreads-vs-market-maker-books

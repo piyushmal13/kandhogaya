@@ -16,6 +16,7 @@ import {
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { breadcrumbSchema, newsArticleSchema } from "../utils/structuredData";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
@@ -338,8 +339,24 @@ export const NewsArticleDetail: React.FC = () => {
         title={`${article.headline} | IFXTrades Market Desk`}
         description={article.summary.slice(0, 155)}
         path={`/intelligence/${id}`}
+        image={article.imageUrl}
         type="article"
         keywords={[article.category, ...article.relatedSymbols, "IFXTrades Market Desk"]}
+        structuredData={[
+          newsArticleSchema({
+            id: id || article.id,
+            headline: article.headline,
+            summary: article.summary,
+            imageUrl: article.imageUrl || DEFAULT_FALLBACK_IMAGE,
+            publishedAt: article.timestamp,
+            category: article.category,
+          }),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Micro News", path: "/intelligence" },
+            { name: article.headline.slice(0, 60), path: `/intelligence/${id}` },
+          ]),
+        ]}
       />
 
       <div className="min-h-screen bg-[#06080D] pt-4 sm:pt-6 pb-20 text-[#F8FAFC]">
@@ -508,6 +525,26 @@ export const NewsArticleDetail: React.FC = () => {
                         Read Original Reference <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     )}
+                  </div>
+                  <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                    <Link
+                      to={`/calculators/lot/${chartSymbol.toLowerCase()}`}
+                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                    >
+                      Calculate {chartSymbol} Lot Size
+                    </Link>
+                    <Link
+                      to={`/calendar/${primaryCurrency.slice(0, 3).toLowerCase()}`}
+                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/40"
+                    >
+                      {primaryCurrency.slice(0, 3)} Macro Calendar
+                    </Link>
+                    <Link
+                      to="/journal"
+                      className="rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-[10px] font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/20"
+                    >
+                      Log Setup in Tradebook Pro ($10/mo)
+                    </Link>
                   </div>
                   <p className="border-t border-white/10 pt-3 text-[11px] leading-relaxed text-slate-400">
                     IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.

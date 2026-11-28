@@ -42,6 +42,7 @@ import { CrmOffloadController } from "./server-api/controllers/CrmOffloadControl
 import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
 import { CronController } from "./server-api/controllers/CronController";
 import { SiteControlController } from "./server-api/controllers/SiteControlController";
+import { SeoController } from "./server-api/controllers/SeoController";
 import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "./server-api/utils/crmAccess";
 import { supabaseAdmin } from "./server-api/utils/supabase";
 
@@ -249,6 +250,9 @@ async function startServer() {
 
   // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
   apiRouter.get("/public/site-config", SiteControlController.getPublicSiteConfig);
+  apiRouter.get("/seo/llms.txt", SeoController.getLlmsTxt);
+  apiRouter.get("/seo/llms-full.txt", SeoController.getLlmsTxt);
+  apiRouter.get("/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
   apiRouter.get("/admin/site-config", requireCrmAccess, SiteControlController.getAdminSiteConfig);
   apiRouter.put("/admin/site-config", requireCrmAccess, SiteControlController.saveAdminSiteConfig);
   apiRouter.get("/admin/media", requireCrmAccess, SiteControlController.listMediaAssets);
@@ -529,6 +533,10 @@ async function startServer() {
       res.status(500).send(`Supabase proxy failed: ${error.message}`);
     }
   });
+
+  app.get("/llms.txt", SeoController.getLlmsTxt);
+  app.get("/llms-full.txt", SeoController.getLlmsTxt);
+  app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 
   app.use("/api", apiRouter);
   app.use(errorHandler);

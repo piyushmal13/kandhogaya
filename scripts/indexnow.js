@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dir = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dir, '../public');
 
-const HOST = 'ifxtrades.com';
+const HOST = 'www.ifxtrades.com';
 
 // ─── 1. Generate & Write Verification Key ───────────────────────────────────
 function getOrGenerateKey() {
@@ -45,7 +45,7 @@ if (!fs.existsSync(sitemapPath)) {
 }
 
 const sitemapContent = fs.readFileSync(sitemapPath, 'utf-8');
-const urlRegex = /<loc>(https:\/\/ifxtrades\.com[^<]+)<\/loc>/g;
+const urlRegex = /<loc>(https:\/\/(?:www\.)?ifxtrades\.com[^<]+)<\/loc>/g;
 const urls = [];
 let match;
 while ((match = urlRegex.exec(sitemapContent)) !== null) {

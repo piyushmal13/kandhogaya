@@ -17,15 +17,75 @@ const BASE_KEYWORDS =
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
-    title: "IFX Trades | Institutional Trading & EA Deployment Desk",
+    title: "IFXTrades | Tradebook Pro, Micro News & Quantitative Infrastructure",
     description:
-      "IFX Trades is the premier systematic algorithmic trading, MT4/MT5 execution bridging, and Expert Advisor (EA) co-location desk. Deploy low-latency FX models and quantitative algorithms.",
-    keywords: `${BASE_KEYWORDS}, forex trading platform, live trading signals, automated trading bots`,
+      "Log MT5 executions in one click with IFX Tradebook Pro ($10/mo), read live Micro News with Desk Scenario Briefs, track CPI/FOMC catalysts, compare raw ECN brokers, or commission custom algos.",
+    keywords: `${BASE_KEYWORDS}, MT5 trading journal, Tradebook Pro, forex micro news, XAUUSD lot calculator`,
+  },
+  "/journal": {
+    title: "IFX Tradebook Pro | Thumb-First MT5 Journal & Risk Diary",
+    description:
+      "Try 10 free MT5 trades in your Tradebook or unlock the $10/30-day Pro Pass with behavioral no-SL guardrails, 15m pre-news WhatsApp/Telegram alerts & automated monthly tear-sheets.",
+    keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, prop firm risk diary`,
+  },
+  "/tradebook": {
+    title: "IFX Tradebook Pro | Thumb-First MT5 Journal & Risk Diary",
+    description:
+      "Thumb-first MT5 execution ticket, real-time behavioral SL guardrails, and $10/mo Pro alerts for CPI, FOMC & NFP.",
+    keywords: `${BASE_KEYWORDS}, tradebook app, MT5 execution diary`,
+  },
+  "/intelligence": {
+    title: "Market Micro News & Desk Scenario Briefings | IFXTrades",
+    description:
+      "Real-time FX, Gold (XAU/USD), oil, equity & central bank Micro News wire with Desk Scenario Briefs.",
+    keywords: `${BASE_KEYWORDS}, forex micro news, XAUUSD news, central bank briefings`,
+  },
+  "/calendar": {
+    title: "Forex Economic Calendar & High-Impact Releases | IFXTrades",
+    description:
+      "Weekly & monthly macroeconomic calendar tracking CPI, FOMC, NFP, ECB & BoJ release times, consensus forecasts, and countdowns.",
+    keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`,
+  },
+  "/brokers": {
+    title: "Verified Broker Audit Directory & Raw ECN Spread Benchmarks | IFXTrades",
+    description:
+      "Compare ASIC, FCA, DFSA & CySEC regulated brokers side-by-side on raw EUR/USD spreads, XAU/USD pricing, commissions & execution speed.",
+    keywords: `${BASE_KEYWORDS}, regulated forex brokers, raw ECN spread comparison`,
+  },
+  "/calculators": {
+    title: "10 Forex Calculators — Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
+    description:
+      "Calculate exact lot sizes for XAUUSD, EURUSD, GBPUSD, USDJPY & BTCUSD with live rates, Kelly criterion & prop-firm drawdown thresholds.",
+    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator`,
+  },
+  "/auditor": {
+    title: "Free Prop-Firm Strategy Risk Auditor | MQL5, Python & Pine | IFXTrades",
+    description:
+      "Audit trading bot source code for <4.5% max drawdown survival, news slippage vulnerability & spread sensitivity.",
+    keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator`,
+  },
+  "/algorithms": {
+    title: "Bespoke Trading Algorithm Engineering | MQL4, MQL5, Python & Pine | IFXTrades",
+    description:
+      "Commission white-box custom MT4/MT5 Expert Advisors, PineScript indicators, and Python systems with full source handover.",
+    keywords: `${BASE_KEYWORDS}, bespoke algo development, MQL5 programming`,
+  },
+  "/community": {
+    title: "IFXTrades Trader Community, Forum & WhatsApp/Telegram Desks",
+    description:
+      "Join active FX & Gold systematic traders across moderated community threads, official WhatsApp desk & Telegram channels.",
+    keywords: `${BASE_KEYWORDS}, forex trading community, telegram trading desk`,
+  },
+  "/pricing": {
+    title: "Transparent Pricing — Tradebook Pro ($10/mo) & Custom Algos | IFXTrades",
+    description:
+      "Compare Free Tradebook Starter, $10/30-day Tradebook Pro Pass, and milestone-based Custom Algo Engineering.",
+    keywords: `${BASE_KEYWORDS}, tradebook pro pricing, custom algo quote`,
   },
   "/solutions": {
-    title: "Institutional Solutions | Bespoke Algorithmic Engineering | IFX Trades",
-    description: "Asia's #1 B2B quantitative engineering hub. Custom algorithmic development, systematic software licensing, and private strategic consulting.",
-    keywords: `${BASE_KEYWORDS}, custom algorithmic trading bot, MT5 expert advisor development, private quant consulting`,
+    title: "Institutional Solutions | Bespoke Algorithmic Engineering | IFXTrades",
+    description: "Custom algorithmic development, systematic software engineering, and B2B broker growth infrastructure.",
+    keywords: `${BASE_KEYWORDS}, custom algorithmic trading bot, MT5 expert advisor development`,
   },
   "/solutions/bridge": {
     title: "MT4/MT5 Custom Algo Engineering & Bridge Integration | IFXTrades",
@@ -33,44 +93,21 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: "IFXTrades, MT4 MT5 custom coding, MQL5 engineering, execution diagnostics, custom algorithm development",
   },
   "/solutions/custom": {
-    title: "Custom Strategy Engineering | IFX Trades",
-    description: "Access the IFX Trades Custom Strategy Engineering Hub. Submit custom high-frequency execution and systematic algorithmic development specifications.",
-    keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software, custom MT5 systems`,
-  },
-  "/solutions/seo-agent": {
-    title: "Strategic Growth Engine & Quantitative Advisor | IFX Trades",
-    description: "Systematic market growth plans, keyword optimizations, and conversion intelligence in real-time.",
-    keywords: `${BASE_KEYWORDS}, SEO optimization, quantitative strategist, organic growth simulator`,
-  },
-  "/signals": {
-    title: "Live Signals | IFXTrades",
-    description:
-      "Access IFXTrades live signal workflows with exact entry, stop loss, and take profit levels. Join 12,000+ traders using institutional-grade setups.",
-    keywords: `${BASE_KEYWORDS}, forex signals, gold signals, XAUUSD signals, live trading signals, WhatsApp signals`,
-  },
-  "/marketplace": {
-    title: "Algorithm Marketplace | IFXTrades",
-    description:
-      "Explore IFXTrades trading algorithms. Automated MT5 strategies designed by our quantitative research desk for gold, forex, and indices.",
-    keywords: `${BASE_KEYWORDS}, trading algorithms, algo marketplace, MT5 trading bots, automated forex trading, EA trading`,
-  },
-  "/results": {
-    title: "Performance Independently Verified",
-    description:
-      "Review IFXTrades performance metrics, equity growth, and institutional-grade transparency across signals and systematic trading workflows.",
-    keywords: `${BASE_KEYWORDS}, trading performance, forex results, trading win rate, equity curve`,
+    title: "Custom Strategy Engineering | IFXTrades",
+    description: "Submit custom systematic execution specifications to the IFXTrades Quantitative Engineering Desk.",
+    keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software`,
   },
   "/academy": {
-    title: "Trading Academy | IFXTrades",
+    title: "Free Track 01 Trading Manual & Research Academy | IFXTrades",
     description:
-      "Structured trader education across forex, gold, and algorithmic execution. From beginner concepts to advanced institutional order block strategies.",
-    keywords: `${BASE_KEYWORDS}, trading academy, forex education, algo trading course, learn forex, trading courses`,
+      "Structured 6-lesson zero-to-mastery forex and gold trading curriculum free forever, paired with quantitative research briefings.",
+    keywords: `${BASE_KEYWORDS}, trading academy, learn forex free, algo trading course`,
   },
-  "/courses": {
-    title: "Trading Courses | IFXTrades",
+  "/research": {
+    title: "Quantitative Market Research & Free Trading Manual | IFXTrades",
     description:
-      "Explore all IFXTrades courses. Structured paths from market basics to execution systems for disciplined traders.",
-    keywords: `${BASE_KEYWORDS}, trading courses, forex courses, online trading education`,
+      "Explore IFXTrades quantitative research briefings and structured FX & Gold curriculum.",
+    keywords: `${BASE_KEYWORDS}, quantitative forex research, XAUUSD study`,
   },
   "/webinars": {
     title: "Live Webinars | IFXTrades",
@@ -227,7 +264,7 @@ export function injectMetaTags(html: string, path: string): string {
   }
 
   // Add canonical link
-  const canonicalUrl = `https://ifxtrades.com${cleanPath === "/" ? "" : cleanPath}`;
+  const canonicalUrl = `https://www.ifxtrades.com${cleanPath === "/" ? "" : cleanPath}`;
   if (html.includes('rel="canonical"')) {
     html = html.replace(
       /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/,

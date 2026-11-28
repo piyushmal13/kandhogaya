@@ -173,9 +173,21 @@ const CURRENCY_FLAGS: Record<string, string> = {
   NZD: "🇳🇿"
 };
 
-export const CalendarWidget: React.FC = () => {
+export interface CalendarWidgetProps {
+  initialCurrency?: string;
+}
+
+export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency }) => {
   const [events, setEvents] = useState<MacroEconomicEvent[]>(DEFAULT_CALENDAR_EVENTS);
-  const [currencyFilter, setCurrencyFilter] = useState<string>("ALL");
+  const [currencyFilter, setCurrencyFilter] = useState<string>(() =>
+    initialCurrency ? initialCurrency.toUpperCase() : "ALL"
+  );
+
+  useEffect(() => {
+    if (initialCurrency) {
+      setCurrencyFilter(initialCurrency.toUpperCase());
+    }
+  }, [initialCurrency]);
   const [impactFilter, setImpactFilter] = useState<"ALL" | "high" | "medium" | "low">("ALL");
   const [timeHorizon, setTimeHorizon] = useState<"ALL" | "TODAY" | "TOMORROW" | "WEEK">("WEEK");
   const [viewMode, setViewMode] = useState<"weekly" | "monthly">("weekly");

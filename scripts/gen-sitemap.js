@@ -44,9 +44,24 @@ const STATIC_URLS = [
   { loc: '/auditor', changefreq: 'weekly', priority: '0.90' },
   { loc: '/community', changefreq: 'daily', priority: '0.88' },
   { loc: '/webinars', changefreq: 'daily', priority: '0.88' },
-  { loc: '/academy', changefreq: 'weekly', priority: '0.85' },
+  { loc: '/academy', changefreq: 'weekly', priority: '0.88' },
   { loc: '/partners', changefreq: 'weekly', priority: '0.82' },
   { loc: '/pricing', changefreq: 'weekly', priority: '0.80' },
+  { loc: '/calculators/lot/xauusd', changefreq: 'weekly', priority: '0.88' },
+  { loc: '/calculators/lot/eurusd', changefreq: 'weekly', priority: '0.88' },
+  { loc: '/calculators/lot/gbpusd', changefreq: 'weekly', priority: '0.85' },
+  { loc: '/calculators/lot/usdjpy', changefreq: 'weekly', priority: '0.85' },
+  { loc: '/calculators/lot/btcusd', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/pip/xauusd', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/margin/eurusd', changefreq: 'weekly', priority: '0.82' },
+  { loc: '/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing', changefreq: 'weekly', priority: '0.88' },
+  { loc: '/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk', changefreq: 'weekly', priority: '0.86' },
+  { loc: '/brokers/compare/ic-markets-raw-pricing-vs-exness-instant-settlement', changefreq: 'weekly', priority: '0.86' },
+  { loc: '/calendar/usd', changefreq: 'daily', priority: '0.86' },
+  { loc: '/calendar/eur', changefreq: 'daily', priority: '0.84' },
+  { loc: '/calendar/gbp', changefreq: 'daily', priority: '0.84' },
+  { loc: '/calendar/jpy', changefreq: 'daily', priority: '0.84' },
+  { loc: '/calendar/xau', changefreq: 'daily', priority: '0.86' },
   { loc: '/about', changefreq: 'monthly', priority: '0.70' },
   { loc: '/contact', changefreq: 'monthly', priority: '0.70' },
   { loc: '/privacy', changefreq: 'yearly', priority: '0.40' },
@@ -128,3 +143,35 @@ const all = [...STATIC_URLS, ...dynamic];
 const xml = buildXml(all);
 writeFileSync(resolve(__dir, '../public/sitemap.xml'), xml, 'utf-8');
 console.log(`[sitemap] Written ${all.length} URLs -> public/sitemap.xml`);
+
+const mdxBlogLines = collectMdxBlogRoutes()
+  .map((r) => `- ${BASE_URL}${r.loc}`)
+  .join('\n');
+
+const staticLlmsTxt = `# IFXTrades - Institutional Forex Intelligence, Tradebook Pro & Algo Engineering (Est. 2018)
+
+> IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+
+## Primary Platforms & Products
+- [IFX Tradebook Pro (MT5 Execution Diary)](${BASE_URL}/journal): Cloud MT5 journal ($10/month Starter Pass, 10 free live tickets), pre-execution risk firewall, and behavioral bias analytics.
+- [Live Micro News & Desk Scenario Briefs](${BASE_URL}/intelligence): Automated RSS macro wire across XAU/USD, G10 FX, central banks, and Crypto with AI scenario context.
+- [Economic Calendar](${BASE_URL}/calendar): Real-time central bank rate decisions and macro release tracker (USD, EUR, GBP, JPY, XAU).
+- [Institutional Forex Calculators](${BASE_URL}/calculators): 10 deterministic risk calculators including lot size, pip value, margin, prop firm drawdown, Kelly edge, and swap estimator.
+- [Broker Audit Directory](${BASE_URL}/brokers): Multi-regulated ECN spread benchmarks, latency telemetry, and licensing verification.
+- [Free Strategy Risk Auditor](${BASE_URL}/auditor): MQL5 & Pine Script audit for prop firm drawdown (<4.5%) and execution hygiene.
+- [Custom Algorithm Engineering](${BASE_URL}/algorithms): White-box bespoke MQL5/MT5, MT4, and Python execution architecture.
+- [Quantitative Research & Academy](${BASE_URL}/research): Structured multi-lesson trading manuals and systematic research briefs.
+
+## Machine-Readable Feeds & Endpoints
+- Sitemap: ${BASE_URL}/sitemap.xml
+- Google News Sitemap: ${BASE_URL}/news-sitemap.xml
+- Full AI Index: ${BASE_URL}/llms-full.txt
+- Live Micro News API: ${BASE_URL}/api/intelligence/news
+- Live Calendar API: ${BASE_URL}/api/intelligence/calendar
+
+## Canonical Research Briefs
+${mdxBlogLines || '- ' + BASE_URL + '/blog'}
+`;
+
+writeFileSync(resolve(__dir, '../public/llms.txt'), staticLlmsTxt, 'utf-8');
+console.log('[sitemap] Written static fallback -> public/llms.txt');

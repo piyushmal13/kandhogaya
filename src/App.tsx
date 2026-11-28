@@ -93,6 +93,7 @@ const AnimatedRoutes = () => {
               <Route path="/intelligence" element={<Intelligence />} />
               <Route path="/intelligence/:id" element={<NewsArticleDetail />} />
               <Route path="/calendar" element={<EconomicCalendar />} />
+              <Route path="/calendar/:currency" element={<EconomicCalendar />} />
               <Route path="/research" element={<Academy />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogDetail />} />
@@ -108,6 +109,7 @@ const AnimatedRoutes = () => {
               {/* 10 Institutional Calculators */}
               <Route path="/calculators" element={<CalculatorsHub />} />
               <Route path="/calculators/:tool" element={<CalculatorsHub />} />
+              <Route path="/calculators/:tool/:pair" element={<CalculatorsHub />} />
 
               {/* Community & Live Webinars */}
               <Route path="/community" element={<Community />} />
@@ -117,6 +119,7 @@ const AnimatedRoutes = () => {
 
               {/* Verified Brokers Directory, Partners & Custom Algo Engineering */}
               <Route path="/brokers" element={<Brokers />} />
+              <Route path="/brokers/compare/:comparison" element={<Brokers />} />
               <Route path="/partners" element={<Partners />} />
               <Route path="/algorithms" element={<Algorithms />} />
               <Route path="/auditor" element={<Auditor />} />
@@ -200,6 +203,7 @@ export default function App() {
   useEffect(() => {
     loadSystem();
     captureAttribution();
+    void import("./lib/webMcp").then(({ registerWebMcpTools }) => registerWebMcpTools());
   }, []);
 
   return (

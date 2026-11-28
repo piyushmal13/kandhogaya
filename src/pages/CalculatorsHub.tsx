@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { softwareApplicationSchema } from "../utils/structuredData";
 import { calculateLotSize } from "../lib/forexMath";
 import {
   calculateInstrumentMargin,
@@ -36,7 +37,8 @@ type TabType =
 const VALID_TABS: TabType[] = ["lot", "pip", "margin", "prop", "rr", "compound", "swap", "atr", "hedge", "kelly"];
 
 export const CalculatorsHub: React.FC = () => {
-  const { tool } = useParams<{ tool?: string }>();
+  const { tool, pair: pairParam } = useParams<{ tool?: string; pair?: string }>();
+  const normalizedUrlPair = pairParam ? pairParam.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() : "";
   const [activeTab, setActiveTab] = useState<TabType>(() =>
     tool && VALID_TABS.includes(tool as TabType) ? (tool as TabType) : "lot"
   );
@@ -55,11 +57,18 @@ export const CalculatorsHub: React.FC = () => {
   const [balance, setBalance] = useState<number>(10000);
   const [riskPercent, setRiskPercent] = useState<number>(1.0);
   const [stopLossPips, setStopLossPips] = useState<number>(20);
-  const [pair, setPair] = useState<string>('EURUSD');
+  const [pair, setPair] = useState<string>(() => normalizedUrlPair || 'EURUSD');
 
   // Pip Converter State
   const [pipLots, setPipLots] = useState<number>(1.0);
-  const [pipPair, setPipPair] = useState<string>('EURUSD');
+  const [pipPair, setPipPair] = useState<string>(() => normalizedUrlPair || 'EURUSD');
+
+  useEffect(() => {
+    if (normalizedUrlPair) {
+      setPair(normalizedUrlPair);
+      setPipPair(normalizedUrlPair);
+    }
+  }, [normalizedUrlPair]);
 
   // Margin State
   const [marginLots, setMarginLots] = useState<number>(1.0);
@@ -204,20 +213,40 @@ export const CalculatorsHub: React.FC = () => {
 
   const compoundResult = calculateCompoundTrajectory();
 
+  const seoPath = normalizedUrlPair && tool
+    ? `/calculators/${tool}/${normalizedUrlPair.toLowerCase()}`
+    : tool
+      ? `/calculators/${tool}`
+      : "/calculators";
+  const seoTitle = normalizedUrlPair
+    ? `${normalizedUrlPair} Forex ${activeTab.toUpperCase()} & Position Size Calculator | IFXTrades`
+    : "Forex Position Size, Pip Value & Compounding Calculators | IFXTrades";
+  const seoDesc = normalizedUrlPair
+    ? `Calculate exact ${normalizedUrlPair} MT5 lot sizing, pip value, margin requirement, and prop-firm drawdown limits using live market telemetry.`
+    : "Deterministic institutional forex calculators. Position sizing, pip conversions, margin requirements, prop-firm survival limits, risk-to-reward ratios, and compounding simulators.";
+
   return (
     <>
       <PageMeta
-        title="Forex Position Size, Pip Value & Compounding Calculators | IFXTrades"
-        description="Deterministic institutional forex calculators. Position sizing, pip conversions, margin requirements, prop-firm survival limits, risk-to-reward ratios, and compounding simulators."
-        path="/calculators"
+        title={seoTitle}
+        description={seoDesc}
+        path={seoPath}
         keywords={[
-          "forex lot size calculator",
+          normalizedUrlPair ? `${normalizedUrlPair} lot size calculator` : "forex lot size calculator",
           "pip value calculator",
           "margin requirement calculator",
           "prop firm drawdown calculator",
           "risk reward ratio calculator",
           "forex compounding calculator"
         ]}
+        structuredData={softwareApplicationSchema({
+          name: normalizedUrlPair
+            ? `IFXTrades ${normalizedUrlPair} ${activeTab.toUpperCase()} Calculator`
+            : "IFXTrades Institutional Forex Calculators",
+          description: seoDesc,
+          path: seoPath,
+          price: 0,
+        })}
       />
 
       <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-28 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
@@ -230,12 +259,27 @@ export const CalculatorsHub: React.FC = () => {
               Deterministic Financial Mathematics
             </div>
             <h1 className="text-3xl sm:text-5xl font-black text-[#F8FAFC] tracking-tight uppercase">
-              Forex Calculators <br />
+              {normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"} <br />
               <span className="italic font-serif text-[#D4AF37]">&amp; Prop-Firm Risk Tools.</span>
             </h1>
             <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-normal">
               Precision position sizing, tick-level pip conversions, margin requirements, risk-to-reward ratios, and prop firm survival thresholds. 100% deterministic arithmetic with live market telemetry.
             </p>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"].map((sym) => (
+                <Link
+                  key={sym}
+                  to={`/calculators/lot/${sym.toLowerCase()}`}
+                  className={`rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
+                    normalizedUrlPair === sym || pair === sym
+                      ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
+                      : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {sym} Lot Size
+                </Link>
+              ))}
+            </div>
           </div>
 
           {/* Tab Controls */}

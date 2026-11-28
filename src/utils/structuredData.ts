@@ -5,12 +5,12 @@
 
 import { BRANDING } from "../constants/branding";
 
-const SITE_URL = "https://ifxtrades.com";
+const SITE_URL = "https://www.ifxtrades.com";
 
 export const organizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
-  "@id": "https://ifxtrades.com/#organization",
+  "@id": "https://www.ifxtrades.com/#organization",
   name: BRANDING.name,
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
@@ -27,27 +27,22 @@ export const organizationSchema = () => ({
 export const educationalOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "EducationalOrganization",
-  "@id": "https://ifxtrades.com/#organization",
-  name: "IFX Trades",
-  url: "https://ifxtrades.com",
-  logo: "https://ifxtrades.com/logo.png",
-  description: "Premier global quantitative algorithmic trading education and research platform. Master quantitative analysis, systematic risk models, and bespoke MQL5 engineering.",
-  sameAs: [BRANDING.whatsappUrl]
+  "@id": "https://www.ifxtrades.com/#organization",
+  name: "IFXTrades",
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo.png`,
+  description: "Quantitative trading infrastructure, Tradebook Pro analytics, Micro News research, and custom MQL5 engineering platform.",
+  sameAs: [BRANDING.whatsappUrl],
 });
 
 export const websiteSchema = () => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "@id": "https://ifxtrades.com/#website",
+  "@id": "https://www.ifxtrades.com/#website",
   name: BRANDING.name,
   url: SITE_URL,
   publisher: {
-    "@id": "https://ifxtrades.com/#organization"
-  },
-  potentialAction: {
-    "@type": "SearchAction",
-    target: `${SITE_URL}/search?q={search_term_string}`,
-    "query-input": "required name=search_term_string",
+    "@id": "https://www.ifxtrades.com/#organization",
   },
 });
 
@@ -160,25 +155,18 @@ export const articleSchema = (article: {
     datePublished: article.published_at || article.created_at,
     dateModified: article.published_at || article.created_at,
     author: {
-      "@type": "Person",
-      "name": author,
-      "jobTitle": "Quantitative Strategy Desk Analyst",
-      "worksFor": {
-        "@id": "https://ifxtrades.com/#organization"
-      },
-      "sameAs": [
-        "https://www.linkedin.com/company/ifxtrades",
-        `https://linkedin.com/in/${author.toLowerCase().replace(/\s+/g, "")}`
-      ]
+      "@type": "Organization",
+      "name": "IFXTrades Market Desk",
+      "url": SITE_URL,
     },
     publisher: {
-      "@type": "EducationalOrganization",
-      "@id": "https://ifxtrades.com/#organization",
+      "@type": "Organization",
+      "@id": "https://www.ifxtrades.com/#organization",
       "name": BRANDING.name,
       "logo": {
         "@type": "ImageObject",
-        "url": `${SITE_URL}/logo.png`
-      }
+        "url": `${SITE_URL}/logo.png`,
+      },
     },
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -263,5 +251,61 @@ export const eventSchema = (webinar: {
     price: webinar.is_paid ? webinar.price : 0,
     priceCurrency: "USD",
     availability: "https://schema.org/InStock",
+  },
+});
+
+export const newsArticleSchema = (item: {
+  id: string;
+  headline: string;
+  summary: string;
+  imageUrl: string;
+  publishedAt: string;
+  category?: string;
+}) => ({
+  "@context": "https://schema.org",
+  "@type": "NewsArticle",
+  mainEntityOfPage: {
+    "@type": "WebPage",
+    "@id": `${SITE_URL}/intelligence/${encodeURIComponent(item.id)}`,
+  },
+  headline: item.headline,
+  description: item.summary.slice(0, 200),
+  image: [item.imageUrl.startsWith("http") ? item.imageUrl : `${SITE_URL}${item.imageUrl}`],
+  datePublished: item.publishedAt,
+  dateModified: item.publishedAt,
+  articleSection: item.category || "Forex & Gold Markets",
+  author: {
+    "@type": "Organization",
+    name: "IFXTrades Market Desk",
+    url: SITE_URL,
+  },
+  publisher: {
+    "@type": "Organization",
+    "@id": "https://www.ifxtrades.com/#organization",
+    name: BRANDING.name,
+    logo: {
+      "@type": "ImageObject",
+      url: `${SITE_URL}/logo.png`,
+    },
+  },
+});
+
+export const softwareApplicationSchema = (app: {
+  name: string;
+  description: string;
+  path: string;
+  price?: number;
+}) => ({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: app.name,
+  description: app.description,
+  url: `${SITE_URL}${app.path}`,
+  applicationCategory: "FinanceApplication",
+  operatingSystem: "Web, iOS, Android, MetaTrader 5",
+  offers: {
+    "@type": "Offer",
+    price: app.price ?? 0,
+    priceCurrency: "USD",
   },
 });

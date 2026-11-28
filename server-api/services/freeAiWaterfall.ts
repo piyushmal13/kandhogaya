@@ -1,12 +1,15 @@
 /**
  * Unified Multi-Provider Free AI Waterfall + Custom Google Colab / Notebook / Ollama Bridge
  * Order of execution (100% zero-subscription / free quotas -> custom user endpoint -> deterministic):
- *   1. Google Gemini 2.5 Flash (GEMINI_API_KEY / GOOGLE_AI_KEY)
- *   2. Groq Llama 3.3 70B Versatile (GROQ_API_KEY)
- *   3. OpenRouter Free Auto-Router & `:free` community models (OPENROUTER_API_KEY)
- *   4. Hugging Face Serverless Inference API (HF_API_TOKEN / HUGGINGFACE_TOKEN)
- *   5. Custom Self-Hosted Google Colab / Kaggle Notebook / Ollama / vLLM endpoint (CUSTOM_LLM_ENDPOINT_URL)
- *   6. Deterministic rule engine fallback (caller supplies fallbackBuilder)
+ *   1. Custom Self-Hosted Google Colab / Kaggle Notebook / Ollama / vLLM endpoint (CUSTOM_LLM_ENDPOINT_URL)
+ *   2. Google Gemini 2.5 Flash (GEMINI_API_KEY / GOOGLE_AI_KEY)
+ *   3. Groq Llama 3.3 70B Versatile (GROQ_API_KEY)
+ *   4. Cerebras Wafer-Scale Free API (CEREBRAS_API_KEY — 1M free tokens/day)
+ *   5. Mistral AI Free Tier (MISTRAL_API_KEY)
+ *   6. Cloudflare Workers AI Free Tier (CF_ACCOUNT_ID + CF_API_TOKEN — 10k free neurons/day)
+ *   7. OpenRouter Free Auto-Router & `:free` community models (OPENROUTER_API_KEY)
+ *   8. Hugging Face Serverless Inference API (HF_API_TOKEN / HUGGINGFACE_TOKEN)
+ *   9. Deterministic rule engine fallback (caller supplies fallbackBuilder)
  */
 
 export interface AiCompletionRequest {
@@ -59,6 +62,27 @@ export function getAiWaterfallStatus() {
         tier: "Free Tier (LPU)",
         configured: Boolean(getK("GROQ_API_KEY")),
         lastError: runtimeConfig.lastErrorByProvider?.groq || null,
+      },
+      {
+        id: "cerebras",
+        label: "Cerebras Llama 3.3 70B",
+        tier: "1M Tokens/Day Free",
+        configured: Boolean(getK("CEREBRAS_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.cerebras || null,
+      },
+      {
+        id: "mistral",
+        label: "Mistral Small Free",
+        tier: "Free Developer Tier",
+        configured: Boolean(getK("MISTRAL_API_KEY")),
+        lastError: runtimeConfig.lastErrorByProvider?.mistral || null,
+      },
+      {
+        id: "cloudflare",
+        label: "Cloudflare Workers AI",
+        tier: "10k Neurons/Day Free",
+        configured: Boolean(getK("CF_ACCOUNT_ID") && getK("CF_API_TOKEN")),
+        lastError: runtimeConfig.lastErrorByProvider?.cloudflare || null,
       },
       {
         id: "openrouter",
@@ -213,6 +237,67 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
       }
     } catch (e: any) {
       noteError("groq", e?.message || "Failed");
+    }
+  }
+
+  // 4. Cerebras Wafer-Scale Free Tier (1M tokens/day)
+  const cerebrasKey = (process.env.CEREBRAS_API_KEY || "").trim();
+  if (cerebrasKey) {
+    try {
+      const cbText = await tryOpenAiCompatible({
+        id: "cerebras",
+        url: "https://api.cerebras.ai/v1/chat/completions",
+        apiKey: cerebrasKey,
+        model: "llama-3.3-70b",
+        req,
+      });
+      if (cbText) {
+        runtimeConfig.lastProviderUsed = "Cerebras Llama 3.3 70B Free";
+        return { text: cbText, provider: "Cerebras Llama 3.3 70B Free", latencyMs: Date.now() - t0 };
+      }
+    } catch (e: any) {
+      noteError("cerebras", e?.message || "Failed");
+    }
+  }
+
+  // 5. Mistral AI Free Tier
+  const mistralKey = (process.env.MISTRAL_API_KEY || "").trim();
+  if (mistralKey) {
+    try {
+      const msText = await tryOpenAiCompatible({
+        id: "mistral",
+        url: "https://api.mistral.ai/v1/chat/completions",
+        apiKey: mistralKey,
+        model: "mistral-small-latest",
+        req,
+      });
+      if (msText) {
+        runtimeConfig.lastProviderUsed = "Mistral Small Free";
+        return { text: msText, provider: "Mistral Small Free", latencyMs: Date.now() - t0 };
+      }
+    } catch (e: any) {
+      noteError("mistral", e?.message || "Failed");
+    }
+  }
+
+  // 6. Cloudflare Workers AI Free Tier
+  const cfAcct = (process.env.CF_ACCOUNT_ID || "").trim();
+  const cfToken = (process.env.CF_API_TOKEN || "").trim();
+  if (cfAcct && cfToken) {
+    try {
+      const cfText = await tryOpenAiCompatible({
+        id: "cloudflare",
+        url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAcct)}/ai/v1/chat/completions`,
+        apiKey: cfToken,
+        model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        req,
+      });
+      if (cfText) {
+        runtimeConfig.lastProviderUsed = "Cloudflare Workers AI Free";
+        return { text: cfText, provider: "Cloudflare Workers AI Free", latencyMs: Date.now() - t0 };
+      }
+    } catch (e: any) {
+      noteError("cloudflare", e?.message || "Failed");
     }
   }
 

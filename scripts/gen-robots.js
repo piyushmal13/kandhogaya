@@ -8,7 +8,20 @@ Disallow: /dashboard
 Disallow: /agent
 Disallow: /api/
 
-Sitemap: https://ifxtrades.com/sitemap.xml
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://www.ifxtrades.com/sitemap.xml
+Sitemap: https://www.ifxtrades.com/news-sitemap.xml
 `;
 
 function generateRobots() {

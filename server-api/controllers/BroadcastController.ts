@@ -4,8 +4,8 @@ import { BRANDING } from "../../src/constants/branding";
 import { generateHumanDeskBrief } from "../services/humanDeskBrain";
 
 export interface BroadcastPayload {
-  channel: "ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN";
-  type: "daily_brief" | "macro_alert" | "calendar_alert" | "webinar_alert" | "custom";
+  channel: "ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN" | "SOCIAL" | "POSTIZ";
+  type: "daily_brief" | "macro_alert" | "calendar_alert" | "webinar_alert" | "tradebook_spotlight" | "custom";
   headline?: string;
   body?: string;
   target_override?: string;
@@ -134,27 +134,46 @@ export class BroadcastController {
     });
 
     if (type === "daily_brief") {
-      const headline = options.headline || "IFX DESK — INSTITUTIONAL MACRO BRIEFING";
+      const headline = options.headline || "IFX DESK — INSTITUTIONAL MARKET BRIEFING";
       const customBody = options.body || "Focus on scheduled central bank policy releases, G10 yield differentials, and spread hygiene across London and New York session overlaps.";
 
-      const telegram = `<b>${headline}</b>\n<i>${todayStr} | IFXTrades Macro Desk</i>\n\n${customBody}\n\n<b>Risk Note:</b> Maintain hard stop-losses and check high-impact economic release times before sizing.\n\n<a href="https://www.ifxtrades.com/intelligence">Live Macro Wire</a> | <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`;
+      const telegram = `<b>${headline}</b>\n<i>${todayStr} | IFXTrades Market Desk</i>\n\n${customBody}\n\n<b>Risk Note:</b> Maintain hard stop-losses and check high-impact economic release times before sizing.\n\n<a href="https://www.ifxtrades.com/intelligence">Live Micro News</a> | <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`;
 
-      const whatsapp = `*${headline}*\n_${todayStr} | IFXTrades Macro Desk_\n\n${customBody}\n\n*Risk Note:* Verify economic calendar releases and preserve hard daily drawdown limits.\n\n*Live Wire:* https://www.ifxtrades.com/intelligence\n*Tradebook:* https://www.ifxtrades.com/journal`;
+      const whatsapp = `*${headline}*\n_${todayStr} | IFXTrades Market Desk_\n\n${customBody}\n\n*Risk Note:* Verify economic calendar releases and preserve hard daily drawdown limits.\n\n*Micro News:* https://www.ifxtrades.com/intelligence\n*Tradebook:* https://www.ifxtrades.com/journal`;
 
-      return { headline, telegram, whatsapp };
+      const social = `${headline}\n\n${customBody}\n\nRead Micro News + Desk Scenario Briefs: https://www.ifxtrades.com/intelligence\n#Forex #XAUUSD #Trading #IFXTrades`;
+
+      return { headline, telegram, whatsapp, social };
+    }
+
+    if (type === "tradebook_spotlight") {
+      const headline = options.headline || "STOP LOSING $1,000+ TO REPEAT NO-SL & TILT MISTAKES";
+      const customBody =
+        options.body ||
+        "IFX Tradebook Pro gives you thumb-fast MT5-style execution logging, automated stop-loss guardrails, monthly performance tear-sheets, and WhatsApp/Telegram alerts 15 minutes before CPI, FOMC & NFP — $10 per 30 days (first 10 trades free).";
+
+      const telegram = `📊 <b>${headline}</b>\n\n${customBody}\n\n✅ 10 Free MT5 Tickets\n✅ Pre-News WhatsApp/Telegram Alerts\n✅ Prop-Firm Drawdown Guardrails\n\n🔗 <a href="https://www.ifxtrades.com/journal">Try Tradebook Free Now</a>`;
+
+      const whatsapp = `📊 *${headline}*\n\n${customBody}\n\n✅ First 10 MT5 Tickets Free\n✅ Pre-News Catalyst Alerts (15m early)\n✅ $10/30d Pro Pass\n\n👉 *Open Tradebook:* https://www.ifxtrades.com/journal`;
+
+      const social = `${headline}\n\n${customBody}\n\nStart with 10 free trades: https://www.ifxtrades.com/journal\n#TradingJournal #MT5 #ForexTraders #RiskManagement`;
+
+      return { headline, telegram, whatsapp, social };
     }
 
     if (type === "macro_alert") {
-      const headline = options.headline || options.macroItem?.headline || "HIGH-IMPACT MACRO WIRE ALERT";
-      const body = options.body || options.macroItem?.summary || "Federal Reserve signals data-dependent policy trajectory as core inflation readings dictate interest rate expectations. Yield curve shifts prompt volatility across G10 currencies.";
+      const headline = options.headline || options.macroItem?.headline || "HIGH-IMPACT MICRO NEWS ALERT";
+      const body = options.body || options.macroItem?.summary || "Central bank rate policy divergence and yield curve shifts prompt elevated volatility across G10 currencies and XAUUSD.";
       const bias = options.macroItem?.bias || "NEUTRAL";
       const symbols = options.macroItem?.relatedSymbols ? options.macroItem.relatedSymbols.join(", ") : "XAU/USD, EUR/USD, DXY";
 
-      const telegram = `🚨 <b>BREAKING MACRO WIRE: ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n⚠️ <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Read Full Desk Wire</a>`;
+      const telegram = `🚨 <b>BREAKING MICRO NEWS: ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n⚠️ <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
 
-      const whatsapp = `🚨 *BREAKING MACRO WIRE: ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n⚠️ *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n👉 *Read Full Wire:* https://www.ifxtrades.com/intelligence`;
+      const whatsapp = `🚨 *BREAKING MICRO NEWS: ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n⚠️ *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n👉 *Open Micro News:* https://www.ifxtrades.com/intelligence`;
 
-      return { headline, telegram, whatsapp };
+      const social = `🚨 ${headline}\n\nImpacted: ${symbols} (${bias})\n${body}\n\nFull Desk Scenario Brief: https://www.ifxtrades.com/intelligence`;
+
+      return { headline, telegram, whatsapp, social };
     }
 
     if (type === "calendar_alert") {
@@ -165,7 +184,12 @@ export class BroadcastController {
 
       const whatsapp = `📅 *${headline}*\n_Economic Calendar Risk Matrix_\n\n${body}\n\n🛡️ *Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.\n\n👉 *Full Live Calendar:* https://www.ifxtrades.com/calendar`;
 
-      return { headline, telegram, whatsapp };
+      return {
+        headline,
+        telegram,
+        whatsapp,
+        social: `${headline}\n\n${body}\n\nLive calendar: https://www.ifxtrades.com/calendar`,
+      };
     }
 
     if (type === "webinar_alert") {
@@ -176,7 +200,12 @@ export class BroadcastController {
 
       const whatsapp = `🎓 *${headline}*\n\n${body}\n\n🎟️ *Free Trader Access:* Sponsored by Tier-1 Broker Partners.\n\n👉 *1-Click Free Registration:* https://www.ifxtrades.com/academy`;
 
-      return { headline, telegram, whatsapp };
+      return {
+        headline,
+        telegram,
+        whatsapp,
+        social: `${headline}\n\n${body}\n\nReserve Free Seat: https://www.ifxtrades.com/academy`,
+      };
     }
 
     // Default: Custom
@@ -187,7 +216,12 @@ export class BroadcastController {
     const telegram = `📢 <b>${headline}</b>\n\n${body}\n\n🔗 <a href="${cta}">Access IFXTrades Workspace</a>`;
     const whatsapp = `📢 *${headline}*\n\n${body}\n\n👉 *Learn More:* ${cta}`;
 
-    return { headline, telegram, whatsapp };
+    return {
+      headline,
+      telegram,
+      whatsapp,
+      social: `${headline}\n\n${body}\n\n${cta}`,
+    };
   }
 
   /**
@@ -310,7 +344,10 @@ export class BroadcastController {
           headline: formatted.headline,
           telegram_html: formatted.telegram,
           whatsapp_text: formatted.whatsapp,
-          whatsapp_direct_link: whatsappDirectLink
+          social_post: formatted.social,
+          whatsapp_direct_link: whatsappDirectLink,
+          x_intent_link: `https://twitter.com/intent/tweet?text=${encodeURIComponent(formatted.social.slice(0, 275))}`,
+          linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(formatted.social)}`
         },
         error: null,
         meta: {}
@@ -392,6 +429,7 @@ export class BroadcastController {
         telegram?: { sent: boolean; message_id?: string; error?: string; target?: string };
         whatsapp?: { sent: boolean; request_id?: string; mode?: string; direct_link?: string; error?: string };
         linkedin?: { sent: boolean; post_id?: string; error?: string };
+        social?: { sent: boolean; provider?: string; error?: string; x_intent?: string };
       } = {};
 
       const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
@@ -596,6 +634,44 @@ export class BroadcastController {
       if (channel === "ALL" || channel === "LINKEDIN") {
         const liText = `${formatted.headline}\n\n${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         results.linkedin = await publishToLinkedIn(liText);
+      }
+
+      // ── 2c. POSTIZ / X / OMNICHANNEL WEBHOOK DISPATCH ───────────────────────
+      if (channel === "ALL" || channel === "SOCIAL" || channel === "POSTIZ") {
+        const postizWebhook = (process.env.POSTIZ_WEBHOOK_URL || process.env.X_WEBHOOK_URL || "").trim();
+        const xIntent = `https://twitter.com/intent/tweet?text=${encodeURIComponent(formatted.social.slice(0, 275))}`;
+        if (postizWebhook) {
+          try {
+            const pRes = await fetch(postizWebhook, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                event: "ifxtrades.social.post",
+                type,
+                headline: formatted.headline,
+                text: formatted.social,
+                cta_url: cta_url || "https://www.ifxtrades.com/journal",
+                timestamp: new Date().toISOString(),
+              }),
+              signal: AbortSignal.timeout(5000),
+            });
+            results.social = {
+              sent: pRes.ok,
+              provider: process.env.POSTIZ_WEBHOOK_URL ? "POSTIZ_OPEN_SOURCE" : "X_WEBHOOK",
+              x_intent: xIntent,
+              ...(pRes.ok ? {} : { error: `Social webhook HTTP ${pRes.status}` }),
+            };
+          } catch (err: any) {
+            results.social = { sent: false, provider: "WEBHOOK", error: err.message, x_intent: xIntent };
+          }
+        } else {
+          results.social = {
+            sent: false,
+            provider: "1_CLICK_INTENT_READY",
+            x_intent: xIntent,
+            error: "Configure POSTIZ_WEBHOOK_URL or X_WEBHOOK_URL for zero-click auto-posting.",
+          };
+        }
       }
 
       // ── 3. RECORD IN NOTIFICATION QUEUE AUDIT TABLE ─────────────────────────

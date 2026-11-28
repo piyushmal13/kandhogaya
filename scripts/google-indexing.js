@@ -60,7 +60,7 @@ if (!fs.existsSync(sitemapPath)) {
 }
 
 const sitemapContent = fs.readFileSync(sitemapPath, 'utf-8');
-const urlRegex = /<loc>(https:\/\/ifxtrades\.com[^<]+)<\/loc>/g;
+const urlRegex = /<loc>(https:\/\/(?:www\.)?ifxtrades\.com[^<]+)<\/loc>/g;
 const urls = [];
 let match;
 while ((match = urlRegex.exec(sitemapContent)) !== null) {

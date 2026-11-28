@@ -42,6 +42,7 @@ import { CrmOffloadController } from "../server-api/controllers/CrmOffloadContro
 import { AdminAiOpsController } from "../server-api/controllers/AdminAiOpsController";
 import { CronController } from "../server-api/controllers/CronController";
 import { SiteControlController } from "../server-api/controllers/SiteControlController";
+import { SeoController } from "../server-api/controllers/SeoController";
 import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "../server-api/utils/crmAccess";
 
 // ============================================================================
@@ -1290,5 +1291,13 @@ app.post("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
 app.get("/api/cron/health-status", CronController.getHealthStatus);
 app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);
+
+// Autonomous SEO, Google News XML Sitemap & AI Search Discovery
+app.get("/api/seo/llms.txt", SeoController.getLlmsTxt);
+app.get("/api/seo/llms-full.txt", SeoController.getLlmsTxt);
+app.get("/api/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
+app.get("/llms.txt", SeoController.getLlmsTxt);
+app.get("/llms-full.txt", SeoController.getLlmsTxt);
+app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 
 export default app;

@@ -51,6 +51,18 @@
   ],
   "rewrites": [
     {
+      "source": "/llms.txt",
+      "destination": "/api/seo/llms.txt"
+    },
+    {
+      "source": "/llms-full.txt",
+      "destination": "/api/seo/llms-full.txt"
+    },
+    {
+      "source": "/news-sitemap.xml",
+      "destination": "/api/seo/news-sitemap.xml"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api"
     },

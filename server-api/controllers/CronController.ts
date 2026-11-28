@@ -28,6 +28,7 @@ import {
 } from "../services/validationPipeline";
 import { supabaseAdmin } from "../utils/supabase";
 import { BroadcastController } from "./BroadcastController";
+import { pingIndexNowUrls } from "./SeoController";
 
 export type N8nBridgeType = "blog" | "webinar" | "lead";
 
@@ -396,6 +397,13 @@ export class CronController {
       const status: CronHealthRecord["status"] =
         validatedCount > 0 ? "PASS" : "FAIL";
       const durationMs = Date.now() - startedAt;
+
+      if (validatedCount > 0) {
+        const indexUrls = rawItems
+          .slice(0, 15)
+          .map((it) => `https://www.ifxtrades.com/intelligence/${encodeURIComponent(it.id)}`);
+        void pingIndexNowUrls(["https://www.ifxtrades.com/intelligence", ...indexUrls]);
+      }
 
       const health = await recordCronRunHealth({
         jobName: "sync-news-media",

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,9 +14,19 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
 import { withAttribution } from "../lib/attribution";
 import { getAllMdxBrokers } from "../lib/content/mdxEngine";
+import { breadcrumbSchema } from "../utils/structuredData";
 
 export const Brokers: React.FC = () => {
+  const { comparison } = useParams<{ comparison?: string }>();
   const allBrokers = useMemo(() => getAllMdxBrokers(), []);
+  const comparedPair = useMemo(() => {
+    if (!comparison) return null;
+    const parts = comparison.split("-vs-");
+    if (parts.length !== 2) return null;
+    const left = allBrokers.find((b) => b.slug === parts[0]);
+    const right = allBrokers.find((b) => b.slug === parts[1]);
+    return left && right ? [left, right] as const : null;
+  }, [allBrokers, comparison]);
   const [searchQuery, setSearchQuery] = useState("");
   const [regulatorFilter, setRegulatorFilter] = useState("ALL");
 
@@ -81,12 +91,20 @@ export const Brokers: React.FC = () => {
     }
   };
 
+  const seoTitle = comparedPair
+    ? `${comparedPair[0].name} vs ${comparedPair[1].name} Raw Spreads, Licenses & Execution | IFXTrades`
+    : "Broker Audit Directory & Cost Benchmarks | IFXTrades";
+  const seoPath = comparedPair && comparison ? `/brokers/compare/${comparison}` : "/brokers";
+  const seoDescription = comparedPair
+    ? `Head-to-head execution audit comparing ${comparedPair[0].name} (${comparedPair[0].raw_spread_eurusd.toFixed(2)}p EUR/USD, ${comparedPair[0].avg_execution_ms}ms) against ${comparedPair[1].name} (${comparedPair[1].raw_spread_eurusd.toFixed(2)}p EUR/USD, ${comparedPair[1].avg_execution_ms}ms).`
+    : "Compare multi-regulated FX and CFD execution venues by license credentials, raw ECN spreads, commissions, latency benchmarks, and trading platforms.";
+
   return (
     <>
       <PageMeta
-        title="Broker Audit Directory & Cost Benchmarks | IFXTrades"
-        description="Compare multi-regulated FX and CFD execution venues by license credentials, raw ECN spreads, commissions, latency benchmarks, and trading platforms."
-        path="/brokers"
+        title={seoTitle}
+        description={seoDescription}
+        path={seoPath}
         keywords={[
           "regulated forex brokers directory",
           "raw ECN spread comparison",
@@ -94,6 +112,11 @@ export const Brokers: React.FC = () => {
           "MT5 execution partner",
           "broker sponsorship CRM",
         ]}
+        structuredData={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Broker Directory", path: "/brokers" },
+          ...(comparedPair ? [{ name: `${comparedPair[0].name} vs ${comparedPair[1].name}`, path: seoPath }] : []),
+        ])}
       />
 
       <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
@@ -106,11 +129,41 @@ export const Brokers: React.FC = () => {
                   <Building2 className="h-3.5 w-3.5" /> Execution Venue &amp; Regulation Audit
                 </div>
                 <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                  Broker Directory &amp; Cost Benchmarks
+                  {comparedPair
+                    ? `${comparedPair[0].name} vs ${comparedPair[1].name}`
+                    : "Broker Directory & Cost Benchmarks"}
                 </h1>
                 <p className="text-sm leading-7 text-slate-300 sm:text-base">
-                  Inspect public licensing IDs, execution models, raw spread benchmarks, round-turn commissions, and platform compatibility before allocating margin.
+                  {seoDescription}
                 </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {[
+                    {
+                      label: "Vantage vs IC Markets",
+                      to: "/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing",
+                    },
+                    {
+                      label: "Exness vs Pepperstone",
+                      to: "/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk",
+                    },
+                    {
+                      label: "IC Markets vs Exness",
+                      to: "/brokers/compare/ic-markets-raw-pricing-vs-exness-instant-settlement",
+                    },
+                  ].map((cmp) => (
+                    <Link
+                      key={cmp.to}
+                      to={cmp.to}
+                      className={`rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
+                        seoPath === cmp.to
+                          ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
+                          : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {cmp.label}
+                    </Link>
+                  ))}
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-3">
@@ -132,6 +185,71 @@ export const Brokers: React.FC = () => {
         </section>
 
         <div className="mx-auto max-w-[1440px] space-y-10 px-5 pt-10 sm:px-8 lg:px-10">
+          {comparedPair && (
+            <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+                    Side-by-Side Execution Matrix
+                  </div>
+                  <h2 className="mt-1 text-lg font-bold text-white">
+                    {comparedPair[0].name} vs {comparedPair[1].name}
+                  </h2>
+                </div>
+                <Link to="/brokers" className="font-mono text-xs text-slate-400 hover:text-white">
+                  View All Venues &rarr;
+                </Link>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left font-mono text-xs">
+                  <thead>
+                    <tr className="border-b border-white/10 text-slate-400">
+                      <th className="py-2.5 pr-4">Metric</th>
+                      <th className="py-2.5 px-4 text-white">{comparedPair[0].name}</th>
+                      <th className="py-2.5 pl-4 text-white">{comparedPair[1].name}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 text-slate-300">
+                    <tr>
+                      <td className="py-2.5 pr-4 text-slate-400">Trust Score</td>
+                      <td className="py-2.5 px-4 font-bold text-[#D4AF37]">{comparedPair[0].trust_score.toFixed(1)} / 10</td>
+                      <td className="py-2.5 pl-4 font-bold text-[#D4AF37]">{comparedPair[1].trust_score.toFixed(1)} / 10</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-4 text-slate-400">EUR/USD Raw Spread</td>
+                      <td className="py-2.5 px-4">{comparedPair[0].raw_spread_eurusd.toFixed(2)} pips</td>
+                      <td className="py-2.5 pl-4">{comparedPair[1].raw_spread_eurusd.toFixed(2)} pips</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-4 text-slate-400">XAU/USD Raw Spread</td>
+                      <td className="py-2.5 px-4">{comparedPair[0].raw_spread_xauusd.toFixed(2)}</td>
+                      <td className="py-2.5 pl-4">{comparedPair[1].raw_spread_xauusd.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-4 text-slate-400">Commission / Lot</td>
+                      <td className="py-2.5 px-4">${comparedPair[0].commission_per_lot_usd.toFixed(2)}</td>
+                      <td className="py-2.5 pl-4">${comparedPair[1].commission_per_lot_usd.toFixed(2)}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-4 text-slate-400">Avg Execution Fill</td>
+                      <td className="py-2.5 px-4 text-[#38BDF8]">{comparedPair[0].avg_execution_ms} ms</td>
+                      <td className="py-2.5 pl-4 text-[#38BDF8]">{comparedPair[1].avg_execution_ms} ms</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-4 text-slate-400">Regulators</td>
+                      <td className="py-2.5 px-4">{comparedPair[0].regulators.join(", ")}</td>
+                      <td className="py-2.5 pl-4">{comparedPair[1].regulators.join(", ")}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 pr-4 text-slate-400">Min Deposit</td>
+                      <td className="py-2.5 px-4">${comparedPair[0].min_deposit_usd}</td>
+                      <td className="py-2.5 pl-4">${comparedPair[1].min_deposit_usd}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
           {/* Native Sponsored Directory Card */}
           <BrokerSponsorSlot placement="verified_brokers_directory" />
 

@@ -1,0 +1,75 @@
+{
+  "name": "08_autonomous_social_and_seo_dispatcher",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 6 }]
+        }
+      },
+      "name": "Every 6 Hours Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [220, 260]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ifxtrades.com/api/cron/sync-news-media",
+        "method": "GET",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer {{$env.CRON_SECRET}}" }
+          ]
+        }
+      },
+      "name": "Sync Micro News + Auto IndexNow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 180]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ifxtrades.com/api/broadcast/preview?type=tradebook_spotlight",
+        "method": "GET"
+      },
+      "name": "Fetch Tradebook Social Copy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 360]
+    },
+    {
+      "parameters": {
+        "url": "https://www.ifxtrades.com/api/broadcast/dispatch",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-admin-key", "value": "{{$env.ADMIN_SECRET_KEY}}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "jsonBody": "{\"channel\":\"ALL\",\"type\":\"tradebook_spotlight\",\"priority\":\"HIGH\"}"
+      },
+      "name": "Omnichannel Dispatch (TG/WA/LI/Postiz)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [740, 360]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours Trigger": {
+      "main": [
+        [{ "node": "Sync Micro News + Auto IndexNow", "type": "main", "index": 0 }],
+        [{ "node": "Fetch Tradebook Social Copy", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fetch Tradebook Social Copy": {
+      "main": [
+        [{ "node": "Omnichannel Dispatch (TG/WA/LI/Postiz)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false
+}

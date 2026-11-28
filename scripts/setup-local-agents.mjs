@@ -35,6 +35,8 @@ for (const repo of REPOS) {
 }
 
 console.log("\n[setup:agents] Local multi-agent tools synced in .tools/");
+console.log("  - RTK Token Killer CLI (.tools/bin/rtk.exe): cuts CLI/git/test tokens 60-90%");
+console.log("    Download latest Windows zip: https://github.com/rtk-ai/rtk/releases/latest");
 console.log("  - OpenVurp UI (Python 3.10+): python -m pip install -e .tools/openvurp && openvurp");
 console.log("  - Anybridge MCP (Python 3.10+): python -m pip install -e .tools/anybridge && anybridge serve");
 console.log("  - Flint Context Compressor (Linux/WSL): python3 .tools/flint/install.py");
