@@ -166,7 +166,7 @@ const staticLlmsTxt = `# IFXTrades - Institutional Forex Intelligence, Tradebook
 - Sitemap: ${BASE_URL}/sitemap.xml
 - Google News Sitemap: ${BASE_URL}/news-sitemap.xml
 - Full AI Index: ${BASE_URL}/llms-full.txt
-- Live Micro News API: ${BASE_URL}/api/intelligence/news
+- Live Micro News API: ${BASE_URL}/api/news
 - Live Calendar API: ${BASE_URL}/api/intelligence/calendar
 
 ## Canonical Research Briefs

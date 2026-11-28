@@ -16,7 +16,7 @@
 - Sitemap: https://www.ifxtrades.com/sitemap.xml
 - Google News Sitemap: https://www.ifxtrades.com/news-sitemap.xml
 - Full AI Index: https://www.ifxtrades.com/llms-full.txt
-- Live Micro News API: https://www.ifxtrades.com/api/intelligence/news
+- Live Micro News API: https://www.ifxtrades.com/api/news
 - Live Calendar API: https://www.ifxtrades.com/api/intelligence/calendar
 
 ## Canonical Research Briefs

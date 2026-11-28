@@ -33,6 +33,7 @@ import { WebinarController } from "./server-api/controllers/WebinarController";
 import { PromotionsController } from "./server-api/controllers/PromotionsController";
 import { JournalSyncController } from "./server-api/controllers/JournalSyncController";
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
+import { handleImageProxy } from "./server-api/utils/imageProxyHandler";
 import { SubscriptionController } from "./server-api/controllers/SubscriptionController";
 import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
@@ -93,46 +94,8 @@ async function startServer() {
   apiRouter.use(maintenanceGuard);
   apiRouter.use(["/admin", "/crm"], attachCrmPrincipal);
 
-  // Image proxy — streams external news/webinar images through Vercel to bypass hotlink blocks
-  apiRouter.get("/img-proxy", async (req, res) => {
-    try {
-      const rawUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
-      if (!rawUrl || !/^https:\/\//i.test(rawUrl)) {
-        res.status(400).json({ error: "Invalid or missing url parameter" });
-        return;
-      }
-      const ALLOWED_HOSTS = [
-        "content-media.investing.com", "trkd-images.reuters.com", "images.mktw.net",
-        "static2.finnhub.io", "i.imgur.com", "res.cloudinary.com",
-        "images.unsplash.com", "plus.unsplash.com",
-      ];
-      let hostname = "";
-      try { hostname = new URL(rawUrl).hostname.toLowerCase(); } catch { /* ignore */ }
-      if (!ALLOWED_HOSTS.some((h) => hostname === h || hostname.endsWith(`.${h}`))) {
-        res.status(403).json({ error: "Host not in allowlist" });
-        return;
-      }
-      const upstream = await fetch(rawUrl, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; IFXTradesBot/1.0; +https://www.ifxtrades.com)",
-          "Accept": "image/*",
-        },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!upstream.ok) {
-        res.status(upstream.status).end();
-        return;
-      }
-      const contentType = upstream.headers.get("content-type") || "image/jpeg";
-      res.setHeader("Content-Type", contentType);
-      res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600");
-      res.setHeader("Access-Control-Allow-Origin", "*");
-      const ab = await upstream.arrayBuffer();
-      res.end(Buffer.from(ab));
-    } catch {
-      res.status(502).end();
-    }
-  });
+  // Image proxy — streams external news/webinar images through Vercel (with wsrv CDN fallback) to bypass hotlink/403 blocks
+  apiRouter.get("/img-proxy", handleImageProxy);
 
   // System
   apiRouter.get("/health", SystemController.getHealth);

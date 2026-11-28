@@ -19270,6 +19270,71 @@ var StrategyBacktestController = class {
   }
 };
 
+// server-api/utils/imageProxyHandler.ts
+var ALLOWED_IMAGE_HOSTS = [
+  "content-media.investing.com",
+  "trkd-images.reuters.com",
+  "images.mktw.net",
+  "static2.finnhub.io",
+  "i.imgur.com",
+  "res.cloudinary.com",
+  "images.unsplash.com",
+  "plus.unsplash.com"
+];
+function isAllowedImageHost(rawUrl) {
+  try {
+    const hostname = new URL(rawUrl).hostname.toLowerCase();
+    return ALLOWED_IMAGE_HOSTS.some((h) => hostname === h || hostname.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+async function fetchImagePayload(url, headers) {
+  const upstream = await fetch(url, {
+    headers,
+    signal: AbortSignal.timeout(6500)
+  });
+  const contentType = upstream.headers.get("content-type") || "";
+  if (!upstream.ok || !contentType.toLowerCase().startsWith("image/")) {
+    return null;
+  }
+  const ab = await upstream.arrayBuffer();
+  return { contentType, body: Buffer.from(ab) };
+}
+async function handleImageProxy(req, res) {
+  try {
+    const rawUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
+    if (!rawUrl || !/^https:\/\//i.test(rawUrl)) {
+      res.status(400).json({ error: "Invalid or missing url parameter" });
+      return;
+    }
+    if (!isAllowedImageHost(rawUrl)) {
+      res.status(403).json({ error: "Host not in allowlist" });
+      return;
+    }
+    let payload = await fetchImagePayload(rawUrl, {
+      "User-Agent": "Mozilla/5.0 (compatible; IFXTradesBot/1.0; +https://www.ifxtrades.com)",
+      Accept: "image/*"
+    }).catch(() => null);
+    if (!payload) {
+      const wsrvUrl = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp&q=85`;
+      payload = await fetchImagePayload(wsrvUrl, {
+        Accept: "image/webp,image/*,*/*;q=0.8"
+      }).catch(() => null);
+    }
+    if (!payload) {
+      res.status(502).end();
+      return;
+    }
+    res.setHeader("Content-Type", payload.contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.end(payload.body);
+  } catch {
+    res.status(502).end();
+  }
+}
+
 // server-api/controllers/BroadcastController.ts
 init_supabase();
 
@@ -25600,53 +25665,7 @@ app.get("/api/config", (_req, res) => {
     supabaseAnonKey: getSupabaseAnonKey()
   });
 });
-app.get("/api/img-proxy", async (req, res) => {
-  try {
-    const rawUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
-    if (!rawUrl || !/^https:\/\//i.test(rawUrl)) {
-      res.status(400).json({ error: "Invalid or missing url parameter" });
-      return;
-    }
-    const ALLOWED_HOSTS = [
-      "content-media.investing.com",
-      "trkd-images.reuters.com",
-      "images.mktw.net",
-      "static2.finnhub.io",
-      "i.imgur.com",
-      "res.cloudinary.com",
-      "images.unsplash.com",
-      "plus.unsplash.com"
-    ];
-    let hostname = "";
-    try {
-      hostname = new URL(rawUrl).hostname.toLowerCase();
-    } catch {
-    }
-    if (!ALLOWED_HOSTS.some((h) => hostname === h || hostname.endsWith(`.${h}`))) {
-      res.status(403).json({ error: "Host not in allowlist" });
-      return;
-    }
-    const upstream = await fetch(rawUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; IFXTradesBot/1.0; +https://www.ifxtrades.com)",
-        "Accept": "image/*"
-      },
-      signal: AbortSignal.timeout(8e3)
-    });
-    if (!upstream.ok) {
-      res.status(upstream.status).end();
-      return;
-    }
-    const contentType = upstream.headers.get("content-type") || "image/jpeg";
-    res.setHeader("Content-Type", contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600");
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    const ab = await upstream.arrayBuffer();
-    res.end(Buffer.from(ab));
-  } catch {
-    res.status(502).end();
-  }
-});
+app.get("/api/img-proxy", handleImageProxy);
 app.get("/api/news", MacroNewsController.getNews);
 app.get("/api/news/:id", MacroNewsController.getNewsById);
 app.get("/api/intelligence/market", IntelligenceController.getMarketQuotes);
