@@ -281,7 +281,7 @@ export const PaymentManager = () => {
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-white">{s.email}</div>
                       <div className="font-mono text-[10px] text-slate-400">
-                        {s.source} · Exp: {new Date(s.expiresAt).toLocaleDateString()}
+                        {s.source} • Exp: {new Date(s.expiresAt).toLocaleDateString()}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

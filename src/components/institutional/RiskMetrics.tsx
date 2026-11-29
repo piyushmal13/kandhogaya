@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { formatDistanceToNow } from 'date-fns';
 
 /**
- * RiskMetrics — Account Health Overview
+ * RiskMetrics  -  Account Health Overview
  * Shows real account stats: active licenses, subscription status, and member age.
  */
 export function RiskMetrics() {
@@ -16,7 +16,7 @@ export function RiskMetrics() {
 
   const memberSince = createdTimestamp
     ? formatDistanceToNow(new Date(createdTimestamp), { addSuffix: false })
-    : '—';
+    : ' - ';
 
   const regDateTimeString = createdTimestamp
     ? new Date(createdTimestamp).toLocaleString('en-US', {
@@ -27,7 +27,7 @@ export function RiskMetrics() {
         minute: 'numeric',
         hour12: true
       })
-    : '—';
+    : ' - ';
 
   const activeLicenses = dashData?.licenses?.length || 0;
   const totalPurchases = dashData?.purchases?.length || 0;

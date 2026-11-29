@@ -186,7 +186,7 @@ export const Community: React.FC = () => {
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="Concise topic headline (min 8 chars)…"
+                  placeholder="Concise topic headline (min 8 chars)..."
                   className="rounded-lg border border-white/10 bg-[#06080D] px-4 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
                 />
                 <select
@@ -204,7 +204,7 @@ export const Community: React.FC = () => {
                 rows={3}
                 value={newSnippet}
                 onChange={(e) => setNewSnippet(e.target.value)}
-                placeholder="Include rules, risk assumptions, or spread measurements (no external Telegram/DM links)…"
+                placeholder="Include rules, risk assumptions, or spread measurements (no external Telegram/DM links)..."
                 className="w-full rounded-lg border border-white/10 bg-[#06080D] p-3 text-xs text-white outline-none focus:border-[#D4AF37]"
               />
               {postError && (
@@ -221,7 +221,7 @@ export const Community: React.FC = () => {
                   disabled={submitting}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-5 py-2 font-mono text-xs font-bold uppercase text-[#06080D] hover:bg-[#E8CC91] disabled:opacity-50"
                 >
-                  <Send className="h-3.5 w-3.5" /> {submitting ? "Posting…" : "Publish Thread"}
+                  <Send className="h-3.5 w-3.5" /> {submitting ? "Posting..." : "Publish Thread"}
                 </button>
               </div>
             </form>

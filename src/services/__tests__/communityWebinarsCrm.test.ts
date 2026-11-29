@@ -35,7 +35,7 @@ function createMockReqRes(options: {
   return { req, res };
 }
 
-describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CRM Identify", () => {
+describe("Ecosystem Backend Controllers  -  Community, Webinars, Promotions & CRM Identify", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

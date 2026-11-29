@@ -72,7 +72,7 @@ export const BlogCommentModeration: React.FC = () => {
         </button>
       </div>
       {notice && <p role="status" className="mb-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-200">{notice}</p>}
-      {loading ? <p className="text-xs text-gray-500">Loading comments…</p> :
+      {loading ? <p className="text-xs text-gray-500">Loading comments...</p> :
         items.length === 0 ? <p className="text-xs text-gray-500">No comments are waiting for review.</p> :
         <div className="space-y-3">
           {items.map(item => (
@@ -80,7 +80,7 @@ export const BlogCommentModeration: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-bold text-white">{item.author_name}</p>
-                  <p className="text-[10px] text-gray-500">/{item.post_slug} · {new Date(item.created_at).toLocaleString()}</p>
+                  <p className="text-[10px] text-gray-500">/{item.post_slug} • {new Date(item.created_at).toLocaleString()}</p>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" disabled={busyId === item.id} onClick={() => void moderate(item, "approved")} className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-400/20 disabled:opacity-50">

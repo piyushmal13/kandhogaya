@@ -3,7 +3,7 @@ import { publicSupabase, safeQuery } from "../../lib/supabase";
 import { automationEngine } from "./automationEngine";
 
 /**
- * Institutional Lead Decision Engine (v1.24 — Schema-Aligned)
+ * Institutional Lead Decision Engine (v1.24  -  Schema-Aligned)
  * Adapted to actual `leads` table schema:
  *   id, email, source, stage, score, is_hot, last_action_at,
  *   crm_metadata, assigned_to, urgency_triggered_at,

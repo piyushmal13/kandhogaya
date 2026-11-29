@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useSignals } from '@/hooks/useSignals';
 
 /**
- * SignalFeed — Overhauled to: Quantitative Operations & Execution Logs Feed
+ * SignalFeed  -  Overhauled to: Quantitative Operations & Execution Logs Feed
  * Displays high-density systematic execution logs from the quant desk.
  * Absolutely 0 retail signal jargon.
  */
@@ -90,11 +90,11 @@ export function SignalFeed() {
                   <div className="flex gap-4">
                     <div className="flex flex-col">
                       <span className="text-[8px] font-black uppercase tracking-widest text-white/20">Target Ceiling</span>
-                      <span className="text-xs font-mono font-black text-emerald-400">{exec.take_profit?.toFixed(5) || '—'}</span>
+                      <span className="text-xs font-mono font-black text-emerald-400">{exec.take_profit?.toFixed(5) || ' - '}</span>
                     </div>
                     <div className="flex flex-col">
                       <span className="text-[8px] font-black uppercase tracking-widest text-white/20">Risk Floor</span>
-                      <span className="text-xs font-mono font-black text-red-400">{exec.stop_loss?.toFixed(5) || '—'}</span>
+                      <span className="text-xs font-mono font-black text-red-400">{exec.stop_loss?.toFixed(5) || ' - '}</span>
                     </div>
                   </div>
 

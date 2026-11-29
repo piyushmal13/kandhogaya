@@ -701,7 +701,7 @@ export const BlogEditorialCms: React.FC = () => {
                         </div>
                         <h4 className="line-clamp-2 text-xs font-bold text-[#F8FAFC]">{post.title}</h4>
                         <div className="truncate font-mono text-[10px] text-[#CBD5E1]/60">
-                          /{post.slug} · {post.author}
+                          /{post.slug} • {post.author}
                         </div>
                       </div>
                     </div>
@@ -765,7 +765,7 @@ export const BlogEditorialCms: React.FC = () => {
                   {form.id ? "Editing Existing Article" : "Drafting New Article / Playbook"}
                 </div>
                 <div className="font-mono text-xs text-[#CBD5E1]">
-                  {wordCount} words · {form.key_insights.filter((i) => i.trim()).length} key insights
+                  {wordCount} words • {form.key_insights.filter((i) => i.trim()).length} key insights
                 </div>
               </div>
               <div className="flex items-center gap-2">

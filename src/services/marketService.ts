@@ -79,7 +79,7 @@ function toTickerItem(quote: WebsiteMarketQuote): MarketTickerItem {
     id: quote.symbol,
     symbol: quote.symbol,
     price: available ? quote.price! : 0, // legacy UI contract; renderers must use rawPrice for availability
-    change: change === null ? "—" : `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`,
+    change: change === null ? " - " : `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`,
     change_percent: change ?? 0,
     volume: 0,
     last_updated: quote.timestamp || "",

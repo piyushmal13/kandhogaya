@@ -216,7 +216,7 @@ export const AlgoStudioModal: React.FC<AlgoStudioModalProps> = ({ isOpen, onClos
                   disabled={isSubmitting || !email.trim() || !strategyBrief.trim()}
                   className="w-full py-3 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-widest hover:bg-[#e6c86e] disabled:opacity-50 transition-all shadow-lg shadow-[#D4AF37]/20 cursor-pointer flex items-center justify-center gap-2"
                 >
-                  {isSubmitting ? "Encrypting & Transmitting Brief…" : "Submit Algorithmic Build Brief"}
+                  {isSubmitting ? "Encrypting & Transmitting Brief..." : "Submit Algorithmic Build Brief"}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

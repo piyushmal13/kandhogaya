@@ -1,5 +1,5 @@
 /**
- * iFXTrades — MetaTrader 4 HTML Statement Parser
+ * iFXTrades  -  MetaTrader 4 HTML Statement Parser
  * Location: src/lib/parsers/mt4StatementParser.ts
  * 
  * Safely parses MT4 Detailed Statement .htm files client-side in browser memory.

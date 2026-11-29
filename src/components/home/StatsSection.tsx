@@ -3,8 +3,8 @@ import { motion, useInView } from "motion/react";
 import { TrendingUp, Users, Video, Globe } from "lucide-react";
 
 // ─── LOCKED: DO NOT MODIFY ────────────────────────────────────────────────────
-// useCountUp: RAF-based count animation with cubic ease-out — pure math, no deps
-// useInView: triggers once on viewport entry — scroll-intersection logic
+// useCountUp: RAF-based count animation with cubic ease-out  -  pure math, no deps
+// useInView: triggers once on viewport entry  -  scroll-intersection logic
 // stats array: CEO-directive metrics (education-only, no broker metrics)
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -45,7 +45,7 @@ const stats = [
   },
 ];
 
-// LOCKED — RAF count-up engine
+// LOCKED  -  RAF count-up engine
 const useCountUp = (end: number, trigger: boolean, duration = 1800) => {
   const [count, setCount] = useState(0);
 
@@ -88,7 +88,7 @@ const StatItem = ({ stat, i }: { stat: typeof stats[0]; i: number }) => {
       transition={{ delay: i * 0.09, duration: 0.55, ease: SNAP }}
       className="group relative flex flex-col p-10 md:p-12 cursor-default"
     >
-      {/* Vertical divider (right) — not on last col */}
+      {/* Vertical divider (right)  -  not on last col */}
       <div className="absolute top-0 right-0 bottom-0 w-px bg-white/[0.05] hidden lg:block last:hidden" />
       {/* Horizontal divider (bottom) on mobile/tablet */}
       <div className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.05] lg:hidden" />

@@ -13,7 +13,7 @@ interface Particle {
 }
 
 /**
- * CinematicRocket — Institutional Departure Layer
+ * CinematicRocket  -  Institutional Departure Layer
  * Optimized for high-fidelity terminal backgrounds.
  * Features varied astronomical shapes and refined engine physics.
  */

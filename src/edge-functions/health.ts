@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 /**
  * GET /api/health
- * Institutional resilience heartbeat — always live, no DB access.
+ * Institutional resilience heartbeat  -  always live, no DB access.
  * Returns build version (git SHA), timestamp, and environment tier.
  */
 export default async function handler(_req: VercelRequest, res: VercelResponse) {

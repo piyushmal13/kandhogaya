@@ -3,7 +3,7 @@ import { setFlags } from "./featureFlags";
 import { retentionEngine } from "../services/crm/retentionEngine";
 
 /**
- * System Loader — Optimized
+ * System Loader  -  Optimized
  * PERF: Replaced select('*') with only the columns featureFlags engine needs.
  * PERF: The realtime channel refetch also uses specific columns.
  */
@@ -37,6 +37,6 @@ export const loadSystem = async () => {
       .subscribe();
 
   } catch {
-    // Silent fail — feature flags are non-critical
+    // Silent fail  -  feature flags are non-critical
   }
 };

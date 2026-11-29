@@ -23,7 +23,7 @@ interface Banner {
 }
 
 /**
- * Global Promotion Banner — Elite Advertising Hub
+ * Global Promotion Banner  -  Elite Advertising Hub
  * 
  * Features:
  * 1. Intelligent Placement: Only shows on specific routes or 'global'.

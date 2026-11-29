@@ -31,8 +31,8 @@ describe("LiveMacroTicker", () => {
   it("displays valid quotes cleanly without REF RATE or LIVE status badge clutter", async () => {
     getMarketPairs.mockResolvedValue([
       { symbol: "BTC/USD", rawPrice: 65000, status: "live", change: "+1.20%", up: true },
-      { symbol: "EUR/USD", rawPrice: 1.0957, status: "reference_rate", change: "—", up: undefined },
-      { symbol: "XAU/USD", rawPrice: null, status: "unavailable", change: "—", up: undefined },
+      { symbol: "EUR/USD", rawPrice: 1.0957, status: "reference_rate", change: " - ", up: undefined },
+      { symbol: "XAU/USD", rawPrice: null, status: "unavailable", change: " - ", up: undefined },
     ]);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
 
@@ -48,7 +48,7 @@ describe("LiveMacroTicker", () => {
 
   it("falls back to unavailable when all quotes have null prices", async () => {
     getMarketPairs.mockResolvedValue([
-      { symbol: "XAU/USD", rawPrice: null, status: "live", change: "—", up: undefined }
+      { symbol: "XAU/USD", rawPrice: null, status: "live", change: " - ", up: undefined }
     ]);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
 

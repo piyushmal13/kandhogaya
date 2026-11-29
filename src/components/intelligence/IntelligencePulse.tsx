@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS — Live Intelligence Pulse Component
+ * iFXTrades OS  -  Live Intelligence Pulse Component
  * Location: /src/components/intelligence/IntelligencePulse.tsx
  * 
  * Displays streaming verified macro intelligence from Phase 4 & Phase 5.
@@ -98,7 +98,7 @@ export const IntelligencePulse: React.FC<IntelligencePulseProps> = ({ events, is
                     <div className="flex flex-wrap items-center gap-2.5">
                       {/* Score Badge */}
                       <span className={`px-2.5 py-0.5 rounded text-[10px] font-mono font-bold border ${impactBadge}`}>
-                        {event.impact_score}/100 · {getImpactLabel(event.impact_score)}
+                        {event.impact_score}/100 • {getImpactLabel(event.impact_score)}
                       </span>
 
                       {/* Category */}
@@ -106,7 +106,7 @@ export const IntelligencePulse: React.FC<IntelligencePulseProps> = ({ events, is
                         {event.category}
                       </span>
 
-                      <span className="text-white/20">·</span>
+                      <span className="text-white/20">•</span>
 
                       {/* Timestamp */}
                       <span className="text-[10px] font-mono text-white/40">

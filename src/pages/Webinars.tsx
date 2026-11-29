@@ -301,7 +301,7 @@ export const Webinars: React.FC = () => {
           </Link>
         </div>
 
-        {/* Webinars Grid Section — Immediately Above the Fold on Mobile */}
+        {/* Webinars Grid Section  -  Immediately Above the Fold on Mobile */}
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
             <div className="flex gap-6 sm:gap-8">

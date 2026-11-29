@@ -68,7 +68,7 @@ export const LiveMacroTicker: React.FC = () => {
                   symbol: q.symbol,
                   rawPrice: q.price,
                   status: q.status,
-                  change: chg === null ? "—" : `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`,
+                  change: chg === null ? " - " : `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`,
                   up: chg === null ? undefined : chg >= 0,
                 });
               }
@@ -125,7 +125,7 @@ export const LiveMacroTicker: React.FC = () => {
               <span className="tabular-nums text-[#D4AF37] font-semibold">
                 {formatSpotQuotePrice(pair.symbol, pair.rawPrice)}
               </span>
-              {pair.change && pair.change !== "—" && (
+              {pair.change && pair.change !== " - " && (
                 <span
                   className={`tabular-nums text-[10px] ${
                     pair.up === true

@@ -264,7 +264,7 @@ export const Brokers: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter by broker, platform (MT5/cTrader), or license…"
+                placeholder="Filter by broker, platform (MT5/cTrader), or license..."
                 className="w-full rounded-lg border border-white/10 bg-[#0D121D] py-2.5 pl-10 pr-4 text-xs text-white outline-none focus:border-[#D4AF37]"
               />
             </div>
@@ -311,7 +311,7 @@ export const Brokers: React.FC = () => {
                         SCORE {broker.trust_score.toFixed(1)} / 10
                       </span>
                       <span className="font-mono text-[11px] text-slate-400">
-                        Est. {broker.established_year} · {broker.headquarters}
+                        Est. {broker.established_year} • {broker.headquarters}
                       </span>
                     </div>
                     <p className="mt-2 max-w-3xl text-xs leading-relaxed text-slate-300">
@@ -511,7 +511,7 @@ export const Brokers: React.FC = () => {
                     disabled={isSubmitting}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] disabled:opacity-50"
                   >
-                    {isSubmitting ? "Submitting…" : "Send Partnership Inquiry"} <ArrowRight className="h-4 w-4" />
+                    {isSubmitting ? "Submitting..." : "Send Partnership Inquiry"} <ArrowRight className="h-4 w-4" />
                   </button>
                 </form>
               )}

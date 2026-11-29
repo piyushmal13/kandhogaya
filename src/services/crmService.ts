@@ -1,5 +1,5 @@
 /**
- * IFXTrades Business OS — Typed CRM Service
+ * IFXTrades Business OS  -  Typed CRM Service
  * Provides typed domain models, stage transitions, pipeline metrics, and database access
  * for traders, Introducing Brokers (IBs), B2B institutional partners, and deal tracking.
  */

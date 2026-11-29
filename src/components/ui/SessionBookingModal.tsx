@@ -200,7 +200,7 @@ export const SessionBookingModal: React.FC<SessionBookingModalProps> = ({
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] py-3 font-mono text-xs font-bold uppercase tracking-widest text-[#06080D] hover:bg-[#E8CC91] disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  {status === "loading" ? "Dispatching…" : "Submit Inquiry"}
+                  {status === "loading" ? "Dispatching..." : "Submit Inquiry"}
                 </button>
               </form>
             )}

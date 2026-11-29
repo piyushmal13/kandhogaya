@@ -63,7 +63,7 @@ export const TradersManualSection: React.FC = () => {
           <div className="lg:col-span-7 space-y-8">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
               <BookOpen className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Official Desk Publication · 2026 Edition
+              Official Desk Publication • 2026 Edition
             </div>
 
             <div className="space-y-4">
@@ -74,7 +74,7 @@ export const TradersManualSection: React.FC = () => {
                 </span>
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-[#CBD5E1] max-w-xl font-normal">
-                140+ pages of institutional market engineering compiled directly from our London and New York desk operations since 2018. Zero retail indicators—only pure central bank telemetry, deterministic liquidity pools, and algorithmic MQL5 frameworks.
+                140+ pages of institutional market engineering compiled directly from our London and New York desk operations since 2018. Zero retail indicators - only pure central bank telemetry, deterministic liquidity pools, and algorithmic MQL5 frameworks.
               </p>
             </div>
 
@@ -141,7 +141,7 @@ export const TradersManualSection: React.FC = () => {
                     <Download className="w-4 h-4" /> Download Manual (PDF)
                   </a>
                   <p className="text-[10px] text-white/30 uppercase tracking-widest font-mono">
-                    SHA-256 Verified · 14.2 MB · Direct Desk Release
+                    SHA-256 Verified • 14.2 MB • Direct Desk Release
                   </p>
                 </motion.div>
               ) : (

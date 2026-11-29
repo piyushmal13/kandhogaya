@@ -95,7 +95,7 @@ export const PrivacyPolicy = (): JSX.Element => (
       <section className={SECTION_CLS}>
         <h2 className={H2_CLS}>4. Data Storage, Local Browser State &amp; Security</h2>
         <p className={P_CLS}>
-          Server-side account, Tradebook sync, and inquiry records are persisted in managed cloud PostgreSQL databases (Supabase) encrypted in transit via TLS, encrypted at rest, and governed by Row-Level Security (RLS) access rules. Certain workspace preferences—such as unsynced Tradebook checklist entries, shopping cart state, locale preferences, and campaign attribution—are stored directly inside your browser&apos;s <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">localStorage</code> or <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">sessionStorage</code>.
+          Server-side account, Tradebook sync, and inquiry records are persisted in managed cloud PostgreSQL databases (Supabase) encrypted in transit via TLS, encrypted at rest, and governed by Row-Level Security (RLS) access rules. Certain workspace preferences - such as unsynced Tradebook checklist entries, shopping cart state, locale preferences, and campaign attribution - are stored directly inside your browser&apos;s <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">localStorage</code> or <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">sessionStorage</code>.
         </p>
         <p className={P_CLS}>
           While we apply industry-standard technical safeguards, no internet transmission or storage infrastructure is completely immune from risk. Please avoid embedding unrelated sensitive financial credentials inside free-text forms or uploaded files.
@@ -139,11 +139,11 @@ export const PrivacyPolicy = (): JSX.Element => (
       <section className={SECTION_CLS}>
         <h2 className={H2_CLS}>6. Your Rights, Retention &amp; Contact</h2>
         <p className={P_CLS}>
-          We retain account and inquiry records only as long as reasonably necessary to operate requested tools, maintain commercial settlement logs, and satisfy legal obligations. Subject to applicable privacy law, you may request access to, correction of, export of, or deletion of your personal records—and manage cookie or browser storage controls as described in our{" "}
+          We retain account and inquiry records only as long as reasonably necessary to operate requested tools, maintain commercial settlement logs, and satisfy legal obligations. Subject to applicable privacy law, you may request access to, correction of, export of, or deletion of your personal records - and manage cookie or browser storage controls as described in our{" "}
           <Link to="/cookies" className={LINK_CLS}>
             Cookie Policy
           </Link>
-          —by emailing{" "}
+           - by emailing{" "}
           <a href="mailto:support@ifxtrades.com" className={LINK_CLS}>
             support@ifxtrades.com
           </a>

@@ -441,7 +441,7 @@ export const BlogPublisher: React.FC = () => {
           </span>
         </div>
         {commentsLoading && pendingComments.length === 0 ? (
-          <p className="text-xs text-gray-500">Loading comments…</p>
+          <p className="text-xs text-gray-500">Loading comments...</p>
         ) : pendingComments.length === 0 ? (
           <p className="rounded-xl border border-dashed border-white/10 p-5 text-xs text-gray-500">No comments are waiting for review.</p>
         ) : (
@@ -451,7 +451,7 @@ export const BlogPublisher: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-bold text-white">{comment.author_name}</div>
                   <div className="text-[10px] font-mono text-gray-500">
-                    {new Date(comment.created_at).toLocaleString()} · /{comment.post_slug}
+                    {new Date(comment.created_at).toLocaleString()} • /{comment.post_slug}
                   </div>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-300">{comment.body}</p>

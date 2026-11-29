@@ -1,5 +1,5 @@
 /**
- * iFXTrades — Zero-VPS Real-Time Tradebook Risk Guard
+ * iFXTrades  -  Zero-VPS Real-Time Tradebook Risk Guard
  * Location: src/utils/tradeRiskGuard.ts
  * 
  * Evaluates trade logs and MT5 imports completely client-side in the browser:
@@ -85,7 +85,7 @@ export function evaluateTradeRisks(
         type: "NO_STOP_LOSS",
         severity: "CRITICAL",
         title: "CRITICAL RISK GUARD: Uncapped Exposure",
-        message: `CRITICAL RISK ALERT: Position ${symbol} has NO Stop-Loss — Uncapped Account Exposure`,
+        message: `CRITICAL RISK ALERT: Position ${symbol} has NO Stop-Loss  -  Uncapped Account Exposure`,
         symbol,
         ticket: ticketId,
         timestamp: trade.closeTime || trade.openTime || new Date().toISOString(),

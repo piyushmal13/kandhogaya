@@ -60,7 +60,7 @@ export const ExecutionPartnersTable: React.FC = () => {
 
         <div className="rounded-3xl border border-[#D4AF37]/20 bg-[#0D121D] overflow-hidden shadow-2xl">
           {loading ? (
-            <div className="py-14 text-center text-white/40 font-mono text-xs">Loading configured listings…</div>
+            <div className="py-14 text-center text-white/40 font-mono text-xs">Loading configured listings...</div>
           ) : partners.length === 0 ? (
             <div className="py-14 px-6 text-center space-y-2">
               <Building className="w-7 h-7 text-white/25 mx-auto" />
@@ -83,7 +83,7 @@ export const ExecutionPartnersTable: React.FC = () => {
                     return (
                       <tr key={partner.id} className="hover:bg-white/[0.02] transition-colors">
                         <td className="py-5 px-6 font-bold text-[#F8FAFC]">{partner.broker_name}</td>
-                        <td className="py-5 px-6 text-white/55">Configured third-party listing · Not an endorsement</td>
+                        <td className="py-5 px-6 text-white/55">Configured third-party listing • Not an endorsement</td>
                         <td className="py-5 px-6 text-right">
                           {externalUrl ? (
                             <a

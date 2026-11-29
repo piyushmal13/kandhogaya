@@ -2,7 +2,7 @@ import React from 'react';
 import { Search, Bell, User } from 'lucide-react';
 
 /**
- * DashboardHeader — Clean top bar for authenticated dashboard.
+ * DashboardHeader  -  Clean top bar for authenticated dashboard.
  * Search bar + notification bell + user avatar only. No status indicators.
  */
 export function DashboardHeader() {

@@ -30,7 +30,7 @@ const ALGO_FEATURES = [
   {
     icon: ShieldCheck,
     title: "Protocol Hardening",
-    desc: "Hard-coded news event pausing — all analysis pipelines halt during high-impact fundamental releases.",
+    desc: "Hard-coded news event pausing  -  all analysis pipelines halt during high-impact fundamental releases.",
     color: "gold",
   },
 ];
@@ -129,7 +129,7 @@ export const AlgoGreatness = () => {
           <p className="text-gray-400 max-w-2xl mx-auto text-lg leading-relaxed">
             Experience the architecture behind{" "}
             <span className="text-white font-semibold">{featuredAlgo?.name || "our proprietary systems"}</span>
-            {" "}— built for precision, not speculation.
+            {" "} -  built for precision, not speculation.
           </p>
         </motion.div>
 

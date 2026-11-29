@@ -246,7 +246,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       >
         {loading ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
-            Loading {activeRoom} desk telemetry…
+            Loading {activeRoom} desk telemetry...
           </div>
         ) : messages.length === 0 ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
@@ -293,7 +293,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
               type="text"
               value={inputText}
               onChange={e => setInputText(e.target.value)}
-              placeholder={`Message #${activeRoom} desk… (Enter to send)`}
+              placeholder={`Message #${activeRoom} desk... (Enter to send)`}
               maxLength={1000}
               disabled={isSubmitting}
               className="flex-1 rounded-xl border border-white/[0.12] bg-[#0D121D] px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none transition-colors"

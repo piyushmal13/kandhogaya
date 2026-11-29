@@ -3,7 +3,7 @@ import { useMarketPulse } from '../../hooks/useMarketPulse';
 import type { MarketTickerItem } from '../../services/marketService';
 
 /**
- * TickerBar — Phase A1
+ * TickerBar  -  Phase A1
  * Persistent above-fold live market ticker for every page.
  * Uses the canonical useMarketPulse hook (marketService.getMarketPairs).
  * Animated horizontal scroll, status indicator, brand-compliant styling.
@@ -87,7 +87,7 @@ export const TickerBar: React.FC = () => {
             <span className={`text-[8px] ${item.up ? 'text-emerald-400/70' : 'text-red-400/70'}`}>
               {item.change}
             </span>
-            <span className="text-white/10">·</span>
+            <span className="text-white/10">•</span>
           </span>
         ))}
       </div>

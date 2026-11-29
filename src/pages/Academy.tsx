@@ -202,7 +202,7 @@ export const Academy: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Research & Academy — Free Trading Manual & Quant Desk | IFXTrades"
+        title="Research & Academy  -  Free Trading Manual & Quant Desk | IFXTrades"
         description="Complete zero-to-mastery Free Track 01 trading manual (6 structured 1-hour lessons), quantitative research briefs, prop drawdown math, and live session briefings."
         path="/academy"
         keywords={[
@@ -222,13 +222,13 @@ export const Academy: React.FC = () => {
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
               <div className="max-w-3xl space-y-2">
                 <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  Research &amp; Academy · Open Desk Manual
+                  Research &amp; Academy • Open Desk Manual
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
                   Zero-to-Mastery Trading Manual &amp; Quantitative Research
                 </h1>
                 <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                  Track 01 is free in full — 6 one-hour lessons covering market mechanics, session liquidity, drawdown survival, macro catalysts, and systematic execution.
+                  Track 01 is free in full  -  6 one-hour lessons covering market mechanics, session liquidity, drawdown survival, macro catalysts, and systematic execution.
                 </p>
               </div>
 
@@ -402,7 +402,7 @@ export const Academy: React.FC = () => {
                     {track.title}
                   </div>
                   <div className="text-[10px] font-mono text-slate-400">
-                    {doneCount}/{track.lessons.length} lessons · {track.level}
+                    {doneCount}/{track.lessons.length} lessons • {track.level}
                   </div>
                 </button>
               );
@@ -415,7 +415,7 @@ export const Academy: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2 text-xs font-mono text-[#D4AF37] uppercase">
                   <span>{activeTrack.number}</span>
-                  <span>·</span>
+                  <span>•</span>
                   <span>{activeTrack.duration}</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-white mt-1">
@@ -441,13 +441,13 @@ export const Academy: React.FC = () => {
                 {/* Option A: Open Partner Broker Account */}
                 <div className="rounded-2xl bg-[#06080D] border border-[#D4AF37]/30 p-6 space-y-4">
                   <div className="text-xs font-mono uppercase tracking-wider text-[#D4AF37] font-bold">
-                    Option 01 · Free via Partner Broker Account
+                    Option 01 • Free via Partner Broker Account
                   </div>
                   <h4 className="text-lg font-bold text-white">
                     Open &amp; Link a Partner Trading Account
                   </h4>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Open an account through our partner link, then submit your account ID below for CRM verification to unlock Tracks 02–05 at zero course fee.
+                    Open an account through our partner link, then submit your account ID below for CRM verification to unlock Tracks 02-05 at zero course fee.
                   </p>
                   <a
                     href={partnerUrl}
@@ -460,7 +460,7 @@ export const Academy: React.FC = () => {
 
                   {partnerSubmitted ? (
                     <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
-                      Partner account submitted to CRM. Tracks 02–05 unlocked for this session.
+                      Partner account submitted to CRM. Tracks 02-05 unlocked for this session.
                     </div>
                   ) : (
                     <form onSubmit={handlePartnerUnlockSubmit} className="space-y-3 pt-2">
@@ -494,13 +494,13 @@ export const Academy: React.FC = () => {
                 {/* Option B: Direct Course Fee */}
                 <div className="rounded-2xl bg-[#06080D] border border-white/10 p-6 space-y-4">
                   <div className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold">
-                    Option 02 · Direct Course Enrollment
+                    Option 02 • Direct Course Enrollment
                   </div>
                   <h4 className="text-lg font-bold text-white">
-                    Full 5-Track Academy Pass — $99 One-Time
+                    Full 5-Track Academy Pass  -  $99 One-Time
                   </h4>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Prefer to keep your existing broker? Unlock Tracks 02–05 directly with one-time tuition, including all MQL5 risk snippets and completion certificates.
+                    Prefer to keep your existing broker? Unlock Tracks 02-05 directly with one-time tuition, including all MQL5 risk snippets and completion certificates.
                   </p>
                   <button
                     type="button"
@@ -540,7 +540,7 @@ export const Academy: React.FC = () => {
                           </span>
                           <div>
                             <div className="text-sm font-bold text-white">{lesson.title}</div>
-                            <div className="text-[11px] text-slate-400">{lesson.duration} · {lesson.summary}</div>
+                            <div className="text-[11px] text-slate-400">{lesson.duration} • {lesson.summary}</div>
                           </div>
                         </button>
 
@@ -786,7 +786,7 @@ export const Academy: React.FC = () => {
                     $10 <span className="text-xs font-sans text-slate-400 font-normal">/ 30 days</span>
                   </div>
                   <div className="text-[11px] text-emerald-400 font-semibold mt-1">
-                    Auto-expires after 30 days · Promo coupons accepted
+                    Auto-expires after 30 days • Promo coupons accepted
                   </div>
 
                   <button

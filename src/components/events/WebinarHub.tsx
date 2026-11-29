@@ -328,7 +328,7 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
                       disabled={isRegistering || !email.trim()}
                       className="w-full py-3 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-widest hover:bg-[#e6c86e] disabled:opacity-50 transition-all shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
                     >
-                      {isRegistering ? "Securing Seat & Attributing Sponsor…" : "Confirm Free Registration"}
+                      {isRegistering ? "Securing Seat & Attributing Sponsor..." : "Confirm Free Registration"}
                     </button>
                   </div>
 

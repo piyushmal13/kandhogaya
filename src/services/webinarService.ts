@@ -3,10 +3,10 @@ import { Webinar } from "../types";
 import { mapWebinar } from "../utils/dataMapper";
 
 /**
- * Webinar Service — Optimized Query Layer
+ * Webinar Service  -  Optimized Query Layer
  * PERF: Explicit column selection instead of select('*').
  * PERF: Removed debug console.log statements.
- * PERF: Added .limit(20) — only show 20 upcoming webinars at most.
+ * PERF: Added .limit(20)  -  only show 20 upcoming webinars at most.
  */
 export const webinarService = {
   getWebinars: async (): Promise<Webinar[]> => {

@@ -491,7 +491,7 @@ export const WebinarManager = () => {
                    const parsed = JSON.parse(e.target.value);
                    setForm(f => ({ ...f, metadata: parsed }));
                  } catch (err) {
-                   // Malformed JSON during live typing — expected behavior
+                   // Malformed JSON during live typing  -  expected behavior
                    console.debug("Institutional Metadata Sync: Waiting for valid JSON structure...", err instanceof Error ? err.message : '');
                  }
               }}

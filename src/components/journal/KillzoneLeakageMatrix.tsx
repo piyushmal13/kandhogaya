@@ -114,21 +114,21 @@ export const KillzoneLeakageMatrix: React.FC<KillzoneLeakageMatrixProps> = ({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-white/40">Win Rate:</span>
                   <span className={`font-bold ${data.win_rate_pct >= 50 ? 'text-[#10B981]' : 'text-white/60'}`}>
-                    {hasTrades ? `${data.win_rate_pct}%` : '—'}
+                    {hasTrades ? `${data.win_rate_pct}%` : ' - '}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-white/40">Net PnL:</span>
                   <span className={`font-bold ${isProfitable ? 'text-[#10B981]' : data.pnl < 0 ? 'text-[#EF4444]' : 'text-white/40'}`}>
-                    {hasTrades ? `${isProfitable ? '+' : ''}$${data.pnl.toFixed(0)}` : '—'}
+                    {hasTrades ? `${isProfitable ? '+' : ''}$${data.pnl.toFixed(0)}` : ' - '}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-white/40">Expectancy:</span>
                   <span className="text-[#D4AF37] font-bold">
-                    {hasTrades ? `${data.expectancy_pips > 0 ? '+' : ''}${data.expectancy_pips}p` : '—'}
+                    {hasTrades ? `${data.expectancy_pips > 0 ? '+' : ''}${data.expectancy_pips}p` : ' - '}
                   </span>
                 </div>
               </div>

@@ -66,8 +66,8 @@ export const ReviewManager = () => {
       {/* 1. Reputation Intelligence Dashboard */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {[
-          { label: "Confidence Score", value: metrics?.avg_rating || "—", trait: "ELITE", icon: Star, color: "text-amber-500" },
-          { label: "Approval Delta", value: metrics?.approval_rate || "—", trait: "STABLE", icon: Activity, color: "text-emerald-500" },
+          { label: "Confidence Score", value: metrics?.avg_rating || " - ", trait: "ELITE", icon: Star, color: "text-amber-500" },
+          { label: "Approval Delta", value: metrics?.approval_rate || " - ", trait: "STABLE", icon: Activity, color: "text-emerald-500" },
           { label: "Fraud Discovery", value: reviews.filter(r => r.flagged).length, trait: "FLAGGED SIGNALS", icon: ShieldOff, color: "text-red-500" },
           { 
             label: "Sentiment Trend", 

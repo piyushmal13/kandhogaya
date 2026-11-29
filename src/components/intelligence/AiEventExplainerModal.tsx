@@ -84,7 +84,7 @@ export interface ExplainWithAiButtonProps {
 }
 
 const DEFAULT_DISCLAIMER =
-  "Informational quantitative macro synthesis only — not financial advice, trade recommendations, or execution instructions. IFXTrades is a financial technology and market research platform; we do not hold client funds or act as a broker-dealer.";
+  "Informational quantitative macro synthesis only  -  not financial advice, trade recommendations, or execution instructions. IFXTrades is a financial technology and market research platform; we do not hold client funds or act as a broker-dealer.";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -120,7 +120,7 @@ function extractScenarioText(value: unknown): string | null {
       readStringField(value, ["summary", "rationale", "description", "implication", "analysis"]),
     ].filter((part): part is string => Boolean(part));
     if (parts.length > 0) {
-      return parts.join(" — ");
+      return parts.join("  -  ");
     }
   }
   return null;
@@ -235,7 +235,7 @@ function parseExplanationPayload(raw: unknown): AiEventExplanation {
       "guardrail",
       "risk_note",
     ]) ??
-    "Expect transient spread expansion, asymmetric gap risk, and reduced top-of-book depth within 2–5 minutes of scheduled macro prints.";
+    "Expect transient spread expansion, asymmetric gap risk, and reduced top-of-book depth within 2-5 minutes of scheduled macro prints.";
 
   const disclaimer =
     readStringField(root, [
@@ -257,7 +257,7 @@ function parseExplanationPayload(raw: unknown): AiEventExplanation {
 
 function formatMetricValue(val: string | number | null | undefined, unit?: string | null): string {
   if (val === null || val === undefined || String(val).trim() === "") {
-    return "—";
+    return " - ";
   }
   const str = String(val).trim();
   if (unit && !str.endsWith(unit)) {
@@ -267,7 +267,7 @@ function formatMetricValue(val: string | number | null | undefined, unit?: strin
 }
 
 function formatAssetPrice(symbol: string, price: number | null): string {
-  if (price === null || !Number.isFinite(price)) return "—";
+  if (price === null || !Number.isFinite(price)) return " - ";
   const upper = symbol.toUpperCase();
   const decimals = upper.includes("JPY")
     ? 3
@@ -498,7 +498,7 @@ export const AiEventExplainerModal: React.FC<AiEventExplainerModalProps> = ({
                 </span>
                 {event.category && (
                   <span className="font-mono text-[10px] uppercase tracking-wider text-[#CBD5E1]">
-                    · {event.category}
+                    • {event.category}
                   </span>
                 )}
               </div>
@@ -651,7 +651,7 @@ export const AiEventExplainerModal: React.FC<AiEventExplainerModalProps> = ({
                       const formattedPct =
                         asset.change24hPct !== null
                           ? `${asset.change24hPct >= 0 ? "+" : ""}${asset.change24hPct.toFixed(2)}%`
-                          : "—";
+                          : " - ";
 
                       return (
                         <div

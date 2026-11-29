@@ -280,7 +280,7 @@ export const CustomAlgoProjectRegister: React.FC = () => {
                           {proj.next_action}
                         </span>
                       ) : (
-                        <span className="text-slate-600 font-mono text-[10px]">—</span>
+                        <span className="text-slate-600 font-mono text-[10px]"> - </span>
                       )}
                     </td>
 
@@ -298,7 +298,7 @@ export const CustomAlgoProjectRegister: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <span className="text-slate-600">—</span>
+                        <span className="text-slate-600"> - </span>
                       )}
                     </td>
 

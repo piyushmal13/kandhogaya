@@ -61,16 +61,16 @@ export const TradebookHeroWidget: React.FC = () => {
 
   return (
     <div className="rounded-2xl border border-white/[0.12] bg-[#0D121D]/90 p-5 sm:p-6">
-      {/* Top Product Header (Our Flagship Product — Not a Sponsor Ad) */}
+      {/* Top Product Header (Our Flagship Product  -  Not a Sponsor Ad) */}
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F8FAFC]">
-            IFX Tradebook Pro · Live Diary
+            IFX Tradebook Pro • Live Diary
           </span>
         </div>
         <span className="rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#D4AF37]">
-          10 Free · $10 / 30d
+          10 Free • $10 / 30d
         </span>
       </div>
 
@@ -142,7 +142,7 @@ export const TradebookHeroWidget: React.FC = () => {
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-mono text-emerald-400">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              {lastSimSide} {lots.toFixed(2)} {pair.symbol} · SL Required
+              {lastSimSide} {lots.toFixed(2)} {pair.symbol} • SL Required
             </span>
             <span className="font-mono text-[10px] text-[#38BDF8]">Risk {pair.riskPct}</span>
           </div>

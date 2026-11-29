@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS — Hook for Homepage Intelligence Data
+ * iFXTrades OS  -  Hook for Homepage Intelligence Data
  * Location: /src/hooks/useHomepageIntelligence.ts
  */
 

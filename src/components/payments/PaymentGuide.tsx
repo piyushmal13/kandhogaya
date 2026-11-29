@@ -38,7 +38,7 @@ const PAYMENT_STEPS: GuideStep[] = [
     description: "Copy the verified IFXTrades treasury address or scan the QR code directly from your mobile wallet.",
     icon: Copy,
     details: [
-      "Always use the integrated Copy button or QR scanner — never type hexadecimal addresses manually.",
+      "Always use the integrated Copy button or QR scanner  -  never type hexadecimal addresses manually.",
       "Verify that your withdrawal network matches the chosen rail identically.",
     ],
     warning: "Cross-chain transfers sent on the wrong network (e.g. ERC20 to TRC20) are irrecoverable.",

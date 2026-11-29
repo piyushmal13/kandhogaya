@@ -30,7 +30,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
   home: [
     {
       id: "wire",
-      label: "01 · Micro News",
+      label: "01 • Micro News",
       title: "Central Bank & Release Window Alerting",
       caption: "Monitor FOMC, CPI, and NFP release windows before spread distortion expands 4x during illiquid ticks.",
       metricLabel: "Spread Shock Window",
@@ -39,7 +39,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "guard",
-      label: "02 · Circuit Breaker",
+      label: "02 • Circuit Breaker",
       title: "Revenge-Lot & Bad-Day Pre-Warnings",
       caption: "Stop increasing lot size after consecutive stops. Quantified fixtures detect which weekday and session leak your capital.",
       metricLabel: "Saved Drawdown",
@@ -48,7 +48,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "audit",
-      label: "03 · Venue Benchmarks",
+      label: "03 • Venue Benchmarks",
       title: "Transparent ECN All-In Cost Comparison",
       caption: "Audit raw spread + round-turn commission across regulated desks instead of falling for zero-commission markups.",
       metricLabel: "All-In XAUUSD Drag",
@@ -57,7 +57,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "algo",
-      label: "04 · White-Box Code",
+      label: "04 • White-Box Code",
       title: "Deterministic MQL5 & Python Engineering",
       caption: "Turn documented rules into commented source code tested on real tick spreads with written handover specs.",
       metricLabel: "Max Spec Drawdown",
@@ -68,7 +68,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
   tradebook: [
     {
       id: "prewarn",
-      label: "01 · Bad-Day Alert",
+      label: "01 • Bad-Day Alert",
       title: "Pre-Session Calendar & Weekday Risk Guard",
       caption: "Blocks impulse trading ahead of CPI/NFP spikes or on historically negative sessions before your daily limit breaks.",
       metricLabel: "Prop Daily Limit",
@@ -77,7 +77,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "revenge",
-      label: "02 · Anti-Overtrade",
+      label: "02 • Anti-Overtrade",
       title: "Lot Escalation & Cooldown Lockout",
       caption: "Detects when a trader jumps from 0.5 lots to 1.6 lots within 15 minutes of a loss and triggers mandatory cooldown.",
       metricLabel: "Revenge Detection",
@@ -86,7 +86,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "ask",
-      label: "03 · Ask Every Trade",
+      label: "03 • Ask Every Trade",
       title: "Mandatory 4-Point Behavioral Interrogation",
       caption: "Separates disciplined A+ winners from impulsive lucky entries so edge compounds without self-deception.",
       metricLabel: "Process Clarity",
@@ -95,9 +95,9 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "edge",
-      label: "04 · Clean Edge",
+      label: "04 • Clean Edge",
       title: "Counterfactual Equity: Unprotected vs Guarded",
-      caption: "Most prop failures aren't strategy failures — they are 3 tilted hours per month. Cut those leaks and survive evaluation.",
+      caption: "Most prop failures aren't strategy failures  -  they are 3 tilted hours per month. Cut those leaks and survive evaluation.",
       metricLabel: "Pass Probability",
       metricValue: "3.1x Higher",
       accent: "emerald",
@@ -106,7 +106,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
   algos: [
     {
       id: "scope",
-      label: "01 · Written Rules",
+      label: "01 • Written Rules",
       title: "Entry, Filter & Risk Math Formalization",
       caption: "Every indicator condition, session gate, and news filter is frozen in an unambiguous engineering specification.",
       metricLabel: "Ambiguity Tolerance",
@@ -115,7 +115,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "execution",
-      label: "02 · Tick Spread Guard",
+      label: "02 • Tick Spread Guard",
       title: "Max Spread, Slippage & Magic-Number Isolation",
       caption: "Built-in MT5 async safety prevents duplicate position sends during broker requotes and widened rollover spreads.",
       metricLabel: "Spread Ceiling",
@@ -124,7 +124,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "stress",
-      label: "03 · Monte Carlo Audit",
+      label: "03 • Monte Carlo Audit",
       title: "Prop-Firm Drawdown Stress Verification",
       caption: "Validated against slippage drag and worst losing clusters before you approve milestone handover.",
       metricLabel: "Target DD Cap",
@@ -133,7 +133,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "handover",
-      label: "04 · Full Ownership",
+      label: "04 • Full Ownership",
       title: "Commented .mq5 / Python Source Delivery",
       caption: "Receive complete source code, compiled binaries, parameter guide, and 1-on-1 deployment walkthrough.",
       metricLabel: "IP Custody",
@@ -144,16 +144,16 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
   brokers: [
     {
       id: "spread",
-      label: "01 · Spread Drag",
+      label: "01 • Spread Drag",
       title: "Standard Retail Account vs Raw ECN Cost",
-      caption: "A 1.6-pip retail spread costs $16/lot round-turn vs ~$7/lot on verified ECN accounts — compounding to thousands monthly.",
+      caption: "A 1.6-pip retail spread costs $16/lot round-turn vs ~$7/lot on verified ECN accounts  -  compounding to thousands monthly.",
       metricLabel: "Savings Per 100 Lots",
       metricValue: "$900+ Retained",
       accent: "gold",
     },
     {
       id: "slippage",
-      label: "02 · Execution Slippage",
+      label: "02 • Execution Slippage",
       title: "ECN Spread & Negative Slippage Audits",
       caption: "Compare public fill latency across multi-regulated entities (ASIC, FCA, DFSA, CySEC) before depositing margin.",
       metricLabel: "Benchmark Fill Speed",
@@ -162,7 +162,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "custody",
-      label: "03 · License Audit",
+      label: "03 • License Audit",
       title: "Verify Regulatory Entity & Segregated Rails",
       caption: "Inspect exact entity license IDs, withdrawal settlement rails, and swap rates per jurisdiction.",
       metricLabel: "Verification Standard",
@@ -171,7 +171,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
     },
     {
       id: "disclosure",
-      label: "04 · Clean Alignment",
+      label: "04 • Clean Alignment",
       title: "Explicit Commercial Disclosure & Rebate Access",
       caption: "Sponsored liquidity slots are clearly badged and tracked for viewable CTR without compromising audit accuracy.",
       metricLabel: "Compliance Mode",
@@ -254,7 +254,7 @@ export const CinematicTerminalExplainer: React.FC<{
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
           </div>
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-            Interactive System Walkthrough · Scene 0{activeIdx + 1}/0{scenes.length}
+            Interactive System Walkthrough • Scene 0{activeIdx + 1}/0{scenes.length}
           </span>
         </div>
 

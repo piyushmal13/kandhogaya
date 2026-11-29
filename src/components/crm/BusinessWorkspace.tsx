@@ -173,7 +173,7 @@ export function PipelineStageCards({
           onClick={() => onSelect("ALL")}
           className={`rounded-lg border px-3 py-2 text-[9px] font-bold uppercase tracking-wider transition-colors ${selectedStage === "ALL" ? "border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37]" : "border-white/10 text-slate-400 hover:border-white/20 hover:text-white"}`}
         >
-          All leads · {records.length}
+          All leads • {records.length}
         </button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
@@ -240,8 +240,8 @@ export function BusinessRecordTable({
                     <p className="truncate text-xs font-semibold text-slate-200">{recordName(record, kind)}</p>
                     <p className="mt-1 truncate text-[9px] font-mono text-slate-600">{valueOf(record, ["lead_type", "broker_name", "partner_type"]) || (kind === "lead" ? "Lead" : "Partner")}</p>
                   </td>
-                  <td className="px-4 py-3"><span className="block truncate text-[11px] text-slate-400">{recordEmail(record) || "—"}</span></td>
-                  <td className="px-4 py-3"><span className="block truncate text-[10px] text-slate-500">{source || "—"}</span></td>
+                  <td className="px-4 py-3"><span className="block truncate text-[11px] text-slate-400">{recordEmail(record) || " - "}</span></td>
+                  <td className="px-4 py-3"><span className="block truncate text-[10px] text-slate-500">{source || " - "}</span></td>
                   <td className="px-4 py-3"><span className="block truncate text-[10px] text-slate-400">{recordStatus(record)}</span></td>
                   <td className="px-4 py-3 text-right">
                     <button type="button" aria-label={`Open ${recordName(record, kind)}`} onClick={() => onSelect(record)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-[#D4AF37]/35 hover:text-[#D4AF37]">
@@ -345,7 +345,7 @@ export function RecordDrawer({
             <h2 id="crm-record-title" className="mt-2 truncate text-lg font-semibold text-white">{name}</h2>
             {email && <p className="mt-1 truncate text-xs text-slate-500">{email}</p>}
             <span className="mt-2 inline-flex rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-              {syncState === "saving" ? "Saving to CRM…" : syncState === "confirmed" ? "Server confirmed" : isPersisted ? "Persisted record" : "Local draft · not saved"}
+              {syncState === "saving" ? "Saving to CRM..." : syncState === "confirmed" ? "Server confirmed" : isPersisted ? "Persisted record" : "Local draft • not saved"}
             </span>
           </div>
           <button type="button" aria-label="Close record details" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 text-slate-400 transition-colors hover:border-white/20 hover:text-white">
@@ -407,12 +407,12 @@ export function RecordDrawer({
                 onChange={event => setNote(event.target.value)}
                 maxLength={2000}
                 rows={3}
-                placeholder="Record a call, meeting, follow-up or internal note…"
+                placeholder="Record a call, meeting, follow-up or internal note..."
                 disabled={!isPersisted || mutationBusy !== null}
                 className="w-full resize-y rounded-lg border border-white/10 bg-[#0D121D] px-3 py-2.5 text-xs leading-relaxed text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#D4AF37]/45 disabled:cursor-not-allowed disabled:opacity-50"
               />
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[9px] text-slate-600">{note.length}/2000 · Saved to the lead activity log</span>
+                <span className="text-[9px] text-slate-600">{note.length}/2000 • Saved to the lead activity log</span>
                 <button type="submit" disabled={!isPersisted || !note.trim() || mutationBusy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-[#06080D] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
                   {mutationBusy === "activity" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                   Add note
@@ -422,7 +422,7 @@ export function RecordDrawer({
           )}
 
           {mutationError && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-rose-200">{mutationError}</p>}
-          {mutationBusy && <p role="status" className="text-[10px] text-[#D4AF37]">Confirming this change with the CRM service…</p>}
+          {mutationBusy && <p role="status" className="text-[10px] text-[#D4AF37]">Confirming this change with the CRM service...</p>}
         </div>
       </aside>
     </div>
@@ -483,7 +483,7 @@ function CreateRecordModal({
       <section role="dialog" aria-modal="true" aria-labelledby="crm-create-title" className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#D4AF37]/20 bg-[#0B101A] shadow-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">IFXTrades · Relationship desk</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">IFXTrades • Relationship desk</p>
             <h2 id="crm-create-title" className="mt-1 text-base font-semibold text-white">{kind === "lead" ? "Create lead" : "Add execution partner"}</h2>
             <p className="mt-1 text-[10px] leading-relaxed text-slate-500">The record appears as a pending item until the protected CRM API confirms the database write.</p>
           </div>
@@ -522,7 +522,7 @@ function CreateRecordModal({
               </div>
               <div>
                 <label className={labelClass} htmlFor="crm-lead-note">Initial activity note</label>
-                <textarea id="crm-lead-note" className="w-full rounded-lg border border-white/10 bg-[#080B12] px-3 py-2.5 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#D4AF37]/45" rows={3} maxLength={2000} value={lead.notes} onChange={event => setLead(current => ({ ...current, notes: event.target.value }))} placeholder="Optional context for the relationship…" />
+                <textarea id="crm-lead-note" className="w-full rounded-lg border border-white/10 bg-[#080B12] px-3 py-2.5 text-xs text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#D4AF37]/45" rows={3} maxLength={2000} value={lead.notes} onChange={event => setLead(current => ({ ...current, notes: event.target.value }))} placeholder="Optional context for the relationship..." />
               </div>
             </>
           ) : (
@@ -543,7 +543,7 @@ function CreateRecordModal({
               </div>
               <div>
                 <label className={labelClass} htmlFor="crm-partner-url">IB tracking URL *</label>
-                <input id="crm-partner-url" className={fieldClass} type="url" value={partner.ib_tracking_url} onChange={event => setPartner(current => ({ ...current, ib_tracking_url: event.target.value }))} required placeholder="https://…" />
+                <input id="crm-partner-url" className={fieldClass} type="url" value={partner.ib_tracking_url} onChange={event => setPartner(current => ({ ...current, ib_tracking_url: event.target.value }))} required placeholder="https://..." />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
@@ -567,7 +567,7 @@ function CreateRecordModal({
             <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-white/10 px-4 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white disabled:opacity-40">Cancel</button>
             <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-4 py-2.5 text-[10px] font-black uppercase tracking-wider text-[#080B12] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-              {saving ? "Confirming with CRM…" : kind === "lead" ? "Create lead" : "Create partner"}
+              {saving ? "Confirming with CRM..." : kind === "lead" ? "Create lead" : "Create partner"}
             </button>
           </div>
         </form>
@@ -901,7 +901,7 @@ export function BusinessWorkspace({
           <label className="relative block min-w-0">
             <span className="sr-only">{kind === "lead" ? "Search leads" : kind === "partner" ? "Search partners" : "Search promotions"}</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
-            <input aria-label={kind === "lead" ? "Search leads" : kind === "partner" ? "Search partners" : "Search promotions"} value={query} onChange={event => setQuery(event.target.value)} placeholder={kind === "lead" ? "Search leads…" : kind === "partner" ? "Search partners…" : "Search promotions…"} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] pl-9 pr-3 text-xs text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-[#D4AF37]/40" />
+            <input aria-label={kind === "lead" ? "Search leads" : kind === "partner" ? "Search partners" : "Search promotions"} value={query} onChange={event => setQuery(event.target.value)} placeholder={kind === "lead" ? "Search leads..." : kind === "partner" ? "Search partners..." : "Search promotions..."} className="h-10 w-full rounded-xl border border-white/[0.08] bg-[#0D121D] pl-9 pr-3 text-xs text-slate-200 outline-none transition-colors placeholder:text-slate-600 focus:border-[#D4AF37]/40" />
           </label>
           <label className="min-w-0">
             <span className="sr-only">{kind === "lead" ? "Filter leads by type" : "Filter partners by regulation"}</span>

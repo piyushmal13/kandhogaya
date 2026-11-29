@@ -3,12 +3,12 @@ import { formatSpotQuotePrice } from "./formatQuote";
 
 describe("formatSpotQuotePrice", () => {
   it("returns em-dash for null, undefined, non-finite, or non-positive values", () => {
-    expect(formatSpotQuotePrice("EUR/USD", null)).toBe("—");
-    expect(formatSpotQuotePrice("EUR/USD", undefined)).toBe("—");
-    expect(formatSpotQuotePrice("EUR/USD", Number.NaN)).toBe("—");
-    expect(formatSpotQuotePrice("EUR/USD", Number.POSITIVE_INFINITY)).toBe("—");
-    expect(formatSpotQuotePrice("EUR/USD", 0)).toBe("—");
-    expect(formatSpotQuotePrice("XAU/USD", -12)).toBe("—");
+    expect(formatSpotQuotePrice("EUR/USD", null)).toBe(" - ");
+    expect(formatSpotQuotePrice("EUR/USD", undefined)).toBe(" - ");
+    expect(formatSpotQuotePrice("EUR/USD", Number.NaN)).toBe(" - ");
+    expect(formatSpotQuotePrice("EUR/USD", Number.POSITIVE_INFINITY)).toBe(" - ");
+    expect(formatSpotQuotePrice("EUR/USD", 0)).toBe(" - ");
+    expect(formatSpotQuotePrice("XAU/USD", -12)).toBe(" - ");
   });
 
   it("formats JPY pairs to 3 decimal places", () => {

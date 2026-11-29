@@ -85,9 +85,9 @@ const FLAG_DEFAULTS: Flags = {
  *
  * Reads feature flags from the `platform_flags` Supabase table.
  * Falls back to safe defaults if the table doesn't exist yet or if the
- * network is unavailable — the UI never crashes because of a missing flag.
+ * network is unavailable  -  the UI never crashes because of a missing flag.
  *
- * Cache: 5 min (live tier) — changes from the Admin panel propagate within 5 min
+ * Cache: 5 min (live tier)  -  changes from the Admin panel propagate within 5 min
  * without a page reload. Force-refresh anytime via queryClient.invalidateQueries({queryKey:['flags']}).
  *
  * Usage:
@@ -103,7 +103,7 @@ export function useFlags() {
         .select('key, enabled');
 
       if (error) {
-        // Table not yet created — return defaults silently
+        // Table not yet created  -  return defaults silently
         console.warn('[useFlags] platform_flags not available, using defaults:', error.message);
         return FLAG_DEFAULTS;
       }
@@ -119,7 +119,7 @@ export function useFlags() {
     staleTime:     CACHE_TIERS.live,
     gcTime:        10 * 60_000,
     retry:         1,
-    // Never suspend — always show the UI with defaults while loading
+    // Never suspend  -  always show the UI with defaults while loading
     placeholderData: FLAG_DEFAULTS,
   });
 

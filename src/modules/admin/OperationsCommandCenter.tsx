@@ -711,7 +711,7 @@ export const OperationsCommandCenter: React.FC = () => {
                           <div className="flex items-center justify-between mb-2">
                             <span className="font-bold text-white uppercase">{cand.channel}</span>
                             <span className="px-2 py-0.5 rounded text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                              SHADOW — NOT SENT
+                              SHADOW  -  NOT SENT
                             </span>
                           </div>
                           <div className="bg-zinc-950 p-2.5 rounded border border-white/5 text-[11px] text-zinc-300 whitespace-pre-wrap font-sans">

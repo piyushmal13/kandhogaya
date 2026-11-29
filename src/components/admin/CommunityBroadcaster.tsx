@@ -473,7 +473,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 px-3 py-1.5 text-[11px] font-mono font-bold text-[#D4AF37] hover:bg-[#D4AF37]/25 disabled:opacity-50 cursor-pointer"
               >
                 {generatingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                <span>{generatingAi ? "Synthesizing Brief…" : "Generate Human-Brain Brief"}</span>
+                <span>{generatingAi ? "Synthesizing Brief..." : "Generate Human-Brain Brief"}</span>
               </button>
             </div>
 
@@ -486,7 +486,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 type="text"
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
-                placeholder="Leave blank to use verified desk default…"
+                placeholder="Leave blank to use verified desk default..."
                 className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-xs focus:outline-none focus:border-[#D4AF37]/60 placeholder:text-slate-600"
               />
             </div>
@@ -500,7 +500,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={3}
-                placeholder="Provide custom market commentary or leave blank for preset defaults…"
+                placeholder="Provide custom market commentary or leave blank for preset defaults..."
                 className="w-full px-4 py-3 rounded-xl bg-[#06080D] border border-white/10 text-white font-sans text-xs focus:outline-none focus:border-[#D4AF37]/60 placeholder:text-slate-600 leading-relaxed"
               />
             </div>
@@ -553,7 +553,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 {dispatching ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Broadcasting to Community…</span>
+                    <span>Broadcasting to Community...</span>
                   </>
                 ) : (
                   <>

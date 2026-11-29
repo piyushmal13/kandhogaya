@@ -43,7 +43,7 @@ export const useFeatureFlag = (flagName: string, defaultValue: boolean = false) 
           setCache(`ff_${flagName}`, val, 300); // 5 min TTL
         }
       } catch (err: any) {
-        // Silent Degradation — do not spike the UI if DB is under load
+        // Silent Degradation  -  do not spike the UI if DB is under load
         tracker.track("feature_flag_fetch_warning", { flag: flagName, error: err.message });
       } finally {
         if (isMounted) setLoading(false);

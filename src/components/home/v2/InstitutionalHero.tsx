@@ -36,7 +36,7 @@ export const InstitutionalHero: React.FC = () => {
           <div className="lg:col-span-7">
             <div className="flex items-center gap-3 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#c6ad70] mb-7">
               <span className="w-8 h-px bg-[#c6ad70]" />
-              Independent market research · Established 2018
+              Independent market research • Established 2018
             </div>
             <h1 className="max-w-4xl text-[clamp(2.8rem,6.5vw,6.2rem)] leading-[0.98] font-semibold tracking-[-0.055em] text-[#f4f2ec]">
               Clarity for the markets.
@@ -89,13 +89,13 @@ export const InstitutionalHero: React.FC = () => {
                   </div>
                   <div className="text-right">
                     <div className="font-mono text-sm tabular-nums text-white">{price(quote.symbol, quote.rawPrice)}</div>
-                    <div className="text-[10px] text-[#92938f] mt-1">{quote.changePct === null ? "Change —" : `${quote.changePct >= 0 ? "+" : ""}${quote.changePct.toFixed(2)}%`}</div>
+                    <div className="text-[10px] text-[#92938f] mt-1">{quote.changePct === null ? "Change  - " : `${quote.changePct >= 0 ? "+" : ""}${quote.changePct.toFixed(2)}%`}</div>
                   </div>
                 </div>
               )) : selected.map((symbol) => (
                 <div key={symbol} className="px-5 py-5 flex justify-between">
                   <span className="text-sm text-white">{symbol}</span>
-                  <span className="text-xs text-[#92938f]">Loading quote…</span>
+                  <span className="text-xs text-[#92938f]">Loading quote...</span>
                 </div>
               ))}
             </div>

@@ -135,7 +135,7 @@ export const Solutions: React.FC = () => {
       await CRMService.captureLead(
         form.workEmail,
         "B2B_BROKER_GROWTH_INQUIRY",
-        `Broker Growth Inquiry: ${form.firmName} (${form.targetRegion} · Volume: ${form.monthlyVolume})`,
+        `Broker Growth Inquiry: ${form.firmName} (${form.targetRegion} • Volume: ${form.monthlyVolume})`,
         withAttribution({
           inquiry_id: generatedId,
           broker_firm_name: form.firmName,
@@ -201,7 +201,7 @@ export const Solutions: React.FC = () => {
           </h1>
 
           <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed max-w-2xl mx-auto font-normal">
-            We partner directly with regulated broker principals, commercial directors, and master IB networks across India, MENA, and Southeast Asia. From performance client acquisition funnels to institutional IB retention and verified creator operations—we engineer predictable, sustainable volume.
+            We partner directly with regulated broker principals, commercial directors, and master IB networks across India, MENA, and Southeast Asia. From performance client acquisition funnels to institutional IB retention and verified creator operations - we engineer predictable, sustainable volume.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
@@ -236,7 +236,7 @@ export const Solutions: React.FC = () => {
             </div>
             <div>
               <div className="font-mono text-xl sm:text-2xl font-black text-[#D4AF37]">3 Key Corridors</div>
-              <div className="text-[9px] font-black uppercase tracking-widest text-[#CBD5E1] mt-1">India · MENA · SEA</div>
+              <div className="text-[9px] font-black uppercase tracking-widest text-[#CBD5E1] mt-1">India • MENA • SEA</div>
             </div>
             <div>
               <div className="font-mono text-xl sm:text-2xl font-black text-emerald-400">100% Non-Broker</div>
@@ -305,7 +305,7 @@ export const Solutions: React.FC = () => {
                 {/* Regions Footer */}
                 <div className="pt-8 mt-6 border-t border-white/[0.05] flex items-center justify-between text-[10px] text-white/40 font-mono">
                   <span>DEPLOYMENT HUBS:</span>
-                  <span className="text-[#F8FAFC] font-bold">{mod.regions.join(" · ")}</span>
+                  <span className="text-[#F8FAFC] font-bold">{mod.regions.join(" • ")}</span>
                 </div>
               </motion.div>
             ))}

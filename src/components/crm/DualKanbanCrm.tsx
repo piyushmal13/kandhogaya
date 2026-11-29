@@ -349,7 +349,7 @@ export const DualKanbanCrm: React.FC = () => {
 
       {/* Kanban Columns */}
       {loading ? (
-        <div className="py-12 text-center font-mono text-xs text-slate-400">Loading pipeline…</div>
+        <div className="py-12 text-center font-mono text-xs text-slate-400">Loading pipeline...</div>
       ) : board === "b2b" ? (
         <div className="grid gap-4 overflow-x-auto pb-2 md:grid-cols-5">
           {B2B_STAGES.map((stage) => {

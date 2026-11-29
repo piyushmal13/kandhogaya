@@ -136,7 +136,7 @@ function AdminGate({
       onAuth();
     } else {
       sessionStorage.removeItem("ifx_admin_key");
-      setErr("Invalid secondary admin key — access denied.");
+      setErr("Invalid secondary admin key  -  access denied.");
     }
     setLoading(false);
   };
@@ -159,7 +159,7 @@ function AdminGate({
         {signedInEmail && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 space-y-2">
             <div>
-              Signed in as <span className="font-mono font-bold">{signedInEmail}</span> — not authorized for CRM access yet.
+              Signed in as <span className="font-mono font-bold">{signedInEmail}</span>  -  not authorized for CRM access yet.
             </div>
             <button
               type="button"
@@ -267,7 +267,7 @@ function DataTable({ rows, columns, onDelete }: {
             <tr key={i} className="hover:bg-white/[0.01]">
               {columns.map(c => (
                 <td key={c.key} className="py-3 px-4 text-[#CBD5E1] max-w-[200px] truncate">
-                  {String(row[c.key] ?? "—")}
+                  {String(row[c.key] ?? " - ")}
                 </td>
               ))}
               {onDelete && (
@@ -503,7 +503,7 @@ export const Admin: React.FC = () => {
           <span className="font-bold text-sm tracking-tight text-white">IFX<span className="text-[#D4AF37]">Trades</span></span>
           <span className="text-white/20">|</span>
           <span className="font-mono text-xs text-white/60 uppercase tracking-wider truncate">
-            {sessionInfo.email || CRM_OWNER_EMAIL} · {sessionInfo.role}
+            {sessionInfo.email || CRM_OWNER_EMAIL} • {sessionInfo.role}
           </span>
         </div>
         <button onClick={() => void logout()} className="flex items-center gap-1.5 text-xs font-mono text-white/50 hover:text-white transition-colors shrink-0 cursor-pointer">
@@ -547,14 +547,14 @@ export const Admin: React.FC = () => {
                     label: "Monthly Recurring Revenue",
                     value: stats?.monthlyRecurringRevenue != null
                       ? `$${Number(stats.monthlyRecurringRevenue).toLocaleString()}`
-                      : "—",
+                      : " - ",
                     sub: "Tradebook Pro + Sponsor Contracts",
                     color: "text-[#D4AF37]",
                     border: "border-[#D4AF37]/30",
                   },
                   {
                     label: "Active Pro Passes",
-                    value: stats?.activeProPasses ?? "—",
+                    value: stats?.activeProPasses ?? " - ",
                     sub: `$${Number(stats?.proPassMrr ?? 0).toLocaleString()} / mo`,
                     color: "text-[#10B981]",
                     border: "border-[#10B981]/20",
@@ -563,14 +563,14 @@ export const Admin: React.FC = () => {
                     label: "Algo Pipeline",
                     value: stats?.algoPipelineValue != null
                       ? `$${Number(stats.algoPipelineValue).toLocaleString()}`
-                      : "—",
+                      : " - ",
                     sub: `${Array.isArray(stats?.algoProjects) ? stats.algoProjects.length : 0} open projects`,
                     color: "text-[#38BDF8]",
                     border: "border-[#38BDF8]/20",
                   },
                   {
                     label: "Total Leads",
-                    value: stats?.totalLeads ?? "—",
+                    value: stats?.totalLeads ?? " - ",
                     sub: `+${stats?.newLeads30d ?? 0} in last 30d`,
                     color: "text-[#F8FAFC]",
                     border: "border-white/10",
@@ -600,7 +600,7 @@ export const Admin: React.FC = () => {
                           {Array.isArray(stats.actionQueue.expiringDeals) &&
                             stats.actionQueue.expiringDeals.map((d: Record<string, unknown>) => (
                               <div key={String(d.id)}>
-                                {String(d.company_name)} · {new Date(String(d.contract_end_date)).toLocaleDateString()}
+                                {String(d.company_name)} • {new Date(String(d.contract_end_date)).toLocaleDateString()}
                               </div>
                             ))}
                         </div>
@@ -611,7 +611,7 @@ export const Admin: React.FC = () => {
                         <div className="font-semibold text-amber-300">
                           {stats.actionQueue.pendingAlgoStages} Algo Project{stats.actionQueue.pendingAlgoStages > 1 ? "s" : ""} Awaiting Action
                         </div>
-                        <div className="text-white/50 mt-1">Proposal sent or awaiting deposit — follow up.</div>
+                        <div className="text-white/50 mt-1">Proposal sent or awaiting deposit  -  follow up.</div>
                       </div>
                     )}
                     {stats.actionQueue.expiringDealsCount === 0 && stats.actionQueue.pendingAlgoStages === 0 && (
@@ -668,10 +668,10 @@ export const Admin: React.FC = () => {
               {/* Quick Nav tiles */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
-                  { label: "Active Campaigns", value: stats?.activeCampaigns ?? "—", color: "text-[#38BDF8]" },
-                  { label: "Active Partners", value: stats?.activePartners ?? "—", color: "text-[#D4AF37]" },
+                  { label: "Active Campaigns", value: stats?.activeCampaigns ?? " - ", color: "text-[#38BDF8]" },
+                  { label: "Active Partners", value: stats?.activePartners ?? " - ", color: "text-[#D4AF37]" },
                   { label: "Active Sponsor Slots", value: stats?.activeSponsor ? "Yes" : "None", color: "text-[#F8FAFC]" },
-                  { label: "Sponsor MRR", value: stats?.sponsorMrr != null ? `$${Number(stats.sponsorMrr).toLocaleString()}` : "—", color: "text-[#10B981]" },
+                  { label: "Sponsor MRR", value: stats?.sponsorMrr != null ? `$${Number(stats.sponsorMrr).toLocaleString()}` : " - ", color: "text-[#10B981]" },
                 ].map((s) => (
                   <div key={s.label} className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
                     <div className={`text-2xl font-black ${s.color}`}>{String(s.value)}</div>

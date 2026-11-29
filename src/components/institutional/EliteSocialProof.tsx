@@ -148,7 +148,7 @@ export const EliteSocialProof = () => {
             transition={{ delay: 0.2 }}
             className="text-sm sm:text-base text-zinc-400 font-medium max-w-2xl"
           >
-            Join the world’s most demanding prop firms, family offices, and quantitative funds who rely on our ultra-low latency infrastructure and custom systematic engineering.
+            Join the world's most demanding prop firms, family offices, and quantitative funds who rely on our ultra-low latency infrastructure and custom systematic engineering.
           </motion.p>
         </div>
 

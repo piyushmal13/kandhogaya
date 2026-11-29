@@ -1,13 +1,13 @@
 /**
  * Formats live spot quote prices with asset-class precision.
- * Returns "—" when unavailable, non-finite, or <= 0.
+ * Returns " - " when unavailable, non-finite, or <= 0.
  */
 export function formatSpotQuotePrice(
   symbol: string,
   value: number | null | undefined
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value) || value <= 0) {
-    return "—";
+    return " - ";
   }
 
   const upper = symbol.toUpperCase();

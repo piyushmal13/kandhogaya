@@ -199,7 +199,7 @@ export const Marketplace: React.FC = () => {
           <div className="space-y-4 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
               <ShieldCheck className="w-3.5 h-3.5" />
-              Pillar 04 · Execution Partners &amp; Software Registry
+              Pillar 04 • Execution Partners &amp; Software Registry
             </div>
 
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F8FAFC] uppercase tracking-tight leading-[1.05]">
@@ -317,7 +317,7 @@ export const Marketplace: React.FC = () => {
                       Visit provider website <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                     <div className="text-center text-[9px] text-white/30 uppercase tracking-widest font-mono mt-3">
-                      External website · Provider terms apply
+                      External website • Provider terms apply
                     </div>
                   </div>
                 </motion.div>

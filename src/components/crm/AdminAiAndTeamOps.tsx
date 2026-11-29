@@ -347,7 +347,7 @@ export const AdminAiAndTeamOps: React.FC = () => {
         ok: res.ok && (!isRecord(json) || json.success !== false),
         httpStatus: res.status,
         statusLabel,
-        summary: metricsParts.join(" · ") || (res.ok ? "Execution completed." : "Execution failed."),
+        summary: metricsParts.join(" • ") || (res.ok ? "Execution completed." : "Execution failed."),
         durationMs: readNumber(dataObj, elapsed, "durationMs", "duration_ms"),
         triggeredAt: new Date().toISOString(),
       });
@@ -377,10 +377,10 @@ export const AdminAiAndTeamOps: React.FC = () => {
       if (res.ok) {
         const dataObj = isRecord(json) && isRecord(json.data) ? json.data : isRecord(json) ? json : {};
         const note = readString(dataObj, "status", "message", "mode") || "Bridge Online";
-        setBridgeTestStatus(`HTTP ${res.status} OK · ${note}`);
+        setBridgeTestStatus(`HTTP ${res.status} OK • ${note}`);
       } else {
         const errMsg = isRecord(json) ? readString(json, "error", "message") : "";
-        setBridgeTestStatus(`HTTP ${res.status} · ${errMsg || "Bridge check failed"}`);
+        setBridgeTestStatus(`HTTP ${res.status} • ${errMsg || "Bridge check failed"}`);
       }
     } catch (err: unknown) {
       setBridgeTestStatus(err instanceof Error ? err.message : "Network error testing /api/n8n/bridge");
@@ -586,7 +586,7 @@ export const AdminAiAndTeamOps: React.FC = () => {
   };
 
   if (loading) {
-    return <div className="py-16 text-center font-mono text-xs text-slate-400">Loading Multi-Team CRM &amp; AI Ops Hub…</div>;
+    return <div className="py-16 text-center font-mono text-xs text-slate-400">Loading Multi-Team CRM &amp; AI Ops Hub...</div>;
   }
 
   const siteOrigin = typeof window !== "undefined" ? window.location.origin : "https://www.ifxtrades.com";
@@ -697,7 +697,7 @@ jobs:
           >
             <div className="space-y-0.5">
               <div className="font-bold">
-                [{lastTrigger.jobKey}] → HTTP {lastTrigger.httpStatus || "ERR"} · {lastTrigger.statusLabel} ({lastTrigger.durationMs}ms)
+                [{lastTrigger.jobKey}] → HTTP {lastTrigger.httpStatus || "ERR"} • {lastTrigger.statusLabel} ({lastTrigger.durationMs}ms)
               </div>
               <div className="text-[11px] text-[#F8FAFC]/90">{lastTrigger.summary}</div>
             </div>
@@ -1008,7 +1008,7 @@ jobs:
               rows={5}
               value={draftMarkdown}
               onChange={(e) => setDraftMarkdown(e.target.value)}
-              placeholder="Paste NotebookLM Study Guide or Colab-generated Markdown brief here…"
+              placeholder="Paste NotebookLM Study Guide or Colab-generated Markdown brief here..."
               className="w-full rounded-lg border border-white/10 bg-[#06080D] p-3 font-mono text-xs text-white"
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1061,7 +1061,7 @@ jobs:
                   className="aspect-[1200/630] w-full rounded-lg border border-white/10 object-cover"
                 />
                 <div className="font-mono text-[10px] text-emerald-400">
-                  {generatedPreview.source} · {generatedPreview.publicUrl}
+                  {generatedPreview.source} • {generatedPreview.publicUrl}
                 </div>
               </div>
             ) : (
@@ -1160,7 +1160,7 @@ jobs:
                   <div>
                     <div className="font-semibold text-white">{seat.full_name}</div>
                     <div className="font-mono text-[10px] text-slate-400">
-                      {seat.email} · {seat.role} ({seat.desk_region})
+                      {seat.email} • {seat.role} ({seat.desk_region})
                     </div>
                     {seat.permissions && seat.permissions.length > 0 && (
                       <div className="mt-0.5 font-mono text-[10px] text-[#38BDF8]">

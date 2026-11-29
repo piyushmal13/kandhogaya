@@ -165,7 +165,7 @@ export const VerifiedTradeCardPage: React.FC = () => {
               <div className="text-right">
                 <div className="text-xs font-mono text-slate-400 uppercase tracking-wider">Net Return</div>
                 <div className={`text-2xl font-black mt-0.5 font-mono ${isProfit ? "text-emerald-400" : "text-rose-400"}`}>
-                  {data.pnl != null ? `${data.pnl >= 0 ? "+" : ""}$${Number(data.pnl).toLocaleString()}` : "—"}
+                  {data.pnl != null ? `${data.pnl >= 0 ? "+" : ""}$${Number(data.pnl).toLocaleString()}` : " - "}
                 </div>
                 {data.pnl_pct != null && (
                   <div className="text-xs font-mono text-slate-500 mt-1">
@@ -179,19 +179,19 @@ export const VerifiedTradeCardPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-5 border-b border-white/10 relative z-10 font-mono text-xs">
               <div>
                 <span className="text-slate-500 block text-[10px] uppercase">Entry Price</span>
-                <span className="text-slate-200 font-semibold">{data.entry_price ?? "—"}</span>
+                <span className="text-slate-200 font-semibold">{data.entry_price ?? " - "}</span>
               </div>
               <div>
                 <span className="text-slate-500 block text-[10px] uppercase">Exit Price</span>
-                <span className="text-slate-200 font-semibold">{data.exit_price ?? "—"}</span>
+                <span className="text-slate-200 font-semibold">{data.exit_price ?? " - "}</span>
               </div>
               <div>
                 <span className="text-slate-500 block text-[10px] uppercase">Win Rate</span>
-                <span className="text-emerald-400 font-semibold">{data.win_rate ? `${data.win_rate}%` : "—"}</span>
+                <span className="text-emerald-400 font-semibold">{data.win_rate ? `${data.win_rate}%` : " - "}</span>
               </div>
               <div>
                 <span className="text-slate-500 block text-[10px] uppercase">Profit Factor</span>
-                <span className="text-[#38BDF8] font-semibold">{data.profit_factor ?? "—"}</span>
+                <span className="text-[#38BDF8] font-semibold">{data.profit_factor ?? " - "}</span>
               </div>
             </div>
 

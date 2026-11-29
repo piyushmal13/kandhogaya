@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS — Centralized Feature Flags & Safe Rollout Controls
+ * iFXTrades OS  -  Centralized Feature Flags & Safe Rollout Controls
  * Location: /src/config/ifxFlags.ts
  * 
  * Provides runtime and environment-based controls for Phase 7 website integration.

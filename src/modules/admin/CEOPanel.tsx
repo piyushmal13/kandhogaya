@@ -416,7 +416,7 @@ export const CEOPanel = () => {
         </div>
       </div>
 
-      {/* KPI Grid — Live Supabase Counts */}
+      {/* KPI Grid  -  Live Supabase Counts */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {[
           { id: "users",    label: "Total Users",       value: stats.totalUsers,           icon: Users,       color: "text-white",        bg: "bg-white/5" },
@@ -429,7 +429,7 @@ export const CEOPanel = () => {
           <div key={s.id} className={cn("p-6 rounded-[28px] border border-white/5 bg-[var(--raised)] backdrop-blur-xl group hover:border-white/10 transition-all", s.bg)}>
             <s.icon className={cn("w-5 h-5 mb-4 opacity-50 group-hover:opacity-100 transition-opacity", s.color)} />
             <div className={cn("text-3xl font-black tabular-nums tracking-tighter italic", s.color)}>
-              {loading ? "—" : s.value.toLocaleString()}
+              {loading ? " - " : s.value.toLocaleString()}
             </div>
             <div className="text-[9px] font-black uppercase tracking-widest text-gray-700 mt-2 group-hover:text-gray-500 transition-colors">{s.label}</div>
           </div>
@@ -516,7 +516,7 @@ export const CEOPanel = () => {
             </div>
             <div className="text-[9px] font-black text-gray-600 uppercase tracking-widest mt-2">
               <Clock className="inline w-3 h-3 mr-1" />
-              {lastSync ? lastSync.toLocaleTimeString() : "—"}
+              {lastSync ? lastSync.toLocaleTimeString() : " - "}
             </div>
           </div>
 

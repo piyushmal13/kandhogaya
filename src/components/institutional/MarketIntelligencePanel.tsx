@@ -66,7 +66,7 @@ export function MarketIntelligencePanel() {
                       </div>
                       <div className="flex flex-col gap-1">
                         <span className="text-[11px] font-black uppercase text-white group-hover:text-emerald-400 transition-colors">{pair.symbol}</span>
-                        <span className="text-[9px] font-mono text-white/40">{String(pair.status || "unavailable").replace("_", " ").toUpperCase()} · {pair.source || "Source unavailable"}</span>
+                        <span className="text-[9px] font-mono text-white/40">{String(pair.status || "unavailable").replace("_", " ").toUpperCase()} • {pair.source || "Source unavailable"}</span>
                       </div>
                     </div>
                     <div className="flex flex-col items-end">

@@ -28,7 +28,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
   )}`;
 
   const handleCopyId = () => {
-    navigator.clipboard?.writeText(`${certId} · ${traderName} · ${trackTitle}`);
+    navigator.clipboard?.writeText(`${certId} • ${traderName} • ${trackTitle}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -73,7 +73,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
           <div className="flex items-center justify-center gap-2 text-[#D4AF37]">
             <Award className="w-6 h-6" />
             <span className="text-xs font-mono font-bold uppercase tracking-[0.25em]">
-              IFXTrades Academy · Est. 2018
+              IFXTrades Academy • Est. 2018
             </span>
           </div>
 

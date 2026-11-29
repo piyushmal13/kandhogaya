@@ -838,7 +838,7 @@ export const WebinarCrmManager: React.FC = () => {
         message:
           readString(data, "message", "note") ||
           (previewMode
-            ? "SMTP/Resend preview mode active — use the ready BCC list below."
+            ? "SMTP/Resend preview mode active  -  use the ready BCC list below."
             : `Dispatched to ${sentCount} registrants via ${provider}.`),
       });
     } catch (err: unknown) {
@@ -1940,7 +1940,7 @@ export const WebinarCrmManager: React.FC = () => {
                               </span>
                             </td>
                             <td className="px-3 py-2.5 text-[10px] text-[#CBD5E1]/70">
-                              {reg.joined_at ? reg.joined_at.slice(0, 10) : "—"}
+                              {reg.joined_at ? reg.joined_at.slice(0, 10) : " - "}
                             </td>
                           </tr>
                         ))}

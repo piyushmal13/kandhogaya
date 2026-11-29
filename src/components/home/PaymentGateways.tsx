@@ -23,7 +23,7 @@ export const PaymentGateways = () => {
                 {network.name}
               </span>
               <span className="text-[10px] text-slate-500 font-mono">
-                · {network.confirmations} confs
+                • {network.confirmations} confs
               </span>
             </div>
           ))}

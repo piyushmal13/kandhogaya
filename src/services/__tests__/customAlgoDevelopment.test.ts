@@ -34,7 +34,7 @@ function createMockReqRes(options: {
   return { req, res };
 }
 
-describe("Custom Algo Development v1 — Controller, Deduplication & Quality Gates", () => {
+describe("Custom Algo Development v1  -  Controller, Deduplication & Quality Gates", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.ADMIN_SECRET_KEY = "test_admin_secret_key_12345";

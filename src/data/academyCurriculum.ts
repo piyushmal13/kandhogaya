@@ -30,14 +30,14 @@ export const ACADEMY_TRACKS: AcademyTrack[] = [
     id: "track-01",
     number: "Track 01",
     title: "Complete Zero-to-Mastery Trading Manual",
-    subtitle: "100% Free Open-Access Track — 6 structured 1-hour lessons taking you from core market mechanics to systematic execution mastery.",
+    subtitle: "100% Free Open-Access Track  -  6 structured 1-hour lessons taking you from core market mechanics to systematic execution mastery.",
     isFree: true,
     level: "Zero to Mastery",
-    duration: "6 Lessons · 6.0 hrs",
+    duration: "6 Lessons • 6.0 hrs",
     lessons: [
       {
         id: "t1-l1",
-        title: "Lesson 01 · Currency Mechanics, Pips, Lots, Leverage & True Spread Cost",
+        title: "Lesson 01 • Currency Mechanics, Pips, Lots, Leverage & True Spread Cost",
         duration: "60 min",
         summary: "Start from zero: how FX quotes work, exact pip math, contract sizing, leverage vs. risk, and why ECN spreads matter.",
         content: `### 1. How a Currency Pair Is Quoted & Priced
@@ -63,7 +63,7 @@ $$\\text{Round-Turn Cost} = \\text{Spread (pips)} + \\frac{\\text{Commission (\\
       },
       {
         id: "t1-l2",
-        title: "Lesson 02 · Price Action Structure, Equilibrium & Multi-Timeframe Context",
+        title: "Lesson 02 • Price Action Structure, Equilibrium & Multi-Timeframe Context",
         duration: "60 min",
         summary: "Reading swing highs/lows, structural breaks (BOS), trend vs. range regimes, and top-down bias mapping.",
         content: `### 1. Defining Objective Market Structure
@@ -75,16 +75,16 @@ Forget cluttered indicators. Price moves between **liquidity pools** through alt
 ### 2. Top-Down Desk Workflow (HTF to LTF)
 1. **Daily / Weekly Chart:** Identify major external high/low liquidity levels and multi-day trend bias.
 2. **4H Chart:** Map intraday dealing ranges (equilibrium = 50% midpoint, discount < 50%, premium > 50%).
-3. **15m / 5m Execution Chart:** Time entries only after price reaches an H4 level during active session volume—never buy deep inside a premium zone after three consecutive green expansion candles.
+3. **15m / 5m Execution Chart:** Time entries only after price reaches an H4 level during active session volume - never buy deep inside a premium zone after three consecutive green expansion candles.
 
 ### 3. Worked Rule Example
-If Daily \`EUR/USD\` is trending higher after holding support at \`1.0800\`, wait for price to pull back into the H4 discount zone (\`1.0825–1.0840\`) during London Open rather than chasing \`1.0895\`.`,
+If Daily \`EUR/USD\` is trending higher after holding support at \`1.0800\`, wait for price to pull back into the H4 discount zone (\`1.0825-1.0840\`) during London Open rather than chasing \`1.0895\`.`,
         qaPrompt: "What distinguishes a valid structural Break of Structure (BOS) from a liquidity stop-hunt wick?",
         qaAnswer: "A decisive candle body close beyond the swing level followed by sustained displacement, rather than an isolated wick snapping immediately back inside the prior range."
       },
       {
         id: "t1-l3",
-        title: "Lesson 03 · Session Liquidity Hand-Offs: Asia, London, NY & Rollover",
+        title: "Lesson 03 • Session Liquidity Hand-Offs: Asia, London, NY & Rollover",
         duration: "60 min",
         summary: "When institutional order flow enters the market, how session ranges form, and why mid-session chop destroys win rates.",
         content: `### 1. The 24-Hour Global Liquidity Clock (GMT / UTC)
@@ -92,19 +92,19 @@ Currency volatility is strongly time-of-day dependent because institutional clea
 
 | Session Window | Core Time (GMT) | Typical Behavior | Desk Playbook |
 | :--- | :--- | :--- | :--- |
-| **Asian Range** | \`00:00 – 06:00\` | Lower FX volume, mean-reverting range formation (exception: JPY/AUD news) | Mark High & Low of Asian Box; avoid forced trend entries |
-| **London Open** | \`07:00 – 10:30\` | Institutional sweep of Asian extreme followed by true daily expansion | Wait for initial sweep + reclaim before committing |
-| **NY Overlap** | \`13:00 – 16:30\` | Highest combined liquidity, US macro data (\`13:30 GMT\`), Gold volatility peak | Primary execution window for EUR/USD, XAU/USD, US Indices |
-| **Bank Rollover** | \`21:30 – 23:00\` | Thin order books, widening spreads (\`3x–10x\`), swap accounting | Hard No-Trade Gate; avoid tight intraday stops |
+| **Asian Range** | \`00:00 - 06:00\` | Lower FX volume, mean-reverting range formation (exception: JPY/AUD news) | Mark High & Low of Asian Box; avoid forced trend entries |
+| **London Open** | \`07:00 - 10:30\` | Institutional sweep of Asian extreme followed by true daily expansion | Wait for initial sweep + reclaim before committing |
+| **NY Overlap** | \`13:00 - 16:30\` | Highest combined liquidity, US macro data (\`13:30 GMT\`), Gold volatility peak | Primary execution window for EUR/USD, XAU/USD, US Indices |
+| **Bank Rollover** | \`21:30 - 23:00\` | Thin order books, widening spreads (\`3x-10x\`), swap accounting | Hard No-Trade Gate; avoid tight intraday stops |
 
 ### 2. Why Overtrading Fails Between Sessions
-Most losing discretionary trades occur during **dead liquidity hours** (\`10:30–12:30 GMT\` London lunch or after \`17:00 GMT\` NY close). Restricting your execution to just 2–3 high-liquidity hours daily raises signal-to-noise ratio without changing your strategy indicators.`,
+Most losing discretionary trades occur during **dead liquidity hours** (\`10:30-12:30 GMT\` London lunch or after \`17:00 GMT\` NY close). Restricting your execution to just 2-3 high-liquidity hours daily raises signal-to-noise ratio without changing your strategy indicators.`,
         qaPrompt: "Why should intraday traders enforce a hard 'No-New-Entry' gate between 21:30 and 23:00 GMT?",
         qaAnswer: "Interbank liquidity thins dramatically around daily rollover settlement, widening spreads and triggering unnecessary stop-outs from transient quote gaps."
       },
       {
         id: "t1-l4",
-        title: "Lesson 04 · Non-Gaussian Position Sizing, Expectancy & Prop Drawdown Survival",
+        title: "Lesson 04 • Non-Gaussian Position Sizing, Expectancy & Prop Drawdown Survival",
         duration: "60 min",
         summary: "Dynamic lot math, R-multiples, fat-tailed losing streaks, and engineering risk to stay safely inside a <4.5% prop drawdown limit.",
         content: `### 1. Why Fixed-Lot Sizing Blows Funded Accounts
@@ -128,12 +128,12 @@ $$E = (W \\times \\bar{R}_{\\text{win}}) - ((1 - W) \\times \\bar{R}_{\\text{los
       },
       {
         id: "t1-l5",
-        title: "Lesson 05 · Central Bank Policy, Real Yields & Macro News Risk Protocol",
+        title: "Lesson 05 • Central Bank Policy, Real Yields & Macro News Risk Protocol",
         duration: "60 min",
         summary: "How Fed/ECB/BoE policy cycles, US 10Y real yields, CPI, FOMC, and NFP drive multi-week currency & Gold trends.",
         content: `### 1. What Actually Drives Multi-Week FX & Gold Trends
 Technical levels dictate *where* to execute, but **interest-rate differentials** and **real yields** dictate *why* institutional capital flows across weeks:
-- **G10 FX & 2Y Yield Spreads:** When market pricing expects the Federal Reserve to stay tighter than the ECB, the US–Germany 2-Year yield spread widens, creating sustained tailwinds for USD over EUR.
+- **G10 FX & 2Y Yield Spreads:** When market pricing expects the Federal Reserve to stay tighter than the ECB, the US-Germany 2-Year yield spread widens, creating sustained tailwinds for USD over EUR.
 - **Spot Gold (XAU/USD) & Real Yields:** Non-yielding Gold trades inversely to US 10-Year TIPS **real yields** ($r_{\\text{real}} = y_{\\text{nominal}} - \\pi_{\\text{expected}}$). Rising real yields pressure Gold lower; falling real yields or dovish Fed pivots accelerate Gold upward.
 
 ### 2. Pre-News Risk Protocol Around CPI, FOMC & NFP
@@ -146,14 +146,14 @@ Technical levels dictate *where* to execute, but **interest-rate differentials**
       },
       {
         id: "t1-l6",
-        title: "Lesson 06 · Mastery Playbook: White-Box Rules, MT5 Execution & Tradebook Loop",
+        title: "Lesson 06 • Mastery Playbook: White-Box Rules, MT5 Execution & Tradebook Loop",
         duration: "60 min",
         summary: "Assembling your single written trading plan, automating discipline checks, auditing slippage, and running weekly Tradebook forensics.",
         content: `### 1. From Knowledge to Repeatable Execution
 Profitable desks do not improvise mid-candle. Every setup in your written playbook must define **four non-negotiable parameters** before clicking Buy or Sell:
 1. **Context Trigger:** HTF bias + active session (\`London\` / \`NY Overlap\`) + calendar check clear.
-2. **Entry Invalidation (Hard Stop Loss):** Exact price where the setup is structurally wrong—placed *before* entry, never widened later.
-3. **Profit Architecture:** Primary partial scale (\`1.5R–2.0R\`) + runner target at next opposing liquidity pool.
+2. **Entry Invalidation (Hard Stop Loss):** Exact price where the setup is structurally wrong - placed *before* entry, never widened later.
+3. **Profit Architecture:** Primary partial scale (\`1.5R-2.0R\`) + runner target at next opposing liquidity pool.
 4. **No-Trade Disqualifiers:** Max spread threshold exceeded, daily loss circuit breaker hit, or Tier-1 news < 15 minutes away.
 
 ### 2. The Continuous Tradebook Feedback Loop
@@ -173,7 +173,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Intermediate",
-    duration: "3 Lessons · 4.0 hrs",
+    duration: "3 Lessons • 4.0 hrs",
     lessons: [
       {
         id: "t2-l1",
@@ -211,7 +211,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Advanced",
-    duration: "3 Lessons · 4.5 hrs",
+    duration: "3 Lessons • 4.5 hrs",
     lessons: [
       {
         id: "t3-l1",
@@ -238,7 +238,7 @@ Open the **IFXTrades Tradebook** after every session:
         summary: "Auditing A-book vs. B-book execution latency and commission structures.",
         content: "Measure all-in round-turn cost (spread + commission + average slippage) across London and NY sessions to protect strategy expectancy.",
         qaPrompt: "Why can a zero-commission account cost more than a raw ECN account?",
-        qaAnswer: "Marked-up spreads (1.2–1.8 pips) erode scalping and intraday expectancy far more than transparent $6–$7/lot raw commissions."
+        qaAnswer: "Marked-up spreads (1.2-1.8 pips) erode scalping and intraday expectancy far more than transparent $6-$7/lot raw commissions."
       }
     ]
   },
@@ -249,7 +249,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Quantitative",
-    duration: "3 Lessons · 3.5 hrs",
+    duration: "3 Lessons • 3.5 hrs",
     lessons: [
       {
         id: "t4-l1",
@@ -287,7 +287,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Engineering",
-    duration: "3 Lessons · 5.0 hrs",
+    duration: "3 Lessons • 5.0 hrs",
     lessons: [
       {
         id: "t5-l1",

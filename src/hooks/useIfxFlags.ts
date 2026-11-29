@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS — React Hook for Phase 7 Feature Flags
+ * iFXTrades OS  -  React Hook for Phase 7 Feature Flags
  * Location: /src/hooks/useIfxFlags.ts
  */
 

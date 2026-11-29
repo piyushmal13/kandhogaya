@@ -40,7 +40,7 @@ export const SocialProof = () => {
         
         <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mt-8">
             <div className="h-10 px-6 rounded border border-[#D4AF37]/30 bg-[#D4AF37]/5 flex items-center gap-2 text-[10px] font-bold text-[#D4AF37] uppercase tracking-[0.2em]">
-               <ShieldCheck className="w-3.5 h-3.5" /> EST. 2018 · NON-CUSTODIAL INFRASTRUCTURE
+               <ShieldCheck className="w-3.5 h-3.5" /> EST. 2018 • NON-CUSTODIAL INFRASTRUCTURE
             </div>
             <div className="h-10 px-6 rounded border border-white/10 bg-white/5 flex items-center gap-2 text-[10px] font-bold text-white/60 uppercase tracking-[0.2em]">
                <Verified className="w-3.5 h-3.5" /> TRANSPARENT WHITE-BOX RESEARCH

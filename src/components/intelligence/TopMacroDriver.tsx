@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS — Top Macro Driver & Scenario Workstation
+ * iFXTrades OS  -  Top Macro Driver & Scenario Workstation
  * Location: /src/components/intelligence/TopMacroDriver.tsx
  * 
  * Primary institutional intelligence panel surfacing the highest impact current macro catalyst.
@@ -77,7 +77,7 @@ export const TopMacroDriver: React.FC<TopMacroDriverProps> = ({ driver, isLoadin
                 <span className="text-xs font-mono text-white/40 uppercase">
                   {driver.category}
                 </span>
-                <span className="text-white/20">·</span>
+                <span className="text-white/20">•</span>
                 <span className="text-xs font-mono text-emerald-400 flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   Deterministic Score: {driver.impact_score}/100

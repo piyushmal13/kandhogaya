@@ -164,7 +164,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
             MT5 One-Click Execution Ticket
           </span>
           <p className="text-[11px] sm:text-xs text-slate-400">
-            Search pair (2–3 chars), set lot size in center, and tap SELL or BUY.
+            Search pair (2-3 chars), set lot size in center, and tap SELL or BUY.
           </p>
         </div>
         {freeLimitReached && (
@@ -173,7 +173,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
             onClick={onUpgradeClick}
             className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[10px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
           >
-            10 Free Limit · Unlock Pro $10/mo
+            10 Free Limit • Unlock Pro $10/mo
           </button>
         )}
       </div>
@@ -263,7 +263,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
               onClick={() => void handleTrigger("SELL")}
               className="flex h-12 items-center justify-center bg-rose-500/20 px-2 font-mono text-sm font-black uppercase tracking-wider text-rose-300 transition hover:bg-rose-500 hover:text-white active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
-              {submittingSide === "SELL" ? "Logging…" : "SELL"}
+              {submittingSide === "SELL" ? "Logging..." : "SELL"}
             </button>
 
             <div className="flex items-center border-x border-white/15 bg-[#0D121D] px-1">
@@ -300,7 +300,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
               onClick={() => void handleTrigger("BUY")}
               className="flex h-12 items-center justify-center bg-emerald-500/20 px-2 font-mono text-sm font-black uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500 hover:text-white active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
-              {submittingSide === "BUY" ? "Logging…" : "BUY"}
+              {submittingSide === "BUY" ? "Logging..." : "BUY"}
             </button>
           </div>
         </div>

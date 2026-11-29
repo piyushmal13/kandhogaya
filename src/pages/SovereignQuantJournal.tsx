@@ -822,7 +822,7 @@ export const SovereignQuantJournal: React.FC = () => {
                   https://www.ifxtrades.com/api/journal/ingest-mt5
                 </div>
                 <div className="text-[10px] text-white/40 pt-2">
-                  Header: <code className="text-[#D4AF37]">X-IFX-Sync-Token: {syncToken.slice(0, 16)}…</code>
+                  Header: <code className="text-[#D4AF37]">X-IFX-Sync-Token: {syncToken.slice(0, 16)}...</code>
                 </div>
               </div>
 

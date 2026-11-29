@@ -361,7 +361,7 @@ function createEmptyForm(): DealFormState {
     cta_label: "Inspect Partner Specs",
     cta_url: "/brokers",
     utm_campaign: "",
-    regulator_tag: "ASIC · FCA",
+    regulator_tag: "ASIC • FCA",
     spread_benchmark: "0.08 pip EURUSD Avg",
     logo_url: "",
     banner_desktop_url: "",
@@ -965,7 +965,7 @@ export const SponsorAdDealsManager: React.FC = () => {
                             {deal.regulator_tag && (
                               <div className="text-[10px] text-[#CBD5E1]/70">
                                 {deal.regulator_tag}
-                                {deal.spread_benchmark ? ` · ${deal.spread_benchmark}` : ""}
+                                {deal.spread_benchmark ? ` • ${deal.spread_benchmark}` : ""}
                               </div>
                             )}
                           </div>
@@ -1043,10 +1043,10 @@ export const SponsorAdDealsManager: React.FC = () => {
 
                       <td className="px-4 py-4 text-right align-top">
                         <div className="font-bold text-[#D4AF37]">
-                          {metrics.cplUsd !== null ? `$${metrics.cplUsd.toFixed(2)}` : "—"}
+                          {metrics.cplUsd !== null ? `$${metrics.cplUsd.toFixed(2)}` : " - "}
                         </div>
                         <div className="text-[10px] text-[#CBD5E1]/70">
-                          ${deal.monthly_value_usd.toLocaleString()}/mo · {metrics.conversions} conv
+                          ${deal.monthly_value_usd.toLocaleString()}/mo • {metrics.conversions} conv
                         </div>
                       </td>
 
@@ -1206,7 +1206,7 @@ export const SponsorAdDealsManager: React.FC = () => {
                   </div>
                   <div>
                     <label className="mb-1 block font-mono text-[10px] uppercase text-[#CBD5E1]">
-                      Priority Weight (1–100)
+                      Priority Weight (1-100)
                     </label>
                     <input
                       type="number"
@@ -1436,7 +1436,7 @@ export const SponsorAdDealsManager: React.FC = () => {
                       type="text"
                       value={form.regulator_tag}
                       onChange={(e) => setForm((prev) => ({ ...prev, regulator_tag: e.target.value }))}
-                      placeholder="ASIC · FCA · DFSA"
+                      placeholder="ASIC • FCA • DFSA"
                       className="w-full rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-xs text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none"
                     />
                   </div>
@@ -1448,7 +1448,7 @@ export const SponsorAdDealsManager: React.FC = () => {
                       type="text"
                       value={form.spread_benchmark}
                       onChange={(e) => setForm((prev) => ({ ...prev, spread_benchmark: e.target.value }))}
-                      placeholder="0.08 pip EURUSD Avg · 0.12 pip XAUUSD Avg"
+                      placeholder="0.08 pip EURUSD Avg • 0.12 pip XAUUSD Avg"
                       className="w-full rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-xs text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none"
                     />
                   </div>
@@ -1575,7 +1575,7 @@ export const SponsorAdDealsManager: React.FC = () => {
                       )}
                       <div className="min-w-0">
                         <div className="font-mono text-[10px] text-[#D4AF37]">
-                          {form.badge_text || "SPONSORED"} {form.regulator_tag ? `· ${form.regulator_tag}` : ""}
+                          {form.badge_text || "SPONSORED"} {form.regulator_tag ? `• ${form.regulator_tag}` : ""}
                         </div>
                         <div className="truncate text-sm font-semibold text-white">
                           {form.headline || form.brand_name || "Sponsor Headline"}

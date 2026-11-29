@@ -4,7 +4,7 @@ import { ToggleLeft, ToggleRight, RefreshCw, Save, AlertCircle, CheckCircle2, Fl
 import { supabase } from "../../lib/supabase";
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Flag Definitions — add new flags here. They are stored in platform_flags table.
+// Flag Definitions  -  add new flags here. They are stored in platform_flags table.
 // ──────────────────────────────────────────────────────────────────────────────
 const FLAG_REGISTRY: { key: string; label: string; description: string; group: string; danger?: boolean; defaultVal?: boolean }[] = [
   // ── Core Module Toggles (live in DB) ──
@@ -307,7 +307,7 @@ export const FeatureFlagManager = () => {
             Feature Flag Control
           </div>
           <p className="text-xs text-gray-600">
-            Changes take effect immediately after Save — no redeploy required.
+            Changes take effect immediately after Save  -  no redeploy required.
           </p>
         </div>
 
@@ -428,7 +428,7 @@ export const FeatureFlagManager = () => {
         <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-gray-700" />
         <span>
           Connected to <code className="text-gray-500">feature_flags (id uuid, key text UNIQUE, enabled boolean, created_at timestamptz)</code> in Supabase.
-          Uses <code className="text-gray-500">upsert + on_conflict=key</code> — safe to run multiple times.
+          Uses <code className="text-gray-500">upsert + on_conflict=key</code>  -  safe to run multiple times.
         </span>
       </div>
     </div>

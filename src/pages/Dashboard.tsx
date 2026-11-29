@@ -180,7 +180,7 @@ const WorkspaceShortcutsCard = () => (
 );
 
 /**
- * Dashboard — Real-Data Client & Trader Portal
+ * Dashboard  -  Real-Data Client & Trader Portal
  *
  * Workspace hub for Tradebook entitlements, payment receipts,
  * webinar registrations, custom algo scopes, and partner attribution.
@@ -280,7 +280,7 @@ export const Dashboard = () => {
           <header className="rounded-3xl bg-[#0D121D] border border-[#D4AF37]/25 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37]">
-                <span>IFXTrades Client Portal · Est. 2018</span>
+                <span>IFXTrades Client Portal • Est. 2018</span>
                 <span className="text-white/20">•</span>
                 <span className="text-[#38BDF8]">Zero-Custody Infrastructure</span>
               </div>
@@ -496,7 +496,7 @@ export const Dashboard = () => {
                           Referral / Partner Tag
                         </span>
                         <span className="mt-1 block text-sm font-mono font-semibold text-[#D4AF37]">
-                          {userProfile?.referred_by || attribution.ref || "—"}
+                          {userProfile?.referred_by || attribution.ref || " - "}
                         </span>
                       </div>
                       <div className="p-4 rounded-2xl bg-[#06080D] border border-white/10">
@@ -506,13 +506,13 @@ export const Dashboard = () => {
                         <span className="mt-1 block text-sm font-mono font-semibold text-[#F8FAFC]">
                           {[attribution.campaign, attribution.channel, attribution.sponsor]
                             .filter(Boolean)
-                            .join(" · ") || "Standard Referral"}
+                            .join(" • ") || "Standard Referral"}
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="p-4 rounded-2xl bg-[#06080D] border border-dashed border-white/15 text-xs sm:text-sm text-[#CBD5E1]">
-                      Direct organic session — no partner referral or campaign attribution tags are attached to this account.
+                      Direct organic session  -  no partner referral or campaign attribution tags are attached to this account.
                     </div>
                   )}
 

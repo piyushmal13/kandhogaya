@@ -157,7 +157,7 @@ export const PurchaseModal = ({
               <Wallet className="h-3.5 w-3.5" /> 30-Day Pro Subscription Checkout
             </div>
             <h2 className="mt-1 text-base sm:text-xl font-semibold tracking-tight text-white">
-              {plan} — ${effectiveAmount.toFixed(2)} USD
+              {plan}  -  ${effectiveAmount.toFixed(2)} USD
               {couponApplied && (
                 <span className="ml-2 text-xs font-mono text-emerald-400">
                   ({couponApplied.discountPct}% off)

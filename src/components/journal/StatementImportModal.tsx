@@ -107,7 +107,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         .sort((a, b) => a - b);
 
       const dateRangeStr = dates.length >= 2
-        ? `${new Date(dates[0]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} — ${new Date(dates[dates.length - 1]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+        ? `${new Date(dates[0]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}  -  ${new Date(dates[dates.length - 1]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
         : "Single session";
 
       setSummary({
@@ -257,7 +257,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                   )}
                 </div>
                 <span className="text-sm font-semibold text-white">
-                  {parsing ? "Parsing trade records…" : "Drop your broker report here or click to browse"}
+                  {parsing ? "Parsing trade records..." : "Drop your broker report here or click to browse"}
                 </span>
                 <span className="mt-1 font-mono text-xs text-slate-400">
                   Accepts MT5/MT4 HTML, XML, or CSV trade history reports
@@ -398,7 +398,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                         <tr key={t.ticket || idx} className="hover:bg-white/[0.02]">
                           <td className="py-2 px-3 text-slate-400">{t.ticket || "Auto-Gen"}</td>
                           <td className="py-2 px-3 text-slate-400">
-                            {t.closeTime ? new Date(t.closeTime).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—"}
+                            {t.closeTime ? new Date(t.closeTime).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : " - "}
                           </td>
                           <td className="py-2 px-3 font-semibold text-white">{t.symbol}</td>
                           <td className="py-2 px-3">
@@ -462,7 +462,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                 {saving ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Saving to Journal…</span>
+                    <span>Saving to Journal...</span>
                   </>
                 ) : (
                   <>

@@ -1,5 +1,5 @@
 /**
- * iFXTrades — Deterministic Financial Mathematics Engine
+ * iFXTrades  -  Deterministic Financial Mathematics Engine
  * Location: src/lib/forexMath.ts
  * 
  * Implements pure, non-hallucinated mathematical formulations for:

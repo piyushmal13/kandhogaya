@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 /**
- * LegacyRedirect — SEO Recovery Interceptor
+ * LegacyRedirect  -  SEO Recovery Interceptor
  * Intercepts Google Search legacy index URLs and maps them instantly 
  * to the cinematic platform Home Page (/) to prevent 404 client drop-offs.
  */

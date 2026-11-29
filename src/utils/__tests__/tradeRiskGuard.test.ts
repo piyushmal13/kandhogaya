@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { evaluateTradeRisks, isMissingStopLoss } from "../tradeRiskGuard";
 import type { TradeExecution } from "../../lib/forexMath";
 
-describe("tradeRiskGuard — Non-Custodial Real-Time Risk Engine", () => {
+describe("tradeRiskGuard  -  Non-Custodial Real-Time Risk Engine", () => {
   const baseTrade: TradeExecution = {
     symbol: "EURUSD",
     direction: "BUY",
@@ -41,7 +41,7 @@ describe("tradeRiskGuard — Non-Custodial Real-Time Risk Engine", () => {
     const slAlert = evaluation.alerts.find(a => a.type === "NO_STOP_LOSS");
     expect(slAlert).toBeDefined();
     expect(slAlert?.severity).toBe("CRITICAL");
-    expect(slAlert?.message).toBe("CRITICAL RISK ALERT: Position XAUUSD has NO Stop-Loss — Uncapped Account Exposure");
+    expect(slAlert?.message).toBe("CRITICAL RISK ALERT: Position XAUUSD has NO Stop-Loss  -  Uncapped Account Exposure");
   });
 
   it("flags stopLoss of 0 or negative as missing stop-loss", () => {

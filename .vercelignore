@@ -1,0 +1,9 @@
+.tools/
+.agents/
+node_modules/
+.git/
+.env*
+dist/
+build/
+coverage/
+*.log

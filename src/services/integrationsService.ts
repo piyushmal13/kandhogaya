@@ -1,5 +1,5 @@
 /**
- * IFXTrades Business OS — Integrations & Automation Event Engine
+ * IFXTrades Business OS  -  Integrations & Automation Event Engine
  * Defines event emission contracts, payload validation, idempotency key generation,
  * HMAC-SHA256 signatures, and server-side webhook dispatch for n8n / external automations.
  */
@@ -346,7 +346,7 @@ export async function dispatchWebhookEvent<T>(
     process.env.CRM_WEBHOOK_URL ||
     process.env.VITE_N8N_WEBHOOK_URL;
 
-  // Safe unconfigured state — return clean success without failing caller
+  // Safe unconfigured state  -  return clean success without failing caller
   if (!targetUrl || !targetUrl.trim()) {
     return {
       success: true,

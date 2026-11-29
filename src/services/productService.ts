@@ -2,7 +2,7 @@ import { supabase, safeQuery } from "../lib/supabase";
 import { Product, BotLicense } from "../types";
 
 /**
- * Product Service — Optimized Query Layer
+ * Product Service  -  Optimized Query Layer
  * PERF: Replaced select('*') with specific columns to reduce data transfer.
  * PERF: Eliminated double-query join (products + performance_results in one trip).
  * PERF: Removed all console.log debug statements (reduces CPU + bundle overhead).

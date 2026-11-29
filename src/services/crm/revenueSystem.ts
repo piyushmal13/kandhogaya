@@ -108,7 +108,7 @@ export const revenueSystem = {
     try {
       await publicSupabase.rpc('increment_agent_conversion', { agent_id: agentId });
     } catch {
-      // RPC missing — silently skip
+      // RPC missing  -  silently skip
     }
   },
 

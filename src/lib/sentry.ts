@@ -4,7 +4,7 @@ const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
 const IS_PROD    = import.meta.env.PROD;
 
 /**
- * initSentry — Institutional Error Intelligence
+ * initSentry  -  Institutional Error Intelligence
  *
  * Initialise once at app boot (before React renders).
  * Captures runtime exceptions, unhandled promise rejections, and
@@ -18,7 +18,7 @@ const IS_PROD    = import.meta.env.PROD;
 export function initSentry() {
   if (!SENTRY_DSN || SENTRY_DSN === "YOUR_DSN_HERE") {
     if (!IS_PROD) {
-      console.info("[Sentry] DSN not configured — error monitoring disabled in dev.");
+      console.info("[Sentry] DSN not configured  -  error monitoring disabled in dev.");
     }
     return;
   }
@@ -50,7 +50,7 @@ export function initSentry() {
     ],
 
     beforeSend(event) {
-      // Strip PII — never send e-mail addresses to Sentry
+      // Strip PII  -  never send e-mail addresses to Sentry
       if (event.user?.email) {
         event.user.email = "[redacted]";
       }

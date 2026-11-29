@@ -4,7 +4,7 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import { formatDistanceToNow } from 'date-fns';
 
 /**
- * RecentActivity — User-Specific Activity Ledger
+ * RecentActivity  -  User-Specific Activity Ledger
  * Shows the authenticated user's recent purchases, license activations, and webinar registrations.
  */
 export function RecentActivity() {
@@ -60,7 +60,7 @@ export function RecentActivity() {
     });
   });
 
-  // Sort by most recent first (approximate based on "ago" — original dates are used for sort)
+  // Sort by most recent first (approximate based on "ago"  -  original dates are used for sort)
   // Since we already sorted in the queries, just take first 8
   const recentActivities = activities.slice(0, 8);
 

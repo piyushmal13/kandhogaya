@@ -313,7 +313,7 @@ export const Blog: React.FC = () => {
                             year: "numeric",
                           })}
                         </span>
-                        <span>·</span>
+                        <span>•</span>
                         <span className="inline-flex items-center gap-1.5 text-[#38BDF8]">
                           <Clock className="h-3.5 w-3.5" />
                           {getReadingTimeLabel(featuredPost)}

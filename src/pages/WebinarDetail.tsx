@@ -857,7 +857,7 @@ export const WebinarDetail: React.FC = () => {
                         </p>
                       </div>
                       <div className="mt-4 border-t border-white/10 pt-3 font-mono text-[11px] text-slate-400">
-                        IFXTrades Market Desk · Est. 2018
+                        IFXTrades Market Desk • Est. 2018
                       </div>
                     </div>
                   </div>

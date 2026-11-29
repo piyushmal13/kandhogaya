@@ -409,7 +409,7 @@ export const TradingJournal: React.FC = () => {
         const riskCheck = evaluateTradeRisks(parsed, startingBalance);
         if (riskCheck.tradesWithoutStopLoss > 0) {
           setImportNotice(
-            `Imported ${result.inserted} trades from ${filename}. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss — Uncapped Exposure!`
+            `Imported ${result.inserted} trades from ${filename}. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss  -  Uncapped Exposure!`
           );
         } else {
           setImportNotice(`Imported ${result.inserted} new trades from ${filename}; skipped ${result.skipped} duplicate ticket(s).`);
@@ -940,7 +940,7 @@ export const TradingJournal: React.FC = () => {
         const riskCheck = evaluateTradeRisks(imported, startingBalance);
         if (riskCheck.tradesWithoutStopLoss > 0) {
           setImportNotice(
-            `Imported ${result.inserted} trades. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss — Uncapped Exposure!`
+            `Imported ${result.inserted} trades. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss  -  Uncapped Exposure!`
           );
         } else {
           setImportNotice("Imported " + result.inserted + " new trades; skipped " + result.skipped + " duplicate ticket(s).");
@@ -994,7 +994,7 @@ export const TradingJournal: React.FC = () => {
                 onClick={() => setProShowcaseOpen(true)}
                 className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] text-[#F8FAFC] font-bold text-xs uppercase tracking-wider backdrop-blur-md hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
               >
-                Upgrade Pro ($10/mo · 30d)
+                Upgrade Pro ($10/mo • 30d)
               </button>
             ) : (
               <>
@@ -1034,7 +1034,7 @@ export const TradingJournal: React.FC = () => {
               <Smartphone className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5 sm:mt-0" />
               <div className="text-xs">
                 <span className="font-semibold text-white">Install IFX Tradebook App Shortcut</span>
-                <span className="text-slate-400"> — Add to your phone Home Screen for 1-tap MT5 quick logging.</span>
+                <span className="text-slate-400">  -  Add to your phone Home Screen for 1-tap MT5 quick logging.</span>
                 {showIosGuide && (
                   <p className="mt-1 font-mono text-[11px] text-[#38BDF8]">
                     On iPhone/Safari: tap Share (□↑) → &quot;Add to Home Screen&quot;. On Android/Chrome: tap browser menu → &quot;Install App&quot;.
@@ -1081,9 +1081,9 @@ export const TradingJournal: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 text-slate-300">
               <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold ${user ? "text-emerald-400" : "text-[#38BDF8]"}`}>
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {user ? `Cloud Synced (${user.email})` : `Browser Draft (${Math.min(trades.length, 10)}/10 Free Tickets) — Sign in to save to account`}
+                {user ? `Cloud Synced (${user.email})` : `Browser Draft (${Math.min(trades.length, 10)}/10 Free Tickets)  -  Sign in to save to account`}
               </span>
-              <span className="text-slate-500">·</span>
+              <span className="text-slate-500">•</span>
               <span className="text-slate-400">Optional Pro ($10/30d) adds EA auto-sync, WhatsApp news alerts &amp; monthly tear sheets.</span>
             </div>
             <button
@@ -1213,7 +1213,7 @@ export const TradingJournal: React.FC = () => {
           </div>
         </section>
 
-        {journalLoading && <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 text-xs text-white/55">Loading persisted journal records…</div>}
+        {journalLoading && <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 text-xs text-white/55">Loading persisted journal records...</div>}
         {journalError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-rose-300">{journalError}</div>}
 
         {/* Import Notification Banner */}
@@ -1306,7 +1306,7 @@ export const TradingJournal: React.FC = () => {
                 <label className="text-xs text-white/70 sm:col-span-2">Strategy Notes<textarea rows={2} value={tradeDraft.notes} onChange={e => setTradeDraft({ ...tradeDraft, notes: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
               </div>
               <div className="flex justify-end gap-3"><button type="button" onClick={() => setTradeModalOpen(false)} disabled={tradeMutationLoading} className="rounded-lg border border-white/20 px-4 py-2 text-xs text-white">Cancel</button>
-                <button type="submit" disabled={tradeMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2 text-xs font-bold text-black disabled:opacity-50">{tradeMutationLoading ? "Saving…" : editingTrade ? "Update Trade" : "Save Trade"}</button></div>
+                <button type="submit" disabled={tradeMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2 text-xs font-bold text-black disabled:opacity-50">{tradeMutationLoading ? "Saving..." : editingTrade ? "Update Trade" : "Save Trade"}</button></div>
             </form>
           </div>
         )}
@@ -1440,7 +1440,7 @@ export const TradingJournal: React.FC = () => {
                       <td className={`py-3 px-4 text-right font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
                       </td>
-                      <td className="py-3 px-4 text-white/50 text-[11px] truncate max-w-xs">{t.notes || '—'}</td>
+                      <td className="py-3 px-4 text-white/50 text-[11px] truncate max-w-xs">{t.notes || ' - '}</td>
                       <td className="py-3 px-4 whitespace-nowrap space-x-2">
                         <button
                           type="button"
@@ -1466,10 +1466,10 @@ export const TradingJournal: React.FC = () => {
                           aria-label={"Share verified card for " + t.symbol}
                         >
                           <Share2 className="w-3 h-3" />
-                          {sharingTradeId === t.id ? "Sharing…" : "Share"}
+                          {sharingTradeId === t.id ? "Sharing..." : "Share"}
                         </button>
                         <button type="button" onClick={() => openTradeForm(t)} className="text-[#D4AF37] hover:underline" aria-label={"Edit trade " + t.symbol}>Edit</button>
-                        <button type="button" onClick={() => void handleTradeDelete(t)} disabled={deletingTradeId === t.id} className="text-rose-400 hover:underline disabled:opacity-50" aria-label={"Delete trade " + t.symbol}>{deletingTradeId === t.id ? "Deleting…" : "Delete"}</button>
+                        <button type="button" onClick={() => void handleTradeDelete(t)} disabled={deletingTradeId === t.id} className="text-rose-400 hover:underline disabled:opacity-50" aria-label={"Delete trade " + t.symbol}>{deletingTradeId === t.id ? "Deleting..." : "Delete"}</button>
                       </td>
                     </tr>
                   ))}
@@ -1602,14 +1602,14 @@ export const TradingJournal: React.FC = () => {
               <label className="block text-xs text-white/70">Pre-Market Review<textarea rows={2} value={logbookDraft.preMarketReview} onChange={e => setLogbookDraft({ ...logbookDraft, preMarketReview: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
               <label className="block text-xs text-white/70">Post-Market Review<textarea rows={2} value={logbookDraft.postMarketReview} onChange={e => setLogbookDraft({ ...logbookDraft, postMarketReview: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
               <div className="flex flex-wrap gap-3">
-                <button type="submit" disabled={logbookMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-black disabled:opacity-50">{logbookMutationLoading ? "Saving…" : editingLogbook ? "Update Logbook Entry" : "Save Logbook Entry"}</button>
+                <button type="submit" disabled={logbookMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-black disabled:opacity-50">{logbookMutationLoading ? "Saving..." : editingLogbook ? "Update Logbook Entry" : "Save Logbook Entry"}</button>
                 {editingLogbook && <button type="button" onClick={() => openLogbookEntry()} className="rounded-lg border border-white/20 px-4 py-2.5 text-xs text-white">New Entry</button>}
               </div>
             </form>
             <section className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-white">Saved Session Entries</h2>
-                {logbookLoading && <span className="text-[10px] text-white/40">Loading…</span>}
+                {logbookLoading && <span className="text-[10px] text-white/40">Loading...</span>}
               </div>
               {logbookEntries.length === 0
                 ? <p className="rounded-xl border border-white/10 p-5 text-xs text-white/45">No Logbook entries yet. Your saved session reviews will appear here.</p>
@@ -1617,12 +1617,12 @@ export const TradingJournal: React.FC = () => {
                   <article key={entry.id} className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-xs font-bold text-white">{entry.entry_date} · {entry.session_name}</div>
+                        <div className="text-xs font-bold text-white">{entry.entry_date} • {entry.session_name}</div>
                         {entry.psychological_tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{entry.psychological_tags.map(tag => <span key={tag} className="rounded bg-[#D4AF37]/10 px-2 py-0.5 text-[10px] text-[#D4AF37]">{tag}</span>)}</div>}
                       </div>
                       <div className="flex gap-2">
                         <button type="button" onClick={() => openLogbookEntry(entry)} className="text-xs text-[#D4AF37]">Edit</button>
-                        <button type="button" onClick={() => void handleLogbookDelete(entry)} disabled={deletingLogbookId === entry.id} className="text-xs text-rose-400 disabled:opacity-50">{deletingLogbookId === entry.id ? "Deleting…" : "Delete"}</button>
+                        <button type="button" onClick={() => void handleLogbookDelete(entry)} disabled={deletingLogbookId === entry.id} className="text-xs text-rose-400 disabled:opacity-50">{deletingLogbookId === entry.id ? "Deleting..." : "Delete"}</button>
                       </div>
                     </div>
                     {entry.session_notes && <p className="whitespace-pre-wrap text-xs text-white/70">{entry.session_notes}</p>}
@@ -1854,7 +1854,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                 <h3 className="font-mono text-sm font-bold uppercase text-white">
-                  Execution Chart Replay · {replayingTrade.symbol} ({replayingTrade.direction})
+                  Execution Chart Replay • {replayingTrade.symbol} ({replayingTrade.direction})
                 </h3>
                 <button
                   type="button"

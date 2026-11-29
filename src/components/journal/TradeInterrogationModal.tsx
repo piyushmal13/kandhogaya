@@ -70,7 +70,7 @@ export const TradeInterrogationModal: React.FC<TradeInterrogationModalProps> = (
               <ClipboardCheck className="h-3.5 w-3.5" /> Mandatory Post-Trade Interrogation
             </div>
             <h2 className="mt-1 text-lg font-semibold text-white">
-              {trade.symbol} · {trade.direction} · {trade.lots} lots (
+              {trade.symbol} • {trade.direction} • {trade.lots} lots (
               <span className={trade.pnl >= 0 ? "text-emerald-400" : "text-rose-400"}>
                 {trade.pnl >= 0 ? "+" : ""}${trade.pnl.toFixed(2)}
               </span>
@@ -114,9 +114,9 @@ export const TradeInterrogationModal: React.FC<TradeInterrogationModalProps> = (
                 onChange={(e) => setFollowedPlan(e.target.value as FollowedPlanOption)}
                 className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 text-xs text-white outline-none"
               >
-                <option value="A_PLUS">Yes — Documented A+ Setup</option>
-                <option value="MARGINAL">Marginal — B-Grade Entry</option>
-                <option value="IMPULSE">No — Impulse / Chased Price</option>
+                <option value="A_PLUS">Yes  -  Documented A+ Setup</option>
+                <option value="MARGINAL">Marginal  -  B-Grade Entry</option>
+                <option value="IMPULSE">No  -  Impulse / Chased Price</option>
               </select>
             </label>
 
@@ -171,7 +171,7 @@ export const TradeInterrogationModal: React.FC<TradeInterrogationModalProps> = (
               required
               value={lessonNote}
               onChange={(e) => setLessonNote(e.target.value)}
-              placeholder="Write one honest rule adjustment so you never pay for this mistake twice…"
+              placeholder="Write one honest rule adjustment so you never pay for this mistake twice..."
               className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#06080D] p-3 text-xs text-white outline-none focus:border-[#D4AF37]"
             />
           </label>

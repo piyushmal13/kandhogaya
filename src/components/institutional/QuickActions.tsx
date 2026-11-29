@@ -11,7 +11,7 @@ const ACTIONS = [
 ] as const;
 
 /**
- * QuickActions — Dashboard Navigation Shortcuts
+ * QuickActions  -  Dashboard Navigation Shortcuts
  * Provides fast access to key platform features with live stats.
  */
 export function QuickActions() {
