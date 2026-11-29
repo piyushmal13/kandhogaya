@@ -8,7 +8,6 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import {
-  CRM_OWNER_EMAIL,
   CrmPermission,
   getAdminAuthHeaders,
   hasCrmPermission,
@@ -17,6 +16,7 @@ import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
 import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 import { CustomAlgoProjectRegister } from "../components/crm/CustomAlgoProjectRegister";
 import { DualKanbanCrm } from "../components/crm/DualKanbanCrm";
+import { IntakeQueue } from "../components/crm/IntakeQueue";
 import { AdminAiAndTeamOps } from "../components/crm/AdminAiAndTeamOps";
 import { SponsorAdDealsManager } from "../components/crm/SponsorAdDealsManager";
 import { WebinarCrmManager } from "../components/crm/WebinarCrmManager";
@@ -38,7 +38,8 @@ type Tab =
   | "sponsors"
   | "partners"
   | "campaigns"
-  | "leads";
+  | "leads"
+  | "intake";
 
 interface AdminSessionState {
   checked: boolean;
@@ -69,7 +70,7 @@ function AdminGate({
   onSignOutUser: () => Promise<void>;
 }) {
   const { login } = useAuth();
-  const [email, setEmail] = useState(CRM_OWNER_EMAIL);
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [key, setKey] = useState("");
   const [err, setErr] = useState("");
@@ -133,7 +134,7 @@ function AdminGate({
             IFXTrades <span className="text-[#D4AF37]">Admin Center</span>
           </h1>
           <p className="text-xs text-slate-400">
-            Primary Access: <span className="font-mono text-white">{CRM_OWNER_EMAIL}</span> or invited team email
+            Sign in with the owner account or an invited team seat
           </p>
         </div>
 
@@ -161,7 +162,7 @@ function AdminGate({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={CRM_OWNER_EMAIL}
+              placeholder="you@yourdesk.com"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#0D121D] border border-white/10 text-[#F8FAFC] font-mono text-xs focus:outline-none focus:border-[#D4AF37]/60"
               required
             />
@@ -195,7 +196,7 @@ function AdminGate({
           onClick={() => void handleGoogleSignIn()}
           className="w-full py-2.5 rounded-full border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-semibold text-white transition cursor-pointer"
         >
-          Continue with Google ({CRM_OWNER_EMAIL})
+          Continue with Google
         </button>
 
         <details className="border-t border-white/10 pt-4">
@@ -421,6 +422,7 @@ export const Admin: React.FC = () => {
   const ALL_TABS: { id: Tab; label: string; permission: CrmPermission; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", permission: "dashboard", icon: <BarChart3 className="w-4 h-4" /> },
     { id: "site_cms", label: "Site, Media & Alerts", permission: "dashboard", icon: <Globe2 className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "intake", label: "Intake Queue", permission: "leads", icon: <Users className="w-4 h-4 text-rose-300" /> },
     { id: "kanban_crm", label: "Dual Kanban & Ad ROI", permission: "leads", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsor_deals", label: "Ad Deals & Inventory", permission: "sponsors", icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "webinars_cms", label: "Webinars & Emailer", permission: "webinars", icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
@@ -484,7 +486,7 @@ export const Admin: React.FC = () => {
           <span className="font-bold text-sm tracking-tight text-white">IFX<span className="text-[#D4AF37]">Trades</span></span>
           <span className="text-white/20">|</span>
           <span className="font-mono text-xs text-white/60 uppercase tracking-wider truncate">
-            {sessionInfo.email || CRM_OWNER_EMAIL} · {sessionInfo.role}
+            {sessionInfo.email || "Authenticated desk seat"} · {sessionInfo.role}
           </span>
         </div>
         <button onClick={() => void logout()} className="flex items-center gap-1.5 text-xs font-mono text-white/50 hover:text-white transition-colors shrink-0 cursor-pointer">
@@ -537,6 +539,9 @@ export const Admin: React.FC = () => {
 
           {/* SITE CMS, MEDIA VAULT & PRO ALERT SUBSCRIBERS */}
           {tab === "site_cms" && <SiteControlManager />}
+
+          {/* UNVERIFIED INTAKE QUEUE (owner + invited leads seats) */}
+          {tab === "intake" && <IntakeQueue />}
 
           {/* DUAL KANBAN CRM & AD TELEMETRY */}
           {tab === "kanban_crm" && <DualKanbanCrm />}

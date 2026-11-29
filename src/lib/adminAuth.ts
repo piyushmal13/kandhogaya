@@ -1,4 +1,5 @@
-export const CRM_OWNER_EMAIL = "piyushmal1301@gmail.com";
+// The owner identity is resolved server-side from CRM_OWNER_EMAIL. It is never
+// bundled into client code: this file ships to every visitor's browser.
 
 export type CrmPermission =
   | "all"

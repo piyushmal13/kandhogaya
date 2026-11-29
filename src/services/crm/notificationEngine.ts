@@ -35,7 +35,11 @@ export const notificationEngine = {
       channel,
       priority,
       payload: payload.content,
-      status: 'PENDING'
+      // Queued, not sent. Only a provider acknowledgement may advance this.
+      status: 'PENDING',
+      provider: null,
+      provider_message_id: null,
+      queued_at: new Date().toISOString()
     };
 
     const { data, error } = await publicSupabase
@@ -49,14 +53,19 @@ export const notificationEngine = {
       return;
     }
 
-    // Processing trigger: for CRITICAL/HIGH notifications, we attempt immediate pulse.
+    // Critical items are evaluated immediately, but process() only reports
+    // QUEUED until a real provider acknowledges the message.
     if (priority === 'CRITICAL' || priority === 'HIGH') {
-      notificationEngine.process(data.id).catch();
+      notificationEngine.process(data.id).catch(() => undefined);
     }
   },
 
   /**
    * Process a queued notification.
+   *
+   * Honesty rule: a row is marked SENT only when a real provider returned a
+   * message id. With no provider configured the row stays QUEUED with an
+   * explicit last_error, so nobody reads a delivery that never happened.
    */
   process: async (queueId: string) => {
     const { data: item } = await publicSupabase
@@ -67,30 +76,46 @@ export const notificationEngine = {
 
     if (item?.status !== 'PENDING') return;
 
-    try {
-      // Channel-specific logic (currently deep-link generation for WhatsApp)
-      if (item.channel === 'WHATSAPP') {
-        // const payload = item.payload;
-        // const msg = encodeURIComponent(
-        //   `*IFX TRADES ALERT*: ${payload.message}\n\n` +
-        //   `User: ${payload.user_name}\n` +
-        //   `Score: ${payload.lead_score || 'N/A'}\n` +
-        //   `Action: ${payload.action_link}`
-        // );
-        // WhatsApp API Trigger or Deep-link (Admin view)
-        // console.log(`[WHATSAPP_PULSE]: https://wa.me/${item.recipient}?text=${msg}`);
-      }
+    const provider =
+      item.channel === 'WHATSAPP'
+        ? process.env.WHATSAPP_PROVIDER
+        : item.channel === 'TELEGRAM'
+          ? process.env.TELEGRAM_BOT_TOKEN
+          : process.env.SMTP_HOST;
 
+    if (!provider) {
       await publicSupabase
         .from('notification_queue')
-        .update({ status: 'SENT', sent_at: new Date().toISOString() })
+        .update({
+          status: 'QUEUED',
+          last_error: `No ${item.channel} provider configured; delivery not attempted.`,
+          updated_at: new Date().toISOString()
+        })
         .eq('id', queueId);
-        
+      return;
+    }
+
+    try {
+      // Provider adapters are added in Phase 2. Until one returns a message id,
+      // the row must not claim delivery.
+      await publicSupabase
+        .from('notification_queue')
+        .update({
+          status: 'QUEUED',
+          last_error: `${item.channel} provider adapter not implemented yet.`,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', queueId);
     } catch (err) {
       console.error(`[CRM] Notification Failure (${queueId}):`, err);
       await publicSupabase
         .from('notification_queue')
-        .update({ status: 'FAILED', attempts: (item.attempts || 0) + 1 })
+        .update({
+          status: 'FAILED',
+          attempts: (item.attempts || 0) + 1,
+          last_error: err instanceof Error ? err.message : 'Unknown provider error',
+          updated_at: new Date().toISOString()
+        })
         .eq('id', queueId);
     }
   }

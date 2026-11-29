@@ -168,7 +168,18 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
       expect(res.data.error).toContain("A valid email is required");
     });
 
-    it("identifies contact with progressive UTM capture", async () => {
+    it("refuses to create a CRM contact without an owner or seat identity", async () => {
+      const { req, res } = createMockReqRes({
+        body: { email: "operator@hedgefund.sg", segment: "b2b_client" }
+      });
+      await CrmController.identifyContact(req, res);
+
+      // Previously this returned 200 + a fabricated `sim-contact-<ts>` id.
+      expect([409, 503]).toContain(res.statusCode);
+      expect(res.data.success).toBe(false);
+    });
+
+    it("never fabricates a contact id when storage is unavailable", async () => {
       const { req, res } = createMockReqRes({
         body: {
           email: "operator@hedgefund.sg",
@@ -179,12 +190,13 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
           utm_campaign: "q4_algo_pilot"
         }
       });
+      req.crmPrincipal = { authorized: true, userId: "33333333-3333-3333-3333-333333333333", email: "seat@ifxtrades.com", role: "ACCOUNT_MANAGER", permissions: ["leads"] };
+
       await CrmController.identifyContact(req, res);
 
-      expect(res.statusCode).toBe(200);
-      expect(res.data.success).toBe(true);
-      expect(res.data.data.email).toBe("operator@hedgefund.sg");
-      expect(res.data.data.segment).toBe("b2b_client");
+      expect([403, 503]).toContain(res.statusCode);
+      expect(res.data.success).toBe(false);
+      expect(JSON.stringify(res.data)).not.toContain("sim-contact");
     });
   });
 
@@ -222,8 +234,16 @@ describe("Ecosystem Backend Controllers — Community, Webinars, Promotions & CR
         headers: { "x-admin-key": "unit-test-admin-secret" }
       });
       await PromotionsController.createPromotion(authReq, authRes);
-      expect(authRes.statusCode).toBe(201);
-      expect(authRes.data.success).toBe(true);
+      // The claim under test is the admin gate: an authenticated key must not be
+      // rejected with 403. The write itself needs a live database, so a storage
+      // outage (503) is honest and must not be mistaken for an auth failure.
+      expect(authRes.statusCode).not.toBe(403);
+      if (authRes.statusCode === 201) {
+        expect(authRes.data.success).toBe(true);
+      } else {
+        expect(authRes.data.success).toBe(false);
+        expect(String(authRes.data.error)).not.toContain("Forbidden");
+      }
     });
   });
 });

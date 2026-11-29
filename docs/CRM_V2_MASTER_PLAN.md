@@ -23,6 +23,28 @@ What blocks "advanced": there is **no single source of truth**, **no single life
 
 ---
 
+## 1.1 Owner decisions (locked 2026-11-29)
+
+These answers supersede the open questions in section 7 where they overlap.
+
+| Question | Decision |
+|---|---|
+| Which motion first | **All inbound is captured**, but the desk rushes whoever shows full intent. B2B sponsor + bespoke algo still get the deepest pipeline; `$10 Tradebook` and webinar leads are captured and scored, not ignored. |
+| One person, many roles | **One person + memberships** (default accepted). |
+| Which store owns truth | **Supabase canonical; Turso telemetry/cache only.** |
+| Anonymous visitor creating a CRM record | **No.** Only the owner and owner-approved seats can create a `crm_leads_contacts` row. Website, Meta and WhatsApp leads land in the unverified `crm_intake` queue and must be promoted by a seat. |
+| Shared `x-admin-key` | Kept only as owner break-glass; CRM writes now require a resolved principal with module permission. |
+| Employee access | Owner grants a seat (`crm_staff_seats`) with explicit module permissions; every CRM surface checks the permission, not just "is signed in". |
+
+Consequences already implemented in Phase 0 (see section 9a):
+
+- `POST /api/v2/intake` is the only public write path; it writes `crm_intake` + an audit row and never an owned pipeline record.
+- `POST /api/crm/identify` is authenticated and no longer fabricates `sim-contact-<ts>` ids.
+- Intent is a deterministic, explainable score with `hot | warm | cold` tiers, so "rush the interested ones" is a sort order, not a hunch.
+- The owner identity is read from `CRM_OWNER_EMAIL` server-side and is no longer bundled into the public admin page.
+
+---
+
 ## 2. Verified inventory — six CRMs and four stores
 
 | # | Surface | Store | Entry point | Lifecycle vocabulary |
@@ -307,6 +329,32 @@ Explicitly **not** recommended now: rebuilding the UI, adding more dashboards, m
 8. Update `scripts/verify-api-route-parity` expectations and `docs/IFX_BUSINESS_OS_CRM.md` route matrix.
 
 **Definition of done:** a submitted form creates exactly one person + one activity + one event in Supabase with Turso disabled; the operator sees it in the Kanban and the Leads Register; `npm run lint`, `npm run verify:api-parity`, and the CRM suites are green.
+
+---
+
+## 9a. Phase 0 — shipped in this branch
+
+| Change | File(s) |
+|---|---|
+| Unverified intake queue, intake audit, owner seat table, honest notification columns, `leads` reconciliation | `supabase/migrations/20261202_crm_intake_and_access.sql` |
+| Single capture service (validation, dedupe by normalized email, deterministic intent score, audit event, legacy projection) | `server-api/services/leadIntakeService.ts` |
+| Public capture + owner-only list/review/promote/discard | `server-api/controllers/IntakeController.ts` |
+| `/api/leads` now delegates and returns `503 INTAKE_PERSIST_FAILED` instead of fake `200` | `server-api/controllers/LeadController.ts`, `api/_index.ts` |
+| `/api/v2/intake` registered in **both** runtimes (193 / 193 routes) | `server.ts`, `api/_index.ts` |
+| `/api/crm/identify` authenticated, owner = acting seat, no `sim-contact` fallback | `server.ts`, `api/_index.ts`, `server-api/controllers/CrmController.ts` |
+| Owner + seat principal with `userId`, Postgres seat lookup, module permissions | `server-api/utils/crmAccess.ts` |
+| Kanban / promotions / identify gated by module permission | `server.ts`, `api/_index.ts` |
+| Owner email removed from client bundle and `/admin` login copy | `src/lib/adminAuth.ts`, `src/pages/Admin.tsx` |
+| Intake Queue screen with hot/warm/cold triage, promote and discard | `src/components/crm/IntakeQueue.tsx`, `src/pages/Admin.tsx` |
+| Algo Studio brief repointed from `/api/crm/identify` to `/api/v2/intake` | `src/components/home/AlgoStudioModal.tsx` |
+| No fabricated re-engagement signals; priority derives from the stored score | `src/services/crm/retentionEngine.ts` |
+| Notifications stay `QUEUED` until a provider returns a message id | `src/services/crm/notificationEngine.ts` |
+| Baseline webinar catalogue actually merged on an empty database | `server-api/controllers/WebinarController.ts` |
+| Intake regression suite (persist, dedupe, honest failure, invalid email, deterministic score) | `src/services/__tests__/leadIntake.test.ts` |
+
+**Verification:** `npx tsc --noEmit` exit 0 · `npm run verify:api-parity` 193 / 193 · CRM controller + intake suites 19 / 19 passing (previously 2 red).
+
+**Still open before Phase 1:** production row counts, staging Supabase project, scheduler choice (Vercel cron vs n8n), and one real notification provider (Q16/Q17).
 
 ---
 

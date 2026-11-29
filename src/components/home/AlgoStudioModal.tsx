@@ -30,7 +30,9 @@ export const AlgoStudioModal: React.FC<AlgoStudioModalProps> = ({ isOpen, onClos
     const attribution = getAttribution();
 
     try {
-      const res = await fetch("/api/crm/identify", {
+      // Public capture goes to the unverified intake queue, never straight into
+      // a CRM pipeline owned by an admin.
+      const res = await fetch("/api/v2/intake", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -38,7 +40,8 @@ export const AlgoStudioModal: React.FC<AlgoStudioModalProps> = ({ isOpen, onClos
           email: email.trim().toLowerCase(),
           phone_or_telegram: telegramHandle.trim() || undefined,
           segment: targetType === "fund_desk" ? "b2b_client" : "trader",
-          source: "algo_studio_brief",
+          lead_type: "custom_algo",
+          source_channel: "algo_studio_brief",
           notes: `Bespoke Algo Brief [${platform} / ${targetType}]: ${strategyBrief.trim()}`,
           utm_source: attribution.ref,
           utm_campaign: attribution.campaign,
