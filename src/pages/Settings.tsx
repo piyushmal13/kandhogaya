@@ -280,7 +280,7 @@ export const Settings = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="w-full rounded-xl border border-white/5 bg-black/40 px-5 py-3.5 pr-12 text-white outline-none focus:border-emerald-500/30 transition-all font-mono text-sm"
-                        placeholder="••••••••"
+                        placeholder=" | | | | | | | | "
                       />
                       <button
                         type="button"
@@ -302,7 +302,7 @@ export const Settings = () => {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       className="w-full rounded-xl border border-white/5 bg-black/40 px-5 py-3.5 text-white outline-none focus:border-emerald-500/30 transition-all font-mono text-sm"
-                      placeholder="••••••••"
+                      placeholder=" | | | | | | | | "
                     />
                   </div>
 

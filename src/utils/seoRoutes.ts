@@ -53,7 +53,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, regulated forex brokers, raw ECN spread comparison`,
   },
   "/calculators": {
-    title: "10 Forex Calculators  -  Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
+    title: "10 Forex Calculators - Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
     description:
       "Calculate exact lot sizes for XAUUSD, EURUSD, GBPUSD, USDJPY & BTCUSD with live rates, Kelly criterion & prop-firm drawdown thresholds.",
     keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator`,
@@ -77,7 +77,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, forex trading community, telegram trading desk`,
   },
   "/pricing": {
-    title: "Transparent Pricing  -  Tradebook Pro ($10/mo) & Custom Algos | IFXTrades",
+    title: "Transparent Pricing - Tradebook Pro ($10/mo) & Custom Algos | IFXTrades",
     description:
       "Compare Free Tradebook Starter, $10/30-day Tradebook Pro Pass, and milestone-based Custom Algo Engineering.",
     keywords: `${BASE_KEYWORDS}, tradebook pro pricing, custom algo quote`,

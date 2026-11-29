@@ -138,7 +138,7 @@ export const LiveMacroTicker: React.FC = () => {
                   {pair.change}
                 </span>
               )}
-              <span className="text-white/20 pl-1.5">•</span>
+              <span className="text-white/20 pl-1.5"> | </span>
             </div>
           ))}
         </div>

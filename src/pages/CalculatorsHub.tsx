@@ -22,17 +22,7 @@ import {
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { marketService } from "../services/marketService";
 
-type TabType =
-  | "lot"
-  | "pip"
-  | "margin"
-  | "prop"
-  | "rr"
-  | "compound"
-  | "swap"
-  | "atr"
-  | "hedge"
-  | "kelly";
+type TabType = | "lot" | "pip" | "margin" | "prop" | "rr" | "compound" | "swap" | "atr" | "hedge" | "kelly";
 
 const VALID_TABS: TabType[] = ["lot", "pip", "margin", "prop", "rr", "compound", "swap", "atr", "hedge", "kelly"];
 

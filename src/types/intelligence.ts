@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS  -  Client-Facing Intelligence Types
+ * iFXTrades OS - Client-Facing Intelligence Types
  * Location: /src/types/intelligence.ts
  */
 

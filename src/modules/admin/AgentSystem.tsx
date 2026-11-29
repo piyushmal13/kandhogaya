@@ -114,7 +114,7 @@ export const AgentSystem = () => {
 
   const shareBdmSummary = (bdm: any) => {
     const link = `${window.location.origin}?ref=${bdm.code}`;
-    const text = `*IFX Trades  -  Business Development Partner Authorized*\n` +
+    const text = `*IFX Trades - Business Development Partner Authorized*\n` +
                  `Name: ${bdm.users?.full_name || 'N/A'}\n` +
                  `Email: ${bdm.users?.email || 'N/A'}\n` +
                  `Role: ${bdm.users?.role || 'agent'}\n` +
@@ -637,7 +637,7 @@ export const AgentSystem = () => {
                 <div className="flex gap-3">
                   <button 
                     onClick={() => {
-                      const text = `*IFX Trades  -  Business Development Partner Authorized*\n` +
+                      const text = `*IFX Trades - Business Development Partner Authorized*\n` +
                                    `Name: ${newBdmDetails.name}\n` +
                                    `Email: ${newBdmDetails.email}\n` +
                                    `Role: ${newBdmDetails.role.toUpperCase()}\n` +

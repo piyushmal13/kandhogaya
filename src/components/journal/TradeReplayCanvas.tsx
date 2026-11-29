@@ -307,7 +307,7 @@ export const TradeReplayCanvas: React.FC<TradeReplayCanvasProps> = ({ trade, can
             <span>EXCURSION REPLAY</span>
           </div>
           <span className="text-[#F8FAFC] font-bold text-sm tracking-wide">
-            {trade.symbol} • {trade.direction} {trade.lots}L
+            {trade.symbol} | {trade.direction} {trade.lots}L
           </span>
           <span className="text-slate-300 text-xs">#{trade.ticket}</span>
         </div>

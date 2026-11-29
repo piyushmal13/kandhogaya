@@ -173,7 +173,7 @@ function getToneClasses(tone: QueueItemTone): { iconBox: string; badge: string }
 }
 
 /**
- * PendingOrders  -  Repurposed as "Receipts, Custom Algo Scopes & Webinar Access"
+ * PendingOrders - Repurposed as "Receipts, Custom Algo Scopes & Webinar Access"
  * Combines authenticated payment receipts, verified crypto checkouts,
  * registered webinars, and custom algorithm engineering milestones.
  */
@@ -344,10 +344,10 @@ export const PendingOrders = () => {
         id: `receipt-${r.id}`,
         kind: "receipt",
         categoryLabel: "Payment Receipt",
-        title: r.product_id ? `Settlement • ${r.product_id}` : "$10 Tradebook Pass Receipt",
+        title: r.product_id ? `Settlement | ${r.product_id}` : "$10 Tradebook Pass Receipt",
         subtitle: r.rejection_reason
-          ? `${amountLabel} • ${r.rejection_reason}`
-          : `${amountLabel} • ${formatShortDate(r.created_at)}`,
+          ? `${amountLabel} | ${r.rejection_reason}`
+          : `${amountLabel} | ${formatShortDate(r.created_at)}`,
         timestamp: r.created_at,
         statusLabel,
         tone,
@@ -376,15 +376,15 @@ export const PendingOrders = () => {
       const isDeclined = proj.stage === "Archive/Decline";
       const quoteNote =
         typeof proj.quote_amount === "number" && proj.quote_amount > 0
-          ? ` • Quote ${proj.quote_currency ?? "USD"} ${proj.quote_amount.toLocaleString()}`
+          ? ` | Quote ${proj.quote_currency ?? "USD"} ${proj.quote_amount.toLocaleString()}`
           : "";
 
       items.push({
         id: `algo-${proj.id}`,
         kind: "custom_algo",
         categoryLabel: "Custom Algo Scope",
-        title: `${proj.reference_id} • ${proj.platform} (${proj.market})`,
-        subtitle: `${proj.delivery_status || "Milestone active"}${quoteNote} • ${formatShortDate(proj.created_at)}`,
+        title: `${proj.reference_id} | ${proj.platform} (${proj.market})`,
+        subtitle: `${proj.delivery_status || "Milestone active"}${quoteNote} | ${formatShortDate(proj.created_at)}`,
         timestamp: proj.created_at,
         statusLabel: proj.stage,
         tone: isDelivered ? "emerald" : isDeclined ? "rose" : "gold",

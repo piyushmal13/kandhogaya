@@ -8,14 +8,14 @@ const STEPS = [
   {
     icon: <Lightbulb className="w-8 h-8" />,
     title: "We Study the Markets",
-    description: "Our analysts read global macro data, central bank policy, and institutional order flow  -  the same signals Wall Street uses every day.",
+    description: "Our analysts read global macro data, central bank policy, and institutional order flow - the same signals Wall Street uses every day.",
     span: "col-span-12 md:col-span-7",
     color: "bg-blue-500/5 border-blue-500/20 text-blue-400"
   },
   {
     icon: <Code2 className="w-8 h-8" />,
     title: "We Build the Algorithm",
-    description: "Those insights become a coded, back-tested trading strategy  -  not a feeling or a hunch, but a rules-based engine.",
+    description: "Those insights become a coded, back-tested trading strategy - not a feeling or a hunch, but a rules-based engine.",
     span: "col-span-12 md:col-span-5",
     color: "bg-purple-500/5 border-purple-500/20 text-purple-400"
   },

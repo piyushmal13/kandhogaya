@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 /** 
- * InstitutionalBackground  -  Quantitative Command Center Layer
+ * InstitutionalBackground - Quantitative Command Center Layer
  * Mouse-reactive particle network. All rendering: canvas compositor.
  * NO layout thrash. NO reflows. Pure requestAnimationFrame.
  */
@@ -19,7 +19,7 @@ export const InstitutionalBackground = () => {
     let width = globalThis.innerWidth;
     let height = globalThis.innerHeight;
 
-    // Mouse tracking  -  reactive to cursor position
+    // Mouse tracking - reactive to cursor position
     const mouse = { x: width / 2, y: height / 2 };
 
     const onMouseMove = (e: MouseEvent) => {
@@ -50,7 +50,7 @@ export const InstitutionalBackground = () => {
     };
 
     const updateParticle = (p: Particle) => {
-      // Subtle mouse repulsion  -  responds to cursor, max 60px radius
+      // Subtle mouse repulsion - responds to cursor, max 60px radius
       const dx = p.x - mouse.x;
       const dy = p.y - mouse.y;
       const dist = Math.hypot(dx, dy);
@@ -60,7 +60,7 @@ export const InstitutionalBackground = () => {
         p.vy += (dy / dist) * force * 0.25;
       }
 
-      // Velocity damping  -  precision drift
+      // Velocity damping - precision drift
       p.vx *= 0.98;
       p.vy *= 0.98;
 
@@ -99,7 +99,7 @@ export const InstitutionalBackground = () => {
     const animate = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Institutional grid  -  80px cell, ultra-low opacity
+      // Institutional grid - 80px cell, ultra-low opacity
       ctx.strokeStyle = 'rgba(16, 185, 129, 0.015)';
       ctx.lineWidth = 1;
       const gridSize = 80;
@@ -113,7 +113,7 @@ export const InstitutionalBackground = () => {
       // Particles
       particles.forEach(p => { updateParticle(p); drawParticle(p); });
 
-      // Connections  -  emerald network lines
+      // Connections - emerald network lines
       ctx.lineWidth = 0.35;
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {

@@ -219,7 +219,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-slate-400">
-              Active trader discussion • Moderated against external signal links.
+              Active trader discussion | Moderated against external signal links.
             </p>
             <button
               type="submit"
@@ -242,7 +242,7 @@ export const BlogComments: React.FC<BlogCommentsProps> = ({ postSlug, collapsibl
             <p className="text-xs text-slate-500">Loading discussion...</p>
           ) : comments.length === 0 ? (
             <p className="text-xs text-slate-400">
-              No comments yet  -  share your level or desk view above.
+              No comments yet - share your level or desk view above.
             </p>
           ) : (
             comments.map((comment) => (

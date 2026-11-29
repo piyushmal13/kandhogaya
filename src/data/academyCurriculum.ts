@@ -30,24 +30,18 @@ export const ACADEMY_TRACKS: AcademyTrack[] = [
     id: "track-01",
     number: "Track 01",
     title: "Complete Zero-to-Mastery Trading Manual",
-    subtitle: "100% Free Open-Access Track  -  6 structured 1-hour lessons taking you from core market mechanics to systematic execution mastery.",
+    subtitle: "100% Free Open-Access Track - 6 structured 1-hour lessons taking you from core market mechanics to systematic execution mastery.",
     isFree: true,
     level: "Zero to Mastery",
-    duration: "6 Lessons • 6.0 hrs",
+    duration: "6 Lessons | 6.0 hrs",
     lessons: [
       {
         id: "t1-l1",
-        title: "Lesson 01 • Currency Mechanics, Pips, Lots, Leverage & True Spread Cost",
+        title: "Lesson 01 | Currency Mechanics, Pips, Lots, Leverage & True Spread Cost",
         duration: "60 min",
         summary: "Start from zero: how FX quotes work, exact pip math, contract sizing, leverage vs. risk, and why ECN spreads matter.",
         content: `### 1. How a Currency Pair Is Quoted & Priced
-Every forex quote compares a **base currency** against a **quote currency**. In \`EUR/USD = 1.08500\`, 1 Euro costs 1.08500 US Dollars. If the price moves to \`1.08600\`, the Euro gained \`10.0 pips\`.
-
-- **Standard Pip Definition:** For USD, EUR, GBP, AUD pairs quoted to 5 decimals, \`1 pip = 0.0001\` (4th decimal). The 5th decimal is a \`pipette\` (0.1 pip). For \`USD/JPY\` and JPY crosses, \`1 pip = 0.01\` (2nd decimal). For \`XAU/USD\` (Spot Gold), a \`$1.00\` move equals \`10 pips\` (or \`100 points\` on MT5).
-- **Contract Sizing (Lots):**
-  - **Standard Lot (1.00):** \`100,000\` units of base currency (~\\$10.00 per pip on EUR/USD).
-  - **Mini Lot (0.10):** \`10,000\` units (~\\$1.00 per pip on EUR/USD).
-  - **Micro Lot (0.01):** \`1,000\` units (~\\$0.10 per pip on EUR/USD).
+Every forex quote compares a **base currency** against a **quote currency**. In \`EUR/USD = 1.08500\`, 1 Euro costs 1.08500 US Dollars. If the price moves to \`1.08600\`, the Euro gained \`10.0 pips\`. - **Standard Pip Definition:** For USD, EUR, GBP, AUD pairs quoted to 5 decimals, \`1 pip = 0.0001\` (4th decimal). The 5th decimal is a \`pipette\` (0.1 pip). For \`USD/JPY\` and JPY crosses, \`1 pip = 0.01\` (2nd decimal). For \`XAU/USD\` (Spot Gold), a \`$1.00\` move equals \`10 pips\` (or \`100 points\` on MT5). - **Contract Sizing (Lots):** - **Standard Lot (1.00):** \`100,000\` units of base currency (~\\$10.00 per pip on EUR/USD). - **Mini Lot (0.10):** \`10,000\` units (~\\$1.00 per pip on EUR/USD). - **Micro Lot (0.01):** \`1,000\` units (~\\$0.10 per pip on EUR/USD).
 
 ### 2. Margin vs. True Risk (The First Beginner Trap)
 High leverage (e.g., \`1:500\`) only lowers the **margin deposit** required to open a trade; it does **not** force higher risk unless you oversize your lot volume. Always calculate lot size from your **Stop Loss distance**, never from available margin.
@@ -63,14 +57,11 @@ $$\\text{Round-Turn Cost} = \\text{Spread (pips)} + \\frac{\\text{Commission (\\
       },
       {
         id: "t1-l2",
-        title: "Lesson 02 • Price Action Structure, Equilibrium & Multi-Timeframe Context",
+        title: "Lesson 02 | Price Action Structure, Equilibrium & Multi-Timeframe Context",
         duration: "60 min",
         summary: "Reading swing highs/lows, structural breaks (BOS), trend vs. range regimes, and top-down bias mapping.",
         content: `### 1. Defining Objective Market Structure
-Forget cluttered indicators. Price moves between **liquidity pools** through alternating phases of **expansion** and **consolidation**:
-- **Bullish Trend Structure:** Ascending Higher Highs (HH) and Higher Lows (HL). Bullish bias holds while the most recent protected HL remains unbroken on a candle close.
-- **Bearish Trend Structure:** Descending Lower Lows (LL) and Lower Highs (LH). Bearish bias holds until a Lower High breaks decisively.
-- **Structural Shift vs. Sweep:** A wick spiking briefly above a prior high followed by an immediate close back inside the range is a **liquidity sweep**, not a confirmed trend reversal. Wait for a body close beyond structural swings.
+Forget cluttered indicators. Price moves between **liquidity pools** through alternating phases of **expansion** and **consolidation**: - **Bullish Trend Structure:** Ascending Higher Highs (HH) and Higher Lows (HL). Bullish bias holds while the most recent protected HL remains unbroken on a candle close. - **Bearish Trend Structure:** Descending Lower Lows (LL) and Lower Highs (LH). Bearish bias holds until a Lower High breaks decisively. - **Structural Shift vs. Sweep:** A wick spiking briefly above a prior high followed by an immediate close back inside the range is a **liquidity sweep**, not a confirmed trend reversal. Wait for a body close beyond structural swings.
 
 ### 2. Top-Down Desk Workflow (HTF to LTF)
 1. **Daily / Weekly Chart:** Identify major external high/low liquidity levels and multi-day trend bias.
@@ -84,27 +75,18 @@ If Daily \`EUR/USD\` is trending higher after holding support at \`1.0800\`, wai
       },
       {
         id: "t1-l3",
-        title: "Lesson 03 • Session Liquidity Hand-Offs: Asia, London, NY & Rollover",
+        title: "Lesson 03 | Session Liquidity Hand-Offs: Asia, London, NY & Rollover",
         duration: "60 min",
         summary: "When institutional order flow enters the market, how session ranges form, and why mid-session chop destroys win rates.",
         content: `### 1. The 24-Hour Global Liquidity Clock (GMT / UTC)
-Currency volatility is strongly time-of-day dependent because institutional clearing desks operate on regional banking hours:
-
-| Session Window | Core Time (GMT) | Typical Behavior | Desk Playbook |
-| :--- | :--- | :--- | :--- |
-| **Asian Range** | \`00:00 - 06:00\` | Lower FX volume, mean-reverting range formation (exception: JPY/AUD news) | Mark High & Low of Asian Box; avoid forced trend entries |
-| **London Open** | \`07:00 - 10:30\` | Institutional sweep of Asian extreme followed by true daily expansion | Wait for initial sweep + reclaim before committing |
-| **NY Overlap** | \`13:00 - 16:30\` | Highest combined liquidity, US macro data (\`13:30 GMT\`), Gold volatility peak | Primary execution window for EUR/USD, XAU/USD, US Indices |
-| **Bank Rollover** | \`21:30 - 23:00\` | Thin order books, widening spreads (\`3x-10x\`), swap accounting | Hard No-Trade Gate; avoid tight intraday stops |
-
-### 2. Why Overtrading Fails Between Sessions
+Currency volatility is strongly time-of-day dependent because institutional clearing desks operate on regional banking hours: | Session Window | Core Time (GMT) | Typical Behavior | Desk Playbook | | :--- | :--- | :--- | :--- | | **Asian Range** | \`00:00 - 06:00\` | Lower FX volume, mean-reverting range formation (exception: JPY/AUD news) | Mark High & Low of Asian Box; avoid forced trend entries | | **London Open** | \`07:00 - 10:30\` | Institutional sweep of Asian extreme followed by true daily expansion | Wait for initial sweep + reclaim before committing | | **NY Overlap** | \`13:00 - 16:30\` | Highest combined liquidity, US macro data (\`13:30 GMT\`), Gold volatility peak | Primary execution window for EUR/USD, XAU/USD, US Indices | | **Bank Rollover** | \`21:30 - 23:00\` | Thin order books, widening spreads (\`3x-10x\`), swap accounting | Hard No-Trade Gate; avoid tight intraday stops | ### 2. Why Overtrading Fails Between Sessions
 Most losing discretionary trades occur during **dead liquidity hours** (\`10:30-12:30 GMT\` London lunch or after \`17:00 GMT\` NY close). Restricting your execution to just 2-3 high-liquidity hours daily raises signal-to-noise ratio without changing your strategy indicators.`,
         qaPrompt: "Why should intraday traders enforce a hard 'No-New-Entry' gate between 21:30 and 23:00 GMT?",
         qaAnswer: "Interbank liquidity thins dramatically around daily rollover settlement, widening spreads and triggering unnecessary stop-outs from transient quote gaps."
       },
       {
         id: "t1-l4",
-        title: "Lesson 04 • Non-Gaussian Position Sizing, Expectancy & Prop Drawdown Survival",
+        title: "Lesson 04 | Non-Gaussian Position Sizing, Expectancy & Prop Drawdown Survival",
         duration: "60 min",
         summary: "Dynamic lot math, R-multiples, fat-tailed losing streaks, and engineering risk to stay safely inside a <4.5% prop drawdown limit.",
         content: `### 1. Why Fixed-Lot Sizing Blows Funded Accounts
@@ -112,29 +94,22 @@ Financial returns exhibit **fat tails** and **volatility clustering**: losing st
 
 Use **equity-fractional dynamic sizing** on every ticket:
 
-$$\\text{Lots} = \\frac{\\text{Account Equity} \\times r}{\\text{Stop Loss (pips)} \\times \\text{Pip Value per Standard Lot}}$$
-
-- **Recommended Prop Evaluation Risk:** Keep per-trade risk $r \\in [0.25\\%, 0.50\\%]$. Even a worst-case 7-loss sequence at $0.4\\%$ per trade draws equity down only $-2.8\\%$, keeping a safe buffer inside $-4.5\\%$ daily and $-8\\%$ / $-10\\%$ trailing drawdown limits.
+$$\\text{Lots} = \\frac{\\text{Account Equity} \\times r}{\\text{Stop Loss (pips)} \\times \\text{Pip Value per Standard Lot}}$$ - **Recommended Prop Evaluation Risk:** Keep per-trade risk $r \\in [0.25\\%, 0.50\\%]$. Even a worst-case 7-loss sequence at $0.4\\%$ per trade draws equity down only $-2.8\\%$, keeping a safe buffer inside $-4.5\\%$ daily and $-8\\%$ / $-10\\%$ trailing drawdown limits.
 
 ### 2. Expectancy & Sample Size Discipline
 Edge is not judged on last Tuesday's win; it is defined over $50$ to $100$ trades by mathematical **Expectancy ($E$)**:
 
-$$E = (W \\times \\bar{R}_{\\text{win}}) - ((1 - W) \\times \\bar{R}_{\\text{loss}})$$
-
-- A \`40%\` win rate with \`+2.5R\` average winners and \`-1.0R\` strict stops produces: $E = (0.40 \\times 2.5) - (0.60 \\times 1.0) = +0.40\\text{R}$ per trade.
-- **Daily Circuit Breaker Rule:** Enforce a hard personal lock after \`-1.5%\` or \`-2.0%\` realized daily loss so emotional revenge ("tilt") never turns a normal red day into a breached account.`,
+$$E = (W \\times \\bar{R}_{\\text{win}}) - ((1 - W) \\times \\bar{R}_{\\text{loss}})$$ - A \`40%\` win rate with \`+2.5R\` average winners and \`-1.0R\` strict stops produces: $E = (0.40 \\times 2.5) - (0.60 \\times 1.0) = +0.40\\text{R}$ per trade. - **Daily Circuit Breaker Rule:** Enforce a hard personal lock after \`-1.5%\` or \`-2.0%\` realized daily loss so emotional revenge ("tilt") never turns a normal red day into a breached account.`,
         qaPrompt: "If a system has a 45% win rate, 2.0R average win, and 1.0R average loss, what is its mathematical expectancy per trade?",
         qaAnswer: "(0.45 × 2.0) - (0.55 × 1.0) = 0.90 - 0.55 = +0.35R expected gain per trade over a large sample."
       },
       {
         id: "t1-l5",
-        title: "Lesson 05 • Central Bank Policy, Real Yields & Macro News Risk Protocol",
+        title: "Lesson 05 | Central Bank Policy, Real Yields & Macro News Risk Protocol",
         duration: "60 min",
         summary: "How Fed/ECB/BoE policy cycles, US 10Y real yields, CPI, FOMC, and NFP drive multi-week currency & Gold trends.",
         content: `### 1. What Actually Drives Multi-Week FX & Gold Trends
-Technical levels dictate *where* to execute, but **interest-rate differentials** and **real yields** dictate *why* institutional capital flows across weeks:
-- **G10 FX & 2Y Yield Spreads:** When market pricing expects the Federal Reserve to stay tighter than the ECB, the US-Germany 2-Year yield spread widens, creating sustained tailwinds for USD over EUR.
-- **Spot Gold (XAU/USD) & Real Yields:** Non-yielding Gold trades inversely to US 10-Year TIPS **real yields** ($r_{\\text{real}} = y_{\\text{nominal}} - \\pi_{\\text{expected}}$). Rising real yields pressure Gold lower; falling real yields or dovish Fed pivots accelerate Gold upward.
+Technical levels dictate *where* to execute, but **interest-rate differentials** and **real yields** dictate *why* institutional capital flows across weeks: - **G10 FX & 2Y Yield Spreads:** When market pricing expects the Federal Reserve to stay tighter than the ECB, the US-Germany 2-Year yield spread widens, creating sustained tailwinds for USD over EUR. - **Spot Gold (XAU/USD) & Real Yields:** Non-yielding Gold trades inversely to US 10-Year TIPS **real yields** ($r_{\\text{real}} = y_{\\text{nominal}} - \\pi_{\\text{expected}}$). Rising real yields pressure Gold lower; falling real yields or dovish Fed pivots accelerate Gold upward.
 
 ### 2. Pre-News Risk Protocol Around CPI, FOMC & NFP
 1. Check the **IFXTrades Economic Calendar** every Sunday and each morning before London Open.
@@ -146,7 +121,7 @@ Technical levels dictate *where* to execute, but **interest-rate differentials**
       },
       {
         id: "t1-l6",
-        title: "Lesson 06 • Mastery Playbook: White-Box Rules, MT5 Execution & Tradebook Loop",
+        title: "Lesson 06 | Mastery Playbook: White-Box Rules, MT5 Execution & Tradebook Loop",
         duration: "60 min",
         summary: "Assembling your single written trading plan, automating discipline checks, auditing slippage, and running weekly Tradebook forensics.",
         content: `### 1. From Knowledge to Repeatable Execution
@@ -157,10 +132,7 @@ Profitable desks do not improvise mid-candle. Every setup in your written playbo
 4. **No-Trade Disqualifiers:** Max spread threshold exceeded, daily loss circuit breaker hit, or Tier-1 news < 15 minutes away.
 
 ### 2. The Continuous Tradebook Feedback Loop
-Open the **IFXTrades Tradebook** after every session:
-- Log every ticket immediately via the **MT5 Quick Ticket** (or auto-sync via MT5 statement/webhook) tagging setup setup-type, stop placement, and macro catalyst window.
-- Review your **Weekly Expectancy, Drawdown Curve & Profit Factor** every Sunday: cut the single worst-performing setup/session window first before trying to tweak winning setups.
-- Once rules are 100% deterministic with zero ambiguity, you are ready to verify them algorithmically using the **Strategy Risk Auditor** or commission white-box MQL5 automation.`,
+Open the **IFXTrades Tradebook** after every session: - Log every ticket immediately via the **MT5 Quick Ticket** (or auto-sync via MT5 statement/webhook) tagging setup setup-type, stop placement, and macro catalyst window. - Review your **Weekly Expectancy, Drawdown Curve & Profit Factor** every Sunday: cut the single worst-performing setup/session window first before trying to tweak winning setups. - Once rules are 100% deterministic with zero ambiguity, you are ready to verify them algorithmically using the **Strategy Risk Auditor** or commission white-box MQL5 automation.`,
         qaPrompt: "What single weekly Tradebook audit action usually improves net P&L faster than hunting for new entry indicators?",
         qaAnswer: "Filtering out your worst-performing session hour or violating-discipline trade category (e.g., rollover trades or pre-CPI impulses) immediately removes negative-expectancy drag."
       }
@@ -173,7 +145,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Intermediate",
-    duration: "3 Lessons • 4.0 hrs",
+    duration: "3 Lessons | 4.0 hrs",
     lessons: [
       {
         id: "t2-l1",
@@ -211,7 +183,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Advanced",
-    duration: "3 Lessons • 4.5 hrs",
+    duration: "3 Lessons | 4.5 hrs",
     lessons: [
       {
         id: "t3-l1",
@@ -249,7 +221,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Quantitative",
-    duration: "3 Lessons • 3.5 hrs",
+    duration: "3 Lessons | 3.5 hrs",
     lessons: [
       {
         id: "t4-l1",
@@ -287,7 +259,7 @@ Open the **IFXTrades Tradebook** after every session:
     subtitle: "Unlock via Partner Broker Account or Course Pass",
     isFree: false,
     level: "Engineering",
-    duration: "3 Lessons • 5.0 hrs",
+    duration: "3 Lessons | 5.0 hrs",
     lessons: [
       {
         id: "t5-l1",

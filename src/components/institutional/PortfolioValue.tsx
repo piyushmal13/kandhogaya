@@ -134,7 +134,7 @@ function formatSignedUsd(value: number): string {
 }
 
 /**
- * PortfolioValue  -  Repurposed as "Trading & Entitlement Snapshot"
+ * PortfolioValue - Repurposed as "Trading & Entitlement Snapshot"
  * Displays real Tradebook Pass entitlement, synced Tradebook metrics,
  * verified webinar registrations, and IB Partner code status.
  */
@@ -379,7 +379,7 @@ export function PortfolioValue() {
                 ? `Verified TX: ${activeTxHash ? `${activeTxHash.slice(0, 10)}...` : "On-chain"}`
                 : isProPassActive
                   ? "Full Tradebook analytics enabled"
-                  : "Core trade log ready • $10 pass optional"}
+                  : "Core trade log ready | $10 pass optional"}
             </p>
           </div>
         </div>
@@ -475,7 +475,7 @@ export function PortfolioValue() {
                   </button>
                 </div>
                 <p className="text-xs text-[#CBD5E1] mt-1">
-                  {snapshot.partnerRegistrations} registrations • {snapshot.partnerClicks} clicks
+                  {snapshot.partnerRegistrations} registrations | {snapshot.partnerClicks} clicks
                 </p>
               </>
             ) : referredCode ? (

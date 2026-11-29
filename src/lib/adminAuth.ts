@@ -1,16 +1,6 @@
 export const CRM_OWNER_EMAIL = "piyushmal1301@gmail.com";
 
-export type CrmPermission =
-  | "all"
-  | "dashboard"
-  | "webinars"
-  | "sponsors"
-  | "leads"
-  | "coupons"
-  | "blogs"
-  | "algos"
-  | "broadcast"
-  | "ai_ops";
+export type CrmPermission = | "all" | "dashboard" | "webinars" | "sponsors" | "leads" | "coupons" | "blogs" | "algos" | "broadcast" | "ai_ops";
 
 export const CRM_PERMISSION_OPTIONS: { id: Exclude<CrmPermission, "all">; label: string }[] = [
   { id: "dashboard", label: "Dashboard Overview" },

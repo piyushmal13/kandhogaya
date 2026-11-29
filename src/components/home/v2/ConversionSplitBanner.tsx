@@ -41,7 +41,7 @@ export const ConversionSplitBanner: React.FC = () => {
             <div className="space-y-6 relative z-10">
               <div className="flex items-center justify-between">
                 <span className="px-3.5 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[9px] font-black uppercase tracking-widest">
-                  Live Desk Broadcast • Every Sunday
+                  Live Desk Broadcast | Every Sunday
                 </span>
                 <span className="flex items-center gap-1.5 text-xs font-mono font-bold text-[#10B981]">
                   <span className="w-2 h-2 rounded-full bg-[#10B981] animate-ping" />
@@ -81,9 +81,9 @@ export const ConversionSplitBanner: React.FC = () => {
 
               <div className="flex items-center gap-4 text-xs text-white/50 pt-2 font-mono">
                 <span>Free Community Access</span>
-                <span>•</span>
+                <span> | </span>
                 <span>Zoom / YouTube Live</span>
-                <span>•</span>
+                <span> | </span>
                 <span>Q&amp;A Included</span>
               </div>
             </div>
@@ -104,7 +104,7 @@ export const ConversionSplitBanner: React.FC = () => {
             <div className="space-y-6 relative z-10">
               <div className="flex items-center justify-between">
                 <span className="px-3.5 py-1 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] font-mono text-[9px] font-black uppercase tracking-widest">
-                  Instant Digital Access • $10 Only
+                  Instant Digital Access | $10 Only
                 </span>
                 <span className="text-xs font-mono font-bold text-[#D4AF37]">
                   Instant Unlock

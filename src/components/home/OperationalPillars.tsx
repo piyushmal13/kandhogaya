@@ -213,28 +213,28 @@ export const OperationalPillars: React.FC<OperationalPillarsProps> = ({ onReques
               </div>
               <ul className="space-y-4">
                 <li className="flex gap-3">
-                  <span className="text-emerald-400 font-mono text-xs font-black">✓</span>
+                  <span className="text-emerald-400 font-mono text-xs font-bold">[YES]</span>
                   <div>
                     <h5 className="text-[11px] font-black uppercase text-white tracking-wider">Systematic Software Licensing</h5>
                     <p className="text-[10px] text-white/40 leading-relaxed font-bold uppercase tracking-wider mt-0.5">Handover of compiled MT5 EX5 binaries, volatility scripts, and custom execution algorithms directly to client environments.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="text-emerald-400 font-mono text-xs font-black">✓</span>
+                  <span className="text-emerald-400 font-mono text-xs font-bold">[YES]</span>
                   <div>
                     <h5 className="text-[11px] font-black uppercase text-white tracking-wider">Bespoke Engineering Desk</h5>
                     <p className="text-[10px] text-white/40 leading-relaxed font-bold uppercase tracking-wider mt-0.5">Custom development of low-latency FIX API bridge routers, systematic indicators, and drawdown safety layers on a project-by-project contract basis.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="text-emerald-400 font-mono text-xs font-black">✓</span>
+                  <span className="text-emerald-400 font-mono text-xs font-bold">[YES]</span>
                   <div>
                     <h5 className="text-[11px] font-black uppercase text-white tracking-wider">Broker & Liquidity Integrations</h5>
                     <p className="text-[10px] text-white/40 leading-relaxed font-bold uppercase tracking-wider mt-0.5">Partnership protocols with brokerage houses, including global outsourced developer staffing, liquidity bridge custom configurations, and margin education program setups.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="text-emerald-400 font-mono text-xs font-black">✓</span>
+                  <span className="text-emerald-400 font-mono text-xs font-bold">[YES]</span>
                   <div>
                     <h5 className="text-[11px] font-black uppercase text-white tracking-wider">Quantitative Research & Webinars</h5>
                     <p className="text-[10px] text-white/40 leading-relaxed font-bold uppercase tracking-wider mt-0.5">Publishing factual market structure models, ATR regime analysis spreadsheets, and hosting developer masterclasses for active clients.</p>
@@ -258,21 +258,21 @@ export const OperationalPillars: React.FC<OperationalPillarsProps> = ({ onReques
               </div>
               <ul className="space-y-4">
                 <li className="flex gap-3">
-                  <span className="text-amber-500 font-mono text-xs font-black">✕</span>
+                  <span className="text-slate-500 font-mono text-xs font-normal">[-]</span>
                   <div>
                     <h5 className="text-[11px] font-black uppercase text-white tracking-wider">No Capital Custody or Deposits</h5>
                     <p className="text-[10px] text-white/40 leading-relaxed font-bold uppercase tracking-wider mt-0.5">We do NOT accept trader deposits, execute account funding, or manage client capital. All operations are run strictly inside clients' self-hosted environments.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="text-amber-500 font-mono text-xs font-black">✕</span>
+                  <span className="text-slate-500 font-mono text-xs font-normal">[-]</span>
                   <div>
                     <h5 className="text-[11px] font-black uppercase text-white tracking-wider">No Brokerage or Clearing Affiliations</h5>
                     <p className="text-[10px] text-white/40 leading-relaxed font-bold uppercase tracking-wider mt-0.5">We are NOT a broker, clearinghouse, custodian, or financial intermediary. Clients maintain complete autonomy over their choice of execution counterparties.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="text-amber-500 font-mono text-xs font-black">✕</span>
+                  <span className="text-slate-500 font-mono text-xs font-normal">[-]</span>
                   <div>
                     <h5 className="text-[11px] font-black uppercase text-white tracking-wider">No Investment or Trade Advising</h5>
                     <p className="text-[10px] text-white/40 leading-relaxed font-bold uppercase tracking-wider mt-0.5">We do NOT provide retail trade recommendations, financial advice, or speculative return forecasts. All materials are delivered for educational and research parameters only.</p>

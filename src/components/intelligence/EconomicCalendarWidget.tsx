@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS  -  Canonical Economic Calendar Component
+ * iFXTrades OS - Canonical Economic Calendar Component
  * Location: /src/components/intelligence/EconomicCalendarWidget.tsx
  * 
  * Displays Phase 4 structured macroeconomic calendar releases.
@@ -47,7 +47,7 @@ export const EconomicCalendarWidget: React.FC<EconomicCalendarWidgetProps> = ({
       const d = new Date(iso);
       const date = d.toLocaleDateString([], { month: 'short', day: 'numeric', timeZone: 'UTC' });
       const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-      return `${date} • ${time} UTC`;
+      return `${date} | ${time} UTC`;
     } catch {
       return 'Scheduled';
     }

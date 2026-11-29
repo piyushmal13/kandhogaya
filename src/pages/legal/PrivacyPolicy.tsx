@@ -142,8 +142,7 @@ export const PrivacyPolicy = (): JSX.Element => (
           We retain account and inquiry records only as long as reasonably necessary to operate requested tools, maintain commercial settlement logs, and satisfy legal obligations. Subject to applicable privacy law, you may request access to, correction of, export of, or deletion of your personal records - and manage cookie or browser storage controls as described in our{" "}
           <Link to="/cookies" className={LINK_CLS}>
             Cookie Policy
-          </Link>
-           - by emailing{" "}
+          </Link> - by emailing{" "}
           <a href="mailto:support@ifxtrades.com" className={LINK_CLS}>
             support@ifxtrades.com
           </a>

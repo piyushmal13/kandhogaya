@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { formatDistanceToNow } from 'date-fns';
 
 /**
- * RiskMetrics  -  Account Health Overview
+ * RiskMetrics - Account Health Overview
  * Shows real account stats: active licenses, subscription status, and member age.
  */
 export function RiskMetrics() {

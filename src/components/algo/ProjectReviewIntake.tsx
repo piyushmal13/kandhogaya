@@ -249,7 +249,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
       {/* Compact Security Policy Note */}
       <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#D4AF37]/20 bg-[#D4AF37]/[0.05] px-3 py-2 text-[11px] text-[#CBD5E1]">
         <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
-        <span>Share rules only  -  never broker passwords or API secret keys.</span>
+        <span>Share rules only - never broker passwords or API secret keys.</span>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3.5">

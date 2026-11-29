@@ -70,7 +70,7 @@ export const ProfileBanner: React.FC<ProfileBannerProps> = ({
               {isProOnly ? "Institutional Tier Expansion" : "Enroll in Institutional Tiers"}
             </h3>
             <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">
-              {isProOnly ? "🚀 Upgrade to ELITE to unlock institutional algorithmic execution" : "🚀 Upgrade your plan to unlock full trading and execution power"}
+              {isProOnly ? "Upgrade to Pro to unlock institutional algorithmic execution" : "🚀 Upgrade your plan to unlock full trading and execution power"}
             </p>
           </div>
         </div>

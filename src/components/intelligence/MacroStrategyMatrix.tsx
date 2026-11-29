@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS  -  Quantitative Strategy Matrix Component
+ * iFXTrades OS - Quantitative Strategy Matrix Component
  * Location: /src/components/intelligence/MacroStrategyMatrix.tsx
  * 
  * Replaces fabricated win-rate percentages with authentic Quantitative Strategy

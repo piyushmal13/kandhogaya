@@ -169,7 +169,7 @@ export const TheMarketDesk: React.FC = () => {
               <Radio className="h-3.5 w-3.5 text-[#38BDF8]" />
               <span className="text-slate-300">LIVE FEED</span>
             </span>
-            <span className="hidden text-slate-600 md:inline">•</span>
+            <span className="hidden text-slate-600 md:inline"> | </span>
             <span className="hidden md:inline">Source: {activeQuote.source}</span>
           </div>
         </div>
@@ -385,7 +385,7 @@ export const TheMarketDesk: React.FC = () => {
                 <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
                 Indicative Mid-Rate Study
               </span>
-              <span>Execution Desk FIX 4.4 Engine • Low Latency</span>
+              <span>Execution Desk FIX 4.4 Engine | Low Latency</span>
             </div>
           </div>
 

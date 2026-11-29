@@ -1,5 +1,5 @@
 /**
- * IFXTrades Quantitative Systems  -  Real Historical OHLCV Candle Backtester
+ * IFXTrades Quantitative Systems - Real Historical OHLCV Candle Backtester
  * Location: src/utils/backtestEngine.ts
  *
  * Deterministic candle-by-candle simulation running on real historical high/low/close prices.

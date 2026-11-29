@@ -13,7 +13,7 @@ interface MarketItem {
 
 const SNAP = [0.16, 1, 0.3, 1] as const;
 
-/** Data Pulse  -  high fidelity data tape cell */
+/** Data Pulse - high fidelity data tape cell */
 const TickerCell = ({ item, idx }: { item: MarketItem; idx: number }) => (
   <div
     key={`${item.id}-${idx}`}

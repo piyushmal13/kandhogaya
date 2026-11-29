@@ -68,7 +68,7 @@ export const automationEngine = {
             channel: 'WHATSAPP',
             priority: 'HIGH',
             content: {
-              message: `🔥 Hot Lead Assigned: ${leadName} has been routed to you.`,
+              message: `Priority Lead Assigned: ${leadName} has been routed to you.`,
               user_name: agentProfile.full_name || 'Agent',
               lead_score: leadData.score,
               action_link: `/agent/leads/${leadId}`

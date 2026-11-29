@@ -212,7 +212,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
             </span>
           </div>
           <div className="text-[10px] font-mono text-slate-400">
-            Realtime Desk Network • Zero Custody
+            Realtime Desk Network | Zero Custody
           </div>
         </div>
 

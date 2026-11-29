@@ -300,7 +300,7 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="IFXTrades  -  Tradebook Pro, Micro News & Quantitative Infrastructure"
+        title="IFXTrades - Tradebook Pro, Micro News & Quantitative Infrastructure"
         description="Log MT5 trades fast with Tradebook Pro ($10/mo), read live Micro News with Desk Scenario Briefings, track CPI/FOMC catalysts, compare raw ECN brokers, or commission custom algos."
         path="/"
         keywords={[
@@ -327,7 +327,7 @@ export const Home: React.FC = () => {
             <div className="flex flex-col justify-between gap-8">
               <div className="space-y-5">
                 <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  {cms.hero_eyebrow} • Est. 2018
+                  {cms.hero_eyebrow} | Est. 2018
                 </div>
 
                 <h1 className="max-w-xl text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[44px]">
@@ -458,14 +458,14 @@ export const Home: React.FC = () => {
                       to="/calendar"
                       className="font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline"
                     >
-                      Full Calendar →
+                      Full Calendar &rarr;
                     </Link>
                   </div>
 
                   <div className="mt-2 divide-y divide-white/[0.06] text-xs">
                     {calendarPreview.length === 0 ? (
                       <Link to="/calendar" className="block py-3 text-slate-400 hover:text-[#D4AF37]">
-                        View weekly &amp; monthly macro catalyst schedule →
+                        View weekly &amp; monthly macro catalyst schedule &rarr;
                       </Link>
                     ) : (
                       calendarPreview.map((ev) => {
@@ -503,7 +503,7 @@ export const Home: React.FC = () => {
                               </div>
                             </div>
                             <span className="font-mono text-[10px] text-[#D4AF37] shrink-0">
-                              Impact →
+                              Impact &rarr;
                             </span>
                           </Link>
                         );
@@ -517,7 +517,7 @@ export const Home: React.FC = () => {
         </section>
 
         {/* =====================================================================
-            SECTION 2: SPONSORED PRODUCT SPOTLIGHT  -  FREE VS TRADEBOOK PRO ($10/30D)
+            SECTION 2: SPONSORED PRODUCT SPOTLIGHT - FREE VS TRADEBOOK PRO ($10/30D)
            ===================================================================== */}
         {cms.show_pro_tradebook_block && (
           <section className="border-b border-white/[0.08] bg-[#080B11] px-4 py-10 sm:px-8 lg:px-10">
@@ -525,7 +525,7 @@ export const Home: React.FC = () => {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                    Flagship Execution Diary • Free + Pro
+                    Flagship Execution Diary | Free + Pro
                   </div>
                   <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-3xl">
                     Built to save $1,000+ in repeated SL &amp; tilt mistakes
@@ -635,9 +635,9 @@ export const Home: React.FC = () => {
                       </Link>
                       <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#38BDF8] uppercase">
                         <span>{leadNews.category.replace("_", " ")}</span>
-                        <span>•</span>
+                        <span> | </span>
                         <span>{leadNews.impact} IMPACT</span>
-                        <span>•</span>
+                        <span> | </span>
                         <span className="text-[#D4AF37]">DESK SCENARIO READY</span>
                       </div>
                       <Link to={`/intelligence/${encodeURIComponent(leadNews.id)}`} state={{ article: leadNews }}>
@@ -679,13 +679,13 @@ export const Home: React.FC = () => {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-[10px] uppercase text-[#38BDF8]">
-                            {item.category.replace("_", " ")} • {item.impact}
+                            {item.category.replace("_", " ")} | {item.impact}
                           </div>
                           <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
                             {item.headline}
                           </h3>
                           <div className="mt-1 font-mono text-[10px] text-slate-500">
-                            {item.source} • Desk Scenario Brief →
+                            {item.source} | Desk Scenario Brief &rarr;
                           </div>
                         </div>
                       </Link>
@@ -867,7 +867,7 @@ export const Home: React.FC = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-emerald-300">{b.regulators.slice(0, 2).map((r) => r.split(" ")[0]).join(" • ")}</td>
+                        <td className="px-4 py-3.5 text-emerald-300">{b.regulators.slice(0, 2).map((r) => r.split(" ")[0]).join(" | ")}</td>
                         <td className="px-4 py-3.5 font-bold text-[#D4AF37]">{b.trust_score.toFixed(1)} / 10</td>
                         <td className="px-4 py-3.5 text-white">{b.raw_spread_eurusd.toFixed(2)} pip</td>
                         <td className="px-4 py-3.5 text-white">{b.raw_spread_xauusd.toFixed(2)}</td>
@@ -977,7 +977,7 @@ export const Home: React.FC = () => {
                     </span>
                     <div className="text-xs">
                       <span className="font-semibold text-white">{step.title}</span>
-                      <span className="text-slate-400">  -  {step.detail}</span>
+                      <span className="text-slate-400"> - {step.detail}</span>
                     </div>
                   </div>
                 ))}

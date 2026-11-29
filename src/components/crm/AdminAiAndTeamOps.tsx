@@ -67,11 +67,7 @@ interface DraftRecord {
   created_at: string;
 }
 
-type CronJobKey =
-  | "sync-news-media"
-  | "sync-calendar"
-  | "live-broadcaster"
-  | "crm-sla-digest";
+type CronJobKey = | "sync-news-media" | "sync-calendar" | "live-broadcaster" | "crm-sla-digest";
 
 type CronStatus = "PASS" | "WARN" | "FAIL";
 
@@ -347,7 +343,7 @@ export const AdminAiAndTeamOps: React.FC = () => {
         ok: res.ok && (!isRecord(json) || json.success !== false),
         httpStatus: res.status,
         statusLabel,
-        summary: metricsParts.join(" • ") || (res.ok ? "Execution completed." : "Execution failed."),
+        summary: metricsParts.join(" | ") || (res.ok ? "Execution completed." : "Execution failed."),
         durationMs: readNumber(dataObj, elapsed, "durationMs", "duration_ms"),
         triggeredAt: new Date().toISOString(),
       });
@@ -377,10 +373,10 @@ export const AdminAiAndTeamOps: React.FC = () => {
       if (res.ok) {
         const dataObj = isRecord(json) && isRecord(json.data) ? json.data : isRecord(json) ? json : {};
         const note = readString(dataObj, "status", "message", "mode") || "Bridge Online";
-        setBridgeTestStatus(`HTTP ${res.status} OK • ${note}`);
+        setBridgeTestStatus(`HTTP ${res.status} OK | ${note}`);
       } else {
         const errMsg = isRecord(json) ? readString(json, "error", "message") : "";
-        setBridgeTestStatus(`HTTP ${res.status} • ${errMsg || "Bridge check failed"}`);
+        setBridgeTestStatus(`HTTP ${res.status} | ${errMsg || "Bridge check failed"}`);
       }
     } catch (err: unknown) {
       setBridgeTestStatus(err instanceof Error ? err.message : "Network error testing /api/n8n/bridge");
@@ -564,8 +560,8 @@ export const AdminAiAndTeamOps: React.FC = () => {
       const d = json.data;
       setFeedback(
         d.ok
-          ? `Webhook HTTP ${d.status} OK (${d.latency_ms}ms) -> ${d.target}`
-          : `Webhook unreachable (${d.error || "status " + d.status}) -> ${d.target}`
+          ? `Webhook HTTP ${d.status} OK (${d.latency_ms}ms) &rarr; ${d.target}`
+          : `Webhook unreachable (${d.error || "status " + d.status}) &rarr; ${d.target}`
       );
     } else {
       setFeedback(json.error || "Webhook test failed.");
@@ -593,16 +589,13 @@ export const AdminAiAndTeamOps: React.FC = () => {
   const bridgeUrl = `${siteOrigin}/api/n8n/bridge`;
   const githubWorkflowYaml = `name: IFXTrades 24x7 Cloud Cron
 on:
-  schedule:
-    - cron: "*/15 * * * *"
+  schedule: - cron: "*/15 * * * *"
   workflow_dispatch:
 jobs:
   trigger-ingest:
     runs-on: ubuntu-latest
-    steps:
-      - name: Sync Macro News & Media
-        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-news-media"
-      - name: Sync Economic Calendar
+    steps: - name: Sync Macro News & Media
+        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-news-media" - name: Sync Economic Calendar
         run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-calendar"`;
 
   return (
@@ -697,7 +690,7 @@ jobs:
           >
             <div className="space-y-0.5">
               <div className="font-bold">
-                [{lastTrigger.jobKey}] → HTTP {lastTrigger.httpStatus || "ERR"} • {lastTrigger.statusLabel} ({lastTrigger.durationMs}ms)
+                [{lastTrigger.jobKey}] &rarr; HTTP {lastTrigger.httpStatus || "ERR"} | {lastTrigger.statusLabel} ({lastTrigger.durationMs}ms)
               </div>
               <div className="text-[11px] text-[#F8FAFC]/90">{lastTrigger.summary}</div>
             </div>
@@ -1061,7 +1054,7 @@ jobs:
                   className="aspect-[1200/630] w-full rounded-lg border border-white/10 object-cover"
                 />
                 <div className="font-mono text-[10px] text-emerald-400">
-                  {generatedPreview.source} • {generatedPreview.publicUrl}
+                  {generatedPreview.source} | {generatedPreview.publicUrl}
                 </div>
               </div>
             ) : (
@@ -1160,7 +1153,7 @@ jobs:
                   <div>
                     <div className="font-semibold text-white">{seat.full_name}</div>
                     <div className="font-mono text-[10px] text-slate-400">
-                      {seat.email} • {seat.role} ({seat.desk_region})
+                      {seat.email} | {seat.role} ({seat.desk_region})
                     </div>
                     {seat.permissions && seat.permissions.length > 0 && (
                       <div className="mt-0.5 font-mono text-[10px] text-[#38BDF8]">

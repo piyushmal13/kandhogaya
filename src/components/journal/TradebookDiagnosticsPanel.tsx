@@ -298,7 +298,7 @@ export const TradebookDiagnosticsPanel: React.FC<Props> = ({
                 >
                   <div>
                     <span className="font-mono font-bold text-white">{trade.symbol}</span>{" "}
-                    <span className="text-slate-400">{trade.direction} • {trade.lots}L</span>
+                    <span className="text-slate-400">{trade.direction} | {trade.lots}L</span>
                     <span
                       className={`ml-2 font-mono font-semibold ${
                         trade.pnl >= 0 ? "text-emerald-400" : "text-rose-400"

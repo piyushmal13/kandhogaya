@@ -1,7 +1,7 @@
 import { supabase, safeQuery } from "../lib/supabase";
 
 /**
- * Content Service  -  Elite Hub for Blogs, Research, and FAQs
+ * Content Service - Elite Hub for Blogs, Research, and FAQs
  */
 export const ContentService = {
   getPosts: async (type = 'blog', page = 1, limit = 9, search = "") => {

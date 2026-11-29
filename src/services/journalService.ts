@@ -215,8 +215,7 @@ export interface JournalLogbookEntry {
 }
 
 export type JournalLogbookInput = Pick<JournalLogbookEntry,
-  "entry_date" | "session_name" | "session_notes" | "psychological_tags" |
-  "pre_market_review" | "post_market_review"
+  "entry_date" | "session_name" | "session_notes" | "psychological_tags" | "pre_market_review" | "post_market_review"
 >;
 
 const logbookColumns = "id,user_id,entry_date,session_name,session_notes,psychological_tags,pre_market_review,post_market_review,created_at,updated_at";

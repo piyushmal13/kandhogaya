@@ -2,17 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
-export type SponsorPlacement =
-  | "top_liquidity_bar"
-  | "news_feed_inline"
-  | "news_sidebar_rail"
-  | "news_article_inline"
-  | "blog_inline_sponsor"
-  | "blog_sidebar_sponsor"
-  | "webinar_sponsor_banner"
-  | "journal_sidebar_card"
-  | "calendar_banner"
-  | "verified_brokers_directory";
+export type SponsorPlacement = | "top_liquidity_bar" | "news_feed_inline" | "news_sidebar_rail" | "news_article_inline" | "blog_inline_sponsor" | "blog_sidebar_sponsor" | "webinar_sponsor_banner" | "journal_sidebar_card" | "calendar_banner" | "verified_brokers_directory";
 
 export type SponsorSlotVariant = "bar" | "card" | "inline";
 
@@ -48,11 +38,11 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     sponsor_slug: "vantage-raw-ecn",
     brand_name: "Vantage Markets",
     badge_text: "EXECUTION PARTNER",
-    headline: "Regulated ECN Spreads from 0.0 Pips • Multi-Jurisdiction Liquidity",
+    headline: "Regulated ECN Spreads from 0.0 Pips | Multi-Jurisdiction Liquidity",
     offer_copy: "Inspect raw EURUSD & XAUUSD spread schedules and institutional tier access.",
     cta_label: "Claim Raw Spreads",
     cta_url: "/brokers?partner=vantage",
-    regulator_tag: "ASIC • FCA • VFSC",
+    regulator_tag: "ASIC | FCA | VFSC",
     spread_benchmark: "0.10 pip EURUSD Avg",
     logo_url: "/vantage.svg",
   },
@@ -66,7 +56,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Compare raw institutional liquidity depth across major currency pairs and bullion during high-impact releases.",
     cta_label: "Inspect Razor Specs",
     cta_url: "/brokers?partner=pepperstone",
-    regulator_tag: "ASIC • FCA • DFSA • CySEC",
+    regulator_tag: "ASIC | FCA | DFSA | CySEC",
     spread_benchmark: "0.09 pip Razor Avg",
     logo_url: "/pepperstone.svg",
   },
@@ -80,7 +70,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Round-turn commission of $3.50 per standard lot with sub-millisecond execution connectivity on MT5 & cTrader.",
     cta_label: "View Cost Matrix",
     cta_url: "/brokers?partner=icmarkets",
-    regulator_tag: "ASIC • CySEC • FSA",
+    regulator_tag: "ASIC | CySEC | FSA",
     spread_benchmark: "0.05 pip Raw EURUSD",
     logo_url: "/icmarkets.svg",
   },
@@ -94,7 +84,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Evaluate verified spread schedules and margin tiers across Asian, London, and New York market sessions.",
     cta_label: "Compare Venue Specs",
     cta_url: "/brokers?partner=vantage",
-    regulator_tag: "ASIC • FCA • VFSC",
+    regulator_tag: "ASIC | FCA | VFSC",
     spread_benchmark: "0.10 pip EURUSD Avg",
     logo_url: "/vantage.svg",
   },
@@ -108,7 +98,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "High-throughput optical execution designed for automated algorithms and high-volume institutional tiers.",
     cta_label: "Inspect Cost Matrix",
     cta_url: "/brokers?partner=icmarkets",
-    regulator_tag: "ASIC • CySEC • FSA",
+    regulator_tag: "ASIC | CySEC | FSA",
     spread_benchmark: "0.05 pip Raw EURUSD",
     logo_url: "/icmarkets.svg",
   },
@@ -122,7 +112,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Trade spot gold and currencies with transparent historical tick logs and instant funding rails.",
     cta_label: "Explore Exness ECN",
     cta_url: "/brokers?partner=exness",
-    regulator_tag: "FCA • CySEC • FSCA • CMA",
+    regulator_tag: "FCA | CySEC | FSCA | CMA",
     spread_benchmark: "0.10 pip XAUUSD",
     logo_url: "/exness.svg",
   },
@@ -136,7 +126,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Vantage provides live tick execution benchmarks analyzed in our Sunday live market briefings.",
     cta_label: "Explore Partner Specs",
     cta_url: "/brokers?partner=vantage",
-    regulator_tag: "ASIC • FCA • VFSC",
+    regulator_tag: "ASIC | FCA | VFSC",
     spread_benchmark: "0.10 pip EURUSD Avg",
     logo_url: "/vantage.svg",
   },
@@ -150,7 +140,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Connect raw trading statements to our $10 Tradebook without sharing private account passwords.",
     cta_label: "Audit Account Terms",
     cta_url: "/brokers?partner=pepperstone",
-    regulator_tag: "ASIC • FCA • DFSA • CySEC",
+    regulator_tag: "ASIC | FCA | DFSA | CySEC",
     spread_benchmark: "0.09 pip Razor Avg",
     logo_url: "/pepperstone.svg",
   },
@@ -164,7 +154,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Deep liquidity pools from 25+ Tier-1 banks reduce slippage during CPI, NFP, and FOMC releases.",
     cta_label: "Inspect Macro Liquidity",
     cta_url: "/brokers?partner=icmarkets",
-    regulator_tag: "ASIC • CySEC • FSA",
+    regulator_tag: "ASIC | CySEC | FSA",
     spread_benchmark: "0.05 pip Raw EURUSD",
     logo_url: "/icmarkets.svg",
   },
@@ -178,7 +168,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Pre-vetted regulatory status, segregated client funds, and automated volume rebate tracking.",
     cta_label: "Review Full Broker Audit",
     cta_url: "/brokers?partner=vantage",
-    regulator_tag: "ASIC • FCA • VFSC",
+    regulator_tag: "ASIC | FCA | VFSC",
     spread_benchmark: "0.10 pip EURUSD Avg",
     logo_url: "/vantage.svg",
   },
@@ -470,7 +460,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
             <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[#D4AF37]/90 shrink-0">
               Sponsored
             </span>
-            <span className="text-white/25 shrink-0">•</span>
+            <span className="text-white/25 shrink-0"> | </span>
             {showLogo && activeSlot.logo_url && (
               <img
                 src={activeSlot.logo_url}
@@ -482,7 +472,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
             <span className="whitespace-nowrap font-semibold text-[#F8FAFC] text-[11.5px] sm:text-xs tracking-tight shrink-0">
               {activeSlot.brand_name}
             </span>
-            <span className="hidden truncate text-slate-400 lg:inline">• {activeSlot.headline}</span>
+            <span className="hidden truncate text-slate-400 lg:inline"> | {activeSlot.headline}</span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0 font-mono">
@@ -551,8 +541,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
                 </span>
               )}
               {showSecondaryBadge && (
-                <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                  • {activeSlot.badge_text}
+                <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400"> | {activeSlot.badge_text}
                 </span>
               )}
               {activeSlot.regulator_tag && (
@@ -624,8 +613,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
               </span>
             )}
             {showSecondaryBadge && (
-              <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                • {activeSlot.badge_text}
+              <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400"> | {activeSlot.badge_text}
               </span>
             )}
           </div>

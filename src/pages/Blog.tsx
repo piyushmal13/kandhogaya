@@ -21,12 +21,7 @@ import { resolveBlogImage, stripHtml } from "../utils/blogUtils";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
-type EditorialHubFilter =
-  | "All"
-  | "Macro & Central Banks"
-  | "Quant & Risk"
-  | "Forex & Gold"
-  | "Playbooks & Knowledge Base";
+type EditorialHubFilter = | "All" | "Macro & Central Banks" | "Quant & Risk" | "Forex & Gold" | "Playbooks & Knowledge Base";
 
 const HUB_CATEGORIES: readonly EditorialHubFilter[] = [
   "All",
@@ -313,7 +308,7 @@ export const Blog: React.FC = () => {
                             year: "numeric",
                           })}
                         </span>
-                        <span>•</span>
+                        <span> | </span>
                         <span className="inline-flex items-center gap-1.5 text-[#38BDF8]">
                           <Clock className="h-3.5 w-3.5" />
                           {getReadingTimeLabel(featuredPost)}

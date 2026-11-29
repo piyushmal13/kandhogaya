@@ -63,7 +63,7 @@ export const TradersManualSection: React.FC = () => {
           <div className="lg:col-span-7 space-y-8">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
               <BookOpen className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Official Desk Publication • 2026 Edition
+              Official Desk Publication | 2026 Edition
             </div>
 
             <div className="space-y-4">
@@ -141,7 +141,7 @@ export const TradersManualSection: React.FC = () => {
                     <Download className="w-4 h-4" /> Download Manual (PDF)
                   </a>
                   <p className="text-[10px] text-white/30 uppercase tracking-widest font-mono">
-                    SHA-256 Verified • 14.2 MB • Direct Desk Release
+                    SHA-256 Verified | 14.2 MB | Direct Desk Release
                   </p>
                 </motion.div>
               ) : (

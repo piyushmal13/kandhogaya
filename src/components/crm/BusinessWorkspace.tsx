@@ -173,7 +173,7 @@ export function PipelineStageCards({
           onClick={() => onSelect("ALL")}
           className={`rounded-lg border px-3 py-2 text-[9px] font-bold uppercase tracking-wider transition-colors ${selectedStage === "ALL" ? "border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37]" : "border-white/10 text-slate-400 hover:border-white/20 hover:text-white"}`}
         >
-          All leads • {records.length}
+          All leads | {records.length}
         </button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
@@ -345,7 +345,7 @@ export function RecordDrawer({
             <h2 id="crm-record-title" className="mt-2 truncate text-lg font-semibold text-white">{name}</h2>
             {email && <p className="mt-1 truncate text-xs text-slate-500">{email}</p>}
             <span className="mt-2 inline-flex rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-              {syncState === "saving" ? "Saving to CRM..." : syncState === "confirmed" ? "Server confirmed" : isPersisted ? "Persisted record" : "Local draft • not saved"}
+              {syncState === "saving" ? "Saving to CRM..." : syncState === "confirmed" ? "Server confirmed" : isPersisted ? "Persisted record" : "Local draft | not saved"}
             </span>
           </div>
           <button type="button" aria-label="Close record details" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 text-slate-400 transition-colors hover:border-white/20 hover:text-white">
@@ -412,7 +412,7 @@ export function RecordDrawer({
                 className="w-full resize-y rounded-lg border border-white/10 bg-[#0D121D] px-3 py-2.5 text-xs leading-relaxed text-slate-100 outline-none placeholder:text-slate-600 focus:border-[#D4AF37]/45 disabled:cursor-not-allowed disabled:opacity-50"
               />
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[9px] text-slate-600">{note.length}/2000 • Saved to the lead activity log</span>
+                <span className="text-[9px] text-slate-600">{note.length}/2000 | Saved to the lead activity log</span>
                 <button type="submit" disabled={!isPersisted || !note.trim() || mutationBusy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-[#06080D] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
                   {mutationBusy === "activity" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                   Add note
@@ -483,7 +483,7 @@ function CreateRecordModal({
       <section role="dialog" aria-modal="true" aria-labelledby="crm-create-title" className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#D4AF37]/20 bg-[#0B101A] shadow-2xl">
         <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">IFXTrades • Relationship desk</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">IFXTrades | Relationship desk</p>
             <h2 id="crm-create-title" className="mt-1 text-base font-semibold text-white">{kind === "lead" ? "Create lead" : "Add execution partner"}</h2>
             <p className="mt-1 text-[10px] leading-relaxed text-slate-500">The record appears as a pending item until the protected CRM API confirms the database write.</p>
           </div>

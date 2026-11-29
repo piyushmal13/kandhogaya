@@ -838,7 +838,7 @@ export const WebinarCrmManager: React.FC = () => {
         message:
           readString(data, "message", "note") ||
           (previewMode
-            ? "SMTP/Resend preview mode active  -  use the ready BCC list below."
+            ? "SMTP/Resend preview mode active - use the ready BCC list below."
             : `Dispatched to ${sentCount} registrants via ${provider}.`),
       });
     } catch (err: unknown) {
@@ -1480,7 +1480,7 @@ export const WebinarCrmManager: React.FC = () => {
                   <div className="space-y-3 rounded-xl border border-[#38BDF8]/35 bg-[#06080D] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="font-mono text-[11px] font-bold uppercase text-[#38BDF8]">
-                        Unsplash Photo Selector → {unsplashTarget}
+                        Unsplash Photo Selector &rarr; {unsplashTarget}
                       </div>
                       <button
                         type="button"

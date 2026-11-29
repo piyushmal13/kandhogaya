@@ -83,7 +83,7 @@ export const ExecutionPartnersTable: React.FC = () => {
                     return (
                       <tr key={partner.id} className="hover:bg-white/[0.02] transition-colors">
                         <td className="py-5 px-6 font-bold text-[#F8FAFC]">{partner.broker_name}</td>
-                        <td className="py-5 px-6 text-white/55">Configured third-party listing • Not an endorsement</td>
+                        <td className="py-5 px-6 text-white/55">Configured third-party listing | Not an endorsement</td>
                         <td className="py-5 px-6 text-right">
                           {externalUrl ? (
                             <a
@@ -109,7 +109,7 @@ export const ExecutionPartnersTable: React.FC = () => {
           <div className="p-5 bg-[#06080D]/90 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] font-mono text-white/40">
             <span>Verify legal entity, fees, jurisdiction and account terms with the provider.</span>
             <Link to="/marketplace" className="text-[#D4AF37] hover:underline font-bold">
-              View provider directory →
+              View provider directory &rarr;
             </Link>
           </div>
         </div>

@@ -21,25 +21,9 @@ import { proxyNewsImage } from "../utils/newsImageProxy";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
-export type NewsCategory =
-  | "gold"
-  | "majors"
-  | "indices"
-  | "commodities"
-  | "crypto"
-  | "central_banks"
-  | "macro"
-  | "regulation";
+export type NewsCategory = | "gold" | "majors" | "indices" | "commodities" | "crypto" | "central_banks" | "macro" | "regulation";
 
-export type CategoryFilter =
-  | "all"
-  | "majors"
-  | "gold"
-  | "indices"
-  | "commodities"
-  | "crypto"
-  | "central_banks"
-  | "high_impact";
+export type CategoryFilter = | "all" | "majors" | "gold" | "indices" | "commodities" | "crypto" | "central_banks" | "high_impact";
 
 export interface MacroNewsArticle {
   id: string;
@@ -469,11 +453,11 @@ export const Intelligence: React.FC = () => {
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5 text-xs">
                         <span className="font-semibold text-[#D4AF37]">IFXTrades Market Desk</span>
-                        <span className="text-slate-600">•</span>
+                        <span className="text-slate-600"> | </span>
                         <span className="font-mono text-[11px] uppercase tracking-wider text-[#38BDF8]">
                           {leadStory.category.replace("_", " ")}
                         </span>
-                        <span className="text-slate-600">•</span>
+                        <span className="text-slate-600"> | </span>
                         <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
                           <Clock className="h-3 w-3" /> {formatRelativeOrDate(leadStory.timestamp)}
                         </span>
@@ -621,9 +605,9 @@ export const Intelligence: React.FC = () => {
                               <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
                                 <span>IFXTrades Market Desk</span>
                                 {item.source && item.source !== "IFXTrades Market Desk" && (
-                                  <span>• Ref: {item.source}</span>
+                                  <span> | Ref: {item.source}</span>
                                 )}
-                                {item.imageAttribution && <span>• Photo: {item.imageAttribution}</span>}
+                                {item.imageAttribution && <span> | Photo: {item.imageAttribution}</span>}
                               </div>
                             </div>
                           </div>
@@ -670,7 +654,7 @@ export const Intelligence: React.FC = () => {
                     </h2>
                   </div>
                   <Link to="/calendar" className="font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline">
-                    Full Calendar →
+                    Full Calendar &rarr;
                   </Link>
                 </div>
 

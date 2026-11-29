@@ -2,12 +2,7 @@ import { supabase } from "../../lib/supabase";
 
 export type CrmRecord = Record<string, unknown>;
 
-export type CrmLeadStage =
-  | "NEW"
-  | "INTERESTED"
-  | "HIGH_INTENT"
-  | "PAYMENT_PENDING"
-  | "CONVERTED";
+export type CrmLeadStage = | "NEW" | "INTERESTED" | "HIGH_INTENT" | "PAYMENT_PENDING" | "CONVERTED";
 
 export interface CreateLeadInput {
   full_name: string;

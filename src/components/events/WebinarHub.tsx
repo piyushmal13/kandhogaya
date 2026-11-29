@@ -231,7 +231,7 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
                   You are confirmed for <strong className="text-white font-semibold">{selectedWebinar.title}</strong>. A calendar invite and direct stream access link have been attributed to <strong className="text-[#D4AF37]">{email}</strong>.
                 </p>
                 <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.06] text-[11px] font-mono text-slate-400">
-                  Sponsor Broker: <span className="text-white">{selectedWebinar.sponsor_broker_name}</span> • Raw 0.0 Pip ECN Desk
+                  Sponsor Broker: <span className="text-white">{selectedWebinar.sponsor_broker_name}</span> | Raw 0.0 Pip ECN Desk
                 </div>
                 <button
                   type="button"

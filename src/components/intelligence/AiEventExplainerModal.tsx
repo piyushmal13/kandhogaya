@@ -84,7 +84,7 @@ export interface ExplainWithAiButtonProps {
 }
 
 const DEFAULT_DISCLAIMER =
-  "Informational quantitative macro synthesis only  -  not financial advice, trade recommendations, or execution instructions. IFXTrades is a financial technology and market research platform; we do not hold client funds or act as a broker-dealer.";
+  "Informational quantitative macro synthesis only - not financial advice, trade recommendations, or execution instructions. IFXTrades is a financial technology and market research platform; we do not hold client funds or act as a broker-dealer.";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -120,7 +120,7 @@ function extractScenarioText(value: unknown): string | null {
       readStringField(value, ["summary", "rationale", "description", "implication", "analysis"]),
     ].filter((part): part is string => Boolean(part));
     if (parts.length > 0) {
-      return parts.join("  -  ");
+      return parts.join(" - ");
     }
   }
   return null;
@@ -497,8 +497,7 @@ export const AiEventExplainerModal: React.FC<AiEventExplainerModalProps> = ({
                   {resolvedImpact} IMPACT
                 </span>
                 {event.category && (
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#CBD5E1]">
-                    • {event.category}
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#CBD5E1]"> | {event.category}
                   </span>
                 )}
               </div>

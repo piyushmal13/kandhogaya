@@ -88,7 +88,7 @@ export const AlgoStudioModal: React.FC<AlgoStudioModalProps> = ({ isOpen, onClos
               Our Quantitative Systems Lead will review your <strong className="text-white font-semibold">{platform}</strong> brief and drawdown constraints. A preliminary architectural breakdown and NDA will be delivered to <strong className="text-[#D4AF37]">{email}</strong> within 1 business day.
             </p>
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-[11px] font-mono text-slate-400">
-              Zero Off-The-Shelf Bots • 100% Transparent White-Box Client Architecture
+              Zero Off-The-Shelf Bots | 100% Transparent White-Box Client Architecture
             </div>
             <button
               type="button"
@@ -223,7 +223,7 @@ export const AlgoStudioModal: React.FC<AlgoStudioModalProps> = ({ isOpen, onClos
 
               <div className="flex items-center justify-center gap-2 text-[10px] text-slate-500 font-mono text-center">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span>Strict IP Isolation • NDA upon request • Zero code custody or sharing</span>
+                <span>Strict IP Isolation | NDA upon request | Zero code custody or sharing</span>
               </div>
             </form>
           </>

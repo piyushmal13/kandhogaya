@@ -212,7 +212,7 @@ export const WebinarPromo = () => {
               </Link>
 
               <div className="text-center mt-4 text-[9px] md:text-[10px] text-gray-600 font-mono">
-                {isFree ? "NO CREDIT CARD REQUIRED • INSTANT ACCESS" : "SECURE CHECKOUT • INSTANT ACCESS"}
+                {isFree ? "NO CREDIT CARD REQUIRED | INSTANT ACCESS" : "SECURE CHECKOUT | INSTANT ACCESS"}
               </div>
             </motion.div>
           </div>

@@ -135,7 +135,7 @@ export const VerifiedRecordCard: React.FC<VerifiedRecordCardProps> = ({
       {/* Share Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
         <div className="text-[10px] text-slate-300">
-          Generated {new Date(createdAt).toLocaleDateString()} • IFXTrades Telemetry Matrix
+          Generated {new Date(createdAt).toLocaleDateString()} | IFXTrades Telemetry Matrix
         </div>
 
         <div className="flex items-center gap-2">

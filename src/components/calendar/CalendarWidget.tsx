@@ -331,10 +331,10 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
                 Immediate High-Impact Catalyst
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {CURRENCY_FLAGS[nextHighEvent.currency] || "🌐"} {nextHighEvent.currency}  -  {nextHighEvent.title}
+                {CURRENCY_FLAGS[nextHighEvent.currency] || "🌐"} {nextHighEvent.currency} - {nextHighEvent.title}
               </h2>
               <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-white/60">
-                <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} • {formatEventTime(nextHighEvent.scheduled_at)}</span>
+                <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} | {formatEventTime(nextHighEvent.scheduled_at)}</span>
                 <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips || "40-80 pips"}</span>
                 {nextHighEvent.forecast && <span>Forecast: <strong className="text-white">{nextHighEvent.forecast}</strong></span>}
                 {nextHighEvent.previous && <span>Prior: <strong className="text-white">{nextHighEvent.previous}</strong></span>}
@@ -493,7 +493,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
             <span>
               {viewMode === "monthly"
-                ? `${calendarMonth.toLocaleDateString([], { month: "long", year: "numeric" })}  -  Macro Schedule`
+                ? `${calendarMonth.toLocaleDateString([], { month: "long", year: "numeric" })} - Macro Schedule`
                 : `Macroeconomic Event Wire (${filteredEvents.length} events scheduled)`}
             </span>
           </div>

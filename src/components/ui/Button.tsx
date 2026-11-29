@@ -9,15 +9,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag';
 // This Replaces IFX-02 with a hyper-advanced, accessible, and trackable execution node.
 // Enforces zero-layout shift, dynamic GPU-accelerated glows, and strict WCAG AA.
 
-export type ButtonVariant = 
-  | 'elite' 
-  | 'execution' 
-  | 'secondary' 
-  | 'ghost' 
-  | 'danger' 
-  | 'institutional-outline'
-  | 'premium-gold'
-  | 'gemini';
+export type ButtonVariant = | 'elite' | 'execution' | 'secondary' | 'ghost' | 'danger' | 'institutional-outline' | 'premium-gold' | 'gemini';
 
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'xl' | 'elite-hero';
 

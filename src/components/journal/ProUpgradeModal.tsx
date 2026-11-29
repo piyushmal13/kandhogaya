@@ -72,10 +72,10 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-6">
           <div>
             <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-              Step 1 of 2 • Why Serious Traders Upgrade
+              Step 1 of 2 | Why Serious Traders Upgrade
             </div>
             <h2 className="mt-1 text-lg sm:text-2xl font-bold tracking-tight text-white">
-              IFX Tradebook Pro  -  <span className="text-[#D4AF37]">$10 / 30 Days</span>
+              IFX Tradebook Pro - <span className="text-[#D4AF37]">$10 / 30 Days</span>
             </h2>
           </div>
           <button

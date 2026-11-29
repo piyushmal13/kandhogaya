@@ -29,10 +29,10 @@ export const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
   if (sessionReady) {
     if (isHealthy) {
       statusColor = "bg-emerald-500";
-      statusText = "DESK CONNECTED • ACTIVE SESSION";
+      statusText = "DESK CONNECTED | ACTIVE SESSION";
     } else {
       statusColor = "bg-amber-500";
-      statusText = "OFFLINE CACHE • RECONNECTING...";
+      statusText = "OFFLINE CACHE | RECONNECTING...";
     }
   }
   

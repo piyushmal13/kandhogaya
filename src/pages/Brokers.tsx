@@ -311,7 +311,7 @@ export const Brokers: React.FC = () => {
                         SCORE {broker.trust_score.toFixed(1)} / 10
                       </span>
                       <span className="font-mono text-[11px] text-slate-400">
-                        Est. {broker.established_year} • {broker.headquarters}
+                        Est. {broker.established_year} | {broker.headquarters}
                       </span>
                     </div>
                     <p className="mt-2 max-w-3xl text-xs leading-relaxed text-slate-300">
@@ -390,7 +390,7 @@ export const Brokers: React.FC = () => {
                     </div>
                     <ul className="mt-2 space-y-1.5 text-slate-400">
                       {broker.constraints.map((c) => (
-                        <li key={c}>• {c}</li>
+                        <li key={c}> | {c}</li>
                       ))}
                     </ul>
                   </div>

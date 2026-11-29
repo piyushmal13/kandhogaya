@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS  -  Website AI Boundary (Directive #5 & #22 Compliant)
+ * iFXTrades OS - Website AI Boundary (Directive #5 & #22 Compliant)
  * 
  * Strict Invariant: The frontend must NEVER call Gemini or any AI provider directly.
  * All AI generation must occur server-side through iFX OS validated pipelines.

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useSignals } from '@/hooks/useSignals';
 
 /**
- * SignalFeed  -  Overhauled to: Quantitative Operations & Execution Logs Feed
+ * SignalFeed - Overhauled to: Quantitative Operations & Execution Logs Feed
  * Displays high-density systematic execution logs from the quant desk.
  * Absolutely 0 retail signal jargon.
  */

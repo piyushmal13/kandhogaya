@@ -1,6 +1,6 @@
 /**
  * PartnerLogos.tsx
- * Institutional social proof  -  partner/media logos with verified success signal.
+ * Institutional social proof - partner/media logos with verified success signal.
  * Fully wired to Supabase database (webinar_sponsors & reviews) with resilient visual fallbacks.
  * E-E-A-T: Builds AUTHORITY via recognizable brand association.
  */
@@ -320,7 +320,7 @@ export const PartnerLogos = () => {
                     </div>
                     <div>
                       <div className="text-xs font-black text-white uppercase tracking-wider">{story.name}</div>
-                      <div className="text-[10px] text-gray-500 mt-0.5">{story.company} • {story.location}</div>
+                      <div className="text-[10px] text-gray-500 mt-0.5">{story.company} | {story.location}</div>
                     </div>
                   </div>
                 </motion.div>

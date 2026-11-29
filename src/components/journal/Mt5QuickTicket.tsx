@@ -173,7 +173,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
             onClick={onUpgradeClick}
             className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[10px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
           >
-            10 Free Limit • Unlock Pro $10/mo
+            10 Free Limit | Unlock Pro $10/mo
           </button>
         )}
       </div>

@@ -1,5 +1,5 @@
 /**
- * iFXTrades OS  -  Institutional Research Methodology & Provenance Architecture
+ * iFXTrades OS - Institutional Research Methodology & Provenance Architecture
  * Location: /src/components/intelligence/InstitutionalMethodology.tsx
  * 
  * Replaces fabricated testimonials and unverified latency claims with transparent

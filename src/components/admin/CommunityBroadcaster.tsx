@@ -365,7 +365,7 @@ export const CommunityBroadcaster: React.FC = () => {
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
-                <div className="text-base">🌅</div>
+                <div className="text-xs font-mono font-bold text-[#D4AF37]">OPEN</div>
                 <div className="text-[11px] font-bold font-mono text-white mt-1">Morning Brief</div>
                 <div className="text-[9px] text-slate-400">Rates &amp; Sentiment</div>
               </button>
@@ -379,7 +379,7 @@ export const CommunityBroadcaster: React.FC = () => {
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
-                <div className="text-base">🚨</div>
+                <div className="text-xs font-mono font-bold text-rose-400">ALERT</div>
                 <div className="text-[11px] font-bold font-mono text-white mt-1">Macro Wire Flash</div>
                 <div className="text-[9px] text-slate-400">Breaking News</div>
               </button>
@@ -393,7 +393,7 @@ export const CommunityBroadcaster: React.FC = () => {
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
-                <div className="text-base">📅</div>
+                <div className="text-xs font-mono font-bold text-[#38BDF8]">CALENDAR</div>
                 <div className="text-[11px] font-bold font-mono text-white mt-1">Tier-1 Calendar</div>
                 <div className="text-[9px] text-slate-400">FOMC / NFP / CPI</div>
               </button>
@@ -407,7 +407,7 @@ export const CommunityBroadcaster: React.FC = () => {
                     : "bg-[#06080D] border-white/5 text-slate-400 hover:text-white hover:border-white/20"
                 }`}
               >
-                <div className="text-base">🎓</div>
+                <div className="text-xs font-mono font-bold text-emerald-400">ACADEMY</div>
                 <div className="text-[11px] font-bold font-mono text-white mt-1">Live Webinar</div>
                 <div className="text-[9px] text-slate-400">Free Registration</div>
               </button>

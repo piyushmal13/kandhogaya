@@ -190,7 +190,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 minLength={6}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder=" | | | | | | | | | | | | "
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#06080D] border border-white/10 text-xs text-white placeholder-white/30 focus:border-[#D4AF37] focus:outline-none transition-colors"
               />
             </div>

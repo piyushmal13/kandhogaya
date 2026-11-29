@@ -116,7 +116,7 @@ class Tracker {
           .eq('email', user.email);
       }
     } catch {
-       // Table or column missing  -  silently skip
+       // Table or column missing - silently skip
     }
   }
 }

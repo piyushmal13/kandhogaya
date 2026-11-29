@@ -91,7 +91,7 @@ export function ServiceConfigurator() {
                 {tier.price !== 'Custom' && <span className="text-sm font-black text-[#00A3FF]/40 ml-2 uppercase tracking-widest">USD</span>}
               </div>
               <div className="text-[10px] font-black uppercase tracking-[0.2em] text-[#00A3FF]/60 mb-10 italic">
-                {tier.timeline} • {tier.description}
+                {tier.timeline} | {tier.description}
               </div>
               
               <ul className="space-y-6 mb-12 border-t border-white/[0.06] pt-10">

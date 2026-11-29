@@ -656,7 +656,7 @@ export const ProductManager = () => {
                 <div key={v.id} className="flex items-center justify-between gap-4">
                   <div>
                     <div className="font-bold">{v.name}</div>
-                    <div className="text-sm text-gray-400">SKU: {v.sku}  -  ${((v.price_cents||0)/100).toFixed(2)}</div>
+                    <div className="text-sm text-gray-400">SKU: {v.sku} - ${((v.price_cents||0)/100).toFixed(2)}</div>
                   </div>
                   <div className="flex gap-2">
                     <button onClick={() => {

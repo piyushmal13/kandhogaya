@@ -21,7 +21,7 @@ export const HeroSentimentGrid = () => {
              {new Array(r.rating).fill(0).map((_, i) => <Star key={i} className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />)}
            </div>
            <p className="text-gray-400 text-[10px] font-black uppercase tracking-tight italic leading-relaxed mb-4 line-clamp-2">"{r.text}"</p>
-           <span className="text-white text-[9px] font-black uppercase tracking-widest"> -  {r.name}</span>
+           <span className="text-white text-[9px] font-black uppercase tracking-widest"> - {r.name}</span>
         </div>
       ))}
     </div>

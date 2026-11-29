@@ -8,19 +8,7 @@ import {
 import { cn } from "@/utils/cn";
 import { supabase } from "@/lib/supabase";
 
-type NavSection =
-  | "OVERVIEW"
-  | "SOURCE_HEALTH"
-  | "EVENTS"
-  | "INTELLIGENCE"
-  | "EDITORIAL"
-  | "DISTRIBUTION"
-  | "APPROVALS"
-  | "KILL_SWITCH"
-  | "ALERTS"
-  | "COST_USAGE"
-  | "HEALTH"
-  | "AUDIT";
+type NavSection = | "OVERVIEW" | "SOURCE_HEALTH" | "EVENTS" | "INTELLIGENCE" | "EDITORIAL" | "DISTRIBUTION" | "APPROVALS" | "KILL_SWITCH" | "ALERTS" | "COST_USAGE" | "HEALTH" | "AUDIT";
 
 export const OperationsCommandCenter: React.FC = () => {
   const [activeSection, setActiveSection] = useState<NavSection>("OVERVIEW");
@@ -305,7 +293,7 @@ export const OperationsCommandCenter: React.FC = () => {
             {/* Future Live Gate Locked Pill */}
             <div className="px-3 py-1.5 rounded-xl border border-zinc-700/60 bg-zinc-900/80 text-zinc-400 flex items-center gap-2">
               <Lock className="w-3.5 h-3.5 text-amber-400" />
-              <span className="font-bold">LIVE GATE: LOCKED 🔒</span>
+              <span className="font-bold">LIVE GATE: LOCKED</span>
             </div>
 
             {/* Refresh Button */}
@@ -603,7 +591,7 @@ export const OperationsCommandCenter: React.FC = () => {
                         onClick={() => inspectEventLineage(ev.event_id)}
                         className="px-2.5 py-1 rounded bg-white/5 hover:bg-cyan-500/20 text-zinc-300 hover:text-cyan-300 border border-white/10 hover:border-cyan-500/40 text-[10px] uppercase font-bold transition-all cursor-pointer"
                       >
-                        Inspect Lineage →
+                        Inspect Lineage &rarr;
                       </button>
                     </td>
                   </tr>
@@ -619,7 +607,7 @@ export const OperationsCommandCenter: React.FC = () => {
                 onClick={() => setSelectedEventId(null)}
                 className="absolute top-4 right-4 text-zinc-500 hover:text-white text-xs cursor-pointer font-bold"
               >
-                ✕ CLOSE
+                Close
               </button>
 
               <div className="flex items-center gap-2 mb-4">
@@ -711,7 +699,7 @@ export const OperationsCommandCenter: React.FC = () => {
                           <div className="flex items-center justify-between mb-2">
                             <span className="font-bold text-white uppercase">{cand.channel}</span>
                             <span className="px-2 py-0.5 rounded text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                              SHADOW  -  NOT SENT
+                              SHADOW - NOT SENT
                             </span>
                           </div>
                           <div className="bg-zinc-950 p-2.5 rounded border border-white/5 text-[11px] text-zinc-300 whitespace-pre-wrap font-sans">

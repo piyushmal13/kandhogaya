@@ -43,7 +43,7 @@ export const EquityDrawdownCharts: React.FC<Props> = ({ analytics, currency = "U
       </div>
       <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5">
         <div className="mb-4"><h3 className="text-sm font-bold uppercase tracking-wider text-[#F5F0E6]">Underwater drawdown</h3>
-          <p className="mt-1 text-xs text-white/45">Peak-to-trough decline • currency and percent</p></div>
+          <p className="mt-1 text-xs text-white/45">Peak-to-trough decline | currency and percent</p></div>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data}><CartesianGrid stroke="#ffffff12" strokeDasharray="3 3"/>
@@ -57,7 +57,7 @@ export const EquityDrawdownCharts: React.FC<Props> = ({ analytics, currency = "U
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <p className="mt-3 text-right font-mono text-xs text-[#F5F0E6]">Max: {money(analytics.maxDrawdownCurrency,currency)} • {analytics.maxDrawdownPercent.toFixed(2)}%</p>
+        <p className="mt-3 text-right font-mono text-xs text-[#F5F0E6]">Max: {money(analytics.maxDrawdownCurrency,currency)} | {analytics.maxDrawdownPercent.toFixed(2)}%</p>
       </div>
     </section>
   );

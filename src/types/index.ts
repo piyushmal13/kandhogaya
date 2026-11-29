@@ -1,6 +1,6 @@
 /**
  * Global Type Definitions
- * Exactly mirrors the Supabase public schema  -  do not add fields not in the DB.
+ * Exactly mirrors the Supabase public schema - do not add fields not in the DB.
  */
 
 // ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ export interface Webinar {
 }
 
 // ---------------------------------------------------------------------------
-// Intelligence  (flat table  -  NOT a content_post)
+// Intelligence  (flat table - NOT a content_post)
 // ---------------------------------------------------------------------------
 export interface Intelligence {
   id: string;
@@ -232,7 +232,7 @@ export interface Blog {
     full_name?: string;
     avatar_url?: string;
   };
-  // Legacy / Extended fields  -  kept for compatibility
+  // Legacy / Extended fields - kept for compatibility
   bold_headline?: string;
   author_name?: string;
   author_profile_url?: string;
@@ -259,7 +259,7 @@ export interface Lesson {
   duration?: string;
 }
 
-// Chapter is an alias for Lesson  -  used in CourseDetail.tsx
+// Chapter is an alias for Lesson - used in CourseDetail.tsx
 export type Chapter = Lesson;
 
 export interface Course {
@@ -274,7 +274,7 @@ export interface Course {
   // UI display fields (add via ALTER TABLE to persist in Supabase)
   duration?: string;
   instructor_name?: string;
-  // joined via lessons query  -  alias used in pages
+  // joined via lessons query - alias used in pages
   chapters?: Lesson[];
   lessons?: Lesson[];
 }

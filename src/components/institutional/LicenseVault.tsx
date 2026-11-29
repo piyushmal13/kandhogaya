@@ -5,7 +5,7 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import { useAuth } from '@/contexts/AuthContext';
 
 /**
- * LicenseVault  -  Secure Algo License Manager
+ * LicenseVault - Secure Algo License Manager
  * Fetches real license keys from Supabase `bot_licenses` table.
  * Provides copy-to-clipboard and .EX5 download for each active license.
  */

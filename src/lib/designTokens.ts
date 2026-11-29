@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════
-//   DESIGN TOKEN SYSTEM  -  IFXTrades
+//   DESIGN TOKEN SYSTEM - IFXTrades
 //   A semantic single source of truth for the public site.
 // ═══════════════════════════════════════════════════
 

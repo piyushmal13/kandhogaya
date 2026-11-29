@@ -385,19 +385,19 @@ export const NewsArticleDetail: React.FC = () => {
                   <span className="font-bold uppercase text-[#D4AF37]">
                     {article.category.replace("_", " ")}
                   </span>
-                  <span>•</span>
+                  <span> | </span>
                   <span className={article.impact === "HIGH" ? "text-rose-400 font-semibold" : "text-slate-300"}>
                     {article.impact} Volatility
                   </span>
                   {article.bias !== "NEUTRAL" && (
                     <>
-                      <span>•</span>
+                      <span> | </span>
                       <span className={article.bias === "BULLISH" ? "text-emerald-400" : "text-rose-400"}>
                         {article.bias} Skew
                       </span>
                     </>
                   )}
-                  <span>•</span>
+                  <span> | </span>
                   <span>
                     {new Date(article.timestamp).toLocaleString(undefined, {
                       month: "short",
@@ -465,7 +465,7 @@ export const NewsArticleDetail: React.FC = () => {
                     }}
                   />
                   <figcaption
-                    title={article.imageAttribution || `IFXTrades Market Desk • ${article.source}`}
+                    title={article.imageAttribution || `IFXTrades Market Desk | ${article.source}`}
                     className="absolute right-3 bottom-2.5 rounded-md bg-[#06080D]/80 px-2.5 py-1 text-[10px] text-slate-500 backdrop-blur-sm transition-opacity group-hover:text-slate-300"
                   >
                     {article.imageAttribution ? `Media: ${article.imageAttribution}` : "IFXTrades Market Desk"}
@@ -513,7 +513,7 @@ export const NewsArticleDetail: React.FC = () => {
                 <footer className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-[10px] text-slate-500">
-                      Editorial Desk: IFXTrades Market Desk • Source reference: {article.source}
+                      Editorial Desk: IFXTrades Market Desk | Source reference: {article.source}
                     </span>
                     {isValidHttpUrl(article.sourceUrl) && (
                       <a

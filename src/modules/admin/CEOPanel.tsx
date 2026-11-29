@@ -214,7 +214,7 @@ export const CEOPanel = () => {
     fetchAllStats();
     fetchExtendedStats();
 
-    // ⚡ SOVEREIGN REAL-TIME WEBSOCKET LISTENERS (0ms latency sync on DB changes)
+    // Sovereign REAL-TIME WEBSOCKET LISTENERS (0ms latency sync on DB changes)
     const tablesToSync = ["sales_tracking", "users", "leads", "manual_payment_receipts", "webinars", "reviews", "system_logs"];
     const channels = tablesToSync.map(table => {
       return supabase
@@ -416,7 +416,7 @@ export const CEOPanel = () => {
         </div>
       </div>
 
-      {/* KPI Grid  -  Live Supabase Counts */}
+      {/* KPI Grid - Live Supabase Counts */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {[
           { id: "users",    label: "Total Users",       value: stats.totalUsers,           icon: Users,       color: "text-white",        bg: "bg-white/5" },

@@ -519,7 +519,7 @@ export const InteractiveSymbolChart: React.FC<InteractiveSymbolChartProps> = ({
       const tfLabel =
         TIMEFRAME_TABS.find((tab) => tab.value === activeTimeframe)?.label ??
         activeTimeframe.toUpperCase();
-      const watermarkText = `IFXTRADES • ${activeSymbol} • ${tfLabel}`;
+      const watermarkText = `IFXTRADES | ${activeSymbol} | ${tfLabel}`;
 
       const fontSize = Math.max(11, Math.round(offscreen.width * 0.013));
       ctx.font = `600 ${fontSize}px "IBM Plex Mono", "JetBrains Mono", monospace`;
@@ -628,7 +628,7 @@ export const InteractiveSymbolChart: React.FC<InteractiveSymbolChartProps> = ({
 
             <div className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#06080D] px-2.5 py-1 font-mono text-xs">
               <span className="font-semibold text-[#F8FAFC]">
-                {isLoading ? "•••" : formatPrice(livePrice, activeSymbol)}
+                {isLoading ? " | | | " : formatPrice(livePrice, activeSymbol)}
               </span>
               {changeFormatted !== null && !isLoading && (
                 <span
@@ -647,8 +647,7 @@ export const InteractiveSymbolChart: React.FC<InteractiveSymbolChartProps> = ({
                 </span>
               )}
               {feedSource && !isLoading && (
-                <span className="hidden text-[10px] uppercase tracking-wider text-[#38BDF8] sm:inline">
-                  • {feedSource}
+                <span className="hidden text-[10px] uppercase tracking-wider text-[#38BDF8] sm:inline"> | {feedSource}
                 </span>
               )}
             </div>
@@ -816,7 +815,7 @@ export const InteractiveSymbolChart: React.FC<InteractiveSymbolChartProps> = ({
       {/* Subtle Compliance / Export Status Footer */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-[#080C14] px-4 py-2 font-mono text-[10px] text-[#CBD5E1]">
         <span>
-          Indicative market feed • Quantitative research visualization only (non-advisory).
+          Indicative market feed | Quantitative research visualization only (non-advisory).
         </span>
         {exportState === "error" && (
           <span className="text-rose-400">Unable to export chart PNG in current viewport.</span>

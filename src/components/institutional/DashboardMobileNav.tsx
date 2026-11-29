@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 
 /**
- * DashboardMobileNav  -  Bottom navigation bar for mobile dashboard.
+ * DashboardMobileNav - Bottom navigation bar for mobile dashboard.
  * Shows only relevant links. No Academy, no broken paths.
  */
 export function DashboardMobileNav() {

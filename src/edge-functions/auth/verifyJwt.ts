@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 /**
- * JWT Gateway  -  validates Bearer token and checks for 'admin' role claim
+ * JWT Gateway - validates Bearer token and checks for 'admin' role claim
  * via Supabase app_metadata. Protects all /api/* privileged routes.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -40,6 +40,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('x-verified-role', role);
   res.setHeader('x-user-id', data.user.id);
 
-  // For middleware chaining  -  call next() by falling through
+  // For middleware chaining - call next() by falling through
   return res.status(200).json({ authorized: true, role });
 }

@@ -409,7 +409,7 @@ export const TradingJournal: React.FC = () => {
         const riskCheck = evaluateTradeRisks(parsed, startingBalance);
         if (riskCheck.tradesWithoutStopLoss > 0) {
           setImportNotice(
-            `Imported ${result.inserted} trades from ${filename}. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss  -  Uncapped Exposure!`
+            `Imported ${result.inserted} trades from ${filename}. Risk Alert: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss - Uncapped Exposure!`
           );
         } else {
           setImportNotice(`Imported ${result.inserted} new trades from ${filename}; skipped ${result.skipped} duplicate ticket(s).`);
@@ -940,7 +940,7 @@ export const TradingJournal: React.FC = () => {
         const riskCheck = evaluateTradeRisks(imported, startingBalance);
         if (riskCheck.tradesWithoutStopLoss > 0) {
           setImportNotice(
-            `Imported ${result.inserted} trades. ⚠️ CRITICAL RISK ALERT: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss  -  Uncapped Exposure!`
+            `Imported ${result.inserted} trades. Risk Alert: ${riskCheck.tradesWithoutStopLoss} position(s) imported with NO Stop-Loss - Uncapped Exposure!`
           );
         } else {
           setImportNotice("Imported " + result.inserted + " new trades; skipped " + result.skipped + " duplicate ticket(s).");
@@ -994,7 +994,7 @@ export const TradingJournal: React.FC = () => {
                 onClick={() => setProShowcaseOpen(true)}
                 className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] text-[#F8FAFC] font-bold text-xs uppercase tracking-wider backdrop-blur-md hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
               >
-                Upgrade Pro ($10/mo • 30d)
+                Upgrade Pro ($10/mo | 30d)
               </button>
             ) : (
               <>
@@ -1034,10 +1034,10 @@ export const TradingJournal: React.FC = () => {
               <Smartphone className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5 sm:mt-0" />
               <div className="text-xs">
                 <span className="font-semibold text-white">Install IFX Tradebook App Shortcut</span>
-                <span className="text-slate-400">  -  Add to your phone Home Screen for 1-tap MT5 quick logging.</span>
+                <span className="text-slate-400"> - Add to your phone Home Screen for 1-tap MT5 quick logging.</span>
                 {showIosGuide && (
                   <p className="mt-1 font-mono text-[11px] text-[#38BDF8]">
-                    On iPhone/Safari: tap Share (□↑) → &quot;Add to Home Screen&quot;. On Android/Chrome: tap browser menu → &quot;Install App&quot;.
+                    On iPhone/Safari: tap Share (□↑) &rarr; &quot;Add to Home Screen&quot;. On Android/Chrome: tap browser menu &rarr; &quot;Install App&quot;.
                   </p>
                 )}
               </div>
@@ -1081,9 +1081,9 @@ export const TradingJournal: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3 text-slate-300">
               <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold ${user ? "text-emerald-400" : "text-[#38BDF8]"}`}>
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {user ? `Cloud Synced (${user.email})` : `Browser Draft (${Math.min(trades.length, 10)}/10 Free Tickets)  -  Sign in to save to account`}
+                {user ? `Cloud Synced (${user.email})` : `Browser Draft (${Math.min(trades.length, 10)}/10 Free Tickets) - Sign in to save to account`}
               </span>
-              <span className="text-slate-500">•</span>
+              <span className="text-slate-500"> | </span>
               <span className="text-slate-400">Optional Pro ($10/30d) adds EA auto-sync, WhatsApp news alerts &amp; monthly tear sheets.</span>
             </div>
             <button
@@ -1248,7 +1248,7 @@ export const TradingJournal: React.FC = () => {
                 )}
               </div>
               <div className="text-[11px] font-mono text-slate-400">
-                Non-Custodial Client Evaluation • Zero VPS
+                Non-Custodial Client Evaluation | Zero VPS
               </div>
             </div>
 
@@ -1260,7 +1260,7 @@ export const TradingJournal: React.FC = () => {
                     <div>
                       <p className="font-semibold text-rose-200">{alert.message}</p>
                       <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                        {alert.symbol ? `Symbol: ${alert.symbol} • ` : ""}{alert.ticket ? `Ticket: ${alert.ticket} • ` : ""}Severity: {alert.severity}
+                        {alert.symbol ? `Symbol: ${alert.symbol} | ` : ""}{alert.ticket ? `Ticket: ${alert.ticket} | ` : ""}Severity: {alert.severity}
                       </p>
                     </div>
                   </div>
@@ -1617,7 +1617,7 @@ export const TradingJournal: React.FC = () => {
                   <article key={entry.id} className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-xs font-bold text-white">{entry.entry_date} • {entry.session_name}</div>
+                        <div className="text-xs font-bold text-white">{entry.entry_date} | {entry.session_name}</div>
                         {entry.psychological_tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{entry.psychological_tags.map(tag => <span key={tag} className="rounded bg-[#D4AF37]/10 px-2 py-0.5 text-[10px] text-[#D4AF37]">{tag}</span>)}</div>}
                       </div>
                       <div className="flex gap-2">
@@ -1854,7 +1854,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                 <h3 className="font-mono text-sm font-bold uppercase text-white">
-                  Execution Chart Replay • {replayingTrade.symbol} ({replayingTrade.direction})
+                  Execution Chart Replay | {replayingTrade.symbol} ({replayingTrade.direction})
                 </h3>
                 <button
                   type="button"
@@ -1884,7 +1884,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
           </div>
         )}
 
-        {/* Step 1: Behavioral Cost & Pro Value Showcase -> Step 2: Checkout */}
+        {/* Step 1: Behavioral Cost & Pro Value Showcase &rarr; Step 2: Checkout */}
         {proShowcaseOpen && (
           <ProUpgradeModal
             localTradeCount={trades.length}

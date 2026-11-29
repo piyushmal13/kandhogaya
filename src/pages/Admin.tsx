@@ -24,21 +24,7 @@ import { BlogEditorialCms } from "../components/crm/BlogEditorialCms";
 import { PaymentManager } from "../modules/admin/PaymentManager";
 import { SiteControlManager } from "../components/crm/SiteControlManager";
 
-type Tab =
-  | "dashboard"
-  | "site_cms"
-  | "kanban_crm"
-  | "sponsor_deals"
-  | "webinars_cms"
-  | "coupons"
-  | "blogs_cms"
-  | "ai_ops"
-  | "algo_projects"
-  | "broadcast"
-  | "sponsors"
-  | "partners"
-  | "campaigns"
-  | "leads";
+type Tab = | "dashboard" | "site_cms" | "kanban_crm" | "sponsor_deals" | "webinars_cms" | "coupons" | "blogs_cms" | "ai_ops" | "algo_projects" | "broadcast" | "sponsors" | "partners" | "campaigns" | "leads";
 
 interface AdminSessionState {
   checked: boolean;
@@ -136,7 +122,7 @@ function AdminGate({
       onAuth();
     } else {
       sessionStorage.removeItem("ifx_admin_key");
-      setErr("Invalid secondary admin key  -  access denied.");
+      setErr("Invalid secondary admin key - access denied.");
     }
     setLoading(false);
   };
@@ -159,7 +145,7 @@ function AdminGate({
         {signedInEmail && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 space-y-2">
             <div>
-              Signed in as <span className="font-mono font-bold">{signedInEmail}</span>  -  not authorized for CRM access yet.
+              Signed in as <span className="font-mono font-bold">{signedInEmail}</span> - not authorized for CRM access yet.
             </div>
             <button
               type="button"
@@ -503,7 +489,7 @@ export const Admin: React.FC = () => {
           <span className="font-bold text-sm tracking-tight text-white">IFX<span className="text-[#D4AF37]">Trades</span></span>
           <span className="text-white/20">|</span>
           <span className="font-mono text-xs text-white/60 uppercase tracking-wider truncate">
-            {sessionInfo.email || CRM_OWNER_EMAIL} • {sessionInfo.role}
+            {sessionInfo.email || CRM_OWNER_EMAIL} | {sessionInfo.role}
           </span>
         </div>
         <button onClick={() => void logout()} className="flex items-center gap-1.5 text-xs font-mono text-white/50 hover:text-white transition-colors shrink-0 cursor-pointer">
@@ -588,7 +574,7 @@ export const Admin: React.FC = () => {
               {stats?.actionQueue && (
                 <div className="rounded-2xl border border-rose-500/20 bg-[#0D121D] p-5 space-y-3">
                   <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                    ⚡ Action Queue
+                    Action Queue
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     {stats.actionQueue.expiringDealsCount > 0 && (
@@ -600,7 +586,7 @@ export const Admin: React.FC = () => {
                           {Array.isArray(stats.actionQueue.expiringDeals) &&
                             stats.actionQueue.expiringDeals.map((d: Record<string, unknown>) => (
                               <div key={String(d.id)}>
-                                {String(d.company_name)} • {new Date(String(d.contract_end_date)).toLocaleDateString()}
+                                {String(d.company_name)} | {new Date(String(d.contract_end_date)).toLocaleDateString()}
                               </div>
                             ))}
                         </div>
@@ -611,11 +597,11 @@ export const Admin: React.FC = () => {
                         <div className="font-semibold text-amber-300">
                           {stats.actionQueue.pendingAlgoStages} Algo Project{stats.actionQueue.pendingAlgoStages > 1 ? "s" : ""} Awaiting Action
                         </div>
-                        <div className="text-white/50 mt-1">Proposal sent or awaiting deposit  -  follow up.</div>
+                        <div className="text-white/50 mt-1">Proposal sent or awaiting deposit - follow up.</div>
                       </div>
                     )}
                     {stats.actionQueue.expiringDealsCount === 0 && stats.actionQueue.pendingAlgoStages === 0 && (
-                      <div className="text-white/40 font-mono text-[11px]">✅ No urgent items in queue.</div>
+                      <div className="text-white/40 font-mono text-[11px]">No urgent items in queue.</div>
                     )}
                   </div>
                 </div>

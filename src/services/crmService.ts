@@ -1,5 +1,5 @@
 /**
- * IFXTrades Business OS  -  Typed CRM Service
+ * IFXTrades Business OS - Typed CRM Service
  * Provides typed domain models, stage transitions, pipeline metrics, and database access
  * for traders, Introducing Brokers (IBs), B2B institutional partners, and deal tracking.
  */
@@ -9,40 +9,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type CrmSegment = "trader" | "ib_partner" | "b2b_client";
 
-export type CrmContactStage =
-  | "new"
-  | "contacted"
-  | "qualified"
-  | "proposal"
-  | "negotiation"
-  | "won"
-  | "lost"
-  | "nurture";
+export type CrmContactStage = | "new" | "contacted" | "qualified" | "proposal" | "negotiation" | "won" | "lost" | "nurture";
 
 export type CrmContactStatus = "active" | "inactive" | "archived";
 
-export type CrmPipelineStage =
-  | "lead"
-  | "discovery"
-  | "evaluation"
-  | "contract_sent"
-  | "closed_won"
-  | "closed_lost";
+export type CrmPipelineStage = | "lead" | "discovery" | "evaluation" | "contract_sent" | "closed_won" | "closed_lost";
 
 export type CrmDealStatus = "open" | "won" | "lost" | "abandoned";
 
 export type CrmCommissionModel = "cpa" | "rev_share" | "hybrid" | "custom" | "subscription";
 
-export type CrmActivityType =
-  | "note"
-  | "call"
-  | "meeting"
-  | "email"
-  | "telegram"
-  | "stage_change"
-  | "deal_created"
-  | "milestone"
-  | "system";
+export type CrmActivityType = | "note" | "call" | "meeting" | "email" | "telegram" | "stage_change" | "deal_created" | "milestone" | "system";
 
 export type CrmFollowUpStatus = "pending" | "completed" | "cancelled";
 export type CrmFollowUpPriority = "low" | "medium" | "high" | "urgent";

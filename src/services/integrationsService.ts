@@ -1,5 +1,5 @@
 /**
- * IFXTrades Business OS  -  Integrations & Automation Event Engine
+ * IFXTrades Business OS - Integrations & Automation Event Engine
  * Defines event emission contracts, payload validation, idempotency key generation,
  * HMAC-SHA256 signatures, and server-side webhook dispatch for n8n / external automations.
  */
@@ -7,13 +7,7 @@
 import crypto from "crypto";
 
 export type CrmSegment = "trader" | "ib_partner" | "b2b_client";
-export type CrmPipelineStage =
-  | "lead"
-  | "discovery"
-  | "evaluation"
-  | "contract_sent"
-  | "closed_won"
-  | "closed_lost";
+export type CrmPipelineStage = | "lead" | "discovery" | "evaluation" | "contract_sent" | "closed_won" | "closed_lost";
 export type CrmDealStatus = "open" | "won" | "lost" | "abandoned";
 
 export interface LeadCreatedPayload {
@@ -42,14 +36,7 @@ export interface DealStageChangedPayload {
 
 export interface JournalMilestonePayload {
   user_id: string;
-  milestone_type:
-    | "first_trade"
-    | "10_trades"
-    | "100_trades"
-    | "profit_target"
-    | "prop_pass"
-    | "drawdown_alert"
-    | string;
+  milestone_type: | "first_trade" | "10_trades" | "100_trades" | "profit_target" | "prop_pass" | "drawdown_alert" | string;
   milestone_name: string;
   trade_count?: number;
   win_rate_pct?: number;
@@ -80,12 +67,7 @@ export interface ValidationResult {
   errors: string[];
 }
 
-export type WebhookDeliveryStatus =
-  | "delivered"
-  | "unconfigured"
-  | "failed_retryable"
-  | "failed_client"
-  | "failed"; // backward-compatible alias
+export type WebhookDeliveryStatus = | "delivered" | "unconfigured" | "failed_retryable" | "failed_client" | "failed"; // backward-compatible alias
 
 export interface WebhookDispatchOptions {
   webhookUrl?: string;
@@ -346,7 +328,7 @@ export async function dispatchWebhookEvent<T>(
     process.env.CRM_WEBHOOK_URL ||
     process.env.VITE_N8N_WEBHOOK_URL;
 
-  // Safe unconfigured state  -  return clean success without failing caller
+  // Safe unconfigured state - return clean success without failing caller
   if (!targetUrl || !targetUrl.trim()) {
     return {
       success: true,

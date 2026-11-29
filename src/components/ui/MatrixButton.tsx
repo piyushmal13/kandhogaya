@@ -1,6 +1,6 @@
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- * LIQUIDITY MATRIX BUTTON  •  IFX Trades  -  Advanced Gemini-Style CTA
+ * LIQUIDITY MATRIX BUTTON | IFX Trades - Advanced Gemini-Style CTA
  * ─────────────────────────────────────────────────────────────────────────────
  * Design: Institutional gold + sapphire navy animated gradient border
  *         Glossy specular highlight, mouse-tracking inner glow,

@@ -151,7 +151,7 @@ export const Consultation = () => {
 
             <div className="flex items-center gap-3 text-[#D4AF37]">
               <div className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-              <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]">Desk Intake Active • Weekly Review Slots</span>
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]">Desk Intake Active | Weekly Review Slots</span>
             </div>
           </div>
 

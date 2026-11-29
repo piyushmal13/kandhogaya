@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { ShieldCheck, Target, Zap, TrendingUp, Globe, Award, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
-// ─── NO BUSINESS LOGIC  -  Pure UI component ───────────────────────────────────
+// ─── NO BUSINESS LOGIC - Pure UI component ───────────────────────────────────
 
 const PILLARS = [
   {
@@ -176,7 +176,7 @@ export const TrustGrid = () => {
               className="text-white/30 text-[11px] uppercase tracking-[0.2em]"
               style={{ fontFamily: "IBM Plex Mono, monospace" }}
             >
-              Quantitative Research • Audited Performance • Direct Desk Entry
+              Quantitative Research | Audited Performance | Direct Desk Entry
             </div>
           </div>
           <Link

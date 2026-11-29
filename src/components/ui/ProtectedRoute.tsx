@@ -13,7 +13,7 @@ interface ProtectedRouteProps {
 
 
 /**
- * ProtectedRoute  -  wraps a route element to require authentication.
+ * ProtectedRoute - wraps a route element to require authentication.
  * - Shows a centered spinner while the auth state is initialising
  * - Redirects to /login (or a custom path) when no user is present
  * - Optionally restricts to admin-role users only
@@ -29,7 +29,7 @@ export const ProtectedRoute = ({
 }: ProtectedRouteProps) => {
   const { user, userProfile, loading } = useAuth();
 
-  // Auth is still initialising  -  show full-screen loader to prevent content flash
+  // Auth is still initialising - show full-screen loader to prevent content flash
   if (loading) {
     return (
       <div className="flex min-h-[80vh] items-center justify-center">

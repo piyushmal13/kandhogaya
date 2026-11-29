@@ -73,7 +73,7 @@ export function Footer() {
           
           <div className="border-t border-white/5 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/10">
-              © {new Date().getFullYear()} IFX TRADES. ELITE EXECUTION NODE.
+              &copy; {new Date().getFullYear()} IFX TRADES. ELITE EXECUTION NODE.
             </p>
             <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest">
               Educational services only. Not a brokerage entity.

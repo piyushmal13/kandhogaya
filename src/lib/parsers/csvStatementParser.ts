@@ -1,5 +1,5 @@
 /**
- * iFXTrades  -  Universal CSV Statement Parser
+ * iFXTrades - Universal CSV Statement Parser
  * Location: src/lib/parsers/csvStatementParser.ts
  */
 

@@ -107,7 +107,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
         .sort((a, b) => a - b);
 
       const dateRangeStr = dates.length >= 2
-        ? `${new Date(dates[0]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}  -  ${new Date(dates[dates.length - 1]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+        ? `${new Date(dates[0]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} - ${new Date(dates[dates.length - 1]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
         : "Single session";
 
       setSummary({

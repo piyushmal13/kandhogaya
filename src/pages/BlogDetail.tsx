@@ -232,7 +232,7 @@ export const BlogDetail: React.FC = () => {
   const subtitle =
     typeof metaRecord.subtitle === "string" && metaRecord.subtitle
       ? metaRecord.subtitle
-      : `IFXTrades Market Desk • ${post.category || "Quantitative Research"}`;
+      : `IFXTrades Market Desk | ${post.category || "Quantitative Research"}`;
 
   return (
     <div className="min-h-screen overflow-hidden bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 selection:text-white">
@@ -270,7 +270,7 @@ export const BlogDetail: React.FC = () => {
                 <ArrowLeft className="h-3.5 w-3.5 text-[#D4AF37]" /> Back to Research Hub
               </Link>
               <span className="font-mono text-[11px] text-slate-400">
-                IFXTrades Market Desk • Est. 2018
+                IFXTrades Market Desk | Est. 2018
               </span>
             </div>
 
@@ -371,7 +371,7 @@ export const BlogDetail: React.FC = () => {
             />
           )}
           <figcaption className="absolute right-3 bottom-2.5 rounded-md bg-[#06080D]/80 px-2.5 py-1 text-[10px] text-slate-500 backdrop-blur-sm transition-colors group-hover:text-slate-300">
-            IFXTrades Market Desk • Editorial Visual
+            IFXTrades Market Desk | Editorial Visual
           </figcaption>
         </figure>
       </div>
@@ -528,7 +528,7 @@ export const BlogDetail: React.FC = () => {
             </div>
 
             <div className="sticky top-24 space-y-6">
-              {/* Sticky Table of Contents  -  Vantage-style */}
+              {/* Sticky Table of Contents - Vantage-style */}
               {toc.length > 0 && (
                 <nav
                   aria-label="Table of Contents"

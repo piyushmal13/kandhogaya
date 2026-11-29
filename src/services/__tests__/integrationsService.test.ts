@@ -14,7 +14,7 @@ import {
   isRetryableWebhookStatus,
 } from "../integrationsService";
 
-describe("IntegrationsService  -  Payload Validators", () => {
+describe("IntegrationsService - Payload Validators", () => {
   it("validates lead.created payload correctly", () => {
     const valid = {
       contact_id: "c-123",
@@ -81,7 +81,7 @@ describe("IntegrationsService  -  Payload Validators", () => {
   });
 });
 
-describe("IntegrationsService  -  Event Factories", () => {
+describe("IntegrationsService - Event Factories", () => {
   it("creates lead.created event with standard envelope and idempotency key", () => {
     const event = createLeadCreatedEvent({
       contact_id: "c-888",
@@ -128,7 +128,7 @@ describe("IntegrationsService  -  Event Factories", () => {
   });
 });
 
-describe("IntegrationsService  -  Idempotency & HMAC Cryptography", () => {
+describe("IntegrationsService - Idempotency & HMAC Cryptography", () => {
   const secret = "institutional_secret_key_2026";
 
   it("generates deterministic idempotency key for identical inputs", () => {
@@ -162,7 +162,7 @@ describe("IntegrationsService  -  Idempotency & HMAC Cryptography", () => {
   });
 });
 
-describe("IntegrationsService  -  Webhook Dispatcher", () => {
+describe("IntegrationsService - Webhook Dispatcher", () => {
   const originalEnv = process.env;
 
   beforeEach(() => {

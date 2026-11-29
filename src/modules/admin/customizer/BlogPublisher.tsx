@@ -451,7 +451,7 @@ export const BlogPublisher: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-bold text-white">{comment.author_name}</div>
                   <div className="text-[10px] font-mono text-gray-500">
-                    {new Date(comment.created_at).toLocaleString()} • /{comment.post_slug}
+                    {new Date(comment.created_at).toLocaleString()} | /{comment.post_slug}
                   </div>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-300">{comment.body}</p>

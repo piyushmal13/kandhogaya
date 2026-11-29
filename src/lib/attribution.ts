@@ -40,7 +40,7 @@ export function captureAttribution(): void {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...existing, ...data }));
     }
   } catch {
-    // sessionStorage unavailable (private mode / SSR guard)  -  silent fail
+    // sessionStorage unavailable (private mode / SSR guard) - silent fail
   }
 }
 

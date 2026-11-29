@@ -1,5 +1,5 @@
 /**
- * iFXTrades  -  YouTube Live Webinar Player Component
+ * iFXTrades - YouTube Live Webinar Player Component
  * Location: src/components/academy/YouTubeWebinarEmbed.tsx
  * 
  * Truthful, responsive 16:9 streaming embed.
@@ -68,7 +68,7 @@ export const YouTubeWebinarEmbed: React.FC<YouTubeWebinarEmbedProps> = ({
                 }`}
               >
                 <Bell className="w-4 h-4" />
-                {isRegistered ? 'Seat Confirmed • Calendar Invite Dispatched' : 'Reserve Free Seat & Reminder'}
+                {isRegistered ? 'Seat Confirmed | Calendar Invite Dispatched' : 'Reserve Free Seat & Reminder'}
               </button>
             </div>
           </div>
@@ -80,7 +80,7 @@ export const YouTubeWebinarEmbed: React.FC<YouTubeWebinarEmbedProps> = ({
         <div className="space-y-1">
           <div className="text-sm font-bold text-[#F8FAFC]">{title}</div>
           <div className="text-[11px] text-white/40 font-mono">
-            Every Sunday • Macroeconomic Order Flow &amp; Central Bank Setup Breakdown
+            Every Sunday | Macroeconomic Order Flow &amp; Central Bank Setup Breakdown
           </div>
         </div>
 
