@@ -49,7 +49,26 @@ interface AdminSessionState {
   permissions: string[];
 }
 
-interface DashStats { totalLeads: number; activePartners: number; activeCampaigns: number; activeSponsor: number; }
+interface DashStats {
+  totalLeads: number;
+  activePartners: number;
+  activeCampaigns: number;
+  activeSponsor: number;
+  monthlyRecurringRevenue?: number;
+  activeProPasses?: number;
+  proPassMrr?: number;
+  algoPipelineValue?: number;
+  algoProjects?: Array<Record<string, unknown>>;
+  newLeads30d?: number;
+  activeSponsorDeals?: Array<Record<string, unknown>>;
+  topCampaigns?: Array<Record<string, unknown>>;
+  sponsorMrr?: number;
+  actionQueue?: {
+    expiringDealsCount: number;
+    expiringDeals: Array<Record<string, unknown>>;
+    pendingAlgoStages: number;
+  };
+}
 
 // ── Utility ───────────────────────────────────────────────────────────────────
 function adminFetch(path: string, opts?: RequestInit) {
@@ -520,18 +539,146 @@ export const Admin: React.FC = () => {
 
           {/* DASHBOARD */}
           {tab === "dashboard" && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { label: "Total Leads", value: stats?.totalLeads ?? "—", color: "text-[#10B981]" },
-                { label: "Active Partners", value: stats?.activePartners ?? "—", color: "text-[#D4AF37]" },
-                { label: "Active Campaigns", value: stats?.activeCampaigns ?? "—", color: "text-[#38BDF8]" },
-                { label: "Active Sponsor", value: stats?.activeSponsor ? "Yes" : "None", color: "text-[#F8FAFC]" },
-              ].map(s => (
-                <div key={s.label} className="p-5 rounded-2xl bg-[#0D121D] border border-white/[0.08]">
-                  <div className={`text-3xl font-black ${s.color}`}>{String(s.value)}</div>
-                  <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider mt-1">{s.label}</div>
+            <div className="space-y-6">
+              {/* MRR Revenue Row */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    label: "Monthly Recurring Revenue",
+                    value: stats?.monthlyRecurringRevenue != null
+                      ? `$${Number(stats.monthlyRecurringRevenue).toLocaleString()}`
+                      : "—",
+                    sub: "Tradebook Pro + Sponsor Contracts",
+                    color: "text-[#D4AF37]",
+                    border: "border-[#D4AF37]/30",
+                  },
+                  {
+                    label: "Active Pro Passes",
+                    value: stats?.activeProPasses ?? "—",
+                    sub: `$${Number(stats?.proPassMrr ?? 0).toLocaleString()} / mo`,
+                    color: "text-[#10B981]",
+                    border: "border-[#10B981]/20",
+                  },
+                  {
+                    label: "Algo Pipeline",
+                    value: stats?.algoPipelineValue != null
+                      ? `$${Number(stats.algoPipelineValue).toLocaleString()}`
+                      : "—",
+                    sub: `${Array.isArray(stats?.algoProjects) ? stats.algoProjects.length : 0} open projects`,
+                    color: "text-[#38BDF8]",
+                    border: "border-[#38BDF8]/20",
+                  },
+                  {
+                    label: "Total Leads",
+                    value: stats?.totalLeads ?? "—",
+                    sub: `+${stats?.newLeads30d ?? 0} in last 30d`,
+                    color: "text-[#F8FAFC]",
+                    border: "border-white/10",
+                  },
+                ].map((s) => (
+                  <div key={s.label} className={`p-5 rounded-2xl bg-[#0D121D] border ${s.border}`}>
+                    <div className={`text-3xl font-black ${s.color}`}>{String(s.value)}</div>
+                    <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider mt-1">{s.label}</div>
+                    {s.sub && <div className="text-[11px] text-white/30 mt-0.5">{s.sub}</div>}
+                  </div>
+                ))}
+              </div>
+
+              {/* Action Queue */}
+              {stats?.actionQueue && (
+                <div className="rounded-2xl border border-rose-500/20 bg-[#0D121D] p-5 space-y-3">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-400">
+                    ⚡ Action Queue
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    {stats.actionQueue.expiringDealsCount > 0 && (
+                      <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3">
+                        <div className="font-semibold text-rose-300">
+                          {stats.actionQueue.expiringDealsCount} Sponsor Deal{stats.actionQueue.expiringDealsCount > 1 ? "s" : ""} Expiring Soon
+                        </div>
+                        <div className="text-white/50 mt-1 space-y-0.5">
+                          {Array.isArray(stats.actionQueue.expiringDeals) &&
+                            stats.actionQueue.expiringDeals.map((d: Record<string, unknown>) => (
+                              <div key={String(d.id)}>
+                                {String(d.company_name)} · {new Date(String(d.contract_end_date)).toLocaleDateString()}
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+                    {stats.actionQueue.pendingAlgoStages > 0 && (
+                      <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+                        <div className="font-semibold text-amber-300">
+                          {stats.actionQueue.pendingAlgoStages} Algo Project{stats.actionQueue.pendingAlgoStages > 1 ? "s" : ""} Awaiting Action
+                        </div>
+                        <div className="text-white/50 mt-1">Proposal sent or awaiting deposit — follow up.</div>
+                      </div>
+                    )}
+                    {stats.actionQueue.expiringDealsCount === 0 && stats.actionQueue.pendingAlgoStages === 0 && (
+                      <div className="text-white/40 font-mono text-[11px]">✅ No urgent items in queue.</div>
+                    )}
+                  </div>
                 </div>
-              ))}
+              )}
+
+              {/* Active Sponsor Deals */}
+              {Array.isArray(stats?.activeSponsorDeals) && stats.activeSponsorDeals.length > 0 && (
+                <div className="rounded-2xl border border-[#D4AF37]/15 bg-[#0D121D] p-5 space-y-3">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                    Active Sponsor Contracts
+                  </div>
+                  <div className="divide-y divide-white/5">
+                    {stats.activeSponsorDeals.map((d: Record<string, unknown>) => (
+                      <div key={String(d.id)} className="flex items-center justify-between py-2.5 text-xs">
+                        <span className="font-semibold text-[#F8FAFC]">{String(d.company_name)}</span>
+                        <div className="flex items-center gap-3 font-mono text-white/50">
+                          <span className="text-[#10B981] font-bold">${Number(d.monthly_value).toLocaleString()}/mo</span>
+                          {d.contract_end_date && (
+                            <span>Expires {new Date(String(d.contract_end_date)).toLocaleDateString()}</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Top Campaigns */}
+              {Array.isArray(stats?.topCampaigns) && stats.topCampaigns.length > 0 && (
+                <div className="rounded-2xl border border-[#38BDF8]/15 bg-[#0D121D] p-5 space-y-3">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                    Top Performing /go/ Campaigns
+                  </div>
+                  <div className="divide-y divide-white/5">
+                    {stats.topCampaigns.map((c: Record<string, unknown>) => (
+                      <div key={String(c.slug)} className="flex items-center justify-between py-2.5 text-xs">
+                        <span className="font-mono text-[#F8FAFC]">/go/{String(c.slug)}</span>
+                        <div className="flex items-center gap-3 font-mono text-white/50">
+                          <span className="text-[#38BDF8]">{Number(c.click_count ?? 0).toLocaleString()} clicks</span>
+                          {c.conversion_count != null && (
+                            <span className="text-[#10B981]">{Number(c.conversion_count).toLocaleString()} conv.</span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Nav tiles */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { label: "Active Campaigns", value: stats?.activeCampaigns ?? "—", color: "text-[#38BDF8]" },
+                  { label: "Active Partners", value: stats?.activePartners ?? "—", color: "text-[#D4AF37]" },
+                  { label: "Active Sponsor Slots", value: stats?.activeSponsor ? "Yes" : "None", color: "text-[#F8FAFC]" },
+                  { label: "Sponsor MRR", value: stats?.sponsorMrr != null ? `$${Number(stats.sponsorMrr).toLocaleString()}` : "—", color: "text-[#10B981]" },
+                ].map((s) => (
+                  <div key={s.label} className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
+                    <div className={`text-2xl font-black ${s.color}`}>{String(s.value)}</div>
+                    <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider mt-1">{s.label}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

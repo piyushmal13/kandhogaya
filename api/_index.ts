@@ -32,6 +32,7 @@ import { CommunityController } from "../server-api/controllers/CommunityControll
 import { WebinarController } from "../server-api/controllers/WebinarController";
 import { PromotionsController } from "../server-api/controllers/PromotionsController";
 import { JournalSyncController } from "../server-api/controllers/JournalSyncController";
+import { TradeShareController } from "../server-api/controllers/TradeShareController";
 import { StrategyBacktestController } from "../server-api/controllers/StrategyBacktestController";
 import { handleImageProxy } from "../server-api/utils/imageProxyHandler";
 import { SubscriptionController } from "../server-api/controllers/SubscriptionController";
@@ -421,6 +422,10 @@ app.post("/api/journal/ai-debrief", authenticate, JournalSyncController.getAiDeb
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
+
+// Shareable Verified Trade Cards (viral growth loop)
+app.post("/api/journal/share-card", authenticate, TradeShareController.createShareCard);
+app.get("/api/journal/share/:hash", TradeShareController.getShareCard);
 
 // ============================================================================
 // UNIVERSAL LEAD INTAKE (`/api/leads`)

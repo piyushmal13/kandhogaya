@@ -389,21 +389,108 @@ export const AdminManageController = {
   getDashboard: async (req: Request, res: Response) => {
     if (!authorizeAdmin(req, res)) return;
     try {
-      const [{ count: leadCount }, { count: partnerCount }, { count: campaignCount }, { count: sponsorCount }] =
-        await Promise.all([
-          supabase.from("leads").select("*", { count: "exact", head: true }),
-          supabase.from("execution_partners").select("*", { count: "exact", head: true }).eq("is_active", true),
-          supabase.from("campaigns").select("*", { count: "exact", head: true }).eq("is_active", true),
-          supabase.from("webinar_sponsors").select("*", { count: "exact", head: true }).eq("is_active", true),
-        ]);
+      const now = new Date().toISOString();
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+      const [
+        leadResult,
+        partnerResult,
+        campaignResult,
+        sponsorResult,
+        // Revenue data
+        journalSubResult,
+        activeSponsorDealsResult,
+        algoProjectsResult,
+        newLeadsResult,
+        topCampaignResult,
+        expiringDealsResult,
+      ] = await Promise.all([
+        supabase.from("leads").select("*", { count: "exact", head: true }),
+        supabase.from("execution_partners").select("*", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("campaigns").select("*", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("webinar_sponsors").select("*", { count: "exact", head: true }).eq("is_active", true),
+        // Active Tradebook Pro passes × $10
+        supabase.from("journal_subscriptions").select("*", { count: "exact", head: true }).eq("status", "active"),
+        // Active B2B sponsor contracts
+        supabase
+          .from("sponsor_deals")
+          .select("id,company_name,monthly_value,contract_end_date")
+          .eq("status", "active")
+          .order("monthly_value", { ascending: false })
+          .limit(5),
+        // Open algo pipeline
+        supabase
+          .from("crm_algo_projects")
+          .select("id,company,project_value,stage")
+          .neq("stage", "delivered")
+          .neq("stage", "cancelled")
+          .limit(5),
+        // New leads in last 30 days
+        supabase
+          .from("leads")
+          .select("*", { count: "exact", head: true })
+          .gte("created_at", thirtyDaysAgo),
+        // Top 5 performing campaigns by click
+        supabase
+          .from("campaigns")
+          .select("slug,name,click_count,conversion_count")
+          .eq("is_active", true)
+          .order("click_count", { ascending: false })
+          .limit(5),
+        // Deals expiring within 30 days
+        supabase
+          .from("sponsor_deals")
+          .select("id,company_name,contract_end_date")
+          .eq("status", "active")
+          .lte("contract_end_date", new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString())
+          .gt("contract_end_date", now)
+          .limit(5),
+      ]);
+
+      const activeProPasses = journalSubResult.count ?? 0;
+      const activeSponsorDeals = activeSponsorDealsResult.data ?? [];
+      const algoProjects = algoProjectsResult.data ?? [];
+      const topCampaigns = topCampaignResult.data ?? [];
+      const expiringDeals = expiringDealsResult.data ?? [];
+
+      const monthlyRecurringRevenue =
+        activeProPasses * 10 +
+        activeSponsorDeals.reduce((sum: number, d: Record<string, unknown>) => sum + (Number(d.monthly_value) || 0), 0);
+
+      const algoPipelineValue = algoProjects.reduce(
+        (sum: number, p: Record<string, unknown>) => sum + (Number(p.project_value) || 0),
+        0
+      );
 
       res.json({
         success: true,
         stats: {
-          totalLeads: leadCount ?? 0,
-          activePartners: partnerCount ?? 0,
-          activeCampaigns: campaignCount ?? 0,
-          activeSponsor: sponsorCount ?? 0,
+          totalLeads: leadResult.count ?? 0,
+          newLeads30d: newLeadsResult.count ?? 0,
+          activePartners: partnerResult.count ?? 0,
+          activeCampaigns: campaignResult.count ?? 0,
+          activeSponsor: sponsorResult.count ?? 0,
+          // Revenue metrics
+          activeProPasses,
+          proPassMrr: activeProPasses * 10,
+          activeSponsorDeals,
+          sponsorMrr: activeSponsorDeals.reduce(
+            (sum: number, d: Record<string, unknown>) => sum + (Number(d.monthly_value) || 0),
+            0
+          ),
+          monthlyRecurringRevenue,
+          algoPipelineValue,
+          algoProjects,
+          topCampaigns,
+          expiringDeals,
+          // Action queue
+          actionQueue: {
+            expiringDealsCount: expiringDeals.length,
+            expiringDeals,
+            pendingAlgoStages: algoProjects.filter(
+              (p: Record<string, unknown>) => p.stage === "proposal_sent" || p.stage === "awaiting_deposit"
+            ).length,
+          },
         },
       });
     } catch (err: any) {

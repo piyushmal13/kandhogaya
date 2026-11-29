@@ -235,14 +235,19 @@ const IGNORED_IMAGE_SUBSTRINGS: ReadonlyArray<string> = [
   "avatar",
 ];
 
+// Normalize Unicode smart apostrophes to ASCII before matching
+function normalizeApostrophes(text: string): string {
+  return text.replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'");
+}
+
 const OFF_TOPIC_NEWS_REGEX =
-  /\b(explosion at|school in|flogging of|buying a new bmw|i'm in my \d+s|murdered|shooting at|celebrity|dating|horoscope|recipe|premier league|nfl|nba)\b/i;
+  /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
 
 const MARKET_RELEVANCE_REGEX =
   /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|bullion|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|crypto|binance|coinbase|stablecoin|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
 
 function isMarketRelevantStory(headline: string, summary: string, sourceName: string): boolean {
-  const combined = `${headline} ${summary}`;
+  const combined = normalizeApostrophes(`${headline} ${summary}`);
   if (OFF_TOPIC_NEWS_REGEX.test(combined)) return false;
   if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|federal reserve|european central bank|bank of england)/i.test(sourceName)) {
     return true;

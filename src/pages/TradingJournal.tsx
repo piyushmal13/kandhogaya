@@ -17,7 +17,8 @@ import {
   Calendar,
   Smartphone,
   BellRing,
-  Lock
+  Lock,
+  Share2
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
@@ -167,6 +168,40 @@ export const TradingJournal: React.FC = () => {
   const [tradeDraft, setTradeDraft] = useState<TradeDraft>(emptyTradeDraft());
   const [tradeMutationLoading, setTradeMutationLoading] = useState(false);
   const [deletingTradeId, setDeletingTradeId] = useState<string | null>(null);
+  const [sharingTradeId, setSharingTradeId] = useState<string | null>(null);
+
+  const handleShareTrade = async (t: JournalTrade) => {
+    try {
+      setSharingTradeId(t.id);
+      const session = (await supabase.auth.getSession()).data.session;
+      const res = await fetch("/api/journal/share-card", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
+        },
+        body: JSON.stringify({
+          symbol: t.symbol,
+          direction: t.direction,
+          lots: t.lots,
+          entryPrice: t.openPrice ?? t.open_price,
+          exitPrice: t.closePrice ?? t.close_price,
+          pnl: t.pnl,
+          winRate: metrics.winRate,
+          profitFactor: metrics.profitFactor,
+          totalTrades: trades.length,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Failed to generate card");
+      await navigator.clipboard.writeText(json.data.shareUrl);
+      setImportNotice(`Verified share card copied to clipboard: ${json.data.shareUrl}`);
+    } catch (err: any) {
+      setJournalError(err.message || "Failed to share trade card");
+    } finally {
+      setSharingTradeId(null);
+    }
+  };
   const [logbookEntries, setLogbookEntries] = useState<JournalLogbookEntry[]>([]);
   const [logbookDraft, setLogbookDraft] = useState<LogbookDraft>(emptyLogbookDraft());
   const [editingLogbook, setEditingLogbook] = useState<JournalLogbookEntry | null>(null);
@@ -1422,6 +1457,16 @@ export const TradingJournal: React.FC = () => {
                           aria-label={"Audit trade " + t.symbol}
                         >
                           {interrogations[getTradeKey(t, idx)] ? `Score ${interrogations[getTradeKey(t, idx)].disciplineScore}` : "Ask Trade"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleShareTrade(t)}
+                          disabled={sharingTradeId === t.id}
+                          className="text-[#10B981] hover:underline flex items-center gap-1"
+                          aria-label={"Share verified card for " + t.symbol}
+                        >
+                          <Share2 className="w-3 h-3" />
+                          {sharingTradeId === t.id ? "Sharing…" : "Share"}
                         </button>
                         <button type="button" onClick={() => openTradeForm(t)} className="text-[#D4AF37] hover:underline" aria-label={"Edit trade " + t.symbol}>Edit</button>
                         <button type="button" onClick={() => void handleTradeDelete(t)} disabled={deletingTradeId === t.id} className="text-rose-400 hover:underline disabled:opacity-50" aria-label={"Delete trade " + t.symbol}>{deletingTradeId === t.id ? "Deleting…" : "Delete"}</button>

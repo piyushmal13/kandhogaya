@@ -52,6 +52,7 @@ const Consultation = lazy(() => import("./pages/Consultation").then(m => ({ defa
 const TradingJournal = lazy(() => import("./pages/TradingJournal").then(m => ({ default: m.TradingJournal })));
 const SovereignQuantJournal = lazy(() => import("./pages/SovereignQuantJournal").then(m => ({ default: m.SovereignQuantJournal })));
 const VerifiedRecordPage = lazy(() => import("./pages/VerifiedRecordPage").then(m => ({ default: m.VerifiedRecordPage })));
+const VerifiedTradeCardPage = lazy(() => import("./pages/journal/VerifiedTradeCardPage").then(m => ({ default: m.VerifiedTradeCardPage })));
 
 // Auth, Admin & CRM Command Center
 const Login = lazy(() => import("./pages/Login").then(m => ({ default: m.Login })));
@@ -101,6 +102,7 @@ const AnimatedRoutes = () => {
 
               {/* Flagship $10 Tradebook & Quant Journal App */}
               <Route path="/journal" element={<TradingJournal />} />
+              <Route path="/journal/verified/:hash" element={<VerifiedTradeCardPage />} />
               <Route path="/terminal/journal" element={<Navigate to="/journal" replace />} />
               <Route path="/journal/pro" element={<Navigate to="/journal?upgrade=pro" replace />} />
               <Route path="/tradebook" element={<Navigate to="/journal" replace />} />

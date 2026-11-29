@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -7,6 +7,7 @@ import "katex/dist/katex.min.css";
 import { motion, useScroll, useSpring } from "motion/react";
 import {
   ArrowLeft,
+  BookOpen,
   Calendar,
   Check,
   Clock,
@@ -28,12 +29,39 @@ import { articleSchema, breadcrumbSchema } from "../utils/structuredData";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
+// ── Sticky TOC extracted from markdown headings ─────────────────────────────
+interface TocEntry {
+  id: string;
+  text: string;
+  level: number;
+}
+
+function buildToc(body: string): TocEntry[] {
+  const toc: TocEntry[] = [];
+  const lines = body.split("\n");
+  for (const line of lines) {
+    const m = /^(#{2,3})\s+(.+)$/.exec(line.trim());
+    if (m) {
+      const level = m[1].length;
+      const text = m[2].trim();
+      const id = text
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      toc.push({ id, text, level });
+    }
+  }
+  return toc;
+}
+
 export const BlogDetail: React.FC = () => {
   const { pathname } = useLocation();
   const slug = pathname.split("/").pop() || "";
   const [post, setPost] = useState<Blog | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
+  const [activeId, setActiveId] = useState<string>("");
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
@@ -114,6 +142,30 @@ export const BlogDetail: React.FC = () => {
       // Clipboard unavailable
     }
   };
+
+  // ── Build TOC from markdown body ──────────────────────────────────────────
+  const toc = useMemo<TocEntry[]>(() => {
+    if (!post) return [];
+    return buildToc(String(post.body || post.content || ""));
+  }, [post]);
+
+  // ── Intersection Observer: track active heading ───────────────────────────
+  useEffect(() => {
+    if (!contentRef.current || toc.length === 0) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) setActiveId(visible[0].target.id);
+      },
+      { rootMargin: "-20% 0% -60% 0%", threshold: 0 }
+    );
+    const container = contentRef.current;
+    const headings = container.querySelectorAll("h2[id], h3[id]");
+    headings.forEach((h) => obs.observe(h));
+    return () => obs.disconnect();
+  }, [toc]);
 
   if (loading) {
     return (
@@ -328,7 +380,7 @@ export const BlogDetail: React.FC = () => {
       <div className="mx-auto max-w-7xl px-4 pt-12 pb-24 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <main className="lg:col-span-8">
-            <div className="max-w-3xl space-y-8">
+            <div className="max-w-3xl space-y-8" ref={contentRef}>
               <div className="prose prose-invert max-w-none space-y-4 leading-7 text-[#CBD5E1] selection:bg-[#D4AF37]/30">
                 {/<[a-z][\s\S]*>/i.test(String(post.body || post.content || "")) ? (
                   <div className="max-w-none whitespace-pre-line text-base leading-relaxed text-[#CBD5E1]">
@@ -341,14 +393,24 @@ export const BlogDetail: React.FC = () => {
                     remarkPlugins={[remarkMath]}
                     rehypePlugins={[rehypeKatex]}
                     components={{
-                      h2: ({ children }) => (
-                        <h2 className="mt-8 mb-3 border-b border-white/10 pb-2 text-2xl font-bold text-[#F8FAFC]">
-                          {children}
-                        </h2>
-                      ),
-                      h3: ({ children }) => (
-                        <h3 className="mt-6 mb-2 text-lg font-semibold text-[#D4AF37]">{children}</h3>
-                      ),
+                      h2: ({ children }) => {
+                        const text = String(children ?? "");
+                        const id = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                        return (
+                          <h2 id={id} className="mt-8 mb-3 border-b border-white/10 pb-2 text-2xl font-bold text-[#F8FAFC] scroll-mt-28">
+                            {children}
+                          </h2>
+                        );
+                      },
+                      h3: ({ children }) => {
+                        const text = String(children ?? "");
+                        const id = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                        return (
+                          <h3 id={id} className="mt-6 mb-2 text-lg font-semibold text-[#D4AF37] scroll-mt-28">
+                            {children}
+                          </h3>
+                        );
+                      },
                       p: ({ children }) => (
                         <p className="text-base leading-7 text-[#CBD5E1]">{children}</p>
                       ),
@@ -466,6 +528,47 @@ export const BlogDetail: React.FC = () => {
             </div>
 
             <div className="sticky top-24 space-y-6">
+              {/* Sticky Table of Contents — Vantage-style */}
+              {toc.length > 0 && (
+                <nav
+                  aria-label="Table of Contents"
+                  className="rounded-2xl border border-white/10 bg-[#0D121D] p-5"
+                >
+                  <div className="mb-3 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                    <BookOpen className="h-3.5 w-3.5" />
+                    In This Study
+                  </div>
+                  <ol className="space-y-1">
+                    {toc.map((entry) => (
+                      <li key={entry.id}>
+                        <a
+                          href={`#${entry.id}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            const el = document.getElementById(entry.id);
+                            if (el) {
+                              el.scrollIntoView({ behavior: "smooth", block: "start" });
+                              setActiveId(entry.id);
+                            }
+                          }}
+                          className={[
+                            "block truncate rounded px-2 py-1 text-xs font-medium leading-snug transition",
+                            entry.level === 3 ? "pl-4 text-[11px]" : "",
+                            activeId === entry.id
+                              ? "bg-[#D4AF37]/15 text-[#D4AF37]"
+                              : "text-[#CBD5E1] hover:bg-white/5 hover:text-[#F8FAFC]",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                        >
+                          {entry.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              )}
+
               <BrokerSponsorSlot placement="blog_sidebar_sponsor" />
             </div>
           </aside>

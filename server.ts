@@ -32,6 +32,7 @@ import { CommunityController } from "./server-api/controllers/CommunityControlle
 import { WebinarController } from "./server-api/controllers/WebinarController";
 import { PromotionsController } from "./server-api/controllers/PromotionsController";
 import { JournalSyncController } from "./server-api/controllers/JournalSyncController";
+import { TradeShareController } from "./server-api/controllers/TradeShareController";
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
 import { handleImageProxy } from "./server-api/utils/imageProxyHandler";
 import { SubscriptionController } from "./server-api/controllers/SubscriptionController";
@@ -149,6 +150,10 @@ async function startServer() {
   apiRouter.get("/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
   apiRouter.get("/journal/risk-directive", JournalSyncController.getRiskDirective);
   apiRouter.get("/journal/candles", JournalSyncController.getCandles);
+
+  // Shareable Verified Trade Cards (viral growth loop)
+  apiRouter.post("/journal/share-card", authenticate, TradeShareController.createShareCard);
+  apiRouter.get("/journal/share/:hash", TradeShareController.getShareCard);
 
   // Institutional Lead Intake & Webhook Relay
   apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);
