@@ -228,7 +228,13 @@ export const TradingJournal: React.FC = () => {
   const [statementImportOpen, setStatementImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [dismissedAlerts, setDismissedAlerts] = useState<Record<string, boolean>>({});
-  const [proShowcaseOpen, setProShowcaseOpen] = useState(false);
+  const [proShowcaseOpen, setProShowcaseOpen] = useState(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("upgrade") === "pro" || params.get("pro") === "1";
+    }
+    return false;
+  });
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
   const [installDismissed, setInstallDismissed] = useState(() => {
@@ -386,6 +392,16 @@ export const TradingJournal: React.FC = () => {
       // Ignore
     }
   };
+
+  // Listen for navigation search param changes (?upgrade=pro)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const search = window.location?.search || "";
+    const params = new URLSearchParams(search);
+    if (params.get("upgrade") === "pro" || params.get("pro") === "1") {
+      setProShowcaseOpen(true);
+    }
+  }, []);
 
   // Auto-process statement dropped from Homepage Hero
   useEffect(() => {

@@ -83,6 +83,12 @@ export const Navbar: React.FC = () => {
           {user ? (
             <>
               <Link
+                to="/journal?upgrade=pro"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition"
+              >
+                Pro Pass ($10/mo)
+              </Link>
+              <Link
                 to="/journal"
                 className="flex items-center gap-2 rounded-md border border-white/12 bg-[#0D121D] px-3 py-2 text-xs text-slate-200 hover:border-[#D4AF37]/50"
               >
@@ -108,8 +114,14 @@ export const Navbar: React.FC = () => {
                 Sign in
               </button>
               <Link
+                to="/journal?upgrade=pro"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition"
+              >
+                Unlock Pro $10
+              </Link>
+              <Link
                 to="/journal"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-3.5 text-xs font-semibold text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/[0.06] px-3.5 text-xs font-semibold text-[#F8FAFC] backdrop-blur-md transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
               >
                 Open Tradebook <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
@@ -165,11 +177,11 @@ export const Navbar: React.FC = () => {
               ))}
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-4">
                 <Link
-                  to="/auditor"
+                  to="/journal?upgrade=pro"
                   onClick={() => setIsOpen(false)}
-                  className="rounded-md border border-white/15 px-3 py-2.5 text-center text-xs font-medium text-slate-200"
+                  className="rounded-md border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37]"
                 >
-                  Risk Auditor
+                  Unlock Pro $10
                 </Link>
                 {user ? (
                   <button
@@ -191,7 +203,7 @@ export const Navbar: React.FC = () => {
                     }}
                     className="rounded-md bg-[#D4AF37] px-3 py-2.5 text-xs font-semibold text-[#06080D]"
                   >
-                    Create account
+                    Start Free
                   </button>
                 )}
               </div>
