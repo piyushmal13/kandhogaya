@@ -138,6 +138,7 @@ const AnimatedRoutes = () => {
               <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/crm" element={<Admin />} />
+              <Route path="/crm" element={<Navigate to="/admin/crm" replace />} />
 
               {/* Clean SEO Redirects for Retired Off-Business Paths */}
               <Route path="/markets" element={<Navigate to="/intelligence" replace />} />
