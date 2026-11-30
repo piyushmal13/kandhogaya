@@ -47,6 +47,7 @@ import { SeoController } from "../server-api/controllers/SeoController";
 import { attachCrmPrincipal, requireCrmAccess, requireCrmPermission, getCrmSession } from "../server-api/utils/crmAccess";
 import { LeadController } from "../server-api/controllers/LeadController";
 import { IntakeController } from "../server-api/controllers/IntakeController";
+import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -140,7 +141,7 @@ const authenticate = async (req: any, res: Response, next: NextFunction) => {
 /** Admin Clearance Guard (Owner email, Active CRM Team Seat, or x-admin-key) */
 const requireAdminKey = requireCrmAccess;
 
-app.use(["/api/admin", "/api/crm"], attachCrmPrincipal);
+app.use(["/api/admin", "/api/crm", "/api/v2/crm"], attachCrmPrincipal);
 app.get("/api/admin/session", getCrmSession);
 
 // ============================================================================
@@ -436,6 +437,24 @@ app.get("/api/v2/intake", requireCrmPermission("leads"), IntakeController.list);
 app.patch("/api/v2/intake/:id", requireCrmPermission("leads"), IntakeController.review);
 app.post("/api/v2/intake/:id/promote", requireCrmPermission("leads"), IntakeController.promote);
 app.post("/api/v2/intake/:id/discard", requireCrmPermission("leads"), IntakeController.discard);
+
+// Unified CRM (phase 1): one board, one people directory, one event spine.
+app.get("/api/v2/crm/overview", requireCrmPermission("leads"), CrmOpsController.overview);
+app.get("/api/v2/crm/pipelines", requireCrmPermission("leads"), CrmOpsController.pipelines);
+app.get("/api/v2/crm/board", requireCrmPermission("leads"), CrmOpsController.board);
+app.get("/api/v2/crm/people", requireCrmPermission("leads"), CrmOpsController.people);
+app.get("/api/v2/crm/people/:id", requireCrmPermission("leads"), CrmOpsController.person);
+app.post("/api/v2/crm/stage", requireCrmPermission("leads"), CrmOpsController.stage);
+app.get("/api/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.tasks);
+app.post("/api/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.createTask);
+app.patch("/api/v2/crm/tasks/:id/complete", requireCrmPermission("leads"), CrmOpsController.completeTask);
+app.get("/api/v2/crm/forecast", requireCrmPermission("leads"), CrmOpsController.forecast);
+app.get("/api/v2/crm/attribution", requireCrmPermission("leads"), CrmOpsController.attribution);
+app.post("/api/v2/crm/attribution", requireCrmPermission("sponsors"), CrmOpsController.recordAttribution);
+app.get("/api/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
+app.post("/api/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
+app.get("/api/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
+app.post("/api/v2/crm/admin/backfill", CrmOpsController.backfill);
 
 // ============================================================================
 // PUBLIC CONFIG (`/api/config/public`)

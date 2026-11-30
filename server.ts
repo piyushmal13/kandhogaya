@@ -26,6 +26,7 @@ import { MacroNewsController } from "./server-api/controllers/MacroNewsControlle
 import { StrategyAuditorController } from "./server-api/controllers/StrategyAuditorController";
 import { LeadController } from "./server-api/controllers/LeadController";
 import { IntakeController } from "./server-api/controllers/IntakeController";
+import { CrmOpsController } from "./server-api/controllers/CrmOpsController";
 import { PublicConfigController } from "./server-api/controllers/PublicConfigController";
 import { AdminManageController } from "./server-api/controllers/AdminManageController";
 import { CrmController } from "./server-api/controllers/CrmController";
@@ -93,7 +94,7 @@ async function startServer() {
   const apiRouter = express.Router();
   apiRouter.use(globalLimiter);
   apiRouter.use(maintenanceGuard);
-  apiRouter.use(["/admin", "/crm"], attachCrmPrincipal);
+  apiRouter.use(["/admin", "/crm", "/v2/crm"], attachCrmPrincipal);
 
   // Image proxy — streams external news/webinar images through Vercel (with wsrv CDN fallback) to bypass hotlink/403 blocks
   apiRouter.get("/img-proxy", handleImageProxy);
@@ -160,6 +161,24 @@ async function startServer() {
   apiRouter.patch("/v2/intake/:id", requireCrmPermission("leads"), IntakeController.review);
   apiRouter.post("/v2/intake/:id/promote", requireCrmPermission("leads"), IntakeController.promote);
   apiRouter.post("/v2/intake/:id/discard", requireCrmPermission("leads"), IntakeController.discard);
+
+  // Unified CRM (phase 1): one board, one people directory, one event spine.
+  apiRouter.get("/v2/crm/overview", requireCrmPermission("leads"), CrmOpsController.overview);
+  apiRouter.get("/v2/crm/pipelines", requireCrmPermission("leads"), CrmOpsController.pipelines);
+  apiRouter.get("/v2/crm/board", requireCrmPermission("leads"), CrmOpsController.board);
+  apiRouter.get("/v2/crm/people", requireCrmPermission("leads"), CrmOpsController.people);
+  apiRouter.get("/v2/crm/people/:id", requireCrmPermission("leads"), CrmOpsController.person);
+  apiRouter.post("/v2/crm/stage", requireCrmPermission("leads"), CrmOpsController.stage);
+  apiRouter.get("/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.tasks);
+  apiRouter.post("/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.createTask);
+  apiRouter.patch("/v2/crm/tasks/:id/complete", requireCrmPermission("leads"), CrmOpsController.completeTask);
+  apiRouter.get("/v2/crm/forecast", requireCrmPermission("leads"), CrmOpsController.forecast);
+  apiRouter.get("/v2/crm/attribution", requireCrmPermission("leads"), CrmOpsController.attribution);
+  apiRouter.post("/v2/crm/attribution", requireCrmPermission("sponsors"), CrmOpsController.recordAttribution);
+  apiRouter.get("/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
+  apiRouter.post("/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
+  apiRouter.get("/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
+  apiRouter.post("/v2/crm/admin/backfill", CrmOpsController.backfill);
 
   // Public Config — Active Sponsor, Execution Partners, Campaigns & Single Partner Tracking Link
   apiRouter.get("/config/public", PublicConfigController.getPublicConfig);

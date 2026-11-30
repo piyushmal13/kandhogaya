@@ -1,0 +1,882 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
+  CalendarClock,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
+  Flame,
+  Layers,
+  Loader2,
+  Merge,
+  RefreshCw,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
+import { getAdminAuthHeaders } from "../../lib/adminAuth";
+
+/**
+ * CRM Command Center — the one screen that reads the unified Phase 1 API.
+ * Board, people, SLA queue, forecast and duplicate review all come from
+ * /api/v2/crm/* so no two screens can disagree about the same lead.
+ */
+
+interface StageDef {
+  key: string;
+  label: string;
+  position: number;
+  probability: number;
+  terminal: boolean;
+  slaHours: number | null;
+  tone: string;
+}
+
+interface PipelineDef {
+  id: string;
+  name: string;
+  segment: string;
+  kind: "contact" | "deal";
+  description: string;
+  stages: StageDef[];
+}
+
+interface BoardCard {
+  entity: "contact" | "deal";
+  id: string;
+  title: string;
+  subtitle: string | null;
+  email: string | null;
+  stage_key: string;
+  value: number | null;
+  currency: string | null;
+  probability: number | null;
+  intent_tier: string | null;
+  intent_score: number | null;
+  person_id: string | null;
+  next_action: string | null;
+  sla_due_at: string | null;
+  days_since_touch: number | null;
+  updated_at: string | null;
+}
+
+interface BoardColumn {
+  stage: StageDef;
+  total: number;
+  cards: BoardCard[];
+}
+
+interface BoardResponse {
+  pipeline: PipelineDef;
+  columns: BoardColumn[];
+  source: "database" | "code";
+  limit_per_stage: number;
+  total_cards: number;
+}
+
+interface Overview {
+  available: boolean;
+  people: number | null;
+  contacts: number | null;
+  intake_new: number | null;
+  intake_hot: number | null;
+  open_deals: number | null;
+  open_value: number | null;
+  weighted_value: number | null;
+  tasks_due: number | null;
+  tasks_overdue: number | null;
+  duplicates_pending: number | null;
+}
+
+interface PersonRow {
+  id: string;
+  email: string;
+  full_name: string | null;
+  phone_e164: string | null;
+  lifecycle_stage: string | null;
+  intent_score: number | null;
+  intent_tier: string | null;
+  source_channel: string | null;
+  created_at: string | null;
+}
+
+interface TaskRow {
+  id: string;
+  title: string;
+  detail: string | null;
+  due_at: string;
+  priority: string;
+  state: string;
+  person_id: string | null;
+  deal_id: string | null;
+  sla_policy: string | null;
+}
+
+interface ForecastResponse {
+  commit: number | null;
+  best_case: number | null;
+  weighted: number | null;
+  open_count: number;
+  missing_close_date: number;
+  by_pipeline: { pipeline_id: string; open_count: number; best_case: number; weighted: number }[];
+  missing_close: Record<string, unknown>[];
+}
+
+interface DuplicateRow {
+  id: string;
+  person_a: string;
+  person_b: string;
+  match_reason: string;
+  confidence: number;
+}
+
+interface Person360 {
+  person: Record<string, unknown>;
+  memberships: Record<string, unknown>[];
+  deals: Record<string, unknown>[];
+  activities: Record<string, unknown>[];
+  events: Record<string, unknown>[];
+  tasks: Record<string, unknown>[];
+  intake: Record<string, unknown> | null;
+  contact: Record<string, unknown> | null;
+}
+
+type View = "board" | "people" | "today" | "forecast" | "quality";
+
+const money = (value: number | null | undefined): string => {
+  if (value === null || value === undefined) return "—";
+  return `$${value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+};
+
+const relative = (iso: string | null | undefined): string => {
+  if (!iso) return "—";
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return "—";
+  const minutes = Math.floor((Date.now() - ts) / 60000);
+  if (minutes < 60) return `${Math.max(minutes, 1)}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h ago`;
+  return new Date(ts).toLocaleDateString();
+};
+
+const TIER_STYLE: Record<string, string> = {
+  hot: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  warm: "bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/30",
+  cold: "bg-white/[0.04] text-slate-400 border-white/10",
+};
+
+async function api<T>(path: string, init?: RequestInit): Promise<{ data: T; meta: Record<string, unknown> }> {
+  const res = await fetch(path, {
+    ...init,
+    headers: getAdminAuthHeaders(init?.headers as Record<string, string> | undefined),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.error || `Request failed (${res.status}).`);
+  }
+  return { data: json.data as T, meta: (json.meta || {}) as Record<string, unknown> };
+}
+
+export function CrmCommandCenter() {
+  const [view, setView] = useState<View>("board");
+  const [pipelines, setPipelines] = useState<PipelineDef[]>([]);
+  const [pipelineId, setPipelineId] = useState("retail");
+  const [board, setBoard] = useState<BoardResponse | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [people, setPeople] = useState<PersonRow[]>([]);
+  const [peoplePage, setPeoplePage] = useState(1);
+  const [peopleTotal, setPeopleTotal] = useState<number | null>(null);
+  const [peopleSource, setPeopleSource] = useState<string>("persons");
+  const [selectedPerson, setSelectedPerson] = useState<Person360 | null>(null);
+
+  const [tasks, setTasks] = useState<TaskRow[]>([]);
+  const [forecast, setForecast] = useState<ForecastResponse | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateRow[]>([]);
+  const [quality, setQuality] = useState<Record<string, unknown> | null>(null);
+
+  const loadBoard = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [catalog, boardData, overviewData] = await Promise.all([
+        api<PipelineDef[]>("/api/v2/crm/pipelines"),
+        api<BoardResponse>(`/api/v2/crm/board?pipeline=${encodeURIComponent(pipelineId)}&limit=40${search ? `&q=${encodeURIComponent(search)}` : ""}`),
+        api<Overview>("/api/v2/crm/overview"),
+      ]);
+      setPipelines(catalog.data);
+      setBoard(boardData.data);
+      setOverview(overviewData.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "CRM board unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }, [pipelineId, search]);
+
+  const loadPeople = useCallback(async (page: number) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api<{ rows: PersonRow[] }>(
+        `/api/v2/crm/people?page=${page}&limit=25${search ? `&q=${encodeURIComponent(search)}` : ""}`
+      );
+      setPeople(result.data.rows || []);
+      setPeopleTotal(typeof result.meta.total === "number" ? (result.meta.total as number) : null);
+      setPeopleSource(String(result.meta.source || "persons"));
+      setPeoplePage(page);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "People directory unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }, [search]);
+
+  const loadToday = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api<TaskRow[]>("/api/v2/crm/tasks?state=open&limit=100");
+      setTasks(result.data || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Task queue unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadForecast = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api<ForecastResponse>("/api/v2/crm/forecast");
+      setForecast(result.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Forecast unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadQuality = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [dupes, report] = await Promise.all([
+        api<DuplicateRow[]>("/api/v2/crm/duplicates?limit=100"),
+        api<Record<string, unknown>>("/api/v2/crm/data-quality"),
+      ]);
+      setDuplicates(dupes.data || []);
+      setQuality(report.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Data quality report unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view === "board") void loadBoard();
+    else if (view === "people") void loadPeople(1);
+    else if (view === "today") void loadToday();
+    else if (view === "forecast") void loadForecast();
+    else void loadQuality();
+  }, [view, loadBoard, loadPeople, loadToday, loadForecast, loadQuality]);
+
+  const openPerson = async (id: string) => {
+    setBusy(id);
+    setError(null);
+    try {
+      const result = await api<Person360>(`/api/v2/crm/people/${encodeURIComponent(id)}`);
+      setSelectedPerson(result.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Person record unavailable.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const moveCard = async (card: BoardCard, toStage: string) => {
+    if (!toStage || toStage === card.stage_key) return;
+    setBusy(card.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await api<{ from_stage: string; to_stage: string; task_created: boolean; probability: number }>(
+        "/api/v2/crm/stage",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            entity: card.entity,
+            id: card.id,
+            to_stage: toStage,
+            pipeline_id: board?.pipeline.id,
+          }),
+        }
+      );
+      setNotice(
+        `${card.title}: ${result.data.from_stage} → ${result.data.to_stage} · ${result.data.probability}%${
+          result.data.task_created ? " · follow-up scheduled" : ""
+        }`
+      );
+      await loadBoard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Stage move failed.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const completeTask = async (task: TaskRow) => {
+    setBusy(task.id);
+    setError(null);
+    try {
+      await api(`/api/v2/crm/tasks/${encodeURIComponent(task.id)}/complete`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      setTasks((prev) => prev.filter((row) => row.id !== task.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Task could not be completed.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const resolveDuplicate = async (row: DuplicateRow, decision: "merge" | "reject") => {
+    setBusy(row.id);
+    setError(null);
+    try {
+      await api(`/api/v2/crm/duplicates/${encodeURIComponent(row.id)}/resolve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      setDuplicates((prev) => prev.filter((item) => item.id !== row.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Duplicate could not be resolved.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const stageOptions = useMemo(() => board?.pipeline.stages ?? [], [board]);
+
+  const views: { id: View; label: string; icon: React.ReactNode }[] = [
+    { id: "board", label: "Pipeline", icon: <Layers className="w-3.5 h-3.5" /> },
+    { id: "people", label: "People", icon: <Users className="w-3.5 h-3.5" /> },
+    { id: "today", label: "Today / SLA", icon: <CalendarClock className="w-3.5 h-3.5" /> },
+    { id: "forecast", label: "Forecast", icon: <CircleDollarSign className="w-3.5 h-3.5" /> },
+    { id: "quality", label: "Data Quality", icon: <AlertTriangle className="w-3.5 h-3.5" /> },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {views.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setView(item.id)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              view === item.id
+                ? "bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#D4AF37]"
+                : "bg-[#0D121D] border-white/10 text-white/50 hover:text-white/80"
+            }`}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        ))}
+
+        <div className="ml-auto flex items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-white/30" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  if (view === "people") void loadPeople(1);
+                  else void loadBoard();
+                }
+              }}
+              placeholder="Search name or email"
+              className="w-52 rounded-lg border border-white/10 bg-[#0D121D] py-1.5 pl-8 pr-3 text-[11px] text-white/80 placeholder:text-white/25 focus:border-[#D4AF37]/40 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => (view === "people" ? void loadPeople(peoplePage) : view === "today" ? void loadToday() : view === "forecast" ? void loadForecast() : view === "quality" ? void loadQuality() : void loadBoard())}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D121D] border border-white/10 text-[10px] font-mono uppercase tracking-wider text-white/50 hover:text-white/90 cursor-pointer"
+          >
+            <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </button>
+        </div>
+      </div>
+
+      {overview && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { label: "People", value: overview.people ?? "—", hint: "canonical identities" },
+            { label: "New intake", value: overview.intake_new ?? "—", hint: "unverified queue" },
+            { label: "Hot intake", value: overview.intake_hot ?? "—", hint: "rush these first" },
+            { label: "Open deals", value: overview.open_deals ?? "—", hint: "across pipelines" },
+            { label: "Weighted", value: money(overview.weighted_value), hint: "value × stage %" },
+            { label: "Tasks overdue", value: overview.tasks_overdue ?? "—", hint: "SLA breach" },
+          ].map((kpi) => (
+            <div key={kpi.label} className="rounded-xl border border-white/[0.08] bg-[#0D121D] px-3 py-2.5">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-white/35">{kpi.label}</div>
+              <div className="mt-0.5 text-base font-black text-[#F8FAFC]">{kpi.value}</div>
+              <div className="text-[9px] text-white/30">{kpi.hint}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">{error}</div>
+      )}
+      {notice && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">{notice}</div>
+      )}
+
+      {view === "board" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {pipelines.map((pipeline) => (
+              <button
+                key={pipeline.id}
+                type="button"
+                onClick={() => setPipelineId(pipeline.id)}
+                title={pipeline.description}
+                className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
+                  pipelineId === pipeline.id
+                    ? "border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37]"
+                    : "border-white/10 bg-[#0D121D] text-white/45 hover:text-white/75"
+                }`}
+              >
+                {pipeline.name}
+              </button>
+            ))}
+            {board && (
+              <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-white/30">
+                {board.total_cards} cards · {board.source === "database" ? "stage catalog live" : "stage catalog fallback"}
+              </span>
+            )}
+          </div>
+
+          {loading && !board && (
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-8 text-center text-xs text-white/40">
+              <Loader2 className="mx-auto mb-2 h-4 w-4 animate-spin text-[#D4AF37]" /> Loading pipeline…
+            </div>
+          )}
+
+          {board && (
+            <div className="grid gap-2 overflow-x-auto pb-2" style={{ gridTemplateColumns: `repeat(${Math.max(board.columns.length, 1)}, minmax(220px, 1fr))` }}>
+              {board.columns.map((column) => (
+                <div key={column.stage.key} className="rounded-xl border border-white/[0.07] bg-[#0A0F18] p-2">
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/60">{column.stage.label}</span>
+                    <span className="rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-white/40">{column.total}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {column.cards.map((card) => (
+                      <div key={`${card.entity}-${card.id}`} className="rounded-lg border border-white/[0.07] bg-[#0D121D] p-2">
+                        <div className="flex items-start justify-between gap-1">
+                          <button
+                            type="button"
+                            onClick={() => (card.person_id ? void openPerson(card.person_id) : undefined)}
+                            className="text-left text-[11px] font-semibold text-[#F8FAFC] hover:text-[#D4AF37]"
+                          >
+                            {card.title}
+                          </button>
+                          {card.intent_tier && (
+                            <span className={`rounded border px-1 py-0.5 text-[8px] font-bold uppercase ${TIER_STYLE[card.intent_tier] || TIER_STYLE.cold}`}>
+                              {card.intent_tier}
+                            </span>
+                          )}
+                        </div>
+                        {card.email && <div className="truncate font-mono text-[10px] text-white/40">{card.email}</div>}
+                        <div className="mt-1 flex items-center justify-between font-mono text-[9px] text-white/35">
+                          <span>{card.value !== null ? money(card.value) : `${card.probability ?? 0}%`}</span>
+                          <span>{relative(card.updated_at)}</span>
+                        </div>
+                        <select
+                          value=""
+                          disabled={busy === card.id}
+                          onChange={(event) => void moveCard(card, event.target.value)}
+                          className="mt-1.5 w-full rounded border border-white/10 bg-[#06080D] px-1.5 py-1 text-[9px] uppercase tracking-wider text-white/50 focus:border-[#D4AF37]/40 focus:outline-none cursor-pointer"
+                        >
+                          <option value="">Move to…</option>
+                          {stageOptions
+                            .filter((stage) => stage.key !== card.stage_key)
+                            .map((stage) => (
+                              <option key={stage.key} value={stage.key}>
+                                {stage.label}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                    ))}
+                    {column.cards.length === 0 && (
+                      <div className="rounded-lg border border-dashed border-white/[0.06] px-2 py-4 text-center text-[10px] text-white/25">
+                        Empty
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === "people" && (
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D]">
+          <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2 text-[10px] font-mono uppercase tracking-wider text-white/35">
+            <span>
+              {peopleTotal !== null ? `${peopleTotal} people` : "People"} · source {peopleSource}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={peoplePage <= 1 || loading}
+                onClick={() => void loadPeople(peoplePage - 1)}
+                className="rounded border border-white/10 p-1 disabled:opacity-30 cursor-pointer"
+              >
+                <ChevronLeft className="w-3 h-3" />
+              </button>
+              <span>page {peoplePage}</span>
+              <button
+                type="button"
+                disabled={loading || (peopleTotal !== null && peoplePage * 25 >= peopleTotal)}
+                onClick={() => void loadPeople(peoplePage + 1)}
+                className="rounded border border-white/10 p-1 disabled:opacity-30 cursor-pointer"
+              >
+                <ChevronRight className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-white/[0.06]">
+                {["Person", "Stage", "Intent", "Source", "Created", ""].map((label) => (
+                  <th key={label} className="px-4 py-2.5 text-left text-[10px] font-mono uppercase tracking-wider text-white/35">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.04]">
+              {people.map((row) => (
+                <tr key={row.id} className="hover:bg-white/[0.01]">
+                  <td className="px-4 py-2.5">
+                    <div className="font-semibold text-[#F8FAFC]">{row.full_name || "Unnamed"}</div>
+                    <div className="font-mono text-[10px] text-white/45">{row.email}</div>
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-[10px] uppercase text-white/50">{row.lifecycle_stage || "—"}</td>
+                  <td className="px-4 py-2.5">
+                    <span className={`inline-flex rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${TIER_STYLE[row.intent_tier || "cold"] || TIER_STYLE.cold}`}>
+                      {row.intent_tier || "cold"}
+                      {row.intent_score !== null ? ` · ${row.intent_score}` : ""}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5 text-[10px] text-white/40">{row.source_channel || "—"}</td>
+                  <td className="px-4 py-2.5 font-mono text-[10px] text-white/35">{relative(row.created_at)}</td>
+                  <td className="px-4 py-2.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => void openPerson(row.id)}
+                      disabled={busy === row.id}
+                      className="text-[10px] font-mono uppercase tracking-wider text-[#38BDF8] hover:text-[#D4AF37] cursor-pointer"
+                    >
+                      {busy === row.id ? <Loader2 className="h-3 w-3 animate-spin" /> : "Open"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {!loading && people.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-white/35">
+                    No people in this view. Apply the Phase 1 migration to populate `crm_persons`.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {view === "today" && (
+        <div className="space-y-2">
+          {tasks.map((task) => {
+            const overdue = Date.parse(task.due_at) < Date.now();
+            return (
+              <div
+                key={task.id}
+                className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${
+                  overdue ? "border-rose-500/25 bg-rose-500/[0.06]" : "border-white/[0.07] bg-[#0D121D]"
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[11px] font-semibold text-[#F8FAFC]">{task.title}</div>
+                  <div className="font-mono text-[9px] uppercase tracking-wider text-white/35">
+                    due {task.due_at ? new Date(task.due_at).toLocaleString() : "—"} · {task.priority}
+                    {task.sla_policy ? ` · ${task.sla_policy}` : ""}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void completeTask(task)}
+                  disabled={busy === task.id}
+                  className="flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-40 cursor-pointer"
+                >
+                  {busy === task.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Done
+                </button>
+              </div>
+            );
+          })}
+          {!loading && tasks.length === 0 && (
+            <div className="rounded-xl border border-white/[0.07] bg-[#0D121D] px-4 py-8 text-center text-xs text-white/35">
+              Nothing due. Stage moves create SLA follow-ups automatically.
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === "forecast" && forecast && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {[
+              { label: "Weighted pipeline", value: money(forecast.weighted) },
+              { label: "Commit (≥65%)", value: money(forecast.commit) },
+              { label: "Best case", value: money(forecast.best_case) },
+              { label: "Open deals", value: String(forecast.open_count) },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-white/[0.08] bg-[#0D121D] px-3 py-2.5">
+                <div className="text-[9px] font-mono uppercase tracking-wider text-white/35">{item.label}</div>
+                <div className="mt-0.5 text-lg font-black text-[#F8FAFC]">{item.value}</div>
+              </div>
+            ))}
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D]">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-white/[0.06]">
+                  {["Pipeline", "Open", "Best case", "Weighted"].map((label) => (
+                    <th key={label} className="px-4 py-2.5 text-left text-[10px] font-mono uppercase tracking-wider text-white/35">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.04]">
+                {forecast.by_pipeline.map((row) => (
+                  <tr key={row.pipeline_id}>
+                    <td className="px-4 py-2.5 font-semibold text-white/80">{row.pipeline_id}</td>
+                    <td className="px-4 py-2.5 font-mono text-white/50">{row.open_count}</td>
+                    <td className="px-4 py-2.5 font-mono text-white/50">{money(row.best_case)}</td>
+                    <td className="px-4 py-2.5 font-mono text-[#D4AF37]">{money(row.weighted)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {forecast.missing_close_date > 0 && (
+            <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-2.5 text-[11px] text-amber-200">
+              {forecast.missing_close_date} open deal{forecast.missing_close_date === 1 ? "" : "s"} have no expected close date, so the
+              forecast understates the month. Add close dates on the deal register.
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === "quality" && (
+        <div className="space-y-3">
+          {quality && (
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {[
+                { label: "People", value: quality.people ?? "—" },
+                { label: "Without owner", value: quality.without_owner ?? "—" },
+                { label: "Phone coverage", value: quality.phone_coverage_pct !== null ? `${quality.phone_coverage_pct}%` : "—" },
+                { label: "Pending duplicates", value: quality.pending_duplicates ?? "—" },
+                { label: "Deals missing close date", value: quality.open_deals_without_close_date ?? "—" },
+                { label: "Deals stale 14d", value: quality.open_deals_stale_14d ?? "—" },
+                { label: "Intake unreviewed", value: quality.intake_unreviewed ?? "—" },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl border border-white/[0.08] bg-[#0D121D] px-3 py-2.5">
+                  <div className="text-[9px] font-mono uppercase tracking-wider text-white/35">{item.label}</div>
+                  <div className="mt-0.5 text-base font-black text-[#F8FAFC]">{String(item.value)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="space-y-2">
+            {duplicates.map((row) => (
+              <div key={row.id} className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-[#0D121D] px-3 py-2.5">
+                <Merge className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] text-[#F8FAFC]">
+                    {row.match_reason.replace(/_/g, " ")} · {row.confidence}% confidence
+                  </div>
+                  <div className="truncate font-mono text-[9px] text-white/35">
+                    {row.person_a.slice(0, 8)} ↔ {row.person_b.slice(0, 8)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void resolveDuplicate(row, "merge")}
+                  disabled={busy === row.id}
+                  className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300 disabled:opacity-40 cursor-pointer"
+                >
+                  Merge
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void resolveDuplicate(row, "reject")}
+                  disabled={busy === row.id}
+                  className="rounded-lg border border-white/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white/40 hover:text-rose-300 disabled:opacity-40 cursor-pointer"
+                >
+                  Keep both
+                </button>
+              </div>
+            ))}
+            {!loading && duplicates.length === 0 && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0D121D] px-4 py-8 text-center text-xs text-white/35">
+                No duplicate candidates. Email duplicates are blocked by the unique index.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {selectedPerson && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onClick={() => setSelectedPerson(null)}>
+          <div
+            className="h-full w-full max-w-xl overflow-y-auto border-l border-[#D4AF37]/20 bg-[#06080D] p-5"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="text-lg font-black text-[#F8FAFC]">{String(selectedPerson.person.full_name || "Unnamed person")}</div>
+                <div className="font-mono text-[11px] text-white/45">{String(selectedPerson.person.email || "")}</div>
+                <div className="mt-1 flex items-center gap-2">
+                  {selectedPerson.person.intent_tier && (
+                    <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${TIER_STYLE[String(selectedPerson.person.intent_tier)] || TIER_STYLE.cold}`}>
+                      {String(selectedPerson.person.intent_tier)} · {String(selectedPerson.person.intent_score ?? 0)}
+                    </span>
+                  )}
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-white/35">
+                    {String(selectedPerson.person.lifecycle_stage || "new")}
+                  </span>
+                </div>
+              </div>
+              <button type="button" onClick={() => setSelectedPerson(null)} className="rounded-lg border border-white/10 p-1.5 text-white/40 hover:text-white cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {selectedPerson.intake && (
+              <div className="mt-4 rounded-xl border border-white/[0.07] bg-[#0D121D] p-3">
+                <div className="mb-1 text-[10px] font-mono uppercase tracking-wider text-white/35">Intake record</div>
+                <div className="text-[11px] text-white/70">
+                  {String(selectedPerson.intake.lead_type || "—")} · {String(selectedPerson.intake.source_channel || "—")} ·{" "}
+                  {String(selectedPerson.intake.submission_count || 0)} submissions · {String(selectedPerson.intake.status || "—")}
+                </div>
+                {Array.isArray(selectedPerson.intake.intent_reasons) && selectedPerson.intake.intent_reasons.length > 0 && (
+                  <ul className="mt-1 space-y-0.5 text-[10px] text-white/40">
+                    {(selectedPerson.intake.intent_reasons as string[]).map((reason) => (
+                      <li key={reason}>· {reason}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-white/[0.07] bg-[#0D121D] p-3">
+                <div className="mb-1 text-[10px] font-mono uppercase tracking-wider text-white/35">Deals</div>
+                {selectedPerson.deals.length === 0 && <div className="text-[10px] text-white/30">None</div>}
+                {selectedPerson.deals.map((deal) => (
+                  <div key={String(deal.id)} className="mt-1 text-[10px] text-white/60">
+                    <span className="text-white/85">{String(deal.title)}</span>
+                    <span className="ml-1 font-mono text-[#D4AF37]">{money(Number(deal.deal_value))}</span>
+                    <div className="font-mono text-[9px] uppercase text-white/30">
+                      {String(deal.stage_key || deal.status || "")} · {String(deal.probability ?? "—")}%
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl border border-white/[0.07] bg-[#0D121D] p-3">
+                <div className="mb-1 text-[10px] font-mono uppercase tracking-wider text-white/35">Open tasks</div>
+                {selectedPerson.tasks.length === 0 && <div className="text-[10px] text-white/30">None</div>}
+                {selectedPerson.tasks.map((task) => (
+                  <div key={String(task.id)} className="mt-1 text-[10px] text-white/60">
+                    {String(task.title)}
+                    <div className="font-mono text-[9px] text-white/30">due {String(task.due_at || "—")}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <div className="mb-1 text-[10px] font-mono uppercase tracking-wider text-white/35">Timeline</div>
+              <div className="space-y-1.5">
+                {selectedPerson.activities.map((activity) => (
+                  <div key={String(activity.id)} className="rounded-lg border border-white/[0.06] bg-[#0D121D] px-3 py-2">
+                    <div className="flex items-center gap-2 text-[10px] text-white/70">
+                      <ArrowRight className="h-3 w-3 text-[#D4AF37]" />
+                      {String(activity.summary || "")}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[9px] uppercase tracking-wider text-white/30">
+                      {String(activity.activity_type || "")} · {String(activity.actor_email || "system")} ·{" "}
+                      {relative(String(activity.occurred_at || activity.created_at || ""))}
+                    </div>
+                  </div>
+                ))}
+                {selectedPerson.activities.length === 0 && (
+                  <div className="rounded-lg border border-dashed border-white/[0.06] px-3 py-4 text-center text-[10px] text-white/25">
+                    No activity yet.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {selectedPerson.memberships.length > 0 && (
+              <div className="mt-4">
+                <div className="mb-1 text-[10px] font-mono uppercase tracking-wider text-white/35">Roles & organizations</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedPerson.memberships.map((membership) => (
+                    <span key={String(membership.id)} className="flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[10px] text-white/60">
+                      <Building2 className="h-3 w-3 text-[#38BDF8]" />
+                      {String(membership.role)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {overview?.available === false && (
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-2.5 text-[11px] text-amber-200">
+          <Flame className="mr-1 inline h-3 w-3" />
+          The unified tables are not present yet. Apply `supabase/migrations/20261203_crm_unified_core.sql` to this environment; until
+          then the board falls back to the legacy stage vocabulary.
+        </div>
+      )}
+    </div>
+  );
+}

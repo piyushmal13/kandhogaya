@@ -96,7 +96,7 @@ erDiagram
 
 ## 3. Serverless API Parity & Route Matrix
 
-All endpoints are registered identically in local Express (`server.ts`) and Vercel Serverless (`api/index.ts`). Every endpoint is verified by `scripts/verify-api-route-parity.mjs` (total 68 endpoints).
+All endpoints are registered identically in local Express (`server.ts`) and Vercel Serverless (`api/index.ts`). Every endpoint is verified by `scripts/verify-api-route-parity.mjs` (currently **209 routes** across the whole API; the CRM subset below is the authoritative matrix).
 
 | Method | Endpoint | Auth | Description | Controller Action |
 | :--- | :--- | :--- | :--- | :--- |
@@ -115,6 +115,29 @@ All endpoints are registered identically in local Express (`server.ts`) and Verc
 | `POST` | `/api/crm/activities` | Bearer JWT | Record manual note, call, or interaction | `CrmController.createActivity` |
 | `GET` | `/api/crm/metrics` | Bearer JWT | Compute pipeline values, win rates, stage counts | `CrmController.getMetrics` |
 | `POST` | `/api/crm/events/dispatch` | Bearer JWT | Manual/test event dispatch with HMAC headers | `CrmController.dispatchManualEvent` |
+
+### Unified CRM v2 (Phase 1) — `/api/v2/crm/*`
+
+All of these require a resolved CRM principal with the `leads` module permission. Money fields are redacted (returned as `null`) for seats without the `sponsors` scope; moving a deal requires `sponsors`.
+
+| Method | Endpoint | Description | Controller |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v2/crm/overview` | Single "how many leads" count, intake/hot/deal/task/duplicate KPIs | `CrmOpsController.overview` |
+| `GET` | `/api/v2/crm/pipelines` | Pipeline + stage catalog (DB-backed, code fallback) | `CrmOpsController.pipelines` |
+| `GET` | `/api/v2/crm/board?pipeline=&q=&tier=&limit=` | One board contract for contact and deal pipelines, exact per-stage totals | `CrmOpsController.board` |
+| `GET` | `/api/v2/crm/people?q=&page=&limit=&tier=` | Paginated person directory (`crm_persons`, contact fallback) | `CrmOpsController.people` |
+| `GET` | `/api/v2/crm/people/:id` | Person 360: memberships, deals, activities, events, tasks, intake, consent | `CrmOpsController.person` |
+| `POST` | `/api/v2/crm/stage` | Validated stage move + activity with before/after + `crm_events` + SLA task | `CrmOpsController.stage` |
+| `GET` | `/api/v2/crm/tasks?state=&overdue=` | SLA task queue | `CrmOpsController.tasks` |
+| `POST` | `/api/v2/crm/tasks` | Create a task | `CrmOpsController.createTask` |
+| `PATCH` | `/api/v2/crm/tasks/:id/complete` | Close a task and log it | `CrmOpsController.completeTask` |
+| `GET` | `/api/v2/crm/forecast` | Weighted / commit / best-case forecast, plus deals missing a close date | `CrmOpsController.forecast` |
+| `GET` | `/api/v2/crm/attribution` | Won value per sponsor and campaign, plus unattributed won value | `CrmOpsController.attribution` |
+| `POST` | `/api/v2/crm/attribution` | Record a first/last/linear touch (requires `sponsors`) | `CrmOpsController.recordAttribution` |
+| `GET` | `/api/v2/crm/duplicates` | Pending duplicate person candidates | `CrmOpsController.duplicates` |
+| `POST` | `/api/v2/crm/duplicates/:id/resolve` | Merge or keep-both decision (merge re-parents memberships, deals, activities, tasks, attribution) | `CrmOpsController.resolveDuplicate` |
+| `GET` | `/api/v2/crm/data-quality` | People without owner/phone, stale deals, missing close dates, unreviewed intake | `CrmOpsController.dataQuality` |
+| `POST` | `/api/v2/crm/admin/backfill` | Owner-only Turso `crm_leads` → `crm_persons` mirror | `CrmOpsController.backfill` |
 
 ### Standard Response Envelope
 All CRM responses strictly adhere to the unified IFXTrades JSON envelope:

@@ -15,6 +15,13 @@ import {
   crmLeadsOffload,
   crmSponsorDeals,
 } from "../../src/lib/db/client";
+import { recordStageAudit, legacyRetailStageToKey, CrmActor } from "../services/crmUnifiedService";
+import { CrmAuthedRequest } from "../utils/crmAccess";
+
+function actorOf(req: Request): CrmActor {
+  const principal = (req as CrmAuthedRequest).crmPrincipal;
+  return { userId: principal?.userId ?? null, email: principal?.email ?? null, role: principal?.role ?? "guest", type: "human" };
+}
 
 function isAuthorizedAdmin(req: Request): boolean {
   const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
@@ -176,6 +183,8 @@ export class CrmOffloadController {
         return;
       }
 
+      const before = await db.select().from(crmSponsorDeals).where(eq(crmSponsorDeals.id, id)).limit(1);
+
       await db
         .update(crmSponsorDeals)
         .set({
@@ -184,6 +193,17 @@ export class CrmOffloadController {
           updatedAt: new Date().toISOString(),
         })
         .where(eq(crmSponsorDeals.id, id));
+
+      // A legacy Kanban move still has to leave a trail and an event.
+      void recordStageAudit({
+        entity: "deal",
+        id,
+        title: (before?.[0] as any)?.companyName || null,
+        fromStage: String((before?.[0] as any)?.stage || "unknown"),
+        toStage: stage,
+        actor: actorOf(req),
+        source: "turso_kanban",
+      });
 
       res.status(200).json({ success: true, data: { id, stage }, error: null, meta: {} });
     } catch (err: any) {
@@ -207,17 +227,60 @@ export class CrmOffloadController {
 
       await ensureOffloadSchema();
       const db = getOffloadDb();
+      let auditId = id;
+      let auditTitle: string | null = null;
+      let auditEmail: string | null = null;
+      let fromStage = "unknown";
+
       if (db && id.startsWith("lead_")) {
+        const before = await db.select().from(crmLeadsOffload).where(eq(crmLeadsOffload.id, id)).limit(1);
+        fromStage = String((before?.[0] as any)?.stage || "unknown");
+        auditTitle = (before?.[0] as any)?.fullName || null;
+        auditEmail = (before?.[0] as any)?.email || null;
         await db
           .update(crmLeadsOffload)
           .set({ stage, updatedAt: new Date().toISOString() })
           .where(eq(crmLeadsOffload.id, id));
       } else {
+        const { data: lead } = await supabaseAdmin
+          .from("leads")
+          .select("id, email, full_name, stage, status")
+          .eq("id", id)
+          .maybeSingle();
+        fromStage = String((lead as any)?.stage || (lead as any)?.status || "unknown");
+        auditTitle = (lead as any)?.full_name || null;
+        auditEmail = (lead as any)?.email || null;
+
+        // Prefer the canonical contact so the audit lands on the right timeline.
+        if (auditEmail) {
+          const { data: contact } = await supabaseAdmin
+            .from("crm_leads_contacts")
+            .select("id")
+            .eq("email", auditEmail)
+            .maybeSingle();
+          if ((contact as any)?.id) auditId = String((contact as any).id);
+        }
+
         await supabaseAdmin
           .from("leads")
-          .update({ stage, status: stage.toLowerCase(), last_action_at: new Date().toISOString() })
+          .update({
+            stage: legacyRetailStageToKey(stage),
+            status: stage.toLowerCase(),
+            last_action_at: new Date().toISOString(),
+          })
           .eq("id", id);
       }
+
+      void recordStageAudit({
+        entity: "contact",
+        id: auditId,
+        title: auditTitle,
+        email: auditEmail,
+        fromStage,
+        toStage: stage,
+        actor: actorOf(req),
+        source: "legacy_kanban",
+      });
 
       res.status(200).json({ success: true, data: { id, stage }, error: null, meta: {} });
     } catch (err: any) {

@@ -13,6 +13,7 @@ import {
   hasCrmPermission,
 } from "../lib/adminAuth";
 import { BusinessWorkspace } from "../components/crm/BusinessWorkspace";
+import { CrmCommandCenter } from "../components/crm/CrmCommandCenter";
 import { CommunityBroadcaster } from "../components/admin/CommunityBroadcaster";
 import { CustomAlgoProjectRegister } from "../components/crm/CustomAlgoProjectRegister";
 import { DualKanbanCrm } from "../components/crm/DualKanbanCrm";
@@ -27,6 +28,7 @@ import { SiteControlManager } from "../components/crm/SiteControlManager";
 type Tab =
   | "dashboard"
   | "site_cms"
+  | "command_center"
   | "kanban_crm"
   | "sponsor_deals"
   | "webinars_cms"
@@ -353,7 +355,7 @@ export const Admin: React.FC = () => {
     permissions: [],
   });
   const [tab, setTab] = useState<Tab>(() =>
-    location.pathname.endsWith("/crm") ? "kanban_crm" : "dashboard"
+    location.pathname.endsWith("/crm") ? "command_center" : "dashboard"
   );
   const [stats, setStats] = useState<DashStats | null>(null);
   const [sponsors, setSponsors] = useState<Record<string, unknown>[]>([]);
@@ -422,8 +424,9 @@ export const Admin: React.FC = () => {
   const ALL_TABS: { id: Tab; label: string; permission: CrmPermission; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", permission: "dashboard", icon: <BarChart3 className="w-4 h-4" /> },
     { id: "site_cms", label: "Site, Media & Alerts", permission: "dashboard", icon: <Globe2 className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "command_center", label: "CRM Command Center", permission: "leads", icon: <BarChart3 className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "intake", label: "Intake Queue", permission: "leads", icon: <Users className="w-4 h-4 text-rose-300" /> },
-    { id: "kanban_crm", label: "Dual Kanban & Ad ROI", permission: "leads", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "kanban_crm", label: "Ad ROI & Legacy Kanban", permission: "leads", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsor_deals", label: "Ad Deals & Inventory", permission: "sponsors", icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "webinars_cms", label: "Webinars & Emailer", permission: "webinars", icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
     { id: "coupons", label: "Coupons & 30d Pro", permission: "coupons", icon: <Tag className="w-4 h-4 text-[#D4AF37]" /> },
@@ -544,6 +547,7 @@ export const Admin: React.FC = () => {
           {tab === "intake" && <IntakeQueue />}
 
           {/* DUAL KANBAN CRM & AD TELEMETRY */}
+          {tab === "command_center" && <CrmCommandCenter />}
           {tab === "kanban_crm" && <DualKanbanCrm />}
 
           {/* DEAL-BASED PERFORMANCE SPONSOR INVENTORY */}

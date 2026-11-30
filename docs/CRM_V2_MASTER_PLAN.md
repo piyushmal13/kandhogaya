@@ -1,6 +1,7 @@
 # IFXTrades CRM v2 — Master Analysis & Execution Plan
 
-*Status: proposal for review · Baseline commit: `44067f1` · Branch: `plan/advanced-crm-v2`*
+*Status: Phase 0 + Phase 1 implemented · Baseline commit: `44067f1` · Branch: `plan/advanced-crm-v2`*
+*Verification at Phase 1: `tsc --noEmit` 0 · route parity 209/209 · 60 CRM tests green · `vite build` 0*
 *Scope: `src/**` CRM surfaces, `server-api/**` CRM controllers, `supabase/migrations/**`, `ifx-os/**`, and the public website intake paths.*
 
 ---
@@ -202,7 +203,7 @@ Drain `crm_events` from a scheduled function (Vercel cron or n8n — decide, see
 
 **Exit criteria:** submit each public form with Turso unset and Supabase only → row exists in `crm_leads_contacts`; `select count(*) from leads where lead_type is null` no longer grows; `/api/crm/identify` returns 401 without a token; CRM suite green.
 
-### Phase 1 — Unify (2–3 weeks)
+### Phase 1 — Unify (2–3 weeks) — **shipped, see 9b**
 
 7. `crm_pipelines` / `crm_stages` tables + a migration of all five vocabularies; ship a mapping table so historical rows render correctly.
 8. Person/organization/membership model + backfill from `leads`, `crm_leads_contacts`, Turso `crm_leads`, `webinar_registrations`. Deterministic dedupe (email → phone → domain+name), with a review queue rather than auto-merge.
@@ -355,6 +356,88 @@ Explicitly **not** recommended now: rebuilding the UI, adding more dashboards, m
 **Verification:** `npx tsc --noEmit` exit 0 · `npm run verify:api-parity` 193 / 193 · CRM controller + intake suites 19 / 19 passing (previously 2 red).
 
 **Still open before Phase 1:** production row counts, staging Supabase project, scheduler choice (Vercel cron vs n8n), and one real notification provider (Q16/Q17).
+
+---
+
+## 9b. Phase 1 — shipped in this branch
+
+Phase 1 replaced "six CRMs sharing a brand" with **one identity, one stage catalog, one event spine and one API** — while keeping every legacy screen working.
+
+### 9b.1 The four pipelines, mapped to the business
+
+| Pipeline | What it carries | Stages (probability) | Why it is separate |
+|---|---|---|---|
+| `retail` — Trader & IB Acquisition | website, webinar, Tradebook and IB inbound (`crm_leads_contacts`) | new 5 → contacted 15 → qualified 35 → proposal 55 → negotiation 70 → won 100 / lost 0 / nurture 10 | volume motion; "won" means the trader/IB is active, not that money arrived |
+| `b2b_sponsor` — B2B Sponsorship & Broker Pilots | sponsorship, liquidity, broker growth (`crm_deals_partners`) | prospect 10 → discovery 25 → audited 40 → contract_sent 65 → live_sponsor 100 / churned 0 | renewals follow the **organization**, not one person |
+| `bespoke_algo` — White-Box Algo Projects | client-specified MQL5/MT5, MT4, Python builds | brief 10 → scoped 30 → build 60 → delivery 85 → delivered 100 / cancelled 0 | long build cycle; "delivered" is the win, not "contract sent" |
+| `tradebook` — Tradebook & Auditor Pass | $10 Starter Pass, auditor subscriptions | signup 10 → activated 40 → paid 90 → renewed 100 / churned 0 | low ticket, self-serve, payment-first |
+
+Stages are **rows**, not TypeScript unions (`crm_pipelines`, `crm_stages`). Adding a desk or a product is an `INSERT`, not a deploy. The service still ships a code fallback so a half-migrated environment renders instead of showing an empty board.
+
+### 9b.2 One identity (F8)
+
+- `crm_persons` — one live row per lower-cased email (partial unique index; merged rows keep history via `merged_into`).
+- `crm_organizations` — brokers/prop firms keyed by normalized domain.
+- `crm_memberships` — person ↔ organization with `role` (`trader | ib | sponsor_contact | employee | owner`), so one human is a trader *and* an IB *and* a sponsor contact without duplication.
+- Backfill is idempotent and runs inside the migration from `crm_leads_contacts`, `leads`, `crm_intake`, `crm_sponsor_deals`; the optional `POST /api/v2/crm/admin/backfill` mirrors Turso's legacy `crm_leads` and skips anything already known.
+- Duplicates are never auto-merged: `crm_merge_queue` holds phone (95%) and name+domain (70%) candidates for a human decision.
+
+### 9b.3 One audit trail and one event spine (F9, F7)
+
+- `crm_activities` gained `actor_id`, `actor_email`, `actor_type`, `subject`, `body`, `previous_value`, `new_value`, `dedupe_key`, `occurred_at`, `person_id`.
+- Every stage move writes: the row update, an activity with **before/after and actor**, and a `crm_events` row keyed by idempotency key.
+- `crm_events` is append-only with `processed_at` / `attempts` / `last_error`, ready for a server worker; nothing is driven from a visitor's browser.
+- Allowed transitions are validated: forward and skip forward are allowed, repeating the same stage is rejected (409 `STAGE_TRANSITION_BLOCKED`), a terminal stage needs an explicit `reopen`.
+- The legacy Turso Kanban now writes the same audit + event through `recordStageAudit`, and `/api/crm/kanban/leads/:id` writes the canonical stage key back to `leads`.
+
+### 9b.4 SLA tasks, forecast and attribution
+
+- `crm_tasks`: each non-terminal stage carries `sla_hours`, so a move schedules a real follow-up (`retail.new` 4h, `contacted` 48h, `contract_sent` 72h…). `/api/v2/crm/tasks` is the "Today / SLA" queue.
+- `crm_deals_partners` gained `pipeline_id`, `stage_key`, `probability`, `currency`, `expected_close`, `stage_entered_at`, `sla_due_at`, `lost_reason`, `person_id`, `organization_id`, `next_action`.
+- `GET /api/v2/crm/forecast` returns weighted, commit (≥65%) and best case, per pipeline, and **states how many open deals have no close date** rather than quietly understating the month.
+- `crm_attribution` is the ledger (first/last/linear, campaign, sponsor, placement, weight). `GET /api/v2/crm/attribution` reports won value per sponsor and per campaign and, explicitly, the unattributed won value.
+
+### 9b.5 Access model
+
+- Every unified route requires a resolved CRM principal with the `leads` module permission.
+- Money is field-guarded: a seat without the `sponsors` scope receives `null` for deal value/probability/forecast numbers and cannot move deals (403). This is the field-level control the old tab booleans could not express.
+- `POST /api/v2/crm/admin/backfill` is owner-only.
+- New tables are RLS deny-by-default with `service_role` access only; the API checks the principal first.
+
+### 9b.6 What shipped, file by file
+
+| Change | File(s) |
+|---|---|
+| Pipelines/stages, persons/organizations/memberships, event spine, tasks, attribution, consents, merge queue, deal + activity columns, backfill, reporting view | `supabase/migrations/20261203_crm_unified_core.sql` |
+| Unified service: catalog, board, people, 360, transitions, tasks, forecast, attribution, duplicates, data quality, Turso backfill | `server-api/services/crmUnifiedService.ts` |
+| 16 unified endpoints with permission + money guards | `server-api/controllers/CrmOpsController.ts`, `server.ts`, `api/_index.ts` (parity 209/209) |
+| Legacy Kanban writes audit + event | `server-api/controllers/CrmOffloadController.ts` |
+| "CRM Command Center": Pipeline board, People + 360 drawer, Today/SLA, Forecast, Data Quality + duplicate merge | `src/components/crm/CrmCommandCenter.tsx`, `src/pages/Admin.tsx` (`/crm` now opens it) |
+| Unit coverage for transitions, forecast, identity matching, stage mapping, SLA | `src/services/__tests__/crmUnifiedCore.test.ts` (17 tests) |
+
+### 9b.7 Exit criteria status
+
+| Criterion | Status |
+|---|---|
+| One count for "leads" regardless of screen | **Met** in the Command Center (`/api/v2/crm/overview` reads `crm_persons` + `crm_intake` + `crm_deals_partners`). The legacy "Leads Register" tab still reads `/api/admin/manage/leads`; it is now labelled legacy and remains for CSV export only. |
+| Moving a deal in Kanban produces an activity + event | **Met** for the unified board, and for the legacy Kanban through `recordStageAudit`. |
+| A person found via webinar and via brief shows as one record | **Met by schema + backfill**; production verification needs the migration applied (no DB access from this workspace). |
+| Hot list query under 50 ms at 50k contacts | **Unverified.** Indexes are in place (`owner_id`, `intent_tier+score`, `created_at`, phone, per-stage); no production dataset to measure against. |
+
+### 9b.8 Still open (honest list)
+
+- The migration has **not been applied** to staging or production from this workspace (no database credentials here).
+- The Command Center UI has **not been opened in a browser** on a live session.
+- Phase 2 remains: task escalation worker (cron/n8n), consent capture UI, deletion workflow, sponsor ROI panel joining `ad_telemetry_events` to the ledger, and an import/export audit.
+- Phase 3 remains: AI next-best-action drafting with human approval, conversation capture, PWA quick capture, public API v2 with replayed webhooks.
+- Preferences intentionally untouched: attribution touch model default, SLA promise per segment, staging project, scheduler, notification provider.
+
+### 9b.9 To publish
+
+1. Apply `supabase/migrations/20261202_crm_intake_and_access.sql` then `20261203_crm_unified_core.sql` to the project (Supabase SQL editor, or `npm run apply-migrations` with the DB URL).
+2. Set the Vercel environment: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET_KEY`, `CRM_OWNER_EMAIL`, `TURSO_DATABASE_URL`; rebuild so `npm run build:api` regenerates `api/index.js`.
+3. Sign in as the owner, open `/crm`, confirm the six KPIs populate and a stage move creates a task and an activity.
+4. Promote one hot intake record and confirm it appears under People with the intake reasons attached.
 
 ---
 
