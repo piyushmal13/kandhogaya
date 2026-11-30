@@ -1,71 +1,102 @@
-# IFXTrades Trading Intelligence Hub
+# IFXTrades — Trading Intelligence Platform
 
-The official ecosystem for IFXTrades retail traders. A scalable, production-grade fintech SaaS platform for trading signals, algorithmic bots, webinars, and financial education.
+Established 2018. IFXTrades is a **non-broker** financial technology and market
+research company: it publishes research, education, calculators, a broker
+directory and verifiable tradebook tooling, and it builds custom algorithm
+systems for desks. It does not hold client funds, execute orders or offer
+investment advice, and the brand guardrails in [`AGENTS.md`](AGENTS.md) are
+enforced in code (`server-api/services/validationPipeline.ts`).
 
-## 🚀 Overview
+## What is in here
 
-**IFXTrades** is designed with a "Stable Core + Dynamic Content Layer" architecture. This allows the IFXTrades admin team to update signals, products, and content daily through a CRM-style admin panel without requiring new code deployments.
+| Surface | Route | Notes |
+|---|---|---|
+| Home / Tradebook | `/` | Marketing entry point |
+| Intelligence | `/intelligence`, `/intelligence/:id` | Wire headlines + macro context |
+| Economic calendar | `/calendar`, `/calendar/:currency` | Needs a market-data key to populate |
+| Research & blog | `/blog`, `/blog/:slug`, `/research` | Editorial content |
+| Tradebook journal | `/journal` | The $10 quant journal app |
+| Calculators | `/calculators/:tool` | Ten position/risk tools |
+| Brokers & partners | `/brokers`, `/partners`, `/algorithms` | Directory, B2B, bespoke builds |
+| Community & webinars | `/community`, `/webinars`, `/academy` | |
+| Pricing, about, contact | `/pricing`, `/about`, `/contact` | |
+| Legal | `/privacy`, `/terms`, `/risk`, `/cookies` | |
+| CRM command center | `/admin`, `/admin/crm` (`/crm` redirects) | Owner + approved seats |
 
-## 🛠️ Tech Stack
+Retired public paths (`/quantx`, `/platforms`, `/marketplace`, `/affiliate`,
+`/results`, `/consultation`, …) redirect to their live equivalents, so old
+inbound links and search results keep working.
 
-- **Frontend**: React 19, Vite, Tailwind CSS 4.0, Motion, Lucide Icons.
-- **Backend**: Node.js (Express) with Supabase integration.
-- **Database**: Supabase PostgreSQL.
-- **Auth**: Supabase Auth (JWT).
-- **Storage**: Supabase Storage for bot files, images, and videos.
-- **Payments**: Integrated with Stripe and Razorpay.
+## Architecture
 
-## 📂 Project Structure
+- **Frontend** — React 19, Vite, Tailwind CSS 4, React Router 7, TanStack Query.
+- **Backend** — Express, deployed both as `server.ts` (local) and `api/_index.ts`
+  (Vercel serverless). Both files must register identical routes; the parity
+  check is enforced in CI and locally.
+- **Canonical store** — Supabase Postgres (`crm_*`, content, webinars, leads).
+- **Cache / telemetry / offload** — Turso (LibSQL). Never the source of truth.
+- **Payments, mail, messaging** — optional integrations, all env-gated.
 
-```text
-├── src/
-│   ├── components/         # Reusable IFXTrades UI components
-│   ├── pages/              # Dashboard, Admin, Signals, Marketplace
-│   ├── lib/                # Supabase & API utilities
-│   └── App.tsx             # Main Application Logic & Branding
-├── .env.example            # Environment variables template
-├── server.ts               # Unified IFXTrades Backend Server
-└── database/
-    └── migrations.sql      # Supabase/PostgreSQL Schema
-```
+## The CRM
 
-## 🚦 Getting Started
+One identity layer (`crm_persons`, `crm_organizations`, `crm_memberships`) over
+four business pipelines — `retail`, `b2b_sponsor`, `bespoke_algo`, `tradebook` —
+with per-stage probability and SLA. Every stage move writes an activity row and
+an idempotency event, so the audit trail is complete and replays are safe.
+Duplicates are queued for review, never auto-merged.
 
-### 1. Prerequisites
-- Node.js (v18+)
-- npm
+- Public visitors **cannot** create CRM records. Website, Meta and WhatsApp
+  submissions land in the owner-gated `crm_intake` queue.
+- Owner and approved employees only, via `ADMIN_SECRET_KEY` or a Supabase seat
+  with explicit module permissions. Money fields require the `sponsors` scope.
+- SLA enforcement runs on `/api/cron/crm-escalation` (idempotent): breached
+  follow-ups escalate, untouched hot leads get a task.
 
-### 2. Installation
+Design and status: [`docs/CRM_V2_MASTER_PLAN.md`](docs/CRM_V2_MASTER_PLAN.md),
+[`docs/IFX_BUSINESS_OS_CRM.md`](docs/IFX_BUSINESS_OS_CRM.md),
+[`docs/PHASE_ONE_LIVE_CUTOVER.md`](docs/PHASE_ONE_LIVE_CUTOVER.md).
+
+## Running locally
+
 ```bash
 npm install
+cp .env.example .env      # fill in Supabase + ADMIN_SECRET_KEY
+npm run dev               # http://localhost:3000
 ```
 
-### 3. Environment Setup
-Copy the example environment file and fill in your Supabase keys:
+`npm run dev` serves the Vite SPA and the Express API from one process.
+
+## Checks
+
 ```bash
-cp .env.example .env
+npx tsc --noEmit                  # types
+npx vite build                    # SPA production build
+npm run build:api                 # serverless bundle → api/index.js
+npm run verify:api-parity         # server.ts ↔ api/_index.ts route equality
+npx vitest run                    # unit tests
 ```
 
-### 4. Run the Project
-```bash
-npm run dev
-```
-The app will be available at `http://localhost:3000`.
+`npm run build` additionally runs `prebuild` (blog images + sitemap), which is
+what CI and Vercel use.
 
-## 🔑 Admin Access
-- **Admin Email**: `admin@ifxtrades.com`
-- **Role**: Set `{"role": "admin"}` in Supabase user metadata.
+## Environment
 
-## 📡 License Validation API
-MT5 bots can validate IFXTrades licenses via:
-`POST /api/license/validate`
-```json
-{
-  "license_key": "IFX-GOLD-XXXX",
-  "account_id": "12345678",
-  "hardware_id": "HWID-XYZ"
-}
-```
+See [`.env.example`](.env.example). The important ones:
 
-## 📄 License
-This project is proprietary to IFXTrades.
+- `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_SUPABASE_URL`,
+  `VITE_SUPABASE_ANON_KEY` — required for any data to load.
+- `ADMIN_SECRET_KEY` — required for the CRM; without it every `/api/v2/crm/*`
+  call is refused.
+- `CRM_OWNER_EMAIL` — owner identity, kept out of the bundle.
+- `CRON_SECRET` — authorises `/api/cron/*`.
+- `TWELVEDATA_API_KEY` + `TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED` — market
+  data. Absent, the site states the feed is unavailable instead of inventing it.
+
+## Deployment
+
+Vercel project **kandhogaya** builds `npm run build` (SPA → `dist/`, API →
+`api/index.js`) and serves `www.ifxtrades.com`. Cron entries live in
+`vercel.json`, with an external heartbeat in
+`.github/workflows/ifx-autonomous-crons.yml`.
+
+Licence: proprietary.
