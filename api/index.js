@@ -57,8 +57,8 @@ var init_supabase = __esm({
       }
     });
     supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
-    supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-    supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder";
+    supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY;
+    supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder";
     if (!process.env.VITE_SUPABASE_URL && !process.env.SUPABASE_URL) {
       logger.warn("Running in Supabase resilience mode: URL not configured in environment.");
     }
@@ -80,6 +80,365 @@ var init_supabase = __esm({
         auth: { persistSession: false, autoRefreshToken: false }
       }
     );
+  }
+});
+
+// server-api/config.ts
+import pino2 from "pino";
+var logger2, getEnvVal, config;
+var init_config = __esm({
+  "server-api/config.ts"() {
+    logger2 = pino2({
+      level: process.env.LOG_LEVEL || "info",
+      transport: {
+        target: "pino-pretty",
+        options: {
+          colorize: true
+        }
+      }
+    });
+    getEnvVal = (key, fallback = "") => {
+      if (typeof process === "undefined" || !process.env)
+        return fallback;
+      return process.env[key] || fallback;
+    };
+    config = {
+      get isProduction() {
+        const env = getEnvVal("NODE_ENV");
+        return env === "production" || env === "prod";
+      },
+      get port() {
+        return parseInt(getEnvVal("PORT", "3000"), 10);
+      },
+      get jwtSecret() {
+        const isProd = getEnvVal("NODE_ENV") === "production" || getEnvVal("NODE_ENV") === "prod";
+        return getEnvVal("JWT_SECRET") || getEnvVal("SUPABASE_JWT_SECRET") || (isProd ? "" : "dev-only-jwt-secret");
+      },
+      get supabaseUrl() {
+        return getEnvVal("VITE_SUPABASE_URL") || getEnvVal("SUPABASE_URL") || "https://placeholder.supabase.co";
+      },
+      get supabaseAnonKey() {
+        return getEnvVal("VITE_SUPABASE_ANON_KEY") || getEnvVal("VITE_SUPABASE_PUBLISHABLE_KEY") || getEnvVal("SUPABASE_ANON_KEY") || getEnvVal("SUPABASE_PUBLISHABLE_KEY") || "placeholder";
+      },
+      get supabaseServiceKey() {
+        return getEnvVal("SUPABASE_SERVICE_ROLE_KEY") || getEnvVal("SUPABASE_SECRET_KEY") || void 0;
+      },
+      get supabaseJwksUrl() {
+        return getEnvVal("SUPABASE_JWKS_URL") || void 0;
+      },
+      get tursoDatabaseUrl() {
+        return getEnvVal("TURSO_DATABASE_URL") || void 0;
+      },
+      get tursoAuthToken() {
+        return getEnvVal("TURSO_AUTH_TOKEN") || void 0;
+      },
+      get cronSecret() {
+        return getEnvVal("CRON_SECRET") || void 0;
+      },
+      get geminiApiKey() {
+        return getEnvVal("GEMINI_API_KEY") || getEnvVal("GOOGLE_AI_KEY") || void 0;
+      },
+      get linkedInAccessToken() {
+        return getEnvVal("LINKEDIN_ACCESS_TOKEN") || void 0;
+      },
+      get whatsappBridgeWebhookUrl() {
+        return getEnvVal("WHATSAPP_BRIDGE_WEBHOOK_URL") || void 0;
+      },
+      get appUrl() {
+        return getEnvVal("APP_URL") || getEnvVal("BASE_URL") || "https://www.ifxtrades.com";
+      },
+      get corsAllow() {
+        return getEnvVal("CORS_ALLOW").split(",").map((s) => s.trim()).filter(Boolean);
+      },
+      get n8nWebhookUrl() {
+        return getEnvVal("N8N_WEBHOOK_URL");
+      },
+      get n8nLeadsWebhookUrl() {
+        return getEnvVal("N8N_LEADS_WEBHOOK_URL");
+      },
+      get n8nReceiptWebhookUrl() {
+        return getEnvVal("N8N_RECEIPT_WEBHOOK_URL");
+      },
+      get n8nReviewWebhookUrl() {
+        return getEnvVal("N8N_REVIEW_WEBHOOK_URL");
+      }
+    };
+    if (!config.supabaseUrl || !config.supabaseAnonKey) {
+      logger2.warn("Missing critical Supabase environment variables. Running in resilience fallback mode.");
+    }
+    if (config.isProduction && !config.jwtSecret) {
+      logger2.warn("JWT_SECRET or SUPABASE_JWT_SECRET not set in production. Authenticated token signing will be disabled.");
+    }
+  }
+});
+
+// src/lib/db/schema.ts
+var schema_exports = {};
+__export(schema_exports, {
+  adTelemetryEvents: () => adTelemetryEvents,
+  crmLeadsOffload: () => crmLeadsOffload,
+  crmSponsorDeals: () => crmSponsorDeals,
+  cryptoCheckouts: () => cryptoCheckouts,
+  journalTradesOffload: () => journalTradesOffload,
+  marketPulseCache: () => marketPulseCache
+});
+import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+var adTelemetryEvents, crmLeadsOffload, crmSponsorDeals, journalTradesOffload, marketPulseCache, cryptoCheckouts;
+var init_schema = __esm({
+  "src/lib/db/schema.ts"() {
+    adTelemetryEvents = sqliteTable("ad_telemetry_events", {
+      id: text("id").primaryKey(),
+      placement: text("placement").notNull(),
+      sponsorSlug: text("sponsor_slug").notNull(),
+      eventType: text("event_type").notNull(),
+      // 'impression' | 'click' | 'conversion'
+      sessionId: text("session_id"),
+      referrer: text("referrer"),
+      userAgent: text("user_agent"),
+      utmSource: text("utm_source"),
+      utmCampaign: text("utm_campaign"),
+      createdAt: text("created_at").notNull()
+    });
+    crmLeadsOffload = sqliteTable("crm_leads", {
+      id: text("id").primaryKey(),
+      fullName: text("full_name").notNull(),
+      email: text("email").notNull(),
+      contactHandle: text("contact_handle"),
+      leadType: text("lead_type").notNull(),
+      // 'external' | 'tradebook_pass' | 'custom_algo' | 'broker_sponsor' | 'webinar'
+      segment: text("segment").notNull().default("trader"),
+      // 'trader' | 'ib_partner' | 'b2b_broker' | 'prop_firm'
+      stage: text("stage").notNull().default("NEW"),
+      // 'NEW' | 'QUALIFIED' | 'PROPOSAL' | 'PAYMENT_PENDING' | 'CONVERTED'
+      intentScore: integer("intent_score").notNull().default(10),
+      sourceChannel: text("source_channel").default("direct"),
+      campaignSlug: text("campaign_slug"),
+      sponsorSlug: text("sponsor_slug"),
+      notes: text("notes"),
+      metadataJson: text("metadata_json"),
+      createdAt: text("created_at").notNull(),
+      updatedAt: text("updated_at").notNull()
+    });
+    crmSponsorDeals = sqliteTable("crm_sponsor_deals", {
+      id: text("id").primaryKey(),
+      companyName: text("company_name").notNull(),
+      contactName: text("contact_name").notNull(),
+      contactEmail: text("contact_email").notNull(),
+      category: text("category").notNull().default("broker"),
+      // 'broker' | 'prop_firm' | 'liquidity'
+      stage: text("stage").notNull().default("DISCOVERY"),
+      // 'DISCOVERY' | 'AUDITED' | 'CONTRACT_SENT' | 'LIVE_SPONSOR' | 'CHURNED'
+      monthlyValueUsd: real("monthly_value_usd").notNull().default(0),
+      placementScope: text("placement_scope").default("top_liquidity_bar"),
+      nextAction: text("next_action"),
+      dueDate: text("due_date"),
+      notes: text("notes"),
+      createdAt: text("created_at").notNull(),
+      updatedAt: text("updated_at").notNull()
+    });
+    journalTradesOffload = sqliteTable("journal_trades", {
+      id: text("id").primaryKey(),
+      userId: text("user_id").notNull(),
+      accountId: text("account_id").notNull(),
+      ticketNumber: text("ticket_number").notNull(),
+      symbol: text("symbol").notNull(),
+      direction: text("direction").notNull(),
+      // 'BUY' | 'SELL'
+      lots: real("lots").notNull(),
+      openPrice: real("open_price").notNull(),
+      closePrice: real("close_price").notNull(),
+      stopLoss: real("stop_loss"),
+      takeProfit: real("take_profit"),
+      openTime: text("open_time").notNull(),
+      closeTime: text("close_time").notNull(),
+      pnl: real("pnl").notNull(),
+      commission: real("commission").default(0),
+      swap: real("swap").default(0),
+      pips: real("pips").default(0),
+      maePips: real("mae_pips"),
+      mfePips: real("mfe_pips"),
+      sessionName: text("session_name"),
+      setupTag: text("setup_tag"),
+      emotionState: text("emotion_state"),
+      ruleComplianceScore: integer("rule_compliance_score"),
+      mistakeTagsJson: text("mistake_tags_json"),
+      interrogationJson: text("interrogation_json"),
+      createdAt: text("created_at").notNull()
+    });
+    marketPulseCache = sqliteTable("market_pulse_cache", {
+      cacheKey: text("cache_key").primaryKey(),
+      payloadJson: text("payload_json").notNull(),
+      source: text("source").notNull(),
+      updatedAt: text("updated_at").notNull()
+    });
+    cryptoCheckouts = sqliteTable("crypto_checkouts", {
+      id: text("id").primaryKey(),
+      userId: text("user_id"),
+      email: text("email").notNull(),
+      productId: text("product_id").notNull(),
+      // 'tradebook_10_pass' | 'custom_algo_deposit' | etc.
+      amountUsd: real("amount_usd").notNull(),
+      network: text("network").notNull(),
+      // 'USDT_TRC20' | 'USDT_BEP20' | 'USDC_POLYGON'
+      txHash: text("tx_hash").notNull().unique(),
+      receiverAddress: text("receiver_address").notNull(),
+      status: text("status").notNull().default("pending_audit"),
+      // 'verified' | 'pending_audit' | 'rejected'
+      verifiedOnChain: integer("verified_on_chain", { mode: "boolean" }).notNull().default(false),
+      verificationDetailsJson: text("verification_details_json"),
+      createdAt: text("created_at").notNull()
+    });
+  }
+});
+
+// src/lib/db/client.ts
+import { createClient as createClient2 } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+function getOffloadClient() {
+  if (cachedClient)
+    return cachedClient;
+  const url = (process.env.TURSO_DATABASE_URL || "").trim();
+  const authToken = (process.env.TURSO_AUTH_TOKEN || "").trim();
+  if (!url) {
+    if (process.env.USE_LOCAL_SQLITE === "true" && process.env.VERCEL !== "1") {
+      cachedClient = createClient2({ url: "file:./.data/ifx-offload.db" });
+      return cachedClient;
+    }
+    return null;
+  }
+  cachedClient = createClient2({
+    url,
+    authToken: authToken || void 0
+  });
+  return cachedClient;
+}
+function getOffloadDb() {
+  if (cachedDb)
+    return cachedDb;
+  const client = getOffloadClient();
+  if (!client)
+    return null;
+  cachedDb = drizzle(client, { schema: schema_exports });
+  return cachedDb;
+}
+async function ensureOffloadSchema() {
+  if (schemaInitialized)
+    return true;
+  const client = getOffloadClient();
+  if (!client)
+    return false;
+  try {
+    await client.batch(
+      [
+        `CREATE TABLE IF NOT EXISTS ad_telemetry_events (
+          id TEXT PRIMARY KEY,
+          placement TEXT NOT NULL,
+          sponsor_slug TEXT NOT NULL,
+          event_type TEXT NOT NULL,
+          session_id TEXT,
+          referrer TEXT,
+          user_agent TEXT,
+          utm_source TEXT,
+          utm_campaign TEXT,
+          created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_leads (
+          id TEXT PRIMARY KEY,
+          full_name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          contact_handle TEXT,
+          lead_type TEXT NOT NULL,
+          segment TEXT NOT NULL DEFAULT 'trader',
+          stage TEXT NOT NULL DEFAULT 'NEW',
+          intent_score INTEGER NOT NULL DEFAULT 10,
+          source_channel TEXT DEFAULT 'direct',
+          campaign_slug TEXT,
+          sponsor_slug TEXT,
+          notes TEXT,
+          metadata_json TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_sponsor_deals (
+          id TEXT PRIMARY KEY,
+          company_name TEXT NOT NULL,
+          contact_name TEXT NOT NULL,
+          contact_email TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'broker',
+          stage TEXT NOT NULL DEFAULT 'DISCOVERY',
+          monthly_value_usd REAL NOT NULL DEFAULT 0,
+          placement_scope TEXT DEFAULT 'top_liquidity_bar',
+          next_action TEXT,
+          due_date TEXT,
+          notes TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS journal_trades (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          account_id TEXT NOT NULL,
+          ticket_number TEXT NOT NULL,
+          symbol TEXT NOT NULL,
+          direction TEXT NOT NULL,
+          lots REAL NOT NULL,
+          open_price REAL NOT NULL,
+          close_price REAL NOT NULL,
+          stop_loss REAL,
+          take_profit REAL,
+          open_time TEXT NOT NULL,
+          close_time TEXT NOT NULL,
+          pnl REAL NOT NULL,
+          commission REAL DEFAULT 0,
+          swap REAL DEFAULT 0,
+          pips REAL DEFAULT 0,
+          mae_pips REAL,
+          mfe_pips REAL,
+          session_name TEXT,
+          setup_tag TEXT,
+          emotion_state TEXT,
+          rule_compliance_score INTEGER,
+          mistake_tags_json TEXT,
+          interrogation_json TEXT,
+          created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS market_pulse_cache (
+          cache_key TEXT PRIMARY KEY,
+          payload_json TEXT NOT NULL,
+          source TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crypto_checkouts (
+          id TEXT PRIMARY KEY,
+          user_id TEXT,
+          email TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          amount_usd REAL NOT NULL,
+          network TEXT NOT NULL,
+          tx_hash TEXT NOT NULL UNIQUE,
+          receiver_address TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending_audit',
+          verified_on_chain INTEGER NOT NULL DEFAULT 0,
+          verification_details_json TEXT,
+          created_at TEXT NOT NULL
+        )`
+      ],
+      "write"
+    );
+    schemaInitialized = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+var cachedClient, cachedDb, schemaInitialized;
+var init_client = __esm({
+  "src/lib/db/client.ts"() {
+    init_schema();
+    init_schema();
+    cachedClient = null;
+    cachedDb = null;
+    schemaInitialized = false;
   }
 });
 
@@ -4955,6 +5314,284 @@ var init_jobWorker = __esm({
   }
 });
 
+// server-api/utils/crmAccess.ts
+var crmAccess_exports = {};
+__export(crmAccess_exports, {
+  OWNER_EMAIL: () => OWNER_EMAIL,
+  ROLE_DEFAULT_PERMISSIONS: () => ROLE_DEFAULT_PERMISSIONS,
+  attachCrmPrincipal: () => attachCrmPrincipal,
+  getCrmSession: () => getCrmSession,
+  getOwnerEmail: () => getOwnerEmail,
+  hasCrmPermission: () => hasCrmPermission,
+  requireCrmAccess: () => requireCrmAccess,
+  requireCrmPermission: () => requireCrmPermission,
+  resolveCrmPrincipal: () => resolveCrmPrincipal,
+  resolveOwnerUserId: () => resolveOwnerUserId
+});
+function parsePermissions(raw, role) {
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.filter((p) => typeof p === "string");
+      }
+    } catch {
+    }
+  } else if (Array.isArray(raw) && raw.length > 0) {
+    return raw.filter((p) => typeof p === "string");
+  }
+  return ROLE_DEFAULT_PERMISSIONS[role] ?? ["dashboard", "leads"];
+}
+async function resolveCrmPrincipal(req) {
+  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const providedKey = typeof req.headers["x-admin-key"] === "string" ? req.headers["x-admin-key"].trim() : "";
+  if (adminSecret.length >= 8 && providedKey === adminSecret) {
+    return {
+      authorized: true,
+      isOwner: true,
+      authMethod: "admin_key",
+      userId: null,
+      email: getOwnerEmail(),
+      role: "OWNER",
+      permissions: ["all"]
+    };
+  }
+  const authHeader = req.headers.authorization;
+  const token = typeof authHeader === "string" && authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) {
+    return {
+      authorized: false,
+      isOwner: false,
+      authMethod: "none",
+      userId: null,
+      email: null,
+      role: "guest",
+      permissions: []
+    };
+  }
+  try {
+    const authClient = createAuthedClient(token);
+    const { data, error } = await authClient.auth.getUser(token);
+    const authUser = data?.user;
+    if (error || !authUser || !authUser.email) {
+      return {
+        authorized: false,
+        isOwner: false,
+        authMethod: "none",
+        userId: null,
+        email: null,
+        role: "guest",
+        permissions: []
+      };
+    }
+    const email = authUser.email.trim().toLowerCase();
+    const crmReq = req;
+    crmReq.supabase = authClient;
+    if (email === getOwnerEmail()) {
+      crmReq.user = {
+        ...authUser,
+        email,
+        role: "admin",
+        crmRole: "OWNER",
+        crmPermissions: ["all"]
+      };
+      return {
+        authorized: true,
+        isOwner: true,
+        authMethod: "email_owner",
+        userId: authUser.id,
+        email,
+        role: "OWNER",
+        permissions: ["all"]
+      };
+    }
+    try {
+      const { data: pgSeat } = await supabaseAdmin.from("crm_staff_seats").select("full_name, role, permissions_json, active").eq("email_normalized", email).eq("active", true).maybeSingle();
+      if (pgSeat) {
+        const staffRole = String(pgSeat.role || "ACCOUNT_MANAGER").toUpperCase();
+        const permissions = parsePermissions(pgSeat.permissions_json, staffRole);
+        crmReq.user = {
+          ...authUser,
+          email,
+          role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : "agent",
+          crmRole: staffRole,
+          crmPermissions: permissions
+        };
+        return {
+          authorized: true,
+          isOwner: staffRole === "OWNER",
+          authMethod: "email_staff",
+          userId: authUser.id,
+          email,
+          role: staffRole,
+          permissions
+        };
+      }
+    } catch (seatErr) {
+      logger2.warn({ err: seatErr }, "CRM staff seat lookup (postgres) skipped");
+    }
+    try {
+      await ensureOffloadSchema();
+      const client = getOffloadClient();
+      if (client) {
+        try {
+          await client.execute(
+            `ALTER TABLE crm_staff_seats ADD COLUMN permissions_json TEXT NOT NULL DEFAULT '[]'`
+          );
+        } catch {
+        }
+        const seatRes = await client.execute({
+          sql: `SELECT id, full_name, email, role, permissions_json, active FROM crm_staff_seats WHERE lower(email) = ? AND active = 1 LIMIT 1`,
+          args: [email]
+        });
+        const row = seatRes.rows?.[0];
+        if (row) {
+          const staffRole = String(row.role || "ACCOUNT_MANAGER").toUpperCase();
+          const permissions = parsePermissions(row.permissions_json, staffRole);
+          crmReq.user = {
+            ...authUser,
+            email,
+            role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : "agent",
+            crmRole: staffRole,
+            crmPermissions: permissions
+          };
+          return {
+            authorized: true,
+            isOwner: staffRole === "OWNER",
+            authMethod: "email_staff",
+            userId: authUser.id,
+            email,
+            role: staffRole,
+            permissions
+          };
+        }
+      }
+    } catch (seatErr) {
+      logger2.warn({ err: seatErr }, "CRM staff seat lookup skipped");
+    }
+    return {
+      authorized: false,
+      isOwner: false,
+      authMethod: "none",
+      userId: authUser.id,
+      email,
+      role: "user",
+      permissions: []
+    };
+  } catch {
+    return {
+      authorized: false,
+      isOwner: false,
+      authMethod: "none",
+      userId: null,
+      email: null,
+      role: "guest",
+      permissions: []
+    };
+  }
+}
+async function resolveOwnerUserId() {
+  try {
+    const { data } = await supabaseAdmin.from("users").select("id").eq("email", getOwnerEmail()).maybeSingle();
+    return data?.id ? String(data.id) : null;
+  } catch (err) {
+    logger2.warn({ err }, "CRM owner identity lookup failed");
+    return null;
+  }
+}
+function hasCrmPermission(principal, permission) {
+  if (!principal?.authorized)
+    return false;
+  if (principal.permissions.includes("all"))
+    return true;
+  return principal.permissions.includes(permission);
+}
+var getOwnerEmail, OWNER_EMAIL, ROLE_DEFAULT_PERMISSIONS, attachCrmPrincipal, requireCrmAccess, requireCrmPermission, getCrmSession;
+var init_crmAccess = __esm({
+  "server-api/utils/crmAccess.ts"() {
+    init_client();
+    init_supabase();
+    init_config();
+    getOwnerEmail = () => (process.env.CRM_OWNER_EMAIL || "piyushmal1301@gmail.com").trim().toLowerCase();
+    OWNER_EMAIL = getOwnerEmail();
+    ROLE_DEFAULT_PERMISSIONS = {
+      OWNER: ["all"],
+      ADMIN: ["all"],
+      BDM_BROKER: ["dashboard", "sponsors", "leads"],
+      SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
+      WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
+      ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
+      CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
+      QUANT_ANALYST: ["dashboard", "algos", "blogs"]
+    };
+    attachCrmPrincipal = async (req, _res, next) => {
+      const crmReq = req;
+      if (!crmReq.crmPrincipal) {
+        crmReq.crmPrincipal = await resolveCrmPrincipal(req);
+      }
+      next();
+    };
+    requireCrmAccess = async (req, res, next) => {
+      const crmReq = req;
+      const principal = crmReq.crmPrincipal ?? await resolveCrmPrincipal(req);
+      crmReq.crmPrincipal = principal;
+      if (!principal.authorized) {
+        res.status(401).json({
+          success: false,
+          data: null,
+          error: "Unauthorized: sign in with the owner account or an invited team seat.",
+          meta: {}
+        });
+        return;
+      }
+      next();
+    };
+    requireCrmPermission = (permission) => {
+      return async (req, res, next) => {
+        const crmReq = req;
+        const principal = crmReq.crmPrincipal ?? await resolveCrmPrincipal(req);
+        crmReq.crmPrincipal = principal;
+        if (!principal.authorized) {
+          res.status(401).json({
+            success: false,
+            data: null,
+            error: "Unauthorized: sign in with the owner account or an invited team seat.",
+            meta: {}
+          });
+          return;
+        }
+        if (!hasCrmPermission(principal, permission)) {
+          res.status(403).json({
+            success: false,
+            data: null,
+            error: `Forbidden: this seat does not have the '${permission}' CRM permission.`,
+            meta: { required_permission: permission, role: principal.role }
+          });
+          return;
+        }
+        next();
+      };
+    };
+    getCrmSession = async (req, res) => {
+      const crmReq = req;
+      const principal = crmReq.crmPrincipal ?? await resolveCrmPrincipal(req);
+      res.status(200).json({
+        success: true,
+        data: {
+          authorized: principal.authorized,
+          isOwner: principal.isOwner,
+          authMethod: principal.authMethod,
+          email: principal.email,
+          role: principal.role,
+          permissions: principal.permissions
+        },
+        error: null,
+        meta: {}
+      });
+    };
+  }
+});
+
 // src/lib/tinyfish.ts
 var tinyfish_exports = {};
 __export(tinyfish_exports, {
@@ -5188,88 +5825,11 @@ function readServerMdxBrokers() {
   }).sort((a, b) => b.trust_score - a.trust_score);
 }
 
-// server-api/config.ts
-import pino2 from "pino";
-var logger2 = pino2({
-  level: process.env.LOG_LEVEL || "info",
-  transport: {
-    target: "pino-pretty",
-    options: {
-      colorize: true
-    }
-  }
-});
-var getEnvVal = (key, fallback = "") => {
-  if (typeof process === "undefined" || !process.env)
-    return fallback;
-  return process.env[key] || fallback;
-};
-var config = {
-  get isProduction() {
-    const env = getEnvVal("NODE_ENV");
-    return env === "production" || env === "prod";
-  },
-  get port() {
-    return parseInt(getEnvVal("PORT", "3000"), 10);
-  },
-  get jwtSecret() {
-    const isProd = getEnvVal("NODE_ENV") === "production" || getEnvVal("NODE_ENV") === "prod";
-    return getEnvVal("JWT_SECRET") || getEnvVal("SUPABASE_JWT_SECRET") || (isProd ? "" : "dev-only-jwt-secret");
-  },
-  get supabaseUrl() {
-    return getEnvVal("VITE_SUPABASE_URL") || getEnvVal("SUPABASE_URL") || "https://placeholder.supabase.co";
-  },
-  get supabaseAnonKey() {
-    return getEnvVal("VITE_SUPABASE_ANON_KEY") || getEnvVal("SUPABASE_ANON_KEY") || "placeholder";
-  },
-  get supabaseServiceKey() {
-    return getEnvVal("SUPABASE_SERVICE_ROLE_KEY") || void 0;
-  },
-  get tursoDatabaseUrl() {
-    return getEnvVal("TURSO_DATABASE_URL") || void 0;
-  },
-  get tursoAuthToken() {
-    return getEnvVal("TURSO_AUTH_TOKEN") || void 0;
-  },
-  get cronSecret() {
-    return getEnvVal("CRON_SECRET") || void 0;
-  },
-  get geminiApiKey() {
-    return getEnvVal("GEMINI_API_KEY") || getEnvVal("GOOGLE_AI_KEY") || void 0;
-  },
-  get linkedInAccessToken() {
-    return getEnvVal("LINKEDIN_ACCESS_TOKEN") || void 0;
-  },
-  get whatsappBridgeWebhookUrl() {
-    return getEnvVal("WHATSAPP_BRIDGE_WEBHOOK_URL") || void 0;
-  },
-  get appUrl() {
-    return getEnvVal("APP_URL") || getEnvVal("BASE_URL") || "https://www.ifxtrades.com";
-  },
-  get corsAllow() {
-    return getEnvVal("CORS_ALLOW").split(",").map((s) => s.trim()).filter(Boolean);
-  },
-  get n8nWebhookUrl() {
-    return getEnvVal("N8N_WEBHOOK_URL");
-  },
-  get n8nLeadsWebhookUrl() {
-    return getEnvVal("N8N_LEADS_WEBHOOK_URL");
-  },
-  get n8nReceiptWebhookUrl() {
-    return getEnvVal("N8N_RECEIPT_WEBHOOK_URL");
-  },
-  get n8nReviewWebhookUrl() {
-    return getEnvVal("N8N_REVIEW_WEBHOOK_URL");
-  }
-};
-if (!config.supabaseUrl || !config.supabaseAnonKey) {
-  logger2.warn("Missing critical Supabase environment variables. Running in resilience fallback mode.");
-}
-if (config.isProduction && !config.jwtSecret) {
-  logger2.warn("JWT_SECRET or SUPABASE_JWT_SECRET not set in production. Authenticated token signing will be disabled.");
-}
+// server-api/controllers/ContentController.ts
+init_config();
 
 // server-api/services/redisService.ts
+init_config();
 import Redis from "ioredis";
 var getRedisClient = () => {
   if (!process.env.REDIS_URL && config.isProduction) {
@@ -5353,267 +5913,8 @@ var RedisService = {
   }
 };
 
-// src/lib/db/client.ts
-import { createClient as createClient2 } from "@libsql/client";
-import { drizzle } from "drizzle-orm/libsql";
-
-// src/lib/db/schema.ts
-var schema_exports = {};
-__export(schema_exports, {
-  adTelemetryEvents: () => adTelemetryEvents,
-  crmLeadsOffload: () => crmLeadsOffload,
-  crmSponsorDeals: () => crmSponsorDeals,
-  cryptoCheckouts: () => cryptoCheckouts,
-  journalTradesOffload: () => journalTradesOffload,
-  marketPulseCache: () => marketPulseCache
-});
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
-var adTelemetryEvents = sqliteTable("ad_telemetry_events", {
-  id: text("id").primaryKey(),
-  placement: text("placement").notNull(),
-  sponsorSlug: text("sponsor_slug").notNull(),
-  eventType: text("event_type").notNull(),
-  // 'impression' | 'click' | 'conversion'
-  sessionId: text("session_id"),
-  referrer: text("referrer"),
-  userAgent: text("user_agent"),
-  utmSource: text("utm_source"),
-  utmCampaign: text("utm_campaign"),
-  createdAt: text("created_at").notNull()
-});
-var crmLeadsOffload = sqliteTable("crm_leads", {
-  id: text("id").primaryKey(),
-  fullName: text("full_name").notNull(),
-  email: text("email").notNull(),
-  contactHandle: text("contact_handle"),
-  leadType: text("lead_type").notNull(),
-  // 'external' | 'tradebook_pass' | 'custom_algo' | 'broker_sponsor' | 'webinar'
-  segment: text("segment").notNull().default("trader"),
-  // 'trader' | 'ib_partner' | 'b2b_broker' | 'prop_firm'
-  stage: text("stage").notNull().default("NEW"),
-  // 'NEW' | 'QUALIFIED' | 'PROPOSAL' | 'PAYMENT_PENDING' | 'CONVERTED'
-  intentScore: integer("intent_score").notNull().default(10),
-  sourceChannel: text("source_channel").default("direct"),
-  campaignSlug: text("campaign_slug"),
-  sponsorSlug: text("sponsor_slug"),
-  notes: text("notes"),
-  metadataJson: text("metadata_json"),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull()
-});
-var crmSponsorDeals = sqliteTable("crm_sponsor_deals", {
-  id: text("id").primaryKey(),
-  companyName: text("company_name").notNull(),
-  contactName: text("contact_name").notNull(),
-  contactEmail: text("contact_email").notNull(),
-  category: text("category").notNull().default("broker"),
-  // 'broker' | 'prop_firm' | 'liquidity'
-  stage: text("stage").notNull().default("DISCOVERY"),
-  // 'DISCOVERY' | 'AUDITED' | 'CONTRACT_SENT' | 'LIVE_SPONSOR' | 'CHURNED'
-  monthlyValueUsd: real("monthly_value_usd").notNull().default(0),
-  placementScope: text("placement_scope").default("top_liquidity_bar"),
-  nextAction: text("next_action"),
-  dueDate: text("due_date"),
-  notes: text("notes"),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull()
-});
-var journalTradesOffload = sqliteTable("journal_trades", {
-  id: text("id").primaryKey(),
-  userId: text("user_id").notNull(),
-  accountId: text("account_id").notNull(),
-  ticketNumber: text("ticket_number").notNull(),
-  symbol: text("symbol").notNull(),
-  direction: text("direction").notNull(),
-  // 'BUY' | 'SELL'
-  lots: real("lots").notNull(),
-  openPrice: real("open_price").notNull(),
-  closePrice: real("close_price").notNull(),
-  stopLoss: real("stop_loss"),
-  takeProfit: real("take_profit"),
-  openTime: text("open_time").notNull(),
-  closeTime: text("close_time").notNull(),
-  pnl: real("pnl").notNull(),
-  commission: real("commission").default(0),
-  swap: real("swap").default(0),
-  pips: real("pips").default(0),
-  maePips: real("mae_pips"),
-  mfePips: real("mfe_pips"),
-  sessionName: text("session_name"),
-  setupTag: text("setup_tag"),
-  emotionState: text("emotion_state"),
-  ruleComplianceScore: integer("rule_compliance_score"),
-  mistakeTagsJson: text("mistake_tags_json"),
-  interrogationJson: text("interrogation_json"),
-  createdAt: text("created_at").notNull()
-});
-var marketPulseCache = sqliteTable("market_pulse_cache", {
-  cacheKey: text("cache_key").primaryKey(),
-  payloadJson: text("payload_json").notNull(),
-  source: text("source").notNull(),
-  updatedAt: text("updated_at").notNull()
-});
-var cryptoCheckouts = sqliteTable("crypto_checkouts", {
-  id: text("id").primaryKey(),
-  userId: text("user_id"),
-  email: text("email").notNull(),
-  productId: text("product_id").notNull(),
-  // 'tradebook_10_pass' | 'custom_algo_deposit' | etc.
-  amountUsd: real("amount_usd").notNull(),
-  network: text("network").notNull(),
-  // 'USDT_TRC20' | 'USDT_BEP20' | 'USDC_POLYGON'
-  txHash: text("tx_hash").notNull().unique(),
-  receiverAddress: text("receiver_address").notNull(),
-  status: text("status").notNull().default("pending_audit"),
-  // 'verified' | 'pending_audit' | 'rejected'
-  verifiedOnChain: integer("verified_on_chain", { mode: "boolean" }).notNull().default(false),
-  verificationDetailsJson: text("verification_details_json"),
-  createdAt: text("created_at").notNull()
-});
-
-// src/lib/db/client.ts
-var cachedClient = null;
-var cachedDb = null;
-var schemaInitialized = false;
-function getOffloadClient() {
-  if (cachedClient)
-    return cachedClient;
-  const url = (process.env.TURSO_DATABASE_URL || "").trim();
-  const authToken = (process.env.TURSO_AUTH_TOKEN || "").trim();
-  if (!url) {
-    if (process.env.USE_LOCAL_SQLITE === "true" && process.env.VERCEL !== "1") {
-      cachedClient = createClient2({ url: "file:./.data/ifx-offload.db" });
-      return cachedClient;
-    }
-    return null;
-  }
-  cachedClient = createClient2({
-    url,
-    authToken: authToken || void 0
-  });
-  return cachedClient;
-}
-function getOffloadDb() {
-  if (cachedDb)
-    return cachedDb;
-  const client = getOffloadClient();
-  if (!client)
-    return null;
-  cachedDb = drizzle(client, { schema: schema_exports });
-  return cachedDb;
-}
-async function ensureOffloadSchema() {
-  if (schemaInitialized)
-    return true;
-  const client = getOffloadClient();
-  if (!client)
-    return false;
-  try {
-    await client.batch(
-      [
-        `CREATE TABLE IF NOT EXISTS ad_telemetry_events (
-          id TEXT PRIMARY KEY,
-          placement TEXT NOT NULL,
-          sponsor_slug TEXT NOT NULL,
-          event_type TEXT NOT NULL,
-          session_id TEXT,
-          referrer TEXT,
-          user_agent TEXT,
-          utm_source TEXT,
-          utm_campaign TEXT,
-          created_at TEXT NOT NULL
-        )`,
-        `CREATE TABLE IF NOT EXISTS crm_leads (
-          id TEXT PRIMARY KEY,
-          full_name TEXT NOT NULL,
-          email TEXT NOT NULL,
-          contact_handle TEXT,
-          lead_type TEXT NOT NULL,
-          segment TEXT NOT NULL DEFAULT 'trader',
-          stage TEXT NOT NULL DEFAULT 'NEW',
-          intent_score INTEGER NOT NULL DEFAULT 10,
-          source_channel TEXT DEFAULT 'direct',
-          campaign_slug TEXT,
-          sponsor_slug TEXT,
-          notes TEXT,
-          metadata_json TEXT,
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        )`,
-        `CREATE TABLE IF NOT EXISTS crm_sponsor_deals (
-          id TEXT PRIMARY KEY,
-          company_name TEXT NOT NULL,
-          contact_name TEXT NOT NULL,
-          contact_email TEXT NOT NULL,
-          category TEXT NOT NULL DEFAULT 'broker',
-          stage TEXT NOT NULL DEFAULT 'DISCOVERY',
-          monthly_value_usd REAL NOT NULL DEFAULT 0,
-          placement_scope TEXT DEFAULT 'top_liquidity_bar',
-          next_action TEXT,
-          due_date TEXT,
-          notes TEXT,
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        )`,
-        `CREATE TABLE IF NOT EXISTS journal_trades (
-          id TEXT PRIMARY KEY,
-          user_id TEXT NOT NULL,
-          account_id TEXT NOT NULL,
-          ticket_number TEXT NOT NULL,
-          symbol TEXT NOT NULL,
-          direction TEXT NOT NULL,
-          lots REAL NOT NULL,
-          open_price REAL NOT NULL,
-          close_price REAL NOT NULL,
-          stop_loss REAL,
-          take_profit REAL,
-          open_time TEXT NOT NULL,
-          close_time TEXT NOT NULL,
-          pnl REAL NOT NULL,
-          commission REAL DEFAULT 0,
-          swap REAL DEFAULT 0,
-          pips REAL DEFAULT 0,
-          mae_pips REAL,
-          mfe_pips REAL,
-          session_name TEXT,
-          setup_tag TEXT,
-          emotion_state TEXT,
-          rule_compliance_score INTEGER,
-          mistake_tags_json TEXT,
-          interrogation_json TEXT,
-          created_at TEXT NOT NULL
-        )`,
-        `CREATE TABLE IF NOT EXISTS market_pulse_cache (
-          cache_key TEXT PRIMARY KEY,
-          payload_json TEXT NOT NULL,
-          source TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        )`,
-        `CREATE TABLE IF NOT EXISTS crypto_checkouts (
-          id TEXT PRIMARY KEY,
-          user_id TEXT,
-          email TEXT NOT NULL,
-          product_id TEXT NOT NULL,
-          amount_usd REAL NOT NULL,
-          network TEXT NOT NULL,
-          tx_hash TEXT NOT NULL UNIQUE,
-          receiver_address TEXT NOT NULL,
-          status TEXT NOT NULL DEFAULT 'pending_audit',
-          verified_on_chain INTEGER NOT NULL DEFAULT 0,
-          verification_details_json TEXT,
-          created_at TEXT NOT NULL
-        )`
-      ],
-      "write"
-    );
-    schemaInitialized = true;
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // server-api/controllers/ContentController.ts
+init_client();
 async function readPublishedTursoBlogs(search) {
   const client = getOffloadClient();
   if (!client)
@@ -7449,12 +7750,14 @@ var ForexReferenceRateProvider = class {
 var defaultForexReferenceRateProvider = new ForexReferenceRateProvider();
 
 // server-api/services/freeNewsWireService.ts
+init_client();
 import crypto3 from "node:crypto";
 import { eq } from "drizzle-orm";
 import { XMLParser } from "fast-xml-parser";
 import { load as loadHtml } from "cheerio";
 
 // server-api/services/mediaAssetService.ts
+init_client();
 import { v2 as cloudinary } from "cloudinary";
 var UNSPLASH_CACHE_TTL_MS = 12 * 60 * 60 * 1e3;
 var UNSPLASH_TIMEOUT_MS = 8e3;
@@ -7836,6 +8139,7 @@ async function resolveTopicEditorialImage(category, headline) {
 }
 
 // server-api/services/validationPipeline.ts
+init_client();
 import crypto2 from "node:crypto";
 var NAMED_HTML_ENTITIES = /* @__PURE__ */ new Map([
   ["amp", "&"],
@@ -8967,8 +9271,8 @@ async function resolveValidatedWireItems(drafts) {
           await enrichMissingImageAndParagraphs(draft).catch(() => false);
         }
         if (draft.candidate_image_url && isAcceptableCandidateImage(draft.candidate_image_url)) {
-          const ok = await validateImageUrl(draft.candidate_image_url).catch(() => false);
-          if (ok) {
+          const ok3 = await validateImageUrl(draft.candidate_image_url).catch(() => false);
+          if (ok3) {
             return {
               idx,
               photo: {
@@ -9266,6 +9570,7 @@ async function getWireItemById(id) {
 }
 
 // server-api/services/liveCalendarService.ts
+init_client();
 import crypto4 from "node:crypto";
 var FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
 var FINNHUB_CALENDAR_URL = "https://finnhub.io/api/v1/calendar/economic";
@@ -13252,6 +13557,7 @@ var AdminService = {
 };
 
 // server-api/controllers/AdminController.ts
+init_config();
 async function pingIndexNowUrl(slug) {
   const key = (process.env.INDEXNOW_KEY || "").trim();
   if (!key)
@@ -13322,9 +13628,10 @@ var AdminController = {
 };
 
 // server-api/controllers/PaymentController.ts
+init_config();
+init_supabase();
 import crypto9 from "node:crypto";
 import { eq as eq2 } from "drizzle-orm";
-init_supabase();
 
 // src/config/cryptoAddresses.ts
 var getViteEnv = (key) => {
@@ -13406,8 +13713,12 @@ function getNetworkById(id) {
   return USDT_NETWORKS.find((n) => n.id === normalized);
 }
 
+// server-api/controllers/PaymentController.ts
+init_client();
+
 // server-api/controllers/SubscriptionController.ts
 init_supabase();
+init_config();
 var COUPONS_KEY = "ifx_crm_coupons";
 var SUBS_KEY = "ifx_crm_subscriptions";
 var memoryCoupons = [
@@ -14087,6 +14398,7 @@ var PaymentController = {
 
 // server-api/middleware/auth.ts
 init_supabase();
+init_config();
 var normalizeRole = (role) => {
   const validRoles = ["user", "admin", "agent", "sales_agent", "support", "analyst"];
   return typeof role === "string" && validRoles.includes(role) ? role : null;
@@ -14310,10 +14622,10 @@ var CrmService = class {
   // ── Deal Pipeline Management ─────────────────────────────────────────────
   async getDeals(ownerId, filter) {
     let query = this.client.from("crm_deals_partners").select("*").eq("owner_id", ownerId).order("created_at", { ascending: false });
-    const stage = filter?.pipelineStage || filter?.pipeline_stage || filter?.stage;
+    const stage2 = filter?.pipelineStage || filter?.pipeline_stage || filter?.stage;
     const contactId = filter?.contactId || filter?.contact_id;
-    if (stage)
-      query = query.eq("pipeline_stage", stage);
+    if (stage2)
+      query = query.eq("pipeline_stage", stage2);
     if (filter?.status)
       query = query.eq("status", filter.status);
     if (contactId)
@@ -14836,6 +15148,7 @@ async function dispatchWebhookEvent(event, options) {
 }
 
 // server-api/controllers/CrmController.ts
+init_config();
 function getAuthenticatedUserId(req) {
   const user = req.user;
   return user?.id || user?.sub || null;
@@ -14854,11 +15167,11 @@ var CrmController = class {
         return;
       }
       const segment = req.query.segment;
-      const stage = req.query.stage;
+      const stage2 = req.query.stage;
       const status = req.query.status;
       const search = req.query.search;
       const crmService2 = getCrmService(req);
-      const contacts = await crmService2.getContacts(ownerId, { segment, stage, status, search });
+      const contacts = await crmService2.getContacts(ownerId, { segment, stage: stage2, status, search });
       res.status(200).json({
         success: true,
         data: contacts,
@@ -14877,7 +15190,7 @@ var CrmController = class {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
       }
-      const { name, email, phone_or_telegram, source, segment, stage, status, notes, metadata_json } = req.body || {};
+      const { name, email, phone_or_telegram, source, segment, stage: stage2, status, notes, metadata_json } = req.body || {};
       if (!name || typeof name !== "string" || !name.trim()) {
         res.status(400).json({ success: false, data: null, error: "Contact 'name' is required", meta: {} });
         return;
@@ -14893,7 +15206,7 @@ var CrmController = class {
         phone_or_telegram,
         source: source || "crm_direct",
         segment: segment || "trader",
-        stage: stage || "new",
+        stage: stage2 || "new",
         status: status || "active",
         notes,
         metadata_json
@@ -14998,11 +15311,11 @@ var CrmController = class {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
       }
-      const stage = req.query.stage;
+      const stage2 = req.query.stage;
       const status = req.query.status;
       const contact_id = req.query.contact_id;
       const crmService2 = getCrmService(req);
-      const deals = await crmService2.getDeals(ownerId, { stage, status, contact_id });
+      const deals = await crmService2.getDeals(ownerId, { stage: stage2, status, contact_id });
       res.status(200).json({
         success: true,
         data: deals,
@@ -15326,6 +15639,17 @@ var CrmController = class {
       };
       try {
         const { supabaseAdmin: supabaseAdmin2 } = await Promise.resolve().then(() => (init_supabase(), supabase_exports));
+        const principal = req.crmPrincipal;
+        const ownerId = principal?.userId || await (await Promise.resolve().then(() => (init_crmAccess(), crmAccess_exports))).resolveOwnerUserId();
+        if (!ownerId) {
+          res.status(409).json({
+            success: false,
+            data: null,
+            error: "No CRM owner identity is configured for this deployment.",
+            meta: { code: "OWNER_UNRESOLVED" }
+          });
+          return;
+        }
         const existing = await supabaseAdmin2.from("crm_leads_contacts").select("id, metadata_json").eq("email", cleanEmail).maybeSingle();
         if (existing.data?.id) {
           const merged = { ...existing.data.metadata_json || {}, ...metadata };
@@ -15344,8 +15668,6 @@ var CrmController = class {
           });
           return;
         }
-        const adminUser = await supabaseAdmin2.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
-        const ownerId = adminUser.data?.id || "00000000-0000-0000-0000-000000000000";
         const inserted = await supabaseAdmin2.from("crm_leads_contacts").insert([{
           owner_id: ownerId,
           name: cleanName,
@@ -15358,19 +15680,29 @@ var CrmController = class {
           notes: notes || "Identified via progressive website capture",
           metadata_json: metadata
         }]).select("id").single();
+        if (inserted.error || !inserted.data?.id) {
+          logger2.error({ err: inserted.error?.message }, "[CrmController.identifyContact] insert failed");
+          res.status(503).json({
+            success: false,
+            data: null,
+            error: "Identity capture could not be persisted.",
+            meta: { code: "IDENTIFY_PERSIST_FAILED" }
+          });
+          return;
+        }
         res.status(200).json({
           success: true,
-          data: { id: inserted.data?.id || `contact-${Date.now()}`, email: cleanEmail, status: "created", segment: targetSegment },
+          data: { id: inserted.data.id, email: cleanEmail, status: "created", segment: targetSegment },
           error: null,
           meta: { identified: true }
         });
       } catch (dbErr) {
-        logger2.warn({ err: dbErr }, "[CrmController.identifyContact] DB unavailable; returning simulated identification");
-        res.status(200).json({
-          success: true,
-          data: { id: `sim-contact-${Date.now()}`, email: cleanEmail, status: "created", segment: targetSegment },
-          error: null,
-          meta: { simulated: true }
+        logger2.error({ err: dbErr?.message }, "[CrmController.identifyContact] storage error");
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Identity capture could not be persisted.",
+          meta: { code: "IDENTIFY_PERSIST_FAILED" }
         });
       }
     } catch (err) {
@@ -15493,6 +15825,8 @@ var CrmController = class {
 
 // server-api/controllers/CommunityController.ts
 init_supabase();
+init_config();
+init_client();
 import crypto11 from "node:crypto";
 var DEFAULT_FORUM_THREADS = [
   {
@@ -15891,6 +16225,8 @@ var CommunityController = class {
 };
 
 // server-api/controllers/WebinarController.ts
+init_client();
+init_config();
 import crypto12 from "node:crypto";
 import nodemailer from "nodemailer";
 init_supabase();
@@ -16536,6 +16872,11 @@ async function loadMergedWebinars(options) {
     registerRecord(r);
   for (const r of supabaseLegacyRecords)
     registerRecord(r);
+  if (byKey.size === 0) {
+    for (const r of DEFAULT_WEBINARS)
+      registerRecord(r);
+    sources.push("baseline_catalog");
+  }
   if (sources.length === 0) {
     sources.push("crm_empty");
   }
@@ -17787,6 +18128,7 @@ ${ctaUrl}` : ""}`,
 
 // server-api/controllers/PromotionsController.ts
 init_supabase();
+init_config();
 var DEFAULT_PROMOTIONS = [
   {
     id: "d1000000-0000-0000-0000-000000000001",
@@ -18024,6 +18366,7 @@ var PromotionsController = class {
 
 // server-api/controllers/JournalSyncController.ts
 init_supabase();
+init_config();
 import crypto13 from "node:crypto";
 
 // src/lib/journal/quant-forensics.ts
@@ -19270,6 +19613,7 @@ var JournalSyncController = class {
 };
 
 // server-api/controllers/StrategyBacktestController.ts
+init_config();
 var StrategyBacktestController = class {
   /**
    * POST /api/auditor/backtest
@@ -20323,6 +20667,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
 
 // server-api/controllers/CustomAlgoProjectController.ts
 init_supabase();
+init_config();
 import crypto14 from "node:crypto";
 var ACTIVE_BUILD_STAGES = [
   "Rules Clarification",
@@ -20617,7 +20962,7 @@ var CustomAlgoProjectController = class {
         });
         return;
       }
-      const stage = req.query.stage;
+      const stage2 = req.query.stage;
       const ownerId = req.query.owner_id;
       const search = (req.query.q || req.query.search || "").trim().toLowerCase();
       const overdueOnly = req.query.overdue === "true";
@@ -20629,8 +20974,8 @@ var CustomAlgoProjectController = class {
             stage, owner_id, next_action, due_date, written_scope, quote_amount, quote_currency, acceptance_criteria, delivery_status,
             proposal_accepted, invoice_issued, payment_settled, version, created_at, updated_at
           `).order("created_at", { ascending: false });
-        if (stage && stage !== "all")
-          query = query.eq("stage", stage);
+        if (stage2 && stage2 !== "all")
+          query = query.eq("stage", stage2);
         if (unassignedOnly || ownerId === "unassigned")
           query = query.is("owner_id", null);
         else if (ownerId)
@@ -20644,8 +20989,8 @@ var CustomAlgoProjectController = class {
       } catch (err) {
         projects = Array.from(IN_MEM_PROJECTS.values());
       }
-      if (stage && stage !== "all") {
-        projects = projects.filter((p) => p.stage === stage);
+      if (stage2 && stage2 !== "all") {
+        projects = projects.filter((p) => p.stage === stage2);
       }
       if (unassignedOnly || ownerId === "unassigned") {
         projects = projects.filter((p) => !p.owner_id);
@@ -20800,7 +21145,7 @@ var CustomAlgoProjectController = class {
       const { id } = req.params;
       const {
         expected_version,
-        stage,
+        stage: stage2,
         owner_id,
         next_action,
         due_date,
@@ -20845,7 +21190,7 @@ var CustomAlgoProjectController = class {
         });
         return;
       }
-      const targetStage = stage || current.stage;
+      const targetStage = stage2 || current.stage;
       const targetOwner = owner_id !== void 0 ? owner_id : current.owner_id;
       const targetNextAction = next_action !== void 0 ? next_action : current.next_action;
       const targetDueDate = due_date !== void 0 ? due_date : current.due_date;
@@ -21277,6 +21622,8 @@ var OgImageController = class {
 };
 
 // server-api/controllers/SponsorSlotController.ts
+init_client();
+init_config();
 import crypto15 from "node:crypto";
 import { desc } from "drizzle-orm";
 init_supabase();
@@ -22573,9 +22920,991 @@ var SponsorSlotController = class {
 };
 
 // server-api/controllers/CrmOffloadController.ts
+init_config();
+init_supabase();
+init_client();
 import crypto16 from "node:crypto";
 import { desc as desc2, eq as eq3 } from "drizzle-orm";
+
+// server-api/services/crmUnifiedService.ts
 init_supabase();
+init_config();
+init_client();
+var stage = (key, label, position, probability, terminal, slaHours, tone) => ({ key, label, position, probability, terminal, slaHours, tone });
+var DEFAULT_PIPELINES = [
+  {
+    id: "retail",
+    name: "Trader & IB Acquisition",
+    segment: "trader",
+    kind: "contact",
+    description: "Website, webinar, Tradebook and IB inbound. One card per person until a deal exists.",
+    stages: [
+      stage("new", "New", 10, 5, false, 4, "gold"),
+      stage("contacted", "Contacted", 20, 15, false, 48, "ice"),
+      stage("qualified", "Qualified", 30, 35, false, 72, "ice"),
+      stage("proposal", "Proposal", 40, 55, false, 72, "gold"),
+      stage("negotiation", "Negotiation", 50, 70, false, 48, "gold"),
+      stage("won", "Won", 60, 100, true, null, "emerald"),
+      stage("lost", "Lost", 70, 0, true, null, "rose"),
+      stage("nurture", "Nurture", 80, 10, false, 336, "neutral")
+    ]
+  },
+  {
+    id: "b2b_sponsor",
+    name: "B2B Sponsorship & Broker Pilots",
+    segment: "b2b_client",
+    kind: "deal",
+    description: "Sponsorship, liquidity and broker growth engagements. Renewals follow the organization.",
+    stages: [
+      stage("prospect", "Prospect", 10, 10, false, 24, "gold"),
+      stage("discovery", "Discovery", 20, 25, false, 72, "ice"),
+      stage("audited", "Audited", 30, 40, false, 96, "ice"),
+      stage("contract_sent", "Contract Sent", 40, 65, false, 72, "gold"),
+      stage("live_sponsor", "Live Sponsor", 50, 100, true, null, "emerald"),
+      stage("churned", "Churned", 60, 0, true, null, "rose")
+    ]
+  },
+  {
+    id: "bespoke_algo",
+    name: "Bespoke White-Box Algo Projects",
+    segment: "b2b_client",
+    kind: "deal",
+    description: "Client-specified MQL5/MT5, MT4 and Python execution builds.",
+    stages: [
+      stage("brief", "Brief", 10, 10, false, 24, "gold"),
+      stage("scoped", "Scoped", 20, 30, false, 72, "ice"),
+      stage("build", "In Build", 30, 60, false, 168, "ice"),
+      stage("delivery", "Delivery Review", 40, 85, false, 48, "gold"),
+      stage("delivered", "Delivered", 50, 100, true, null, "emerald"),
+      stage("cancelled", "Cancelled", 60, 0, true, null, "rose")
+    ]
+  },
+  {
+    id: "tradebook",
+    name: "Tradebook & Auditor Pass",
+    segment: "trader",
+    kind: "deal",
+    description: "Low-ticket self-serve products: $10 Starter Pass, auditor subscriptions.",
+    stages: [
+      stage("signup", "Signup", 10, 10, false, 4, "gold"),
+      stage("activated", "Activated", 20, 40, false, 24, "ice"),
+      stage("paid", "Paid", 30, 90, false, 24, "gold"),
+      stage("renewed", "Renewed", 40, 100, true, null, "emerald"),
+      stage("churned", "Churned", 50, 0, true, null, "rose")
+    ]
+  }
+];
+var DEFAULT_PIPELINE_IDS = DEFAULT_PIPELINES.map((p) => p.id);
+function resolvePipeline(pipelines, id) {
+  const wanted = typeof id === "string" && id.trim() ? id.trim() : "retail";
+  return pipelines.find((p) => p.id === wanted) ?? pipelines[0] ?? DEFAULT_PIPELINES[0];
+}
+function findStage(pipeline, key) {
+  return pipeline.stages.find((s) => s.key === key);
+}
+function isTransitionAllowed(pipeline, from, to, opts = {}) {
+  const fromStage = findStage(pipeline, from);
+  const toStage = findStage(pipeline, to);
+  if (!toStage)
+    return { allowed: false, reason: `Unknown stage '${to}'.` };
+  if (!fromStage)
+    return { allowed: true };
+  if (from === to)
+    return { allowed: false, reason: "Already in that stage." };
+  if (fromStage.terminal && !opts.reopen) {
+    return { allowed: false, reason: `Stage '${from}' is terminal. Pass reopen to move it.` };
+  }
+  if (toStage.terminal && toStage.probability === 0 && pipeline.kind === "contact" && fromStage.probability === 100) {
+    return { allowed: false, reason: "A won record should be reopened first, then moved." };
+  }
+  return { allowed: true };
+}
+function legacyDealStageToKey(legacy) {
+  switch ((legacy || "").toLowerCase()) {
+    case "lead":
+      return "prospect";
+    case "discovery":
+      return "discovery";
+    case "evaluation":
+      return "audited";
+    case "contract_sent":
+      return "contract_sent";
+    case "closed_won":
+      return "live_sponsor";
+    case "closed_lost":
+      return "churned";
+    default:
+      return "prospect";
+  }
+}
+function legacyRetailStageToKey(legacy) {
+  switch ((legacy || "").toUpperCase()) {
+    case "NEW":
+      return "new";
+    case "CONTACTED":
+      return "contacted";
+    case "QUALIFIED":
+      return "qualified";
+    case "PROPOSAL":
+      return "proposal";
+    case "PAYMENT_PENDING":
+      return "negotiation";
+    case "CONVERTED":
+    case "WON":
+      return "won";
+    case "LOST":
+    case "CHURNED":
+      return "lost";
+    case "NURTURE":
+      return "nurture";
+    default:
+      return "new";
+  }
+}
+async function recordStageAudit(input) {
+  await logActivity({
+    ownerId: null,
+    contactId: input.entity === "contact" ? input.id : null,
+    dealId: input.entity === "deal" ? input.id : null,
+    activityType: "stage_change",
+    summary: `${input.entity === "deal" ? "Deal" : "Lead"} ${input.title || input.email || input.id} moved ${input.fromStage} \u2192 ${input.toStage} (${input.source})`,
+    actor: input.actor,
+    previous: { stage: input.fromStage },
+    next: { stage: input.toStage, source: input.source },
+    dedupeKey: `${input.entity}:${input.id}:${input.toStage}:${input.source}:${Date.now()}`
+  });
+  await emitEvent({
+    eventType: `${input.entity}.stage_changed`,
+    subjectType: input.entity,
+    subjectId: input.id,
+    payload: { from: input.fromStage, to: input.toStage, source: input.source, actor: input.actor.email },
+    actor: input.actor
+  });
+}
+function stageKeyToLegacyDealStage(key) {
+  switch (key) {
+    case "prospect":
+      return "lead";
+    case "discovery":
+      return "discovery";
+    case "audited":
+      return "evaluation";
+    case "contract_sent":
+      return "contract_sent";
+    case "live_sponsor":
+      return "closed_won";
+    case "churned":
+    case "cancelled":
+      return "closed_lost";
+    default:
+      return "lead";
+  }
+}
+function slaDueAt(stageDef, from = /* @__PURE__ */ new Date()) {
+  if (!stageDef?.slaHours)
+    return null;
+  return new Date(from.getTime() + stageDef.slaHours * 36e5).toISOString();
+}
+var num = (value) => {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+function weightedForecast(deals) {
+  const open = deals.filter((d) => !d.status || d.status === "open");
+  const byPipeline = /* @__PURE__ */ new Map();
+  let commit = 0;
+  let bestCase = 0;
+  let weighted = 0;
+  let missingClose = 0;
+  for (const deal of open) {
+    const value = num(deal.deal_value);
+    const probability = Math.max(0, Math.min(100, num(deal.probability)));
+    const weightedValue = value * probability / 100;
+    bestCase += value;
+    weighted += weightedValue;
+    if (probability >= 65)
+      commit += weightedValue;
+    if (!deal.expected_close)
+      missingClose += 1;
+    const key = deal.pipeline_id || "unassigned";
+    const bucket = byPipeline.get(key) ?? { open_count: 0, best_case: 0, weighted: 0 };
+    bucket.open_count += 1;
+    bucket.best_case += value;
+    bucket.weighted += weightedValue;
+    byPipeline.set(key, bucket);
+  }
+  return {
+    commit: Math.round(commit * 100) / 100,
+    best_case: Math.round(bestCase * 100) / 100,
+    weighted: Math.round(weighted * 100) / 100,
+    open_count: open.length,
+    missing_close_date: missingClose,
+    by_pipeline: [...byPipeline.entries()].map(([pipeline_id, v]) => ({
+      pipeline_id,
+      open_count: v.open_count,
+      best_case: Math.round(v.best_case * 100) / 100,
+      weighted: Math.round(v.weighted * 100) / 100
+    }))
+  };
+}
+function eventIdempotencyKey(parts) {
+  return parts.map((p) => String(p ?? "").trim().toLowerCase().replace(/\s+/g, "-")).filter(Boolean).join(":");
+}
+var CrmError = class extends Error {
+  constructor(message, status = 400, code = "CRM_ERROR") {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+};
+function isMissingTable(error) {
+  if (!error)
+    return false;
+  return error.code === "42P01" || error.code === "PGRST205" || /does not exist|schema cache/i.test(error.message || "");
+}
+async function loadPipelines() {
+  try {
+    const [pipes, stages] = await Promise.all([
+      supabaseAdmin.from("crm_pipelines").select("id, name, segment, kind, description, is_active").eq("is_active", true),
+      supabaseAdmin.from("crm_stages").select("pipeline_id, stage_key, label, position, probability, is_terminal, sla_hours, tone")
+    ]);
+    if (pipes.error || stages.error || !Array.isArray(pipes.data) || !Array.isArray(stages.data) || pipes.data.length === 0) {
+      return { pipelines: DEFAULT_PIPELINES, source: "code" };
+    }
+    const pipelines = pipes.data.map((p) => ({
+      id: String(p.id),
+      name: String(p.name),
+      segment: p.segment || "trader",
+      kind: p.kind === "deal" ? "deal" : "contact",
+      description: String(p.description || ""),
+      stages: stages.data.filter((s) => s.pipeline_id === p.id).sort((a, b) => num(a.position) - num(b.position)).map((s) => ({
+        key: String(s.stage_key),
+        label: String(s.label),
+        position: num(s.position),
+        probability: num(s.probability),
+        terminal: Boolean(s.is_terminal),
+        slaHours: s.sla_hours === null || s.sla_hours === void 0 ? null : num(s.sla_hours),
+        tone: s.tone || "neutral"
+      }))
+    }));
+    const usable = pipelines.filter((p) => p.stages.length > 0);
+    return usable.length > 0 ? { pipelines: usable, source: "database" } : { pipelines: DEFAULT_PIPELINES, source: "code" };
+  } catch (err) {
+    logger2.warn({ err: err?.message }, "[crmUnified] pipeline catalog read skipped");
+    return { pipelines: DEFAULT_PIPELINES, source: "code" };
+  }
+}
+async function emitEvent(input) {
+  try {
+    const { error } = await supabaseAdmin.from("crm_events").insert([
+      {
+        event_type: input.eventType,
+        subject_type: input.subjectType,
+        subject_id: input.subjectId,
+        payload: input.payload || {},
+        idempotency_key: input.idempotencyKey || eventIdempotencyKey([input.eventType, input.subjectId, Date.now()]),
+        actor_id: input.actor.userId || null,
+        actor_email: input.actor.email || null,
+        actor_type: input.actor.type,
+        occurred_at: (/* @__PURE__ */ new Date()).toISOString()
+      }
+    ]);
+    if (error && !/duplicate|unique/i.test(error.message || "")) {
+      logger2.warn({ err: error.message }, "[crmUnified] event append skipped");
+    }
+  } catch (err) {
+    logger2.warn({ err: err?.message }, "[crmUnified] event append skipped");
+  }
+}
+async function logActivity(input) {
+  const ownerId = input.ownerId || input.actor.userId;
+  if (!ownerId) {
+    logger2.warn({ summary: input.summary }, "[crmUnified] activity skipped: no owner identity");
+    return;
+  }
+  try {
+    const { error } = await supabaseAdmin.from("crm_activities").insert([
+      {
+        owner_id: ownerId,
+        contact_id: input.contactId || null,
+        deal_id: input.dealId || null,
+        person_id: input.personId || null,
+        activity_type: input.activityType,
+        summary: input.summary,
+        subject: input.summary.slice(0, 160),
+        actor_id: input.actor.userId,
+        actor_email: input.actor.email,
+        actor_type: input.actor.type,
+        previous_value: input.previous || null,
+        new_value: input.next || null,
+        dedupe_key: input.dedupeKey || null,
+        occurred_at: (/* @__PURE__ */ new Date()).toISOString()
+      }
+    ]);
+    if (error && !/column|schema cache/i.test(error.message || "")) {
+      logger2.warn({ err: error.message }, "[crmUnified] activity append skipped");
+    }
+    if (error && /column|schema cache/i.test(error.message || "")) {
+      await supabaseAdmin.from("crm_activities").insert([
+        {
+          owner_id: ownerId,
+          contact_id: input.contactId || null,
+          deal_id: input.dealId || null,
+          activity_type: input.activityType,
+          summary: `${input.summary}${input.actor.email ? ` \u2014 ${input.actor.email}` : ""}`
+        }
+      ]);
+    }
+  } catch (err) {
+    logger2.warn({ err: err?.message }, "[crmUnified] activity append skipped");
+  }
+}
+async function scheduleTask(input) {
+  try {
+    await supabaseAdmin.from("crm_tasks").insert([
+      {
+        title: input.title,
+        detail: input.detail || null,
+        person_id: input.personId || null,
+        deal_id: input.dealId || null,
+        due_at: input.dueAt,
+        priority: input.priority || "normal",
+        sla_policy: input.slaPolicy || null
+      }
+    ]);
+  } catch (err) {
+    logger2.warn({ err: err?.message }, "[crmUnified] task schedule skipped");
+  }
+}
+async function countOf(table, filter) {
+  try {
+    let query = supabaseAdmin.from(table).select("id", { count: "exact", head: true });
+    if (filter)
+      query = filter(query);
+    const { count, error } = await query;
+    if (error)
+      return null;
+    return typeof count === "number" ? count : null;
+  } catch {
+    return null;
+  }
+}
+async function getOverview() {
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const [people, contacts, intakeNew, intakeHot, openDeals, tasksDue, tasksOverdue, duplicates] = await Promise.all([
+    countOf("crm_persons", (q) => q.is("merged_into", null)),
+    countOf("crm_leads_contacts"),
+    countOf("crm_intake", (q) => q.eq("status", "new")),
+    countOf("crm_intake", (q) => q.eq("intent_tier", "hot").in("status", ["new", "reviewing"])),
+    countOf("crm_deals_partners", (q) => q.eq("status", "open")),
+    countOf("crm_tasks", (q) => q.eq("state", "open").lte("due_at", nowIso)),
+    countOf("crm_tasks", (q) => q.eq("state", "open").lt("due_at", nowIso)),
+    countOf("crm_merge_queue", (q) => q.eq("state", "pending"))
+  ]);
+  let openValue = null;
+  let weightedValue = null;
+  try {
+    const { data } = await supabaseAdmin.from("crm_deals_partners").select("deal_value, probability, status, pipeline_id").eq("status", "open").limit(5e3);
+    if (Array.isArray(data)) {
+      const forecast = weightedForecast(data);
+      openValue = forecast.best_case;
+      weightedValue = forecast.weighted;
+    }
+  } catch {
+  }
+  return {
+    available: people !== null,
+    people,
+    contacts,
+    intake_new: intakeNew,
+    intake_hot: intakeHot,
+    open_deals: openDeals,
+    open_value: openValue,
+    weighted_value: weightedValue,
+    tasks_due: tasksDue,
+    tasks_overdue: tasksOverdue,
+    duplicates_pending: duplicates,
+    sources: {
+      persons: people !== null,
+      intake: intakeNew !== null,
+      deals: openDeals !== null,
+      tasks: tasksDue !== null,
+      duplicates: duplicates !== null
+    }
+  };
+}
+var daysSince = (iso) => {
+  if (!iso)
+    return null;
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then))
+    return null;
+  return Math.max(0, Math.floor((Date.now() - then) / 864e5));
+};
+async function getBoard(pipelineId, opts = {}) {
+  const { pipelines, source } = await loadPipelines();
+  const pipeline = resolvePipeline(pipelines, pipelineId);
+  const limit = Math.min(Math.max(opts.limitPerStage ?? 40, 1), 200);
+  const search = (opts.search || "").trim();
+  if (pipeline.kind === "contact") {
+    const columns2 = await Promise.all(
+      pipeline.stages.map(async (stageDef) => {
+        let query = supabaseAdmin.from("crm_leads_contacts").select("id, name, email, phone_or_telegram, source, segment, stage, notes, metadata_json, updated_at", { count: "exact" }).eq("stage", stageDef.key).order("updated_at", { ascending: false }).limit(limit);
+        if (search)
+          query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%`);
+        if (opts.tier === "hot" || opts.tier === "warm" || opts.tier === "cold") {
+          query = query.eq("metadata_json->>intent_tier", opts.tier);
+        }
+        const { data, count } = await query;
+        return {
+          stage: stageDef,
+          total: typeof count === "number" ? count : (data || []).length,
+          cards: (data || []).map((row) => ({
+            entity: "contact",
+            id: String(row.id),
+            title: row.name || row.email,
+            subtitle: row.source || row.segment || null,
+            email: row.email || null,
+            stage_key: String(row.stage || stageDef.key),
+            value: null,
+            currency: null,
+            probability: stageDef.probability,
+            intent_tier: row.metadata_json?.intent_tier ?? null,
+            intent_score: row.metadata_json?.intent_score ?? null,
+            person_id: row.metadata_json?.person_id ?? null,
+            next_action: row.notes ?? null,
+            sla_due_at: null,
+            days_since_touch: daysSince(row.updated_at),
+            updated_at: row.updated_at || null
+          }))
+        };
+      })
+    );
+    return { pipeline, columns: columns2, source, limit_per_stage: limit, total_cards: columns2.reduce((sum, c) => sum + c.total, 0) };
+  }
+  const columns = await Promise.all(
+    pipeline.stages.map(async (stageDef) => {
+      let query = supabaseAdmin.from("crm_deals_partners").select("id, title, deal_value, currency, probability, status, stage_key, pipeline_stage, sla_due_at, expected_close, next_action, updated_at, person_id, notes, contact_id", { count: "exact" }).eq("pipeline_id", pipeline.id).eq("stage_key", stageDef.key).order("updated_at", { ascending: false }).limit(limit);
+      if (search)
+        query = query.ilike("title", `%${search}%`);
+      const { data, error } = await query;
+      if (error && isMissingTable(error)) {
+        return { stage: stageDef, total: 0, cards: [] };
+      }
+      const rows = data || [];
+      const total = rows.length;
+      return {
+        stage: stageDef,
+        total,
+        cards: rows.map((row) => ({
+          entity: "deal",
+          id: String(row.id),
+          title: row.title || "Untitled deal",
+          subtitle: row.notes || null,
+          email: null,
+          stage_key: String(row.stage_key || stageDef.key),
+          value: num(row.deal_value),
+          currency: row.currency || "USD",
+          probability: row.probability === null || row.probability === void 0 ? stageDef.probability : num(row.probability),
+          intent_tier: null,
+          intent_score: null,
+          person_id: row.person_id || null,
+          next_action: row.next_action || null,
+          sla_due_at: row.sla_due_at || null,
+          days_since_touch: daysSince(row.updated_at),
+          updated_at: row.updated_at || null
+        }))
+      };
+    })
+  );
+  const counted = await Promise.all(
+    columns.map(async (column) => {
+      const { count } = await supabaseAdmin.from("crm_deals_partners").select("id", { count: "exact", head: true }).eq("pipeline_id", pipeline.id).eq("stage_key", column.stage.key);
+      return typeof count === "number" ? count : column.total;
+    })
+  );
+  return {
+    pipeline,
+    columns: columns.map((column, index) => ({ ...column, total: counted[index] })),
+    source,
+    limit_per_stage: limit,
+    total_cards: counted.reduce((sum, n) => sum + n, 0)
+  };
+}
+async function listPeople(opts) {
+  const page = Math.max(1, Math.floor(opts.page ?? 1));
+  const limit = Math.min(Math.max(Math.floor(opts.limit ?? 25), 1), 100);
+  const from = (page - 1) * limit;
+  const search = (opts.q || "").trim();
+  try {
+    let query = supabaseAdmin.from("crm_persons").select("id, email, full_name, phone_e164, lifecycle_stage, owner_id, intent_score, intent_tier, source_channel, created_at, updated_at", { count: "exact" }).is("merged_into", null).order("created_at", { ascending: false }).range(from, from + limit - 1);
+    if (search)
+      query = query.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
+    if (opts.tier && ["hot", "warm", "cold"].includes(opts.tier))
+      query = query.eq("intent_tier", opts.tier);
+    const { data, error, count } = await query;
+    if (!error) {
+      const rows = data || [];
+      return { rows, page, limit, total: typeof count === "number" ? count : null, has_more: rows.length === limit, source: "persons" };
+    }
+  } catch {
+  }
+  try {
+    let query = supabaseAdmin.from("crm_leads_contacts").select("id, email, name, phone_or_telegram, stage, owner_id, segment, source, metadata_json, created_at, updated_at", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + limit - 1);
+    if (search)
+      query = query.or(`email.ilike.%${search}%,name.ilike.%${search}%`);
+    const { data, error, count } = await query;
+    if (!error) {
+      const rows = (data || []).map((row) => ({
+        id: row.id,
+        email: row.email,
+        full_name: row.name,
+        phone_e164: row.phone_or_telegram,
+        lifecycle_stage: row.stage,
+        owner_id: row.owner_id,
+        intent_score: row.metadata_json?.intent_score ?? null,
+        intent_tier: row.metadata_json?.intent_tier ?? null,
+        source_channel: row.source,
+        created_at: row.created_at,
+        updated_at: row.updated_at
+      }));
+      return { rows, page, limit, total: typeof count === "number" ? count : null, has_more: rows.length === limit, source: "contacts" };
+    }
+  } catch {
+  }
+  return { rows: [], page, limit, total: null, has_more: false, source: "unavailable" };
+}
+async function getPerson360(personId) {
+  const [{ data: person }, { data: memberships }, { data: deals }, { data: activities }, { data: events }, { data: tasks }, { data: consents }, { data: attribution }] = await Promise.all([
+    supabaseAdmin.from("crm_persons").select("*").eq("id", personId).maybeSingle(),
+    supabaseAdmin.from("crm_memberships").select("id, role, title, is_primary, organization_id, crm_organizations(name, domain)").eq("person_id", personId),
+    supabaseAdmin.from("crm_deals_partners").select("id, title, deal_value, currency, status, pipeline_id, stage_key, probability, expected_close, next_action, updated_at").eq("person_id", personId),
+    supabaseAdmin.from("crm_activities").select("id, activity_type, summary, actor_email, actor_type, previous_value, new_value, occurred_at, created_at").eq("person_id", personId).order("occurred_at", { ascending: false }).limit(50),
+    supabaseAdmin.from("crm_events").select("id, event_type, payload, actor_email, occurred_at").eq("subject_type", "person").eq("subject_id", personId).order("occurred_at", { ascending: false }).limit(50),
+    supabaseAdmin.from("crm_tasks").select("id, title, state, due_at, priority, assignee_email").eq("person_id", personId).in("state", ["open", "escalated"]).order("due_at", { ascending: true }),
+    supabaseAdmin.from("crm_consents").select("id, purpose, status, source, captured_at, revoked_at").eq("person_id", personId),
+    supabaseAdmin.from("crm_attribution").select("id, touch_type, source_channel, campaign, sponsor_id, placement, weight, captured_at").eq("person_id", personId)
+  ]);
+  if (!person)
+    throw new CrmError("Person not found.", 404, "PERSON_NOT_FOUND");
+  let intake = null;
+  const email = String(person.email || "");
+  if (email) {
+    const { data } = await supabaseAdmin.from("crm_intake").select("id, email, full_name, lead_type, segment, source_channel, campaign_slug, sponsor_id, intent_score, intent_tier, intent_reasons, status, submission_count, first_seen_at, last_seen_at").eq("email_normalized", email.trim().toLowerCase()).maybeSingle();
+    intake = data ?? null;
+  }
+  const legacyContact = email ? await supabaseAdmin.from("crm_leads_contacts").select("id, name, stage, segment, source, notes, created_at").eq("email", email).maybeSingle() : { data: null };
+  return {
+    person,
+    memberships: memberships || [],
+    deals: deals || [],
+    activities: activities || [],
+    events: events || [],
+    tasks: tasks || [],
+    consents: consents || [],
+    attribution: attribution || [],
+    intake,
+    contact: legacyContact.data || null
+  };
+}
+async function moveStage(input) {
+  const { pipelines } = await loadPipelines();
+  if (input.entity === "contact") {
+    const { data: data2, error: error2 } = await supabaseAdmin.from("crm_leads_contacts").select("id, name, email, stage, owner_id, metadata_json").eq("id", input.id).maybeSingle();
+    if (error2)
+      throw new CrmError(error2.message, 503, "CONTACTS_UNAVAILABLE");
+    if (!data2)
+      throw new CrmError("Contact not found.", 404, "CONTACT_NOT_FOUND");
+    const pipeline2 = resolvePipeline(pipelines, input.pipelineId || "retail");
+    const from2 = String(data2.stage || "new");
+    const check2 = isTransitionAllowed(pipeline2, from2, input.toStage, { reopen: input.reopen });
+    if (!check2.allowed)
+      throw new CrmError(check2.reason || "Transition not allowed.", 409, "STAGE_TRANSITION_BLOCKED");
+    const target2 = findStage(pipeline2, input.toStage);
+    const slaDue2 = slaDueAt(target2);
+    const { error: updateError2 } = await supabaseAdmin.from("crm_leads_contacts").update({ stage: input.toStage, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", input.id);
+    if (updateError2)
+      throw new CrmError(updateError2.message, 503, "CONTACT_UPDATE_FAILED");
+    await logActivity({
+      ownerId: data2.owner_id || null,
+      contactId: input.id,
+      personId: (data2.metadata_json || {}).person_id || null,
+      activityType: "stage_change",
+      summary: `Stage ${from2} \u2192 ${input.toStage}${input.note ? ` \u2014 ${input.note}` : ""}`,
+      actor: input.actor,
+      previous: { stage: from2 },
+      next: { stage: input.toStage, pipeline_id: pipeline2.id },
+      dedupeKey: `contact:${input.id}:${input.toStage}:${Date.now()}`
+    });
+    await emitEvent({
+      eventType: "contact.stage_changed",
+      subjectType: "contact",
+      subjectId: input.id,
+      payload: { from: from2, to: input.toStage, pipeline_id: pipeline2.id, actor: input.actor.email, note: input.note || null },
+      actor: input.actor
+    });
+    let taskCreated2 = false;
+    if (slaDue2) {
+      await scheduleTask({
+        title: `Follow up ${data2.name || data2.email} (${target2?.label || input.toStage})`,
+        personId: (data2.metadata_json || {}).person_id || null,
+        dueAt: slaDue2,
+        priority: target2 && target2.probability >= 65 ? "high" : "normal",
+        slaPolicy: `retail:${input.toStage}`
+      });
+      taskCreated2 = true;
+    }
+    return {
+      entity: "contact",
+      id: input.id,
+      pipeline_id: pipeline2.id,
+      from_stage: from2,
+      to_stage: input.toStage,
+      probability: target2?.probability ?? 0,
+      sla_due_at: slaDue2,
+      task_created: taskCreated2
+    };
+  }
+  const { data, error } = await supabaseAdmin.from("crm_deals_partners").select("id, title, pipeline_id, stage_key, pipeline_stage, deal_value, status, owner_id, person_id, contact_id, probability").eq("id", input.id).maybeSingle();
+  if (error)
+    throw new CrmError(error.message, 503, "DEALS_UNAVAILABLE");
+  if (!data)
+    throw new CrmError("Deal not found.", 404, "DEAL_NOT_FOUND");
+  const pipeline = resolvePipeline(pipelines, input.pipelineId || data.pipeline_id || "b2b_sponsor");
+  const from = String(data.stage_key || legacyDealStageToKey(data.pipeline_stage));
+  const check = isTransitionAllowed(pipeline, from, input.toStage, { reopen: input.reopen });
+  if (!check.allowed)
+    throw new CrmError(check.reason || "Transition not allowed.", 409, "STAGE_TRANSITION_BLOCKED");
+  const target = findStage(pipeline, input.toStage);
+  const slaDue = slaDueAt(target);
+  const status = target?.key === "live_sponsor" || target?.key === "delivered" || target?.key === "renewed" ? "won" : target?.key === "churned" || target?.key === "cancelled" ? "lost" : "open";
+  const { error: updateError } = await supabaseAdmin.from("crm_deals_partners").update({
+    pipeline_id: pipeline.id,
+    stage_key: input.toStage,
+    pipeline_stage: stageKeyToLegacyDealStage(input.toStage),
+    probability: target?.probability ?? num(data.probability),
+    status,
+    stage_entered_at: (/* @__PURE__ */ new Date()).toISOString(),
+    sla_due_at: slaDue,
+    lost_reason: status === "lost" ? input.lostReason || input.note || "Not recorded" : null,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  }).eq("id", input.id);
+  if (updateError)
+    throw new CrmError(updateError.message, 503, "DEAL_UPDATE_FAILED");
+  await logActivity({
+    ownerId: data.owner_id || null,
+    contactId: data.contact_id || null,
+    dealId: input.id,
+    personId: data.person_id || null,
+    activityType: "stage_change",
+    summary: `Deal ${data.title} moved ${from} \u2192 ${input.toStage}${input.note ? ` \u2014 ${input.note}` : ""}`,
+    actor: input.actor,
+    previous: { stage_key: from, status: data.status },
+    next: { stage_key: input.toStage, status, probability: target?.probability ?? null },
+    dedupeKey: `deal:${input.id}:${input.toStage}:${Date.now()}`
+  });
+  await emitEvent({
+    eventType: "deal.stage_changed",
+    subjectType: "deal",
+    subjectId: input.id,
+    payload: {
+      from,
+      to: input.toStage,
+      pipeline_id: pipeline.id,
+      value: num(data.deal_value),
+      status,
+      actor: input.actor.email,
+      note: input.note || null
+    },
+    actor: input.actor
+  });
+  let taskCreated = false;
+  if (slaDue) {
+    await scheduleTask({
+      title: `Next step on ${data.title} (${target?.label || input.toStage})`,
+      personId: data.person_id || null,
+      dealId: input.id,
+      dueAt: slaDue,
+      priority: target && target.probability >= 65 ? "high" : "normal",
+      slaPolicy: `${pipeline.id}:${input.toStage}`
+    });
+    taskCreated = true;
+  }
+  return {
+    entity: "deal",
+    id: input.id,
+    pipeline_id: pipeline.id,
+    from_stage: from,
+    to_stage: input.toStage,
+    probability: target?.probability ?? 0,
+    sla_due_at: slaDue,
+    task_created: taskCreated
+  };
+}
+async function listTasks(opts = {}) {
+  const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+  let query = supabaseAdmin.from("crm_tasks").select("id, title, detail, person_id, deal_id, assignee_email, due_at, state, priority, escalation_level, sla_policy, created_at").order("due_at", { ascending: true }).limit(limit);
+  const state = opts.state && ["open", "done", "cancelled", "escalated"].includes(opts.state) ? opts.state : "open";
+  query = query.eq("state", state);
+  if (opts.overdueOnly)
+    query = query.lt("due_at", (/* @__PURE__ */ new Date()).toISOString());
+  const { data, error } = await query;
+  if (error)
+    return [];
+  return data || [];
+}
+async function createTask(input) {
+  const { data, error } = await supabaseAdmin.from("crm_tasks").insert([
+    {
+      title: input.title,
+      detail: input.detail || null,
+      person_id: input.personId || null,
+      deal_id: input.dealId || null,
+      due_at: input.dueAt || new Date(Date.now() + 864e5).toISOString(),
+      priority: input.priority || "normal",
+      assignee_email: input.assigneeEmail || input.actor.email || null,
+      assignee_id: input.actor.userId || null
+    }
+  ]).select("*").single();
+  if (error)
+    throw new CrmError(error.message, 503, "TASK_WRITE_FAILED");
+  await emitEvent({
+    eventType: "task.created",
+    subjectType: "task",
+    subjectId: String(data.id),
+    payload: { title: input.title, due_at: data.due_at },
+    actor: input.actor
+  });
+  return data;
+}
+async function completeTask(id, actor, note) {
+  const { data, error } = await supabaseAdmin.from("crm_tasks").update({ state: "done", completed_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", id).eq("state", "open").select("*").maybeSingle();
+  if (error)
+    throw new CrmError(error.message, 503, "TASK_WRITE_FAILED");
+  if (!data)
+    throw new CrmError("Task not found or already closed.", 404, "TASK_NOT_OPEN");
+  await logActivity({
+    ownerId: null,
+    personId: data.person_id,
+    dealId: data.deal_id,
+    activityType: "task_completed",
+    summary: `Task completed: ${data.title}${note ? ` \u2014 ${note}` : ""}`,
+    actor
+  });
+  await emitEvent({
+    eventType: "task.completed",
+    subjectType: "task",
+    subjectId: id,
+    payload: { title: data.title },
+    actor
+  });
+  return data;
+}
+async function getForecast() {
+  const { data, error } = await supabaseAdmin.from("crm_deals_partners").select("id, title, pipeline_id, stage_key, deal_value, currency, probability, expected_close, status, person_id, updated_at").eq("status", "open").order("deal_value", { ascending: false }).limit(2e3);
+  if (error)
+    throw new CrmError(error.message, 503, "FORECAST_UNAVAILABLE");
+  const deals = data || [];
+  const summary = weightedForecast(deals);
+  return {
+    ...summary,
+    deals: deals.slice(0, 100),
+    missing_close: deals.filter((d) => !d.expected_close).slice(0, 100)
+  };
+}
+async function recordAttribution(input) {
+  const { data, error } = await supabaseAdmin.from("crm_attribution").insert([
+    {
+      person_id: input.personId || null,
+      deal_id: input.dealId || null,
+      source_channel: input.sourceChannel || null,
+      campaign: input.campaign || null,
+      sponsor_id: input.sponsorId || null,
+      placement: input.placement || null,
+      touch_type: input.touchType || "last",
+      weight: typeof input.weight === "number" ? input.weight : 1
+    }
+  ]).select("*").single();
+  if (error)
+    throw new CrmError(error.message, 503, "ATTRIBUTION_WRITE_FAILED");
+  return data;
+}
+async function getAttributionSummary() {
+  const [attrRes, dealsRes] = await Promise.all([
+    supabaseAdmin.from("crm_attribution").select("id, deal_id, sponsor_id, campaign, weight, source_channel").limit(5e3),
+    supabaseAdmin.from("crm_deals_partners").select("id, deal_value, status, pipeline_id").eq("status", "won").limit(5e3)
+  ]);
+  const attribution = attrRes.data || [];
+  const wonDeals = dealsRes.data || [];
+  const valueByDeal = new Map(wonDeals.map((d) => [String(d.id), num(d.deal_value)]));
+  const sponsors = /* @__PURE__ */ new Map();
+  const campaigns = /* @__PURE__ */ new Map();
+  const attributedDeals = /* @__PURE__ */ new Set();
+  for (const row of attribution) {
+    const dealId = row.deal_id ? String(row.deal_id) : null;
+    const wonValue = dealId ? valueByDeal.get(dealId) ?? 0 : 0;
+    const weight = num(row.weight) || 1;
+    if (dealId && wonValue > 0)
+      attributedDeals.add(dealId);
+    if (row.sponsor_id) {
+      const key = String(row.sponsor_id);
+      const bucket = sponsors.get(key) ?? { won_value: 0, deals: /* @__PURE__ */ new Set(), touches: 0 };
+      bucket.won_value += wonValue * weight;
+      bucket.touches += 1;
+      if (dealId)
+        bucket.deals.add(dealId);
+      sponsors.set(key, bucket);
+    }
+    if (row.campaign) {
+      const key = String(row.campaign);
+      const bucket = campaigns.get(key) ?? { won_value: 0, deals: /* @__PURE__ */ new Set(), touches: 0 };
+      bucket.won_value += wonValue * weight;
+      bucket.touches += 1;
+      if (dealId)
+        bucket.deals.add(dealId);
+      campaigns.set(key, bucket);
+    }
+  }
+  return {
+    sponsors: [...sponsors.entries()].map(([sponsor_id, v]) => ({ sponsor_id, won_value: Math.round(v.won_value * 100) / 100, deals: v.deals.size, touches: v.touches })).sort((a, b) => b.won_value - a.won_value),
+    campaigns: [...campaigns.entries()].map(([campaign, v]) => ({ campaign, won_value: Math.round(v.won_value * 100) / 100, deals: v.deals.size, touches: v.touches })).sort((a, b) => b.won_value - a.won_value),
+    unattributed_won_value: Math.round(
+      wonDeals.filter((d) => !attributedDeals.has(String(d.id))).reduce((sum, d) => sum + num(d.deal_value), 0) * 100
+    ) / 100,
+    won_deals: wonDeals.length
+  };
+}
+async function listDuplicates(limit = 100) {
+  const { data, error } = await supabaseAdmin.from("crm_merge_queue").select("id, person_a, person_b, match_reason, confidence, state, created_at").eq("state", "pending").order("confidence", { ascending: false }).limit(Math.min(Math.max(limit, 1), 200));
+  if (error)
+    return [];
+  return data || [];
+}
+async function resolveDuplicate(input) {
+  const { data: pair, error } = await supabaseAdmin.from("crm_merge_queue").select("id, person_a, person_b, state, match_reason").eq("id", input.id).maybeSingle();
+  if (error)
+    throw new CrmError(error.message, 503, "MERGE_QUEUE_UNAVAILABLE");
+  if (!pair)
+    throw new CrmError("Duplicate candidate not found.", 404, "DUPLICATE_NOT_FOUND");
+  if (pair.state !== "pending")
+    throw new CrmError("This candidate is already resolved.", 409, "DUPLICATE_RESOLVED");
+  if (input.decision === "reject") {
+    await supabaseAdmin.from("crm_merge_queue").update({ state: "rejected", resolved_at: (/* @__PURE__ */ new Date()).toISOString(), resolved_by: input.actor.email }).eq("id", input.id);
+    await emitEvent({
+      eventType: "person.merge_rejected",
+      subjectType: "person",
+      subjectId: String(pair.person_a),
+      payload: { pair_id: input.id },
+      actor: input.actor
+    });
+    return { id: input.id, state: "rejected" };
+  }
+  const personA = String(pair.person_a);
+  const personB = String(pair.person_b);
+  const keep = input.keepId === personB ? personB : personA;
+  const merge = keep === personA ? personB : personA;
+  const { error: mergeError } = await supabaseAdmin.from("crm_persons").update({ merged_into: keep, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", merge);
+  if (mergeError)
+    throw new CrmError(mergeError.message, 503, "MERGE_FAILED");
+  await Promise.all([
+    supabaseAdmin.from("crm_memberships").update({ person_id: keep }).eq("person_id", merge),
+    supabaseAdmin.from("crm_deals_partners").update({ person_id: keep }).eq("person_id", merge),
+    supabaseAdmin.from("crm_activities").update({ person_id: keep }).eq("person_id", merge),
+    supabaseAdmin.from("crm_tasks").update({ person_id: keep }).eq("person_id", merge),
+    supabaseAdmin.from("crm_attribution").update({ person_id: keep }).eq("person_id", merge)
+  ]);
+  await supabaseAdmin.from("crm_merge_queue").update({ state: "merged", resolved_at: (/* @__PURE__ */ new Date()).toISOString(), resolved_by: input.actor.email }).eq("id", input.id);
+  await logActivity({
+    ownerId: null,
+    personId: keep,
+    activityType: "merge",
+    summary: `Merged duplicate person ${merge} into ${keep}`,
+    actor: input.actor,
+    previous: { merged_person: merge },
+    next: { kept_person: keep }
+  });
+  await emitEvent({
+    eventType: "person.merged",
+    subjectType: "person",
+    subjectId: keep,
+    payload: { merged_person: merge, pair_id: input.id },
+    actor: input.actor
+  });
+  return { id: input.id, state: "merged", keep, merged: merge };
+}
+async function getDataQuality() {
+  const [total, noOwner, noPhone, pendingDuplicates, dealsNoClose, staleDeals, intakeUnreviewed] = await Promise.all([
+    countOf("crm_persons", (q) => q.is("merged_into", null)),
+    countOf("crm_persons", (q) => q.is("merged_into", null).is("owner_id", null)),
+    countOf("crm_persons", (q) => q.is("merged_into", null).is("phone_e164", null)),
+    countOf("crm_merge_queue", (q) => q.eq("state", "pending")),
+    countOf("crm_deals_partners", (q) => q.eq("status", "open").is("expected_close", null)),
+    countOf("crm_deals_partners", (q) => q.eq("status", "open").lt("updated_at", new Date(Date.now() - 14 * 864e5).toISOString())),
+    countOf("crm_intake", (q) => q.eq("status", "new"))
+  ]);
+  const contactCoverage = total && total > 0 && noPhone !== null ? Math.round((total - noPhone) / total * 1e3) / 10 : null;
+  return {
+    people: total,
+    without_owner: noOwner,
+    without_phone: noPhone,
+    phone_coverage_pct: contactCoverage,
+    pending_duplicates: pendingDuplicates,
+    open_deals_without_close_date: dealsNoClose,
+    open_deals_stale_14d: staleDeals,
+    intake_unreviewed: intakeUnreviewed
+  };
+}
+async function syncTursoLeads(limit = 500) {
+  let imported = 0;
+  let skipped = 0;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client)
+      return { imported: 0, skipped: 0, turso_connected: false };
+    const result = await client.execute({
+      sql: `SELECT email, full_name, contact_handle, intent_score, stage FROM crm_leads ORDER BY created_at DESC LIMIT ?`,
+      args: [limit]
+    });
+    for (const row of result.rows) {
+      const email = typeof row.email === "string" ? row.email.trim().toLowerCase() : "";
+      if (!email.includes("@")) {
+        skipped += 1;
+        continue;
+      }
+      const { data: existing } = await supabaseAdmin.from("crm_persons").select("id").eq("email_normalized", email).is("merged_into", null).maybeSingle();
+      if (existing?.id) {
+        skipped += 1;
+        continue;
+      }
+      const { error } = await supabaseAdmin.from("crm_persons").insert([
+        {
+          email,
+          full_name: row.full_name || email.split("@")[0],
+          phone_e164: row.contact_handle || null,
+          lifecycle_stage: String(row.stage || "new").toLowerCase(),
+          intent_score: num(row.intent_score),
+          intent_tier: num(row.intent_score) >= 70 ? "hot" : num(row.intent_score) >= 40 ? "warm" : "cold",
+          source_channel: "turso_backfill"
+        }
+      ]);
+      if (error)
+        skipped += 1;
+      else
+        imported += 1;
+    }
+    return { imported, skipped, turso_connected: true };
+  } catch (err) {
+    logger2.warn({ err: err?.message }, "[crmUnified] turso backfill skipped");
+    return { imported, skipped, turso_connected: false };
+  }
+}
+
+// server-api/controllers/CrmOffloadController.ts
+function actorOf(req) {
+  const principal = req.crmPrincipal;
+  return { userId: principal?.userId ?? null, email: principal?.email ?? null, role: principal?.role ?? "guest", type: "human" };
+}
 function isAuthorizedAdmin4(req) {
   const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
   const provided = req.headers["x-admin-key"]?.trim();
@@ -22695,8 +24024,8 @@ var CrmOffloadController = class {
     }
     try {
       const id = req.params.id;
-      const stage = String(req.body?.stage || "").toUpperCase();
-      if (!id || !stage) {
+      const stage2 = String(req.body?.stage || "").toUpperCase();
+      if (!id || !stage2) {
         res.status(400).json({ success: false, data: null, error: "id and stage are required", meta: {} });
         return;
       }
@@ -22706,12 +24035,22 @@ var CrmOffloadController = class {
         res.status(503).json({ success: false, data: null, error: "Turso offload not configured", meta: {} });
         return;
       }
+      const before = await db.select().from(crmSponsorDeals).where(eq3(crmSponsorDeals.id, id)).limit(1);
       await db.update(crmSponsorDeals).set({
-        stage,
+        stage: stage2,
         nextAction: req.body?.nextAction ?? void 0,
         updatedAt: (/* @__PURE__ */ new Date()).toISOString()
       }).where(eq3(crmSponsorDeals.id, id));
-      res.status(200).json({ success: true, data: { id, stage }, error: null, meta: {} });
+      void recordStageAudit({
+        entity: "deal",
+        id,
+        title: before?.[0]?.companyName || null,
+        fromStage: String(before?.[0]?.stage || "unknown"),
+        toStage: stage2,
+        actor: actorOf(req),
+        source: "turso_kanban"
+      });
+      res.status(200).json({ success: true, data: { id, stage: stage2 }, error: null, meta: {} });
     } catch (err) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Update failed", meta: {} });
     }
@@ -22723,19 +24062,50 @@ var CrmOffloadController = class {
     }
     try {
       const id = req.params.id;
-      const stage = String(req.body?.stage || "").toUpperCase();
-      if (!id || !stage) {
+      const stage2 = String(req.body?.stage || "").toUpperCase();
+      if (!id || !stage2) {
         res.status(400).json({ success: false, data: null, error: "id and stage are required", meta: {} });
         return;
       }
       await ensureOffloadSchema();
       const db = getOffloadDb();
+      let auditId = id;
+      let auditTitle = null;
+      let auditEmail = null;
+      let fromStage = "unknown";
       if (db && id.startsWith("lead_")) {
-        await db.update(crmLeadsOffload).set({ stage, updatedAt: (/* @__PURE__ */ new Date()).toISOString() }).where(eq3(crmLeadsOffload.id, id));
+        const before = await db.select().from(crmLeadsOffload).where(eq3(crmLeadsOffload.id, id)).limit(1);
+        fromStage = String(before?.[0]?.stage || "unknown");
+        auditTitle = before?.[0]?.fullName || null;
+        auditEmail = before?.[0]?.email || null;
+        await db.update(crmLeadsOffload).set({ stage: stage2, updatedAt: (/* @__PURE__ */ new Date()).toISOString() }).where(eq3(crmLeadsOffload.id, id));
       } else {
-        await supabaseAdmin.from("leads").update({ stage, status: stage.toLowerCase(), last_action_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", id);
+        const { data: lead } = await supabaseAdmin.from("leads").select("id, email, full_name, stage, status").eq("id", id).maybeSingle();
+        fromStage = String(lead?.stage || lead?.status || "unknown");
+        auditTitle = lead?.full_name || null;
+        auditEmail = lead?.email || null;
+        if (auditEmail) {
+          const { data: contact } = await supabaseAdmin.from("crm_leads_contacts").select("id").eq("email", auditEmail).maybeSingle();
+          if (contact?.id)
+            auditId = String(contact.id);
+        }
+        await supabaseAdmin.from("leads").update({
+          stage: legacyRetailStageToKey(stage2),
+          status: stage2.toLowerCase(),
+          last_action_at: (/* @__PURE__ */ new Date()).toISOString()
+        }).eq("id", id);
       }
-      res.status(200).json({ success: true, data: { id, stage }, error: null, meta: {} });
+      void recordStageAudit({
+        entity: "contact",
+        id: auditId,
+        title: auditTitle,
+        email: auditEmail,
+        fromStage,
+        toStage: stage2,
+        actor: actorOf(req),
+        source: "legacy_kanban"
+      });
+      res.status(200).json({ success: true, data: { id, stage: stage2 }, error: null, meta: {} });
     } catch (err) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed updating lead stage", meta: {} });
     }
@@ -22743,6 +24113,7 @@ var CrmOffloadController = class {
 };
 
 // server-api/controllers/AdminAiOpsController.ts
+init_client();
 import fs5 from "node:fs";
 import path6 from "node:path";
 import crypto17 from "node:crypto";
@@ -23078,6 +24449,22 @@ var AdminAiOpsController = class {
           args: [id, fullName, email, role, deskRegion, permissionsJson, nowIso]
         });
       }
+      try {
+        await supabaseAdmin.from("crm_staff_seats").upsert(
+          {
+            full_name: fullName,
+            email,
+            role,
+            desk_region: deskRegion,
+            permissions_json: rawPerms,
+            active: true,
+            updated_at: nowIso
+          },
+          { onConflict: "email_normalized" }
+        );
+      } catch (mirrorErr) {
+        console.warn("[AdminAiOps] staff seat postgres mirror skipped:", mirrorErr?.message);
+      }
       res.status(existingId ? 200 : 201).json({
         success: true,
         data: { id, full_name: fullName, email, role, desk_region: deskRegion, permissions: rawPerms, active: true },
@@ -23096,7 +24483,19 @@ var AdminAiOpsController = class {
     try {
       const client = await ensureOpsTables();
       if (client && req.params.id) {
+        const seat = await client.execute({
+          sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
+          args: [req.params.id]
+        });
+        const email = seat.rows?.[0]?.email ? String(seat.rows[0].email).toLowerCase() : "";
         await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
+        if (email) {
+          try {
+            await supabaseAdmin.from("crm_staff_seats").delete().eq("email_normalized", email);
+          } catch (mirrorErr) {
+            console.warn("[AdminAiOps] staff seat postgres delete skipped:", mirrorErr?.message);
+          }
+        }
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
     } catch (err) {
@@ -23548,12 +24947,15 @@ ${markdown}`)) {
 };
 
 // server-api/controllers/CronController.ts
+init_client();
+init_config();
 import crypto18 from "node:crypto";
 init_supabase();
 
 // server-api/controllers/SeoController.ts
 import fs6 from "node:fs";
 import path7 from "node:path";
+init_client();
 init_supabase();
 var SITE_ORIGIN = "https://www.ifxtrades.com";
 function escapeXml(value) {
@@ -24212,13 +25614,13 @@ var CronController = class {
       await BroadcastController.cronAutoBroadcast(forwardReq, captureRes);
       const dataRecord = asRecord3(capturedBody.data);
       const mode = readStr3(dataRecord, "mode") || "UNKNOWN";
-      const ok = capturedStatus < 400 && capturedBody.success !== false;
+      const ok3 = capturedStatus < 400 && capturedBody.success !== false;
       const health = await recordCronRunHealth({
         jobName: "live-broadcaster",
-        status: ok ? "PASS" : "FAIL",
+        status: ok3 ? "PASS" : "FAIL",
         fetchedCount: 1,
-        validatedCount: ok ? 1 : 0,
-        rejectedCount: ok ? 0 : 1,
+        validatedCount: ok3 ? 1 : 0,
+        rejectedCount: ok3 ? 0 : 1,
         verifiedReadback: true,
         durationMs: Date.now() - startedAt,
         details: {
@@ -24565,9 +25967,9 @@ var CronController = class {
             if (!email)
               continue;
             const createdAt = rowStr3(row, "created_at") || (/* @__PURE__ */ new Date()).toISOString();
-            const stage = (rowStr3(row, "stage") || "NEW").toUpperCase();
+            const stage2 = (rowStr3(row, "stage") || "NEW").toUpperCase();
             const createdMs = Date.parse(createdAt);
-            const overdue24h = stage === "NEW" && !Number.isNaN(createdMs) && createdMs < cutoffMs;
+            const overdue24h = stage2 === "NEW" && !Number.isNaN(createdMs) && createdMs < cutoffMs;
             items.push({
               id: rowStr3(row, "id"),
               full_name: fullName || "Lead Contact",
@@ -24575,7 +25977,7 @@ var CronController = class {
               contact_handle: rowStr3(row, "contact_handle"),
               lead_type: rowStr3(row, "lead_type") || "external",
               segment: rowStr3(row, "segment") || "trader",
-              stage,
+              stage: stage2,
               intent_score: rowNum3(row, "intent_score", 10),
               source_channel: rowStr3(row, "source_channel") || "direct",
               overdue_24h: overdue24h,
@@ -24897,7 +26299,7 @@ var CronController = class {
       );
       const leadType = sanitizeEditorialText(readStr3(body, "lead_type", "leadType") || "external", 40) || "external";
       const segment = sanitizeEditorialText(readStr3(body, "segment") || "trader", 40) || "trader";
-      const stage = sanitizeEditorialText(readStr3(body, "stage") || "NEW", 32).toUpperCase() || "NEW";
+      const stage2 = sanitizeEditorialText(readStr3(body, "stage") || "NEW", 32).toUpperCase() || "NEW";
       const leadId = readOptStr2(body, "id") || `lead_${crypto18.randomUUID().slice(0, 12)}`;
       let persistedTurso = false;
       const offloadDb = getOffloadDb();
@@ -24909,7 +26311,7 @@ var CronController = class {
           contactHandle,
           leadType,
           segment,
-          stage,
+          stage: stage2,
           intentScore: 55,
           sourceChannel: readStr3(body, "source_channel", "sourceChannel") || "n8n_bridge",
           campaignSlug: readOptStr2(body, "campaign_slug", "campaignSlug"),
@@ -24930,7 +26332,7 @@ var CronController = class {
             telegram_or_phone: contactHandle,
             lead_type: leadType,
             source_channel: "n8n_bridge",
-            status: stage.toLowerCase(),
+            status: stage2.toLowerCase(),
             metadata: { notes }
           }
         ]);
@@ -24955,7 +26357,7 @@ var CronController = class {
           id: leadId,
           email: rawEmail,
           full_name: fullName,
-          stage,
+          stage: stage2,
           persisted_turso: persistedTurso,
           persisted_supabase: persistedSupabase,
           health
@@ -24986,8 +26388,10 @@ var CronController = class {
 };
 
 // server-api/controllers/SiteControlController.ts
+init_client();
 import crypto19 from "node:crypto";
 init_supabase();
+init_config();
 var DEFAULT_SITE_CONFIG = {
   homepage: {
     hero_eyebrow: "Institutional Desk Infrastructure",
@@ -25452,188 +26856,1509 @@ var SiteControlController = class {
   }
 };
 
-// server-api/utils/crmAccess.ts
+// api/_index.ts
+init_crmAccess();
+
+// server-api/controllers/LeadController.ts
+init_config();
+
+// server-api/services/leadIntakeService.ts
 init_supabase();
-var OWNER_EMAIL = "piyushmal1301@gmail.com";
-var ROLE_DEFAULT_PERMISSIONS = {
-  OWNER: ["all"],
-  ADMIN: ["all"],
-  BDM_BROKER: ["dashboard", "sponsors", "leads"],
-  SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
-  WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
-  ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
-  CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
-  QUANT_ANALYST: ["dashboard", "algos", "blogs"]
-};
-function parsePermissions(raw, role) {
-  if (typeof raw === "string" && raw.trim()) {
+init_config();
+var LEAD_TYPES = [
+  "webinar",
+  "manual_10_pass",
+  "auditor",
+  "partner_ib",
+  "broker_pilot",
+  "external",
+  "consultation",
+  "custom_algo",
+  "broker_business_inquiry"
+];
+var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function normalizeEmail(raw) {
+  if (typeof raw !== "string")
+    return null;
+  const email = raw.trim().toLowerCase();
+  if (!email || email.length > 254 || !EMAIL_RE.test(email))
+    return null;
+  return email;
+}
+function normalizeLeadType(raw) {
+  const value = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return LEAD_TYPES.includes(value) ? value : "external";
+}
+function segmentForLeadType(leadType) {
+  if (leadType === "broker_pilot" || leadType === "broker_business_inquiry")
+    return "b2b_client";
+  if (leadType === "partner_ib")
+    return "ib_partner";
+  return "trader";
+}
+function scoreLeadIntent(input) {
+  const reasons = [];
+  let score = 10;
+  switch (input.lead_type) {
+    case "broker_pilot":
+    case "broker_business_inquiry":
+      score += 45;
+      reasons.push("+45 B2B broker pilot inquiry");
+      break;
+    case "custom_algo":
+      score += 40;
+      reasons.push("+40 bespoke algorithm brief");
+      break;
+    case "partner_ib":
+      score += 35;
+      reasons.push("+35 IB partnership application");
+      break;
+    case "manual_10_pass":
+      score += 30;
+      reasons.push("+30 paid Tradebook pass interest");
+      break;
+    case "consultation":
+      score += 25;
+      reasons.push("+25 consultation request");
+      break;
+    case "auditor":
+    case "webinar":
+      score += 15;
+      reasons.push("+15 auditor / webinar registration");
+      break;
+    default:
+      reasons.push("+10 general inquiry");
+  }
+  if (input.has_payment_proof) {
+    score += 25;
+    reasons.push("+25 payment proof supplied");
+  }
+  if (input.has_contact_handle) {
+    score += 10;
+    reasons.push("+10 direct phone/Telegram handle");
+  }
+  if (input.has_company) {
+    score += 10;
+    reasons.push("+10 organization named");
+  }
+  if (input.has_brief) {
+    score += 10;
+    reasons.push("+10 detailed brief submitted");
+  }
+  if (input.has_campaign) {
+    score += 5;
+    reasons.push("+5 attributed campaign or sponsor");
+  }
+  if (input.prior_submissions > 0) {
+    const repeatPoints = Math.min(15, input.prior_submissions * 5);
+    score += repeatPoints;
+    reasons.push(`+${repeatPoints} repeat visit (${input.prior_submissions} prior submission${input.prior_submissions === 1 ? "" : "s"})`);
+  }
+  const bounded = Math.max(0, Math.min(100, score));
+  const tier = bounded >= 70 ? "hot" : bounded >= 40 ? "warm" : "cold";
+  return { score: bounded, tier, reasons };
+}
+async function captureLead(input) {
+  const email = normalizeEmail(input.email);
+  if (!email) {
+    return {
+      ok: false,
+      intake_id: null,
+      persisted: false,
+      deduped: false,
+      intent: { score: 0, tier: "cold", reasons: [] },
+      error: "A valid email address is required."
+    };
+  }
+  const leadType = normalizeLeadType(input.lead_type ?? input.leadType);
+  const segment = input.segment === "trader" || input.segment === "ib_partner" || input.segment === "b2b_client" ? input.segment : segmentForLeadType(leadType);
+  const fullName = typeof input.full_name === "string" && input.full_name.trim() || typeof input.name === "string" && input.name.trim() || email.split("@")[0];
+  const phone = input.phone_or_telegram || input.phone || null;
+  const sourceChannel = (input.source_channel || input.channel || "direct").toString().slice(0, 120);
+  const campaignSlug = input.campaign_slug || input.campaign || null;
+  const sponsorId = input.sponsor_id || null;
+  const notes = typeof input.notes === "string" ? input.notes.slice(0, 4e3) : "";
+  const brief = notes.length >= 40 ? notes : "";
+  let existing = null;
+  try {
+    const { data, error } = await supabaseAdmin.from("crm_intake").select("id, submission_count, status").eq("email_normalized", email).maybeSingle();
+    if (error)
+      throw new Error(error.message);
+    existing = data ?? null;
+  } catch (err) {
+    logger2.error({ err: err?.message }, "[leadIntake] crm_intake lookup failed");
+    return {
+      ok: false,
+      intake_id: null,
+      persisted: false,
+      deduped: false,
+      intent: { score: 0, tier: "cold", reasons: [] },
+      error: "Intake queue unavailable."
+    };
+  }
+  const intent = scoreLeadIntent({
+    lead_type: leadType,
+    has_contact_handle: Boolean(phone),
+    has_company: Boolean(input.company && String(input.company).trim()),
+    has_brief: Boolean(brief),
+    has_payment_proof: Boolean(input.tx_hash),
+    has_campaign: Boolean(campaignSlug || sponsorId),
+    prior_submissions: existing?.submission_count ?? 0
+  });
+  const metadata = {
+    ...input.metadata || {},
+    company: input.company || null,
+    notes: notes || null,
+    captured_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  try {
+    if (existing?.id) {
+      const { error } = await supabaseAdmin.from("crm_intake").update({
+        full_name: fullName,
+        phone_or_telegram: phone,
+        lead_type: leadType,
+        segment,
+        source_channel: sourceChannel,
+        campaign_slug: campaignSlug,
+        sponsor_id: sponsorId,
+        intent_score: intent.score,
+        intent_tier: intent.tier,
+        intent_reasons: intent.reasons,
+        submission_count: (existing.submission_count ?? 1) + 1,
+        last_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
+        metadata_json: metadata,
+        // A discarded visitor who comes back is new interest again.
+        status: existing.status === "discarded" ? "new" : existing.status ?? "new"
+      }).eq("id", existing.id);
+      if (error)
+        throw new Error(error.message);
+    } else {
+      const { data, error } = await supabaseAdmin.from("crm_intake").insert([
+        {
+          email,
+          full_name: fullName,
+          phone_or_telegram: phone,
+          lead_type: leadType,
+          segment,
+          source_channel: sourceChannel,
+          campaign_slug: campaignSlug,
+          sponsor_id: sponsorId,
+          intent_score: intent.score,
+          intent_tier: intent.tier,
+          intent_reasons: intent.reasons,
+          status: "new",
+          submission_count: 1,
+          first_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
+          last_seen_at: (/* @__PURE__ */ new Date()).toISOString(),
+          metadata_json: metadata
+        }
+      ]).select("id").single();
+      if (error)
+        throw new Error(error.message);
+      existing = { id: data.id, submission_count: 1, status: "new" };
+    }
+  } catch (err) {
+    logger2.error({ err: err?.message }, "[leadIntake] crm_intake write failed");
+    return {
+      ok: false,
+      intake_id: null,
+      persisted: false,
+      deduped: Boolean(existing?.id),
+      intent,
+      error: "Intake queue write failed."
+    };
+  }
+  const intakeId = existing?.id ?? null;
+  if (intakeId) {
     try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.filter((p) => typeof p === "string");
+      await supabaseAdmin.from("crm_intake_events").insert([
+        {
+          intake_id: intakeId,
+          event_type: "submitted",
+          payload: {
+            lead_type: leadType,
+            source_channel: sourceChannel,
+            campaign_slug: campaignSlug,
+            sponsor_id: sponsorId,
+            intent_score: intent.score,
+            intent_tier: intent.tier,
+            reasons: intent.reasons,
+            notes: notes || null
+          }
+        }
+      ]);
+    } catch (err) {
+      logger2.warn({ err: err?.message }, "[leadIntake] intake event append skipped");
+    }
+    try {
+      await supabaseAdmin.from("leads").insert([
+        {
+          full_name: fullName,
+          email,
+          telegram_or_phone: phone,
+          phone,
+          lead_type: leadType,
+          source_channel: sourceChannel,
+          campaign_slug: campaignSlug,
+          sponsor_id: sponsorId,
+          tx_hash: input.tx_hash || null,
+          message: notes || null,
+          metadata,
+          status: "new",
+          last_action_at: (/* @__PURE__ */ new Date()).toISOString()
+        }
+      ]);
+    } catch (err) {
+      logger2.warn({ err: err?.message }, "[leadIntake] legacy leads projection skipped");
+    }
+  }
+  return { ok: true, intake_id: intakeId, persisted: true, deduped: Boolean(existing?.submission_count && existing.submission_count > 1), intent };
+}
+
+// server-api/controllers/LeadController.ts
+var LeadController = class {
+  static async submitLead(req, res) {
+    try {
+      const body = req.body || {};
+      const result = await captureLead({
+        ...body,
+        metadata: {
+          ...body.metadata || {},
+          user_agent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : null
+        }
+      });
+      if (!result.ok) {
+        logger2.warn({ err: result.error }, "[LeadController] intake not persisted");
+        res.status(503).json({
+          success: false,
+          persisted: false,
+          data: null,
+          error: result.error || "Lead could not be persisted. Please retry.",
+          meta: { code: "INTAKE_PERSIST_FAILED" }
+        });
+        return;
+      }
+      res.status(201).json({
+        success: true,
+        persisted: true,
+        data: {
+          intake_id: result.intake_id,
+          intent: result.intent,
+          deduped: result.deduped
+        },
+        error: null,
+        meta: { queue: "crm_intake" }
+      });
+    } catch (err) {
+      logger2.error(`[LeadController] Unhandled error: ${err?.message}`);
+      res.status(500).json({ success: false, persisted: false, error: "Server error processing request." });
+    }
+  }
+};
+
+// server-api/controllers/IntakeController.ts
+init_supabase();
+init_config();
+init_crmAccess();
+var VALID_SEGMENTS2 = ["trader", "ib_partner", "b2b_client"];
+function envelopeError(res, status, error, code) {
+  res.status(status).json({ success: false, data: null, error, meta: code ? { code } : {} });
+}
+async function forwardToIntegrations(payload) {
+  const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
+  if (n8nWebhookUrl) {
+    try {
+      await fetch(n8nWebhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, _ifx_event: "lead.submitted" }),
+        signal: AbortSignal.timeout(4e3)
+      });
+    } catch (err) {
+      logger2.warn({ err: err?.message }, "[IntakeController] n8n forward failed");
+    }
+  }
+  const sponsorId = payload.sponsor_id;
+  if (typeof sponsorId === "string" && sponsorId) {
+    try {
+      const { data } = await supabaseAdmin.from("webinar_sponsors").select("webhook_forward_url").eq("id", sponsorId).maybeSingle();
+      if (data?.webhook_forward_url) {
+        await fetch(data.webhook_forward_url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, _ifx_event: "sponsor.lead.attributed" }),
+          signal: AbortSignal.timeout(4e3)
+        });
       }
     } catch {
     }
-  } else if (Array.isArray(raw) && raw.length > 0) {
-    return raw.filter((p) => typeof p === "string");
   }
-  return ROLE_DEFAULT_PERMISSIONS[role] ?? ["dashboard", "leads"];
 }
-async function resolveCrmPrincipal(req) {
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const providedKey = typeof req.headers["x-admin-key"] === "string" ? req.headers["x-admin-key"].trim() : "";
-  if (adminSecret.length >= 8 && providedKey === adminSecret) {
-    return {
-      authorized: true,
-      isOwner: true,
-      authMethod: "admin_key",
-      email: OWNER_EMAIL,
-      role: "OWNER",
-      permissions: ["all"]
-    };
-  }
-  const authHeader = req.headers.authorization;
-  const token = typeof authHeader === "string" && authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : "";
-  if (!token) {
-    return {
-      authorized: false,
-      isOwner: false,
-      authMethod: "none",
-      email: null,
-      role: "guest",
-      permissions: []
-    };
-  }
-  try {
-    const authClient = createAuthedClient(token);
-    const { data, error } = await authClient.auth.getUser(token);
-    const authUser = data?.user;
-    if (error || !authUser || !authUser.email) {
-      return {
-        authorized: false,
-        isOwner: false,
-        authMethod: "none",
-        email: null,
-        role: "guest",
-        permissions: []
-      };
-    }
-    const email = authUser.email.trim().toLowerCase();
-    const crmReq = req;
-    crmReq.supabase = authClient;
-    if (email === OWNER_EMAIL) {
-      crmReq.user = {
-        ...authUser,
-        email,
-        role: "admin",
-        crmRole: "OWNER",
-        crmPermissions: ["all"]
-      };
-      return {
-        authorized: true,
-        isOwner: true,
-        authMethod: "email_owner",
-        email,
-        role: "OWNER",
-        permissions: ["all"]
-      };
-    }
+var IntakeController = class {
+  /** Public. Writes only to the unverified queue — never to an owned pipeline. */
+  static async capture(req, res) {
     try {
-      await ensureOffloadSchema();
-      const client = getOffloadClient();
-      if (client) {
-        try {
-          await client.execute(
-            `ALTER TABLE crm_staff_seats ADD COLUMN permissions_json TEXT NOT NULL DEFAULT '[]'`
-          );
-        } catch {
-        }
-        const seatRes = await client.execute({
-          sql: `SELECT id, full_name, email, role, permissions_json, active FROM crm_staff_seats WHERE lower(email) = ? AND active = 1 LIMIT 1`,
-          args: [email]
-        });
-        const row = seatRes.rows?.[0];
-        if (row) {
-          const staffRole = String(row.role || "ACCOUNT_MANAGER").toUpperCase();
-          const permissions = parsePermissions(row.permissions_json, staffRole);
-          crmReq.user = {
-            ...authUser,
-            email,
-            role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : "agent",
-            crmRole: staffRole,
-            crmPermissions: permissions
-          };
-          return {
-            authorized: true,
-            isOwner: staffRole === "OWNER",
-            authMethod: "email_staff",
-            email,
-            role: staffRole,
-            permissions
-          };
-        }
+      const body = req.body || {};
+      const email = normalizeEmail(body.email);
+      if (!email) {
+        envelopeError(res, 400, "A valid email address is required.", "INVALID_EMAIL");
+        return;
       }
-    } catch (seatErr) {
-      logger2.warn({ err: seatErr }, "CRM staff seat lookup skipped");
+      const result = await captureLead({
+        ...body,
+        email,
+        metadata: {
+          ...body.metadata || {},
+          user_agent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : null
+        }
+      });
+      if (!result.ok) {
+        envelopeError(res, 503, result.error || "Lead could not be persisted.", "INTAKE_PERSIST_FAILED");
+        return;
+      }
+      void forwardToIntegrations({
+        email,
+        full_name: body.full_name || body.name || null,
+        lead_type: body.lead_type || body.leadType || "external",
+        source_channel: body.source_channel || body.channel || "direct",
+        campaign_slug: body.campaign_slug || body.campaign || null,
+        sponsor_id: body.sponsor_id || null,
+        notes: body.notes || null,
+        intake_id: result.intake_id,
+        intent_score: result.intent.score,
+        intent_tier: result.intent.tier,
+        company: body.company || null,
+        phone_or_telegram: body.telegram_or_phone || body.phone || null
+      });
+      res.status(201).json({
+        success: true,
+        data: {
+          intake_id: result.intake_id,
+          persisted: true,
+          deduped: result.deduped,
+          intent: result.intent
+        },
+        error: null,
+        meta: { queue: "crm_intake" }
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "[IntakeController.capture] unhandled");
+      envelopeError(res, 500, "Internal error processing intake.", "INTAKE_INTERNAL");
     }
-    return {
-      authorized: false,
-      isOwner: false,
-      authMethod: "none",
-      email,
-      role: "user",
-      permissions: []
-    };
-  } catch {
-    return {
-      authorized: false,
-      isOwner: false,
-      authMethod: "none",
-      email: null,
-      role: "guest",
-      permissions: []
-    };
   }
-}
-var attachCrmPrincipal = async (req, _res, next) => {
-  const crmReq = req;
-  if (!crmReq.crmPrincipal) {
-    crmReq.crmPrincipal = await resolveCrmPrincipal(req);
+  /** Owner / invited seat only. */
+  static async list(req, res) {
+    try {
+      const status = typeof req.query.status === "string" ? req.query.status : "";
+      const tier = typeof req.query.tier === "string" ? req.query.tier : "";
+      const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+      const limitRaw = Number.parseInt(String(req.query.limit || "100"), 10);
+      const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(limitRaw, 1), 200) : 100;
+      let query = supabaseAdmin.from("crm_intake").select(
+        "id, email, full_name, phone_or_telegram, lead_type, segment, source_channel, campaign_slug, sponsor_id, intent_score, intent_tier, intent_reasons, status, submission_count, first_seen_at, last_seen_at, promoted_contact_id, owner_note"
+      ).order("intent_score", { ascending: false }).order("last_seen_at", { ascending: false }).limit(limit);
+      if (status && ["new", "reviewing", "promoted", "discarded"].includes(status)) {
+        query = query.eq("status", status);
+      }
+      if (tier && ["hot", "warm", "cold"].includes(tier)) {
+        query = query.eq("intent_tier", tier);
+      }
+      if (search) {
+        query = query.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
+      }
+      const { data, error } = await query;
+      if (error)
+        throw new Error(error.message);
+      res.status(200).json({
+        success: true,
+        data: data || [],
+        error: null,
+        meta: { count: (data || []).length, queue: "crm_intake" }
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "[IntakeController.list] failed");
+      envelopeError(res, 503, "Intake queue unavailable.", "INTAKE_QUEUE_UNAVAILABLE");
+    }
   }
-  next();
+  static async review(req, res) {
+    try {
+      const id = req.params.id;
+      const status = typeof req.body?.status === "string" ? req.body.status : "";
+      const note = typeof req.body?.owner_note === "string" ? req.body.owner_note.slice(0, 2e3) : void 0;
+      const updates = {};
+      if (["new", "reviewing"].includes(status))
+        updates.status = status;
+      if (note !== void 0)
+        updates.owner_note = note;
+      if (Object.keys(updates).length === 0) {
+        envelopeError(res, 400, "Nothing to update. Provide status or owner_note.", "INVALID_UPDATE");
+        return;
+      }
+      const { data, error } = await supabaseAdmin.from("crm_intake").update(updates).eq("id", id).select("id, status, owner_note").maybeSingle();
+      if (error)
+        throw new Error(error.message);
+      if (!data) {
+        envelopeError(res, 404, "Intake record not found.", "NOT_FOUND");
+        return;
+      }
+      res.status(200).json({ success: true, data, error: null, meta: {} });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "[IntakeController.review] failed");
+      envelopeError(res, 503, "Intake queue unavailable.", "INTAKE_QUEUE_UNAVAILABLE");
+    }
+  }
+  static async promote(req, res) {
+    try {
+      const id = req.params.id;
+      const principal = req.crmPrincipal;
+      const ownerId = principal?.userId || await resolveOwnerUserId();
+      if (!ownerId) {
+        envelopeError(res, 409, "No CRM owner identity is configured for this deployment.", "OWNER_UNRESOLVED");
+        return;
+      }
+      const { data: intake, error: readError } = await supabaseAdmin.from("crm_intake").select("*").eq("id", id).maybeSingle();
+      if (readError)
+        throw new Error(readError.message);
+      if (!intake) {
+        envelopeError(res, 404, "Intake record not found.", "NOT_FOUND");
+        return;
+      }
+      if (intake.status === "promoted" && intake.promoted_contact_id) {
+        envelopeError(res, 409, "This lead is already in the CRM pipeline.", "ALREADY_PROMOTED");
+        return;
+      }
+      const body = req.body || {};
+      const requestedSegment = typeof body.segment === "string" ? body.segment : intake.segment;
+      const segment = VALID_SEGMENTS2.includes(requestedSegment) ? requestedSegment : "trader";
+      const crmService2 = new CrmService(supabaseAdmin);
+      const contact = await crmService2.createContact(ownerId, {
+        name: typeof body.name === "string" && body.name.trim() || intake.full_name || intake.email,
+        email: intake.email,
+        phone_or_telegram: intake.phone_or_telegram || void 0,
+        source: `intake:${intake.source_channel || "direct"}`,
+        segment,
+        stage: "new",
+        status: "active",
+        notes: typeof body.notes === "string" && body.notes.trim() || `Promoted from intake queue. Intent ${intake.intent_score}/100 (${intake.intent_tier}).`,
+        metadata_json: {
+          intake_id: intake.id,
+          intent_score: intake.intent_score,
+          intent_tier: intake.intent_tier,
+          intent_reasons: intake.intent_reasons || [],
+          campaign_slug: intake.campaign_slug,
+          sponsor_id: intake.sponsor_id,
+          promoted_by: principal?.email || null,
+          promoted_at: (/* @__PURE__ */ new Date()).toISOString()
+        }
+      });
+      const { error: updateError } = await supabaseAdmin.from("crm_intake").update({
+        status: "promoted",
+        promoted_contact_id: contact.id,
+        last_seen_at: (/* @__PURE__ */ new Date()).toISOString()
+      }).eq("id", id);
+      if (updateError) {
+        logger2.warn({ err: updateError.message }, "[IntakeController.promote] intake status update failed");
+      }
+      try {
+        await crmService2.createActivity(ownerId, {
+          activity_type: "system",
+          contact_id: contact.id,
+          summary: `Lead promoted from intake queue (${intake.intent_tier}, ${intake.intent_score}/100).`,
+          metadata_json: {
+            intake_id: intake.id,
+            actor_email: principal?.email || null,
+            actor_role: principal?.role || null,
+            reasons: intake.intent_reasons || []
+          }
+        });
+      } catch (err) {
+        logger2.warn({ err: err?.message }, "[IntakeController.promote] activity log skipped");
+      }
+      try {
+        await supabaseAdmin.from("crm_intake_events").insert([
+          {
+            intake_id: intake.id,
+            event_type: "promoted",
+            payload: { contact_id: contact.id, actor: principal?.email || null }
+          }
+        ]);
+      } catch {
+      }
+      res.status(201).json({
+        success: true,
+        data: { intake_id: intake.id, contact },
+        error: null,
+        meta: { promoted: true }
+      });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "[IntakeController.promote] failed");
+      envelopeError(res, 500, err?.message || "Failed to promote intake record.", "PROMOTE_FAILED");
+    }
+  }
+  static async discard(req, res) {
+    try {
+      const id = req.params.id;
+      const principal = req.crmPrincipal;
+      const reason = typeof req.body?.reason === "string" ? req.body.reason.slice(0, 2e3) : null;
+      const { data, error } = await supabaseAdmin.from("crm_intake").update({ status: "discarded", owner_note: reason }).eq("id", id).eq("status", "new").select("id, status").maybeSingle();
+      if (error)
+        throw new Error(error.message);
+      if (!data) {
+        envelopeError(res, 409, "Only un-promoted, new intake records can be discarded.", "NOT_DISCARDABLE");
+        return;
+      }
+      try {
+        await supabaseAdmin.from("crm_intake_events").insert([
+          {
+            intake_id: id,
+            event_type: "discarded",
+            payload: { reason, actor: principal?.email || null }
+          }
+        ]);
+      } catch {
+      }
+      res.status(200).json({ success: true, data, error: null, meta: {} });
+    } catch (err) {
+      logger2.error({ err: err?.message }, "[IntakeController.discard] failed");
+      envelopeError(res, 503, "Intake queue unavailable.", "INTAKE_QUEUE_UNAVAILABLE");
+    }
+  }
 };
-var requireCrmAccess = async (req, res, next) => {
-  const crmReq = req;
-  const principal = crmReq.crmPrincipal ?? await resolveCrmPrincipal(req);
-  crmReq.crmPrincipal = principal;
-  if (!principal.authorized) {
-    res.status(401).json({
-      success: false,
-      data: null,
-      error: `Unauthorized: Sign in with ${OWNER_EMAIL}, an invited team email, or provide ADMIN_SECRET_KEY.`,
-      meta: {}
-    });
+
+// server-api/controllers/CrmOpsController.ts
+init_config();
+init_crmAccess();
+function ok(res, data, meta = {}) {
+  res.status(200).json({ success: true, data, error: null, meta });
+}
+function fail(res, error, fallback = "CRM request failed.") {
+  if (error instanceof CrmError) {
+    res.status(error.status).json({ success: false, data: null, error: error.message, meta: { code: error.code } });
     return;
   }
-  next();
+  logger2.error({ err: error?.message }, `[CrmOpsController] ${fallback}`);
+  res.status(503).json({ success: false, data: null, error: fallback, meta: { code: "CRM_UNAVAILABLE" } });
+}
+function actorFrom(req) {
+  const principal = req.crmPrincipal;
+  return {
+    userId: principal?.userId ?? null,
+    email: principal?.email ?? null,
+    role: principal?.role ?? "guest",
+    type: "human"
+  };
+}
+function canSeeValue(req) {
+  return hasCrmPermission(req.crmPrincipal, "sponsors");
+}
+function guardMoney(req, payload) {
+  if (canSeeValue(req))
+    return payload;
+  const strip = (row) => {
+    if (!row || typeof row !== "object")
+      return row;
+    const copy = { ...row };
+    for (const key of ["value", "currency", "probability", "deal_value", "open_value", "weighted_value", "won_value", "best_case", "commit", "weighted", "amount"]) {
+      if (key in copy)
+        copy[key] = null;
+    }
+    if (Array.isArray(copy.by_pipeline))
+      copy.by_pipeline = copy.by_pipeline.map(strip);
+    return copy;
+  };
+  return strip(payload);
+}
+var requirePermission = (req, res, permission) => {
+  if (!hasCrmPermission(req.crmPrincipal, permission)) {
+    res.status(403).json({
+      success: false,
+      data: null,
+      error: `Forbidden: this seat does not have the '${permission}' CRM permission.`,
+      meta: { required_permission: permission }
+    });
+    return false;
+  }
+  return true;
 };
-var getCrmSession = async (req, res) => {
-  const crmReq = req;
-  const principal = crmReq.crmPrincipal ?? await resolveCrmPrincipal(req);
-  res.status(200).json({
-    success: true,
-    data: {
-      authorized: principal.authorized,
-      isOwner: principal.isOwner,
-      authMethod: principal.authMethod,
-      email: principal.email,
-      role: principal.role,
-      permissions: principal.permissions,
-      ownerEmail: OWNER_EMAIL
+var CrmOpsController = class {
+  /** One number for "how many leads do we have", plus the day's queue. */
+  static async overview(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const overview = await getOverview();
+      ok(res, guardMoney(req, overview), { value_visible: canSeeValue(req) });
+    } catch (err) {
+      fail(res, err, "CRM overview unavailable.");
+    }
+  }
+  static async pipelines(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const catalog = await loadPipelines();
+      ok(res, catalog.pipelines, { source: catalog.source });
+    } catch (err) {
+      fail(res, err, "Pipeline catalog unavailable.");
+    }
+  }
+  static async board(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const result = await getBoard(
+        typeof req.query.pipeline === "string" ? req.query.pipeline : void 0,
+        {
+          limitPerStage: req.query.limit ? Number.parseInt(String(req.query.limit), 10) : void 0,
+          search: typeof req.query.q === "string" ? req.query.q : void 0,
+          tier: typeof req.query.tier === "string" ? req.query.tier : void 0
+        }
+      );
+      ok(res, guardMoney(req, result), {
+        pipeline: result.pipeline.id,
+        stages: result.pipeline.stages.length,
+        source: result.source,
+        value_visible: canSeeValue(req)
+      });
+    } catch (err) {
+      fail(res, err, "Pipeline board unavailable.");
+    }
+  }
+  static async people(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const page = await listPeople({
+        q: typeof req.query.q === "string" ? req.query.q : void 0,
+        page: req.query.page ? Number.parseInt(String(req.query.page), 10) : void 0,
+        limit: req.query.limit ? Number.parseInt(String(req.query.limit), 10) : void 0,
+        tier: typeof req.query.tier === "string" ? req.query.tier : void 0,
+        segment: typeof req.query.segment === "string" ? req.query.segment : void 0
+      });
+      ok(res, page, {
+        page: page.page,
+        limit: page.limit,
+        total: page.total,
+        has_more: page.has_more,
+        source: page.source
+      });
+    } catch (err) {
+      fail(res, err, "People directory unavailable.");
+    }
+  }
+  static async person(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const payload = await getPerson360(req.params.id);
+      ok(res, guardMoney(req, payload));
+    } catch (err) {
+      fail(res, err, "Person record unavailable.");
+    }
+  }
+  /** Validated stage move with actor audit, event and SLA task. */
+  static async stage(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const body = req.body || {};
+      const entity = body.entity === "deal" ? "deal" : body.entity === "contact" ? "contact" : null;
+      if (!entity) {
+        res.status(400).json({ success: false, data: null, error: "Field 'entity' must be 'contact' or 'deal'.", meta: { code: "INVALID_ENTITY" } });
+        return;
+      }
+      if (!body.id || !body.to_stage) {
+        res.status(400).json({ success: false, data: null, error: "Fields 'id' and 'to_stage' are required.", meta: { code: "INVALID_MOVE" } });
+        return;
+      }
+      if (entity === "deal" && !canSeeValue(req)) {
+        res.status(403).json({ success: false, data: null, error: "Forbidden: moving deals requires the 'sponsors' permission.", meta: { required_permission: "sponsors" } });
+        return;
+      }
+      const result = await moveStage({
+        entity,
+        id: String(body.id),
+        toStage: String(body.to_stage),
+        pipelineId: typeof body.pipeline_id === "string" ? body.pipeline_id : void 0,
+        actor: actorFrom(req),
+        note: typeof body.note === "string" ? body.note.slice(0, 2e3) : void 0,
+        reopen: Boolean(body.reopen),
+        lostReason: typeof body.lost_reason === "string" ? body.lost_reason.slice(0, 500) : void 0
+      });
+      ok(res, result);
+    } catch (err) {
+      fail(res, err, "Stage move failed.");
+    }
+  }
+  static async tasks(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const rows = await listTasks({
+        state: typeof req.query.state === "string" ? req.query.state : void 0,
+        overdueOnly: req.query.overdue === "true",
+        limit: req.query.limit ? Number.parseInt(String(req.query.limit), 10) : void 0
+      });
+      ok(res, rows, { count: rows.length });
+    } catch (err) {
+      fail(res, err, "Task queue unavailable.");
+    }
+  }
+  static async createTask(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const body = req.body || {};
+      if (!body.title || typeof body.title !== "string" || !body.title.trim()) {
+        res.status(400).json({ success: false, data: null, error: "Field 'title' is required.", meta: { code: "INVALID_TASK" } });
+        return;
+      }
+      const task = await createTask({
+        title: body.title.trim().slice(0, 300),
+        detail: typeof body.detail === "string" ? body.detail.slice(0, 2e3) : void 0,
+        personId: typeof body.person_id === "string" ? body.person_id : void 0,
+        dealId: typeof body.deal_id === "string" ? body.deal_id : void 0,
+        dueAt: typeof body.due_at === "string" ? body.due_at : void 0,
+        priority: ["low", "normal", "high", "urgent"].includes(body.priority) ? body.priority : void 0,
+        assigneeEmail: typeof body.assignee_email === "string" ? body.assignee_email : void 0,
+        actor: actorFrom(req)
+      });
+      res.status(201).json({ success: true, data: task, error: null, meta: {} });
+    } catch (err) {
+      fail(res, err, "Task could not be created.");
+    }
+  }
+  static async completeTask(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const task = await completeTask(req.params.id, actorFrom(req), typeof req.body?.note === "string" ? req.body.note : void 0);
+      ok(res, task);
+    } catch (err) {
+      fail(res, err, "Task could not be completed.");
+    }
+  }
+  static async forecast(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const summary = await getForecast();
+      ok(res, guardMoney(req, summary), { value_visible: canSeeValue(req) });
+    } catch (err) {
+      fail(res, err, "Forecast unavailable.");
+    }
+  }
+  static async attribution(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const summary = await getAttributionSummary();
+      ok(res, guardMoney(req, summary), { value_visible: canSeeValue(req) });
+    } catch (err) {
+      fail(res, err, "Attribution ledger unavailable.");
+    }
+  }
+  static async recordAttribution(req, res) {
+    if (!requirePermission(req, res, "sponsors"))
+      return;
+    try {
+      const body = req.body || {};
+      const row = await recordAttribution({
+        personId: typeof body.person_id === "string" ? body.person_id : null,
+        dealId: typeof body.deal_id === "string" ? body.deal_id : null,
+        sourceChannel: typeof body.source_channel === "string" ? body.source_channel : null,
+        campaign: typeof body.campaign === "string" ? body.campaign : null,
+        sponsorId: typeof body.sponsor_id === "string" ? body.sponsor_id : null,
+        placement: typeof body.placement === "string" ? body.placement : null,
+        touchType: ["first", "last", "linear"].includes(body.touch_type) ? body.touch_type : "last",
+        weight: Number.isFinite(Number(body.weight)) ? Number(body.weight) : 1
+      });
+      res.status(201).json({ success: true, data: row, error: null, meta: {} });
+    } catch (err) {
+      fail(res, err, "Attribution touch could not be recorded.");
+    }
+  }
+  static async duplicates(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const rows = await listDuplicates(req.query.limit ? Number.parseInt(String(req.query.limit), 10) : void 0);
+      ok(res, rows, { count: rows.length });
+    } catch (err) {
+      fail(res, err, "Duplicate queue unavailable.");
+    }
+  }
+  static async resolveDuplicate(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      const decision = req.body?.decision === "reject" ? "reject" : "merge";
+      const result = await resolveDuplicate({
+        id: req.params.id,
+        decision,
+        keepId: typeof req.body?.keep_id === "string" ? req.body.keep_id : void 0,
+        actor: actorFrom(req)
+      });
+      ok(res, result);
+    } catch (err) {
+      fail(res, err, "Duplicate could not be resolved.");
+    }
+  }
+  static async dataQuality(req, res) {
+    if (!requirePermission(req, res, "leads"))
+      return;
+    try {
+      ok(res, await getDataQuality());
+    } catch (err) {
+      fail(res, err, "Data quality report unavailable.");
+    }
+  }
+  /** Owner only: pull Turso's legacy retail leads into crm_persons. */
+  static async backfill(req, res) {
+    const principal = req.crmPrincipal;
+    if (!principal?.authorized || !principal.isOwner) {
+      res.status(403).json({ success: false, data: null, error: "Owner only.", meta: { code: "OWNER_ONLY" } });
+      return;
+    }
+    try {
+      const limit = req.body?.limit ? Number.parseInt(String(req.body.limit), 10) : 500;
+      const result = await syncTursoLeads(Number.isFinite(limit) ? limit : 500);
+      ok(res, result);
+    } catch (err) {
+      fail(res, err, "Backfill failed.");
+    }
+  }
+};
+
+// server-api/controllers/CrmGrowthController.ts
+init_config();
+init_crmAccess();
+
+// server-api/services/crmGrowthService.ts
+init_supabase();
+init_config();
+var HOUR_MS = 36e5;
+var DAY_MS = 864e5;
+var num2 = (value) => {
+  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+var nullableNum = (value) => {
+  if (value === null || value === void 0 || value === "")
+    return null;
+  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : null;
+};
+var WON_STAGE_KEYS = /* @__PURE__ */ new Set(["won", "live_sponsor", "delivered", "renewed"]);
+var TERMINAL_LOST_KEYS = /* @__PURE__ */ new Set(["lost", "churned", "cancelled"]);
+var hoursSince = (iso, now) => {
+  if (!iso)
+    return null;
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts))
+    return null;
+  return Math.round((now - ts) / HOUR_MS * 10) / 10;
+};
+function mapTask(row, now) {
+  return {
+    id: String(row.id),
+    title: String(row.title ?? ""),
+    detail: row.detail ?? null,
+    due_at: String(row.due_at ?? ""),
+    priority: String(row.priority ?? "normal"),
+    state: String(row.state ?? "open"),
+    escalation_level: num2(row.escalation_level),
+    sla_policy: row.sla_policy ?? null,
+    person_id: row.person_id ?? null,
+    deal_id: row.deal_id ?? null,
+    assignee_email: row.assignee_email ?? null,
+    hours_overdue: hoursSince(row.due_at, now)
+  };
+}
+async function getEscalationQueue() {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const notes = [];
+  const [overdue, escalated, hot, breached, events] = await Promise.all([
+    supabaseAdmin.from("crm_tasks").select("id,title,detail,due_at,priority,state,escalation_level,sla_policy,person_id,deal_id,assignee_email").eq("state", "open").lt("due_at", nowIso).order("due_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_tasks").select("id,title,detail,due_at,priority,state,escalation_level,sla_policy,person_id,deal_id,assignee_email").eq("state", "escalated").order("due_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_intake").select("id,email,full_name,intent_score,intent_tier,source_channel,status,last_seen_at").in("status", ["new", "reviewing"]).eq("intent_tier", "hot").order("last_seen_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_deals_partners").select("id,title,pipeline_id,stage_key,sla_due_at,deal_value").eq("status", "open").lt("sla_due_at", nowIso).order("sla_due_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_events").select("id", { count: "exact", head: true }).is("processed_at", null).lt("occurred_at", new Date(now - DAY_MS).toISOString())
+  ]);
+  for (const [label, result] of [
+    ["tasks", overdue],
+    ["escalated tasks", escalated],
+    ["intake", hot],
+    ["deals", breached]
+  ]) {
+    if (result.error)
+      notes.push(`${label} unavailable: ${result.error.message}`);
+  }
+  const overdueTasks = (overdue.data ?? []).map((row) => mapTask(row, now));
+  const escalatedTasks = (escalated.data ?? []).map((row) => mapTask(row, now));
+  const hotWaiting = (hot.data ?? []).map((row) => ({
+    id: String(row.id),
+    email: String(row.email ?? ""),
+    full_name: row.full_name ?? null,
+    intent_score: num2(row.intent_score),
+    intent_tier: String(row.intent_tier ?? "cold"),
+    source_channel: String(row.source_channel ?? "direct"),
+    status: String(row.status ?? "new"),
+    last_seen_at: String(row.last_seen_at ?? ""),
+    hours_waiting: hoursSince(row.last_seen_at, now)
+  }));
+  const breachedDeals = (breached.data ?? []).map((row) => ({
+    id: String(row.id),
+    title: String(row.title ?? ""),
+    pipeline_id: row.pipeline_id ?? null,
+    stage_key: row.stage_key ?? null,
+    sla_due_at: row.sla_due_at ?? null,
+    deal_value: nullableNum(row.deal_value),
+    hours_overdue: hoursSince(row.sla_due_at, now)
+  }));
+  return {
+    generated_at: new Date(now).toISOString(),
+    thresholds: { hot_intake_minutes: 60, untouched_event_hours: 24 },
+    counts: {
+      overdue_tasks: overdueTasks.length,
+      escalated_tasks: escalatedTasks.length,
+      hot_intake_waiting: hotWaiting.length,
+      breached_deals: breachedDeals.length,
+      untouched_events: events.count ?? 0
     },
-    error: null,
-    meta: {}
+    overdue_tasks: overdueTasks,
+    escalated_tasks: escalatedTasks,
+    hot_intake_waiting: hotWaiting,
+    breached_deals: breachedDeals,
+    notes
+  };
+}
+async function runEscalation(actor, opts = {}) {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const hotMinutes = Number.isFinite(opts.hotIntakeMinutes) ? Number(opts.hotIntakeMinutes) : 60;
+  const maxTasks = Number.isFinite(opts.maxTasks) ? Math.min(Number(opts.maxTasks), 500) : 200;
+  const notes = [];
+  let tasksEscalated = 0;
+  let intakeTasksCreated = 0;
+  let dealBreaches = 0;
+  let skipped = 0;
+  const { data: overdue, error: overdueError } = await supabaseAdmin.from("crm_tasks").select("id,title,due_at,priority,escalation_level,sla_policy,person_id,deal_id").eq("state", "open").lt("due_at", nowIso).order("due_at", { ascending: true }).limit(maxTasks);
+  if (overdueError)
+    notes.push(`task escalation skipped: ${overdueError.message}`);
+  for (const task of overdue ?? []) {
+    const level = num2(task.escalation_level) + 1;
+    const ageHours = Math.max(hoursSince(task.due_at, now) ?? 0, 0);
+    const priority = ageHours >= 24 ? "urgent" : "high";
+    const { error } = await supabaseAdmin.from("crm_tasks").update({ state: "escalated", escalation_level: level, priority }).eq("id", task.id).eq("state", "open");
+    if (error) {
+      notes.push(`task ${task.id} not escalated: ${error.message}`);
+      continue;
+    }
+    tasksEscalated += 1;
+    await logActivity({
+      ownerId: null,
+      personId: task.person_id ?? null,
+      dealId: task.deal_id ?? null,
+      activityType: "task_escalated",
+      summary: `SLA breached by ${ageHours}h \u2014 "${task.title}" escalated to level ${level} (${priority}).`,
+      actor: { ...actor, type: "system" },
+      previous: { state: "open", priority: task.priority, level: num2(task.escalation_level) },
+      next: { state: "escalated", priority, level },
+      dedupeKey: `task:${task.id}:escalated:${level}`
+    });
+    await emitEvent({
+      eventType: "task.escalated",
+      subjectType: "task",
+      subjectId: String(task.id),
+      payload: { age_hours: ageHours, level, priority },
+      actor: { ...actor, type: "system" },
+      idempotencyKey: `task.escalated:${task.id}:${level}`
+    });
+  }
+  const hotCutoff = new Date(now - hotMinutes * 6e4).toISOString();
+  const { data: hot, error: hotError } = await supabaseAdmin.from("crm_intake").select("id,email,full_name,intent_score,intent_tier,source_channel,status,last_seen_at").in("status", ["new", "reviewing"]).eq("intent_tier", "hot").lt("last_seen_at", hotCutoff).order("last_seen_at", { ascending: true }).limit(maxTasks);
+  if (hotError)
+    notes.push(`hot intake scan skipped: ${hotError.message}`);
+  const hotRows = hot ?? [];
+  const policyKeys = hotRows.map((row) => `intake_hot:${row.id}`);
+  let existingPolicies = /* @__PURE__ */ new Set();
+  if (policyKeys.length > 0) {
+    const { data: existing } = await supabaseAdmin.from("crm_tasks").select("sla_policy,state").in("sla_policy", policyKeys).in("state", ["open", "escalated"]);
+    existingPolicies = new Set((existing ?? []).map((row) => String(row.sla_policy)));
+  }
+  for (const intake of hotRows) {
+    const policy = `intake_hot:${intake.id}`;
+    if (existingPolicies.has(policy)) {
+      skipped += 1;
+      continue;
+    }
+    const waited = hoursSince(intake.last_seen_at, now) ?? 0;
+    await scheduleTask({
+      title: `Hot lead waiting ${waited}h: ${intake.full_name || intake.email}`,
+      detail: `Intent ${num2(intake.intent_score)}/100 from ${intake.source_channel}. Rush this one \u2014 full interest inbound has not been contacted.`,
+      dueAt: nowIso,
+      priority: "urgent",
+      slaPolicy: policy
+    });
+    intakeTasksCreated += 1;
+    await emitEvent({
+      eventType: "intake.hot_untouched",
+      subjectType: "intake",
+      subjectId: String(intake.id),
+      payload: { waited_hours: waited, intent_score: num2(intake.intent_score), source_channel: intake.source_channel },
+      actor: { ...actor, type: "system" },
+      idempotencyKey: `intake.hot_untouched:${intake.id}`
+    });
+  }
+  const { data: breached, error: breachError } = await supabaseAdmin.from("crm_deals_partners").select("id,title,stage_key,pipeline_id,sla_due_at").eq("status", "open").lt("sla_due_at", nowIso).limit(maxTasks);
+  if (breachError)
+    notes.push(`deal SLA scan skipped: ${breachError.message}`);
+  for (const deal of breached ?? []) {
+    await emitEvent({
+      eventType: "deal.sla_breached",
+      subjectType: "deal",
+      subjectId: String(deal.id),
+      payload: {
+        stage_key: deal.stage_key,
+        pipeline_id: deal.pipeline_id,
+        sla_due_at: deal.sla_due_at,
+        hours_overdue: hoursSince(deal.sla_due_at, now)
+      },
+      actor: { ...actor, type: "system" },
+      idempotencyKey: `deal.sla_breached:${deal.id}:${deal.sla_due_at}`
+    });
+    dealBreaches += 1;
+  }
+  const { count: untouchedEvents } = await supabaseAdmin.from("crm_events").select("id", { count: "exact", head: true }).is("processed_at", null).lt("occurred_at", new Date(now - DAY_MS).toISOString());
+  return {
+    ran_at: new Date(now).toISOString(),
+    tasks_escalated: tasksEscalated,
+    intake_tasks_created: intakeTasksCreated,
+    deal_breaches_recorded: dealBreaches,
+    untouched_events: untouchedEvents ?? 0,
+    skipped_duplicates: skipped,
+    notes
+  };
+}
+async function getSponsorRoi(opts = {}) {
+  const to = opts.to && Number.isFinite(Date.parse(opts.to)) ? new Date(opts.to) : /* @__PURE__ */ new Date();
+  const from = opts.from && Number.isFinite(Date.parse(opts.from)) ? new Date(opts.from) : new Date(to.getTime() - 90 * DAY_MS);
+  const fromIso = from.toISOString();
+  const toIso = to.toISOString();
+  const notes = [];
+  const [telemetry, intake, sponsors, attribution, deals] = await Promise.all([
+    supabaseAdmin.from("ad_telemetry_events").select("placement,event_type,campaign,ref").gte("created_at", fromIso).lte("created_at", toIso).limit(5e4),
+    supabaseAdmin.from("crm_intake").select("id,sponsor_id,source_channel,campaign_slug,status").gte("first_seen_at", fromIso).lte("first_seen_at", toIso).limit(5e4),
+    supabaseAdmin.from("crm_sponsor_deals").select("id,broker_name,placement,monthly_retainer_usd,stage").limit(2e3),
+    supabaseAdmin.from("crm_attribution").select("sponsor_id,placement,deal_id,touch_type,weight").limit(2e4),
+    supabaseAdmin.from("crm_deals_partners").select("id,deal_value,stage_key,status,pipeline_id").limit(2e4)
+  ]);
+  for (const [label, result] of [
+    ["ad telemetry", telemetry],
+    ["intake", intake],
+    ["sponsor deals", sponsors],
+    ["attribution", attribution],
+    ["deals", deals]
+  ]) {
+    if (result.error)
+      notes.push(`${label} unavailable: ${result.error.message}`);
+  }
+  const placements = /* @__PURE__ */ new Map();
+  const row = (placement) => {
+    if (!placements.has(placement)) {
+      placements.set(placement, {
+        placement,
+        sponsors: [],
+        impressions: 0,
+        clicks: 0,
+        ctr_pct: null,
+        leads: 0,
+        won_deals: 0,
+        won_value: null,
+        monthly_retainer: null,
+        cost_per_lead: null,
+        return_on_retainer: null
+      });
+    }
+    return placements.get(placement);
+  };
+  for (const event of telemetry.data ?? []) {
+    const key = String(event.placement || event.campaign || "direct");
+    const target = row(key);
+    if (event.event_type === "impression")
+      target.impressions += 1;
+    else if (event.event_type === "click")
+      target.clicks += 1;
+  }
+  for (const lead of intake.data ?? []) {
+    const key = String(lead.sponsor_id || lead.source_channel || "direct");
+    row(key).leads += 1;
+  }
+  const dealById = new Map((deals.data ?? []).map((deal) => [String(deal.id), deal]));
+  let unattributedWon = 0;
+  let unattributedSeen = false;
+  const attributedDealIds = /* @__PURE__ */ new Set();
+  for (const touch of attribution.data ?? []) {
+    if (!touch.deal_id)
+      continue;
+    const deal = dealById.get(String(touch.deal_id));
+    if (!deal)
+      continue;
+    const isWon = deal.status === "won" || WON_STAGE_KEYS.has(String(deal.stage_key || ""));
+    if (!isWon || TERMINAL_LOST_KEYS.has(String(deal.stage_key || "")))
+      continue;
+    const key = String(touch.placement || touch.sponsor_id || "direct");
+    const target = row(key);
+    attributedDealIds.add(String(touch.deal_id));
+    target.won_deals += 1;
+    target.won_value = (target.won_value ?? 0) + num2(deal.deal_value) * (num2(touch.weight) || 1);
+  }
+  for (const deal of deals.data ?? []) {
+    const isWon = deal.status === "won" || WON_STAGE_KEYS.has(String(deal.stage_key || ""));
+    if (!isWon)
+      continue;
+    if (!attributedDealIds.has(String(deal.id))) {
+      unattributedWon += num2(deal.deal_value);
+      unattributedSeen = true;
+    }
+  }
+  for (const sponsor of sponsors.data ?? []) {
+    const key = String(sponsor.placement || sponsor.broker_name || "direct");
+    const target = row(key);
+    if (sponsor.broker_name && !target.sponsors.includes(String(sponsor.broker_name))) {
+      target.sponsors.push(String(sponsor.broker_name));
+    }
+    const retainer = nullableNum(sponsor.monthly_retainer_usd);
+    if (retainer !== null)
+      target.monthly_retainer = (target.monthly_retainer ?? 0) + retainer;
+  }
+  for (const target of placements.values()) {
+    target.ctr_pct = target.impressions > 0 ? Math.round(target.clicks / target.impressions * 1e4) / 100 : null;
+    target.cost_per_lead = target.monthly_retainer !== null && target.leads > 0 ? Math.round(target.monthly_retainer / target.leads * 100) / 100 : null;
+    target.return_on_retainer = target.monthly_retainer !== null && target.monthly_retainer > 0 && target.won_value !== null ? Math.round(target.won_value / target.monthly_retainer * 100) / 100 : null;
+    target.won_value = target.won_value === null ? null : Math.round(target.won_value * 100) / 100;
+  }
+  const rows = Array.from(placements.values()).sort((a, b) => (b.won_value ?? 0) - (a.won_value ?? 0));
+  const totals = rows.reduce(
+    (acc, item) => {
+      acc.impressions += item.impressions;
+      acc.clicks += item.clicks;
+      acc.leads += item.leads;
+      if (item.won_value !== null)
+        acc.won_value = (acc.won_value ?? 0) + item.won_value;
+      if (item.monthly_retainer !== null)
+        acc.monthly_retainer = (acc.monthly_retainer ?? 0) + item.monthly_retainer;
+      return acc;
+    },
+    {
+      impressions: 0,
+      clicks: 0,
+      ctr_pct: null,
+      leads: 0,
+      won_value: null,
+      monthly_retainer: null,
+      cost_per_lead: null,
+      return_on_retainer: null
+    }
+  );
+  totals.ctr_pct = totals.impressions > 0 ? Math.round(totals.clicks / totals.impressions * 1e4) / 100 : null;
+  totals.cost_per_lead = totals.monthly_retainer !== null && totals.leads > 0 ? Math.round(totals.monthly_retainer / totals.leads * 100) / 100 : null;
+  totals.return_on_retainer = totals.monthly_retainer !== null && totals.monthly_retainer > 0 && totals.won_value !== null ? Math.round(totals.won_value / totals.monthly_retainer * 100) / 100 : null;
+  if (rows.length === 0) {
+    notes.push("No ad telemetry, sponsorship or attribution rows in this window yet.");
+  }
+  if (unattributedSeen) {
+    notes.push("Some won deals have no attribution touch. They are counted as unattributed, not credited to a placement.");
+  }
+  return {
+    window: { from: fromIso, to: toIso },
+    placements: rows,
+    totals,
+    unattributed_won_value: unattributedSeen ? Math.round(unattributedWon * 100) / 100 : null,
+    notes
+  };
+}
+async function listConsents(personId) {
+  const { data, error } = await supabaseAdmin.from("crm_consents").select("id,purpose,lawful_basis,status,source,policy_version,captured_at,revoked_at").eq("person_id", personId).order("captured_at", { ascending: false }).limit(100);
+  if (error)
+    throw new CrmError("Consent ledger unavailable.", 503, "CONSENT_UNAVAILABLE");
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    purpose: String(row.purpose),
+    lawful_basis: String(row.lawful_basis ?? "consent"),
+    status: String(row.status ?? "granted"),
+    source: row.source ?? null,
+    policy_version: row.policy_version ?? null,
+    captured_at: String(row.captured_at ?? ""),
+    revoked_at: row.revoked_at ?? null
+  }));
+}
+async function setConsent(input) {
+  const purpose = input.purpose.trim();
+  if (!purpose)
+    throw new CrmError("Field 'purpose' is required.", 400, "INVALID_CONSENT");
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const payload = {
+    person_id: input.personId,
+    purpose,
+    lawful_basis: input.lawfulBasis || "consent",
+    status: input.status,
+    source: input.source ?? null,
+    policy_version: input.policyVersion ?? null,
+    captured_at: nowIso,
+    revoked_at: input.status === "revoked" ? nowIso : null
+  };
+  const { data, error } = await supabaseAdmin.from("crm_consents").upsert([payload], { onConflict: "person_id,purpose" }).select("id,purpose,lawful_basis,status,source,policy_version,captured_at,revoked_at").limit(1);
+  if (error || !Array.isArray(data) || data.length === 0) {
+    throw new CrmError("Consent could not be recorded.", 503, "CONSENT_WRITE_FAILED");
+  }
+  await logActivity({
+    ownerId: null,
+    personId: input.personId,
+    activityType: input.status === "revoked" ? "consent_revoked" : "consent_granted",
+    summary: `Consent ${input.status} for purpose '${purpose}'${input.source ? ` via ${input.source}` : ""}.`,
+    actor: input.actor,
+    next: { purpose, status: input.status, policy_version: payload.policy_version },
+    dedupeKey: `consent:${input.personId}:${purpose}:${input.status}:${nowIso}`
   });
+  await emitEvent({
+    eventType: input.status === "revoked" ? "consent.revoked" : "consent.granted",
+    subjectType: "person",
+    subjectId: input.personId,
+    payload: { purpose, status: input.status, source: payload.source },
+    actor: input.actor
+  });
+  const row = data[0];
+  return {
+    id: String(row.id),
+    purpose: String(row.purpose),
+    lawful_basis: String(row.lawful_basis ?? "consent"),
+    status: String(row.status ?? input.status),
+    source: row.source ?? null,
+    policy_version: row.policy_version ?? null,
+    captured_at: String(row.captured_at ?? ""),
+    revoked_at: row.revoked_at ?? null
+  };
+}
+async function erasePerson(input) {
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const notes = [];
+  const { data: personData, error: personError } = await supabaseAdmin.from("crm_persons").select("id,email,full_name,phone_e164").eq("id", input.personId).limit(1);
+  if (personError)
+    throw new CrmError("Person record unavailable.", 503, "PERSON_UNAVAILABLE");
+  const person = (personData ?? [])[0];
+  if (!person)
+    throw new CrmError("No such person.", 404, "PERSON_NOT_FOUND");
+  const originalEmail = String(person.email || "");
+  const erasedEmail = `erased+${input.personId}@deleted.invalid`;
+  const { error: updateError } = await supabaseAdmin.from("crm_persons").update({
+    email: erasedEmail,
+    full_name: null,
+    phone_e164: null,
+    consent_json: { erased: true, erased_at: nowIso, reason: input.reason || "data_subject_request" },
+    updated_at: nowIso
+  }).eq("id", input.personId);
+  if (updateError) {
+    throw new CrmError(`Person could not be anonymised: ${updateError.message}`, 503, "ERASURE_FAILED");
+  }
+  const { data: revoked } = await supabaseAdmin.from("crm_consents").update({ status: "revoked", revoked_at: nowIso }).eq("person_id", input.personId).eq("status", "granted").select("id");
+  const { data: intakeRows } = await supabaseAdmin.from("crm_intake").select("id").eq("email_normalized", originalEmail.trim().toLowerCase()).limit(100);
+  let anonymisedIntake = 0;
+  for (const row of intakeRows ?? []) {
+    const { error } = await supabaseAdmin.from("crm_intake").update({
+      email: `erased+${row.id}@deleted.invalid`,
+      full_name: null,
+      phone_or_telegram: null,
+      status: "discarded",
+      owner_note: "Erased on data-subject request."
+    }).eq("id", row.id);
+    if (error)
+      notes.push(`intake ${row.id} not anonymised: ${error.message}`);
+    else
+      anonymisedIntake += 1;
+  }
+  await logActivity({
+    ownerId: null,
+    personId: input.personId,
+    activityType: "person_erased",
+    summary: `Person data erased (${input.reason || "data_subject_request"}). Identity removed; business history retained.`,
+    actor: input.actor,
+    previous: { email: originalEmail },
+    next: { email: erasedEmail, consents_revoked: (revoked ?? []).length, intake_anonymised: anonymisedIntake },
+    dedupeKey: `person:${input.personId}:erased`
+  });
+  await emitEvent({
+    eventType: "person.erased",
+    subjectType: "person",
+    subjectId: input.personId,
+    payload: { reason: input.reason || "data_subject_request", intake_anonymised: anonymisedIntake },
+    actor: input.actor,
+    idempotencyKey: `person.erased:${input.personId}`
+  });
+  logger2.info({ personId: input.personId }, "[crmGrowth] person erased on request");
+  return {
+    person_id: input.personId,
+    erased_at: nowIso,
+    revoked_consents: (revoked ?? []).length,
+    anonymised_intake_rows: anonymisedIntake,
+    kept: ["deals", "activities", "events", "attribution"],
+    notes
+  };
+}
+
+// server-api/controllers/CrmGrowthController.ts
+function ok2(res, data, meta = {}) {
+  res.status(200).json({ success: true, data, error: null, meta });
+}
+function fail2(res, error, fallback = "CRM growth request failed.") {
+  if (error instanceof CrmError) {
+    res.status(error.status).json({ success: false, data: null, error: error.message, meta: { code: error.code } });
+    return;
+  }
+  logger2.error({ err: error?.message }, `[CrmGrowthController] ${fallback}`);
+  res.status(503).json({ success: false, data: null, error: fallback, meta: { code: "CRM_UNAVAILABLE" } });
+}
+function actorFrom2(req) {
+  const principal = req.crmPrincipal;
+  return {
+    userId: principal?.userId ?? null,
+    email: principal?.email ?? null,
+    role: principal?.role ?? "guest",
+    type: "human"
+  };
+}
+var requirePermission2 = (req, res, permission) => {
+  if (!hasCrmPermission(req.crmPrincipal, permission)) {
+    res.status(403).json({
+      success: false,
+      data: null,
+      error: `Forbidden: this seat does not have the '${permission}' CRM permission.`,
+      meta: { required_permission: permission }
+    });
+    return false;
+  }
+  return true;
+};
+var MONEY_KEYS = /* @__PURE__ */ new Set([
+  "won_value",
+  "monthly_retainer",
+  "cost_per_lead",
+  "return_on_retainer",
+  "unattributed_won_value",
+  "deal_value"
+]);
+function guardMoney2(req, payload) {
+  if (hasCrmPermission(req.crmPrincipal, "sponsors"))
+    return payload;
+  const strip = (value) => {
+    if (Array.isArray(value))
+      return value.map(strip);
+    if (!value || typeof value !== "object")
+      return value;
+    const copy = {};
+    for (const [key, inner] of Object.entries(value)) {
+      copy[key] = MONEY_KEYS.has(key) ? null : strip(inner);
+    }
+    return copy;
+  };
+  return strip(payload);
+}
+var canSeeValue2 = (req) => hasCrmPermission(req.crmPrincipal, "sponsors");
+var CrmGrowthController = class {
+  /** Read-only: what is breaching right now. */
+  static async escalations(req, res) {
+    if (!requirePermission2(req, res, "leads"))
+      return;
+    try {
+      const queue = await getEscalationQueue();
+      ok2(res, guardMoney2(req, queue), { value_visible: canSeeValue2(req) });
+    } catch (err) {
+      fail2(res, err, "Escalation queue unavailable.");
+    }
+  }
+  /** Applies the SLA policy: escalate breached follow-ups, rush untouched hot leads. */
+  static async runEscalations(req, res) {
+    if (!requirePermission2(req, res, "leads"))
+      return;
+    try {
+      const body = req.body || {};
+      const result = await runEscalation(actorFrom2(req), {
+        hotIntakeMinutes: body.hot_intake_minutes ? Number.parseInt(String(body.hot_intake_minutes), 10) : void 0,
+        maxTasks: body.max_tasks ? Number.parseInt(String(body.max_tasks), 10) : void 0
+      });
+      ok2(res, result);
+    } catch (err) {
+      fail2(res, err, "Escalation run failed.");
+    }
+  }
+  /** Per-placement spend vs leads vs won value. Requires `sponsors` for money. */
+  static async sponsorRoi(req, res) {
+    if (!requirePermission2(req, res, "leads"))
+      return;
+    try {
+      const report = await getSponsorRoi({
+        from: typeof req.query.from === "string" ? req.query.from : void 0,
+        to: typeof req.query.to === "string" ? req.query.to : void 0
+      });
+      ok2(res, guardMoney2(req, report), { value_visible: canSeeValue2(req) });
+    } catch (err) {
+      fail2(res, err, "Sponsor ROI unavailable.");
+    }
+  }
+  static async consents(req, res) {
+    if (!requirePermission2(req, res, "leads"))
+      return;
+    try {
+      const rows = await listConsents(req.params.id);
+      ok2(res, rows, { count: rows.length });
+    } catch (err) {
+      fail2(res, err, "Consent ledger unavailable.");
+    }
+  }
+  static async setConsent(req, res) {
+    if (!requirePermission2(req, res, "leads"))
+      return;
+    try {
+      const body = req.body || {};
+      const status = body.status === "revoked" ? "revoked" : "granted";
+      if (!body.purpose || typeof body.purpose !== "string") {
+        res.status(400).json({ success: false, data: null, error: "Field 'purpose' is required.", meta: { code: "INVALID_CONSENT" } });
+        return;
+      }
+      const row = await setConsent({
+        personId: req.params.id,
+        purpose: String(body.purpose).slice(0, 120),
+        status,
+        lawfulBasis: typeof body.lawful_basis === "string" ? body.lawful_basis.slice(0, 60) : void 0,
+        source: typeof body.source === "string" ? body.source.slice(0, 120) : null,
+        policyVersion: typeof body.policy_version === "string" ? body.policy_version.slice(0, 60) : null,
+        actor: actorFrom2(req)
+      });
+      res.status(201).json({ success: true, data: row, error: null, meta: {} });
+    } catch (err) {
+      fail2(res, err, "Consent could not be recorded.");
+    }
+  }
+  /** Owner only: anonymise a person on a data-subject request. */
+  static async erasePerson(req, res) {
+    const principal = req.crmPrincipal;
+    if (!principal?.authorized || !principal.isOwner) {
+      res.status(403).json({ success: false, data: null, error: "Owner only.", meta: { code: "OWNER_ONLY" } });
+      return;
+    }
+    try {
+      const result = await erasePerson({
+        personId: req.params.id,
+        actor: actorFrom2(req),
+        reason: typeof req.body?.reason === "string" ? req.body.reason.slice(0, 300) : null
+      });
+      ok2(res, result);
+    } catch (err) {
+      fail2(res, err, "Erasure failed.");
+    }
+  }
 };
 
 // api/_index.ts
@@ -25645,8 +28370,8 @@ var getEnv = (key, fallback = "") => {
 var getIsProduction = () => getEnv("NODE_ENV") === "production";
 var getJwtSecret = () => getEnv("JWT_SECRET") || getEnv("SUPABASE_JWT_SECRET") || (getIsProduction() ? "" : "dev-only-jwt-secret");
 var getSupabaseUrl = () => getEnv("VITE_SUPABASE_URL") || getEnv("SUPABASE_URL") || getEnv("NEXT_PUBLIC_SUPABASE_URL") || "https://placeholder.supabase.co";
-var getSupabaseAnonKey = () => getEnv("VITE_SUPABASE_ANON_KEY") || getEnv("SUPABASE_ANON_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || "placeholder";
-var getSupabaseServiceKey = () => getEnv("SUPABASE_SERVICE_ROLE_KEY") || getEnv("SUPABASE_SERVICE_KEY") || void 0;
+var getSupabaseAnonKey = () => getEnv("VITE_SUPABASE_ANON_KEY") || getEnv("VITE_SUPABASE_PUBLISHABLE_KEY") || getEnv("SUPABASE_ANON_KEY") || getEnv("SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") || "placeholder";
+var getSupabaseServiceKey = () => getEnv("SUPABASE_SERVICE_ROLE_KEY") || getEnv("SUPABASE_SERVICE_KEY") || getEnv("SUPABASE_SECRET_KEY") || void 0;
 var supabaseInstance = null;
 var getSupabase = () => {
   if (!supabaseInstance) {
@@ -25691,7 +28416,7 @@ var authenticate2 = async (req, res, next) => {
   }
 };
 var requireAdminKey = requireCrmAccess;
-app.use(["/api/admin", "/api/crm"], attachCrmPrincipal);
+app.use(["/api/admin", "/api/crm", "/api/v2/crm"], attachCrmPrincipal);
 app.get("/api/admin/session", getCrmSession);
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -25928,88 +28653,34 @@ app.post("/api/journal/ai-debrief", authenticate2, JournalSyncController.getAiDe
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
-app.post("/api/leads", async (req, res) => {
-  try {
-    const body = req.body;
-    const email = body.email?.trim();
-    if (!email || !email.includes("@")) {
-      return res.status(400).json({ success: false, error: "A valid email address is required." });
-    }
-    const leadRecord = {
-      full_name: body.full_name || body.name || "Institutional Contact",
-      email,
-      telegram_or_phone: body.telegram_or_phone || body.phone || null,
-      lead_type: body.lead_type || body.leadType || "external",
-      source_channel: body.source_channel || body.channel || "direct",
-      campaign_slug: body.campaign_slug || body.campaign || null,
-      sponsor_id: body.sponsor_id || null,
-      tx_hash: body.tx_hash || null,
-      metadata: {
-        ...body.metadata || {},
-        company: body.company || null,
-        notes: body.notes || null,
-        userAgent: req.headers["user-agent"],
-        ip: req.ip,
-        submittedAt: (/* @__PURE__ */ new Date()).toISOString()
-      },
-      status: "new"
-    };
-    if (!getSupabaseUrl().includes("placeholder")) {
-      try {
-        const { error } = await getSupabase().from("leads").insert([leadRecord]);
-        if (error) {
-          await getSupabase().from("consultations").insert([{
-            full_name: leadRecord.full_name,
-            email: leadRecord.email,
-            account_size: leadRecord.lead_type,
-            message: body.notes || `Lead type: ${leadRecord.lead_type}`,
-            status: "pending",
-            metadata: leadRecord.metadata
-          }]);
-        }
-      } catch (dbErr) {
-        console.warn("[Lead] Supabase save error:", dbErr);
-      }
-    }
-    const n8nWebhookUrl = getEnv("N8N_WEBHOOK_URL");
-    if (n8nWebhookUrl) {
-      fetch(n8nWebhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...leadRecord, _ifx_event: "lead.submitted" })
-      }).catch((err) => console.warn("[Lead] n8n relay failed:", err));
-    }
-    if (leadRecord.sponsor_id && !getSupabaseUrl().includes("placeholder")) {
-      try {
-        const { data } = await getSupabase().from("webinar_sponsors").select("webhook_forward_url").eq("id", leadRecord.sponsor_id).maybeSingle();
-        if (data?.webhook_forward_url) {
-          fetch(data.webhook_forward_url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: leadRecord.email,
-              full_name: leadRecord.full_name,
-              lead_type: leadRecord.lead_type,
-              source_channel: leadRecord.source_channel,
-              sponsor_id: leadRecord.sponsor_id,
-              _ifx_event: "sponsor.lead.attributed"
-            })
-          }).catch((e) => console.warn("[Lead] Sponsor forward failed:", e));
-        }
-      } catch (sponsorErr) {
-        console.warn("[Lead] Sponsor lookup skipped:", sponsorErr);
-      }
-    }
-    const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-    res.json({
-      success: true,
-      message: "Lead processed successfully.",
-      referenceId: refId
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, error: "Failed to process lead inquiry", message: err.message });
-  }
-});
+app.post("/api/leads", LeadController.submitLead);
+app.post("/api/v2/intake", IntakeController.capture);
+app.get("/api/v2/intake", requireCrmPermission("leads"), IntakeController.list);
+app.patch("/api/v2/intake/:id", requireCrmPermission("leads"), IntakeController.review);
+app.post("/api/v2/intake/:id/promote", requireCrmPermission("leads"), IntakeController.promote);
+app.post("/api/v2/intake/:id/discard", requireCrmPermission("leads"), IntakeController.discard);
+app.get("/api/v2/crm/overview", requireCrmPermission("leads"), CrmOpsController.overview);
+app.get("/api/v2/crm/pipelines", requireCrmPermission("leads"), CrmOpsController.pipelines);
+app.get("/api/v2/crm/board", requireCrmPermission("leads"), CrmOpsController.board);
+app.get("/api/v2/crm/people", requireCrmPermission("leads"), CrmOpsController.people);
+app.get("/api/v2/crm/people/:id", requireCrmPermission("leads"), CrmOpsController.person);
+app.post("/api/v2/crm/stage", requireCrmPermission("leads"), CrmOpsController.stage);
+app.get("/api/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.tasks);
+app.post("/api/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.createTask);
+app.patch("/api/v2/crm/tasks/:id/complete", requireCrmPermission("leads"), CrmOpsController.completeTask);
+app.get("/api/v2/crm/forecast", requireCrmPermission("leads"), CrmOpsController.forecast);
+app.get("/api/v2/crm/attribution", requireCrmPermission("leads"), CrmOpsController.attribution);
+app.post("/api/v2/crm/attribution", requireCrmPermission("sponsors"), CrmOpsController.recordAttribution);
+app.get("/api/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
+app.post("/api/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
+app.get("/api/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
+app.post("/api/v2/crm/admin/backfill", CrmOpsController.backfill);
+app.get("/api/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
+app.post("/api/v2/crm/escalations/run", requireCrmPermission("leads"), CrmGrowthController.runEscalations);
+app.get("/api/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
+app.get("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
+app.post("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
+app.post("/api/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
 app.get("/api/config/public", async (_req, res) => {
   try {
     let sponsor = null;
@@ -26305,7 +28976,7 @@ app.post("/api/crm/leads", requireAdminKey, async (req, res) => {
     const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const leadType = typeof body.lead_type === "string" ? body.lead_type : "external";
-    const stage = typeof body.stage === "string" ? body.stage : "NEW";
+    const stage2 = typeof body.stage === "string" ? body.stage : "NEW";
     const phone = typeof body.phone === "string" ? body.phone.trim() : "";
     const notes = typeof body.notes === "string" ? body.notes.trim() : "";
     if (!fullName)
@@ -26314,7 +28985,7 @@ app.post("/api/crm/leads", requireAdminKey, async (req, res) => {
       return res.status(400).json({ success: false, error: "A valid email address is required." });
     if (!CRM_LEAD_TYPES.includes(leadType))
       return res.status(400).json({ success: false, error: "Unsupported lead type." });
-    if (!CRM_LEAD_STAGES.includes(stage))
+    if (!CRM_LEAD_STAGES.includes(stage2))
       return res.status(400).json({ success: false, error: "Unsupported lead stage." });
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const activityLog = notes ? [{ id: "activity-" + Date.now(), title: "Initial note", detail: notes, created_at: now }] : [];
@@ -26324,7 +28995,7 @@ app.post("/api/crm/leads", requireAdminKey, async (req, res) => {
       telegram_or_phone: phone || null,
       lead_type: leadType,
       source_channel: typeof body.source_channel === "string" && body.source_channel.trim() ? body.source_channel.trim() : "manual_admin",
-      stage,
+      stage: stage2,
       status: "new",
       metadata: { manual_entry: true },
       crm_metadata: { activity_log: activityLog }
@@ -26341,8 +29012,8 @@ app.post("/api/crm/leads", requireAdminKey, async (req, res) => {
 });
 app.patch("/api/crm/leads/:id/stage", requireAdminKey, async (req, res) => {
   try {
-    const stage = typeof req.body?.stage === "string" ? req.body.stage : "";
-    if (!CRM_LEAD_STAGES.includes(stage))
+    const stage2 = typeof req.body?.stage === "string" ? req.body.stage : "";
+    if (!CRM_LEAD_STAGES.includes(stage2))
       return res.status(400).json({ success: false, error: "Unsupported lead stage." });
     const { data: current, error: readError } = await getSupabase().from("leads").select("id,stage,crm_metadata").eq("id", req.params.id).maybeSingle();
     if (readError)
@@ -26356,12 +29027,12 @@ app.patch("/api/crm/leads/:id/stage", requireAdminKey, async (req, res) => {
     const activity = {
       id: "activity-" + Date.now(),
       title: "Pipeline stage updated",
-      detail: previousStage + " \u2192 " + stage,
+      detail: previousStage + " \u2192 " + stage2,
       event: "stage_change",
       created_at: now
     };
     const { data, error } = await getSupabase().from("leads").update({
-      stage,
+      stage: stage2,
       last_action_at: now,
       crm_metadata: { ...metadata, activity_log: [...activityLog, activity] }
     }).eq("id", req.params.id).select("*").single();
@@ -26632,22 +29303,22 @@ app.get("/api/crm/activities", authenticate, CrmController.getActivities);
 app.post("/api/crm/activities", authenticate, CrmController.createActivity);
 app.get("/api/crm/metrics", authenticate, CrmController.getMetrics);
 app.post("/api/crm/events/dispatch", authenticate, CrmController.dispatchManualEvent);
-app.get("/api/crm/kanban", CrmOffloadController.getKanbanBoard);
-app.post("/api/crm/kanban/deals", CrmOffloadController.createSponsorDeal);
-app.patch("/api/crm/kanban/deals/:id", CrmOffloadController.updateSponsorDealStage);
-app.patch("/api/crm/kanban/leads/:id", CrmOffloadController.updateRetailLeadStage);
+app.get("/api/crm/kanban", requireCrmPermission("leads"), CrmOffloadController.getKanbanBoard);
+app.post("/api/crm/kanban/deals", requireCrmPermission("sponsors"), CrmOffloadController.createSponsorDeal);
+app.patch("/api/crm/kanban/deals/:id", requireCrmPermission("sponsors"), CrmOffloadController.updateSponsorDealStage);
+app.patch("/api/crm/kanban/leads/:id", requireCrmPermission("leads"), CrmOffloadController.updateRetailLeadStage);
 app.get("/api/community/messages", CommunityController.getMessages);
 app.post("/api/community/messages", authenticate, CommunityController.postMessage);
 app.get("/api/community/threads", CommunityController.getThreads);
 app.post("/api/community/threads", authenticate, CommunityController.createThread);
 app.post("/api/community/threads/:id/upvote", CommunityController.upvoteThread);
 app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
-app.post("/api/crm/identify", CrmController.identifyContact);
+app.post("/api/crm/identify", requireCrmPermission("leads"), CrmController.identifyContact);
 app.get("/api/promotions/active", PromotionsController.getActivePromotions);
 app.post("/api/promotions/:id/click", PromotionsController.recordClick);
-app.post("/api/crm/promotions", authenticate, PromotionsController.createPromotion);
-app.patch("/api/crm/promotions/:id", authenticate, PromotionsController.updatePromotion);
-app.delete("/api/crm/promotions/:id", authenticate, PromotionsController.deletePromotion);
+app.post("/api/crm/promotions", requireCrmPermission("sponsors"), PromotionsController.createPromotion);
+app.patch("/api/crm/promotions/:id", requireCrmPermission("sponsors"), PromotionsController.updatePromotion);
+app.delete("/api/crm/promotions/:id", requireCrmPermission("sponsors"), PromotionsController.deletePromotion);
 app.get("/api/broadcast/status", BroadcastController.getStatus);
 app.get("/api/broadcast/preview", BroadcastController.getPreview);
 app.get("/api/broadcast/history", BroadcastController.getHistory);

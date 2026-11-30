@@ -139,6 +139,17 @@ All of these require a resolved CRM principal with the `leads` module permission
 | `GET` | `/api/v2/crm/data-quality` | People without owner/phone, stale deals, missing close dates, unreviewed intake | `CrmOpsController.dataQuality` |
 | `POST` | `/api/v2/crm/admin/backfill` | Owner-only Turso `crm_leads` → `crm_persons` mirror | `CrmOpsController.backfill` |
 
+### Unified CRM v2 (Phase 2) — escalation, growth and consent
+
+| Method | Path | Purpose | Handler |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v2/crm/escalations` | Breached follow-ups, escalated tasks, waiting hot leads, off-SLA deals | `CrmGrowthController.escalations` |
+| `POST` | `/api/v2/crm/escalations/run` | Apply the SLA policy (idempotent sweep) | `CrmGrowthController.runEscalations` |
+| `GET` | `/api/v2/crm/sponsors/roi?from=&to=` | Per-placement spend vs leads vs won value, CPL and ROI | `CrmGrowthController.sponsorRoi` |
+| `GET` | `/api/v2/crm/people/:id/consents` | Consent ledger per purpose | `CrmGrowthController.consents` |
+| `POST` | `/api/v2/crm/people/:id/consents` | Grant or revoke a purpose-bound consent | `CrmGrowthController.setConsent` |
+| `POST` | `/api/v2/crm/people/:id/erase` | Owner-only erasure: anonymise identity, keep business history | `CrmGrowthController.erasePerson` |
+
 ### Standard Response Envelope
 All CRM responses strictly adhere to the unified IFXTrades JSON envelope:
 ```json

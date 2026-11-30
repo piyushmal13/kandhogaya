@@ -424,22 +424,52 @@ Stages are **rows**, not TypeScript unions (`crm_pipelines`, `crm_stages`). Addi
 | A person found via webinar and via brief shows as one record | **Met by schema + backfill**; production verification needs the migration applied (no DB access from this workspace). |
 | Hot list query under 50 ms at 50k contacts | **Unverified.** Indexes are in place (`owner_id`, `intent_tier+score`, `created_at`, phone, per-stage); no production dataset to measure against. |
 
-### 9b.8 Still open (honest list)
+### 9b.8 Live status (verified against production on 2026-11-30)
 
-- The live project (`fjvuzgkctuwmkhajmgeo`) was read on 2026-11-30 with its secret key: 75 tables, 58 of 63 migrations recorded in `schema_migrations`. **Five migrations are pending** — `20261125_crm_deal_register_followups`, `20261130_custom_algo_development_v1`, `20261201_unified_crm_and_ad_ops`, `20261202_crm_intake_and_access`, `20261203_crm_unified_core` — so `crm_persons`, `crm_intake`, `crm_pipelines` and the rest of the CRM v2 schema do not exist in production yet.
-- The Supabase publishable/secret keys authenticate PostgREST only; they cannot run DDL, and no `DATABASE_URL` exists in this workspace. The direct database host also resolves IPv6-only from here, so the apply path is the SQL editor (or a session-pooler URI once the password is available).
-- The Command Center UI has **not been opened in a browser** on a live session.
-- Phase 2 remains: task escalation worker (cron/n8n), consent capture UI, deletion workflow, sponsor ROI panel joining `ad_telemetry_events` to the ledger, and an import/export audit.
+All **63 / 63** migrations are now recorded in `schema_migrations` on `fjvuzgkctuwmkhajmgeo` (project `ifxgem`, Postgres 17). Verification queries run directly against the database confirmed:
+
+| Check | Result |
+| :--- | :--- |
+| CRM tables present | 20 (`crm_persons`, `crm_organizations`, `crm_memberships`, `crm_deals_partners`, `crm_activities`, `crm_events`, `crm_tasks`, `crm_attribution`, `crm_consents`, `crm_merge_queue`, `crm_pipelines`, `crm_stages`, `crm_intake`, `crm_intake_events`, `crm_staff_seats`, `crm_sponsor_deals`, `crm_deal_followups`, `crm_pipeline_health_v`, plus the two legacy tables) |
+| Pipelines seeded | 4 (`retail`, `b2b_sponsor`, `bespoke_algo`, `tradebook`) |
+| Stages seeded | 25 with probability, terminal flag and `sla_hours` |
+| Backfill | 22 people materialised in `crm_persons` from `crm_leads_contacts` + `leads`; 1 duplicate candidate queued (never auto-merged) |
+| Temporary DDL bridge | Created for the apply, then dropped — `ifx_apply_sql` no longer exists |
+
+Endpoint verification against the live database (server on port 3000, owner break-glass key): `GET /api/v2/crm/overview` returns `people: 22, contacts: 8, duplicates_pending: 1`; `/pipelines` returns the database catalog with `source: database`; `/escalations` and `/sponsors/roi` return well-formed empty windows with an explicit `notes` reason; `POST /tasks`, `POST /escalations/run` (1 escalated, then 0 on re-run — idempotent), `POST /people/:id/consents` (granted) and `POST /people/:id/erase` (anonymised email, `revoked_consents: 1`) all succeeded on a disposable QA record, which was then deleted. Erasure correctly returns **403** without the owner principal.
+
+### 9b.9 Still open (honest list)
+
+- The Command Center UI has **not been opened in a browser** on a live session; its data contracts are verified by HTTP, not visually.
+- The escalation sweep is **manually triggered** (`POST /api/v2/crm/escalations/run`) or by an external scheduler. No cron/n8n schedule is configured in this repository, so nothing runs it automatically yet.
+- Sponsor ROI returns empty until `ad_telemetry_events`, `crm_sponsor_deals` or `crm_attribution` receive their first rows; it reports that reason in `notes` rather than showing a misleading zero.
+- Consent is recorded per purpose via API; there is no dedicated consent-capture screen in the Command Center yet (the ledger is read through `/people/:id`).
+- Import/export audit is not implemented.
 - Phase 3 remains: AI next-best-action drafting with human approval, conversation capture, PWA quick capture, public API v2 with replayed webhooks.
 - Preferences intentionally untouched: attribution touch model default, SLA promise per segment, staging project, scheduler, notification provider.
 
-### 9b.9 To publish
+### 9b.10 Publish order
 
-1. Apply the five pending migrations: paste `supabase/APPLY_PENDING_CRM.sql` into the Supabase SQL editor (single transactional script, records `schema_migrations`) or run `npm run apply-migrations` with `DATABASE_URL` pointing at the session pooler (`aws-0-<region>.pooler.supabase.com:5432`), not the IPv6-only direct host.
-2. Set the Vercel environment: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL`, `ADMIN_SECRET_KEY`, `CRM_OWNER_EMAIL`, `TURSO_DATABASE_URL`; rebuild so `npm run build:api` regenerates `api/index.js`. Legacy `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` names are still honored as fallbacks.
-3. Merge `plan/advanced-crm-v2` into `main` so Vercel rebuilds the API bundle — only after step 1, otherwise public lead capture returns 503 while `crm_intake` is missing.
-4. Sign in as the owner, open `/crm`, confirm the six KPIs populate and a stage move creates a task and an activity.
-5. Promote one hot intake record and confirm it appears under People with the intake reasons attached.
+1. Merge `plan/advanced-crm-v2` into `main` and push, so Vercel rebuilds `api/index.js` (`npm run build:api` already bundles the Phase 1 + Phase 2 routes — parity 215/215).
+2. Set the Vercel environment: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL`, `ADMIN_SECRET_KEY`, `CRM_OWNER_EMAIL`, `TURSO_DATABASE_URL`. Legacy `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` names are honoured as fallbacks.
+3. Sign in as the owner, open `/crm`, confirm the KPIs populate and a stage move creates a task and an activity.
+4. Open **Growth & SLA**, press **Run now**, and confirm a breached follow-up escalates exactly once.
+5. Schedule `POST /api/v2/crm/escalations/run` (every 15 minutes) once a scheduler is chosen.
+
+---
+
+## 9c. Phase 2 — shipped with Phase 1
+
+Phase 1 recorded everything. Phase 2 makes the record act, and it ships in the same release:
+
+| Capability | Endpoint | Behaviour |
+| :--- | :--- | :--- |
+| SLA escalation sweep | `GET/POST /api/v2/crm/escalations[/run]` | Overdue open tasks become `escalated` with `+1` level and priority `high` (≥24h) / `urgent`; every hot intake untouched beyond the window (default 60 min) opens exactly one urgent task keyed `intake_hot:<id>`; deals past `sla_due_at` emit one `deal.sla_breached` event per SLA window. Re-running is idempotent. |
+| Sponsor ROI | `GET /api/v2/crm/sponsors/roi` | Joins `ad_telemetry_events` (impressions/clicks/CTR), `crm_intake` (leads), `crm_sponsor_deals` (retainer) and `crm_attribution` × won deals into per-placement leads, won value, CPL and return on retainer; unattributed won value is reported separately, never credited silently. |
+| Consent ledger | `GET/POST /api/v2/crm/people/:id/consents` | One row per person per purpose, upserted, with lawful basis, source and policy version; every change writes an activity and a `consent.granted` / `consent.revoked` event. |
+| Erasure | `POST /api/v2/crm/people/:id/erase` | Owner only. Anonymises email/name/phone in place, revokes consents, discards and anonymises matching intake rows, and keeps deals, activities, events and attribution as the business record. |
+
+Money in the ROI payload is field-guarded by the same `sponsors` permission as the forecast, and escalation is idempotent by construction (state transition on the task, unique `sla_policy` key per hot lead, idempotency key per deal SLA window).
 
 ---
 
@@ -452,4 +482,4 @@ Stages are **rows**, not TypeScript unions (`crm_pipelines`, `crm_stages`). Addi
 
 ---
 
-*Prepared from a direct read of the repository at `44067f1`. No production database was queried; all schema claims are from migrations and source, and row counts are unknown.*
+*Prepared from a direct read of the repository at `44067f1`, then updated after applying and verifying all 63 migrations against the live project `fjvuzgkctuwmkhajmgeo` on 2026-11-30. Row counts in §9b.8 are measured, not estimated.*

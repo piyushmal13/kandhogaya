@@ -144,7 +144,66 @@ interface Person360 {
   contact: Record<string, unknown> | null;
 }
 
-type View = "board" | "people" | "today" | "forecast" | "quality";
+interface EscalationQueue {
+  generated_at: string;
+  thresholds: { hot_intake_minutes: number; untouched_event_hours: number };
+  counts: {
+    overdue_tasks: number;
+    escalated_tasks: number;
+    hot_intake_waiting: number;
+    breached_deals: number;
+    untouched_events: number;
+  };
+  overdue_tasks: {
+    id: string;
+    title: string;
+    due_at: string;
+    priority: string;
+    hours_overdue: number | null;
+    sla_policy: string | null;
+  }[];
+  hot_intake_waiting: {
+    id: string;
+    email: string;
+    full_name: string | null;
+    intent_score: number;
+    source_channel: string;
+    hours_waiting: number | null;
+  }[];
+  breached_deals: { id: string; title: string; stage_key: string | null; hours_overdue: number | null }[];
+  notes: string[];
+}
+
+interface SponsorRoiReport {
+  window: { from: string; to: string };
+  placements: {
+    placement: string;
+    sponsors: string[];
+    impressions: number;
+    clicks: number;
+    ctr_pct: number | null;
+    leads: number;
+    won_deals: number;
+    won_value: number | null;
+    monthly_retainer: number | null;
+    cost_per_lead: number | null;
+    return_on_retainer: number | null;
+  }[];
+  totals: {
+    impressions: number;
+    clicks: number;
+    ctr_pct: number | null;
+    leads: number;
+    won_value: number | null;
+    monthly_retainer: number | null;
+    cost_per_lead: number | null;
+    return_on_retainer: number | null;
+  };
+  unattributed_won_value: number | null;
+  notes: string[];
+}
+
+type View = "board" | "people" | "today" | "forecast" | "quality" | "growth";
 
 const money = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return "—";
@@ -202,6 +261,8 @@ export function CrmCommandCenter() {
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateRow[]>([]);
   const [quality, setQuality] = useState<Record<string, unknown> | null>(null);
+  const [escalations, setEscalations] = useState<EscalationQueue | null>(null);
+  const [roi, setRoi] = useState<SponsorRoiReport | null>(null);
 
   const loadBoard = useCallback(async () => {
     setLoading(true);
@@ -283,13 +344,31 @@ export function CrmCommandCenter() {
     }
   }, []);
 
+  const loadGrowth = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [queue, roiReport] = await Promise.all([
+        api<EscalationQueue>("/api/v2/crm/escalations"),
+        api<SponsorRoiReport>("/api/v2/crm/sponsors/roi"),
+      ]);
+      setEscalations(queue.data);
+      setRoi(roiReport.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Escalation queue unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (view === "board") void loadBoard();
     else if (view === "people") void loadPeople(1);
     else if (view === "today") void loadToday();
     else if (view === "forecast") void loadForecast();
-    else void loadQuality();
-  }, [view, loadBoard, loadPeople, loadToday, loadForecast, loadQuality]);
+    else if (view === "quality") void loadQuality();
+    else void loadGrowth();
+  }, [view, loadBoard, loadPeople, loadToday, loadForecast, loadQuality, loadGrowth]);
 
   const openPerson = async (id: string) => {
     setBusy(id);
@@ -370,6 +449,32 @@ export function CrmCommandCenter() {
     }
   };
 
+  const runEscalation = async () => {
+    setBusy("escalate");
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await api<{
+        tasks_escalated: number;
+        intake_tasks_created: number;
+        deal_breaches_recorded: number;
+        skipped_duplicates: number;
+      }>("/api/v2/crm/escalations/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      setNotice(
+        `Sweep done: ${result.data.tasks_escalated} escalated · ${result.data.intake_tasks_created} hot-lead tasks · ${result.data.deal_breaches_recorded} deal breaches`
+      );
+      await loadGrowth();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Escalation run failed.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const stageOptions = useMemo(() => board?.pipeline.stages ?? [], [board]);
 
   const views: { id: View; label: string; icon: React.ReactNode }[] = [
@@ -378,6 +483,7 @@ export function CrmCommandCenter() {
     { id: "today", label: "Today / SLA", icon: <CalendarClock className="w-3.5 h-3.5" /> },
     { id: "forecast", label: "Forecast", icon: <CircleDollarSign className="w-3.5 h-3.5" /> },
     { id: "quality", label: "Data Quality", icon: <AlertTriangle className="w-3.5 h-3.5" /> },
+    { id: "growth", label: "Growth & SLA", icon: <Flame className="w-3.5 h-3.5" /> },
   ];
 
   return (
@@ -417,7 +523,7 @@ export function CrmCommandCenter() {
           </div>
           <button
             type="button"
-            onClick={() => (view === "people" ? void loadPeople(peoplePage) : view === "today" ? void loadToday() : view === "forecast" ? void loadForecast() : view === "quality" ? void loadQuality() : void loadBoard())}
+            onClick={() => (view === "people" ? void loadPeople(peoplePage) : view === "today" ? void loadToday() : view === "forecast" ? void loadForecast() : view === "quality" ? void loadQuality() : view === "growth" ? void loadGrowth() : void loadBoard())}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D121D] border border-white/10 text-[10px] font-mono uppercase tracking-wider text-white/50 hover:text-white/90 cursor-pointer"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} /> Refresh
@@ -758,6 +864,156 @@ export function CrmCommandCenter() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {view === "growth" && (
+        <div className="space-y-3">
+          {escalations && (
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+              {[
+                { label: "SLA breached", value: escalations.counts.overdue_tasks },
+                { label: "Escalated", value: escalations.counts.escalated_tasks },
+                { label: "Hot leads waiting", value: escalations.counts.hot_intake_waiting },
+                { label: "Deals off SLA", value: escalations.counts.breached_deals },
+                { label: "Undrained events", value: escalations.counts.untouched_events },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl border border-white/[0.08] bg-[#0D121D] px-3 py-2.5">
+                  <div className="text-[9px] font-mono uppercase tracking-wider text-white/35">{item.label}</div>
+                  <div
+                    className={`mt-0.5 text-lg font-black ${
+                      item.label === "Hot leads waiting" && item.value > 0 ? "text-rose-300" : "text-[#F8FAFC]"
+                    }`}
+                  >
+                    {String(item.value)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.05] px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">Escalation sweep</div>
+              <div className="text-[10px] leading-relaxed text-white/50">
+                Escalates every breached follow-up and opens an urgent task for any hot lead untouched for over{" "}
+                {escalations?.thresholds.hot_intake_minutes ?? 60} minutes. Re-running never duplicates a task.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void runEscalation()}
+              disabled={busy === "escalate"}
+              className="flex items-center gap-1.5 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#D4AF37] hover:bg-[#D4AF37]/25 disabled:opacity-40 cursor-pointer"
+            >
+              {busy === "escalate" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Flame className="h-3 w-3" />} Run now
+            </button>
+          </div>
+
+          {escalations && escalations.hot_intake_waiting.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-white/35">Rush these first</div>
+              {escalations.hot_intake_waiting.map((lead) => (
+                <div key={lead.id} className="flex items-center gap-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2.5">
+                  <Flame className="h-4 w-4 shrink-0 text-rose-300" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-semibold text-[#F8FAFC]">{lead.full_name || lead.email}</div>
+                    <div className="truncate font-mono text-[9px] uppercase tracking-wider text-white/35">
+                      intent {lead.intent_score}/100 · {lead.source_channel} · waiting {lead.hours_waiting ?? "—"}h
+                    </div>
+                  </div>
+                  <span className="rounded border border-rose-500/30 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-300">hot</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {escalations && escalations.overdue_tasks.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-white/35">Breached follow-ups</div>
+              {escalations.overdue_tasks.slice(0, 12).map((task) => (
+                <div key={task.id} className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-[#0D121D] px-3 py-2.5">
+                  <CalendarClock className="h-4 w-4 shrink-0 text-amber-300" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] text-[#F8FAFC]">{task.title}</div>
+                    <div className="font-mono text-[9px] uppercase tracking-wider text-white/35">
+                      {task.hours_overdue ?? 0}h over · {task.priority}
+                      {task.sla_policy ? ` · ${task.sla_policy}` : ""}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {escalations &&
+            escalations.counts.overdue_tasks === 0 &&
+            escalations.counts.hot_intake_waiting === 0 &&
+            escalations.counts.breached_deals === 0 && (
+              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-[11px] text-emerald-300">
+                Nothing is breaching. Every follow-up is inside its SLA and no hot lead is waiting.
+              </div>
+            )}
+
+          {roi && (
+            <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D121D]">
+              <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-white/35">
+                  Sponsor ROI · {new Date(roi.window.from).toLocaleDateString()} → {new Date(roi.window.to).toLocaleDateString()}
+                </div>
+                <div className="font-mono text-[10px] text-[#D4AF37]">
+                  {roi.totals.leads} leads · {money(roi.totals.won_value)} won
+                </div>
+              </div>
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-white/[0.06]">
+                    {["Placement", "Impr.", "CTR", "Leads", "Won", "Retainer", "CPL", "ROI"].map((label) => (
+                      <th key={label} className="px-3 py-2 text-left text-[9px] font-mono uppercase tracking-wider text-white/35">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.04]">
+                  {roi.placements.map((row) => (
+                    <tr key={row.placement}>
+                      <td className="px-3 py-2 font-semibold text-white/80">{row.placement}</td>
+                      <td className="px-3 py-2 font-mono text-white/45">{row.impressions}</td>
+                      <td className="px-3 py-2 font-mono text-white/45">{row.ctr_pct !== null ? `${row.ctr_pct}%` : "—"}</td>
+                      <td className="px-3 py-2 font-mono text-white/45">{row.leads}</td>
+                      <td className="px-3 py-2 font-mono text-white/45">{money(row.won_value)}</td>
+                      <td className="px-3 py-2 font-mono text-white/45">{money(row.monthly_retainer)}</td>
+                      <td className="px-3 py-2 font-mono text-white/45">{money(row.cost_per_lead)}</td>
+                      <td className="px-3 py-2 font-mono text-[#D4AF37]">
+                        {row.return_on_retainer !== null ? `${row.return_on_retainer}x` : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                  {roi.placements.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-xs text-white/35">
+                        No telemetry, sponsorship or attribution rows in this window yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+              {(roi.unattributed_won_value !== null || roi.notes.length > 0) && (
+                <div className="space-y-1 border-t border-white/[0.06] px-4 py-2.5 text-[10px] text-white/40">
+                  {roi.unattributed_won_value !== null && (
+                    <div>
+                      Unattributed won value: <span className="font-mono text-amber-300">{money(roi.unattributed_won_value)}</span> —
+                      these deals closed without an attribution touch and are not credited to any placement.
+                    </div>
+                  )}
+                  {roi.notes.map((note) => (
+                    <div key={note}>{note}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 

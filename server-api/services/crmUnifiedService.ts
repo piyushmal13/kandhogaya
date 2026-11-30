@@ -435,7 +435,7 @@ export async function emitEvent(input: {
   }
 }
 
-async function logActivity(input: {
+export async function logActivity(input: {
   ownerId: string | null;
   contactId?: string | null;
   dealId?: string | null;
@@ -493,7 +493,7 @@ async function logActivity(input: {
   }
 }
 
-async function scheduleTask(input: {
+export async function scheduleTask(input: {
   title: string;
   detail?: string | null;
   personId?: string | null;

@@ -27,6 +27,7 @@ import { StrategyAuditorController } from "./server-api/controllers/StrategyAudi
 import { LeadController } from "./server-api/controllers/LeadController";
 import { IntakeController } from "./server-api/controllers/IntakeController";
 import { CrmOpsController } from "./server-api/controllers/CrmOpsController";
+import { CrmGrowthController } from "./server-api/controllers/CrmGrowthController";
 import { PublicConfigController } from "./server-api/controllers/PublicConfigController";
 import { AdminManageController } from "./server-api/controllers/AdminManageController";
 import { CrmController } from "./server-api/controllers/CrmController";
@@ -179,6 +180,14 @@ async function startServer() {
   apiRouter.post("/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
   apiRouter.get("/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
   apiRouter.post("/v2/crm/admin/backfill", CrmOpsController.backfill);
+
+  // Unified CRM (phase 2): SLA escalation, sponsor ROI, consent and erasure.
+  apiRouter.get("/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
+  apiRouter.post("/v2/crm/escalations/run", requireCrmPermission("leads"), CrmGrowthController.runEscalations);
+  apiRouter.get("/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
+  apiRouter.get("/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
+  apiRouter.post("/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
+  apiRouter.post("/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
 
   // Public Config — Active Sponsor, Execution Partners, Campaigns & Single Partner Tracking Link
   apiRouter.get("/config/public", PublicConfigController.getPublicConfig);

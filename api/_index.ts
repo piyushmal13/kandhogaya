@@ -48,6 +48,7 @@ import { attachCrmPrincipal, requireCrmAccess, requireCrmPermission, getCrmSessi
 import { LeadController } from "../server-api/controllers/LeadController";
 import { IntakeController } from "../server-api/controllers/IntakeController";
 import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
+import { CrmGrowthController } from "../server-api/controllers/CrmGrowthController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -458,6 +459,14 @@ app.get("/api/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsControlle
 app.post("/api/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
 app.get("/api/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
 app.post("/api/v2/crm/admin/backfill", CrmOpsController.backfill);
+
+// Unified CRM (phase 2): SLA escalation, sponsor ROI, consent and erasure.
+app.get("/api/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
+app.post("/api/v2/crm/escalations/run", requireCrmPermission("leads"), CrmGrowthController.runEscalations);
+app.get("/api/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
+app.get("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
+app.post("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
+app.post("/api/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
 
 // ============================================================================
 // PUBLIC CONFIG (`/api/config/public`)
