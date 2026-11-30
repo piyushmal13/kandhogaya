@@ -1,9 +1,17 @@
 import { Request, Response, NextFunction } from "express";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
-import { createAuthedClient } from "./supabase";
+import { createAuthedClient, supabaseAdmin } from "./supabase";
 import { logger } from "../config";
 
-export const OWNER_EMAIL = "piyushmal1301@gmail.com";
+/**
+ * The owner identity is configuration, not source code. Set CRM_OWNER_EMAIL in
+ * the deployment environment so it can be rotated without a code change.
+ */
+export const getOwnerEmail = (): string =>
+  (process.env.CRM_OWNER_EMAIL || "piyushmal1301@gmail.com").trim().toLowerCase();
+
+/** @deprecated Use getOwnerEmail() so the owner identity can be changed by env. */
+export const OWNER_EMAIL = getOwnerEmail();
 
 export type CrmModulePermission =
   | "all"
@@ -21,6 +29,8 @@ export interface CrmPrincipal {
   authorized: boolean;
   isOwner: boolean;
   authMethod: "admin_key" | "email_owner" | "email_staff" | "none";
+  /** Auth user id of the acting seat, or null for break-glass admin-key access. */
+  userId: string | null;
   email: string | null;
   role: string;
   permissions: CrmModulePermission[];
@@ -69,7 +79,8 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       authorized: true,
       isOwner: true,
       authMethod: "admin_key",
-      email: OWNER_EMAIL,
+      userId: null,
+      email: getOwnerEmail(),
       role: "OWNER",
       permissions: ["all"],
     };
@@ -86,6 +97,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       authorized: false,
       isOwner: false,
       authMethod: "none",
+      userId: null,
       email: null,
       role: "guest",
       permissions: [],
@@ -101,6 +113,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
         authorized: false,
         isOwner: false,
         authMethod: "none",
+        userId: null,
         email: null,
         role: "guest",
         permissions: [],
@@ -111,7 +124,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
     const crmReq = req as CrmAuthedRequest;
     crmReq.supabase = authClient;
 
-    if (email === OWNER_EMAIL) {
+    if (email === getOwnerEmail()) {
       crmReq.user = {
         ...authUser,
         email,
@@ -123,13 +136,47 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
         authorized: true,
         isOwner: true,
         authMethod: "email_owner",
+        userId: authUser.id,
         email,
         role: "OWNER",
         permissions: ["all"],
       };
     }
 
-    // Check invited CRM team member seat by lowercase email
+    // Canonical seat record (Postgres) so an invited employee keeps access even
+    // when Turso is unavailable. Turso remains the low-latency mirror below.
+    try {
+      const { data: pgSeat } = await supabaseAdmin
+        .from("crm_staff_seats")
+        .select("full_name, role, permissions_json, active")
+        .eq("email_normalized", email)
+        .eq("active", true)
+        .maybeSingle();
+      if (pgSeat) {
+        const staffRole = String(pgSeat.role || "ACCOUNT_MANAGER").toUpperCase();
+        const permissions = parsePermissions(pgSeat.permissions_json, staffRole);
+        crmReq.user = {
+          ...authUser,
+          email,
+          role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : "agent",
+          crmRole: staffRole,
+          crmPermissions: permissions,
+        };
+        return {
+          authorized: true,
+          isOwner: staffRole === "OWNER",
+          authMethod: "email_staff",
+          userId: authUser.id,
+          email,
+          role: staffRole,
+          permissions,
+        };
+      }
+    } catch (seatErr) {
+      logger.warn({ err: seatErr }, "CRM staff seat lookup (postgres) skipped");
+    }
+
+    // Invited CRM team member seat by lowercase email (Turso mirror)
     try {
       await ensureOffloadSchema();
       const client = getOffloadClient();
@@ -160,6 +207,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
             authorized: true,
             isOwner: staffRole === "OWNER",
             authMethod: "email_staff",
+            userId: authUser.id,
             email,
             role: staffRole,
             permissions,
@@ -174,6 +222,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       authorized: false,
       isOwner: false,
       authMethod: "none",
+      userId: authUser.id,
       email,
       role: "user",
       permissions: [],
@@ -183,11 +232,36 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       authorized: false,
       isOwner: false,
       authMethod: "none",
+      userId: null,
       email: null,
       role: "guest",
       permissions: [],
     };
   }
+}
+
+/** Resolves the CRM owner's auth user id (used only for break-glass key writes). */
+export async function resolveOwnerUserId(): Promise<string | null> {
+  try {
+    const { data } = await supabaseAdmin
+      .from("users")
+      .select("id")
+      .eq("email", getOwnerEmail())
+      .maybeSingle();
+    return data?.id ? String(data.id) : null;
+  } catch (err) {
+    logger.warn({ err }, "CRM owner identity lookup failed");
+    return null;
+  }
+}
+
+export function hasCrmPermission(
+  principal: CrmPrincipal | undefined,
+  permission: CrmModulePermission
+): boolean {
+  if (!principal?.authorized) return false;
+  if (principal.permissions.includes("all")) return true;
+  return principal.permissions.includes(permission);
 }
 
 export const attachCrmPrincipal = async (
@@ -215,13 +289,47 @@ export const requireCrmAccess = async (
     res.status(401).json({
       success: false,
       data: null,
-      error: `Unauthorized: Sign in with ${OWNER_EMAIL}, an invited team email, or provide ADMIN_SECRET_KEY.`,
+      error: "Unauthorized: sign in with the owner account or an invited team seat.",
       meta: {},
     });
     return;
   }
 
   next();
+};
+
+/**
+ * Module-scoped authorization. An approved seat only reaches the CRM surfaces
+ * the owner granted it; break-glass admin-key access keeps full scope.
+ */
+export const requireCrmPermission = (permission: CrmModulePermission) => {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const crmReq = req as CrmAuthedRequest;
+    const principal = crmReq.crmPrincipal ?? (await resolveCrmPrincipal(req));
+    crmReq.crmPrincipal = principal;
+
+    if (!principal.authorized) {
+      res.status(401).json({
+        success: false,
+        data: null,
+        error: "Unauthorized: sign in with the owner account or an invited team seat.",
+        meta: {},
+      });
+      return;
+    }
+
+    if (!hasCrmPermission(principal, permission)) {
+      res.status(403).json({
+        success: false,
+        data: null,
+        error: `Forbidden: this seat does not have the '${permission}' CRM permission.`,
+        meta: { required_permission: permission, role: principal.role },
+      });
+      return;
+    }
+
+    next();
+  };
 };
 
 export const getCrmSession = async (req: Request, res: Response): Promise<void> => {
@@ -236,7 +344,6 @@ export const getCrmSession = async (req: Request, res: Response): Promise<void> 
       email: principal.email,
       role: principal.role,
       permissions: principal.permissions,
-      ownerEmail: OWNER_EMAIL,
     },
     error: null,
     meta: {},

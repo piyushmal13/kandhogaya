@@ -25,6 +25,9 @@ import { OperationsController } from "./server-api/controllers/OperationsControl
 import { MacroNewsController } from "./server-api/controllers/MacroNewsController";
 import { StrategyAuditorController } from "./server-api/controllers/StrategyAuditorController";
 import { LeadController } from "./server-api/controllers/LeadController";
+import { IntakeController } from "./server-api/controllers/IntakeController";
+import { CrmOpsController } from "./server-api/controllers/CrmOpsController";
+import { CrmGrowthController } from "./server-api/controllers/CrmGrowthController";
 import { PublicConfigController } from "./server-api/controllers/PublicConfigController";
 import { AdminManageController } from "./server-api/controllers/AdminManageController";
 import { CrmController } from "./server-api/controllers/CrmController";
@@ -45,7 +48,7 @@ import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsControl
 import { CronController } from "./server-api/controllers/CronController";
 import { SiteControlController } from "./server-api/controllers/SiteControlController";
 import { SeoController } from "./server-api/controllers/SeoController";
-import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "./server-api/utils/crmAccess";
+import { attachCrmPrincipal, requireCrmAccess, requireCrmPermission, getCrmSession } from "./server-api/utils/crmAccess";
 import { supabaseAdmin } from "./server-api/utils/supabase";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -93,7 +96,7 @@ async function startServer() {
   const apiRouter = express.Router();
   apiRouter.use(globalLimiter);
   apiRouter.use(maintenanceGuard);
-  apiRouter.use(["/admin", "/crm"], attachCrmPrincipal);
+  apiRouter.use(["/admin", "/crm", "/v2/crm"], attachCrmPrincipal);
 
   // Image proxy — streams external news/webinar images through Vercel (with wsrv CDN fallback) to bypass hotlink/403 blocks
   apiRouter.get("/img-proxy", handleImageProxy);
@@ -156,7 +159,40 @@ async function startServer() {
   apiRouter.get("/journal/share/:hash", TradeShareController.getShareCard);
 
   // Institutional Lead Intake & Webhook Relay
+  // Every inbound lead lands in the unverified intake queue; promotion into the
+  // owned pipeline is an explicit owner/seat action.
   apiRouter.post("/leads", sensitiveLimiter, LeadController.submitLead);
+  apiRouter.post("/v2/intake", sensitiveLimiter, IntakeController.capture);
+  apiRouter.get("/v2/intake", requireCrmPermission("leads"), IntakeController.list);
+  apiRouter.patch("/v2/intake/:id", requireCrmPermission("leads"), IntakeController.review);
+  apiRouter.post("/v2/intake/:id/promote", requireCrmPermission("leads"), IntakeController.promote);
+  apiRouter.post("/v2/intake/:id/discard", requireCrmPermission("leads"), IntakeController.discard);
+
+  // Unified CRM (phase 1): one board, one people directory, one event spine.
+  apiRouter.get("/v2/crm/overview", requireCrmPermission("leads"), CrmOpsController.overview);
+  apiRouter.get("/v2/crm/pipelines", requireCrmPermission("leads"), CrmOpsController.pipelines);
+  apiRouter.get("/v2/crm/board", requireCrmPermission("leads"), CrmOpsController.board);
+  apiRouter.get("/v2/crm/people", requireCrmPermission("leads"), CrmOpsController.people);
+  apiRouter.get("/v2/crm/people/:id", requireCrmPermission("leads"), CrmOpsController.person);
+  apiRouter.post("/v2/crm/stage", requireCrmPermission("leads"), CrmOpsController.stage);
+  apiRouter.get("/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.tasks);
+  apiRouter.post("/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.createTask);
+  apiRouter.patch("/v2/crm/tasks/:id/complete", requireCrmPermission("leads"), CrmOpsController.completeTask);
+  apiRouter.get("/v2/crm/forecast", requireCrmPermission("leads"), CrmOpsController.forecast);
+  apiRouter.get("/v2/crm/attribution", requireCrmPermission("leads"), CrmOpsController.attribution);
+  apiRouter.post("/v2/crm/attribution", requireCrmPermission("sponsors"), CrmOpsController.recordAttribution);
+  apiRouter.get("/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
+  apiRouter.post("/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
+  apiRouter.get("/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
+  apiRouter.post("/v2/crm/admin/backfill", CrmOpsController.backfill);
+
+  // Unified CRM (phase 2): SLA escalation, sponsor ROI, consent and erasure.
+  apiRouter.get("/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
+  apiRouter.post("/v2/crm/escalations/run", requireCrmPermission("leads"), CrmGrowthController.runEscalations);
+  apiRouter.get("/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
+  apiRouter.get("/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
+  apiRouter.post("/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
+  apiRouter.post("/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
 
   // Public Config — Active Sponsor, Execution Partners, Campaigns & Single Partner Tracking Link
   apiRouter.get("/config/public", PublicConfigController.getPublicConfig);
@@ -251,6 +287,8 @@ async function startServer() {
   apiRouter.post("/cron/sync-calendar", CronController.syncCalendar);
   apiRouter.get("/cron/crm-sla-digest", CronController.crmSlaDigest);
   apiRouter.post("/cron/crm-sla-digest", CronController.crmSlaDigest);
+  apiRouter.get("/cron/crm-escalation", CronController.crmEscalation);
+  apiRouter.post("/cron/crm-escalation", CronController.crmEscalation);
   apiRouter.get("/cron/health-status", CronController.getHealthStatus);
   apiRouter.get("/n8n/bridge", CronController.n8nPullBridge);
   apiRouter.post("/n8n/bridge", CronController.n8nPushBridge);
@@ -383,21 +421,22 @@ async function startServer() {
   apiRouter.post("/crm/activities", authenticate, CrmController.createActivity);
   apiRouter.get("/crm/metrics", authenticate, CrmController.getMetrics);
   apiRouter.post("/crm/events/dispatch", authenticate, CrmController.dispatchManualEvent);
-  apiRouter.get("/crm/kanban", CrmOffloadController.getKanbanBoard);
-  apiRouter.post("/crm/kanban/deals", CrmOffloadController.createSponsorDeal);
-  apiRouter.patch("/crm/kanban/deals/:id", CrmOffloadController.updateSponsorDealStage);
-  apiRouter.patch("/crm/kanban/leads/:id", CrmOffloadController.updateRetailLeadStage);
+  apiRouter.get("/crm/kanban", requireCrmPermission("leads"), CrmOffloadController.getKanbanBoard);
+  apiRouter.post("/crm/kanban/deals", requireCrmPermission("sponsors"), CrmOffloadController.createSponsorDeal);
+  apiRouter.patch("/crm/kanban/deals/:id", requireCrmPermission("sponsors"), CrmOffloadController.updateSponsorDealStage);
+  apiRouter.patch("/crm/kanban/leads/:id", requireCrmPermission("leads"), CrmOffloadController.updateRetailLeadStage);
 
   // Broker-Sponsored Webinars (Public with CRM Attribution)
   apiRouter.post("/webinars/:id/register", WebinarController.registerWebinar);
 
   // CRM Public Identity Capture & Promotions
-  apiRouter.post("/crm/identify", CrmController.identifyContact);
+  // Identify is a CRM write, not public capture. Anonymous visitors use /api/v2/intake.
+  apiRouter.post("/crm/identify", requireCrmPermission("leads"), CrmController.identifyContact);
   apiRouter.get("/promotions/active", PromotionsController.getActivePromotions);
   apiRouter.post("/promotions/:id/click", PromotionsController.recordClick);
-  apiRouter.post("/crm/promotions", authenticate, PromotionsController.createPromotion);
-  apiRouter.patch("/crm/promotions/:id", authenticate, PromotionsController.updatePromotion);
-  apiRouter.delete("/crm/promotions/:id", authenticate, PromotionsController.deletePromotion);
+  apiRouter.post("/crm/promotions", requireCrmPermission("sponsors"), PromotionsController.createPromotion);
+  apiRouter.patch("/crm/promotions/:id", requireCrmPermission("sponsors"), PromotionsController.updatePromotion);
+  apiRouter.delete("/crm/promotions/:id", requireCrmPermission("sponsors"), PromotionsController.deletePromotion);
 
   // --- LOCAL SUPABASE PROXY & HIGH-FREQUENCY CACHE ---
   // ── /go/:slug — Smart Campaign Attribution Redirect ──────────────────────

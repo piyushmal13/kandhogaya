@@ -17,7 +17,7 @@ export const retentionEngine = {
     const leads = await safeQuery<any[]>(
       publicSupabase
         .from('leads')
-        .select('id, email, last_action_at')
+        .select('id, email, last_action_at, score')
         .lt('last_action_at', threshold)
         .is('reengagement_triggered_at', null)
         .limit(20)
@@ -32,17 +32,20 @@ export const retentionEngine = {
   },
 
   /**
-   * Generates a behavioral hook: "X setups moved while you were away"
+   * Marks a lead as re-engaged. Priority is derived from the stored lead score
+   * only — never from invented "missed signals", which would put a fabricated
+   * claim in front of a prospect (AGENTS.md: no fabricated telemetry).
    */
-  generateHook: async (lead: any) => {
-    // Simulate setup movements since signals table is dropped
-    const signalCount = Math.floor(Math.random() * 5) + 1;
+  generateHook: async (lead: { id: string; score?: number | null }) => {
+    const score = typeof lead.score === 'number' ? lead.score : null;
+    const priorityTag =
+      score === null ? undefined : score >= 70 ? 'HIGH_INTENT' : score >= 40 ? 'WARM_INTENT' : 'NURTURE';
 
     await publicSupabase
       .from('leads')
-      .update({ 
+      .update({
         reengagement_triggered_at: new Date().toISOString(),
-        priority_tag: `MISSED_${signalCount}_SIGNALS`
+        ...(priorityTag ? { priority_tag: priorityTag } : {}),
       })
       .eq('id', lead.id);
   }

@@ -45,7 +45,11 @@ import { AdminAiOpsController } from "../server-api/controllers/AdminAiOpsContro
 import { CronController } from "../server-api/controllers/CronController";
 import { SiteControlController } from "../server-api/controllers/SiteControlController";
 import { SeoController } from "../server-api/controllers/SeoController";
-import { attachCrmPrincipal, requireCrmAccess, getCrmSession } from "../server-api/utils/crmAccess";
+import { attachCrmPrincipal, requireCrmAccess, requireCrmPermission, getCrmSession } from "../server-api/utils/crmAccess";
+import { LeadController } from "../server-api/controllers/LeadController";
+import { IntakeController } from "../server-api/controllers/IntakeController";
+import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
+import { CrmGrowthController } from "../server-api/controllers/CrmGrowthController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -65,13 +69,16 @@ const getSupabaseUrl = (): string =>
   "https://placeholder.supabase.co";
 const getSupabaseAnonKey = (): string =>
   getEnv("VITE_SUPABASE_ANON_KEY") ||
+  getEnv("VITE_SUPABASE_PUBLISHABLE_KEY") ||
   getEnv("SUPABASE_ANON_KEY") ||
+  getEnv("SUPABASE_PUBLISHABLE_KEY") ||
   getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") ||
   getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") ||
   "placeholder";
 const getSupabaseServiceKey = (): string | undefined =>
   getEnv("SUPABASE_SERVICE_ROLE_KEY") ||
   getEnv("SUPABASE_SERVICE_KEY") ||
+  getEnv("SUPABASE_SECRET_KEY") ||
   undefined;
 const getAdminSecretKey = (): string => (getEnv("ADMIN_SECRET_KEY") || "").trim();
 
@@ -139,7 +146,7 @@ const authenticate = async (req: any, res: Response, next: NextFunction) => {
 /** Admin Clearance Guard (Owner email, Active CRM Team Seat, or x-admin-key) */
 const requireAdminKey = requireCrmAccess;
 
-app.use(["/api/admin", "/api/crm"], attachCrmPrincipal);
+app.use(["/api/admin", "/api/crm", "/api/v2/crm"], attachCrmPrincipal);
 app.get("/api/admin/session", getCrmSession);
 
 // ============================================================================
@@ -431,103 +438,40 @@ app.get("/api/journal/share/:hash", TradeShareController.getShareCard);
 // UNIVERSAL LEAD INTAKE (`/api/leads`)
 // ============================================================================
 
-app.post("/api/leads", async (req: Request, res: Response) => {
-  try {
-    const body = req.body;
-    const email = body.email?.trim();
+// Single write path shared with the Express server (server.ts). Both runtimes
+// must answer identically, including honest persistence failures.
+app.post("/api/leads", LeadController.submitLead);
+app.post("/api/v2/intake", IntakeController.capture);
+app.get("/api/v2/intake", requireCrmPermission("leads"), IntakeController.list);
+app.patch("/api/v2/intake/:id", requireCrmPermission("leads"), IntakeController.review);
+app.post("/api/v2/intake/:id/promote", requireCrmPermission("leads"), IntakeController.promote);
+app.post("/api/v2/intake/:id/discard", requireCrmPermission("leads"), IntakeController.discard);
 
-    if (!email || !email.includes("@")) {
-      return res.status(400).json({ success: false, error: "A valid email address is required." });
-    }
+// Unified CRM (phase 1): one board, one people directory, one event spine.
+app.get("/api/v2/crm/overview", requireCrmPermission("leads"), CrmOpsController.overview);
+app.get("/api/v2/crm/pipelines", requireCrmPermission("leads"), CrmOpsController.pipelines);
+app.get("/api/v2/crm/board", requireCrmPermission("leads"), CrmOpsController.board);
+app.get("/api/v2/crm/people", requireCrmPermission("leads"), CrmOpsController.people);
+app.get("/api/v2/crm/people/:id", requireCrmPermission("leads"), CrmOpsController.person);
+app.post("/api/v2/crm/stage", requireCrmPermission("leads"), CrmOpsController.stage);
+app.get("/api/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.tasks);
+app.post("/api/v2/crm/tasks", requireCrmPermission("leads"), CrmOpsController.createTask);
+app.patch("/api/v2/crm/tasks/:id/complete", requireCrmPermission("leads"), CrmOpsController.completeTask);
+app.get("/api/v2/crm/forecast", requireCrmPermission("leads"), CrmOpsController.forecast);
+app.get("/api/v2/crm/attribution", requireCrmPermission("leads"), CrmOpsController.attribution);
+app.post("/api/v2/crm/attribution", requireCrmPermission("sponsors"), CrmOpsController.recordAttribution);
+app.get("/api/v2/crm/duplicates", requireCrmPermission("leads"), CrmOpsController.duplicates);
+app.post("/api/v2/crm/duplicates/:id/resolve", requireCrmPermission("leads"), CrmOpsController.resolveDuplicate);
+app.get("/api/v2/crm/data-quality", requireCrmPermission("leads"), CrmOpsController.dataQuality);
+app.post("/api/v2/crm/admin/backfill", CrmOpsController.backfill);
 
-    const leadRecord = {
-      full_name: body.full_name || body.name || "Institutional Contact",
-      email,
-      telegram_or_phone: body.telegram_or_phone || body.phone || null,
-      lead_type: body.lead_type || body.leadType || "external",
-      source_channel: body.source_channel || body.channel || "direct",
-      campaign_slug: body.campaign_slug || body.campaign || null,
-      sponsor_id: body.sponsor_id || null,
-      tx_hash: body.tx_hash || null,
-      metadata: {
-        ...(body.metadata || {}),
-        company: body.company || null,
-        notes: body.notes || null,
-        userAgent: req.headers["user-agent"],
-        ip: req.ip,
-        submittedAt: new Date().toISOString()
-      },
-      status: "new"
-    };
-
-    // 1. Supabase Persistence
-    if (!getSupabaseUrl().includes("placeholder")) {
-      try {
-        const { error } = await getSupabase().from("leads").insert([leadRecord]);
-        if (error) {
-          // Fallback to legacy consultations table
-          await getSupabase().from("consultations").insert([{
-            full_name: leadRecord.full_name,
-            email: leadRecord.email,
-            account_size: leadRecord.lead_type,
-            message: body.notes || `Lead type: ${leadRecord.lead_type}`,
-            status: "pending",
-            metadata: leadRecord.metadata
-          }]);
-        }
-      } catch (dbErr) {
-        console.warn("[Lead] Supabase save error:", dbErr);
-      }
-    }
-
-    // 2. n8n Primary Webhook Relay
-    const n8nWebhookUrl = getEnv("N8N_WEBHOOK_URL");
-    if (n8nWebhookUrl) {
-      fetch(n8nWebhookUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...leadRecord, _ifx_event: "lead.submitted" })
-      }).catch(err => console.warn("[Lead] n8n relay failed:", err));
-    }
-
-    // 3. Sponsor Webhook Forwarding
-    if (leadRecord.sponsor_id && !getSupabaseUrl().includes("placeholder")) {
-      try {
-        const { data } = await getSupabase()
-          .from("webinar_sponsors")
-          .select("webhook_forward_url")
-          .eq("id", leadRecord.sponsor_id)
-          .maybeSingle();
-
-        if (data?.webhook_forward_url) {
-          fetch(data.webhook_forward_url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: leadRecord.email,
-              full_name: leadRecord.full_name,
-              lead_type: leadRecord.lead_type,
-              source_channel: leadRecord.source_channel,
-              sponsor_id: leadRecord.sponsor_id,
-              _ifx_event: "sponsor.lead.attributed"
-            })
-          }).catch(e => console.warn("[Lead] Sponsor forward failed:", e));
-        }
-      } catch (sponsorErr) {
-        console.warn("[Lead] Sponsor lookup skipped:", sponsorErr);
-      }
-    }
-
-    const refId = `IFX-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-    res.json({
-      success: true,
-      message: "Lead processed successfully.",
-      referenceId: refId
-    });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: "Failed to process lead inquiry", message: err.message });
-  }
-});
+// Unified CRM (phase 2): SLA escalation, sponsor ROI, consent and erasure.
+app.get("/api/v2/crm/escalations", requireCrmPermission("leads"), CrmGrowthController.escalations);
+app.post("/api/v2/crm/escalations/run", requireCrmPermission("leads"), CrmGrowthController.runEscalations);
+app.get("/api/v2/crm/sponsors/roi", requireCrmPermission("leads"), CrmGrowthController.sponsorRoi);
+app.get("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.consents);
+app.post("/api/v2/crm/people/:id/consents", requireCrmPermission("leads"), CrmGrowthController.setConsent);
+app.post("/api/v2/crm/people/:id/erase", CrmGrowthController.erasePerson);
 
 // ============================================================================
 // PUBLIC CONFIG (`/api/config/public`)
@@ -1219,10 +1163,10 @@ app.get("/api/crm/activities", authenticateServerUser, CrmController.getActiviti
 app.post("/api/crm/activities", authenticateServerUser, CrmController.createActivity);
 app.get("/api/crm/metrics", authenticateServerUser, CrmController.getMetrics);
 app.post("/api/crm/events/dispatch", authenticateServerUser, CrmController.dispatchManualEvent);
-app.get("/api/crm/kanban", CrmOffloadController.getKanbanBoard);
-app.post("/api/crm/kanban/deals", CrmOffloadController.createSponsorDeal);
-app.patch("/api/crm/kanban/deals/:id", CrmOffloadController.updateSponsorDealStage);
-app.patch("/api/crm/kanban/leads/:id", CrmOffloadController.updateRetailLeadStage);
+app.get("/api/crm/kanban", requireCrmPermission("leads"), CrmOffloadController.getKanbanBoard);
+app.post("/api/crm/kanban/deals", requireCrmPermission("sponsors"), CrmOffloadController.createSponsorDeal);
+app.patch("/api/crm/kanban/deals/:id", requireCrmPermission("sponsors"), CrmOffloadController.updateSponsorDealStage);
+app.patch("/api/crm/kanban/leads/:id", requireCrmPermission("leads"), CrmOffloadController.updateRetailLeadStage);
 
 // IFXTrades Community Chat & Persistent Forum
 app.get("/api/community/messages", CommunityController.getMessages);
@@ -1234,13 +1178,13 @@ app.post("/api/community/threads/:id/upvote", CommunityController.upvoteThread);
 // Broker-Sponsored Webinars (Public with CRM Attribution)
 app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
 
-// CRM Public Identity Capture & Promotions
-app.post("/api/crm/identify", CrmController.identifyContact);
+// CRM Identity Capture & Promotions — authenticated seats only.
+app.post("/api/crm/identify", requireCrmPermission("leads"), CrmController.identifyContact);
 app.get("/api/promotions/active", PromotionsController.getActivePromotions);
 app.post("/api/promotions/:id/click", PromotionsController.recordClick);
-app.post("/api/crm/promotions", authenticateServerUser, PromotionsController.createPromotion);
-app.patch("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.updatePromotion);
-app.delete("/api/crm/promotions/:id", authenticateServerUser, PromotionsController.deletePromotion);
+app.post("/api/crm/promotions", requireCrmPermission("sponsors"), PromotionsController.createPromotion);
+app.patch("/api/crm/promotions/:id", requireCrmPermission("sponsors"), PromotionsController.updatePromotion);
+app.delete("/api/crm/promotions/:id", requireCrmPermission("sponsors"), PromotionsController.deletePromotion);
 
 // Community Broadcaster — Telegram, WhatsApp & LinkedIn
 app.get("/api/broadcast/status", BroadcastController.getStatus);
@@ -1256,6 +1200,8 @@ app.get("/api/cron/sync-calendar", CronController.syncCalendar);
 app.post("/api/cron/sync-calendar", CronController.syncCalendar);
 app.get("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
 app.post("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
+app.get("/api/cron/crm-escalation", CronController.crmEscalation);
+app.post("/api/cron/crm-escalation", CronController.crmEscalation);
 app.get("/api/cron/health-status", CronController.getHealthStatus);
 app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);

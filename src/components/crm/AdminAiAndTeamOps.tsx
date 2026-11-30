@@ -1145,7 +1145,7 @@ jobs:
           <div className="divide-y divide-white/[0.06]">
             {seats.length === 0 ? (
               <div className="py-4 font-mono text-xs text-slate-500">
-                Owner mode active (piyushmal1301@gmail.com). Invite agents by email and assign their exact job scopes above.
+                Owner mode active. Invite agents by email and assign their exact job scopes above.
               </div>
             ) : (
               seats.map((seat) => (

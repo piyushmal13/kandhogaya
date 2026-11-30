@@ -324,6 +324,25 @@ export class AdminAiOpsController {
         });
       }
 
+      // Durable mirror: authorization reads Postgres first so an invited seat
+      // keeps access even when Turso is unavailable.
+      try {
+        await supabaseAdmin.from("crm_staff_seats").upsert(
+          {
+            full_name: fullName,
+            email,
+            role,
+            desk_region: deskRegion,
+            permissions_json: rawPerms,
+            active: true,
+            updated_at: nowIso,
+          },
+          { onConflict: "email_normalized" }
+        );
+      } catch (mirrorErr: any) {
+        console.warn("[AdminAiOps] staff seat postgres mirror skipped:", mirrorErr?.message);
+      }
+
       res.status(existingId ? 200 : 201).json({
         success: true,
         data: { id, full_name: fullName, email, role, desk_region: deskRegion, permissions: rawPerms, active: true },
@@ -343,7 +362,19 @@ export class AdminAiOpsController {
     try {
       const client = await ensureOpsTables();
       if (client && req.params.id) {
+        const seat = await client.execute({
+          sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
+          args: [req.params.id],
+        });
+        const email = seat.rows?.[0]?.email ? String(seat.rows[0].email).toLowerCase() : "";
         await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
+        if (email) {
+          try {
+            await supabaseAdmin.from("crm_staff_seats").delete().eq("email_normalized", email);
+          } catch (mirrorErr: any) {
+            console.warn("[AdminAiOps] staff seat postgres delete skipped:", mirrorErr?.message);
+          }
+        }
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
     } catch (err: any) {

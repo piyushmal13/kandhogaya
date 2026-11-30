@@ -1,32 +1,33 @@
-import { createClient } from '@supabase/supabase-js';
+import { verifyAuth } from '@supabase/server/core';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 /**
- * JWT Gateway - validates Bearer token and checks for 'admin' role claim
- * via Supabase app_metadata. Protects all /api/* privileged routes.
+ * JWT Gateway — verifies a Supabase user access token against the project's
+ * JWKS (signature + expiry) and then checks for the 'admin' role claim via
+ * app_metadata. Protects all /api/* privileged routes.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const token = req.headers['authorization']?.replace('Bearer ', '');
+  const rawHeader = req.headers['authorization'];
+  const authorization = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
 
-  if (!token) {
+  if (!authorization || !authorization.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'UNAUTHORIZED: Missing Bearer token.' });
   }
 
-  const supabase = createClient(
-    process.env.SUPABASE_URL || '',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+  const origin = `https://${req.headers.host || 'localhost'}`;
+  const verified = await verifyAuth(
+    new Request(`${origin}/api/auth/verify-jwt`, {
+      headers: { authorization },
+    }),
+    { auth: 'user' }
   );
 
-  const { data, error } = await supabase.auth.admin.getUserById(
-    // Decode sub claim to get user ID without requiring additional deps
-    JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString()).sub
-  );
-
-  if (error || !data?.user) {
+  if (verified.error || !verified.data?.userClaims) {
     return res.status(401).json({ error: 'UNAUTHORIZED: Invalid or expired token.' });
   }
 
-  const role = data.user.app_metadata?.role ?? 'user';
+  const { userClaims } = verified.data;
+  const role = (userClaims.appMetadata?.role as string | undefined) ?? 'user';
 
   if (role !== 'admin') {
     return res.status(403).json({
@@ -36,10 +37,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  // Pass the verified role downstream via a custom header
+  // Pass the verified identity downstream via custom headers
   res.setHeader('x-verified-role', role);
-  res.setHeader('x-user-id', data.user.id);
+  res.setHeader('x-user-id', userClaims.id);
 
-  // For middleware chaining - call next() by falling through
+
   return res.status(200).json({ authorized: true, role });
 }

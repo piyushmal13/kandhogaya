@@ -31,10 +31,19 @@ export const config = {
     return getEnvVal("VITE_SUPABASE_URL") || getEnvVal("SUPABASE_URL") || "https://placeholder.supabase.co";
   },
   get supabaseAnonKey(): string {
-    return getEnvVal("VITE_SUPABASE_ANON_KEY") || getEnvVal("SUPABASE_ANON_KEY") || "placeholder";
+    return (
+      getEnvVal("VITE_SUPABASE_ANON_KEY") ||
+      getEnvVal("VITE_SUPABASE_PUBLISHABLE_KEY") ||
+      getEnvVal("SUPABASE_ANON_KEY") ||
+      getEnvVal("SUPABASE_PUBLISHABLE_KEY") ||
+      "placeholder"
+    );
   },
   get supabaseServiceKey(): string | undefined {
-    return getEnvVal("SUPABASE_SERVICE_ROLE_KEY") || undefined;
+    return getEnvVal("SUPABASE_SERVICE_ROLE_KEY") || getEnvVal("SUPABASE_SECRET_KEY") || undefined;
+  },
+  get supabaseJwksUrl(): string | undefined {
+    return getEnvVal("SUPABASE_JWKS_URL") || undefined;
   },
   get tursoDatabaseUrl(): string | undefined {
     return getEnvVal("TURSO_DATABASE_URL") || undefined;

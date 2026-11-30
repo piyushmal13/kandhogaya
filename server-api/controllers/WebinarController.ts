@@ -830,6 +830,14 @@ async function loadMergedWebinars(options: {
   for (const r of supabaseEventRecords) registerRecord(r);
   for (const r of supabaseLegacyRecords) registerRecord(r);
 
+  // The baseline catalog is the fallback for a fresh deployment or a database
+  // outage. Previously it was declared but never merged, so /academy and the
+  // CRM webinar list rendered empty whenever no rows existed.
+  if (byKey.size === 0) {
+    for (const r of DEFAULT_WEBINARS) registerRecord(r);
+    sources.push("baseline_catalog");
+  }
+
   if (sources.length === 0) {
     sources.push("crm_empty");
   }

@@ -580,6 +580,19 @@ export class CrmController {
 
       try {
         const { supabaseAdmin } = await import("../utils/supabase");
+        const principal = (req as any).crmPrincipal;
+        const ownerId: string | null =
+          principal?.userId || (await (await import("../utils/crmAccess")).resolveOwnerUserId());
+        if (!ownerId) {
+          res.status(409).json({
+            success: false,
+            data: null,
+            error: "No CRM owner identity is configured for this deployment.",
+            meta: { code: "OWNER_UNRESOLVED" },
+          });
+          return;
+        }
+
         const existing = await supabaseAdmin
           .from("crm_leads_contacts")
           .select("id, metadata_json")
@@ -608,9 +621,6 @@ export class CrmController {
           return;
         }
 
-        const adminUser = await supabaseAdmin.from("users").select("id").eq("role", "admin").limit(1).maybeSingle();
-        const ownerId = adminUser.data?.id || "00000000-0000-0000-0000-000000000000";
-
         const inserted = await supabaseAdmin
           .from("crm_leads_contacts")
           .insert([{
@@ -628,19 +638,31 @@ export class CrmController {
           .select("id")
           .single();
 
+        if (inserted.error || !inserted.data?.id) {
+          // Never fabricate an id: a fake success hides a lost lead.
+          logger.error({ err: inserted.error?.message }, "[CrmController.identifyContact] insert failed");
+          res.status(503).json({
+            success: false,
+            data: null,
+            error: "Identity capture could not be persisted.",
+            meta: { code: "IDENTIFY_PERSIST_FAILED" },
+          });
+          return;
+        }
+
         res.status(200).json({
           success: true,
-          data: { id: inserted.data?.id || `contact-${Date.now()}`, email: cleanEmail, status: "created", segment: targetSegment },
+          data: { id: inserted.data.id, email: cleanEmail, status: "created", segment: targetSegment },
           error: null,
           meta: { identified: true },
         });
-      } catch (dbErr) {
-        logger.warn({ err: dbErr }, "[CrmController.identifyContact] DB unavailable; returning simulated identification");
-        res.status(200).json({
-          success: true,
-          data: { id: `sim-contact-${Date.now()}`, email: cleanEmail, status: "created", segment: targetSegment },
-          error: null,
-          meta: { simulated: true },
+      } catch (dbErr: any) {
+        logger.error({ err: dbErr?.message }, "[CrmController.identifyContact] storage error");
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Identity capture could not be persisted.",
+          meta: { code: "IDENTIFY_PERSIST_FAILED" },
         });
       }
     } catch (err: any) {
