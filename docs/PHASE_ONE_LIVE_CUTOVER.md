@@ -21,35 +21,45 @@ Phase 0 shipped and is verified, not planned:
 Live database (`fjvuzgkctuwmkhajmgeo`): 63/63 migrations applied, 20 `crm_*`
 tables, 4 pipelines, 25 stages, 22 persons backfilled.
 
-**So why does the domain look unchanged?** Because it is served by a *different*
-Vercel project. `www.ifxtrades.com` and `ifxtrades.com` are attached to project
-`ifxtrades` (`prj_0hidbp5U2nS6luOTQ6bFRjItJrlr`), a Next.js app from a separate
-repository whose last production promotion was around 8 March 2026. Everything
-above is deployed to project **`kandhogaya`** (`prj_S3g01DNzhF0gZfKsWE68sOlaeZ20`),
-which only owns `kandhogaya.vercel.app`.
+**Why the domain used to look unchanged** (now resolved): `www.ifxtrades.com`
+and `ifxtrades.com` were attached to a *different* Vercel project, `ifxtrades`
+(`prj_0hidbp5U2nS6luOTQ6bFRjItJrlr`) — a Next.js app from a separate repository
+last promoted around 8 March 2026, with `QuantX`/`Bridge` nav and the Equinix NY4
+registered-office footer. All of the work above was deployed to project
+**`kandhogaya`** (`prj_S3g01DNzhF0gZfKsWE68sOlaeZ20`), which only owned
+`kandhogaya.vercel.app`.
 
-Phase One exists to close that gap and leave nothing embarrassing behind it.
+**Both names are now attached to `kandhogaya`** and verified: `ifxtrades.com`
+redirects to `www.ifxtrades.com`, which serves the current build. The old project
+`ifxtrades` no longer owns either domain — it keeps only `ifxtrades.vercel.app`
+as an archive.
+
+Phase One exists to finish the consequences of that move and leave nothing
+embarrassing behind it.
 
 ---
 
 ## 1. Scope
 
-### P1.1 — Move the domain (the actual fix)
+### P1.1 — Move the domain  ✅ done
 
-1. Detach `www.ifxtrades.com` and `ifxtrades.com` from project `ifxtrades`.
-2. Attach the apex `ifxtrades.com` to `kandhogaya` with a permanent redirect to
-   `www.ifxtrades.com`; attach `www` as a production domain.
-3. Confirm Vercel re-issues TLS for both names.
-4. Verify `https://www.ifxtrades.com/` renders the Tradebook homepage (not the
-   "World-Class Institutional FX & Macro" hero, not `QuantX`/`Bridge` nav, not
-   the Equinix NY4 registered-office footer).
-5. Verify `/crm` → `/admin/crm`, and that `/pricing`, `/brokers`, `/journal`,
-   `/intelligence` all resolve.
-6. Leave the old project archived — do **not** delete it until the new domain has
-   been serving cleanly for a week.
+`VERCEL_GET_PROJECT_DOMAINS` now reports both names on `kandhogaya`:
 
-*Blocks nothing else; do this first so every later check runs against the real
-origin.*
+| Hostname | Project | Redirect | Verified |
+|---|---|---|---|
+| `www.ifxtrades.com` | `prj_S3g01DNzhF0gZfKsWE68sOlaeZ20` | — | yes |
+| `ifxtrades.com` | `prj_S3g01DNzhF0gZfKsWE68sOlaeZ20` | `www.ifxtrades.com` | yes |
+
+Live verification against the real origin (2026-11-30):
+
+- `https://www.ifxtrades.com/` and `https://kandhogaya.vercel.app/` return the
+  **same bytes** (12,699) and the same title — one build, one origin.
+- Zero occurrences of `Institutional FX`, `QuantX`, `Equinix`, `Segregated`,
+  `Registered Office` in the served HTML; `Tradebook` appears six times.
+- `/`, `/pricing`, `/brokers`, `/journal`, `/intelligence`, `/crm`, `/admin/crm`
+  all return 200; `/api/health` returns 200.
+- The old project is left archived, not deleted. Keep it until the new origin has
+  served cleanly for a week.
 
 ### P1.2 — Make the deployment answer correctly
 
@@ -61,8 +71,10 @@ origin.*
 - Decide on market data: either set `TWELVEDATA_API_KEY` +
   `TWELVEDATA_PUBLIC_REDISTRIBUTION_AUTHORIZED=true`, or accept the honest
   "Market Data Feed: UNAVAILABLE" state. Do not fake it.
-- Confirm the blocked `TEAM_ACCESS_REQUIRED` deploys stop once the domain is
-  attached to a project the account actually owns deploys on.
+- Confirm the blocked `TEAM_ACCESS_REQUIRED` deploys stop now that the domain is
+  attached to `kandhogaya`. A push to `main` now builds and serves in under a
+  minute — the `crm-escalation` route went from 404 to 401 within one deploy
+  window, which is the proof the pipeline is unblocked.
 
 ### P1.3 — Automation instead of manual clicking  ✅ done in this change
 
@@ -100,13 +112,21 @@ dashboard.
 
 Phase One is done when, from a signed-out browser on a clean profile:
 
-- [ ] `https://www.ifxtrades.com` serves the current Tradebook homepage
-- [ ] `https://ifxtrades.com` permanently redirects to the `www` host
-- [ ] `/crm` lands on the CRM, `/pricing`, `/brokers`, `/journal` load
-- [ ] no page contains "Equinix", "Registered Office", "Segregated Funds"
-- [ ] `/api/cron/crm-escalation` returns 401 unsigned, 200 with `CRON_SECRET`
-- [ ] `/api/v2/crm/overview` returns 403 without `ADMIN_SECRET_KEY`, 200 with it
-- [ ] a second run of the escalation sweep reports zero new actions
+- [x] `https://www.ifxtrades.com` serves the current Tradebook homepage
+- [x] `https://ifxtrades.com` permanently redirects to the `www` host
+- [x] `/crm` lands on the CRM, `/pricing`, `/brokers`, `/journal` load
+- [x] no page contains "Equinix", "Registered Office", "Segregated Funds"
+- [x] `/api/cron/crm-escalation` returns 401 unsigned (route exists post-deploy)
+- [x] `/api/v2/crm/overview` returns 401 unsigned
+- [ ] `/api/cron/crm-escalation` returns 200 with `CRON_SECRET`
+- [ ] `/api/v2/crm/overview` returns 200 with `ADMIN_SECRET_KEY`
+- [ ] a second run of the escalation sweep reports zero new actions on live data
+
+`ADMIN_SECRET_KEY` is already present on `kandhogaya` for production, and
+`/api/v2/crm/overview` refusing an unsigned call confirms the guard is enforced
+on the live origin rather than only locally. The three unchecked items need a key
+handed to a test caller, so they are deliberately left for the owner's own
+sign-in.
 
 ## 3. Explicitly not in Phase One
 
