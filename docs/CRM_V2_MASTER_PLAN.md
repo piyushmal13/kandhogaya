@@ -426,7 +426,8 @@ Stages are **rows**, not TypeScript unions (`crm_pipelines`, `crm_stages`). Addi
 
 ### 9b.8 Still open (honest list)
 
-- The migration has **not been applied** to staging or production from this workspace (no database credentials here).
+- The live project (`fjvuzgkctuwmkhajmgeo`) was read on 2026-11-30 with its secret key: 75 tables, 58 of 63 migrations recorded in `schema_migrations`. **Five migrations are pending** — `20261125_crm_deal_register_followups`, `20261130_custom_algo_development_v1`, `20261201_unified_crm_and_ad_ops`, `20261202_crm_intake_and_access`, `20261203_crm_unified_core` — so `crm_persons`, `crm_intake`, `crm_pipelines` and the rest of the CRM v2 schema do not exist in production yet.
+- The Supabase publishable/secret keys authenticate PostgREST only; they cannot run DDL, and no `DATABASE_URL` exists in this workspace. The direct database host also resolves IPv6-only from here, so the apply path is the SQL editor (or a session-pooler URI once the password is available).
 - The Command Center UI has **not been opened in a browser** on a live session.
 - Phase 2 remains: task escalation worker (cron/n8n), consent capture UI, deletion workflow, sponsor ROI panel joining `ad_telemetry_events` to the ledger, and an import/export audit.
 - Phase 3 remains: AI next-best-action drafting with human approval, conversation capture, PWA quick capture, public API v2 with replayed webhooks.
@@ -434,10 +435,11 @@ Stages are **rows**, not TypeScript unions (`crm_pipelines`, `crm_stages`). Addi
 
 ### 9b.9 To publish
 
-1. Apply `supabase/migrations/20261202_crm_intake_and_access.sql` then `20261203_crm_unified_core.sql` to the project (Supabase SQL editor, or `npm run apply-migrations` with the DB URL).
-2. Set the Vercel environment: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET_KEY`, `CRM_OWNER_EMAIL`, `TURSO_DATABASE_URL`; rebuild so `npm run build:api` regenerates `api/index.js`.
-3. Sign in as the owner, open `/crm`, confirm the six KPIs populate and a stage move creates a task and an activity.
-4. Promote one hot intake record and confirm it appears under People with the intake reasons attached.
+1. Apply the five pending migrations: paste `supabase/APPLY_PENDING_CRM.sql` into the Supabase SQL editor (single transactional script, records `schema_migrations`) or run `npm run apply-migrations` with `DATABASE_URL` pointing at the session pooler (`aws-0-<region>.pooler.supabase.com:5432`), not the IPv6-only direct host.
+2. Set the Vercel environment: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL`, `ADMIN_SECRET_KEY`, `CRM_OWNER_EMAIL`, `TURSO_DATABASE_URL`; rebuild so `npm run build:api` regenerates `api/index.js`. Legacy `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` names are still honored as fallbacks.
+3. Merge `plan/advanced-crm-v2` into `main` so Vercel rebuilds the API bundle — only after step 1, otherwise public lead capture returns 503 while `crm_intake` is missing.
+4. Sign in as the owner, open `/crm`, confirm the six KPIs populate and a stage move creates a task and an activity.
+5. Promote one hot intake record and confirm it appears under People with the intake reasons attached.
 
 ---
 
