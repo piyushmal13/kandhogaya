@@ -1195,6 +1195,8 @@ app.get("/api/cron/sync-calendar", CronController.syncCalendar);
 app.post("/api/cron/sync-calendar", CronController.syncCalendar);
 app.get("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
 app.post("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
+app.get("/api/cron/crm-escalation", CronController.crmEscalation);
+app.post("/api/cron/crm-escalation", CronController.crmEscalation);
 app.get("/api/cron/health-status", CronController.getHealthStatus);
 app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);

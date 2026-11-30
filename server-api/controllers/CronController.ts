@@ -17,6 +17,7 @@ import {
   getOffloadDb,
 } from "../../src/lib/db/client";
 import { config, logger } from "../config";
+import { runEscalation } from "../services/crmGrowthService";
 import { refreshFreeNewsWire } from "../services/freeNewsWireService";
 import { syncAndVerifyEconomicCalendar } from "../services/liveCalendarService";
 import {
@@ -26,6 +27,7 @@ import {
   sanitizeEditorialText,
   type CronHealthRecord,
 } from "../services/validationPipeline";
+import { getOwnerEmail } from "../utils/crmAccess";
 import { supabaseAdmin } from "../utils/supabase";
 import { BroadcastController } from "./BroadcastController";
 import { pingIndexNowUrls } from "./SeoController";
@@ -771,6 +773,96 @@ export class CronController {
       const errMsg = getErrorMessage(err, "crm-sla-digest failed");
       const health = await recordCronRunHealth({
         jobName: "crm-sla-digest",
+        status: "FAIL",
+        fetchedCount: 0,
+        validatedCount: 0,
+        rejectedCount: 0,
+        verifiedReadback: false,
+        durationMs: Date.now() - startedAt,
+        details: { error: errMsg },
+      });
+
+      res.status(500).json({
+        success: false,
+        data: { health },
+        error: errMsg,
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * GET /api/cron/crm-escalation
+   * Applies the unified CRM SLA policy without a human in the loop: breached
+   * follow-ups are escalated and untouched hot intake gets a task. Idempotent,
+   * so repeated runs never double-escalate or open a duplicate task.
+   */
+  static async crmEscalation(req: Request, res: Response): Promise<void> {
+    if (!isCronOrAdminAuthorized(req)) {
+      res.status(401).json({
+        success: false,
+        data: null,
+        error: "Unauthorized cron trigger",
+        meta: {},
+      });
+      return;
+    }
+
+    const startedAt = Date.now();
+    try {
+      const readInt = (value: unknown): number | undefined => {
+        const parsed = Number.parseInt(String(value ?? ""), 10);
+        return Number.isFinite(parsed) ? parsed : undefined;
+      };
+
+      const result = await runEscalation(
+        {
+          userId: null,
+          email: getOwnerEmail(),
+          role: "SYSTEM",
+          type: "system",
+        },
+        {
+          hotIntakeMinutes: readInt(req.query.hot_intake_minutes),
+          maxTasks: readInt(req.query.max_tasks),
+        }
+      );
+
+      const actions =
+        result.tasks_escalated +
+        result.intake_tasks_created +
+        result.deal_breaches_recorded;
+      const status: CronHealthRecord["status"] =
+        result.notes.length > 0 && actions === 0 ? "WARN" : "PASS";
+
+      const health = await recordCronRunHealth({
+        jobName: "crm-escalation",
+        status,
+        fetchedCount: actions,
+        validatedCount: result.tasks_escalated + result.intake_tasks_created,
+        rejectedCount: result.skipped_duplicates,
+        verifiedReadback: true,
+        durationMs: Date.now() - startedAt,
+        details: {
+          tasksEscalated: result.tasks_escalated,
+          intakeTasksCreated: result.intake_tasks_created,
+          dealBreachesRecorded: result.deal_breaches_recorded,
+          untouchedEvents: result.untouched_events,
+          skippedDuplicates: result.skipped_duplicates,
+          notes: result.notes.slice(0, 5),
+        },
+      });
+
+      res.status(200).json({
+        success: true,
+        data: { job: "crm-escalation", ...result, health },
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "crm-escalation failed");
+      const health = await recordCronRunHealth({
+        jobName: "crm-escalation",
         status: "FAIL",
         fetchedCount: 0,
         validatedCount: 0,

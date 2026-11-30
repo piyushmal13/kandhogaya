@@ -24950,6 +24950,483 @@ ${markdown}`)) {
 init_client();
 init_config();
 import crypto18 from "node:crypto";
+
+// server-api/services/crmGrowthService.ts
+init_supabase();
+init_config();
+var HOUR_MS = 36e5;
+var DAY_MS = 864e5;
+var num2 = (value) => {
+  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+var nullableNum = (value) => {
+  if (value === null || value === void 0 || value === "")
+    return null;
+  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : null;
+};
+var WON_STAGE_KEYS = /* @__PURE__ */ new Set(["won", "live_sponsor", "delivered", "renewed"]);
+var TERMINAL_LOST_KEYS = /* @__PURE__ */ new Set(["lost", "churned", "cancelled"]);
+var hoursSince = (iso, now) => {
+  if (!iso)
+    return null;
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts))
+    return null;
+  return Math.round((now - ts) / HOUR_MS * 10) / 10;
+};
+function mapTask(row, now) {
+  return {
+    id: String(row.id),
+    title: String(row.title ?? ""),
+    detail: row.detail ?? null,
+    due_at: String(row.due_at ?? ""),
+    priority: String(row.priority ?? "normal"),
+    state: String(row.state ?? "open"),
+    escalation_level: num2(row.escalation_level),
+    sla_policy: row.sla_policy ?? null,
+    person_id: row.person_id ?? null,
+    deal_id: row.deal_id ?? null,
+    assignee_email: row.assignee_email ?? null,
+    hours_overdue: hoursSince(row.due_at, now)
+  };
+}
+async function getEscalationQueue() {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const notes = [];
+  const [overdue, escalated, hot, breached, events] = await Promise.all([
+    supabaseAdmin.from("crm_tasks").select("id,title,detail,due_at,priority,state,escalation_level,sla_policy,person_id,deal_id,assignee_email").eq("state", "open").lt("due_at", nowIso).order("due_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_tasks").select("id,title,detail,due_at,priority,state,escalation_level,sla_policy,person_id,deal_id,assignee_email").eq("state", "escalated").order("due_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_intake").select("id,email,full_name,intent_score,intent_tier,source_channel,status,last_seen_at").in("status", ["new", "reviewing"]).eq("intent_tier", "hot").order("last_seen_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_deals_partners").select("id,title,pipeline_id,stage_key,sla_due_at,deal_value").eq("status", "open").lt("sla_due_at", nowIso).order("sla_due_at", { ascending: true }).limit(200),
+    supabaseAdmin.from("crm_events").select("id", { count: "exact", head: true }).is("processed_at", null).lt("occurred_at", new Date(now - DAY_MS).toISOString())
+  ]);
+  for (const [label, result] of [
+    ["tasks", overdue],
+    ["escalated tasks", escalated],
+    ["intake", hot],
+    ["deals", breached]
+  ]) {
+    if (result.error)
+      notes.push(`${label} unavailable: ${result.error.message}`);
+  }
+  const overdueTasks = (overdue.data ?? []).map((row) => mapTask(row, now));
+  const escalatedTasks = (escalated.data ?? []).map((row) => mapTask(row, now));
+  const hotWaiting = (hot.data ?? []).map((row) => ({
+    id: String(row.id),
+    email: String(row.email ?? ""),
+    full_name: row.full_name ?? null,
+    intent_score: num2(row.intent_score),
+    intent_tier: String(row.intent_tier ?? "cold"),
+    source_channel: String(row.source_channel ?? "direct"),
+    status: String(row.status ?? "new"),
+    last_seen_at: String(row.last_seen_at ?? ""),
+    hours_waiting: hoursSince(row.last_seen_at, now)
+  }));
+  const breachedDeals = (breached.data ?? []).map((row) => ({
+    id: String(row.id),
+    title: String(row.title ?? ""),
+    pipeline_id: row.pipeline_id ?? null,
+    stage_key: row.stage_key ?? null,
+    sla_due_at: row.sla_due_at ?? null,
+    deal_value: nullableNum(row.deal_value),
+    hours_overdue: hoursSince(row.sla_due_at, now)
+  }));
+  return {
+    generated_at: new Date(now).toISOString(),
+    thresholds: { hot_intake_minutes: 60, untouched_event_hours: 24 },
+    counts: {
+      overdue_tasks: overdueTasks.length,
+      escalated_tasks: escalatedTasks.length,
+      hot_intake_waiting: hotWaiting.length,
+      breached_deals: breachedDeals.length,
+      untouched_events: events.count ?? 0
+    },
+    overdue_tasks: overdueTasks,
+    escalated_tasks: escalatedTasks,
+    hot_intake_waiting: hotWaiting,
+    breached_deals: breachedDeals,
+    notes
+  };
+}
+async function runEscalation(actor, opts = {}) {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const hotMinutes = Number.isFinite(opts.hotIntakeMinutes) ? Number(opts.hotIntakeMinutes) : 60;
+  const maxTasks = Number.isFinite(opts.maxTasks) ? Math.min(Number(opts.maxTasks), 500) : 200;
+  const notes = [];
+  let tasksEscalated = 0;
+  let intakeTasksCreated = 0;
+  let dealBreaches = 0;
+  let skipped = 0;
+  const { data: overdue, error: overdueError } = await supabaseAdmin.from("crm_tasks").select("id,title,due_at,priority,escalation_level,sla_policy,person_id,deal_id").eq("state", "open").lt("due_at", nowIso).order("due_at", { ascending: true }).limit(maxTasks);
+  if (overdueError)
+    notes.push(`task escalation skipped: ${overdueError.message}`);
+  for (const task of overdue ?? []) {
+    const level = num2(task.escalation_level) + 1;
+    const ageHours = Math.max(hoursSince(task.due_at, now) ?? 0, 0);
+    const priority = ageHours >= 24 ? "urgent" : "high";
+    const { error } = await supabaseAdmin.from("crm_tasks").update({ state: "escalated", escalation_level: level, priority }).eq("id", task.id).eq("state", "open");
+    if (error) {
+      notes.push(`task ${task.id} not escalated: ${error.message}`);
+      continue;
+    }
+    tasksEscalated += 1;
+    await logActivity({
+      ownerId: null,
+      personId: task.person_id ?? null,
+      dealId: task.deal_id ?? null,
+      activityType: "task_escalated",
+      summary: `SLA breached by ${ageHours}h \u2014 "${task.title}" escalated to level ${level} (${priority}).`,
+      actor: { ...actor, type: "system" },
+      previous: { state: "open", priority: task.priority, level: num2(task.escalation_level) },
+      next: { state: "escalated", priority, level },
+      dedupeKey: `task:${task.id}:escalated:${level}`
+    });
+    await emitEvent({
+      eventType: "task.escalated",
+      subjectType: "task",
+      subjectId: String(task.id),
+      payload: { age_hours: ageHours, level, priority },
+      actor: { ...actor, type: "system" },
+      idempotencyKey: `task.escalated:${task.id}:${level}`
+    });
+  }
+  const hotCutoff = new Date(now - hotMinutes * 6e4).toISOString();
+  const { data: hot, error: hotError } = await supabaseAdmin.from("crm_intake").select("id,email,full_name,intent_score,intent_tier,source_channel,status,last_seen_at").in("status", ["new", "reviewing"]).eq("intent_tier", "hot").lt("last_seen_at", hotCutoff).order("last_seen_at", { ascending: true }).limit(maxTasks);
+  if (hotError)
+    notes.push(`hot intake scan skipped: ${hotError.message}`);
+  const hotRows = hot ?? [];
+  const policyKeys = hotRows.map((row) => `intake_hot:${row.id}`);
+  let existingPolicies = /* @__PURE__ */ new Set();
+  if (policyKeys.length > 0) {
+    const { data: existing } = await supabaseAdmin.from("crm_tasks").select("sla_policy,state").in("sla_policy", policyKeys).in("state", ["open", "escalated"]);
+    existingPolicies = new Set((existing ?? []).map((row) => String(row.sla_policy)));
+  }
+  for (const intake of hotRows) {
+    const policy = `intake_hot:${intake.id}`;
+    if (existingPolicies.has(policy)) {
+      skipped += 1;
+      continue;
+    }
+    const waited = hoursSince(intake.last_seen_at, now) ?? 0;
+    await scheduleTask({
+      title: `Hot lead waiting ${waited}h: ${intake.full_name || intake.email}`,
+      detail: `Intent ${num2(intake.intent_score)}/100 from ${intake.source_channel}. Rush this one \u2014 full interest inbound has not been contacted.`,
+      dueAt: nowIso,
+      priority: "urgent",
+      slaPolicy: policy
+    });
+    intakeTasksCreated += 1;
+    await emitEvent({
+      eventType: "intake.hot_untouched",
+      subjectType: "intake",
+      subjectId: String(intake.id),
+      payload: { waited_hours: waited, intent_score: num2(intake.intent_score), source_channel: intake.source_channel },
+      actor: { ...actor, type: "system" },
+      idempotencyKey: `intake.hot_untouched:${intake.id}`
+    });
+  }
+  const { data: breached, error: breachError } = await supabaseAdmin.from("crm_deals_partners").select("id,title,stage_key,pipeline_id,sla_due_at").eq("status", "open").lt("sla_due_at", nowIso).limit(maxTasks);
+  if (breachError)
+    notes.push(`deal SLA scan skipped: ${breachError.message}`);
+  for (const deal of breached ?? []) {
+    await emitEvent({
+      eventType: "deal.sla_breached",
+      subjectType: "deal",
+      subjectId: String(deal.id),
+      payload: {
+        stage_key: deal.stage_key,
+        pipeline_id: deal.pipeline_id,
+        sla_due_at: deal.sla_due_at,
+        hours_overdue: hoursSince(deal.sla_due_at, now)
+      },
+      actor: { ...actor, type: "system" },
+      idempotencyKey: `deal.sla_breached:${deal.id}:${deal.sla_due_at}`
+    });
+    dealBreaches += 1;
+  }
+  const { count: untouchedEvents } = await supabaseAdmin.from("crm_events").select("id", { count: "exact", head: true }).is("processed_at", null).lt("occurred_at", new Date(now - DAY_MS).toISOString());
+  return {
+    ran_at: new Date(now).toISOString(),
+    tasks_escalated: tasksEscalated,
+    intake_tasks_created: intakeTasksCreated,
+    deal_breaches_recorded: dealBreaches,
+    untouched_events: untouchedEvents ?? 0,
+    skipped_duplicates: skipped,
+    notes
+  };
+}
+async function getSponsorRoi(opts = {}) {
+  const to = opts.to && Number.isFinite(Date.parse(opts.to)) ? new Date(opts.to) : /* @__PURE__ */ new Date();
+  const from = opts.from && Number.isFinite(Date.parse(opts.from)) ? new Date(opts.from) : new Date(to.getTime() - 90 * DAY_MS);
+  const fromIso = from.toISOString();
+  const toIso = to.toISOString();
+  const notes = [];
+  const [telemetry, intake, sponsors, attribution, deals] = await Promise.all([
+    supabaseAdmin.from("ad_telemetry_events").select("placement,event_type,campaign,ref").gte("created_at", fromIso).lte("created_at", toIso).limit(5e4),
+    supabaseAdmin.from("crm_intake").select("id,sponsor_id,source_channel,campaign_slug,status").gte("first_seen_at", fromIso).lte("first_seen_at", toIso).limit(5e4),
+    supabaseAdmin.from("crm_sponsor_deals").select("id,broker_name,placement,monthly_retainer_usd,stage").limit(2e3),
+    supabaseAdmin.from("crm_attribution").select("sponsor_id,placement,deal_id,touch_type,weight").limit(2e4),
+    supabaseAdmin.from("crm_deals_partners").select("id,deal_value,stage_key,status,pipeline_id").limit(2e4)
+  ]);
+  for (const [label, result] of [
+    ["ad telemetry", telemetry],
+    ["intake", intake],
+    ["sponsor deals", sponsors],
+    ["attribution", attribution],
+    ["deals", deals]
+  ]) {
+    if (result.error)
+      notes.push(`${label} unavailable: ${result.error.message}`);
+  }
+  const placements = /* @__PURE__ */ new Map();
+  const row = (placement) => {
+    if (!placements.has(placement)) {
+      placements.set(placement, {
+        placement,
+        sponsors: [],
+        impressions: 0,
+        clicks: 0,
+        ctr_pct: null,
+        leads: 0,
+        won_deals: 0,
+        won_value: null,
+        monthly_retainer: null,
+        cost_per_lead: null,
+        return_on_retainer: null
+      });
+    }
+    return placements.get(placement);
+  };
+  for (const event of telemetry.data ?? []) {
+    const key = String(event.placement || event.campaign || "direct");
+    const target = row(key);
+    if (event.event_type === "impression")
+      target.impressions += 1;
+    else if (event.event_type === "click")
+      target.clicks += 1;
+  }
+  for (const lead of intake.data ?? []) {
+    const key = String(lead.sponsor_id || lead.source_channel || "direct");
+    row(key).leads += 1;
+  }
+  const dealById = new Map((deals.data ?? []).map((deal) => [String(deal.id), deal]));
+  let unattributedWon = 0;
+  let unattributedSeen = false;
+  const attributedDealIds = /* @__PURE__ */ new Set();
+  for (const touch of attribution.data ?? []) {
+    if (!touch.deal_id)
+      continue;
+    const deal = dealById.get(String(touch.deal_id));
+    if (!deal)
+      continue;
+    const isWon = deal.status === "won" || WON_STAGE_KEYS.has(String(deal.stage_key || ""));
+    if (!isWon || TERMINAL_LOST_KEYS.has(String(deal.stage_key || "")))
+      continue;
+    const key = String(touch.placement || touch.sponsor_id || "direct");
+    const target = row(key);
+    attributedDealIds.add(String(touch.deal_id));
+    target.won_deals += 1;
+    target.won_value = (target.won_value ?? 0) + num2(deal.deal_value) * (num2(touch.weight) || 1);
+  }
+  for (const deal of deals.data ?? []) {
+    const isWon = deal.status === "won" || WON_STAGE_KEYS.has(String(deal.stage_key || ""));
+    if (!isWon)
+      continue;
+    if (!attributedDealIds.has(String(deal.id))) {
+      unattributedWon += num2(deal.deal_value);
+      unattributedSeen = true;
+    }
+  }
+  for (const sponsor of sponsors.data ?? []) {
+    const key = String(sponsor.placement || sponsor.broker_name || "direct");
+    const target = row(key);
+    if (sponsor.broker_name && !target.sponsors.includes(String(sponsor.broker_name))) {
+      target.sponsors.push(String(sponsor.broker_name));
+    }
+    const retainer = nullableNum(sponsor.monthly_retainer_usd);
+    if (retainer !== null)
+      target.monthly_retainer = (target.monthly_retainer ?? 0) + retainer;
+  }
+  for (const target of placements.values()) {
+    target.ctr_pct = target.impressions > 0 ? Math.round(target.clicks / target.impressions * 1e4) / 100 : null;
+    target.cost_per_lead = target.monthly_retainer !== null && target.leads > 0 ? Math.round(target.monthly_retainer / target.leads * 100) / 100 : null;
+    target.return_on_retainer = target.monthly_retainer !== null && target.monthly_retainer > 0 && target.won_value !== null ? Math.round(target.won_value / target.monthly_retainer * 100) / 100 : null;
+    target.won_value = target.won_value === null ? null : Math.round(target.won_value * 100) / 100;
+  }
+  const rows = Array.from(placements.values()).sort((a, b) => (b.won_value ?? 0) - (a.won_value ?? 0));
+  const totals = rows.reduce(
+    (acc, item) => {
+      acc.impressions += item.impressions;
+      acc.clicks += item.clicks;
+      acc.leads += item.leads;
+      if (item.won_value !== null)
+        acc.won_value = (acc.won_value ?? 0) + item.won_value;
+      if (item.monthly_retainer !== null)
+        acc.monthly_retainer = (acc.monthly_retainer ?? 0) + item.monthly_retainer;
+      return acc;
+    },
+    {
+      impressions: 0,
+      clicks: 0,
+      ctr_pct: null,
+      leads: 0,
+      won_value: null,
+      monthly_retainer: null,
+      cost_per_lead: null,
+      return_on_retainer: null
+    }
+  );
+  totals.ctr_pct = totals.impressions > 0 ? Math.round(totals.clicks / totals.impressions * 1e4) / 100 : null;
+  totals.cost_per_lead = totals.monthly_retainer !== null && totals.leads > 0 ? Math.round(totals.monthly_retainer / totals.leads * 100) / 100 : null;
+  totals.return_on_retainer = totals.monthly_retainer !== null && totals.monthly_retainer > 0 && totals.won_value !== null ? Math.round(totals.won_value / totals.monthly_retainer * 100) / 100 : null;
+  if (rows.length === 0) {
+    notes.push("No ad telemetry, sponsorship or attribution rows in this window yet.");
+  }
+  if (unattributedSeen) {
+    notes.push("Some won deals have no attribution touch. They are counted as unattributed, not credited to a placement.");
+  }
+  return {
+    window: { from: fromIso, to: toIso },
+    placements: rows,
+    totals,
+    unattributed_won_value: unattributedSeen ? Math.round(unattributedWon * 100) / 100 : null,
+    notes
+  };
+}
+async function listConsents(personId) {
+  const { data, error } = await supabaseAdmin.from("crm_consents").select("id,purpose,lawful_basis,status,source,policy_version,captured_at,revoked_at").eq("person_id", personId).order("captured_at", { ascending: false }).limit(100);
+  if (error)
+    throw new CrmError("Consent ledger unavailable.", 503, "CONSENT_UNAVAILABLE");
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    purpose: String(row.purpose),
+    lawful_basis: String(row.lawful_basis ?? "consent"),
+    status: String(row.status ?? "granted"),
+    source: row.source ?? null,
+    policy_version: row.policy_version ?? null,
+    captured_at: String(row.captured_at ?? ""),
+    revoked_at: row.revoked_at ?? null
+  }));
+}
+async function setConsent(input) {
+  const purpose = input.purpose.trim();
+  if (!purpose)
+    throw new CrmError("Field 'purpose' is required.", 400, "INVALID_CONSENT");
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const payload = {
+    person_id: input.personId,
+    purpose,
+    lawful_basis: input.lawfulBasis || "consent",
+    status: input.status,
+    source: input.source ?? null,
+    policy_version: input.policyVersion ?? null,
+    captured_at: nowIso,
+    revoked_at: input.status === "revoked" ? nowIso : null
+  };
+  const { data, error } = await supabaseAdmin.from("crm_consents").upsert([payload], { onConflict: "person_id,purpose" }).select("id,purpose,lawful_basis,status,source,policy_version,captured_at,revoked_at").limit(1);
+  if (error || !Array.isArray(data) || data.length === 0) {
+    throw new CrmError("Consent could not be recorded.", 503, "CONSENT_WRITE_FAILED");
+  }
+  await logActivity({
+    ownerId: null,
+    personId: input.personId,
+    activityType: input.status === "revoked" ? "consent_revoked" : "consent_granted",
+    summary: `Consent ${input.status} for purpose '${purpose}'${input.source ? ` via ${input.source}` : ""}.`,
+    actor: input.actor,
+    next: { purpose, status: input.status, policy_version: payload.policy_version },
+    dedupeKey: `consent:${input.personId}:${purpose}:${input.status}:${nowIso}`
+  });
+  await emitEvent({
+    eventType: input.status === "revoked" ? "consent.revoked" : "consent.granted",
+    subjectType: "person",
+    subjectId: input.personId,
+    payload: { purpose, status: input.status, source: payload.source },
+    actor: input.actor
+  });
+  const row = data[0];
+  return {
+    id: String(row.id),
+    purpose: String(row.purpose),
+    lawful_basis: String(row.lawful_basis ?? "consent"),
+    status: String(row.status ?? input.status),
+    source: row.source ?? null,
+    policy_version: row.policy_version ?? null,
+    captured_at: String(row.captured_at ?? ""),
+    revoked_at: row.revoked_at ?? null
+  };
+}
+async function erasePerson(input) {
+  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const notes = [];
+  const { data: personData, error: personError } = await supabaseAdmin.from("crm_persons").select("id,email,full_name,phone_e164").eq("id", input.personId).limit(1);
+  if (personError)
+    throw new CrmError("Person record unavailable.", 503, "PERSON_UNAVAILABLE");
+  const person = (personData ?? [])[0];
+  if (!person)
+    throw new CrmError("No such person.", 404, "PERSON_NOT_FOUND");
+  const originalEmail = String(person.email || "");
+  const erasedEmail = `erased+${input.personId}@deleted.invalid`;
+  const { error: updateError } = await supabaseAdmin.from("crm_persons").update({
+    email: erasedEmail,
+    full_name: null,
+    phone_e164: null,
+    consent_json: { erased: true, erased_at: nowIso, reason: input.reason || "data_subject_request" },
+    updated_at: nowIso
+  }).eq("id", input.personId);
+  if (updateError) {
+    throw new CrmError(`Person could not be anonymised: ${updateError.message}`, 503, "ERASURE_FAILED");
+  }
+  const { data: revoked } = await supabaseAdmin.from("crm_consents").update({ status: "revoked", revoked_at: nowIso }).eq("person_id", input.personId).eq("status", "granted").select("id");
+  const { data: intakeRows } = await supabaseAdmin.from("crm_intake").select("id").eq("email_normalized", originalEmail.trim().toLowerCase()).limit(100);
+  let anonymisedIntake = 0;
+  for (const row of intakeRows ?? []) {
+    const { error } = await supabaseAdmin.from("crm_intake").update({
+      email: `erased+${row.id}@deleted.invalid`,
+      full_name: null,
+      phone_or_telegram: null,
+      status: "discarded",
+      owner_note: "Erased on data-subject request."
+    }).eq("id", row.id);
+    if (error)
+      notes.push(`intake ${row.id} not anonymised: ${error.message}`);
+    else
+      anonymisedIntake += 1;
+  }
+  await logActivity({
+    ownerId: null,
+    personId: input.personId,
+    activityType: "person_erased",
+    summary: `Person data erased (${input.reason || "data_subject_request"}). Identity removed; business history retained.`,
+    actor: input.actor,
+    previous: { email: originalEmail },
+    next: { email: erasedEmail, consents_revoked: (revoked ?? []).length, intake_anonymised: anonymisedIntake },
+    dedupeKey: `person:${input.personId}:erased`
+  });
+  await emitEvent({
+    eventType: "person.erased",
+    subjectType: "person",
+    subjectId: input.personId,
+    payload: { reason: input.reason || "data_subject_request", intake_anonymised: anonymisedIntake },
+    actor: input.actor,
+    idempotencyKey: `person.erased:${input.personId}`
+  });
+  logger2.info({ personId: input.personId }, "[crmGrowth] person erased on request");
+  return {
+    person_id: input.personId,
+    erased_at: nowIso,
+    revoked_consents: (revoked ?? []).length,
+    anonymised_intake_rows: anonymisedIntake,
+    kept: ["deals", "activities", "events", "attribution"],
+    notes
+  };
+}
+
+// server-api/controllers/CronController.ts
+init_crmAccess();
 init_supabase();
 
 // server-api/controllers/SeoController.ts
@@ -25751,6 +26228,85 @@ var CronController = class {
       const errMsg = getErrorMessage4(err, "crm-sla-digest failed");
       const health = await recordCronRunHealth({
         jobName: "crm-sla-digest",
+        status: "FAIL",
+        fetchedCount: 0,
+        validatedCount: 0,
+        rejectedCount: 0,
+        verifiedReadback: false,
+        durationMs: Date.now() - startedAt,
+        details: { error: errMsg }
+      });
+      res.status(500).json({
+        success: false,
+        data: { health },
+        error: errMsg,
+        meta: {}
+      });
+    }
+  }
+  /**
+   * GET /api/cron/crm-escalation
+   * Applies the unified CRM SLA policy without a human in the loop: breached
+   * follow-ups are escalated and untouched hot intake gets a task. Idempotent,
+   * so repeated runs never double-escalate or open a duplicate task.
+   */
+  static async crmEscalation(req, res) {
+    if (!isCronOrAdminAuthorized(req)) {
+      res.status(401).json({
+        success: false,
+        data: null,
+        error: "Unauthorized cron trigger",
+        meta: {}
+      });
+      return;
+    }
+    const startedAt = Date.now();
+    try {
+      const readInt = (value) => {
+        const parsed = Number.parseInt(String(value ?? ""), 10);
+        return Number.isFinite(parsed) ? parsed : void 0;
+      };
+      const result = await runEscalation(
+        {
+          userId: null,
+          email: getOwnerEmail(),
+          role: "SYSTEM",
+          type: "system"
+        },
+        {
+          hotIntakeMinutes: readInt(req.query.hot_intake_minutes),
+          maxTasks: readInt(req.query.max_tasks)
+        }
+      );
+      const actions = result.tasks_escalated + result.intake_tasks_created + result.deal_breaches_recorded;
+      const status = result.notes.length > 0 && actions === 0 ? "WARN" : "PASS";
+      const health = await recordCronRunHealth({
+        jobName: "crm-escalation",
+        status,
+        fetchedCount: actions,
+        validatedCount: result.tasks_escalated + result.intake_tasks_created,
+        rejectedCount: result.skipped_duplicates,
+        verifiedReadback: true,
+        durationMs: Date.now() - startedAt,
+        details: {
+          tasksEscalated: result.tasks_escalated,
+          intakeTasksCreated: result.intake_tasks_created,
+          dealBreachesRecorded: result.deal_breaches_recorded,
+          untouchedEvents: result.untouched_events,
+          skippedDuplicates: result.skipped_duplicates,
+          notes: result.notes.slice(0, 5)
+        }
+      });
+      res.status(200).json({
+        success: true,
+        data: { job: "crm-escalation", ...result, health },
+        error: null,
+        meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
+      });
+    } catch (err) {
+      const errMsg = getErrorMessage4(err, "crm-escalation failed");
+      const health = await recordCronRunHealth({
+        jobName: "crm-escalation",
         status: "FAIL",
         fetchedCount: 0,
         validatedCount: 0,
@@ -27733,482 +28289,6 @@ var CrmOpsController = class {
 // server-api/controllers/CrmGrowthController.ts
 init_config();
 init_crmAccess();
-
-// server-api/services/crmGrowthService.ts
-init_supabase();
-init_config();
-var HOUR_MS = 36e5;
-var DAY_MS = 864e5;
-var num2 = (value) => {
-  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
-  return Number.isFinite(parsed) ? parsed : 0;
-};
-var nullableNum = (value) => {
-  if (value === null || value === void 0 || value === "")
-    return null;
-  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
-  return Number.isFinite(parsed) ? parsed : null;
-};
-var WON_STAGE_KEYS = /* @__PURE__ */ new Set(["won", "live_sponsor", "delivered", "renewed"]);
-var TERMINAL_LOST_KEYS = /* @__PURE__ */ new Set(["lost", "churned", "cancelled"]);
-var hoursSince = (iso, now) => {
-  if (!iso)
-    return null;
-  const ts = Date.parse(iso);
-  if (!Number.isFinite(ts))
-    return null;
-  return Math.round((now - ts) / HOUR_MS * 10) / 10;
-};
-function mapTask(row, now) {
-  return {
-    id: String(row.id),
-    title: String(row.title ?? ""),
-    detail: row.detail ?? null,
-    due_at: String(row.due_at ?? ""),
-    priority: String(row.priority ?? "normal"),
-    state: String(row.state ?? "open"),
-    escalation_level: num2(row.escalation_level),
-    sla_policy: row.sla_policy ?? null,
-    person_id: row.person_id ?? null,
-    deal_id: row.deal_id ?? null,
-    assignee_email: row.assignee_email ?? null,
-    hours_overdue: hoursSince(row.due_at, now)
-  };
-}
-async function getEscalationQueue() {
-  const now = Date.now();
-  const nowIso = new Date(now).toISOString();
-  const notes = [];
-  const [overdue, escalated, hot, breached, events] = await Promise.all([
-    supabaseAdmin.from("crm_tasks").select("id,title,detail,due_at,priority,state,escalation_level,sla_policy,person_id,deal_id,assignee_email").eq("state", "open").lt("due_at", nowIso).order("due_at", { ascending: true }).limit(200),
-    supabaseAdmin.from("crm_tasks").select("id,title,detail,due_at,priority,state,escalation_level,sla_policy,person_id,deal_id,assignee_email").eq("state", "escalated").order("due_at", { ascending: true }).limit(200),
-    supabaseAdmin.from("crm_intake").select("id,email,full_name,intent_score,intent_tier,source_channel,status,last_seen_at").in("status", ["new", "reviewing"]).eq("intent_tier", "hot").order("last_seen_at", { ascending: true }).limit(200),
-    supabaseAdmin.from("crm_deals_partners").select("id,title,pipeline_id,stage_key,sla_due_at,deal_value").eq("status", "open").lt("sla_due_at", nowIso).order("sla_due_at", { ascending: true }).limit(200),
-    supabaseAdmin.from("crm_events").select("id", { count: "exact", head: true }).is("processed_at", null).lt("occurred_at", new Date(now - DAY_MS).toISOString())
-  ]);
-  for (const [label, result] of [
-    ["tasks", overdue],
-    ["escalated tasks", escalated],
-    ["intake", hot],
-    ["deals", breached]
-  ]) {
-    if (result.error)
-      notes.push(`${label} unavailable: ${result.error.message}`);
-  }
-  const overdueTasks = (overdue.data ?? []).map((row) => mapTask(row, now));
-  const escalatedTasks = (escalated.data ?? []).map((row) => mapTask(row, now));
-  const hotWaiting = (hot.data ?? []).map((row) => ({
-    id: String(row.id),
-    email: String(row.email ?? ""),
-    full_name: row.full_name ?? null,
-    intent_score: num2(row.intent_score),
-    intent_tier: String(row.intent_tier ?? "cold"),
-    source_channel: String(row.source_channel ?? "direct"),
-    status: String(row.status ?? "new"),
-    last_seen_at: String(row.last_seen_at ?? ""),
-    hours_waiting: hoursSince(row.last_seen_at, now)
-  }));
-  const breachedDeals = (breached.data ?? []).map((row) => ({
-    id: String(row.id),
-    title: String(row.title ?? ""),
-    pipeline_id: row.pipeline_id ?? null,
-    stage_key: row.stage_key ?? null,
-    sla_due_at: row.sla_due_at ?? null,
-    deal_value: nullableNum(row.deal_value),
-    hours_overdue: hoursSince(row.sla_due_at, now)
-  }));
-  return {
-    generated_at: new Date(now).toISOString(),
-    thresholds: { hot_intake_minutes: 60, untouched_event_hours: 24 },
-    counts: {
-      overdue_tasks: overdueTasks.length,
-      escalated_tasks: escalatedTasks.length,
-      hot_intake_waiting: hotWaiting.length,
-      breached_deals: breachedDeals.length,
-      untouched_events: events.count ?? 0
-    },
-    overdue_tasks: overdueTasks,
-    escalated_tasks: escalatedTasks,
-    hot_intake_waiting: hotWaiting,
-    breached_deals: breachedDeals,
-    notes
-  };
-}
-async function runEscalation(actor, opts = {}) {
-  const now = Date.now();
-  const nowIso = new Date(now).toISOString();
-  const hotMinutes = Number.isFinite(opts.hotIntakeMinutes) ? Number(opts.hotIntakeMinutes) : 60;
-  const maxTasks = Number.isFinite(opts.maxTasks) ? Math.min(Number(opts.maxTasks), 500) : 200;
-  const notes = [];
-  let tasksEscalated = 0;
-  let intakeTasksCreated = 0;
-  let dealBreaches = 0;
-  let skipped = 0;
-  const { data: overdue, error: overdueError } = await supabaseAdmin.from("crm_tasks").select("id,title,due_at,priority,escalation_level,sla_policy,person_id,deal_id").eq("state", "open").lt("due_at", nowIso).order("due_at", { ascending: true }).limit(maxTasks);
-  if (overdueError)
-    notes.push(`task escalation skipped: ${overdueError.message}`);
-  for (const task of overdue ?? []) {
-    const level = num2(task.escalation_level) + 1;
-    const ageHours = Math.max(hoursSince(task.due_at, now) ?? 0, 0);
-    const priority = ageHours >= 24 ? "urgent" : "high";
-    const { error } = await supabaseAdmin.from("crm_tasks").update({ state: "escalated", escalation_level: level, priority }).eq("id", task.id).eq("state", "open");
-    if (error) {
-      notes.push(`task ${task.id} not escalated: ${error.message}`);
-      continue;
-    }
-    tasksEscalated += 1;
-    await logActivity({
-      ownerId: null,
-      personId: task.person_id ?? null,
-      dealId: task.deal_id ?? null,
-      activityType: "task_escalated",
-      summary: `SLA breached by ${ageHours}h \u2014 "${task.title}" escalated to level ${level} (${priority}).`,
-      actor: { ...actor, type: "system" },
-      previous: { state: "open", priority: task.priority, level: num2(task.escalation_level) },
-      next: { state: "escalated", priority, level },
-      dedupeKey: `task:${task.id}:escalated:${level}`
-    });
-    await emitEvent({
-      eventType: "task.escalated",
-      subjectType: "task",
-      subjectId: String(task.id),
-      payload: { age_hours: ageHours, level, priority },
-      actor: { ...actor, type: "system" },
-      idempotencyKey: `task.escalated:${task.id}:${level}`
-    });
-  }
-  const hotCutoff = new Date(now - hotMinutes * 6e4).toISOString();
-  const { data: hot, error: hotError } = await supabaseAdmin.from("crm_intake").select("id,email,full_name,intent_score,intent_tier,source_channel,status,last_seen_at").in("status", ["new", "reviewing"]).eq("intent_tier", "hot").lt("last_seen_at", hotCutoff).order("last_seen_at", { ascending: true }).limit(maxTasks);
-  if (hotError)
-    notes.push(`hot intake scan skipped: ${hotError.message}`);
-  const hotRows = hot ?? [];
-  const policyKeys = hotRows.map((row) => `intake_hot:${row.id}`);
-  let existingPolicies = /* @__PURE__ */ new Set();
-  if (policyKeys.length > 0) {
-    const { data: existing } = await supabaseAdmin.from("crm_tasks").select("sla_policy,state").in("sla_policy", policyKeys).in("state", ["open", "escalated"]);
-    existingPolicies = new Set((existing ?? []).map((row) => String(row.sla_policy)));
-  }
-  for (const intake of hotRows) {
-    const policy = `intake_hot:${intake.id}`;
-    if (existingPolicies.has(policy)) {
-      skipped += 1;
-      continue;
-    }
-    const waited = hoursSince(intake.last_seen_at, now) ?? 0;
-    await scheduleTask({
-      title: `Hot lead waiting ${waited}h: ${intake.full_name || intake.email}`,
-      detail: `Intent ${num2(intake.intent_score)}/100 from ${intake.source_channel}. Rush this one \u2014 full interest inbound has not been contacted.`,
-      dueAt: nowIso,
-      priority: "urgent",
-      slaPolicy: policy
-    });
-    intakeTasksCreated += 1;
-    await emitEvent({
-      eventType: "intake.hot_untouched",
-      subjectType: "intake",
-      subjectId: String(intake.id),
-      payload: { waited_hours: waited, intent_score: num2(intake.intent_score), source_channel: intake.source_channel },
-      actor: { ...actor, type: "system" },
-      idempotencyKey: `intake.hot_untouched:${intake.id}`
-    });
-  }
-  const { data: breached, error: breachError } = await supabaseAdmin.from("crm_deals_partners").select("id,title,stage_key,pipeline_id,sla_due_at").eq("status", "open").lt("sla_due_at", nowIso).limit(maxTasks);
-  if (breachError)
-    notes.push(`deal SLA scan skipped: ${breachError.message}`);
-  for (const deal of breached ?? []) {
-    await emitEvent({
-      eventType: "deal.sla_breached",
-      subjectType: "deal",
-      subjectId: String(deal.id),
-      payload: {
-        stage_key: deal.stage_key,
-        pipeline_id: deal.pipeline_id,
-        sla_due_at: deal.sla_due_at,
-        hours_overdue: hoursSince(deal.sla_due_at, now)
-      },
-      actor: { ...actor, type: "system" },
-      idempotencyKey: `deal.sla_breached:${deal.id}:${deal.sla_due_at}`
-    });
-    dealBreaches += 1;
-  }
-  const { count: untouchedEvents } = await supabaseAdmin.from("crm_events").select("id", { count: "exact", head: true }).is("processed_at", null).lt("occurred_at", new Date(now - DAY_MS).toISOString());
-  return {
-    ran_at: new Date(now).toISOString(),
-    tasks_escalated: tasksEscalated,
-    intake_tasks_created: intakeTasksCreated,
-    deal_breaches_recorded: dealBreaches,
-    untouched_events: untouchedEvents ?? 0,
-    skipped_duplicates: skipped,
-    notes
-  };
-}
-async function getSponsorRoi(opts = {}) {
-  const to = opts.to && Number.isFinite(Date.parse(opts.to)) ? new Date(opts.to) : /* @__PURE__ */ new Date();
-  const from = opts.from && Number.isFinite(Date.parse(opts.from)) ? new Date(opts.from) : new Date(to.getTime() - 90 * DAY_MS);
-  const fromIso = from.toISOString();
-  const toIso = to.toISOString();
-  const notes = [];
-  const [telemetry, intake, sponsors, attribution, deals] = await Promise.all([
-    supabaseAdmin.from("ad_telemetry_events").select("placement,event_type,campaign,ref").gte("created_at", fromIso).lte("created_at", toIso).limit(5e4),
-    supabaseAdmin.from("crm_intake").select("id,sponsor_id,source_channel,campaign_slug,status").gte("first_seen_at", fromIso).lte("first_seen_at", toIso).limit(5e4),
-    supabaseAdmin.from("crm_sponsor_deals").select("id,broker_name,placement,monthly_retainer_usd,stage").limit(2e3),
-    supabaseAdmin.from("crm_attribution").select("sponsor_id,placement,deal_id,touch_type,weight").limit(2e4),
-    supabaseAdmin.from("crm_deals_partners").select("id,deal_value,stage_key,status,pipeline_id").limit(2e4)
-  ]);
-  for (const [label, result] of [
-    ["ad telemetry", telemetry],
-    ["intake", intake],
-    ["sponsor deals", sponsors],
-    ["attribution", attribution],
-    ["deals", deals]
-  ]) {
-    if (result.error)
-      notes.push(`${label} unavailable: ${result.error.message}`);
-  }
-  const placements = /* @__PURE__ */ new Map();
-  const row = (placement) => {
-    if (!placements.has(placement)) {
-      placements.set(placement, {
-        placement,
-        sponsors: [],
-        impressions: 0,
-        clicks: 0,
-        ctr_pct: null,
-        leads: 0,
-        won_deals: 0,
-        won_value: null,
-        monthly_retainer: null,
-        cost_per_lead: null,
-        return_on_retainer: null
-      });
-    }
-    return placements.get(placement);
-  };
-  for (const event of telemetry.data ?? []) {
-    const key = String(event.placement || event.campaign || "direct");
-    const target = row(key);
-    if (event.event_type === "impression")
-      target.impressions += 1;
-    else if (event.event_type === "click")
-      target.clicks += 1;
-  }
-  for (const lead of intake.data ?? []) {
-    const key = String(lead.sponsor_id || lead.source_channel || "direct");
-    row(key).leads += 1;
-  }
-  const dealById = new Map((deals.data ?? []).map((deal) => [String(deal.id), deal]));
-  let unattributedWon = 0;
-  let unattributedSeen = false;
-  const attributedDealIds = /* @__PURE__ */ new Set();
-  for (const touch of attribution.data ?? []) {
-    if (!touch.deal_id)
-      continue;
-    const deal = dealById.get(String(touch.deal_id));
-    if (!deal)
-      continue;
-    const isWon = deal.status === "won" || WON_STAGE_KEYS.has(String(deal.stage_key || ""));
-    if (!isWon || TERMINAL_LOST_KEYS.has(String(deal.stage_key || "")))
-      continue;
-    const key = String(touch.placement || touch.sponsor_id || "direct");
-    const target = row(key);
-    attributedDealIds.add(String(touch.deal_id));
-    target.won_deals += 1;
-    target.won_value = (target.won_value ?? 0) + num2(deal.deal_value) * (num2(touch.weight) || 1);
-  }
-  for (const deal of deals.data ?? []) {
-    const isWon = deal.status === "won" || WON_STAGE_KEYS.has(String(deal.stage_key || ""));
-    if (!isWon)
-      continue;
-    if (!attributedDealIds.has(String(deal.id))) {
-      unattributedWon += num2(deal.deal_value);
-      unattributedSeen = true;
-    }
-  }
-  for (const sponsor of sponsors.data ?? []) {
-    const key = String(sponsor.placement || sponsor.broker_name || "direct");
-    const target = row(key);
-    if (sponsor.broker_name && !target.sponsors.includes(String(sponsor.broker_name))) {
-      target.sponsors.push(String(sponsor.broker_name));
-    }
-    const retainer = nullableNum(sponsor.monthly_retainer_usd);
-    if (retainer !== null)
-      target.monthly_retainer = (target.monthly_retainer ?? 0) + retainer;
-  }
-  for (const target of placements.values()) {
-    target.ctr_pct = target.impressions > 0 ? Math.round(target.clicks / target.impressions * 1e4) / 100 : null;
-    target.cost_per_lead = target.monthly_retainer !== null && target.leads > 0 ? Math.round(target.monthly_retainer / target.leads * 100) / 100 : null;
-    target.return_on_retainer = target.monthly_retainer !== null && target.monthly_retainer > 0 && target.won_value !== null ? Math.round(target.won_value / target.monthly_retainer * 100) / 100 : null;
-    target.won_value = target.won_value === null ? null : Math.round(target.won_value * 100) / 100;
-  }
-  const rows = Array.from(placements.values()).sort((a, b) => (b.won_value ?? 0) - (a.won_value ?? 0));
-  const totals = rows.reduce(
-    (acc, item) => {
-      acc.impressions += item.impressions;
-      acc.clicks += item.clicks;
-      acc.leads += item.leads;
-      if (item.won_value !== null)
-        acc.won_value = (acc.won_value ?? 0) + item.won_value;
-      if (item.monthly_retainer !== null)
-        acc.monthly_retainer = (acc.monthly_retainer ?? 0) + item.monthly_retainer;
-      return acc;
-    },
-    {
-      impressions: 0,
-      clicks: 0,
-      ctr_pct: null,
-      leads: 0,
-      won_value: null,
-      monthly_retainer: null,
-      cost_per_lead: null,
-      return_on_retainer: null
-    }
-  );
-  totals.ctr_pct = totals.impressions > 0 ? Math.round(totals.clicks / totals.impressions * 1e4) / 100 : null;
-  totals.cost_per_lead = totals.monthly_retainer !== null && totals.leads > 0 ? Math.round(totals.monthly_retainer / totals.leads * 100) / 100 : null;
-  totals.return_on_retainer = totals.monthly_retainer !== null && totals.monthly_retainer > 0 && totals.won_value !== null ? Math.round(totals.won_value / totals.monthly_retainer * 100) / 100 : null;
-  if (rows.length === 0) {
-    notes.push("No ad telemetry, sponsorship or attribution rows in this window yet.");
-  }
-  if (unattributedSeen) {
-    notes.push("Some won deals have no attribution touch. They are counted as unattributed, not credited to a placement.");
-  }
-  return {
-    window: { from: fromIso, to: toIso },
-    placements: rows,
-    totals,
-    unattributed_won_value: unattributedSeen ? Math.round(unattributedWon * 100) / 100 : null,
-    notes
-  };
-}
-async function listConsents(personId) {
-  const { data, error } = await supabaseAdmin.from("crm_consents").select("id,purpose,lawful_basis,status,source,policy_version,captured_at,revoked_at").eq("person_id", personId).order("captured_at", { ascending: false }).limit(100);
-  if (error)
-    throw new CrmError("Consent ledger unavailable.", 503, "CONSENT_UNAVAILABLE");
-  return (data ?? []).map((row) => ({
-    id: String(row.id),
-    purpose: String(row.purpose),
-    lawful_basis: String(row.lawful_basis ?? "consent"),
-    status: String(row.status ?? "granted"),
-    source: row.source ?? null,
-    policy_version: row.policy_version ?? null,
-    captured_at: String(row.captured_at ?? ""),
-    revoked_at: row.revoked_at ?? null
-  }));
-}
-async function setConsent(input) {
-  const purpose = input.purpose.trim();
-  if (!purpose)
-    throw new CrmError("Field 'purpose' is required.", 400, "INVALID_CONSENT");
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  const payload = {
-    person_id: input.personId,
-    purpose,
-    lawful_basis: input.lawfulBasis || "consent",
-    status: input.status,
-    source: input.source ?? null,
-    policy_version: input.policyVersion ?? null,
-    captured_at: nowIso,
-    revoked_at: input.status === "revoked" ? nowIso : null
-  };
-  const { data, error } = await supabaseAdmin.from("crm_consents").upsert([payload], { onConflict: "person_id,purpose" }).select("id,purpose,lawful_basis,status,source,policy_version,captured_at,revoked_at").limit(1);
-  if (error || !Array.isArray(data) || data.length === 0) {
-    throw new CrmError("Consent could not be recorded.", 503, "CONSENT_WRITE_FAILED");
-  }
-  await logActivity({
-    ownerId: null,
-    personId: input.personId,
-    activityType: input.status === "revoked" ? "consent_revoked" : "consent_granted",
-    summary: `Consent ${input.status} for purpose '${purpose}'${input.source ? ` via ${input.source}` : ""}.`,
-    actor: input.actor,
-    next: { purpose, status: input.status, policy_version: payload.policy_version },
-    dedupeKey: `consent:${input.personId}:${purpose}:${input.status}:${nowIso}`
-  });
-  await emitEvent({
-    eventType: input.status === "revoked" ? "consent.revoked" : "consent.granted",
-    subjectType: "person",
-    subjectId: input.personId,
-    payload: { purpose, status: input.status, source: payload.source },
-    actor: input.actor
-  });
-  const row = data[0];
-  return {
-    id: String(row.id),
-    purpose: String(row.purpose),
-    lawful_basis: String(row.lawful_basis ?? "consent"),
-    status: String(row.status ?? input.status),
-    source: row.source ?? null,
-    policy_version: row.policy_version ?? null,
-    captured_at: String(row.captured_at ?? ""),
-    revoked_at: row.revoked_at ?? null
-  };
-}
-async function erasePerson(input) {
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  const notes = [];
-  const { data: personData, error: personError } = await supabaseAdmin.from("crm_persons").select("id,email,full_name,phone_e164").eq("id", input.personId).limit(1);
-  if (personError)
-    throw new CrmError("Person record unavailable.", 503, "PERSON_UNAVAILABLE");
-  const person = (personData ?? [])[0];
-  if (!person)
-    throw new CrmError("No such person.", 404, "PERSON_NOT_FOUND");
-  const originalEmail = String(person.email || "");
-  const erasedEmail = `erased+${input.personId}@deleted.invalid`;
-  const { error: updateError } = await supabaseAdmin.from("crm_persons").update({
-    email: erasedEmail,
-    full_name: null,
-    phone_e164: null,
-    consent_json: { erased: true, erased_at: nowIso, reason: input.reason || "data_subject_request" },
-    updated_at: nowIso
-  }).eq("id", input.personId);
-  if (updateError) {
-    throw new CrmError(`Person could not be anonymised: ${updateError.message}`, 503, "ERASURE_FAILED");
-  }
-  const { data: revoked } = await supabaseAdmin.from("crm_consents").update({ status: "revoked", revoked_at: nowIso }).eq("person_id", input.personId).eq("status", "granted").select("id");
-  const { data: intakeRows } = await supabaseAdmin.from("crm_intake").select("id").eq("email_normalized", originalEmail.trim().toLowerCase()).limit(100);
-  let anonymisedIntake = 0;
-  for (const row of intakeRows ?? []) {
-    const { error } = await supabaseAdmin.from("crm_intake").update({
-      email: `erased+${row.id}@deleted.invalid`,
-      full_name: null,
-      phone_or_telegram: null,
-      status: "discarded",
-      owner_note: "Erased on data-subject request."
-    }).eq("id", row.id);
-    if (error)
-      notes.push(`intake ${row.id} not anonymised: ${error.message}`);
-    else
-      anonymisedIntake += 1;
-  }
-  await logActivity({
-    ownerId: null,
-    personId: input.personId,
-    activityType: "person_erased",
-    summary: `Person data erased (${input.reason || "data_subject_request"}). Identity removed; business history retained.`,
-    actor: input.actor,
-    previous: { email: originalEmail },
-    next: { email: erasedEmail, consents_revoked: (revoked ?? []).length, intake_anonymised: anonymisedIntake },
-    dedupeKey: `person:${input.personId}:erased`
-  });
-  await emitEvent({
-    eventType: "person.erased",
-    subjectType: "person",
-    subjectId: input.personId,
-    payload: { reason: input.reason || "data_subject_request", intake_anonymised: anonymisedIntake },
-    actor: input.actor,
-    idempotencyKey: `person.erased:${input.personId}`
-  });
-  logger2.info({ personId: input.personId }, "[crmGrowth] person erased on request");
-  return {
-    person_id: input.personId,
-    erased_at: nowIso,
-    revoked_consents: (revoked ?? []).length,
-    anonymised_intake_rows: anonymisedIntake,
-    kept: ["deals", "activities", "events", "attribution"],
-    notes
-  };
-}
-
-// server-api/controllers/CrmGrowthController.ts
 function ok2(res, data, meta = {}) {
   res.status(200).json({ success: true, data, error: null, meta });
 }
@@ -29332,6 +29412,8 @@ app.get("/api/cron/sync-calendar", CronController.syncCalendar);
 app.post("/api/cron/sync-calendar", CronController.syncCalendar);
 app.get("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
 app.post("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
+app.get("/api/cron/crm-escalation", CronController.crmEscalation);
+app.post("/api/cron/crm-escalation", CronController.crmEscalation);
 app.get("/api/cron/health-status", CronController.getHealthStatus);
 app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);

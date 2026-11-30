@@ -282,6 +282,8 @@ async function startServer() {
   apiRouter.post("/cron/sync-calendar", CronController.syncCalendar);
   apiRouter.get("/cron/crm-sla-digest", CronController.crmSlaDigest);
   apiRouter.post("/cron/crm-sla-digest", CronController.crmSlaDigest);
+  apiRouter.get("/cron/crm-escalation", CronController.crmEscalation);
+  apiRouter.post("/cron/crm-escalation", CronController.crmEscalation);
   apiRouter.get("/cron/health-status", CronController.getHealthStatus);
   apiRouter.get("/n8n/bridge", CronController.n8nPullBridge);
   apiRouter.post("/n8n/bridge", CronController.n8nPushBridge);
