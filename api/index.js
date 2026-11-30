@@ -8537,10 +8537,13 @@ var IGNORED_IMAGE_SUBSTRINGS = [
   "site-icon",
   "avatar"
 ];
-var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new bmw|i'm in my \d+s|murdered|shooting at|celebrity|dating|horoscope|recipe|premier league|nfl|nba)\b/i;
+function normalizeApostrophes(text2) {
+  return text2.replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'");
+}
+var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
 var MARKET_RELEVANCE_REGEX = /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|bullion|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|crypto|binance|coinbase|stablecoin|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
 function isMarketRelevantStory(headline, summary, sourceName) {
-  const combined = `${headline} ${summary}`;
+  const combined = normalizeApostrophes(`${headline} ${summary}`);
   if (OFF_TOPIC_NEWS_REGEX.test(combined))
     return false;
   if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|federal reserve|european central bank|bank of england)/i.test(sourceName)) {
@@ -16229,6 +16232,7 @@ init_client();
 init_config();
 import crypto12 from "node:crypto";
 import nodemailer from "nodemailer";
+init_crmAccess();
 init_supabase();
 var VALID_CADENCES = [
   "weekend",
@@ -16511,16 +16515,9 @@ function isUuid(value) {
     value
   );
 }
-function isAuthorizedAdmin(req) {
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const provided = typeof req.headers["x-admin-key"] === "string" ? req.headers["x-admin-key"].trim() : "";
-  if (adminSecret.length >= 8 && provided === adminSecret) {
-    return true;
-  }
-  const user = req.user;
-  return Boolean(
-    user && typeof user.role === "string" && ["admin", "agent", "sales_agent"].includes(user.role)
-  );
+async function isAuthorizedAdmin(req) {
+  const principal = await resolveCrmPrincipal(req);
+  return principal.authorized && hasCrmPermission(principal, "webinars");
 }
 async function ensureWebinarTursoSchema() {
   await ensureOffloadSchema();
@@ -17035,7 +17032,7 @@ var WebinarController = class {
         });
         return;
       }
-      const includeUnpublished = isAuthorizedAdmin(req);
+      const includeUnpublished = await isAuthorizedAdmin(req);
       const { webinars } = await loadMergedWebinars({ includeUnpublished });
       const found = webinars.find(
         (w) => w.id === idOrSlug || w.slug === idOrSlug
@@ -17344,7 +17341,7 @@ Join link: ${streamUrl}`;
    * Lists all webinars (published + drafts) for CRM & CMS editing.
    */
   static async adminListWebinars(req, res) {
-    if (!isAuthorizedAdmin(req)) {
+    if (!await isAuthorizedAdmin(req)) {
       res.status(401).json({
         success: false,
         data: null,
@@ -17378,7 +17375,7 @@ Join link: ${streamUrl}`;
    * Creates or updates a rich webinar across Turso `cms_webinars` and Supabase mirrors.
    */
   static async adminSaveWebinar(req, res) {
-    if (!isAuthorizedAdmin(req)) {
+    if (!await isAuthorizedAdmin(req)) {
       res.status(401).json({
         success: false,
         data: null,
@@ -17684,7 +17681,7 @@ Join link: ${streamUrl}`;
    * Deletes a webinar from Turso `cms_webinars` and Supabase mirrors.
    */
   static async adminDeleteWebinar(req, res) {
-    if (!isAuthorizedAdmin(req)) {
+    if (!await isAuthorizedAdmin(req)) {
       res.status(401).json({
         success: false,
         data: null,
@@ -17748,7 +17745,7 @@ Join link: ${streamUrl}`;
    * Lists webinar registrants across Turso & Supabase.
    */
   static async adminListRegistrations(req, res) {
-    if (!isAuthorizedAdmin(req)) {
+    if (!await isAuthorizedAdmin(req)) {
       res.status(401).json({
         success: false,
         data: null,
@@ -17867,7 +17864,7 @@ Join link: ${streamUrl}`;
    * Never fakes `sent: true` if delivery fails.
    */
   static async adminNotifyRegistrants(req, res) {
-    if (!isAuthorizedAdmin(req)) {
+    if (!await isAuthorizedAdmin(req)) {
       res.status(401).json({
         success: false,
         data: null,
@@ -19612,6 +19609,103 @@ var JournalSyncController = class {
   }
 };
 
+// server-api/controllers/TradeShareController.ts
+init_supabase();
+init_config();
+import crypto14 from "node:crypto";
+var BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || process.env.VITE_PUBLIC_SITE_URL || "https://www.ifxtrades.com";
+async function ensureSharedCardsTable() {
+  try {
+    await supabaseAdmin.from("shared_trade_cards").select("hash").limit(1);
+  } catch {
+  }
+}
+var TradeShareController = class {
+  /**
+   * POST /api/journal/share-card
+   * Body: { symbol, direction, lots, entryPrice, exitPrice, pnl, pnlPct, winRate, profitFactor, totalTrades }
+   * Auth: Bearer token (Supabase user) — only the authenticated user can create a card
+   */
+  static async createShareCard(req, res) {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader?.startsWith("Bearer ")) {
+        res.status(401).json({ success: false, error: "Authentication required" });
+        return;
+      }
+      const token = authHeader.slice(7);
+      const { data: { user }, error: authErr } = await supabaseAdmin.auth.getUser(token);
+      if (authErr || !user) {
+        res.status(401).json({ success: false, error: "Invalid session" });
+        return;
+      }
+      const {
+        symbol = "XAUUSD",
+        direction = "BUY",
+        lots,
+        entryPrice,
+        exitPrice,
+        pnl,
+        pnlPct,
+        winRate,
+        profitFactor,
+        totalTrades
+      } = req.body;
+      const payload = `${user.id}:${symbol}:${direction}:${pnl}:${Date.now()}`;
+      const hash = crypto14.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
+      const pnlNum = Number(pnl ?? 0);
+      const badge = pnlNum >= 500 ? "\u{1F3C6} Elite Execution" : pnlNum >= 200 ? "\u{1F947} Pro Desk" : pnlNum >= 50 ? "\u26A1 Precision Entry" : pnlNum > 0 ? "\u2705 Verified Win" : "\u{1F4CB} Logged & Verified";
+      await ensureSharedCardsTable();
+      const { error: insertErr } = await supabaseAdmin.from("shared_trade_cards").upsert({
+        hash,
+        symbol: String(symbol).toUpperCase(),
+        direction: String(direction).toUpperCase(),
+        lots: lots != null ? Number(lots) : null,
+        entry_price: entryPrice != null ? Number(entryPrice) : null,
+        exit_price: exitPrice != null ? Number(exitPrice) : null,
+        pnl: pnlNum,
+        pnl_pct: pnlPct != null ? Number(pnlPct) : null,
+        win_rate: winRate != null ? Number(winRate) : null,
+        profit_factor: profitFactor != null ? Number(profitFactor) : null,
+        total_trades: totalTrades != null ? Number(totalTrades) : null,
+        badge
+      }, { onConflict: "hash" });
+      if (insertErr) {
+        logger2.error(`[TradeShare] insert error: ${insertErr.message}`);
+        res.status(500).json({ success: false, error: "Failed to create share card" });
+        return;
+      }
+      const shareUrl = `${BASE_URL}/journal/verified/${hash}`;
+      res.json({ success: true, data: { hash, shareUrl, badge } });
+    } catch (err) {
+      logger2.error(`[TradeShare] createShareCard: ${err.message}`);
+      res.status(500).json({ success: false, error: "Internal error" });
+    }
+  }
+  /**
+   * GET /api/journal/share/:hash
+   * Public — no auth needed
+   */
+  static async getShareCard(req, res) {
+    try {
+      const { hash } = req.params;
+      if (!hash || !/^[A-Za-z0-9_-]{10,20}$/.test(hash)) {
+        res.status(400).json({ success: false, error: "Invalid hash" });
+        return;
+      }
+      const { data, error } = await supabaseAdmin.from("shared_trade_cards").select("*").eq("hash", hash).gt("expires_at", (/* @__PURE__ */ new Date()).toISOString()).maybeSingle();
+      if (error || !data) {
+        res.status(404).json({ success: false, error: "Trade card not found or expired" });
+        return;
+      }
+      res.json({ success: true, data });
+    } catch (err) {
+      logger2.error(`[TradeShare] getShareCard: ${err.message}`);
+      res.status(500).json({ success: false, error: "Internal error" });
+    }
+  }
+};
+
 // server-api/controllers/StrategyBacktestController.ts
 init_config();
 var StrategyBacktestController = class {
@@ -20668,7 +20762,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
 // server-api/controllers/CustomAlgoProjectController.ts
 init_supabase();
 init_config();
-import crypto14 from "node:crypto";
+import crypto15 from "node:crypto";
 var ACTIVE_BUILD_STAGES = [
   "Rules Clarification",
   "Scope & Quote",
@@ -20686,11 +20780,11 @@ function computePayloadHash(payload) {
     project_summary: (payload.project_summary || "").trim().replace(/\s+/g, " "),
     timeline: (payload.timeline || "").trim().toLowerCase()
   };
-  return crypto14.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+  return crypto15.createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
 }
 function generateProjectReference() {
   const year = (/* @__PURE__ */ new Date()).getFullYear();
-  const randomSuffix = crypto14.randomBytes(3).toString("hex").toUpperCase();
+  const randomSuffix = crypto15.randomBytes(3).toString("hex").toUpperCase();
   return `IFX-ALG-${year}-${randomSuffix}`;
 }
 function verifyStaffAuth(req) {
@@ -20850,7 +20944,7 @@ var CustomAlgoProjectController = class {
         return;
       }
       const referenceId = generateProjectReference();
-      const newProjectId = crypto14.randomUUID();
+      const newProjectId = crypto15.randomUUID();
       const insertRecord = {
         id: newProjectId,
         reference_id: referenceId,
@@ -20897,7 +20991,7 @@ var CustomAlgoProjectController = class {
         persistedProject = insertRecord;
       }
       const activityRecord = {
-        id: crypto14.randomUUID(),
+        id: crypto15.randomUUID(),
         project_id: persistedProject.id,
         actor_id: null,
         actor_email: "system@ifxtrades.com",
@@ -21254,7 +21348,7 @@ var CustomAlgoProjectController = class {
         finalPersisted = updatedProject;
       }
       const activityRecord = {
-        id: crypto14.randomUUID(),
+        id: crypto15.randomUUID(),
         project_id: id,
         actor_id: auth.user?.id || null,
         actor_email: auth.user?.email || "staff@ifxtrades.com",
@@ -21304,7 +21398,7 @@ var CustomAlgoProjectController = class {
         return;
       }
       const activityRecord = {
-        id: crypto14.randomUUID(),
+        id: crypto15.randomUUID(),
         project_id: id,
         actor_id: auth.user?.id || null,
         actor_email: auth.user?.email || "staff@ifxtrades.com",
@@ -21624,7 +21718,7 @@ var OgImageController = class {
 // server-api/controllers/SponsorSlotController.ts
 init_client();
 init_config();
-import crypto15 from "node:crypto";
+import crypto16 from "node:crypto";
 import { desc } from "drizzle-orm";
 init_supabase();
 var VALID_DEAL_STATUSES = [
@@ -22262,7 +22356,7 @@ var SponsorSlotController = class {
       if (db) {
         try {
           await db.insert(adTelemetryEvents).values({
-            id: `evt_${crypto15.randomUUID()}`,
+            id: `evt_${crypto16.randomUUID()}`,
             placement,
             sponsorSlug,
             eventType,
@@ -22524,7 +22618,7 @@ var SponsorSlotController = class {
       const body = asRecord2(req.body);
       const paramId = typeof req.params.id === "string" && req.params.id.trim() ? req.params.id.trim() : "";
       const bodyId = readOptionalStr(body, "id");
-      const dealId = paramId || bodyId || `deal_${crypto15.randomUUID().slice(0, 12)}`;
+      const dealId = paramId || bodyId || `deal_${crypto16.randomUUID().slice(0, 12)}`;
       const isExplicitUpdate = Boolean(paramId || bodyId);
       const brandName = sanitizeEditorialText(
         readStr2(body, "brand_name", "brandName", "company_name", "companyName"),
@@ -22923,7 +23017,7 @@ var SponsorSlotController = class {
 init_config();
 init_supabase();
 init_client();
-import crypto16 from "node:crypto";
+import crypto17 from "node:crypto";
 import { desc as desc2, eq as eq3 } from "drizzle-orm";
 
 // server-api/services/crmUnifiedService.ts
@@ -23988,7 +24082,7 @@ var CrmOffloadController = class {
       const db = getOffloadDb();
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const deal = {
-        id: `b2b_${crypto16.randomUUID()}`,
+        id: `b2b_${crypto17.randomUUID()}`,
         companyName,
         contactName,
         contactEmail,
@@ -24116,7 +24210,7 @@ var CrmOffloadController = class {
 init_client();
 import fs5 from "node:fs";
 import path6 from "node:path";
-import crypto17 from "node:crypto";
+import crypto18 from "node:crypto";
 
 // server-api/services/autoImagePipeline.ts
 import fs4 from "node:fs";
@@ -24374,7 +24468,7 @@ var AdminAiOpsController = class {
         res.status(503).json({ success: false, data: null, error: "Configure TURSO_DATABASE_URL (or USE_LOCAL_SQLITE=true) to store custom feeds.", meta: {} });
         return;
       }
-      const id = `rss_${crypto17.randomUUID()}`;
+      const id = `rss_${crypto18.randomUUID()}`;
       await client.execute({
         sql: `INSERT INTO admin_rss_sources (id, url, source, category, currencies_json, impact, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         args: [id, url, source, category, JSON.stringify(currencies), impact, (/* @__PURE__ */ new Date()).toISOString()]
@@ -24436,7 +24530,7 @@ var AdminAiOpsController = class {
         args: [email]
       });
       const existingId = existing.rows?.[0]?.id ? String(existing.rows[0].id) : "";
-      const id = existingId || `seat_${crypto17.randomUUID()}`;
+      const id = existingId || `seat_${crypto18.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       if (existingId) {
         await client.execute({
@@ -24586,7 +24680,7 @@ var AdminAiOpsController = class {
         ],
         sourceDomain: "ifxtrades.com"
       };
-      const draftId = `drf_${crypto17.randomUUID()}`;
+      const draftId = `drf_${crypto18.randomUUID()}`;
       const client = await ensureOpsTables();
       if (client) {
         await client.execute({
@@ -24864,7 +24958,7 @@ ${markdown}`)) {
         imageUrl = topicImg.imageUrl;
       }
       const keyInsights = Array.isArray(body.key_insights) ? body.key_insights.map((s) => sanitizeEditorialText(String(s), 220)).filter(Boolean).slice(0, 6) : [];
-      const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto17.randomUUID().slice(0, 12)}`;
+      const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto18.randomUUID().slice(0, 12)}`;
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureOpsTables();
       if (client) {
@@ -24949,7 +25043,7 @@ ${markdown}`)) {
 // server-api/controllers/CronController.ts
 init_client();
 init_config();
-import crypto18 from "node:crypto";
+import crypto19 from "node:crypto";
 
 // server-api/services/crmGrowthService.ts
 init_supabase();
@@ -25725,7 +25819,7 @@ function timingSafeHexMatch(expectedHex, providedRaw) {
   }
   const expectedBuf = Buffer.from(expectedHex.toLowerCase(), "utf8");
   const providedBuf = Buffer.from(normalizedProvided.toLowerCase(), "utf8");
-  return expectedBuf.length === providedBuf.length && crypto18.timingSafeEqual(expectedBuf, providedBuf);
+  return expectedBuf.length === providedBuf.length && crypto19.timingSafeEqual(expectedBuf, providedBuf);
 }
 function isCronOrAdminAuthorized(req) {
   const cronSecret = (process.env.CRON_SECRET || "").trim();
@@ -25762,7 +25856,7 @@ function isN8nBridgeAuthorized(req) {
     return false;
   }
   const canonical = req.method === "GET" ? String(req.query.type || "") : JSON.stringify(asRecord3(req.body));
-  const expected = crypto18.createHmac("sha256", bridgeSecret).update(canonical).digest("hex");
+  const expected = crypto19.createHmac("sha256", bridgeSecret).update(canonical).digest("hex");
   return timingSafeHexMatch(expected, signature);
 }
 async function ensureBridgeTursoTables() {
@@ -26623,7 +26717,7 @@ var CronController = class {
           return;
         }
         const slug = slugify2(readOptStr2(body, "slug") || title);
-        const id = readOptStr2(body, "id") || `drf_${crypto18.randomUUID().slice(0, 12)}`;
+        const id = readOptStr2(body, "id") || `drf_${crypto19.randomUUID().slice(0, 12)}`;
         let persistedTurso2 = false;
         if (client) {
           await client.execute({
@@ -26735,7 +26829,7 @@ var CronController = class {
         const speakerName = sanitizeEditorialText(rawSpeaker, 100);
         const sponsorBrandName = sanitizeEditorialText(rawSponsor, 120);
         const slug = slugify2(readOptStr2(body, "slug") || title);
-        const id = readOptStr2(body, "id") || crypto18.randomUUID();
+        const id = readOptStr2(body, "id") || crypto19.randomUUID();
         const scheduledAt = readOptStr2(body, "scheduled_at", "scheduledAt") || new Date(Date.now() + 3 * 864e5).toISOString();
         const isPublished = body.is_published === void 0 ? true : Boolean(body.is_published);
         let persistedTurso2 = false;
@@ -26856,7 +26950,7 @@ var CronController = class {
       const leadType = sanitizeEditorialText(readStr3(body, "lead_type", "leadType") || "external", 40) || "external";
       const segment = sanitizeEditorialText(readStr3(body, "segment") || "trader", 40) || "trader";
       const stage2 = sanitizeEditorialText(readStr3(body, "stage") || "NEW", 32).toUpperCase() || "NEW";
-      const leadId = readOptStr2(body, "id") || `lead_${crypto18.randomUUID().slice(0, 12)}`;
+      const leadId = readOptStr2(body, "id") || `lead_${crypto19.randomUUID().slice(0, 12)}`;
       let persistedTurso = false;
       const offloadDb = getOffloadDb();
       if (offloadDb) {
@@ -26945,7 +27039,7 @@ var CronController = class {
 
 // server-api/controllers/SiteControlController.ts
 init_client();
-import crypto19 from "node:crypto";
+import crypto20 from "node:crypto";
 init_supabase();
 init_config();
 var DEFAULT_SITE_CONFIG = {
@@ -27207,7 +27301,7 @@ var SiteControlController = class {
         res.status(400).json({ success: false, data: null, error: "Provide a valid image file or URL.", meta: {} });
         return;
       }
-      const id = `asset_${crypto19.randomUUID()}`;
+      const id = `asset_${crypto20.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
       const client = await ensureSiteControlTables();
@@ -27318,7 +27412,7 @@ var SiteControlController = class {
         });
         return;
       }
-      const id = `alert_${crypto19.randomUUID()}`;
+      const id = `alert_${crypto20.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureSiteControlTables();
       if (client) {
@@ -28733,6 +28827,8 @@ app.post("/api/journal/ai-debrief", authenticate2, JournalSyncController.getAiDe
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
+app.post("/api/journal/share-card", authenticate2, TradeShareController.createShareCard);
+app.get("/api/journal/share/:hash", TradeShareController.getShareCard);
 app.post("/api/leads", LeadController.submitLead);
 app.post("/api/v2/intake", IntakeController.capture);
 app.get("/api/v2/intake", requireCrmPermission("leads"), IntakeController.list);

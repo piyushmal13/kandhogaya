@@ -22,6 +22,7 @@ import {
   containsForbiddenBranding,
   sanitizeEditorialText,
 } from "../services/validationPipeline";
+import { hasCrmPermission, resolveCrmPrincipal } from "../utils/crmAccess";
 import { supabaseAdmin } from "../utils/supabase";
 
 export type WebinarCadence = "weekend" | "one_off" | "recurring";
@@ -424,21 +425,9 @@ function isUuid(value: string): boolean {
   );
 }
 
-function isAuthorizedAdmin(req: Request): boolean {
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const provided =
-    typeof req.headers["x-admin-key"] === "string"
-      ? req.headers["x-admin-key"].trim()
-      : "";
-  if (adminSecret.length >= 8 && provided === adminSecret) {
-    return true;
-  }
-  const user = (req as AuthenticatedRequest).user;
-  return Boolean(
-    user &&
-      typeof user.role === "string" &&
-      ["admin", "agent", "sales_agent"].includes(user.role)
-  );
+async function isAuthorizedAdmin(req: Request): Promise<boolean> {
+  const principal = await resolveCrmPrincipal(req);
+  return principal.authorized && hasCrmPermission(principal, "webinars");
 }
 
 async function ensureWebinarTursoSchema(): Promise<Client | null> {
@@ -1042,7 +1031,7 @@ export class WebinarController {
         return;
       }
 
-      const includeUnpublished = isAuthorizedAdmin(req);
+      const includeUnpublished = await isAuthorizedAdmin(req);
       const { webinars } = await loadMergedWebinars({ includeUnpublished });
       const found = webinars.find(
         (w) => w.id === idOrSlug || w.slug === idOrSlug
@@ -1404,7 +1393,7 @@ export class WebinarController {
    * Lists all webinars (published + drafts) for CRM & CMS editing.
    */
   static async adminListWebinars(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
+    if (!(await isAuthorizedAdmin(req))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -1441,7 +1430,7 @@ export class WebinarController {
    * Creates or updates a rich webinar across Turso `cms_webinars` and Supabase mirrors.
    */
   static async adminSaveWebinar(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
+    if (!(await isAuthorizedAdmin(req))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -1786,7 +1775,7 @@ export class WebinarController {
    * Deletes a webinar from Turso `cms_webinars` and Supabase mirrors.
    */
   static async adminDeleteWebinar(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
+    if (!(await isAuthorizedAdmin(req))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -1859,7 +1848,7 @@ export class WebinarController {
    * Lists webinar registrants across Turso & Supabase.
    */
   static async adminListRegistrations(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
+    if (!(await isAuthorizedAdmin(req))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -2000,7 +1989,7 @@ export class WebinarController {
    * Never fakes `sent: true` if delivery fails.
    */
   static async adminNotifyRegistrants(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
+    if (!(await isAuthorizedAdmin(req))) {
       res.status(401).json({
         success: false,
         data: null,

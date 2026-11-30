@@ -10,7 +10,9 @@ export interface WebinarItem {
   speaker_name: string;
   sponsor_broker_name: string;
   scheduled_at: string;
+  status?: "upcoming" | "live" | "past";
   stream_or_join_url?: string;
+  recording_url?: string | null;
   is_published?: boolean;
 }
 
@@ -127,14 +129,28 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
             <div key={n} className="h-64 rounded-2xl bg-[#0D121D] border border-white/[0.08] animate-pulse" />
           ))}
         </div>
+      ) : webinars.length === 0 ? (
+        <div className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-8 text-center">
+          <p className="font-mono text-xs uppercase tracking-widest text-[#D4AF37]">
+            Desk Schedule Pending
+          </p>
+          <p className="mt-2 text-sm text-slate-300">
+            No live broker-sponsored briefings are currently scheduled. New institutional sessions are published in the CRM schedule.
+          </p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {webinars.map(webinar => {
             const date = new Date(webinar.scheduled_at);
-            const dateStr = Number.isFinite(date.getTime())
+            const ts = date.getTime();
+            const isPast =
+              webinar.status === "past" ||
+              (Number.isFinite(ts) && ts < Date.now() - 3 * 3600 * 1000);
+            const isLive = webinar.status === "live";
+            const dateStr = Number.isFinite(ts)
               ? date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
               : "Upcoming Sunday";
-            const timeStr = Number.isFinite(date.getTime())
+            const timeStr = Number.isFinite(ts)
               ? date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" })
               : "14:00 UTC";
 
@@ -150,9 +166,19 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
                       <Building2 className="w-3 h-3 text-[#D4AF37]" />
                       Sponsor: {webinar.sponsor_broker_name || "Tier-1 Partner Desk"}
                     </span>
-                    <span className="text-[10px] font-mono text-[#D4AF37] font-bold px-2 py-0.5 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/20 uppercase">
-                      100% Free Pass
-                    </span>
+                    {isLive ? (
+                      <span className="text-[10px] font-mono text-emerald-400 font-bold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 uppercase">
+                        Live Now
+                      </span>
+                    ) : isPast ? (
+                      <span className="text-[10px] font-mono text-slate-400 font-bold px-2 py-0.5 rounded bg-white/[0.04] border border-white/10 uppercase">
+                        Session Completed
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-mono text-[#D4AF37] font-bold px-2 py-0.5 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/20 uppercase">
+                        100% Free Pass
+                      </span>
+                    )}
                   </div>
 
                   {/* Title */}
@@ -184,17 +210,46 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
 
                 {/* CTA */}
                 <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Direct Calendar Invite
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => openRegistrationModal(webinar)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-wider hover:bg-[#e6c86e] transition-all shadow-md shadow-[#D4AF37]/10 cursor-pointer"
-                  >
-                    Register 1-Click
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  {isPast ? (
+                    <>
+                      <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
+                        Archived Briefing
+                      </span>
+                      {webinar.recording_url ? (
+                        <a
+                          href={webinar.recording_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] font-bold text-xs uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#06080D] transition-all"
+                        >
+                          Watch Replay
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <a
+                          href="/webinars"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37]/40 hover:text-white transition-all"
+                        >
+                          View Schedule
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Direct Calendar Invite
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openRegistrationModal(webinar)}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4AF37] text-[#06080D] font-bold text-xs uppercase tracking-wider hover:bg-[#e6c86e] transition-all shadow-md shadow-[#D4AF37]/10 cursor-pointer"
+                      >
+                        {isLive ? "Join Live" : "Register 1-Click"}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             );

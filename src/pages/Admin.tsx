@@ -508,7 +508,7 @@ export const Admin: React.FC = () => {
           <span className="font-bold text-sm tracking-tight text-white">IFX<span className="text-[#D4AF37]">Trades</span></span>
           <span className="text-white/20">|</span>
           <span className="font-mono text-xs text-white/60 uppercase tracking-wider truncate">
-            {sessionInfo.email || CRM_OWNER_EMAIL} · {sessionInfo.role}
+            {sessionInfo.email || "Authenticated desk seat"} · {sessionInfo.role}
           </span>
         </div>
         <button onClick={() => void logout()} className="flex items-center gap-1.5 text-xs font-mono text-white/50 hover:text-white transition-colors shrink-0 cursor-pointer">

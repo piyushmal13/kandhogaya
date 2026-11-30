@@ -169,34 +169,48 @@ describe("Ecosystem Backend Controllers - Community, Webinars, Promotions & CRM 
     });
 
     it("refuses to create a CRM contact without an owner or seat identity", async () => {
-      const { req, res } = createMockReqRes({
-        body: { email: "operator@hedgefund.sg", segment: "b2b_client" }
-      });
-      await CrmController.identifyContact(req, res);
+      const crmAccess = await import("../../../server-api/utils/crmAccess");
+      const spy = vi.spyOn(crmAccess, "resolveOwnerUserId").mockResolvedValueOnce(null);
+      try {
+        const { req, res } = createMockReqRes({
+          body: { email: "operator@hedgefund.sg", segment: "b2b_client" }
+        });
+        await CrmController.identifyContact(req, res);
 
-      // Previously this returned 200 + a fabricated `sim-contact-<ts>` id.
-      expect([409, 503]).toContain(res.statusCode);
-      expect(res.data.success).toBe(false);
+        // Previously this returned 200 + a fabricated `sim-contact-<ts>` id.
+        expect([409, 503]).toContain(res.statusCode);
+        expect(res.data.success).toBe(false);
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it("never fabricates a contact id when storage is unavailable", async () => {
-      const { req, res } = createMockReqRes({
-        body: {
-          email: "operator@hedgefund.sg",
-          name: "Sovereign Operator",
-          phone_or_telegram: "+65 9123 4567",
-          segment: "b2b_client",
-          utm_source: "linkedin_macro",
-          utm_campaign: "q4_algo_pilot"
-        }
+      const sbMod = await import("../../../server-api/utils/supabase");
+      const fromSpy = vi.spyOn(sbMod.supabaseAdmin, "from").mockImplementationOnce(() => {
+        throw new Error("storage unavailable");
       });
-      req.crmPrincipal = { authorized: true, userId: "33333333-3333-3333-3333-333333333333", email: "seat@ifxtrades.com", role: "ACCOUNT_MANAGER", permissions: ["leads"] };
+      try {
+        const { req, res } = createMockReqRes({
+          body: {
+            email: "operator@hedgefund.sg",
+            name: "Sovereign Operator",
+            phone_or_telegram: "+65 9123 4567",
+            segment: "b2b_client",
+            utm_source: "linkedin_macro",
+            utm_campaign: "q4_algo_pilot"
+          }
+        });
+        req.crmPrincipal = { authorized: true, userId: "33333333-3333-3333-3333-333333333333", email: "seat@ifxtrades.com", role: "ACCOUNT_MANAGER", permissions: ["leads"] };
 
-      await CrmController.identifyContact(req, res);
+        await CrmController.identifyContact(req, res);
 
-      expect([403, 503]).toContain(res.statusCode);
-      expect(res.data.success).toBe(false);
-      expect(JSON.stringify(res.data)).not.toContain("sim-contact");
+        expect([403, 503]).toContain(res.statusCode);
+        expect(res.data.success).toBe(false);
+        expect(JSON.stringify(res.data)).not.toContain("sim-contact");
+      } finally {
+        fromSpy.mockRestore();
+      }
     });
   });
 
