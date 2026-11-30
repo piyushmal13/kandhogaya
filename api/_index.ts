@@ -67,13 +67,16 @@ const getSupabaseUrl = (): string =>
   "https://placeholder.supabase.co";
 const getSupabaseAnonKey = (): string =>
   getEnv("VITE_SUPABASE_ANON_KEY") ||
+  getEnv("VITE_SUPABASE_PUBLISHABLE_KEY") ||
   getEnv("SUPABASE_ANON_KEY") ||
+  getEnv("SUPABASE_PUBLISHABLE_KEY") ||
   getEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") ||
   getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY") ||
   "placeholder";
 const getSupabaseServiceKey = (): string | undefined =>
   getEnv("SUPABASE_SERVICE_ROLE_KEY") ||
   getEnv("SUPABASE_SERVICE_KEY") ||
+  getEnv("SUPABASE_SECRET_KEY") ||
   undefined;
 const getAdminSecretKey = (): string => (getEnv("ADMIN_SECRET_KEY") || "").trim();
 
