@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, ArrowRight, FileText, Calculator, Building2, Radio, BookOpen } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 
 interface SearchHit {
   id: string;
@@ -104,60 +105,62 @@ export const Search: React.FC = () => {
         description="Search across IFXTrades macro market intelligence briefings, quantitative research, 10 forex calculators, broker benchmarks, and Tradebook documentation."
         path="/search"
       />
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pt-8 pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto space-y-8">
-          <header className="space-y-4">
-            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#D4AF37]">
-              Universal Desk Search
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Search Market Briefings, Tools &amp; Brokers
-            </h1>
-            <form onSubmit={handleSubmit} className="relative flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <SearchIcon className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search XAUUSD, FOMC, CPI, Risk Auditor, IC Markets, Tradebook..."
-                  className="w-full rounded-xl border border-white/15 bg-[#0D121D] pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-slate-500 focus:border-[#D4AF37] focus:outline-none"
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-6 py-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] text-xs font-bold uppercase tracking-wider cursor-pointer shrink-0"
-              >
-                Search Desk
-              </button>
-            </form>
-
-            <div className="flex flex-wrap gap-2 pt-1">
-              {(["all", "intelligence", "blog", "calculator", "broker", "academy"] as const).map((tab) => (
+      <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
+        <PageHero
+          eyebrow="Universal Desk Search"
+          title="Search Market Briefings,"
+          accentTitle="Tools & Brokers"
+          description="Search across macro briefings, quantitative studies, 10 forex calculators, regulated broker benchmarks, and Tradebook tools."
+          bottomSlot={
+            <div className="space-y-4">
+              <form onSubmit={handleSubmit} className="relative flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <SearchIcon className="w-4 h-4 text-[#94A3B8] absolute left-4 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search XAUUSD, FOMC, CPI, Risk Auditor, IC Markets, Tradebook..."
+                    className="w-full rounded-xl border border-white/20 bg-[#0E1628] pl-11 pr-4 py-3 text-sm text-white placeholder:text-[#94A3B8] focus:border-[#D4AF37] focus:outline-none"
+                  />
+                </div>
                 <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setFilter(tab)}
-                  className={`px-3.5 py-1.5 rounded-lg font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
-                    filter === tab
-                      ? "bg-[#D4AF37] text-[#06080D] font-bold"
-                      : "border border-white/10 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
-                  }`}
+                  type="submit"
+                  className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] text-xs font-bold uppercase tracking-wider cursor-pointer shrink-0"
                 >
-                  {tab === "all" ? "All Results" : tab}
+                  Search Desk
                 </button>
-              ))}
-            </div>
-          </header>
+              </form>
 
+              <div className="flex flex-wrap gap-2">
+                {(["all", "intelligence", "blog", "calculator", "broker", "academy"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setFilter(tab)}
+                    className={`px-3.5 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
+                      filter === tab
+                        ? "bg-[#D4AF37] text-[#06080D] font-bold"
+                        : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40"
+                    }`}
+                  >
+                    {tab === "all" ? "All Results" : tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+          }
+        />
+
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
           <section aria-label="Search results" className="space-y-3">
             {loading && combined.length === 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-10 text-center font-mono text-xs text-slate-400">
+              <div className="rounded-2xl border border-white/[0.12] bg-[#0E1628] p-10 text-center font-mono text-xs text-[#CBD5E1]">
                 Searching index...
               </div>
             ) : combined.length === 0 ? (
-              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-10 text-center space-y-3">
-                <p className="text-sm text-slate-300">
+              <div className="rounded-2xl border border-white/[0.12] bg-[#0E1628] p-10 text-center space-y-3">
+                <p className="text-sm text-[#CBD5E1]">
                   No indexed entries matched &ldquo;{query}&rdquo;.
                 </p>
                 <div className="flex flex-wrap justify-center gap-3">
@@ -174,22 +177,22 @@ export const Search: React.FC = () => {
                 <Link
                   key={`${item.type}-${item.url}`}
                   to={item.url}
-                  className="group block rounded-2xl border border-white/10 bg-[#0D121D] p-5 hover:border-[#D4AF37]/45 transition-all"
+                  className="group block rounded-2xl border border-white/[0.12] bg-[#0E1628] p-5 hover:border-[#D4AF37]/45 transition-all"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
                         {iconFor(item.type)}
                         <span>{item.badge || item.type}</span>
                       </div>
                       <h2 className="text-base sm:text-lg font-semibold text-white group-hover:text-[#D4AF37] transition-colors">
                         {item.title}
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-300 line-clamp-2">
+                      <p className="text-xs sm:text-sm text-[#CBD5E1] line-clamp-2">
                         {item.summary}
                       </p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#D4AF37] shrink-0 mt-1 transition-colors" />
+                    <ArrowRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#D4AF37] shrink-0 mt-1 transition-colors" />
                   </div>
                 </Link>
               ))

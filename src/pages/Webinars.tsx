@@ -32,6 +32,7 @@ function buildWebinarGoogleCalendarUrl(webinar: NormalizedWebinar): string {
 import { useWebinars } from "@/hooks/useWebinars";
 import { WebinarCardSkeleton } from "@/components/ui/Skeleton";
 import { PageMeta } from "@/components/site/PageMeta";
+import { PageHero } from "@/components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { Webinar } from "@/types";
 
@@ -279,27 +280,23 @@ export const Webinars: React.FC = () => {
         ]}
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 pt-5 pb-16 sm:px-6 lg:px-8">
-        {/* Compact Executive Header */}
-        <div className="flex flex-col justify-between gap-3 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
-          <div className="max-w-2xl space-y-1.5">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-              Live Sessions &amp; Partner Briefings
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
-              Webinars &amp; Strategy Briefings
-            </h1>
-            <p className="text-xs sm:text-sm text-[#CBD5E1]">
-              Weekend macro breakdowns, live risk reviews, and archived session replays.
-            </p>
-          </div>
-          <Link
-            to="/academy#curriculum-tracks"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/[0.08] px-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D] self-start sm:self-auto"
-          >
-            <BookOpen className="h-3.5 w-3.5" /> Free Track 01 Manual
-          </Link>
-        </div>
+      <div className="min-h-screen bg-transparent pb-16">
+        <PageHero
+          eyebrow="Live Sessions & Partner Briefings"
+          title="Webinars &"
+          accentTitle="Strategy Briefings"
+          description="Weekend macro breakdowns, live risk reviews, and archived session replays co-hosted with vetted tier-1 institutional venues."
+          actions={
+            <Link
+              to="/academy#curriculum-tracks"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/[0.12] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+            >
+              <BookOpen className="h-3.5 w-3.5" /> Free Track 01 Manual
+            </Link>
+          }
+        />
+
+        <div className="relative z-10 mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
 
         {/* Webinars Grid Section - Immediately Above the Fold on Mobile */}
         <div className="space-y-6">
@@ -341,13 +338,9 @@ export const Webinars: React.FC = () => {
           ) : filteredWebinars.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filteredWebinars.map((webinar) => (
-                <motion.article
+                <article
                   key={webinar.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.25 }}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] transition hover:border-[#D4AF37]/40"
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0E1628] transition hover:border-[#D4AF37]/45"
                 >
                   <Link
                     to={`/webinars/${encodeURIComponent(webinar.id)}`}
@@ -495,14 +488,38 @@ export const Webinars: React.FC = () => {
                       </div>
                     </div>
                   </Link>
-                </motion.article>
+                </article>
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-white/10 bg-[#0D121D] py-16 text-center">
-              <p className="text-sm font-medium text-[#CBD5E1]">
-                No webinars currently scheduled in this category.
+            <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0E1628] px-6 py-12 text-center space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+                <Calendar className="h-3.5 w-3.5" /> Sunday Live Briefing Schedule
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-white">
+                {activeTab === "upcoming"
+                  ? "Weekly Sunday Macro Desk Briefings Open Shortly"
+                  : "Session Replays & Strategy Archives Available in Academy"}
+              </h2>
+              <p className="mx-auto max-w-xl text-sm text-[#CBD5E1]">
+                {activeTab === "upcoming"
+                  ? "Every Sunday our macro and systems leads break down FOMC policy expectations, XAU/USD liquidity zones, and prop-firm drawdown controls. Explore live macro catalysts or start Track 01 in the meantime."
+                  : "Browse past technical workshop notes or jump straight into our structured 6-lesson Open Desk Manual while new recordings finish encoding."}
               </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <Link
+                  to="/calendar"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91]"
+                >
+                  Open Macro Calendar <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  to="/academy#curriculum-tracks"
+                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#06080D]/60 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/50"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#D4AF37]" /> Free Track 01 Manual
+                </Link>
+              </div>
             </div>
           )}
         </div>
@@ -511,10 +528,11 @@ export const Webinars: React.FC = () => {
         <BrokerSponsorSlot placement="webinar_sponsor_banner" />
 
         {/* Non-Broker Compliance Notice */}
-        <footer className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 text-center text-xs leading-relaxed text-slate-400">
+        <footer className="rounded-2xl border border-white/10 bg-[#0E1628] p-5 text-center text-xs leading-relaxed text-[#CBD5E1]">
           IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
         </footer>
       </div>
+    </div>
     </div>
   );
 };

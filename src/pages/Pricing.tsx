@@ -17,6 +17,8 @@ import {
   Gift
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
+import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { USDT_NETWORKS } from "../config/cryptoAddresses";
@@ -37,7 +39,7 @@ export const Pricing: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-8 pb-16 md:pt-10 md:pb-24 px-4 sm:px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-transparent text-[#F8FAFC] selection:bg-[#D4AF37]/30 relative overflow-x-clip">
       <PageMeta
         title="Transparent Pricing — $10/mo Tradebook Pro & Custom Algo Engineering | IFXTrades"
         description="Free Tradebook Starter + Risk Auditor, recurring $10/month Tradebook Pro Pass (USDT/USDC), and white-box custom algorithmic software development."
@@ -51,53 +53,43 @@ export const Pricing: React.FC = () => {
         ]}
       />
 
-      {/* Atmospheric Radial Lights */}
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-[1400px] h-[550px] bg-[radial-gradient(ellipse_at_top,rgba(198,168,90,0.06)_0%,transparent_70%)]" />
-        <div className="absolute bottom-0 right-0 w-[500px] h-[400px] bg-[radial-gradient(ellipse_at_bottom_right,rgba(15,20,29,0.8),transparent_70%)]" />
-      </div>
-
-      <div className="max-w-7xl mx-auto relative z-10 space-y-16">
-
-        {/* Header Block */}
-        <div className="text-center space-y-5 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
-            <Layers className="w-3.5 h-3.5" />
-            Transparent Commercial Tracks
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-[#F8FAFC] uppercase tracking-tight leading-[1.05]">
-            Institutional <br />
-            <span className="italic font-serif text-[#D4AF37]">Commercial Structure.</span>
-          </h1>
-
-          <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed max-w-2xl mx-auto font-normal">
-            No retail hidden fees or forced upsells. Clear, deterministic commercial terms for quantitative macroeconomic intelligence and production-grade MQL5 algorithmic software.
-          </p>
-
-          {/* Track Switcher */}
-          <div className="flex items-center justify-center gap-3 pt-6">
-            <button
-              onClick={() => setActiveCommercialTrack("research")}
-              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${activeCommercialTrack === "research"
-                ? "bg-[#D4AF37] text-[#06080D] shadow-lg shadow-[#D4AF37]/20"
-                : "border border-white/10 bg-[#0D121D] text-white/50 hover:text-white"
+      <div className="pb-24">
+        <PageHero
+          eyebrow="Transparent Commercial Tracks"
+          title="Institutional Plans &"
+          accentTitle="Custom Engineering"
+          description="Zero hidden platform fees or forced signal upsells. Clear terms across Tradebook Pro ($10 / 30 days) and bespoke MQL4/MQL5/Python/PineScript builds."
+          bottomSlot={
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveCommercialTrack("research")}
+                className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 font-mono text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
+                  activeCommercialTrack === "research"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "border border-white/15 bg-[#0E1628] text-[#E2E8F0] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
-            >
-              <Building className="w-4 h-4" /> Track A: Pro Desk Research
-            </button>
-
-            <button
-              onClick={() => setActiveCommercialTrack("licensing")}
-              className={`px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 ${activeCommercialTrack === "licensing"
-                ? "bg-[#D4AF37] text-[#06080D] shadow-lg shadow-[#D4AF37]/20"
-                : "border border-white/10 bg-[#0D121D] text-white/50 hover:text-white"
+              >
+                <Building className="h-3.5 w-3.5 shrink-0" />
+                <span>Track A: Tradebook Pro &amp; Desk</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveCommercialTrack("licensing")}
+                className={`inline-flex h-10 items-center gap-2 rounded-lg px-4 font-mono text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
+                  activeCommercialTrack === "licensing"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "border border-white/15 bg-[#0E1628] text-[#E2E8F0] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
-            >
-              <Cpu className="w-4 h-4" /> Track B: Custom Algo Engineering
-            </button>
-          </div>
-        </div>
+              >
+                <Cpu className="h-3.5 w-3.5 shrink-0" />
+                <span>Track B: Custom Algo Engineering</span>
+              </button>
+            </div>
+          }
+        />
+
+      <div className="mx-auto max-w-[1440px] relative z-10 px-4 pt-10 sm:px-6 lg:px-10 space-y-14">
 
         {/* ── TRACK A: IFX PRO DESK RESEARCH ── */}
         {activeCommercialTrack === "research" && (
@@ -113,9 +105,9 @@ export const Pricing: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
 
               {/* Free Wire Tier */}
-              <div className="rounded-3xl border border-white/10 bg-[#0D121D] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+              <div className="rounded-3xl border border-white/[0.14] bg-[#0E1628] p-8 sm:p-10 flex flex-col justify-between space-y-8">
                 <div className="space-y-6">
-                  <div className="inline-block px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[9px] font-mono text-white/60 uppercase">
+                  <div className="inline-block px-3 py-1 rounded-full bg-white/[0.06] border border-white/15 text-[10px] font-mono text-[#CBD5E1] uppercase">
                     Open Community
                   </div>
                   <div>
@@ -128,7 +120,7 @@ export const Pricing: React.FC = () => {
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-4xl font-black text-[#F8FAFC]">$0</span>
-                    <span className="text-xs text-white/40 uppercase font-mono">/ Forever</span>
+                    <span className="text-xs text-[#94A3B8] uppercase font-mono">/ Forever</span>
                   </div>
 
                   {/* Feature checklist */}
@@ -151,8 +143,8 @@ export const Pricing: React.FC = () => {
                       "Custom algo milestone scoping",
                       "The IFX Traders Manual full PDF release"
                     ].map((feature, i) => (
-                      <div key={i} className="flex items-center gap-3 text-xs text-white/20">
-                        <X className="w-4 h-4 text-white/20 shrink-0" />
+                      <div key={i} className="flex items-center gap-3 text-xs text-[#94A3B8]">
+                        <X className="w-4 h-4 text-[#94A3B8] shrink-0" />
                         <span>{feature}</span>
                       </div>
                     ))}
@@ -331,7 +323,7 @@ export const Pricing: React.FC = () => {
                   <div className="text-sm font-semibold text-white">Quoted per agreed technical specification</div>
                 </div>
                 <Link
-                  to="/solutions/custom"
+                  to="/algorithms#project-review"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#D4AF37]/25 cursor-pointer"
                 >
                   Request a project review <ArrowRight className="w-3.5 h-3.5" />
@@ -340,6 +332,9 @@ export const Pricing: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* Industry Comparison Matrix */}
+        <CompetitiveMatrix />
 
         {/* Accepted Settlement Rails */}
         <div className="p-8 rounded-3xl border border-white/[0.06] bg-[#0D121D] max-w-4xl mx-auto space-y-4 text-center">
@@ -359,11 +354,12 @@ export const Pricing: React.FC = () => {
         </div>
 
         {/* Legal Disclaimer */}
-        <div className="text-center text-[10px] text-[#CBD5E1]/60 max-w-2xl mx-auto space-y-1">
+        <div className="text-center text-[10px] text-[#94A3B8] max-w-2xl mx-auto space-y-1">
           <p>IFXTrades is a financial technology, quantitative market research, and broker growth firm. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p>
           <p>All sales of downloadable software and digital research services are governed by our Terms of Service.</p>
         </div>
 
+      </div>
       </div>
 
       {/* Checkout Modal */}

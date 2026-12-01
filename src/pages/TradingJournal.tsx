@@ -40,6 +40,7 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { ProUpgradeModal } from "../components/journal/ProUpgradeModal";
 import { Mt5QuickTicket, type QuickTicketSubmit } from "../components/journal/Mt5QuickTicket";
+import { PageHero } from "../components/institutional/PageHero";
 import {
   analyzeTradebookDiagnostics,
   DEFAULT_DESK_RULES,
@@ -1098,45 +1099,34 @@ export const TradingJournal: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-6 pb-14 sm:pt-8 sm:pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-10">
-
-        {/* Header Hero Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-              Tradebook &amp; Risk Diary
-            </div>
-            <h1 className="text-2xl leading-tight font-semibold text-[#F8FAFC] tracking-tight sm:text-4xl">
-              Tradebook <span className="text-[#D4AF37]">performance &amp; review</span>
-            </h1>
-            <p className="text-xs sm:text-sm text-white/60 max-w-xl">
-              Review your execution history, track drawdowns, and import MT4/MT5 statements. Performance summaries are calculated from the records you add or import.
-            </p>
-          </div>
-
-          {/* Quick Import & Pro Pass Actions */}
-          <div className="grid grid-cols-2 items-center gap-2.5 sm:flex sm:flex-wrap">
+    <div className="min-h-screen bg-transparent text-[#CBD5E1] pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
+      <PageHero
+        eyebrow="Tradebook & Risk Diary"
+        title="Tradebook"
+        accentTitle="performance & review"
+        description="Review execution history, audit MAE/MFE risk exposure, and import MT4/MT5 statements. Every summary calculates directly from verified entries."
+        actions={
+          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
             {!user && (
               <button
                 type="button"
                 onClick={() => setDemoMode((v) => !v)}
-                className={`px-4 py-2.5 rounded-xl border font-bold text-xs uppercase tracking-wider transition-all ${
+                className={`px-3.5 py-2.5 rounded-xl border font-bold text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
                   demoMode
                     ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
                     : "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/20"
                 }`}
               >
-                {demoMode ? "Exit Demo Ledger" : "Load Sample Tradebook (Demo)"}
+                {demoMode ? "Exit Demo Ledger" : "Sample Ledger"}
               </button>
             )}
             {!proUnlocked ? (
               <button
                 type="button"
                 onClick={() => setProShowcaseOpen(true)}
-                className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] text-[#F8FAFC] font-bold text-xs uppercase tracking-wider backdrop-blur-md hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+                className="px-3.5 py-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/[0.12] text-[#F8FAFC] font-bold text-[11px] uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
               >
-                Upgrade Pro ($10/mo | 30d)
+                Upgrade Pro ($10/mo)
               </button>
             ) : (
               <>
@@ -1144,30 +1134,39 @@ export const TradingJournal: React.FC = () => {
                   type="button"
                   disabled={reportSending}
                   onClick={() => void handleSendMonthlyReport()}
-                  className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] text-[#F8FAFC] font-bold text-xs uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] text-[#F8FAFC] font-bold text-[11px] uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer disabled:opacity-50"
                 >
-                  {reportSending ? "Sending Report..." : "Email Monthly Report"}
+                  {reportSending ? "Sending Report..." : "Email Report"}
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2.5 rounded-xl border border-white/15 bg-[#0D121D] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37] cursor-pointer"
+                  className="px-3.5 py-2.5 rounded-xl border border-white/20 bg-[#0E1628] text-slate-100 font-bold text-[11px] uppercase tracking-wider hover:border-[#D4AF37] cursor-pointer"
                 >
-                  Print PDF Tear Sheet
+                  Print Tear Sheet
                 </button>
               </>
             )}
-            <button type="button" onClick={() => openTradeForm()} className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/[0.03] text-slate-200 font-bold text-xs uppercase tracking-wider hover:border-[#D4AF37]/50 cursor-pointer">Add Trade</button>
+            <button
+              type="button"
+              onClick={() => openTradeForm()}
+              className="px-3.5 py-2.5 rounded-xl border border-white/20 bg-[#0E1628] text-slate-100 font-bold text-[11px] uppercase tracking-wider hover:border-[#D4AF37]/50 cursor-pointer"
+            >
+              Add Trade
+            </button>
             <button
               type="button"
               onClick={() => setStatementImportOpen(true)}
-              className="px-4 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Upload className="w-4 h-4" />
-              Import Statement
+              <Upload className="w-3.5 h-3.5" />
+              Import MT4/5
             </button>
           </div>
-        </div>
+        }
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 sm:space-y-8">
 
         {/* Compact App Shortcut Install Popup (Mobile & Desktop) */}
         {!installDismissed && (

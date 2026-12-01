@@ -1,95 +1,92 @@
 import React from "react";
-import { Check, X, ShieldAlert, ShieldCheck, Zap, Lock, DollarSign } from "lucide-react";
+import { Check, X, ShieldCheck, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export const CompetitiveMatrix: React.FC = () => {
   const comparisonRows = [
     {
-      feature: "Monthly Software Licensing Cost",
-      ifx: "$0/mo (Subsidized via Vetted Partner) or $10 Manual",
-      legacy: "$100 to $1,000 / month recurring SaaS fee",
-      advantage: true
+      feature: "Total Ecosystem Cost",
+      ifx: "$0 Core Tools (10 Calculators, Auditor, News) · $10/30d Tradebook Pro",
+      legacy: "$39 to $99/month per tool (journal + backtester + news terminal split)",
     },
     {
-      feature: "MT5 Master-Password Custody",
-      ifx: "Zero-Password Sharing (Encrypted Local Gateway Token)",
-      legacy: "Requires handing master trading credentials to cloud web app",
-      advantage: true
+      feature: "MT5 Security & Custody",
+      ifx: "Zero Broker Passwords Shared (Encrypted Local Gateway Token)",
+      legacy: "Cloud web apps often require investor/master account credentials",
     },
     {
-      feature: "Maximum Drawdown Profile",
-      ifx: "<4.5% Max Drawdown (Prop-Firm Certified Mode)",
-      legacy: "20% to 45% unchecked drawdown (Account blown risk)",
-      advantage: true
+      feature: "On-Terminal Prop Guardrails",
+      ifx: "IFXTradesGateway v2.50 EA + MAE/MFE Optimizer + <4.5% Daily Loss Breaker",
+      legacy: "Passive post-trade charts only — zero active lot or drawdown clamping",
     },
     {
-      feature: "High-Impact Macro News Handling",
-      ifx: "Automated CPI / NFP Event Volatility Kill-Switch",
-      legacy: "Trades blind through slippage and spread spikes",
-      advantage: true
+      feature: "Market Research & Macro Feed",
+      ifx: "1,400–2,200w Institutional Briefings, Scenario Tables & Google Calendar Sync",
+      legacy: "2-sentence thin RSS headlines buried under display banners & popups",
     },
     {
-      feature: "Broker Compatibility & Spreads",
-      ifx: "Raw 0.0 Pip ECN with Automated Weekly IB Cash Rebates",
-      legacy: "Locked to affiliate brokers with hidden markup spreads",
-      advantage: true
+      feature: "Algorithm Code Ownership",
+      ifx: "100% White-Box Source Code in MQL4, MQL5, Python, PineScript & cTrader",
+      legacy: "Locked compiled binaries or monthly licensing rent without source handover",
     },
     {
-      feature: "Strategy Verification & Backtesting",
-      ifx: "Script Risk Review for Pine Script & MQL5 code",
-      legacy: "Closed-box black box with zero independent verification",
-      advantage: true
-    }
+      feature: "Track Record Verification",
+      ifx: "SHA-256 Server-Verified Execution Cards + Regulated ECN Broker Benchmarks",
+      legacy: "Unverified social screenshots and opaque affiliate broker markups",
+    },
   ];
 
   return (
-    <section className="py-24 bg-[#06080D] relative border-t border-white/[0.06]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-16">
-        
-        {/* Section Header */}
-        <div className="text-center space-y-4 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-black uppercase tracking-[0.25em]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Competitive Moat
+    <section className="border-b border-white/[0.10] bg-[#070B14] px-4 py-14 sm:px-8 lg:px-10">
+      <div className="mx-auto max-w-[1440px] space-y-8">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl space-y-2">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+              <ShieldCheck className="h-3.5 w-3.5" /> Industry Comparison
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
+              How IFXTrades Outperforms Legacy Trading Platforms
+            </h2>
+            <p className="text-sm leading-relaxed text-[#CBD5E1]">
+              One unified institutional desk replacing fragmented retail journal subscriptions, ad-heavy news sites, and opaque black-box EA vendors.
+            </p>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-[#F8FAFC] uppercase tracking-tight leading-tight">
-            Why Elite Traders Leave <br />
-            <span className="italic font-serif text-[#D4AF37]">$500/mo SaaS Bots.</span>
-          </h2>
-          <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed max-w-2xl mx-auto font-normal">
-            A decisive breakdown of why prop firm traders and sovereign capital choose IFXTrades' encrypted token architecture over fragile retail web bots.
-          </p>
+          <Link
+            to="/journal"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e] self-start sm:self-auto"
+          >
+            Open Tradebook Free <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
-        {/* Matrix Table */}
-        <div className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D121D] overflow-hidden shadow-2xl">
+        <div className="overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0E1628] shadow-2xl">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[680px] text-left text-xs sm:text-sm">
               <thead>
-                <tr className="border-b border-white/[0.08] bg-[#06080D]/80 font-mono text-[11px] uppercase tracking-wider">
-                  <th className="py-5 px-6 text-[#CBD5E1] font-bold">Evaluation Vector</th>
-                  <th className="py-5 px-6 text-[#D4AF37] font-black bg-[#D4AF37]/10 border-x border-[#D4AF37]/20">
-                    IFXTrades Infrastructure (v2)
+                <tr className="border-b border-white/15 bg-[#090F1D] font-mono text-[11px] uppercase tracking-wider">
+                  <th className="px-5 py-4 font-bold text-[#E2E8F0]">Evaluation Dimension</th>
+                  <th className="border-x border-[#D4AF37]/25 bg-[#D4AF37]/15 px-5 py-4 font-bold text-[#D4AF37]">
+                    IFXTrades Desk OS
                   </th>
-                  <th className="py-5 px-6 text-white/40 font-bold">Typical Retail Tool Subscriptions</th>
+                  <th className="px-5 py-4 font-semibold text-[#94A3B8]">
+                    Typical Retail Tools &amp; Aggregators
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
-                {comparisonRows.map((row, idx) => (
-                  <tr key={idx} className="hover:bg-white/[0.01] transition-colors">
-                    <td className="py-4 px-6 font-bold text-[#F8FAFC]">
-                      {row.feature}
-                    </td>
-                    <td className="py-4 px-6 text-[#F8FAFC] bg-[#D4AF37]/[0.03] border-x border-[#D4AF37]/20 font-medium">
-                      <div className="flex items-center gap-2.5">
-                        <Check className="w-4 h-4 text-[#10B981] shrink-0" />
-                        <span className="text-[#F8FAFC] font-semibold">{row.ifx}</span>
+              <tbody className="divide-y divide-white/[0.08]">
+                {comparisonRows.map((row) => (
+                  <tr key={row.feature} className="transition-colors hover:bg-white/[0.025]">
+                    <td className="px-5 py-4 font-semibold text-[#F8FAFC]">{row.feature}</td>
+                    <td className="border-x border-[#D4AF37]/20 bg-[#D4AF37]/[0.04] px-5 py-4 text-[#F8FAFC]">
+                      <div className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                        <span className="font-medium leading-relaxed">{row.ifx}</span>
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-white/50">
-                      <div className="flex items-center gap-2.5">
-                        <X className="w-4 h-4 text-rose-400 shrink-0" />
-                        <span>{row.legacy}</span>
+                    <td className="px-5 py-4 text-[#CBD5E1]">
+                      <div className="flex items-start gap-2.5">
+                        <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                        <span className="leading-relaxed">{row.legacy}</span>
                       </div>
                     </td>
                   </tr>
@@ -97,26 +94,7 @@ export const CompetitiveMatrix: React.FC = () => {
               </tbody>
             </table>
           </div>
-
-          {/* Table Bottom Action Ribbon */}
-          <div className="p-6 bg-[#06080D]/90 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-            <div className="space-y-1">
-              <div className="text-xs font-bold text-[#F8FAFC] uppercase tracking-wider">
-                Ready to eliminate recurring bot subscriptions?
-              </div>
-              <div className="text-[10px] text-white/40 font-mono">
-                Deploy Institutional Algo Suites at $0/mo through our vetted partner broker corridor.
-              </div>
-            </div>
-            <Link
-              to="/algorithms"
-              className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black uppercase tracking-widest text-xs transition-all shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
-            >
-              Explore Algo Suites Now
-            </Link>
-          </div>
         </div>
-
       </div>
     </section>
   );

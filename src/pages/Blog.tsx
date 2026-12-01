@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import {
   ArrowRight,
   BookOpen,
@@ -13,6 +12,7 @@ import {
 
 import { getBlogPosts } from "../services/apiHandlers";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { BlogCardSkeleton } from "../components/ui/Skeleton";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { breadcrumbSchema } from "../utils/structuredData";
@@ -155,7 +155,7 @@ export const Blog: React.FC = () => {
   const archivePosts = filteredPosts.length > 1 ? filteredPosts.slice(1) : [];
 
   return (
-    <div className="min-h-screen bg-[#06080D] pt-0 pb-24 text-[#F8FAFC]">
+    <div className="min-h-screen bg-transparent pt-0 pb-24 text-[#F8FAFC]">
       <PageMeta
         title="Research & Editorial Hub | IFXTrades"
         description="Institutional macro briefings, quantitative risk engineering studies, raw ECN liquidity benchmarks, and systematic execution playbooks from the IFXTrades Market Desk."
@@ -173,45 +173,31 @@ export const Blog: React.FC = () => {
         ])}
       />
 
-      {/* Editorial Hub Masthead */}
-      <section className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.07),transparent_65%)] pt-6 pb-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-7">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                Research &amp; Quantitative Playbooks
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
-                Institutional Market Research &amp;{" "}
-                <span className="text-[#D4AF37]">Quantitative Playbooks</span>
-              </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
-                Empirical macro studies, central bank liquidity notes, drawdown mathematics, and execution infrastructure benchmarks curated by the IFXTrades Market Desk.
-              </p>
-            </div>
-
-            <div className="lg:col-span-5">
-              <form onSubmit={handleSearch} className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search research topics, XAUUSD, FOMC, MQL5..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0D121D] py-3 pr-24 pl-11 text-sm text-[#F8FAFC] placeholder-slate-400 outline-none transition focus:border-[#D4AF37]"
-                />
-                <button
-                  type="submit"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg bg-[#D4AF37] px-3.5 py-1.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
-                >
-                  Search
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* Hub Category Filter Bar */}
-          <div className="mt-8 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <PageHero
+        eyebrow="Research & Quantitative Playbooks"
+        title="Institutional Market Research &"
+        accentTitle="Quantitative Playbooks"
+        description="Empirical macro studies, central bank liquidity notes, drawdown mathematics, and execution infrastructure benchmarks curated by the IFXTrades Market Desk."
+        actions={
+          <form onSubmit={handleSearch} className="relative w-full sm:w-80 lg:w-96">
+            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+            <input
+              type="text"
+              placeholder="Search XAUUSD, FOMC, MQL5..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-full border border-white/20 bg-[#0E1628] py-2.5 pr-24 pl-10 text-sm text-[#F8FAFC] placeholder-[#94A3B8] outline-none transition focus:border-[#D4AF37]"
+            />
+            <button
+              type="submit"
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full bg-[#D4AF37] px-3.5 py-1.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e] cursor-pointer"
+            >
+              Search
+            </button>
+          </form>
+        }
+        bottomSlot={
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             {HUB_CATEGORIES.map((category) => {
               const isActive = selectedCategory === category;
               return (
@@ -222,10 +208,10 @@ export const Blog: React.FC = () => {
                     setSelectedCategory(category);
                     setPage(0);
                   }}
-                  className={`shrink-0 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                     isActive
                       ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
-                      : "border border-white/10 bg-[#0D121D] text-[#CBD5E1] hover:border-[#D4AF37]/30 hover:text-[#F8FAFC]"
+                      : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
                   }`}
                 >
                   {category}
@@ -233,8 +219,8 @@ export const Blog: React.FC = () => {
               );
             })}
           </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* Main Content + Sidebar */}
       <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
@@ -269,11 +255,8 @@ export const Blog: React.FC = () => {
             <div className="space-y-8 lg:col-span-8">
               {/* Featured Lead Research Story */}
               {featuredPost && (
-                <motion.article
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="group overflow-hidden rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] shadow-xl transition hover:border-[#D4AF37]/50"
+                <article
+                  className="group overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0E1628] shadow-xl transition hover:border-[#D4AF37]/55"
                 >
                   <Link to={`/blog/${featuredPost.slug}`} className="block">
                     <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
@@ -326,7 +309,7 @@ export const Blog: React.FC = () => {
                       </p>
 
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                        <span className="text-[10px] text-slate-500">
+                        <span className="text-[11px] text-[#94A3B8]">
                           {getAuthorDisplay(featuredPost)}
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
@@ -335,7 +318,7 @@ export const Blog: React.FC = () => {
                       </div>
                     </div>
                   </Link>
-                </motion.article>
+                </article>
               )}
 
               {/* Inline Broker Sponsor Unit */}
@@ -345,14 +328,10 @@ export const Blog: React.FC = () => {
               {archivePosts.length > 0 && (
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                   {archivePosts.map((post, index) => (
-                    <motion.article
+                    <article
                       key={post.id}
                       ref={index === archivePosts.length - 1 ? lastPostElementRef : null}
-                      initial={{ opacity: 0, y: 12 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.15 }}
-                      transition={{ duration: 0.25 }}
-                      className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] transition hover:border-[#D4AF37]/40"
+                      className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.12] bg-[#0E1628] transition hover:border-[#D4AF37]/45"
                     >
                       <Link to={`/blog/${post.slug}`} className="flex h-full flex-col">
                         <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
@@ -399,7 +378,7 @@ export const Blog: React.FC = () => {
                           </p>
 
                           <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3.5">
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[11px] text-[#94A3B8]">
                               {getAuthorDisplay(post)}
                             </span>
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37]">
@@ -408,7 +387,7 @@ export const Blog: React.FC = () => {
                           </div>
                         </div>
                       </Link>
-                    </motion.article>
+                    </article>
                   ))}
                 </div>
               )}

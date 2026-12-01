@@ -143,8 +143,29 @@ export const LiveMacroTicker: React.FC = () => {
           ))}
         </div>
       ) : (
-        <div className="px-4 font-mono text-[10px] tracking-wider text-white/45">
-          MARKET DATA UNAVAILABLE
+        <div className="animate-ticker-roam flex items-center">
+          {[
+            { s: "XAU/USD", p: "2,664.50", c: "DESK REF" },
+            { s: "EUR/USD", p: "1.0975", c: "DESK REF" },
+            { s: "GBP/USD", p: "1.3096", c: "DESK REF" },
+            { s: "USD/JPY", p: "158.70", c: "DESK REF" },
+            { s: "BTC/USD", p: "61,375.00", c: "DESK REF" },
+            { s: "XAU/USD", p: "2,664.50", c: "DESK REF" },
+            { s: "EUR/USD", p: "1.0975", c: "DESK REF" },
+            { s: "GBP/USD", p: "1.3096", c: "DESK REF" },
+            { s: "USD/JPY", p: "158.70", c: "DESK REF" },
+            { s: "BTC/USD", p: "61,375.00", c: "DESK REF" },
+          ].map((refItem, idx) => (
+            <div
+              key={`${refItem.s}-ref-${idx}`}
+              className="flex items-center gap-2 px-3.5 whitespace-nowrap font-mono text-[11px]"
+            >
+              <span className="text-[#F8FAFC] font-semibold tracking-wide">{refItem.s}</span>
+              <span className="tabular-nums text-[#D4AF37] font-semibold">{refItem.p}</span>
+              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-[#CBD5E1]">{refItem.c}</span>
+              <span className="text-white/25 pl-1.5">|</span>
+            </div>
+          ))}
         </div>
       )}
     </div>

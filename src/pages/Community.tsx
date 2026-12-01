@@ -11,6 +11,7 @@ import {
   Send,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { CommunityChatPanel } from "../components/community/CommunityChatPanel";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { useAuth } from "../contexts/AuthContext";
@@ -151,30 +152,24 @@ export const Community: React.FC = () => {
         keywords={["forex community forum", "prop firm risk discussion", "MQL5 engineering forum", "broker execution audits"]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-6 sm:pt-8 pb-20">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 space-y-6 sm:space-y-8">
-          {/* Header */}
-          <div className="flex flex-col justify-between gap-5 border-b border-white/[0.08] pb-6 md:flex-row md:items-end">
-            <div className="space-y-2.5 max-w-2xl">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                Moderated Desk Forum &amp; Floor
-              </div>
-              <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-                Systematic Trader Forum
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Zero signal selling, zero Telegram promo spam. Share verifiable trade post-mortems, session notes, prop firm risk rules, and MQL5 questions.
-              </p>
-            </div>
-
+      <div className="min-h-screen bg-transparent text-[#CBD5E1] pb-20">
+        <PageHero
+          eyebrow="Moderated Desk Forum & Floor"
+          title="Systematic"
+          accentTitle="Trader Forum"
+          description="Zero signal selling, zero promo spam. Share verifiable trade post-mortems, session notes, prop-firm risk parameters, and MQL5 engineering discussions."
+          actions={
             <button
               type="button"
               onClick={handleOpenComposer}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] shrink-0 cursor-pointer self-start md:self-auto"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] shrink-0 cursor-pointer"
             >
               <Plus className="h-4 w-4" /> New Discussion
             </button>
-          </div>
+          }
+        />
+
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 pt-6 space-y-6 sm:space-y-8">
 
           <BrokerSponsorSlot placement="blog_inline_sponsor" />
 

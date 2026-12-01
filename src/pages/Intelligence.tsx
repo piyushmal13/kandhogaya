@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import {
   ArrowRight,
   Calendar,
@@ -15,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { proxyNewsImage } from "../utils/newsImageProxy";
@@ -376,23 +376,15 @@ export const Intelligence: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] pt-0 pb-20 text-[#F8FAFC]">
-        {/* Editorial Desk Masthead */}
-        <section className="border-b border-white/10 bg-[#06080D] pt-5 pb-5">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="space-y-1.5">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Markets &amp; Macro Desk</p>
-              <h1 className="text-2xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-3xl">
-                Market Intelligence Desk
-              </h1>
-              <p className="max-w-2xl text-xs sm:text-sm text-slate-400">
-                Institutional-grade Gold (XAU/USD), FX, commodities &amp; central bank research briefings with Desk Scenario Levels.
-              </p>
-            </div>
-
-            {/* Category Filter Strip */}
-            <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-              <span className="mr-1 inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="min-h-screen bg-transparent pb-20 text-[#F8FAFC]">
+        <PageHero
+          eyebrow="Markets & Macro Desk"
+          title="Market Intelligence"
+          accentTitle="Desk"
+          description="Real-time Gold (XAU/USD), FX, commodities & central bank research briefings with Desk Scenario Levels."
+          bottomSlot={
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              <span className="mr-1 inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                 <Filter className="h-3.5 w-3.5" /> Desk:
               </span>
               {CATEGORY_TABS.map((tab) => {
@@ -402,10 +394,10 @@ export const Intelligence: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveFilter(tab.id)}
-                    className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       isActive
                         ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
-                        : "border border-white/10 bg-[#0D121D] text-[#CBD5E1] hover:border-[#D4AF37]/30 hover:text-[#F8FAFC]"
+                        : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
                     }`}
                   >
                     {tab.label}
@@ -413,8 +405,8 @@ export const Intelligence: React.FC = () => {
                 );
               })}
             </div>
-          </div>
-        </section>
+          }
+        />
 
         {/* Main 2/3 News + 1/3 Investing.com Rail */}
         <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
@@ -429,11 +421,8 @@ export const Intelligence: React.FC = () => {
                   <div className="mt-3 h-4 w-full animate-pulse rounded bg-white/5" />
                 </div>
               ) : leadStory ? (
-                <motion.article
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="group overflow-hidden rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] shadow-xl transition hover:border-[#D4AF37]/50"
+                <article
+                  className="group overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0E1628] shadow-xl transition hover:border-[#D4AF37]/55"
                 >
                   <Link
                     to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
@@ -529,11 +518,11 @@ export const Intelligence: React.FC = () => {
                             {sym}
                           </span>
                         ))}
-                        <span className="text-[10px] text-slate-500">Source: {leadStory.source}</span>
+                      <span className="text-[11px] text-[#94A3B8]">Source: {leadStory.source}</span>
                       </div>
                     </div>
                   </div>
-                </motion.article>
+                </article>
               ) : null}
 
               {/* News Stream (Open Editorial Rows) */}
@@ -541,11 +530,7 @@ export const Intelligence: React.FC = () => {
                 <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
                   {streamItems.map((item, idx) => (
                     <React.Fragment key={item.id}>
-                      <motion.article
-                        initial={{ opacity: 0, y: 10 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.15 }}
-                        transition={{ duration: 0.2 }}
+                      <article
                         className="group py-6"
                       >
                         <div className="flex flex-col gap-5 sm:flex-row">
@@ -630,7 +615,7 @@ export const Intelligence: React.FC = () => {
                             </div>
                           </div>
                         </div>
-                      </motion.article>
+                      </article>
 
                       {(idx === 2 || idx === 7) && (
                         <BrokerSponsorSlot placement="news_feed_inline" category={activeFilter} />
@@ -641,21 +626,35 @@ export const Intelligence: React.FC = () => {
               )}
 
               {!isLoading && filteredNews.length === 0 && (
-                <div className="rounded-2xl border border-white/10 bg-[#0D121D] px-6 py-16 text-center">
-                  <Newspaper className="mx-auto mb-3 h-8 w-8 text-slate-500" />
-                  <h2 className="text-base font-bold text-[#F8FAFC]">No briefings in this desk filter yet</h2>
-                  <p className="mt-1.5 text-sm text-[#CBD5E1]">
-                    Switch to All Coverage or refresh the wire to view the latest market desk releases.
+                <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0E1628] px-6 py-12 text-center space-y-4">
+                  <Newspaper className="mx-auto h-8 w-8 text-[#D4AF37]" />
+                  <h2 className="text-base sm:text-lg font-bold text-[#F8FAFC]">No briefings match this desk filter right now</h2>
+                  <p className="mx-auto max-w-lg text-sm text-[#CBD5E1]">
+                    Switch to All Coverage or explore the live Economic Calendar and Research Archive while new institutional releases publish.
                   </p>
-                  {activeFilter !== "all" && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveFilter("all")}
-                      className="mt-4 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-4 py-2 text-xs font-bold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    {activeFilter !== "all" && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveFilter("all")}
+                        className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-5 py-2 text-xs font-bold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+                      >
+                        Show All Coverage
+                      </button>
+                    )}
+                    <Link
+                      to="/calendar"
+                      className="rounded-full bg-[#D4AF37] px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91]"
                     >
-                      Show All Coverage
-                    </button>
-                  )}
+                      Economic Calendar
+                    </Link>
+                    <Link
+                      to="/blog"
+                      className="rounded-full border border-white/20 bg-[#06080D]/60 px-5 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/50"
+                    >
+                      Research Archive
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>

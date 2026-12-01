@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, X, User, LogOut } from "lucide-react";
+import { ArrowUpRight, Menu, X, User, LogOut, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
 
 const NAV_LINKS = [
-  { name: "Markets & News", path: "/intelligence" },
+  { name: "Markets", path: "/intelligence" },
   { name: "Calendar", path: "/calendar" },
   { name: "Tradebook", path: "/journal" },
-  { name: "Webinars", path: "/webinars" },
-  { name: "Research & Academy", path: "/academy" },
-  { name: "Brokers", path: "/brokers" },
   { name: "Calculators", path: "/calculators" },
-  { name: "Custom Algos", path: "/algorithms" },
-  { name: "Community", path: "/community" },
+  { name: "Brokers", path: "/brokers" },
+  { name: "Algos", path: "/algorithms" },
+  { name: "Academy", path: "/academy" },
+  { name: "Webinars", path: "/webinars" },
+  { name: "Pricing", path: "/pricing" },
 ];
 
 export const Navbar: React.FC = () => {
@@ -43,14 +43,17 @@ export const Navbar: React.FC = () => {
           : "top-8 bg-[#06080D]/85 border-white/[0.08] backdrop-blur-lg"
       }`}
     >
-      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
-        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center">
-          <span className="text-lg font-bold tracking-[-0.04em] text-white">
+      <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
+        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2">
+          <span className="text-lg font-bold tracking-[-0.04em] text-[#F8FAFC]">
             IFX<span className="text-[#D4AF37]">Trades</span>
+          </span>
+          <span className="hidden sm:inline-block rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#D4AF37]">
+            DESK OS
           </span>
         </Link>
 
-        <nav className="hidden xl:flex items-center gap-0.5" aria-label="Main navigation">
+        <nav className="hidden lg:flex items-center gap-0.5" aria-label="Main navigation">
           {NAV_LINKS.map((item) => {
             const active =
               location.pathname === item.path ||
@@ -67,10 +70,10 @@ export const Navbar: React.FC = () => {
                 key={item.path}
                 to={item.path}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-md px-2.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+                className={`rounded-md px-2.5 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? "bg-white/[0.08] text-[#D4AF37]"
-                    : "text-slate-300 hover:bg-white/[0.04] hover:text-white"
+                    ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30"
+                    : "text-[#E2E8F0] hover:bg-white/[0.06] hover:text-white"
                 }`}
               >
                 {item.name}
@@ -79,7 +82,14 @@ export const Navbar: React.FC = () => {
           })}
         </nav>
 
-        <div className="hidden xl:flex items-center gap-2.5">
+        <div className="hidden lg:flex items-center gap-2">
+          <Link
+            to="/search"
+            aria-label="Search IFXTrades"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#0E1628] text-[#E2E8F0] hover:border-[#D4AF37]/50 hover:text-[#D4AF37] transition"
+          >
+            <Search className="h-4 w-4" />
+          </Link>
           {user ? (
             <>
               <Link
@@ -129,12 +139,19 @@ export const Navbar: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-2 xl:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
+          <Link
+            to="/search"
+            aria-label="Search IFXTrades"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/15 bg-[#0E1628] text-[#F8FAFC]"
+          >
+            <Search className="h-4 w-4" />
+          </Link>
           {!user && (
             <button
               type="button"
               onClick={() => openAuth("signin")}
-              className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-medium text-slate-200"
+              className="rounded-md border border-white/20 bg-[#0E1628] px-3 py-1.5 text-xs font-semibold text-[#F8FAFC]"
             >
               Sign in
             </button>
@@ -145,7 +162,7 @@ export const Navbar: React.FC = () => {
             aria-label={isOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={isOpen}
             aria-controls="ifx-mobile-navigation"
-            className="rounded-md border border-white/15 bg-white/[0.04] p-2 text-white"
+            className="rounded-md border border-white/20 bg-[#0E1628] p-2 text-white"
           >
             {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -161,7 +178,7 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-white/12 bg-[#06080D]/98 px-4 py-5 shadow-2xl backdrop-blur-xl xl:hidden"
+            className="absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-white/15 bg-[#090F1D]/98 px-4 py-5 shadow-2xl backdrop-blur-xl lg:hidden"
           >
             <div className="mx-auto flex max-w-2xl flex-col gap-1">
               {NAV_LINKS.map((item) => (

@@ -22,6 +22,7 @@ import { proxyNewsImage } from "../utils/newsImageProxy";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
+import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
 
 interface UpcomingRelease {
@@ -420,8 +421,8 @@ export const Home: React.FC = () => {
                         <div className="font-mono text-[10px] uppercase tracking-wider text-[#D4AF37]">
                           Live Desk Briefings
                         </div>
-                        <p className="mt-0.5 text-xs text-slate-300">
-                          Next live macro session is being scheduled in CRM. Explore Free Track 01 Mastery Manual anytime.
+                        <p className="mt-0.5 text-xs text-[#E2E8F0]">
+                          Weekly macro &amp; prop risk breakdowns run live with partner brokers. Explore Free Track 01 anytime.
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -895,6 +896,9 @@ export const Home: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* Competitive Edge Matrix */}
+        <CompetitiveMatrix />
 
         {/* =====================================================================
             SECTION 6: RESEARCH & ACADEMY PLAYBOOKS

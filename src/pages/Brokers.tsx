@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { CinematicTerminalExplainer } from "../components/explainers/CinematicTerminalExplainer";
 import { withAttribution } from "../lib/attribution";
@@ -119,70 +120,59 @@ export const Brokers: React.FC = () => {
         ])}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
-        {/* Header Band */}
-        <section className="border-b border-white/[0.08] bg-[#06080D] pt-6 pb-10 sm:pt-10 sm:pb-12">
-          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10">
-            <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-              <div className="max-w-3xl space-y-4">
-                <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  <Building2 className="h-3.5 w-3.5" /> Execution Venue &amp; Regulation Audit
-                </div>
-                <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                  {comparedPair
-                    ? `${comparedPair[0].name} vs ${comparedPair[1].name}`
-                    : "Broker Directory & Cost Benchmarks"}
-                </h1>
-                <p className="text-sm leading-7 text-slate-300 sm:text-base">
-                  {seoDescription}
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {[
-                    {
-                      label: "Vantage vs IC Markets",
-                      to: "/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing",
-                    },
-                    {
-                      label: "Exness vs Pepperstone",
-                      to: "/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk",
-                    },
-                    {
-                      label: "IC Markets vs Exness",
-                      to: "/brokers/compare/ic-markets-raw-pricing-vs-exness-instant-settlement",
-                    },
-                  ].map((cmp) => (
-                    <Link
-                      key={cmp.to}
-                      to={cmp.to}
-                      className={`rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
-                        seoPath === cmp.to
-                          ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
-                          : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      {cmp.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <a
-                  href="#business-inquiry"
-                  className="inline-flex items-center gap-2 rounded-md bg-[#D4AF37] px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91]"
-                >
-                  List / Sponsor a Venue <ArrowRight className="h-4 w-4" />
-                </a>
-                <Link
-                  to="/calculators"
-                  className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-[#0D121D] px-5 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/50"
-                >
-                  Spread Cost Calculator <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
-                </Link>
-              </div>
+      <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
+        <PageHero
+          eyebrow="Execution Venue & Regulation Audit"
+          title={comparedPair ? `${comparedPair[0].name} vs ${comparedPair[1].name}` : "Broker Directory &"}
+          accentTitle={comparedPair ? undefined : "Cost Benchmarks"}
+          description={seoDescription}
+          actions={
+            <div className="flex flex-wrap gap-2.5">
+              <a
+                href="#business-inquiry"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] transition"
+              >
+                List / Sponsor a Venue <ArrowRight className="h-4 w-4" />
+              </a>
+              <Link
+                to="/calculators"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#0E1628] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/50 transition"
+              >
+                Spread Cost Calculator <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
+              </Link>
             </div>
-          </div>
-        </section>
+          }
+          bottomSlot={
+            <div className="flex flex-wrap gap-2">
+              {[
+                {
+                  label: "Vantage vs IC Markets",
+                  to: "/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing",
+                },
+                {
+                  label: "Exness vs Pepperstone",
+                  to: "/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk",
+                },
+                {
+                  label: "IC Markets vs Exness",
+                  to: "/brokers/compare/ic-markets-raw-pricing-vs-exness-instant-settlement",
+                },
+              ].map((cmp) => (
+                <Link
+                  key={cmp.to}
+                  to={cmp.to}
+                  className={`rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition ${
+                    seoPath === cmp.to
+                      ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
+                      : "border-white/[0.14] bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
+                  }`}
+                >
+                  {cmp.label}
+                </Link>
+              ))}
+            </div>
+          }
+        />
 
         <div className="mx-auto max-w-[1440px] space-y-10 px-5 pt-10 sm:px-8 lg:px-10">
           {comparedPair && (

@@ -21,6 +21,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { WebinarHub } from "../components/events/WebinarHub";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { CertificateModal } from "../components/academy/CertificateModal";
@@ -225,49 +226,38 @@ export const Academy: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
-        {/* Clean Architectural Header + Hub Mode Switcher */}
-        <section className="border-b border-white/[0.08] py-8 sm:py-10">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-              <div className="max-w-3xl space-y-2">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  Research &amp; Academy | Open Desk Manual
-                </div>
-                <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-white">
-                  Zero-to-Mastery Trading Manual &amp; Quantitative Research
-                </h1>
-                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-                  Track 01 is free in full - 6 one-hour lessons covering market mechanics, session liquidity, drawdown survival, macro catalysts, and systematic execution.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <a
-                  href="#curriculum-tracks"
-                  onClick={() => setHubSection("manual")}
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-4 font-mono text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] backdrop-blur-md transition hover:bg-[#D4AF37] hover:text-[#06080D]"
-                >
-                  <BookOpen className="h-3.5 w-3.5" /> Start Free Track 01
-                </a>
-                <a
-                  href="#webinar-section"
-                  className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 backdrop-blur-md transition hover:border-[#D4AF37]/50 hover:text-white"
-                >
-                  <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" /> Live Briefings
-                </a>
-              </div>
+      <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
+        <PageHero
+          eyebrow="Research & Academy | Open Desk Manual"
+          title="Zero-to-Mastery Trading Manual"
+          accentTitle="& Quantitative Research"
+          description="Track 01 is free in full — 6 one-hour lessons covering market mechanics, session liquidity, drawdown survival, macro catalysts, and systematic execution."
+          actions={
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <a
+                href="#curriculum-tracks"
+                onClick={() => setHubSection("manual")}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#E8CC91]"
+              >
+                <BookOpen className="h-3.5 w-3.5" /> Start Free Track 01
+              </a>
+              <a
+                href="#webinar-section"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#0E1628] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:border-[#D4AF37]/50"
+              >
+                <Calendar className="h-3.5 w-3.5 text-[#D4AF37]" /> Live Briefings
+              </a>
             </div>
-
-            {/* Unified Switcher: Free Trading Manual vs Quantitative Research Briefs */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-4">
+          }
+          bottomSlot={
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setHubSection("manual")}
                 className={`rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
                   hubSection === "manual"
                     ? "bg-[#D4AF37] text-[#06080D]"
-                    : "border border-white/15 bg-white/[0.03] text-slate-300 hover:border-[#D4AF37]/50 hover:text-white"
+                    : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
                 Free Track 01 &amp; Manual ({ACADEMY_TRACKS.length} Tracks)
@@ -278,14 +268,14 @@ export const Academy: React.FC = () => {
                 className={`rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
                   hubSection === "research"
                     ? "bg-[#D4AF37] text-[#06080D]"
-                    : "border border-white/15 bg-white/[0.03] text-slate-300 hover:border-[#D4AF37]/50 hover:text-white"
+                    : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
                 Quantitative Research Desk ({researchPosts.length || "Archive"})
               </button>
             </div>
-          </div>
-        </section>
+          }
+        />
 
         {hubSection === "research" && (
           <section id="research-briefs" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6 border-b border-white/[0.08]">

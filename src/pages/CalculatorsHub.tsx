@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { softwareApplicationSchema } from "../utils/structuredData";
 import { calculateLotSize } from "../lib/forexMath";
 import {
@@ -25,6 +26,19 @@ import { marketService } from "../services/marketService";
 type TabType = | "lot" | "pip" | "margin" | "prop" | "rr" | "compound" | "swap" | "atr" | "hedge" | "kelly";
 
 const VALID_TABS: TabType[] = ["lot", "pip", "margin", "prop", "rr", "compound", "swap", "atr", "hedge", "kelly"];
+
+const CALCULATOR_TABS: Array<{ id: TabType; label: string }> = [
+  { id: "lot", label: "Position Size & Lots" },
+  { id: "pip", label: "Pip Value" },
+  { id: "margin", label: "Margin & Leverage" },
+  { id: "prop", label: "Prop Firm Simulator" },
+  { id: "rr", label: "Risk / Reward" },
+  { id: "compound", label: "Compounding" },
+  { id: "swap", label: "Overnight Swap" },
+  { id: "atr", label: "ATR Volatility Stop" },
+  { id: "hedge", label: "Correlation Hedge" },
+  { id: "kelly", label: "Expectancy & Kelly" },
+];
 
 export const CalculatorsHub: React.FC = () => {
   const { tool, pair: pairParam } = useParams<{ tool?: string; pair?: string }>();
@@ -239,149 +253,70 @@ export const CalculatorsHub: React.FC = () => {
         })}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-8 sm:pt-12 pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-
-          {/* Header Hero Section */}
-          <div className="space-y-3 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-                <Calculator className="w-3.5 h-3.5 text-[#D4AF37]" />
-                Position Sizing &amp; Risk Desk
-              </div>
-              <span
-                className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                  loadingQuotes
-                    ? "border-white/15 bg-white/5 text-slate-400"
-                    : Object.keys(liveQuotes).length > 0
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                    : "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                }`}
-              >
-                {loadingQuotes
-                  ? "SYNCING QUOTES"
+      <div className="min-h-screen bg-transparent text-[#CBD5E1] pb-20 selection:bg-[#D4AF37]/30 selection:text-white">
+        <PageHero
+          eyebrow="Position Sizing & Risk Desk"
+          title={normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"}
+          accentTitle="& Risk Tools"
+          description="Calculate exact MT5 lot sizes, pip values, margin requirements, risk-to-reward ratios, and prop-firm drawdown limits using live market quotes."
+          badge={
+            <span
+              className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                loadingQuotes
+                  ? "border-white/20 bg-white/5 text-[#CBD5E1]"
                   : Object.keys(liveQuotes).length > 0
-                  ? "LIVE REFERENCE QUOTES"
-                  : "SIMULATED SPOT FALLBACK"}
-              </span>
+                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                  : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+              }`}
+            >
+              {loadingQuotes
+                ? "Syncing Quotes"
+                : Object.keys(liveQuotes).length > 0
+                ? "Live Reference Quotes"
+                : "Desk Reference Rates"}
+            </span>
+          }
+          bottomSlot={
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"].map((sym) => (
+                  <Link
+                    key={sym}
+                    to={`/calculators/lot/${sym.toLowerCase()}`}
+                    className={`rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition ${
+                      normalizedUrlPair === sym || pair === sym
+                        ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
+                        : "border-white/[0.14] bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
+                    }`}
+                  >
+                    {sym} Lot Size
+                  </Link>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                {CALCULATOR_TABS.map((t) => {
+                  const isActive = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab(t.id)}
+                      className={`shrink-0 rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition cursor-pointer ${
+                        isActive
+                          ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
+                          : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <h1 className="text-3xl sm:text-5xl font-bold text-[#F8FAFC] tracking-tight">
-              {normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"}{" "}
-              <span className="text-[#D4AF37]">&amp; Risk Tools</span>
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
-              Calculate exact MT5 lot sizes, pip values, margin requirements, risk-to-reward ratios, and prop-firm drawdown limits using live market quotes.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"].map((sym) => (
-                <Link
-                  key={sym}
-                  to={`/calculators/lot/${sym.toLowerCase()}`}
-                  className={`rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
-                    normalizedUrlPair === sym || pair === sym
-                      ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
-                      : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {sym} Lot Size
-                </Link>
-              ))}
-            </div>
-          </div>
+          }
+        />
 
-          {/* Tab Controls */}
-          <div className="flex flex-wrap border-b border-white/[0.08] gap-4 sm:gap-6">
-            <button
-              onClick={() => setActiveTab('lot')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'lot'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              Position Size &amp; Lots
-            </button>
-            <button
-              onClick={() => setActiveTab('pip')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'pip'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              Pip Value Converter
-            </button>
-            <button
-              onClick={() => setActiveTab('margin')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'margin'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              Margin &amp; Leverage
-            </button>
-            <button
-              onClick={() => setActiveTab('prop')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'prop'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              Prop Firm Simulator
-            </button>
-            <button
-              onClick={() => setActiveTab('rr')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'rr'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              Risk / Reward &amp; Breakeven
-            </button>
-            <button
-              onClick={() => setActiveTab('compound')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'compound'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              7. Compounding
-            </button>
-            <button
-              onClick={() => setActiveTab('swap')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'swap'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              8. Overnight Swap
-            </button>
-            <button
-              onClick={() => setActiveTab('atr')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'atr'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              9. ATR Volatility Stop
-            </button>
-            <button
-              onClick={() => setActiveTab('hedge')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'hedge'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              Correlation Hedge
-            </button>
-            <button
-              onClick={() => setActiveTab('kelly')}
-              className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'kelly'
-                ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-                : 'text-white/50 hover:text-white'
-                }`}
-            >
-              10. Expectancy &amp; Kelly
-            </button>
-          </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-10">
 
           {/* Tab 1: Position Size & Lot Calculator */}
           {activeTab === 'lot' && (

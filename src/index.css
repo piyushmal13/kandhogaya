@@ -652,30 +652,30 @@ body {
 /* IFXTrades Institutional Obsidian & Champagne Gold Visual System */
 :root {
   color-scheme: dark;
-  --bg-base: #06080d;
-  --bg-raised: #0d121d;
-  --bg-panel: #111827;
-  --bg-card: #0d121d;
+  --bg-base: #05080f;
+  --bg-raised: #0e1628;
+  --bg-panel: #152036;
+  --bg-card: #0e1628;
   --brand-primary: #d4af37;
   --brand-secondary: #38bdf8;
   --brand-accent: #10b981;
   --brand-gold: #d4af37;
   --grad-royale: linear-gradient(120deg, #f8fafc 0%, #d4af37 58%, #f1d98a 100%);
   --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
+  --text-secondary: #e2e8f0;
   --text-muted: #94a3b8;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-default: rgba(212, 175, 55, 0.25);
-  --border-emphasis: rgba(212, 175, 55, 0.45);
-  --border-glow: rgba(212, 175, 55, 0.3);
-  --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.5);
-  --shadow-float: 0 20px 40px rgba(0, 0, 0, 0.42);
-  --shadow-glow-emerald: 0 0 0 1px rgba(212, 175, 55, 0.16), 0 25px 60px rgba(212, 175, 55, 0.08);
-  --ifx-bg: #06080d;
-  --ifx-surface: #0d121d;
-  --ifx-surface-elevated: #111827;
+  --border-subtle: rgba(255, 255, 255, 0.13);
+  --border-default: rgba(212, 175, 55, 0.30);
+  --border-emphasis: rgba(212, 175, 55, 0.50);
+  --border-glow: rgba(212, 175, 55, 0.35);
+  --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.55);
+  --shadow-float: 0 20px 40px rgba(0, 0, 0, 0.45);
+  --shadow-glow-emerald: 0 0 0 1px rgba(212, 175, 55, 0.2), 0 24px 55px rgba(212, 175, 55, 0.08);
+  --ifx-bg: #05080f;
+  --ifx-surface: #0e1628;
+  --ifx-surface-elevated: #152036;
   --ifx-text: #f8fafc;
-  --ifx-text-soft: #cbd5e1;
+  --ifx-text-soft: #e2e8f0;
   --ifx-text-muted: #94a3b8;
   --ifx-brand: #d4af37;
   --ifx-brand-strong: #e6c86e;
@@ -684,13 +684,32 @@ body {
 }
 
 html {
-  background: #06080d;
+  background: #05080f;
 }
 body {
-  background: radial-gradient(circle at 12% 0%, rgba(212, 175, 55, 0.075), transparent 34%),
-    radial-gradient(circle at 88% 38%, rgba(56, 189, 248, 0.045), transparent 38%),
-    #06080d;
+  background: radial-gradient(circle at 14% 0%, rgba(212, 175, 55, 0.08), transparent 36%),
+    radial-gradient(circle at 86% 24%, rgba(56, 189, 248, 0.06), transparent 40%),
+    #05080f;
   color: #f8fafc;
+  caret-color: #d4af37;
+}
+::selection {
+  background: rgba(212, 175, 55, 0.28);
+  color: #f8fafc;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #05080f;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.55);
 }
 :focus-visible {
   outline: 2px solid rgba(212, 175, 55, 0.9);
@@ -702,18 +721,23 @@ button, a {
 .tabular-nums, .font-mono {
   font-variant-numeric: tabular-nums;
 }
+/* Surface elevation step contrast for mobile daylight & OLED sharpness */
+.site-shell .bg-\[\#0D121D\] {
+  background-color: #0e1628;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
 .glass-panel, .glass-card, .site-panel {
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.13);
 }
 .glass-card {
-  background: rgba(13, 18, 29, 0.78);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), var(--shadow-card);
+  background: #0e1628;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--shadow-card);
   transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
 }
 .glass-card:hover {
-  border-color: rgba(212, 175, 55, 0.35);
-  background: rgba(17, 24, 39, 0.9);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--shadow-card), 0 0 28px rgba(212, 175, 55, 0.08);
+  border-color: rgba(212, 175, 55, 0.42);
+  background: #152036;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow-card), 0 0 28px rgba(212, 175, 55, 0.09);
 }
 .text-gradient-emerald, .text-gradient-gold, .text-gradient-hero, .site-title-gradient {
   background: linear-gradient(110deg, #f8fafc 0%, #d4af37 58%, #f1d98a 100%);

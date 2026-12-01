@@ -20,6 +20,7 @@ import {
   Info
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { LightweightEquityChart } from "../components/charts/LightweightEquityChart";
 import { StrategyAuditResponse } from "../../server-api/controllers/StrategyAuditorController";
 import { BacktestResult, SimulatedTrade } from "../utils/backtestEngine";
@@ -322,50 +323,46 @@ export const Auditor: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
-        {/* Header */}
-        <section className="relative pt-14 pb-12 border-b border-white/5 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.06),transparent_70%)] pointer-events-none" />
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-[0.2em] mb-4">
-              <Terminal className="w-4 h-4" /> Quantitative Research Desk
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white max-w-3xl mx-auto leading-tight">
-              Strategy Backtester &amp; <br />
-              <span className="text-[#38BDF8]">Prop-Firm Risk Auditor</span>
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              Simulate quantitative rules candle-by-candle against authentic historical OHLCV prices. Verify prop-firm survival (&lt;4.5% drawdown) and inspect AST vulnerabilities before risking live capital.
-            </p>
-
-            {/* Mode Switcher Tabs */}
-            <div className="mt-8 inline-flex p-1 bg-[#0D121D] border border-white/10 rounded-xl">
+      <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
+        <PageHero
+          eyebrow="Quantitative Research Desk"
+          title="Strategy Backtester &"
+          accentTitle="Prop-Firm Risk Auditor"
+          description="Simulate quantitative rules candle-by-candle against historical OHLCV prices. Verify prop-firm survival (<4.5% drawdown) and inspect AST vulnerabilities before risking live capital."
+          badge={
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+              <Terminal className="w-3 h-3" /> OHLCV &amp; AST Ready
+            </span>
+          }
+          bottomSlot={
+            <div className="inline-flex flex-wrap gap-1.5 rounded-xl border border-white/15 bg-[#0E1628] p-1">
               <button
+                type="button"
                 onClick={() => setActiveTab("simulator")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${activeTab === "simulator"
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  activeTab === "simulator"
                     ? "bg-[#D4AF37] text-[#06080D] shadow-md"
-                    : "text-slate-400 hover:text-white"
-                  }`}
+                    : "text-[#CBD5E1] hover:text-white"
+                }`}
               >
                 <BarChart3 className="w-4 h-4" />
                 Strategy Backtester &amp; Simulator
               </button>
               <button
+                type="button"
                 onClick={() => setActiveTab("code_scanner")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${activeTab === "code_scanner"
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  activeTab === "code_scanner"
                     ? "bg-[#D4AF37] text-[#06080D] shadow-md"
-                    : "text-slate-400 hover:text-white"
-                  }`}
+                    : "text-[#CBD5E1] hover:text-white"
+                }`}
               >
                 <Code2 className="w-4 h-4" />
                 MQL5 &amp; Pine Script Code Auditor
               </button>
             </div>
-          </div>
-        </section>
+          }
+        />
 
         {/* ================================================================= */}
         {/* TAB 1: STRATEGY BACKTESTER & MARKET SIMULATOR */}

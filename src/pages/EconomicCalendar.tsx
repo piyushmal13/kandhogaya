@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { CalendarWidget } from "../components/calendar/CalendarWidget";
 import { breadcrumbSchema } from "../utils/structuredData";
 
@@ -37,20 +38,14 @@ export const EconomicCalendar: React.FC = () => {
         ])}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#CBD5E1] pt-6 pb-14 sm:pt-8 sm:pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-          
-          {/* Header Hero Section */}
-          <div className="max-w-3xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">Economic calendar</p>
-            <h1 className="text-2xl font-semibold leading-tight tracking-tight text-[#F8FAFC] sm:text-4xl">
-              {activeCurrency ? `${activeCurrency} Economic` : "Economic"}{" "}
-              <span className="text-[#D4AF37]">calendar &amp; releases</span>
-            </h1>
-            <p className="text-sm sm:text-base text-white/60 leading-relaxed font-normal">
-              Review scheduled economic releases across major currencies. Event details and consensus readings appear when provided by the connected calendar feed; always check the source and release time before acting.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+      <div className="min-h-screen bg-transparent text-[#CBD5E1] pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
+        <PageHero
+          eyebrow="Macro Economic Desk"
+          title={activeCurrency ? `${activeCurrency} Economic` : "Economic"}
+          accentTitle="calendar & releases"
+          description="Review scheduled economic releases across major currencies. Event details and consensus readings appear live when provided by the market wire feed."
+          bottomSlot={
+            <div className="flex flex-wrap gap-2">
               {[
                 { code: "ALL", to: "/calendar" },
                 { code: "USD", to: "/calendar/usd" },
@@ -62,17 +57,20 @@ export const EconomicCalendar: React.FC = () => {
                 <Link
                   key={item.code}
                   to={item.to}
-                  className={`rounded-md border px-2.5 py-1 font-mono text-[10px] font-semibold transition ${
+                  className={`rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition ${
                     (activeCurrency || "ALL") === item.code
                       ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
-                      : "border-white/10 bg-[#0D121D] text-slate-400 hover:text-white"
+                      : "border-white/[0.14] bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
                   }`}
                 >
                   {item.code} Releases
                 </Link>
               ))}
             </div>
-          </div>
+          }
+        />
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 sm:space-y-8">
 
           {/* Main Live Calendar Widget */}
           <CalendarWidget initialCurrency={activeCurrency} />

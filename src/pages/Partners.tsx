@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
 import {
   Users,
   DollarSign,
@@ -18,6 +17,7 @@ import {
   Send
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { PageHero } from "../components/institutional/PageHero";
 import { withAttribution } from "../lib/attribution";
 
 export const Partners: React.FC = () => {
@@ -96,52 +96,40 @@ export const Partners: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pb-24">
-        {/* Header Hero */}
-        <section className="relative pt-8 pb-12 sm:pt-10 sm:pb-14 border-b border-white/5 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.08),transparent_70%)] pointer-events-none" />
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-[0.2em] mb-4">
-              <Users className="w-4 h-4" /> Global Partner Network
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white max-w-4xl mx-auto leading-tight">
-              Scale Your Trading Community. <br />
-              <span className="text-[#D4AF37]">Capture High-Volume Rebates.</span>
-            </h1>
-
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mt-4 leading-relaxed font-sans">
-              Stop pitching low-converting signal groups. Provide your community with institutional quantitative research, prop-safe algorithmic systems, and earn up to $8/lot in automated monthly partner rebates.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-4 mt-8">
+      <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
+        <PageHero
+          eyebrow="Global Partner Network"
+          title="Scale Your Trading Community."
+          accentTitle="Capture High-Volume Rebates."
+          description="Equip your audience with institutional quantitative research, prop-safe MT5 risk tools, and earn up to $8/lot in automated monthly partner rebates."
+          actions={
+            <div className="flex flex-wrap gap-2.5">
               <a
                 href="#calculator"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-black text-xs uppercase tracking-wider hover:bg-white transition-all shadow-lg shadow-[#D4AF37]/20"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] transition shadow-lg shadow-[#D4AF37]/20"
               >
-                <DollarSign className="w-4 h-4" /> Calculate Your Earnings
+                <DollarSign className="w-4 h-4" /> Calculate Earnings
               </a>
               <a
                 href="#apply-form"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D121D] text-white border border-white/10 hover:border-[#D4AF37]/40 font-bold text-xs uppercase tracking-wider transition-all"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-[#0E1628] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/50 transition"
               >
-                Apply as a Master IB <ArrowRight className="w-3.5 h-3.5" />
+                Apply as Master IB <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </div>
-          </div>
-        </section>
+          }
+        />
 
         {/* Section 1: Interactive Sub-IB & Creator Revenue Calculator */}
-        <section id="calculator" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="bg-[#0D121D] border border-[#D4AF37]/30 rounded-3xl p-8 sm:p-12 relative overflow-hidden">
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Live Revenue Projection</span>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight mt-1">
-                Sub-IB & Creator Earnings Calculator
+        <section id="calculator" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="bg-[#0E1628] border border-[#D4AF37]/30 rounded-3xl p-6 sm:p-10 relative overflow-hidden">
+            <div className="max-w-2xl mb-8">
+              <span className="font-mono text-[11px] font-bold uppercase text-[#D4AF37] tracking-[0.2em]">Live Revenue Projection</span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+                Sub-IB &amp; Creator Earnings Calculator
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-2">
-                Estimate your monthly and annual income based on active referred traders trading with automated algorithms or manual desk execution.
+              <p className="text-xs sm:text-sm text-[#CBD5E1] mt-2">
+                Estimate monthly and annual partner revenue based on active referred traders and execution volume.
               </p>
             </div>
 

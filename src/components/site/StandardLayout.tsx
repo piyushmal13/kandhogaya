@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { Home, Newspaper, BookOpenCheck, Calculator, Search } from "lucide-react";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
 import { LiveMacroTicker } from "../layout/LiveMacroTicker";
@@ -67,6 +68,42 @@ const TelemetryBeacon: React.FC = () => {
   return null;
 };
 
+const MobileBottomDock: React.FC = () => {
+  const { pathname } = useLocation();
+  const items = [
+    { label: "Home", to: "/", icon: Home, match: (p: string) => p === "/" },
+    { label: "Intel", to: "/intelligence", icon: Newspaper, match: (p: string) => p.startsWith("/intelligence") || p.startsWith("/calendar") },
+    { label: "Tradebook", to: "/journal", icon: BookOpenCheck, match: (p: string) => p.startsWith("/journal") },
+    { label: "Tools", to: "/calculators", icon: Calculator, match: (p: string) => p.startsWith("/calculators") || p.startsWith("/auditor") },
+    { label: "Search", to: "/search", icon: Search, match: (p: string) => p.startsWith("/search") },
+  ];
+
+  return (
+    <nav
+      aria-label="Quick mobile dock"
+      className="fixed bottom-0 inset-x-0 z-40 flex h-14 items-center justify-around border-t border-white/15 bg-[#090F1D]/95 px-2 backdrop-blur-xl md:hidden"
+    >
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = item.match(pathname);
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg py-1 transition-colors ${
+              active ? "text-[#D4AF37]" : "text-[#CBD5E1] hover:text-white"
+            }`}
+          >
+            <Icon className="h-4 w-4" />
+            <span className="font-mono text-[10px] font-semibold tracking-wide">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+};
+
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   const host = typeof window !== "undefined" ? window.location.hostname : "";
   const shouldLoadSpeedInsights =
@@ -76,7 +113,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     <>
       <ScrollToTop />
       <TelemetryBeacon />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#06080D] pb-20 text-[#F8FAFC] md:pb-0">
+      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#05080F] pb-16 text-[#F8FAFC] md:pb-0">
         <div className="noise-overlay" />
         <SiteBackdrop />
 
@@ -86,13 +123,14 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         {/* Global Navigation Header */}
         <Navbar />
 
-        {/* Content container adjusted for 32px ticker + 68px navbar */}
-        <main id="main-content" className="relative z-10 pt-[100px]">
+        {/* Content container adjusted for 32px ticker + 64px navbar */}
+        <main id="main-content" className="relative z-10 pt-[96px]">
           {children}
         </main>
 
         <Footer />
 
+        <MobileBottomDock />
         <CorporateIntakeWidget />
         <GlobalAuthModal />
         {shouldLoadSpeedInsights && <SpeedInsights />}

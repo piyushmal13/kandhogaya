@@ -95,9 +95,9 @@ export const Contact = () => {
                 <CheckCircle2 size={14} />
                 <span>Why IFX Intelligence?</span>
               </div>
-              <h2 className="text-3xl md:text-4xl font-black text-[#F8FAFC] tracking-tight uppercase leading-none">
-                Engineering <br />
-                <span className="text-[#CBD5E1]">Differentiation.</span>
+              <h2 className="text-2xl md:text-3xl font-bold text-[#F8FAFC] tracking-tight leading-tight">
+                Engineering{" "}
+                <span className="text-[#D4AF37]">Differentiation.</span>
               </h2>
               <p className="text-[#CBD5E1] text-base leading-relaxed">
                 Unlike retail signal providers, IFX operates as a sovereign engineering hub. Every interaction with our desk is backed by quantitative rigor and institutional heritage.
