@@ -1,14 +1,14 @@
 //+------------------------------------------------------------------+
 //|                                           IFXTradesGateway.mq5   |
-//|               IFXTrades Sovereign Execution Forensics Gateway     |
-//|                    Copyright 2026, IFXTrades (Dubai/London/NY)   |
+//|                  IFXTrades Execution Forensics Gateway v2.50     |
+//|                    Copyright 2026, IFXTrades (Est. 2018)         |
 //|                                       https://www.ifxtrades.com  |
 //+------------------------------------------------------------------+
 #property copyright   "IFXTrades Quantitative Systems (Est. 2018)"
 #property link        "https://www.ifxtrades.com"
-#property version     "2.40"
-#property description "Bidirectional Execution Forensics & Behavioral Tilt Breaker Gateway"
-#property description "Transmits tick-level MAE/MFE & enforces cloud risk directives."
+#property version     "2.50"
+#property description "Bidirectional Execution Forensics, UTC Killzone Sync & Risk Guard"
+#property description "Transmits tick-level MAE/MFE & enforces dynamic lot and daily loss caps."
 #property strict
 
 #include <Trade\Trade.mqh>
@@ -17,14 +17,15 @@
 
 //--- Input Parameters
 input group "=== IFX Cloud Bridge Configuration ==="
-input string   InpApiBaseUrl          = "https://www.ifxtrades.com/api/journal"; // API Endpoint
-input string   InpSyncToken           = "";                                     // Trader Webhook Token (from /journal)
-input bool     InpEnforceRiskDirective = true;                                   // Enforce Behavioral Tilt Breaker
-input double   InpMaxDailyLossUsd     = 500.0;                                  // Emergency Local Circuit Breaker ($)
+input string   InpApiBaseUrl           = "https://www.ifxtrades.com/api/journal"; // API Base Endpoint
+input string   InpSyncToken            = "";                                     // Trader Webhook Token (from /journal)
+input bool     InpEnforceRiskDirective = true;                                   // Enforce Behavioral Tilt & Daily Loss Guard
+input double   InpMaxDailyLossUsd      = 450.0;                                  // Emergency Local Daily Loss Breaker ($)
+input double   InpDefaultMaxLot        = 5.0;                                    // Fallback Max Lot Ceiling
 
 input group "=== Telemetry Sampling ==="
-input bool     InpLogVerbose          = true;                                   // Output detailed telemetry logs
-input int      InpHeartbeatSeconds    = 60;                                     // Risk Directive Sync Cadence (sec)
+input bool     InpLogVerbose           = true;                                   // Output detailed telemetry logs
+input int      InpHeartbeatSeconds     = 60;                                     // Risk Directive Sync Cadence (sec)
 
 //--- Struct to track open position tick excursions
 struct PositionExcursionTracker
@@ -33,7 +34,7 @@ struct PositionExcursionTracker
    string   symbol;
    ENUM_POSITION_TYPE type;
    double   open_price;
-   datetime open_time;
+   datetime open_time_utc;
    double   volume;
    double   sl;
    double   tp;
@@ -49,9 +50,91 @@ struct PositionExcursionTracker
 PositionExcursionTracker g_TrackedPositions[];
 datetime                 g_LastDirectiveCheck = 0;
 bool                     g_TradingAllowed     = true;
-double                   g_MaxAllowedLot      = 10.0;
-string                   g_CooldownUntil      = "";
+double                   g_MaxAllowedLot      = 5.0;
 string                   g_BreakerReason      = "NOMINAL";
+double                   g_TodayNetPnlUsd     = 0.0;
+
+//+------------------------------------------------------------------+
+//| Helper: Normalize broker time to UTC ISO-8601 string             |
+//+------------------------------------------------------------------+
+string FormatIsoUtc(datetime brokerTime)
+{
+   long offsetSec = (long)(TimeCurrent() - TimeGMT());
+   datetime utcTime = (datetime)((long)brokerTime - offsetSec);
+   MqlDateTime dt;
+   TimeToStruct(utcTime, dt);
+   return StringFormat("%04d-%02d-%02dT%02d:%02d:%02dZ",
+                       dt.year, dt.mon, dt.day, dt.hour, dt.min, dt.sec);
+}
+
+//+------------------------------------------------------------------+
+//| Helper: Parse numeric field cleanly from flat JSON string        |
+//+------------------------------------------------------------------+
+double ExtractJsonDouble(string json, string keyToken, double fallbackVal)
+{
+   int keyPos = StringFind(json, keyToken);
+   if(keyPos < 0) return fallbackVal;
+   int start = keyPos + StringLen(keyToken);
+   int len = StringLen(json);
+   while(start < len && (StringGetCharacter(json, start) == ' ' || StringGetCharacter(json, start) == ':'))
+      start++;
+   int end = start;
+   while(end < len)
+   {
+      ushort ch = StringGetCharacter(json, end);
+      if((ch >= '0' && ch <= '9') || ch == '.' || ch == '-')
+         end++;
+      else
+         break;
+   }
+   if(end <= start) return fallbackVal;
+   double parsed = StringToDouble(StringSubstr(json, start, end - start));
+   return (parsed > 0.0) ? parsed : fallbackVal;
+}
+
+//+------------------------------------------------------------------+
+//| Helper: Compute realized + floating PnL for current UTC day      |
+//+------------------------------------------------------------------+
+double CalculateTodayUtcPnL()
+{
+   datetime gmtNow = TimeGMT();
+   MqlDateTime utcStruct;
+   TimeToStruct(gmtNow, utcStruct);
+   utcStruct.hour = 0;
+   utcStruct.min  = 0;
+   utcStruct.sec  = 0;
+   datetime utcDayStart = StructToTime(utcStruct);
+   long offsetSec = (long)(TimeCurrent() - gmtNow);
+   datetime brokerDayStart = (datetime)((long)utcDayStart + offsetSec);
+
+   double realized = 0.0;
+   if(HistorySelect(brokerDayStart, TimeCurrent() + 60))
+   {
+      int totalDeals = HistoryDealsTotal();
+      for(int i = 0; i < totalDeals; i++)
+      {
+         ulong dTicket = HistoryDealGetTicket(i);
+         if(dTicket == 0) continue;
+         ENUM_DEAL_ENTRY entry = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(dTicket, DEAL_ENTRY);
+         if(entry == DEAL_ENTRY_OUT || entry == DEAL_ENTRY_INOUT)
+         {
+            realized += HistoryDealGetDouble(dTicket, DEAL_PROFIT)
+                      + HistoryDealGetDouble(dTicket, DEAL_COMMISSION)
+                      + HistoryDealGetDouble(dTicket, DEAL_SWAP);
+         }
+      }
+   }
+
+   double floating = 0.0;
+   int openCount = PositionsTotal();
+   for(int p = 0; p < openCount; p++)
+   {
+      ulong pTicket = PositionGetTicket(p);
+      if(pTicket == 0) continue;
+      floating += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+   }
+   return realized + floating;
+}
 
 //+------------------------------------------------------------------+
 //| Helper: Get pip multiplier for symbol                            |
@@ -59,7 +142,7 @@ string                   g_BreakerReason      = "NOMINAL";
 double GetPipMultiplier(string symbol)
 {
    int digits = (int)SymbolInfoInteger(symbol, SYMBOL_DIGITS);
-   if(digits == 3 || digits == 5) return 10.0; // 1 pip = 10 points
+   if(digits == 3 || digits == 5) return 10.0;
    if(StringFind(symbol, "XAU") >= 0 || StringFind(symbol, "GOLD") >= 0) return 10.0;
    if(StringFind(symbol, "BTC") >= 0) return 1.0;
    return 1.0;
@@ -78,27 +161,41 @@ int FindTrackedIndex(ulong ticket)
    return -1;
 }
 
+void UpdateChartHud()
+{
+   string statusLine = g_TradingAllowed ? "ACTIVE (PROP COMPLIANT)" : ("BLOCKED (" + g_BreakerReason + ")");
+   Comment(StringFormat(
+      "IFXTrades Execution Forensics Gateway v2.50\nDirective: %s | Max Lot Cap: %.2f\nUTC Daily Net PnL: $%.2f / Limit -$%.2f\nTracked Open Positions: %d",
+      statusLine,
+      g_MaxAllowedLot,
+      g_TodayNetPnlUsd,
+      InpMaxDailyLossUsd,
+      ArraySize(g_TrackedPositions)
+   ));
+}
+
 //+------------------------------------------------------------------+
 //| Expert initialization function                                   |
 //+------------------------------------------------------------------+
 int OnInit()
 {
+   g_MaxAllowedLot = InpDefaultMaxLot;
    if(StringLen(InpSyncToken) == 0)
    {
-      Print("[IFX GATEWAY] WARNING: InpSyncToken is empty. Please paste your token from www.ifxtrades.com/journal");
+      Print("[IFX GATEWAY v2.50] WARNING: InpSyncToken is empty. Generate your token at www.ifxtrades.com/journal");
    }
 
-   // Enable WebRequest permission notice
-   Print("[IFX GATEWAY] Sovereign Execution Forensics Gateway v2.4 initialized.");
-   Print("[IFX GATEWAY] Ensure '", InpApiBaseUrl, "' is permitted under MT5 Tools -> Options -> Expert Advisors -> WebRequest.");
+   Print("[IFX GATEWAY v2.50] Execution Forensics & Dynamic Risk Guard initialized.");
+   Print("[IFX GATEWAY v2.50] Ensure '", InpApiBaseUrl, "' is permitted under MT5 Tools -> Options -> Expert Advisors -> WebRequest.");
 
-   // Initial Risk Directive fetch
    if(InpEnforceRiskDirective && StringLen(InpSyncToken) > 0)
    {
       FetchRiskDirective();
    }
 
-   EventSetTimer(InpHeartbeatSeconds);
+   g_TodayNetPnlUsd = CalculateTodayUtcPnL();
+   UpdateChartHud();
+   EventSetTimer(MathMax(15, InpHeartbeatSeconds));
    return(INIT_SUCCEEDED);
 }
 
@@ -109,22 +206,30 @@ void OnDeinit(const int reason)
 {
    EventKillTimer();
    ArrayFree(g_TrackedPositions);
-   Print("[IFX GATEWAY] Deinitialized. Reason: ", reason);
+   Comment("");
+   Print("[IFX GATEWAY v2.50] Deinitialized. Reason: ", reason);
 }
 
 //+------------------------------------------------------------------+
-//| Timer handler: Periodic Risk Directive check                     |
+//| Timer handler: Periodic Risk Directive + Daily PnL check         |
 //+------------------------------------------------------------------+
 void OnTimer()
 {
+   g_TodayNetPnlUsd = CalculateTodayUtcPnL();
+   if(InpEnforceRiskDirective && g_TodayNetPnlUsd <= -MathAbs(InpMaxDailyLossUsd))
+   {
+      g_TradingAllowed = false;
+      g_BreakerReason  = "LOCAL_DAILY_LOSS_CAP";
+   }
    if(InpEnforceRiskDirective && StringLen(InpSyncToken) > 0)
    {
       FetchRiskDirective();
    }
+   UpdateChartHud();
 }
 
 //+------------------------------------------------------------------+
-//| Expert tick function: Live Excursion Tracking                    |
+//| Expert tick function: Live Excursion + Protective SL Guard       |
 //+------------------------------------------------------------------+
 void OnTick()
 {
@@ -138,13 +243,14 @@ void OnTick()
       string symbol = PositionGetString(POSITION_SYMBOL);
       double bid = SymbolInfoDouble(symbol, SYMBOL_BID);
       double ask = SymbolInfoDouble(symbol, SYMBOL_ASK);
-      double spread = (ask - bid) / SymbolInfoDouble(symbol, SYMBOL_POINT);
+      double point = SymbolInfoDouble(symbol, SYMBOL_POINT);
+      double spread = (point > 0) ? (ask - bid) / point : 0.0;
+      double currentSl = PositionGetDouble(POSITION_SL);
 
       int idx = FindTrackedIndex(ticket);
 
       if(idx < 0)
       {
-         // New position detected: Initialize tracker
          int newIdx = ArraySize(g_TrackedPositions);
          ArrayResize(g_TrackedPositions, newIdx + 1);
 
@@ -152,9 +258,9 @@ void OnTick()
          g_TrackedPositions[newIdx].symbol              = symbol;
          g_TrackedPositions[newIdx].type                = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
          g_TrackedPositions[newIdx].open_price          = PositionGetDouble(POSITION_PRICE_OPEN);
-         g_TrackedPositions[newIdx].open_time           = (datetime)PositionGetInteger(POSITION_TIME);
+         g_TrackedPositions[newIdx].open_time_utc       = (datetime)PositionGetInteger(POSITION_TIME);
          g_TrackedPositions[newIdx].volume              = PositionGetDouble(POSITION_VOLUME);
-         g_TrackedPositions[newIdx].sl                  = PositionGetDouble(POSITION_SL);
+         g_TrackedPositions[newIdx].sl                  = currentSl;
          g_TrackedPositions[newIdx].tp                  = PositionGetDouble(POSITION_TP);
          g_TrackedPositions[newIdx].highest_bid         = bid;
          g_TrackedPositions[newIdx].lowest_bid          = bid;
@@ -163,18 +269,21 @@ void OnTick()
          g_TrackedPositions[newIdx].spread_at_entry     = spread;
          g_TrackedPositions[newIdx].entry_slippage_pips = 0.0;
 
-         if(InpLogVerbose)
-            PrintFormat("[IFX GATEWAY] Tracking started for #%I64u %s %s @ %.5f", ticket, symbol, EnumToString(g_TrackedPositions[newIdx].type), g_TrackedPositions[newIdx].open_price);
+         if(currentSl <= 0.0 && InpLogVerbose)
+            PrintFormat("[IFX RISK WARNING] Position #%I64u (%s) opened with NO Stop-Loss.", ticket, symbol);
       }
       else
       {
-         // Update tick-level excursions
          if(bid > g_TrackedPositions[idx].highest_bid) g_TrackedPositions[idx].highest_bid = bid;
-         if(bid < g_TrackedPositions[idx].lowest_bid) g_TrackedPositions[idx].lowest_bid  = bid;
+         if(bid < g_TrackedPositions[idx].lowest_bid)  g_TrackedPositions[idx].lowest_bid  = bid;
          if(ask > g_TrackedPositions[idx].highest_ask) g_TrackedPositions[idx].highest_ask = ask;
-         if(ask < g_TrackedPositions[idx].lowest_ask) g_TrackedPositions[idx].lowest_ask  = ask;
+         if(ask < g_TrackedPositions[idx].lowest_ask)  g_TrackedPositions[idx].lowest_ask  = ask;
+         g_TrackedPositions[idx].sl = currentSl;
       }
    }
+
+   g_TodayNetPnlUsd = CalculateTodayUtcPnL();
+   UpdateChartHud();
 }
 
 //+------------------------------------------------------------------+
@@ -187,24 +296,28 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
    if(trans.type == TRADE_TRANSACTION_DEAL_ADD)
    {
       ulong dealTicket = trans.deal;
-      if(dealTicket == 0) return;
-
-      if(!HistoryDealSelect(dealTicket)) return;
+      if(dealTicket == 0 || !HistoryDealSelect(dealTicket)) return;
 
       ENUM_DEAL_ENTRY dealEntry = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(dealTicket, DEAL_ENTRY);
 
-      // We are interested in trade close transactions (OUT or INOUT)
+      if(dealEntry == DEAL_ENTRY_IN)
+      {
+         double reqLots = HistoryDealGetDouble(dealTicket, DEAL_VOLUME);
+         double checkedLots = reqLots;
+         CheckRiskDirectiveBeforeOrder(HistoryDealGetString(dealTicket, DEAL_SYMBOL), checkedLots);
+      }
+
       if(dealEntry == DEAL_ENTRY_OUT || dealEntry == DEAL_ENTRY_INOUT)
       {
          ulong positionTicket = HistoryDealGetInteger(dealTicket, DEAL_POSITION_ID);
          int idx = FindTrackedIndex(positionTicket);
 
-         string symbol     = HistoryDealGetString(dealTicket, DEAL_SYMBOL);
-         double closePrice = HistoryDealGetDouble(dealTicket, DEAL_PRICE);
-         double pnl        = HistoryDealGetDouble(dealTicket, DEAL_PROFIT);
-         double comm       = HistoryDealGetDouble(dealTicket, DEAL_COMMISSION);
-         double swap       = HistoryDealGetDouble(dealTicket, DEAL_SWAP);
-         datetime closeTime= (datetime)HistoryDealGetInteger(dealTicket, DEAL_TIME);
+         string symbol      = HistoryDealGetString(dealTicket, DEAL_SYMBOL);
+         double closePrice  = HistoryDealGetDouble(dealTicket, DEAL_PRICE);
+         double pnl         = HistoryDealGetDouble(dealTicket, DEAL_PROFIT);
+         double comm        = HistoryDealGetDouble(dealTicket, DEAL_COMMISSION);
+         double swap        = HistoryDealGetDouble(dealTicket, DEAL_SWAP);
+         datetime closeTime = (datetime)HistoryDealGetInteger(dealTicket, DEAL_TIME);
 
          double point = SymbolInfoDouble(symbol, SYMBOL_POINT);
          double pipMult = GetPipMultiplier(symbol);
@@ -213,22 +326,20 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
          double mfePips = 0.0;
          double spreadAtEntry = 0.0;
 
-         if(idx >= 0)
+         if(idx >= 0 && point > 0)
          {
             double openPrice = g_TrackedPositions[idx].open_price;
             spreadAtEntry = g_TrackedPositions[idx].spread_at_entry;
 
             if(g_TrackedPositions[idx].type == POSITION_TYPE_BUY)
             {
-               // BUY: MAE is maximum dip below entry price; MFE is maximum rise above entry
-               double dipPoints = (openPrice - g_TrackedPositions[idx].lowest_bid) / point;
-               double peakPoints= (g_TrackedPositions[idx].highest_bid - openPrice) / point;
+               double dipPoints  = (openPrice - g_TrackedPositions[idx].lowest_bid) / point;
+               double peakPoints = (g_TrackedPositions[idx].highest_bid - openPrice) / point;
                maePips = MathMax(0.0, dipPoints / pipMult);
                mfePips = MathMax(0.0, peakPoints / pipMult);
             }
             else
             {
-               // SELL: MAE is maximum spike above entry price; MFE is maximum dip below entry
                double spikePoints = (g_TrackedPositions[idx].highest_ask - openPrice) / point;
                double dipPoints   = (openPrice - g_TrackedPositions[idx].lowest_ask) / point;
                maePips = MathMax(0.0, spikePoints / pipMult);
@@ -236,26 +347,22 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
             }
          }
 
-         // Transmit telemetry to IFXTrades
          TransmitTradeTelemetry(positionTicket, symbol, (idx >= 0 && g_TrackedPositions[idx].type == POSITION_TYPE_BUY) ? "BUY" : "SELL",
                                 HistoryDealGetDouble(dealTicket, DEAL_VOLUME),
                                 (idx >= 0 ? g_TrackedPositions[idx].open_price : closePrice),
                                 closePrice,
-                                (idx >= 0 ? g_TrackedPositions[idx].open_time : closeTime),
+                                (idx >= 0 ? g_TrackedPositions[idx].open_time_utc : closeTime),
                                 closeTime,
                                 pnl, comm, swap,
                                 (idx >= 0 ? g_TrackedPositions[idx].sl : 0.0),
                                 (idx >= 0 ? g_TrackedPositions[idx].tp : 0.0),
                                 maePips, mfePips, spreadAtEntry);
 
-         // Clean up tracked position
          if(idx >= 0)
          {
             int total = ArraySize(g_TrackedPositions);
             for(int j = idx; j < total - 1; j++)
-            {
                g_TrackedPositions[j] = g_TrackedPositions[j + 1];
-            }
             ArrayResize(g_TrackedPositions, total - 1);
          }
       }
@@ -263,7 +370,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
 }
 
 //+------------------------------------------------------------------+
-//| WebRequest: Transmit Telemetry JSON to /ingest-mt5               |
+//| WebRequest: Transmit UTC Telemetry JSON to /ingest-mt5           |
 //+------------------------------------------------------------------+
 void TransmitTradeTelemetry(ulong ticket, string symbol, string direction, double lots,
                             double openPrice, double closePrice, datetime openTime, datetime closeTime,
@@ -281,14 +388,14 @@ void TransmitTradeTelemetry(ulong ticket, string symbol, string direction, doubl
       "\"pnl\":%.2f,\"commission\":%.2f,\"swap\":%.2f,\"stop_loss\":%.5f,\"take_profit\":%.5f," +
       "\"mae_pips\":%.2f,\"mfe_pips\":%.2f,\"spread_at_entry\":%.2f}",
       ticket, symbol, direction, lots,
-      openPrice, closePrice, TimeToString(openTime, TIME_DATE|TIME_SECONDS), TimeToString(closeTime, TIME_DATE|TIME_SECONDS),
+      openPrice, closePrice, FormatIsoUtc(openTime), FormatIsoUtc(closeTime),
       pnl, commission, swap, sl, tp,
       maePips, mfePips, spreadAtEntry
    );
 
    char postData[];
    StringToCharArray(json, postData, 0, WHOLE_ARRAY, CP_UTF8);
-   ArrayResize(postData, ArraySize(postData) - 1); // remove null terminator
+   ArrayResize(postData, ArraySize(postData) - 1);
 
    char resultData[];
    string resultHeaders;
@@ -297,18 +404,17 @@ void TransmitTradeTelemetry(ulong ticket, string symbol, string direction, doubl
 
    if(res == 200)
    {
-      PrintFormat("[IFX GATEWAY] ✔ Realized trade #%I64u ingested. MAE: -%.1fp, MFE: +%.1fp", ticket, maePips, mfePips);
-      // Immediately refresh risk directive after trade close to verify tilt status
+      PrintFormat("[IFX GATEWAY] Realized trade #%I64u UTC-synced. MAE: -%.1fp, MFE: +%.1fp", ticket, maePips, mfePips);
       FetchRiskDirective();
    }
    else
    {
-      PrintFormat("[IFX GATEWAY] ✖ Telemetry upload error: HTTP %d. Ensure WebRequest url is allowed.", res);
+      PrintFormat("[IFX GATEWAY] Telemetry upload failed: HTTP %d. Verify WebRequest URL list.", res);
    }
 }
 
 //+------------------------------------------------------------------+
-//| WebRequest: Fetch Risk Directive (/risk-directive)               |
+//| WebRequest: Fetch Dynamic Risk Directive (/risk-directive)       |
 //+------------------------------------------------------------------+
 bool FetchRiskDirective()
 {
@@ -322,34 +428,46 @@ bool FetchRiskDirective()
    if(res == 200)
    {
       string resp = CharArrayToString(resultData, 0, WHOLE_ARRAY, CP_UTF8);
+      g_MaxAllowedLot = ExtractJsonDouble(resp, "\"max_allowed_lot\"", InpDefaultMaxLot);
 
-      // Basic JSON key parsing
       if(StringFind(resp, "\"trading_allowed\":false") >= 0)
       {
          g_TradingAllowed = false;
-         g_MaxAllowedLot  = 0.5;
-         Alert("[IFX CIRCUIT BREAKER] Active: Excessive Tilt or Daily Drawdown detected! New orders paused for 30 minutes.");
+         g_BreakerReason  = "CLOUD_TILT_DIRECTIVE";
+         Alert("[IFX CIRCUIT BREAKER] Active: Tilt or Drawdown threshold exceeded. Pause new entries.");
       }
-      else
+      else if(g_TodayNetPnlUsd > -MathAbs(InpMaxDailyLossUsd))
       {
          g_TradingAllowed = true;
-         g_MaxAllowedLot  = 10.0;
+         g_BreakerReason  = "NOMINAL";
       }
 
       if(InpLogVerbose)
-         Print("[IFX GATEWAY] Risk Directive updated. TradingAllowed=", g_TradingAllowed, ", MaxLot=", g_MaxAllowedLot);
+         PrintFormat("[IFX GATEWAY v2.50] Directive updated. Allowed=%s MaxLot=%.2f DailyPnL=$%.2f",
+                     g_TradingAllowed ? "true" : "false", g_MaxAllowedLot, g_TodayNetPnlUsd);
 
+      g_LastDirectiveCheck = TimeCurrent();
       return true;
    }
    return false;
 }
 
 //+------------------------------------------------------------------+
-//| Public Guard: Check Directive before opening orders              |
+//| Public Guard: Check Directive & Daily Loss before order flow     |
 //+------------------------------------------------------------------+
 bool CheckRiskDirectiveBeforeOrder(string symbol, double &requestedLot)
 {
    if(!InpEnforceRiskDirective) return true;
+
+   g_TodayNetPnlUsd = CalculateTodayUtcPnL();
+   if(g_TodayNetPnlUsd <= -MathAbs(InpMaxDailyLossUsd))
+   {
+      g_TradingAllowed = false;
+      g_BreakerReason  = "LOCAL_DAILY_LOSS_CAP";
+      Alert(StringFormat("[IFX DAILY CAP] Blocked %s: UTC Daily Loss $%.2f reached -$%.2f limit.",
+                         symbol, g_TodayNetPnlUsd, InpMaxDailyLossUsd));
+      return false;
+   }
 
    if(!g_TradingAllowed)
    {
@@ -359,7 +477,7 @@ bool CheckRiskDirectiveBeforeOrder(string symbol, double &requestedLot)
 
    if(requestedLot > g_MaxAllowedLot)
    {
-      PrintFormat("[IFX GATEWAY] Clamping requested lot %.2f down to allowed ceiling %.2f", requestedLot, g_MaxAllowedLot);
+      PrintFormat("[IFX GATEWAY] Clamping requested lot %.2f down to ceiling %.2f", requestedLot, g_MaxAllowedLot);
       requestedLot = g_MaxAllowedLot;
    }
 

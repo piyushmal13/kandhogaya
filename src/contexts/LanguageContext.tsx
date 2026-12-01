@@ -16,7 +16,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     hero_world_class: "World-Class",
     hero_inst_fx: "Institutional FX",
     hero_macro: "& Macro.",
-    hero_sub: "We compile, audit, and deploy high-performance systematic Expert Advisors (EAs) and quantitative execution models. Integrate verified algorithmic strategies directly onto your MT5 or VPS systems with sub-millisecond execution control, protected by hardcoded risk safeguard protocols.",
+    hero_sub: "Build, audit, and run transparent systematic Expert Advisors (EAs) and quantitative risk workflows. Deploy client-owned MQL4/MQL5, Python, or PineScript logic on your own MT5 or broker environment with deterministic execution guardrails.",
     badge_research: "Institutional Research Desk",
     cta_request: "Get 7-Day Free Trial",
     cta_results: "See Results",
@@ -28,7 +28,7 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_research: "Research",
     nav_about: "About",
     portal: "Portal",
-    payment_notice: "We accept Mastercard, UPI Payments (PhonePe, GPay), Credit/Debit cards & Crypto"
+    payment_notice: "Automated USDT/USDC crypto checkout & verified CRM coupon codes — instant 30-day rolling unlock"
   },
   hi: {
     hero_world_class: "विश्व-स्तरीय",

@@ -92,7 +92,7 @@ export const InstitutionalAlgorithms = () => {
 
                   <div className="space-y-6">
                      {[
-                       { label: 'Execution Speed', status: 'Sub-Millisecond', value: 100 },
+                       { label: 'Execution Architecture', status: 'Deterministic IPC', value: 100 },
                        { label: 'Capital Preservation Stop-Loss', status: 'Enforced', value: 92 },
                        { label: 'Backtest Validation', status: 'Verified', value: 96 }
                      ].map((metric, i) => (

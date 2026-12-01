@@ -63,7 +63,7 @@ export const About: React.FC = () => (
       <section className="border-t border-white/10 bg-[#091321]">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-7 px-5 py-16 sm:px-8 md:flex-row md:items-center">
           <div className="max-w-xl"><div className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#D6B46A]">Next step</div><h2 className="mt-3 text-2xl font-semibold sm:text-3xl">Find the right place to begin.</h2><p className="mt-3 text-sm leading-7 text-slate-400">Browse the tools, learn about our business services or send the team a project inquiry.</p></div>
-          <div className="flex flex-col gap-3 sm:flex-row"><Link to="/solutions" className="rounded-lg border border-white/20 px-5 py-3 text-center text-sm font-medium hover:border-[#D6B46A]/60">Business services</Link><Link to="/contact" className="rounded-lg bg-[#D6B46A] px-5 py-3 text-center text-sm font-semibold text-[#101827] hover:bg-[#E8CC91]">Contact IFXTrades</Link></div>
+          <div className="flex flex-col gap-3 sm:flex-row"><Link to="/algorithms" className="rounded-lg border border-white/20 px-5 py-3 text-center text-sm font-medium hover:border-[#D6B46A]/60">Engineering services</Link><Link to="/contact" className="rounded-lg bg-[#D6B46A] px-5 py-3 text-center text-sm font-semibold text-[#101827] hover:bg-[#E8CC91]">Contact IFXTrades</Link></div>
         </div>
       </section>
     </div>

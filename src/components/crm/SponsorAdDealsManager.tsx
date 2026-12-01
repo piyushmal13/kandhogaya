@@ -112,8 +112,8 @@ const DEAL_PACKAGES: readonly DealPackage[] = [
 
 const PLACEMENT_OPTIONS: ReadonlyArray<{ key: PlacementKey; label: string; zone: string; spec: string }> = [
   { key: "top_liquidity_bar", label: "Top Liquidity Bar", zone: "Global Header", spec: "36px full-width slim strip" },
-  { key: "news_feed_inline", label: "News Feed Inline", zone: "Micro News", spec: "16:4 leaderboard" },
-  { key: "news_sidebar_rail", label: "News Sidebar Rail", zone: "Micro News", spec: "300×250 right rail" },
+  { key: "news_feed_inline", label: "News Feed Inline", zone: "Market Intelligence", spec: "16:4 leaderboard" },
+  { key: "news_sidebar_rail", label: "News Sidebar Rail", zone: "Market Intelligence", spec: "300×250 right rail" },
   { key: "news_article_inline", label: "News Article Inline", zone: "Article Detail", spec: "Inline briefing card" },
   { key: "blog_inline_sponsor", label: "Blog Inline Sponsor", zone: "Research & Community", spec: "16:4 horizontal strip" },
   { key: "blog_sidebar_sponsor", label: "Blog Sidebar Sponsor", zone: "Research", spec: "300×250 card" },

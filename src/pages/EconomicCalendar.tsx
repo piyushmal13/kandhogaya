@@ -88,7 +88,7 @@ export const EconomicCalendar: React.FC = () => {
               </p>
             </div>
             <Link
-              to="/tradebook"
+              to="/journal"
               className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer shrink-0"
             >
               Open Tradebook

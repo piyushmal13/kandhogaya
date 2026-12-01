@@ -91,7 +91,7 @@ export const PerformanceHistory = () => {
     {
       step: "03",
       title: "High-Precision Coding",
-      desc: "Compile clean, sub-millisecond execution code in optimized C++, MQL5, or PineScript."
+      desc: "Compile clean, deterministic execution code in MQL4, MQL5, Python, PineScript, or cTrader C#."
     },
     {
       step: "04",

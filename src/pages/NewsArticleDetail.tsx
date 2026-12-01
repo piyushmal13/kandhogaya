@@ -1,13 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { motion } from "motion/react";
+import ReactMarkdown from "react-markdown";
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
+  ChevronDown,
   Clock,
   ExternalLink,
   Flame,
+  HelpCircle,
   Minus,
   Share2,
   ShieldCheck,
@@ -16,7 +20,7 @@ import {
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { breadcrumbSchema, newsArticleSchema } from "../utils/structuredData";
+import { breadcrumbSchema, faqSchema, newsArticleSchema } from "../utils/structuredData";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
@@ -113,8 +117,23 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
     readString(raw, ["primarySymbol", "primary_symbol"]) ||
     toChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
 
+  const faqsRaw = Array.isArray(raw.faqs)
+    ? raw.faqs.filter(
+        (f): f is { question: string; answer: string } =>
+          isRecord(f) && typeof f.question === "string" && typeof f.answer === "string"
+      )
+    : undefined;
+  const wordCount =
+    typeof raw.wordCount === "number"
+      ? raw.wordCount
+      : typeof raw.word_count === "number"
+      ? raw.word_count
+      : undefined;
+  const seoSlug = readString(raw, ["seoSlug", "seo_slug", "slug"]) || undefined;
+
   return {
     id: readString(raw, ["id", "external_id"], fallbackId),
+    seoSlug,
     headline,
     summary,
     fullBody: fullBody || undefined,
@@ -129,12 +148,128 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
     relatedSymbols,
     primarySymbol,
     bias,
+    faqs: faqsRaw && faqsRaw.length > 0 ? faqsRaw : undefined,
+    wordCount,
   };
 }
 
 function isValidHttpUrl(url: string | undefined): url is string {
   return Boolean(url && /^https?:\/\//i.test(url));
 }
+
+function parseMarkdownTable(block: string): { headers: string[]; rows: string[][] } | null {
+  const lines = block
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("|") && l.includes("|"));
+  if (lines.length < 3) return null;
+  if (!/^\|[\s:|-]+\|$/.test(lines[1].replace(/\s+/g, ""))) return null;
+  const splitRow = (line: string) =>
+    line
+      .replace(/^\|/, "")
+      .replace(/\|$/, "")
+      .split("|")
+      .map((cell) => cell.trim());
+  const headers = splitRow(lines[0]);
+  const rows = lines.slice(2).map(splitRow);
+  return headers.length > 0 ? { headers, rows } : null;
+}
+
+const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; articleId: string }> = ({
+  body,
+  paragraphs,
+  articleId,
+}) => {
+  const hasMarkdownSyntax = /(^|\n)#{2,3}\s+|(^|\n)\|.+\|\s*\n\|[-:\s|]+\|/.test(body);
+  if (!hasMarkdownSyntax) {
+    return (
+      <div className="space-y-4">
+        {paragraphs.map((paragraph, index) => (
+          <p key={`${articleId}-p-${index}`} className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">
+            {paragraph}
+          </p>
+        ))}
+      </div>
+    );
+  }
+
+  const blocks = body
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="space-y-5">
+      {blocks.map((block, idx) => {
+        const table = parseMarkdownTable(block);
+        if (table) {
+          return (
+            <div
+              key={`${articleId}-tbl-${idx}`}
+              className="my-4 overflow-x-auto rounded-xl border border-[#D4AF37]/25 bg-[#06080D]"
+            >
+              <table className="w-full text-left font-mono text-xs">
+                <thead className="border-b border-white/10 bg-[#0D121D] text-[10px] uppercase tracking-wider text-[#D4AF37]">
+                  <tr>
+                    {table.headers.map((h, i) => (
+                      <th key={i} className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06] text-[#CBD5E1]">
+                  {table.rows.map((row, rIdx) => (
+                    <tr key={rIdx} className="hover:bg-white/[0.02]">
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} className={`px-4 py-2.5 ${cIdx === 0 ? "font-semibold text-[#F8FAFC]" : ""}`}>
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        return (
+          <ReactMarkdown
+            key={`${articleId}-md-${idx}`}
+            components={{
+              h2: ({ children }) => (
+                <h2 className="mt-6 border-b border-white/[0.08] pb-2 text-lg sm:text-xl font-bold tracking-tight text-[#F8FAFC]">
+                  {children}
+                </h2>
+              ),
+              h3: ({ children }) => (
+                <h3 className="mt-4 text-base font-bold text-[#D4AF37]">{children}</h3>
+              ),
+              p: ({ children }) => (
+                <p className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">{children}</p>
+              ),
+              ul: ({ children }) => (
+                <ul className="list-disc space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ul>
+              ),
+              ol: ({ children }) => (
+                <ol className="list-decimal space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ol>
+              ),
+              strong: ({ children }) => <strong className="font-semibold text-[#F8FAFC]">{children}</strong>,
+              blockquote: ({ children }) => (
+                <blockquote className="rounded-r-xl border-l-2 border-[#D4AF37] bg-[#06080D]/80 px-4 py-3 text-sm italic text-[#CBD5E1]">
+                  {children}
+                </blockquote>
+              ),
+            }}
+          >
+            {block}
+          </ReactMarkdown>
+        );
+      })}
+    </div>
+  );
+};
 
 export const NewsArticleDetail: React.FC = () => {
   const { id = "" } = useParams<{ id: string }>();
@@ -333,30 +468,39 @@ export const NewsArticleDetail: React.FC = () => {
   const chartSymbol = article.primarySymbol || toChartSymbol(article.relatedSymbols[0] || "XAUUSD");
   const primaryCurrency = article.relatedSymbols[0] || chartSymbol;
 
+  const structuredSchemas = useMemo(() => {
+    const schemas: Record<string, unknown>[] = [
+      newsArticleSchema({
+        id: id || article.id,
+        headline: article.headline,
+        summary: article.summary,
+        url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(article.seoSlug || id || article.id)}`,
+        imageUrl: article.imageUrl || DEFAULT_FALLBACK_IMAGE,
+        publishedAt: article.timestamp,
+        category: article.category,
+      }),
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Market Intelligence", path: "/intelligence" },
+        { name: article.headline.slice(0, 60), path: `/intelligence/${article.seoSlug || id}` },
+      ]),
+    ];
+    if (article.faqs && article.faqs.length > 0) {
+      schemas.push(faqSchema(article.faqs));
+    }
+    return schemas;
+  }, [article, id]);
+
   return (
     <>
       <PageMeta
         title={`${article.headline} | IFXTrades Market Desk`}
         description={article.summary.slice(0, 155)}
-        path={`/intelligence/${id}`}
+        path={`/intelligence/${article.seoSlug || id}`}
         image={article.imageUrl}
         type="article"
         keywords={[article.category, ...article.relatedSymbols, "IFXTrades Market Desk"]}
-        structuredData={[
-          newsArticleSchema({
-            id: id || article.id,
-            headline: article.headline,
-            summary: article.summary,
-            imageUrl: article.imageUrl || DEFAULT_FALLBACK_IMAGE,
-            publishedAt: article.timestamp,
-            category: article.category,
-          }),
-          breadcrumbSchema([
-            { name: "Home", path: "/" },
-            { name: "Micro News", path: "/intelligence" },
-            { name: article.headline.slice(0, 60), path: `/intelligence/${id}` },
-          ]),
-        ]}
+        structuredData={structuredSchemas}
       />
 
       <div className="min-h-screen bg-[#06080D] pt-4 sm:pt-6 pb-20 text-[#F8FAFC]">
@@ -475,24 +619,50 @@ export const NewsArticleDetail: React.FC = () => {
                 {/* Structured Market Desk Briefing + Integrated Sponsor Banner */}
                 <div className="space-y-5 rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-5 sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-                    <span className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
-                      Market Desk Briefing
+                    <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      {article.wordCount && article.wordCount >= 900 ? "Full Institutional Research Briefing" : "Market Desk Briefing"}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      Focus: {primaryCurrency}
-                    </span>
+                    <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
+                      {article.wordCount && article.wordCount >= 900 && (
+                        <span className="rounded bg-[#10B981]/10 px-2 py-0.5 text-[#10B981]">
+                          {article.wordCount.toLocaleString()} words · {Math.max(4, Math.ceil(article.wordCount / 220))} min read
+                        </span>
+                      )}
+                      <span>Focus: {primaryCurrency}</span>
+                    </div>
                   </div>
 
-                  <div className="space-y-4">
-                    {readableParagraphs.map((paragraph, index) => (
-                      <p
-                        key={`${article.id}-p-${index}`}
-                        className="text-sm sm:text-base leading-relaxed text-[#CBD5E1]"
-                      >
-                        {paragraph}
-                      </p>
-                    ))}
-                  </div>
+                  <StructuredDeskBody
+                    body={article.fullBody || readableParagraphs.join("\n\n")}
+                    paragraphs={readableParagraphs}
+                    articleId={article.id}
+                  />
+
+                  {/* FAQ Schema Accordion */}
+                  {article.faqs && article.faqs.length > 0 && (
+                    <section aria-label="Frequently Asked Questions" className="space-y-3 border-t border-white/10 pt-5">
+                      <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                        <HelpCircle className="h-3.5 w-3.5" /> Frequently Asked Questions ({article.faqs.length})
+                      </div>
+                      <div className="space-y-2">
+                        {article.faqs.map((faq, fIdx) => (
+                          <details
+                            key={`${article.id}-faq-${fIdx}`}
+                            className="group rounded-xl border border-white/10 bg-[#06080D]/80 p-4 open:border-[#D4AF37]/30"
+                          >
+                            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[#F8FAFC]">
+                              <span>{faq.question}</span>
+                              <ChevronDown className="h-4 w-4 shrink-0 text-[#D4AF37] transition-transform group-open:rotate-180" />
+                            </summary>
+                            <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-[#CBD5E1]">
+                              {faq.answer}
+                            </p>
+                          </details>
+                        ))}
+                      </div>
+                    </section>
+                  )}
 
                   {/* Key Desk Takeaways */}
                   <div className="rounded-xl border border-white/10 bg-[#06080D]/80 p-4 space-y-2">
@@ -571,7 +741,7 @@ export const NewsArticleDetail: React.FC = () => {
                       {relatedStories.map((story) => (
                         <Link
                           key={story.id}
-                          to={`/intelligence/${encodeURIComponent(story.id)}`}
+                          to={`/intelligence/${encodeURIComponent(story.seoSlug || story.id)}`}
                           state={{ article: story }}
                           className="group block py-3 first:pt-0 last:pb-0"
                         >

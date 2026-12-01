@@ -215,8 +215,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (newSession?.user) {
           const userId = newSession.user.id;
           
-          // Cross-session identification (anon -> user)
-          tracker.identify(userId);
+          // Cross-session identification (anon -> user & crm_persons)
+          tracker.identify(userId, newSession.user.email || null);
           
           // Institutional Referral Resolution
           const resolveReferral = async () => {

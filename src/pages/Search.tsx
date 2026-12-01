@@ -1,0 +1,202 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Search as SearchIcon, ArrowRight, FileText, Calculator, Building2, Radio, BookOpen } from "lucide-react";
+import { PageMeta } from "../components/site/PageMeta";
+
+interface SearchHit {
+  id: string;
+  type: "intelligence" | "blog" | "calculator" | "broker" | "academy";
+  title: string;
+  summary: string;
+  url: string;
+  badge?: string;
+}
+
+const STATIC_TOOLS: SearchHit[] = [
+  { id: "tool-journal", type: "academy", title: "IFX Tradebook Pro ($10/mo)", summary: "Automated MT5 execution journal, Mae/Mfe optimizer, Killzone leakage matrix, AI debriefs, and Risk Guard EA.", url: "/journal", badge: "Product" },
+  { id: "calc-lot", type: "calculator", title: "XAUUSD & Forex Position Size Calculator", summary: "Compute exact lot sizing from stop distance, account balance, and risk percentage.", url: "/calculators/lot/xauusd", badge: "Calculator" },
+  { id: "calc-prop", type: "calculator", title: "Prop-Firm Drawdown Survival Calculator", summary: "Verify daily <4.5% and max trailing drawdown risk limits before trading.", url: "/calculators/drawdown", badge: "Calculator" },
+  { id: "tool-auditor", type: "calculator", title: "Free AI Strategy Risk Auditor", summary: "Paste MQL4, MQL5, Python, or PineScript code to check martingale, SL, and slippage hazards.", url: "/auditor", badge: "Free Tool" },
+  { id: "tool-calendar", type: "academy", title: "High-Impact Forex Economic Calendar", summary: "Track CPI, FOMC, NFP, ECB, and BoJ policy release times with countdowns.", url: "/calendar", badge: "Calendar" },
+  { id: "tool-academy", type: "academy", title: "Free Track 01 Trading Manual & Webinars", summary: "Six structured foundational lessons on market structure and risk management plus live sponsored sessions.", url: "/academy", badge: "Academy" },
+  { id: "broker-ic", type: "broker", title: "IC Markets Global — Raw Spreads Benchmark", summary: "Compare raw ECN pricing, ASIC/CySEC regulation, and execution terms.", url: "/brokers", badge: "Broker" },
+  { id: "broker-vantage", type: "broker", title: "Vantage Markets — Institutional ECN Desk", summary: "Compare regulated spread benchmarks, rebates, and account execution metrics.", url: "/brokers", badge: "Broker" },
+  { id: "broker-exness", type: "broker", title: "Exness & Pepperstone Comparison", summary: "Side-by-side raw spread, commission, and withdrawal comparison.", url: "/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk", badge: "Comparison" },
+];
+
+export const Search: React.FC = () => {
+  const [params, setParams] = useSearchParams();
+  const initialQuery = params.get("q") || "";
+  const [query, setQuery] = useState(initialQuery);
+  const [filter, setFilter] = useState<"all" | SearchHit["type"]>("all");
+  const [remoteHits, setRemoteHits] = useState<SearchHit[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setQuery(params.get("q") || "");
+  }, [params]);
+
+  useEffect(() => {
+    const q = query.trim();
+    let active = true;
+    setLoading(true);
+    fetch(`/api/search?q=${encodeURIComponent(q)}`, { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active) return;
+        const rows = Array.isArray(json?.data) ? json.data : [];
+        setRemoteHits(rows);
+      })
+      .catch(() => {
+        if (active) setRemoteHits([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [query]);
+
+  const combined = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matchedStatic = STATIC_TOOLS.filter((item) =>
+      !q ||
+      item.title.toLowerCase().includes(q) ||
+      item.summary.toLowerCase().includes(q) ||
+      (item.badge || "").toLowerCase().includes(q)
+    );
+    const seenUrls = new Set<string>();
+    const merged: SearchHit[] = [];
+    for (const item of [...remoteHits, ...matchedStatic]) {
+      if (!seenUrls.has(item.url)) {
+        seenUrls.add(item.url);
+        merged.push(item);
+      }
+    }
+    return merged.filter((item) => (filter === "all" ? true : item.type === filter));
+  }, [remoteHits, query, filter]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setParams(query.trim() ? { q: query.trim() } : {});
+  };
+
+  const iconFor = (type: SearchHit["type"]) => {
+    switch (type) {
+      case "intelligence":
+        return <Radio className="w-4 h-4 text-[#D4AF37]" />;
+      case "calculator":
+        return <Calculator className="w-4 h-4 text-[#38BDF8]" />;
+      case "broker":
+        return <Building2 className="w-4 h-4 text-emerald-400" />;
+      case "academy":
+        return <BookOpen className="w-4 h-4 text-[#D4AF37]" />;
+      default:
+        return <FileText className="w-4 h-4 text-slate-300" />;
+    }
+  };
+
+  return (
+    <>
+      <PageMeta
+        title={query.trim() ? `Search: ${query.trim()} | IFXTrades` : "Search Intelligence, Calculators & Research | IFXTrades"}
+        description="Search across IFXTrades macro market intelligence briefings, quantitative research, 10 forex calculators, broker benchmarks, and Tradebook documentation."
+        path="/search"
+      />
+      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] pt-8 pb-24 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-5xl mx-auto space-y-8">
+          <header className="space-y-4">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#D4AF37]">
+              Universal Desk Search
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
+              Search Market Briefings, Tools &amp; Brokers
+            </h1>
+            <form onSubmit={handleSubmit} className="relative flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <SearchIcon className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search XAUUSD, FOMC, CPI, Risk Auditor, IC Markets, Tradebook..."
+                  className="w-full rounded-xl border border-white/15 bg-[#0D121D] pl-11 pr-4 py-3.5 text-sm text-white placeholder:text-slate-500 focus:border-[#D4AF37] focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-6 py-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] text-xs font-bold uppercase tracking-wider cursor-pointer shrink-0"
+              >
+                Search Desk
+              </button>
+            </form>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {(["all", "intelligence", "blog", "calculator", "broker", "academy"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilter(tab)}
+                  className={`px-3.5 py-1.5 rounded-lg font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
+                    filter === tab
+                      ? "bg-[#D4AF37] text-[#06080D] font-bold"
+                      : "border border-white/10 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
+                  }`}
+                >
+                  {tab === "all" ? "All Results" : tab}
+                </button>
+              ))}
+            </div>
+          </header>
+
+          <section aria-label="Search results" className="space-y-3">
+            {loading && combined.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-10 text-center font-mono text-xs text-slate-400">
+                Searching index...
+              </div>
+            ) : combined.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-10 text-center space-y-3">
+                <p className="text-sm text-slate-300">
+                  No indexed entries matched &ldquo;{query}&rdquo;.
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Link to="/intelligence" className="text-xs font-mono text-[#D4AF37] underline">
+                    Browse Market Intelligence
+                  </Link>
+                  <Link to="/calculators" className="text-xs font-mono text-[#38BDF8] underline">
+                    Open Forex Calculators
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              combined.map((item) => (
+                <Link
+                  key={`${item.type}-${item.url}`}
+                  to={item.url}
+                  className="group block rounded-2xl border border-white/10 bg-[#0D121D] p-5 hover:border-[#D4AF37]/45 transition-all"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                        {iconFor(item.type)}
+                        <span>{item.badge || item.type}</span>
+                      </div>
+                      <h2 className="text-base sm:text-lg font-semibold text-white group-hover:text-[#D4AF37] transition-colors">
+                        {item.title}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-300 line-clamp-2">
+                        {item.summary}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-[#D4AF37] shrink-0 mt-1 transition-colors" />
+                  </div>
+                </Link>
+              ))
+            )}
+          </section>
+        </div>
+      </div>
+    </>
+  );
+};

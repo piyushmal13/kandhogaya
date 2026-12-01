@@ -30,11 +30,11 @@ export const SiteControlManager: React.FC = () => {
 
   const [homepage, setHomepage] = useState({
     hero_eyebrow: "Institutional Desk Infrastructure",
-    hero_title: "Precision Tradebook, Micro News & Custom Desk Systems.",
+    hero_title: "Precision Tradebook Pro, Macro Intelligence & Custom Desk Systems.",
     hero_subtitle: "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
     primary_cta_label: "Open Tradebook",
     primary_cta_url: "/journal",
-    secondary_cta_label: "Micro News",
+    secondary_cta_label: "Macro Intelligence",
     secondary_cta_url: "/intelligence",
     show_webinar_spotlight: true,
     show_ai_briefings_block: true,

@@ -29,7 +29,7 @@ export function registerWebMcpTools(): void {
   const tools: ModelContextToolSpec[] = [
     {
       name: "ifxtrades_get_micro_news",
-      description: "Fetch live FX, Gold (XAUUSD), macro and central bank Micro News briefings from IFXTrades.",
+      description: "Fetch live FX, Gold (XAUUSD), macro and central bank Market Intelligence briefings from IFXTrades.",
       inputSchema: {
         type: "object",
         properties: {

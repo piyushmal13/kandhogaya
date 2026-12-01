@@ -64,6 +64,7 @@ export const Academy: React.FC = () => {
   const [partnerAccountId, setPartnerAccountId] = useState("");
   const [partnerSubmitted, setPartnerSubmitted] = useState(false);
   const [partnerSubmitting, setPartnerSubmitting] = useState(false);
+  const [partnerError, setPartnerError] = useState<string | null>(null);
 
   // Curriculum & Progress state
   const [selectedTrackId, setSelectedTrackId] = useState<string>(ACADEMY_TRACKS[0].id);
@@ -147,8 +148,9 @@ export const Academy: React.FC = () => {
     e.preventDefault();
     if (!partnerEmail.includes("@") || !partnerAccountId.trim()) return;
     setPartnerSubmitting(true);
+    setPartnerError(null);
     try {
-      await fetch("/api/leads", {
+      const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -160,10 +162,14 @@ export const Academy: React.FC = () => {
           })
         ),
       });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.error || `Verification failed (${response.status}).`);
+      }
       setPartnerSubmitted(true);
       setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
-    } catch {
-      // keep form usable
+    } catch (err: any) {
+      setPartnerError(err?.message || "Unable to verify partner account right now. Please try again.");
     } finally {
       setPartnerSubmitting(false);
     }
@@ -202,9 +208,13 @@ export const Academy: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Research & Academy - Free Trading Manual & Quant Desk | IFXTrades"
+        title={
+          location.pathname === "/research"
+            ? "Quantitative Macro Research Briefs & Desk Library | IFXTrades"
+            : "Research & Academy - Free Trading Manual & Quant Desk | IFXTrades"
+        }
         description="Complete zero-to-mastery Free Track 01 trading manual (6 structured 1-hour lessons), quantitative research briefs, prop drawdown math, and live session briefings."
-        path="/academy"
+        path={location.pathname === "/research" ? "/research" : "/academy"}
         keywords={[
           "IFXTrades research and academy",
           "forex trading manual",
@@ -464,6 +474,11 @@ export const Academy: React.FC = () => {
                     </div>
                   ) : (
                     <form onSubmit={handlePartnerUnlockSubmit} className="space-y-3 pt-2">
+                      {partnerError && (
+                        <div role="alert" className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                          {partnerError}
+                        </div>
+                      )}
                       <input
                         type="email"
                         required

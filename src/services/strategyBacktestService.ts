@@ -211,17 +211,19 @@ export function generateAuthenticCandles(
 /**
  * Fetch verified historical OHLCV candles from public market sources.
  */
-export async function getHistoricalCandles(
+export type MarketFeedMode = 'LIVE' | 'DELAYED' | 'SIMULATED';
+
+export async function getHistoricalCandlesWithMeta(
   symbol: string,
   timeframe: string = '1h',
   count: number = 220
-): Promise<Candle[]> {
+): Promise<{ candles: Candle[]; dataMode: MarketFeedMode; sourceLabel: string }> {
   const cleanSymbol = symbol.replace('/', '').toUpperCase();
   const cacheKey = `${cleanSymbol}_${timeframe}_${count}`;
 
   const cached = candleCache.get(cacheKey);
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    return cached.candles;
+    return { candles: cached.candles, dataMode: 'DELAYED', sourceLabel: 'Cached Market Series' };
   }
 
   // Baseline real market anchor prices
@@ -257,7 +259,7 @@ export async function getHistoricalCandles(
             volume: Number(k[5])
           }));
           candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
-          return mapped;
+          return { candles: mapped, dataMode: 'LIVE', sourceLabel: 'Live Exchange OHLCV' };
         }
       }
     } catch {
@@ -265,7 +267,7 @@ export async function getHistoricalCandles(
     }
   }
 
-  // Attempt live Yahoo Finance public chart OHLCV for FX / Gold / Commodities
+  // Attempt Yahoo Finance public chart OHLCV for FX / Gold / Commodities (~15m delayed feed)
   const yahooTickerMap: Record<string, string> = {
     XAUUSD: "GC=F",
     EURUSD: "EURUSD=X",
@@ -309,7 +311,7 @@ export async function getHistoricalCandles(
           }
           if (mapped.length > 20) {
             candleCache.set(cacheKey, { candles: mapped, cachedAt: Date.now() });
-            return mapped;
+            return { candles: mapped, dataMode: 'DELAYED', sourceLabel: 'Delayed Reference Feed' };
           }
         }
       }
@@ -321,7 +323,16 @@ export async function getHistoricalCandles(
   // Fallback offline deterministic model anchored at reference spot when external feeds are unreachable
   const candles = generateAuthenticCandles(cleanSymbol, basePrice, count, timeframe);
   candleCache.set(cacheKey, { candles, cachedAt: Date.now() });
-  return candles;
+  return { candles, dataMode: 'SIMULATED', sourceLabel: 'Simulated Deterministic Model' };
+}
+
+export async function getHistoricalCandles(
+  symbol: string,
+  timeframe: string = '1h',
+  count: number = 220
+): Promise<Candle[]> {
+  const res = await getHistoricalCandlesWithMeta(symbol, timeframe, count);
+  return res.candles;
 }
 
 /**
@@ -333,6 +344,11 @@ export async function executeStrategyBacktest(
   timeframeDefault: string = '1h'
 ): Promise<BacktestResult> {
   const rules = await compileStrategyWithGroq(prompt, symbolDefault, timeframeDefault);
-  const candles = await getHistoricalCandles(rules.symbol, timeframeDefault, 220);
-  return runBacktestSimulation(candles, rules, timeframeDefault);
+  const { candles, dataMode, sourceLabel } = await getHistoricalCandlesWithMeta(rules.symbol, timeframeDefault, 220);
+  const sim = runBacktestSimulation(candles, rules, timeframeDefault);
+  return {
+    ...sim,
+    data_source_mode: dataMode,
+    data_source_label: sourceLabel,
+  };
 }

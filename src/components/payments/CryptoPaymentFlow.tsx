@@ -30,8 +30,54 @@ export const CryptoPaymentFlow = ({
   const [email, setEmail] = useState(userEmail);
   const [txHash, setTxHash] = useState("");
   const [verifying, setVerifying] = useState(false);
+  const [creatingInvoice, setCreatingInvoice] = useState(false);
+  const [invoiceInfo, setInvoiceInfo] = useState<{
+    order_id?: string;
+    invoice_url?: string;
+    message?: string;
+    mode?: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const handleLaunchNowPayments = async () => {
+    setError(null);
+    setStatusMessage(null);
+    if (!email.trim() || !email.includes("@")) {
+      setError("Enter a valid email address above to generate your automated crypto invoice.");
+      return;
+    }
+    setCreatingInvoice(true);
+    try {
+      const res = await fetch("/api/payments/nowpayments/create-invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          product_id: productId,
+          amount_usd: amount,
+          network: selectedNetwork.id,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setError(json?.error || "Unable to create automated payment invoice.");
+        return;
+      }
+      const d = json.data || {};
+      setInvoiceInfo(d);
+      if (d.invoice_url && /^https?:\/\//i.test(d.invoice_url)) {
+        window.open(d.invoice_url, "_blank", "noopener,noreferrer");
+        setStatusMessage(`Automated invoice ${d.order_id} opened. Access unlocks via IPN once confirmed.`);
+      } else {
+        setStatusMessage(d.message || "Direct USDT/USDC settlement ready below.");
+      }
+    } catch {
+      setError("Network error reaching crypto gateway.");
+    } finally {
+      setCreatingInvoice(false);
+    }
+  };
 
   const handleCopy = useCallback(async (text: string) => {
     try {
@@ -266,6 +312,41 @@ export const CryptoPaymentFlow = ({
             </>
           )}
         </button>
+
+        <div className="relative flex items-center py-1">
+          <div className="flex-grow border-t border-white/10" />
+          <span className="mx-3 font-mono text-[10px] uppercase text-slate-500">or automated gateway</span>
+          <div className="flex-grow border-t border-white/10" />
+        </div>
+
+        <button
+          type="button"
+          disabled={creatingInvoice}
+          onClick={() => void handleLaunchNowPayments()}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-5 py-3 font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8] transition hover:bg-[#38BDF8]/20 disabled:opacity-50 cursor-pointer"
+        >
+          {creatingInvoice ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" /> Creating Invoice...
+            </>
+          ) : (
+            <>
+              <ExternalLink className="h-4 w-4" /> Auto-Checkout via NOWPayments (70+ Coins)
+            </>
+          )}
+        </button>
+        {invoiceInfo?.invoice_url && (
+          <div className="text-center">
+            <a
+              href={invoiceInfo.invoice_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-[11px] text-[#38BDF8] underline"
+            >
+              Re-open Invoice #{invoiceInfo.order_id}
+            </a>
+          </div>
+        )}
       </form>
     </div>
   );

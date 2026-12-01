@@ -27,6 +27,7 @@ export type CategoryFilter = | "all" | "majors" | "gold" | "indices" | "commodit
 
 export interface MacroNewsArticle {
   id: string;
+  seoSlug?: string;
   headline: string;
   summary: string;
   fullBody?: string;
@@ -41,6 +42,9 @@ export interface MacroNewsArticle {
   relatedSymbols: string[];
   primarySymbol?: string;
   bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+  faqs?: Array<{ question: string; answer: string }>;
+  wordCount?: number;
+  qualityScore?: number;
 }
 
 interface UpcomingCalendarRelease {
@@ -149,8 +153,19 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
   const rawImage = readString(raw, ["imageUrl", "image_url", "thumbnailUrl", "thumbnail_url", "coverImage"]);
   const primarySymbol = readString(raw, ["primarySymbol", "primary_symbol"]) || toChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
 
+  const faqsRaw = Array.isArray(raw.faqs)
+    ? raw.faqs.filter(
+        (f): f is { question: string; answer: string } =>
+          isRecord(f) && typeof f.question === "string" && typeof f.answer === "string"
+      )
+    : undefined;
+  const wordCount = typeof raw.wordCount === "number" ? raw.wordCount : typeof raw.word_count === "number" ? raw.word_count : undefined;
+  const qualityScore = typeof raw.qualityScore === "number" ? raw.qualityScore : typeof raw.quality_score === "number" ? raw.quality_score : undefined;
+  const seoSlug = readString(raw, ["seoSlug", "seo_slug", "slug"]) || undefined;
+
   return {
     id: readString(raw, ["id", "external_id"], `brief-${index}`),
+    seoSlug,
     headline,
     summary,
     fullBody: fullBody || undefined,
@@ -165,6 +180,9 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
     relatedSymbols,
     primarySymbol,
     bias,
+    faqs: faqsRaw && faqsRaw.length > 0 ? faqsRaw : undefined,
+    wordCount,
+    qualityScore,
   };
 }
 
@@ -363,12 +381,12 @@ export const Intelligence: React.FC = () => {
         <section className="border-b border-white/10 bg-[#06080D] pt-5 pb-5">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="space-y-1.5">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Markets &amp; News</p>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">Markets &amp; Macro Desk</p>
               <h1 className="text-2xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-3xl">
-                Market Micro News
+                Market Intelligence Desk
               </h1>
-              <p className="max-w-xl text-xs sm:text-sm text-slate-400">
-                Live FX, gold, commodities &amp; central bank micro news with Desk Scenario Briefs.
+              <p className="max-w-2xl text-xs sm:text-sm text-slate-400">
+                Institutional-grade Gold (XAU/USD), FX, commodities &amp; central bank research briefings with Desk Scenario Levels.
               </p>
             </div>
 
@@ -418,7 +436,7 @@ export const Intelligence: React.FC = () => {
                   className="group overflow-hidden rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] shadow-xl transition hover:border-[#D4AF37]/50"
                 >
                   <Link
-                    to={`/intelligence/${encodeURIComponent(leadStory.id)}`}
+                    to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
                     state={{ article: leadStory }}
                     className="block"
                   >
@@ -465,29 +483,29 @@ export const Intelligence: React.FC = () => {
                       {renderBiasBadge(leadStory.bias)}
                     </div>
 
-                    <Link
-                      to={`/intelligence/${encodeURIComponent(leadStory.id)}`}
-                      state={{ article: leadStory }}
-                      className="block"
-                    >
-                      <h2 className="text-2xl font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37] sm:text-3xl">
-                        {leadStory.headline}
-                      </h2>
-                    </Link>
+                      <Link
+                        to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
+                        state={{ article: leadStory }}
+                        className="block"
+                      >
+                        <h2 className="text-2xl font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37] sm:text-3xl">
+                          {leadStory.headline}
+                        </h2>
+                      </Link>
 
-                    <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
-                      {leadStory.summary}
-                    </p>
+                      <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
+                        {leadStory.summary}
+                      </p>
 
-                    <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          to={`/intelligence/${encodeURIComponent(leadStory.id)}`}
-                          state={{ article: leadStory }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
-                        >
-                          Read Briefing <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
+                            state={{ article: leadStory }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
+                          >
+                            {leadStory.wordCount && leadStory.wordCount >= 900 ? "Read Full Research Brief" : "Read Briefing"} <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
                         <ExplainWithAiButton
                           title={leadStory.headline}
                           headline={leadStory.headline}
@@ -532,7 +550,7 @@ export const Intelligence: React.FC = () => {
                       >
                         <div className="flex flex-col gap-5 sm:flex-row">
                           <Link
-                            to={`/intelligence/${encodeURIComponent(item.id)}`}
+                            to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                             state={{ article: item }}
                             className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-[#06080D] sm:w-56"
                           >
@@ -565,7 +583,7 @@ export const Intelligence: React.FC = () => {
                               </div>
 
                               <Link
-                                to={`/intelligence/${encodeURIComponent(item.id)}`}
+                                to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                                 state={{ article: item }}
                                 className="block"
                               >
@@ -582,11 +600,11 @@ export const Intelligence: React.FC = () => {
                             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
                               <div className="flex flex-wrap items-center gap-2.5">
                                 <Link
-                                  to={`/intelligence/${encodeURIComponent(item.id)}`}
+                                  to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                                   state={{ article: item }}
                                   className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
                                 >
-                                  Read Briefing <ArrowRight className="h-3.5 w-3.5" />
+                                  {item.wordCount && item.wordCount >= 900 ? `Read Full Research Brief (${Math.max(4, Math.ceil(item.wordCount / 220))}m)` : "Read Briefing"} <ArrowRight className="h-3.5 w-3.5" />
                                 </Link>
                                 <ExplainWithAiButton
                                   title={item.headline}

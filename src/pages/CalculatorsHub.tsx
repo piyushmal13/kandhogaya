@@ -244,9 +244,26 @@ export const CalculatorsHub: React.FC = () => {
 
           {/* Header Hero Section */}
           <div className="space-y-3 max-w-3xl">
-            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-              <Calculator className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Position Sizing &amp; Risk Desk
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+                <Calculator className="w-3.5 h-3.5 text-[#D4AF37]" />
+                Position Sizing &amp; Risk Desk
+              </div>
+              <span
+                className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
+                  loadingQuotes
+                    ? "border-white/15 bg-white/5 text-slate-400"
+                    : Object.keys(liveQuotes).length > 0
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                    : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                }`}
+              >
+                {loadingQuotes
+                  ? "SYNCING QUOTES"
+                  : Object.keys(liveQuotes).length > 0
+                  ? "LIVE REFERENCE QUOTES"
+                  : "SIMULATED SPOT FALLBACK"}
+              </span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-bold text-[#F8FAFC] tracking-tight">
               {normalizedUrlPair ? `${normalizedUrlPair} Position & Pip` : "Forex Calculators"}{" "}

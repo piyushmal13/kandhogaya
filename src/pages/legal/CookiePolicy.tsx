@@ -50,7 +50,7 @@ export const CookiePolicy = (): JSX.Element => (
             .
           </li>
           <li>
-            <strong className={STRONG_CLS}>Performance &amp; Reliability Telemetry:</strong> Records anonymized usage identifiers and page-performance diagnostics to identify runtime errors and optimize Tradebook, Risk Auditor, and calculator responsiveness.
+            <strong className={STRONG_CLS}>Performance, Clickstream &amp; 90-Day Security Telemetry:</strong> Sets a first-party pseudonymous visitor cookie (<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">ifx_vid</code>) paired with 90-day server-side clickstream, client IP/HMAC hash, coarse region/city, and page-performance diagnostics to guard against automated abuse, support attribution, and optimize Tradebook, Risk Auditor, and calculator responsiveness. Telemetry entries auto-prune after 90 days and can be erased upon request via <a href="mailto:support@ifxtrades.com" className={LINK_CLS}>support@ifxtrades.com</a>.
           </li>
         </ul>
       </section>

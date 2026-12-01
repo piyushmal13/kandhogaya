@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, useSearchParams } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
@@ -41,17 +41,13 @@ const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Aca
 const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default: m.Algorithms })));
 const CustomRequestTerminal = lazy(() => import("./pages/CustomRequestTerminal").then(m => ({ default: m.CustomRequestTerminal })));
 const Auditor = lazy(() => import("./pages/Auditor").then(m => ({ default: m.Auditor })));
-const Solutions = lazy(() => import("./pages/Solutions").then(m => ({ default: m.Solutions })));
-const Marketplace = lazy(() => import("./pages/Marketplace").then(m => ({ default: m.Marketplace })));
+const SearchPage = lazy(() => import("./pages/Search").then(m => ({ default: m.Search })));
 const Pricing = lazy(() => import("./pages/Pricing").then(m => ({ default: m.Pricing })));
 const About = lazy(() => import("./pages/About").then(m => ({ default: m.About })));
 const Contact = lazy(() => import("./pages/Contact").then(m => ({ default: m.Contact })));
-const Consultation = lazy(() => import("./pages/Consultation").then(m => ({ default: m.Consultation })));
 
 // Flagship $10 Quant Tradebook Web App
 const TradingJournal = lazy(() => import("./pages/TradingJournal").then(m => ({ default: m.TradingJournal })));
-const SovereignQuantJournal = lazy(() => import("./pages/SovereignQuantJournal").then(m => ({ default: m.SovereignQuantJournal })));
-const VerifiedRecordPage = lazy(() => import("./pages/VerifiedRecordPage").then(m => ({ default: m.VerifiedRecordPage })));
 const VerifiedTradeCardPage = lazy(() => import("./pages/journal/VerifiedTradeCardPage").then(m => ({ default: m.VerifiedTradeCardPage })));
 
 // Auth, Admin & CRM Command Center
@@ -67,12 +63,6 @@ const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy").then(m =>
 const TermsOfService = lazy(() => import("./pages/legal/TermsOfService").then(m => ({ default: m.TermsOfService })));
 const RiskDisclosure = lazy(() => import("./pages/legal/RiskDisclosure").then(m => ({ default: m.RiskDisclosure })));
 const CookiePolicy = lazy(() => import("./pages/legal/CookiePolicy").then(m => ({ default: m.CookiePolicy })));
-
-const SearchRedirect = () => {
-  const [searchParams] = useSearchParams();
-  const q = searchParams.get("q") || searchParams.get("search") || "";
-  return <Navigate to={`/blog?q=${encodeURIComponent(q)}`} replace />;
-};
 
 const AnimatedRoutes = () => {
   const location = useLocation();
@@ -98,7 +88,7 @@ const AnimatedRoutes = () => {
               <Route path="/research" element={<Academy />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogDetail />} />
-              <Route path="/search" element={<SearchRedirect />} />
+              <Route path="/search" element={<SearchPage />} />
 
               {/* Flagship $10 Tradebook & Quant Journal App */}
               <Route path="/journal" element={<TradingJournal />} />
@@ -106,7 +96,7 @@ const AnimatedRoutes = () => {
               <Route path="/terminal/journal" element={<Navigate to="/journal" replace />} />
               <Route path="/journal/pro" element={<Navigate to="/journal?upgrade=pro" replace />} />
               <Route path="/tradebook" element={<Navigate to="/journal" replace />} />
-              <Route path="/verify/journal/:hash" element={<Navigate to="/journal" replace />} />
+              <Route path="/verify/journal/:hash" element={<VerifiedTradeCardPage />} />
 
               {/* 10 Institutional Calculators */}
               <Route path="/calculators" element={<CalculatorsHub />} />
@@ -147,7 +137,7 @@ const AnimatedRoutes = () => {
               <Route path="/accounts" element={<Navigate to="/brokers" replace />} />
               <Route path="/payments" element={<Navigate to="/pricing" replace />} />
               <Route path="/quantx" element={<Navigate to="/algorithms" replace />} />
-              <Route path="/platforms" element={<Navigate to="/solutions" replace />} />
+              <Route path="/platforms" element={<Navigate to="/algorithms" replace />} />
               <Route path="/solutions/bridge" element={<Navigate to="/solutions/custom" replace />} />
               <Route path="/solutions/seo-agent" element={<Navigate to="/blog" replace />} />
               <Route path="/courses" element={<Navigate to="/academy" replace />} />

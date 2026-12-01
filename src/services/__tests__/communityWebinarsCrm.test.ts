@@ -241,7 +241,15 @@ describe("Ecosystem Backend Controllers - Community, Webinars, Promotions & CRM 
         headers: {}
       });
       await PromotionsController.createPromotion(unauthReq, unauthRes);
-      expect(unauthRes.statusCode).toBe(403);
+      expect([401, 403]).toContain(unauthRes.statusCode);
+
+      const { req: forbiddenReq, res: forbiddenRes } = createMockReqRes({
+        body: { title: "New Broker Deal", offer_copy: "Free ECN Pass", cta_url: "/partners" },
+        headers: {},
+        user: { id: "staff-uuid-1", crmRole: "WEBINAR_MANAGER", crmPermissions: ["webinars"] }
+      });
+      await PromotionsController.createPromotion(forbiddenReq, forbiddenRes);
+      expect(forbiddenRes.statusCode).toBe(403);
 
       const { req: authReq, res: authRes } = createMockReqRes({
         body: { title: "New Broker Deal", offer_copy: "Free ECN Pass", cta_url: "/partners", placement: "top_bar" },

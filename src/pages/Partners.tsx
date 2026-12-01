@@ -40,6 +40,7 @@ export const Partners: React.FC = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Calculator calculations (Factoring 1.4x lifetime retention uplift with Tradebook Guardrails)
   const retentionMultiplier = survivalLift ? 1.4 : 1.0;
@@ -53,9 +54,10 @@ export const Partners: React.FC = () => {
     e.preventDefault();
     if (!formData.email || !formData.name) return;
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
-      await fetch("/api/leads", {
+      const response = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(withAttribution({
@@ -67,9 +69,13 @@ export const Partners: React.FC = () => {
           metadata: { ...formData, partnerMode, projectedLots: totalLots, refSlug }
         }))
       });
+      const json = await response.json().catch(() => null);
+      if (!response.ok || (json && json.success === false)) {
+        throw new Error(json?.error || `Application submission failed (${response.status}).`);
+      }
       setSubmitted(true);
-    } catch (err) {
-      setSubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err?.message || "Unable to submit application right now. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -387,6 +393,11 @@ export const Partners: React.FC = () => {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  {submitError && (
+                    <div role="alert" className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+                      {submitError}
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">

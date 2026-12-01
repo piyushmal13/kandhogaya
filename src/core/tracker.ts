@@ -1,13 +1,13 @@
 import { supabase } from "../lib/supabase";
-import { leadPipeline } from "../services/crm/leadPipeline";
+import { getAttribution, getOrCreateSessionId, getOrCreateVisitorId } from "../lib/attribution";
 
 /**
- * Institutional Behavioral Tracking Engine (v1.24)
- * Refined for Phase 4 CRM intelligence.
- * Silent, async, and non-blocking intent capture.
+ * Institutional Behavioral & IP Telemetry Client (v2)
+ * Sends clickstream events to `/api/telemetry/collect` (server extracts IP, Geo, UA)
+ * and stitches visitor history to authenticated persons via `/api/telemetry/identify`.
  */
 
-export type EventPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type EventPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 export interface TrackingEvent {
   event_type: string;
@@ -15,110 +15,105 @@ export interface TrackingEvent {
   metadata?: Record<string, any>;
 }
 
-const STORAGE_KEY = 'ifx_anon_id';
-
 class Tracker {
-  private readonly anonId: string;
-
-  constructor() {
-    this.anonId = this.initializeAnonId();
-  }
-
-  private initializeAnonId(): string {
-    if (globalThis.window === undefined) return 'server';
-    let id = localStorage.getItem(STORAGE_KEY);
-    if (!id) {
-      id = `anon_${Math.random().toString(36).substring(2, 11)}_${Date.now()}`;
-      localStorage.setItem(STORAGE_KEY, id);
-    }
-    return id;
+  private get anonId(): string {
+    return getOrCreateVisitorId();
   }
 
   /**
-   * Captures a behavioral event silently.
-   * Decisions: UI Emits -> tracker.ts captures -> CRM Pipeline processes.
+   * Captures a behavioral event asynchronously without blocking UI interactions.
    */
-  async track(eventType: string, metadata: any = {}) {
-    // 1. Audit status
-    const priority = this.inferPriority(eventType);
-    const timestamp = new Date().toISOString();
-
+  async track(eventType: string, metadata: Record<string, any> = {}): Promise<void> {
+    if (typeof window === "undefined") return;
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const userId = session?.user?.id || null;
-
+      const attr = getAttribution();
+      const sessionId = getOrCreateSessionId();
       const payload = {
-        user_id: userId,
-        anon_id: this.anonId,
+        visitor_id: this.anonId,
+        session_id: sessionId,
         event_type: eventType,
-        priority,
+        path: typeof metadata.path === "string" ? metadata.path : window.location.pathname,
+        referrer: document.referrer || null,
+        cta_label: typeof metadata.cta_label === "string" ? metadata.cta_label : undefined,
+        dwell_ms: typeof metadata.dwell_ms === "number" ? metadata.dwell_ms : undefined,
+        email: typeof metadata.email === "string" ? metadata.email : undefined,
+        utm: {
+          ref: attr.ref || null,
+          campaign: attr.campaign || null,
+          channel: attr.channel || null,
+          sponsor: attr.sponsor || null,
+          first_ref: attr.first_ref || null,
+        },
         metadata: {
           ...metadata,
-          path: globalThis.window === undefined ? '' : globalThis.window.location.pathname,
-          referrer: globalThis.document === undefined ? '' : globalThis.document.referrer,
-          timestamp
-        }
+          priority: this.inferPriority(eventType),
+          timestamp: new Date().toISOString(),
+        },
       };
 
-      // 2. Async Persistence (Standardized table: analytics_events)
-      supabase
-        .from('analytics_events')
-        .insert([payload])
-        .then(({ error }) => {
-           if (error) console.warn(`[CRM] Behavioral Error (${eventType}):`, error.message);
-        });
+      const bodyStr = JSON.stringify(payload);
+      if (
+        (eventType === "page_dwell" || eventType === "outbound_click") &&
+        typeof navigator !== "undefined" &&
+        typeof navigator.sendBeacon === "function"
+      ) {
+        const blob = new Blob([bodyStr], { type: "application/json" });
+        if (navigator.sendBeacon("/api/telemetry/collect", blob)) {
+          return;
+        }
+      }
 
-      // 3. Automated CRM Lifecycle Logic (Non-blocking)
-      leadPipeline.processEvent(userId, this.anonId, eventType).catch(err => {
-         // Silently handle schema-drift in lead pipeline
-         console.warn("[CRM] Lead Pipeline Latency/Schema Drift:", err.message);
-      });
-
-    } catch (err) {
-      console.error("[CRM] Tracking Life-cycle Exception:", err);
+      if (typeof fetch === "function") {
+        void fetch("/api/telemetry/collect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: bodyStr,
+          keepalive: true,
+        }).catch(() => {});
+      }
+    } catch {
+      // Never break user flow for analytics errors
     }
   }
 
   private inferPriority(type: string): EventPriority {
-    const HIGH = ['purchase_attempt', 'algo_click', 'form_submit', 'signup'];
-    const MEDIUM = ['pricing_click', 'signal_view', 'webinar_register', 'login'];
-    const CRITICAL = ['payment_uploaded'];
-    
-    if (CRITICAL.includes(type)) return 'CRITICAL';
-    if (HIGH.includes(type)) return 'HIGH';
-    if (MEDIUM.includes(type)) return 'MEDIUM';
-    return 'LOW';
+    const HIGH = ["purchase_attempt", "algo_click", "form_submit", "signup", "lead_submit"];
+    const MEDIUM = ["pricing_click", "signal_view", "webinar_register", "login", "cta_click"];
+    const CRITICAL = ["payment_uploaded", "crypto_tx_submitted"];
+
+    if (CRITICAL.includes(type)) return "CRITICAL";
+    if (HIGH.includes(type)) return "HIGH";
+    if (MEDIUM.includes(type)) return "MEDIUM";
+    return "LOW";
   }
 
   /**
-   * Cross-visit identification logic.
-   * Merges anon legacy data with authenticated account.
+   * Server-side retroactive identity stitching (visitor_id -> user_id & crm_persons).
    */
-  async identify(userId: string) {
-    if (!userId) return;
-    
-    // Retroactive intelligence: link anon journey to this user
-    supabase
-      .from('analytics_events')
-      .update({ user_id: userId })
-      .eq('anon_id', this.anonId)
-      .is('user_id', null)
-      .then();
-
-    // Link anon behavioral data to authenticated user via email
-    // (user_id and anon_id columns do not exist in the live leads schema)
+  async identify(userId: string, email?: string | null): Promise<void> {
+    if (!userId || typeof window === "undefined" || typeof fetch !== "function") return;
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user?.email) {
-        await supabase
-          .from('leads')
-          .update({ crm_metadata: { linked_user_id: userId } })
-          .eq('email', user.email);
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
       }
+      void fetch("/api/telemetry/identify", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          visitor_id: this.anonId,
+          user_id: userId,
+          email: email || session?.user?.email || null,
+        }),
+        keepalive: true,
+      }).catch(() => {});
     } catch {
-       // Table or column missing - silently skip
+      // Non-fatal
     }
   }
 }
 
-export const tracker = new Tracker(); 
+export const tracker = new Tracker();

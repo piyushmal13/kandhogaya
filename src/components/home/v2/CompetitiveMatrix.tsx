@@ -71,7 +71,7 @@ export const CompetitiveMatrix: React.FC = () => {
                   <th className="py-5 px-6 text-[#D4AF37] font-black bg-[#D4AF37]/10 border-x border-[#D4AF37]/20">
                     IFXTrades Infrastructure (v2)
                   </th>
-                  <th className="py-5 px-6 text-white/40 font-bold">Legacy SaaS Clones (e.g. VibeTrader)</th>
+                  <th className="py-5 px-6 text-white/40 font-bold">Typical Retail Tool Subscriptions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.05]">

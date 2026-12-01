@@ -73,6 +73,8 @@ export interface BacktestResult {
   max_drawdown_dollar: number;
   expectancy_r: number;
   average_trade_pnl: number;
+  data_source_mode?: 'LIVE' | 'DELAYED' | 'SIMULATED';
+  data_source_label?: string;
   equity_curve: EquityPoint[];
   trades: SimulatedTrade[];
   audit_critique: {

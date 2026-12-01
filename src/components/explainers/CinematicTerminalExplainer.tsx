@@ -30,7 +30,7 @@ const SCENES_BY_VARIANT: Record<ExplainerVariant, SceneSpec[]> = {
   home: [
     {
       id: "wire",
-      label: "01 | Micro News",
+      label: "01 | Market Intelligence",
       title: "Central Bank & Release Window Alerting",
       caption: "Monitor FOMC, CPI, and NFP release windows before spread distortion expands 4x during illiquid ticks.",
       metricLabel: "Spread Shock Window",

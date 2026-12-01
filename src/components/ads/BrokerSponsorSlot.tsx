@@ -67,7 +67,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     brand_name: "IC Markets Global",
     badge_text: "EXECUTION BENCHMARK",
     headline: "Transparent Raw ECN Cost Schedules for Systematic Desks",
-    offer_copy: "Round-turn commission of $3.50 per standard lot with sub-millisecond execution connectivity on MT5 & cTrader.",
+    offer_copy: "Round-turn commission of $3.50 per standard lot with raw ECN market access on MT5 & cTrader.",
     cta_label: "View Cost Matrix",
     cta_url: "/brokers?partner=icmarkets",
     regulator_tag: "ASIC | CySEC | FSA",

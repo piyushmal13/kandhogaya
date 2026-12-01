@@ -77,12 +77,12 @@ interface HomeCmsConfig {
 
 const DEFAULT_HOME_CMS: HomeCmsConfig = {
   hero_eyebrow: "Institutional Desk Infrastructure",
-  hero_title: "Precision Tradebook, Micro News & Custom Desk Systems.",
+  hero_title: "Precision Tradebook Pro, Live Macro Intelligence & Custom Desk Systems.",
   hero_subtitle:
     "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
   primary_cta_label: "Open Free Tradebook",
   primary_cta_url: "/journal",
-  secondary_cta_label: "Micro News",
+  secondary_cta_label: "Macro Intelligence",
   secondary_cta_url: "/intelligence",
   show_webinar_spotlight: true,
   show_ai_briefings_block: true,
@@ -141,10 +141,10 @@ const PRODUCT_TOOLS = [
   {
     icon: Radio,
     tag: "DESK SCENARIO BRIEF",
-    title: "Market Micro News",
-    desc: "FX, bullion, oil, and crypto coverage paired with interactive Desk Scenario & yield-impact analysis.",
+    title: "Market Intelligence",
+    desc: "Institutional Gold (XAU/USD), FX, commodities & central bank research briefings with Desk Scenario Levels.",
     to: "/intelligence",
-    cta: "Read Micro News",
+    cta: "Read Market Intelligence",
   },
   {
     icon: GraduationCap,
@@ -300,15 +300,15 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="IFXTrades - Tradebook Pro, Micro News & Quantitative Infrastructure"
-        description="Log MT5 trades fast with Tradebook Pro ($10/mo), read live Micro News with Desk Scenario Briefings, track CPI/FOMC catalysts, compare raw ECN brokers, or commission custom algos."
+        title="IFXTrades - Tradebook Pro, Macro Intelligence & Quant Infrastructure"
+        description="Log MT5 trades fast with Tradebook Pro ($10/mo), read institutional Market Intelligence with Desk Scenario Briefings, track CPI/FOMC catalysts, compare raw ECN brokers, or commission custom algos."
         path="/"
         keywords={[
           "IFXTrades",
           "MT5 trading journal",
           "Tradebook Pro",
           "forex economic calendar",
-          "forex micro news",
+          "macro market intelligence",
           "XAUUSD position size calculator",
           "custom MQL5 algorithm development",
         ]}
@@ -593,7 +593,7 @@ export const Home: React.FC = () => {
         )}
 
         {/* =====================================================================
-            SECTION 3: BIG EDITORIAL MICRO NEWS & DESK SCENARIO ENGINE
+            SECTION 3: EDITORIAL MARKET INTELLIGENCE & DESK SCENARIO ENGINE
            ===================================================================== */}
         {cms.show_ai_briefings_block && (
           <section className="border-b border-white/[0.08] bg-[#06080D] px-4 py-10 sm:px-8 lg:px-10">
@@ -601,17 +601,17 @@ export const Home: React.FC = () => {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                    <Radio className="h-3.5 w-3.5" /> Micro News &amp; Desk Scenario Briefs
+                    <Radio className="h-3.5 w-3.5" /> Macro Intelligence &amp; Desk Scenario Briefs
                   </div>
                   <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-3xl">
-                    Real-time Gold, FX &amp; Macro Micro News
+                    Real-time Gold, FX &amp; Macro Research Briefings
                   </h2>
                 </div>
                 <Link
                   to="/intelligence"
                   className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
                 >
-                  Open Live Micro News <ArrowRight className="h-3.5 w-3.5" />
+                  Open Market Intelligence <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 

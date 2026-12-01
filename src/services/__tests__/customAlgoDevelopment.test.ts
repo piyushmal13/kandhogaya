@@ -247,13 +247,26 @@ describe("Custom Algo Development v1 - Controller, Deduplication & Quality Gates
       expect(res.data.error).toContain("Forbidden");
     });
 
-    it("authorizes staff members with 'admin', 'agent', or 'sales_agent' roles", async () => {
+    it("authorizes staff members with 'admin', 'sales_agent', or 'algos' CRM permission while blocking unprivileged 'agent' role", async () => {
       const { req: reqAgent, res: resAgent } = createMockReqRes({
         user: { id: "agent-uuid-1", role: "agent", email: "ops@ifxtrades.com" }
       });
       await CustomAlgoProjectController.listProjects(reqAgent, resAgent);
-      expect(resAgent.statusCode).toBe(200);
-      expect(resAgent.data.success).toBe(true);
+      expect(resAgent.statusCode).toBe(403);
+
+      const { req: reqSales, res: resSales } = createMockReqRes({
+        user: { id: "sales-uuid-1", role: "sales_agent", email: "sales@ifxtrades.com" }
+      });
+      await CustomAlgoProjectController.listProjects(reqSales, resSales);
+      expect(resSales.statusCode).toBe(200);
+      expect(resSales.data.success).toBe(true);
+
+      const { req: reqQuant, res: resQuant } = createMockReqRes({
+        user: { id: "quant-uuid-1", crmRole: "QUANT_ANALYST", crmPermissions: ["algos"], email: "quant@ifxtrades.com" }
+      });
+      await CustomAlgoProjectController.listProjects(reqQuant, resQuant);
+      expect(resQuant.statusCode).toBe(200);
+      expect(resQuant.data.success).toBe(true);
 
       const { req: reqAdmin, res: resAdmin } = createMockReqRes({
         headers: { "x-admin-key": "test_admin_secret_key_12345" }

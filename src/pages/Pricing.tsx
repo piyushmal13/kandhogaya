@@ -39,15 +39,15 @@ export const Pricing: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#06080D] text-[#F8FAFC] selection:bg-[#D4AF37]/30 pt-8 pb-16 md:pt-10 md:pb-24 px-4 sm:px-6 relative overflow-hidden">
       <PageMeta
-        title="Institutional Pricing & Commercial Tracks | IFXTrades"
-        description="Transparent institutional pricing for IFX Pro Desk Research and QuantX MQL5 algorithmic bridge licensing. Compare commercial licenses and sponsored broker allocations."
+        title="Transparent Pricing — $10/mo Tradebook Pro & Custom Algo Engineering | IFXTrades"
+        description="Free Tradebook Starter + Risk Auditor, recurring $10/month Tradebook Pro Pass (USDT/USDC), and white-box custom algorithmic software development."
         path="/pricing"
         keywords={[
           "IFXTrades pricing",
-          "institutional forex research cost",
-          "MQL5 algo licensing plans",
-          "MT5 liquidity bridge cost",
-          "sponsored broker algo allocation"
+          "Tradebook Pro $10 monthly",
+          "MQL5 algo engineering quote",
+          "MT5 risk guardrails",
+          "institutional trading tools pricing"
         ]}
       />
 
@@ -102,26 +102,12 @@ export const Pricing: React.FC = () => {
         {/* ── TRACK A: IFX PRO DESK RESEARCH ── */}
         {activeCommercialTrack === "research" && (
           <div className="space-y-12">
-            {/* Billing period toggle */}
-            <div className="flex items-center justify-center gap-3">
-              <span className={`text-xs font-bold uppercase tracking-wider ${billingPeriod === "monthly" ? "text-white" : "text-white/40"}`}>
-                Monthly Billing
-              </span>
-              <button
-                type="button"
-                onClick={() => setBillingPeriod(billingPeriod === "monthly" ? "annual" : "monthly")}
-                className="w-14 h-8 rounded-full bg-[#0D121D] border border-white/15 p-1 relative transition-colors cursor-pointer"
-                aria-label="Toggle annual or monthly billing"
-              >
-                <div
-                  className={`w-6 h-6 rounded-full bg-[#D4AF37] transition-transform ${billingPeriod === "annual" ? "translate-x-6" : "translate-x-0"
-                    }`}
-                />
-              </button>
-              <span className={`text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 ${billingPeriod === "annual" ? "text-white" : "text-white/40"}`}>
-                Annual Billing <span className="px-2 py-0.5 rounded bg-[#D4AF37]/20 text-[#D4AF37] text-[9px] font-black uppercase">Save 25%</span>
-              </span>
-            </div>
+                {/* No lock-in notice instead of misleading annual toggle on $10/mo crypto pass */}
+                <div className="flex items-center justify-center">
+                  <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/[0.06] text-[11px] font-mono text-emerald-300">
+                    No hidden lock-in · Instant USDT/USDC &amp; CRM Coupon activation · 30-day rolling Pro access
+                  </span>
+                </div>
 
             {/* Plans Comparison Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
@@ -160,9 +146,9 @@ export const Pricing: React.FC = () => {
                       </div>
                     ))}
                     {[
-                      "Real-time institutional order flow telemetry",
-                      "CFTC COT positioning models & spreadsheets",
-                      "Direct desk analyst Q&A channel",
+                      "Quant diagnostics & AI execution coach",
+                      "Verified execution track record link",
+                      "Custom algo milestone scoping",
                       "The IFX Traders Manual full PDF release"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-white/20">
@@ -229,44 +215,44 @@ export const Pricing: React.FC = () => {
                 </button>
               </div>
 
-              {/* Pro Desk Tier */}
+              {/* Custom White-Box Engineering & B2B Pilot Tier */}
               <div className="rounded-3xl border border-[#D4AF37]/40 bg-[#0D121D] p-8 sm:p-10 flex flex-col justify-between space-y-8 relative shadow-2xl">
                 <div className="absolute top-0 right-8 -translate-y-1/2 px-4 py-1 rounded-full bg-[#D4AF37] text-[#06080D] text-[9px] font-black uppercase tracking-widest shadow-lg">
-                  Flagship Institutional Desk
+                  Bespoke &amp; Institutional
                 </div>
 
                 <div className="space-y-6">
                   <div className="inline-block px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[9px] font-mono text-[#D4AF37] uppercase">
-                    Proprietary Alpha Desk
+                    White-Box Engineering &amp; B2B
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-[#F8FAFC] uppercase tracking-wide">
-                      IFX Pro Desk Tier
+                      Custom Algo &amp; B2B Pilots
                     </h3>
                     <p className="text-xs text-[#CBD5E1] mt-1 leading-relaxed">
-                      Complete institutional intelligence wire. Real-time liquidity telemetry, proprietary positioning models, and direct desk interaction.
+                      Client-specified execution systems in MQL4, MQL5, Python, TradingView PineScript, or cTrader with milestone scoping and full source handover.
                     </p>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-black text-[#D4AF37]">
-                      {billingPeriod === "annual" ? "$150" : "$199"}
+                    <span className="text-3xl font-black text-[#D4AF37]">
+                      Milestone Quote
                     </span>
                     <span className="text-xs text-white/40 uppercase font-mono">
-                      / month {billingPeriod === "annual" && "(Billed $1,800 annually)"}
+                      / 100% Source Ownership
                     </span>
                   </div>
 
                   {/* Feature checklist */}
                   <div className="space-y-3 pt-4 border-t border-white/[0.05]">
                     {[
-                      "Everything in Free Wire Tier included",
-                      "Real-time institutional order flow telemetry (ECN Liquidity Telemetry)",
-                      "Proprietary CFTC COT positioning models & raw spreadsheets",
-                      "Daily morning audio brief & institutional desk memos",
-                      "Direct desk analyst Q&A & macro scenario briefings",
-                      "The IFX Traders Manual (Vol. 1) + quarterly updates",
-                      "VIP Institutional Telegram desk channel access",
-                      "Priority desk support & customized event alert triggers"
+                      "Everything in Free Intelligence & Auditor included",
+                      "Custom MQL4 / MQL5 / Python / PineScript / cTrader build",
+                      "Deterministic drawdown & spread-spike guardrails",
+                      "Prop-firm rules compliance & tick-level stress testing",
+                      "Zero black-box vendor lock-in — full source ownership",
+                      "B2B Broker Growth & Master-IB corridor analytics",
+                      "Written specification & acceptance test agreement",
+                      "Direct engineering desk scoping session"
                     ].map((feature, i) => (
                       <div key={i} className="flex items-center gap-3 text-xs text-[#F8FAFC]">
                         <Check className="w-4 h-4 text-[#D4AF37] shrink-0" />
@@ -276,18 +262,12 @@ export const Pricing: React.FC = () => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleStartCheckout(
-                      "IFX Pro Desk Research Access",
-                      billingPeriod === "annual" ? 1800 : 199
-                    )
-                  }
+                <Link
+                  to="/algorithms"
                   className="w-full inline-flex items-center justify-center gap-2 py-4 rounded-xl bg-[#D4AF37] hover:bg-[#d8b96a] text-[#06080D] text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-[#D4AF37]/25 cursor-pointer"
                 >
-                  Activate Pro Desk Access <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                  Request Custom Scope <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
 
             </div>

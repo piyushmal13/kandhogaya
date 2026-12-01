@@ -9,11 +9,15 @@ import {
   ChevronRight,
   CircleDollarSign,
   Flame,
+  Globe,
   Layers,
   Loader2,
+  MapPin,
   Merge,
+  MousePointerClick,
   RefreshCw,
   Search,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -142,6 +146,30 @@ interface Person360 {
   tasks: Record<string, unknown>[];
   intake: Record<string, unknown> | null;
   contact: Record<string, unknown> | null;
+  attribution?: Record<string, unknown>[];
+  telemetry?: Record<string, unknown>[];
+}
+
+interface PersonIpProfile {
+  ip: string;
+  ip_hash: string | null;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  timezone: string | null;
+  device_type: string | null;
+  browser: string | null;
+  os: string | null;
+  hits: number;
+  first_seen: string;
+  last_seen: string;
+}
+
+interface PersonTelemetryData {
+  person_id: string;
+  snapshot: Record<string, unknown> | null;
+  ip_profiles: PersonIpProfile[];
+  timeline: Record<string, unknown>[];
 }
 
 interface EscalationQueue {
@@ -256,6 +284,7 @@ export function CrmCommandCenter() {
   const [peopleTotal, setPeopleTotal] = useState<number | null>(null);
   const [peopleSource, setPeopleSource] = useState<string>("persons");
   const [selectedPerson, setSelectedPerson] = useState<Person360 | null>(null);
+  const [personTelemetry, setPersonTelemetry] = useState<PersonTelemetryData | null>(null);
 
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [forecast, setForecast] = useState<ForecastResponse | null>(null);
@@ -373,11 +402,45 @@ export function CrmCommandCenter() {
   const openPerson = async (id: string) => {
     setBusy(id);
     setError(null);
+    setPersonTelemetry(null);
     try {
-      const result = await api<Person360>(`/api/v2/crm/people/${encodeURIComponent(id)}`);
-      setSelectedPerson(result.data);
+      const [personOutcome, telemetryOutcome] = await Promise.allSettled([
+        api<Person360>(`/api/v2/crm/people/${encodeURIComponent(id)}`),
+        api<PersonTelemetryData>(`/api/admin/crm/person/${encodeURIComponent(id)}/telemetry`),
+      ]);
+      if (personOutcome.status === "fulfilled") {
+        setSelectedPerson(personOutcome.value.data);
+      } else {
+        throw personOutcome.reason;
+      }
+      if (telemetryOutcome.status === "fulfilled") {
+        setPersonTelemetry(telemetryOutcome.value.data);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Person record unavailable.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const erasePerson = async (id: string, email: string) => {
+    if (!window.confirm(`Permanently erase PII, IP addresses, and telemetry logs for ${email || id}? This GDPR erasure cannot be undone.`)) {
+      return;
+    }
+    setBusy(id);
+    setError(null);
+    try {
+      await api(`/api/v2/crm/people/${encodeURIComponent(id)}/erase`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "admin_crm_gdpr_erasure" }),
+      });
+      setSelectedPerson(null);
+      setPersonTelemetry(null);
+      setNotice(`PII & IP telemetry permanently erased for ${email || id}.`);
+      await loadPeople(peoplePage);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "GDPR erasure failed.");
     } finally {
       setBusy(null);
     }
@@ -1038,9 +1101,87 @@ export function CrmCommandCenter() {
                   </span>
                 </div>
               </div>
-              <button type="button" onClick={() => setSelectedPerson(null)} className="rounded-lg border border-white/10 p-1.5 text-white/40 hover:text-white cursor-pointer">
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void erasePerson(String(selectedPerson.person.id || ""), String(selectedPerson.person.email || ""))}
+                  disabled={busy === String(selectedPerson.person.id || "")}
+                  title="GDPR Erase PII & IP Logs"
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase text-rose-300 hover:bg-rose-500/20 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Erase PII
+                </button>
+                <button type="button" onClick={() => setSelectedPerson(null)} className="rounded-lg border border-white/10 p-1.5 text-white/40 hover:text-white cursor-pointer">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Client IP, Geo, Device & Attribution Forensics */}
+            <div className="mt-4 rounded-xl border border-[#38BDF8]/25 bg-[#0D121D] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#38BDF8]">
+                  <Globe className="h-3.5 w-3.5" /> Client IP, Geo &amp; Visitor Forensics (90d Window)
+                </div>
+                <span className="font-mono text-[9px] text-white/40">
+                  VID: {String(selectedPerson.person.visitor_id || personTelemetry?.snapshot?.visitor_id || "—").slice(0, 18)}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                <div className="rounded-lg border border-white/5 bg-[#06080D] p-2">
+                  <div className="text-[9px] uppercase text-white/40">Latest Client IP</div>
+                  <div className="text-white font-semibold truncate">
+                    {String(personTelemetry?.snapshot?.last_ip || selectedPerson.person.last_ip || selectedPerson.intake?.last_ip || "Unavailable")}
+                  </div>
+                  {(personTelemetry?.snapshot?.last_ip_hash || selectedPerson.person.last_ip_hash) && (
+                    <div className="text-[9px] text-white/35 truncate">
+                      hash:{String(personTelemetry?.snapshot?.last_ip_hash || selectedPerson.person.last_ip_hash).slice(0, 16)}
+                    </div>
+                  )}
+                </div>
+                <div className="rounded-lg border border-white/5 bg-[#06080D] p-2">
+                  <div className="text-[9px] uppercase text-white/40">Geo Location</div>
+                  <div className="flex items-center gap-1 text-emerald-300 truncate">
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    {[
+                      personTelemetry?.snapshot?.last_city || selectedPerson.person.last_city || selectedPerson.intake?.last_city,
+                      personTelemetry?.snapshot?.last_region || selectedPerson.person.last_region || selectedPerson.intake?.last_region,
+                      personTelemetry?.snapshot?.last_country || selectedPerson.person.last_country || selectedPerson.intake?.last_country,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "Pending location"}
+                  </div>
+                </div>
+              </div>
+
+              {personTelemetry && personTelemetry.ip_profiles.length > 0 && (
+                <div className="space-y-1 pt-1">
+                  <div className="text-[9px] font-mono uppercase text-white/40">
+                    Observed Sessions &amp; Devices ({personTelemetry.ip_profiles.length})
+                  </div>
+                  {personTelemetry.ip_profiles.slice(0, 4).map((prof, idx) => (
+                    <div key={`${prof.ip}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 rounded bg-[#06080D] px-2.5 py-1.5 font-mono text-[10px] text-white/75">
+                      <span>
+                        {prof.ip} ({[prof.city, prof.country].filter(Boolean).join(", ") || "Unknown"})
+                      </span>
+                      <span className="text-white/45">
+                        {[prof.browser, prof.os, prof.device_type].filter(Boolean).join(" · ") || "Browser"} · {prof.hits} hits
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {Array.isArray(selectedPerson.attribution) && selectedPerson.attribution.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {selectedPerson.attribution.map((att, aIdx) => (
+                    <span key={String(att.id || aIdx)} className="rounded border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-2 py-0.5 font-mono text-[9px] text-[#D4AF37]">
+                      {String(att.touch_type || "touch")}: {String(att.source_channel || "direct")}
+                      {att.campaign ? ` / ${String(att.campaign)}` : ""}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {selectedPerson.intake && (
@@ -1086,8 +1227,41 @@ export function CrmCommandCenter() {
               </div>
             </div>
 
+            {/* Client Clickstream Timeline */}
             <div className="mt-4">
-              <div className="mb-1 text-[10px] font-mono uppercase tracking-wider text-white/35">Timeline</div>
+              <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#D4AF37]">
+                <MousePointerClick className="h-3.5 w-3.5" /> Client Clickstream &amp; Navigation Log
+              </div>
+              <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {(personTelemetry?.timeline?.length ? personTelemetry.timeline : selectedPerson.telemetry || []).slice(0, 35).map((ev, eIdx) => (
+                  <div key={String(ev.id || eIdx)} className="rounded-lg border border-white/[0.06] bg-[#0D121D] px-3 py-2 font-mono text-[10px]">
+                    <div className="flex items-center justify-between gap-2 text-white/85">
+                      <span className="font-semibold text-[#38BDF8]">
+                        {String(ev.event_type || "event")} · {String(ev.path || "/")}
+                      </span>
+                      <span className="text-white/40">{relative(String(ev.created_at || ""))}</span>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap gap-2 text-[9px] text-white/45">
+                      {ev.cta_label && <span>CTA: {String(ev.cta_label)}</span>}
+                      {ev.dwell_ms && <span>Dwell: {(Number(ev.dwell_ms) / 1000).toFixed(1)}s</span>}
+                      {(ev.ip_address || ev.country) && (
+                        <span>
+                          {String(ev.ip_address || "")} {ev.city || ev.country ? `(${[ev.city, ev.country].filter(Boolean).join(", ")})` : ""}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {(personTelemetry?.timeline?.length || 0) === 0 && (!selectedPerson.telemetry || selectedPerson.telemetry.length === 0) && (
+                  <div className="rounded-lg border border-dashed border-white/[0.06] px-3 py-3 text-center text-[10px] text-white/25">
+                    No clickstream telemetry captured for this contact yet.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <div className="mb-1 text-[10px] font-mono uppercase tracking-wider text-white/35">CRM Activity Timeline</div>
               <div className="space-y-1.5">
                 {selectedPerson.activities.map((activity) => (
                   <div key={String(activity.id)} className="rounded-lg border border-white/[0.06] bg-[#0D121D] px-3 py-2">

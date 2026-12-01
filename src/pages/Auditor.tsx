@@ -380,7 +380,7 @@ export const Auditor: React.FC = () => {
                 </div>
                 <h3 className="text-base font-bold text-white">Why Pro Traders Choose IFXTrades Over Retail Paid Tools</h3>
                 <p className="text-xs text-slate-300 max-w-3xl">
-                  Retail backtesters (like VibeTrader, TradeZella, or PineConnector) charge $39 to $99/month for simulated numbers. IFXTrades delivers deterministic candle playback, prop-firm survival compliance (&lt;4.5% daily drawdown), and automated AST code auditing 100% free with complete client-side data privacy.
+                  Comparable retail trade journals and backtest add-ons typically charge $39 to $99/month for basic metrics. IFXTrades delivers deterministic candle playback, prop-firm survival compliance (&lt;4.5% daily drawdown), and automated AST code auditing 100% free with complete client-side data privacy.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
@@ -512,11 +512,21 @@ export const Auditor: React.FC = () => {
               <div className="lg:col-span-7 space-y-6">
                 {simulationResult ? (
                   <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6 space-y-6">
-                    {/* Header Strip */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
                       <div>
-                        <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
-                          Simulation Output &bull; {simulationResult.symbol} ({simulationResult.timeframe.toUpperCase()})
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                          <span>Simulation Output &bull; {simulationResult.symbol} ({simulationResult.timeframe.toUpperCase()})</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                              simulationResult.data_source_mode === "LIVE"
+                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                : simulationResult.data_source_mode === "DELAYED"
+                                ? "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                                : "bg-sky-500/15 text-sky-300 border border-sky-500/30"
+                            }`}
+                          >
+                            {simulationResult.data_source_mode || "SIMULATED"}
+                          </span>
                         </div>
                         <h3 className="text-sm font-bold text-white mt-0.5">{simulationResult.strategy_name}</h3>
                       </div>

@@ -70,7 +70,7 @@ export const PrivacyPolicy = (): JSX.Element => (
             <strong className={STRONG_CLS}>On-Chain Settlement Verification Metadata:</strong> For paid passes (such as the $10 Tradebook Pro Pass) or custom software milestones settled via non-custodial USDT or USDC transfers, we record the submitted public blockchain transaction hash (<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">txHash</code>), selected network, and verification state. We do not collect or custody credit card numbers or fiat bank credentials.
           </li>
           <li>
-            <strong className={STRONG_CLS}>Attribution, Analytics &amp; Security Logs:</strong> Referral and campaign parameters (<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">ref</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">campaign</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">channel</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">sponsor</code>), anonymized session identifiers, browser preferences, and server request logs used for rate-limiting and security protection.
+            <strong className={STRONG_CLS}>Attribution, Clickstream &amp; 90-Day Security Forensics:</strong> Referral and campaign parameters (<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">ref</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">campaign</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">channel</code>, <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">sponsor</code>), first-party visitor identifiers (<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">ifx_vid</code> / <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-[#38BDF8]">ifx_anon_id</code>), page/CTA navigation telemetry, client IP address (paired with non-reversible HMAC-SHA256 hashes), country/city region headers, device/browser headers, and rate-limit logs retained strictly up to 90 days for fraud prevention, abuse defense, and lead attribution.
           </li>
         </ul>
       </section>
@@ -137,12 +137,13 @@ export const PrivacyPolicy = (): JSX.Element => (
       </section>
 
       <section className={SECTION_CLS}>
-        <h2 className={H2_CLS}>6. Your Rights, Retention &amp; Contact</h2>
+        <h2 className={H2_CLS}>6. Your Rights, 90-Day Auto-Pruning &amp; Erasure Contact</h2>
         <p className={P_CLS}>
-          We retain account and inquiry records only as long as reasonably necessary to operate requested tools, maintain commercial settlement logs, and satisfy legal obligations. Subject to applicable privacy law, you may request access to, correction of, export of, or deletion of your personal records - and manage cookie or browser storage controls as described in our{" "}
+          Clickstream and IP telemetry logs automatically expire and are permanently purged after 90 days. We retain account and inquiry records only as long as reasonably necessary to operate requested tools, maintain commercial settlement logs, and satisfy legal obligations. Subject to GDPR and applicable privacy law, you may request access to, export of, or complete permanent erasure of your personal records (including IP and telemetry logs) — and manage cookie or browser storage controls as described in our{" "}
           <Link to="/cookies" className={LINK_CLS}>
             Cookie Policy
-          </Link> - by emailing{" "}
+          </Link>{" "}
+          — by emailing{" "}
           <a href="mailto:support@ifxtrades.com" className={LINK_CLS}>
             support@ifxtrades.com
           </a>
