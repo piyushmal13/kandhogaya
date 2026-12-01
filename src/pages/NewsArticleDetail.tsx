@@ -27,7 +27,21 @@ import { BlogComments } from "../components/blog/BlogComments";
 import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
 import { proxyNewsImage } from "../utils/newsImageProxy";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+function buildNewsOgFallback(
+  headline: string,
+  category: string,
+  symbol = "MACRO",
+  source = "IFXTrades Desk"
+): string {
+  const params = new URLSearchParams({
+    title: (headline || "IFXTrades Institutional Market Briefing").slice(0, 110),
+    category: (category || "macro").replace(/[\s_-]+/g, " ").toUpperCase(),
+    symbol: (symbol || "MACRO").toUpperCase(),
+    source: source.slice(0, 48),
+    format: "webp",
+  });
+  return `/api/og/blog?${params.toString()}`;
+}
 
 interface LocationState {
   article?: MacroNewsArticle;
@@ -109,13 +123,16 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
   const fullBody = readString(raw, ["fullBody", "full_body", "content", "body"]);
   const summary = readString(raw, ["summary", "description", "editorial_summary"], headline);
   const rawImg = readString(raw, ["imageUrl", "image_url", "thumbnailUrl", "thumbnail_url", "coverImage"]);
-  const imageUrl =
-    rawImg && (rawImg.startsWith("http://") || rawImg.startsWith("https://") || rawImg.startsWith("/"))
-      ? proxyNewsImage(rawImg)
-      : DEFAULT_FALLBACK_IMAGE;
   const primarySymbol =
     readString(raw, ["primarySymbol", "primary_symbol"]) ||
     toChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
+  const sourceName = readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk");
+  const imageUrl =
+    rawImg &&
+    rawImg !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" &&
+    (rawImg.startsWith("http://") || rawImg.startsWith("https://") || rawImg.startsWith("/"))
+      ? proxyNewsImage(rawImg)
+      : buildNewsOgFallback(headline, category, primarySymbol, sourceName);
 
   const faqsRaw = Array.isArray(raw.faqs)
     ? raw.faqs.filter(
@@ -140,7 +157,7 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
     paragraphs: paragraphs.length > 0 ? paragraphs : undefined,
     category,
     impact,
-    source: readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk"),
+    source: sourceName,
     sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
     imageUrl,
     imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
@@ -475,7 +492,9 @@ export const NewsArticleDetail: React.FC = () => {
         headline: article.headline,
         summary: article.summary,
         url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(article.seoSlug || id || article.id)}`,
-        imageUrl: article.imageUrl || DEFAULT_FALLBACK_IMAGE,
+        imageUrl:
+          article.imageUrl ||
+          buildNewsOgFallback(article.headline, article.category, chartSymbol, article.source),
         publishedAt: article.timestamp,
         category: article.category,
       }),
@@ -503,7 +522,7 @@ export const NewsArticleDetail: React.FC = () => {
         structuredData={structuredSchemas}
       />
 
-      <div className="min-h-screen bg-[#06080D] pt-4 sm:pt-6 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-transparent pt-4 sm:pt-6 pb-20 text-[#F8FAFC]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Compact Breadcrumb */}
           <div className="mb-4">
@@ -605,7 +624,12 @@ export const NewsArticleDetail: React.FC = () => {
                     onError={(e) => {
                       const target = e.currentTarget;
                       target.onerror = null;
-                      target.src = DEFAULT_FALLBACK_IMAGE;
+                      target.src = buildNewsOgFallback(
+                        article.headline,
+                        article.category,
+                        chartSymbol,
+                        article.source
+                      );
                     }}
                   />
                   <figcaption

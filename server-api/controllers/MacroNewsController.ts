@@ -14,13 +14,15 @@ import { supabaseAdmin } from "../utils/supabase";
 import {
   refreshFreeNewsWire,
   getWireItemById,
+  readWireArchiveItems,
   type WireItem,
   type PrimaryMarketSymbol,
 } from "../services/freeNewsWireService";
-import { resolveTopicEditorialImage } from "../services/mediaAssetService";
+import { buildDynamicNewsCoverUrl, resolveTopicEditorialImage } from "../services/mediaAssetService";
 import {
   listPublishedSeoNewsArticles,
   getSeoNewsArticleBySlugOrWireId,
+  ensureRichBriefingForWireItem,
   type SeoNewsArticleRecord,
   type SeoFaqItem,
 } from "../services/seoEditorialService";
@@ -121,10 +123,18 @@ function isAcceptableExternalOrLocalImage(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
   const lower = trimmed.toLowerCase();
+  if (lower.includes("/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp")) {
+    return false;
+  }
   for (const blocked of BLOCKED_IMAGE_PATTERNS) {
     if (lower.includes(blocked)) return false;
   }
-  return trimmed.startsWith("https://") || trimmed.startsWith("/generated/");
+  return (
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/generated/") ||
+    trimmed.startsWith("/api/og/blog") ||
+    trimmed.startsWith("/api/img-proxy")
+  );
 }
 
 function normalizeCategory(rawCategory: string, headline: string): MacroNewsCategory {
@@ -272,7 +282,8 @@ async function resolveSafeImage(
   category: MacroNewsCategory,
   headline: string,
   sourceName: string,
-  sourceUrl?: string
+  sourceUrl?: string,
+  symbol?: string
 ): Promise<{
   imageUrl: string;
   imageAttribution: string;
@@ -286,7 +297,11 @@ async function resolveSafeImage(
     };
   }
 
-  const resolved = await resolveTopicEditorialImage(category, headline);
+  const resolved = await resolveTopicEditorialImage(category, headline, symbol, sourceName).catch(() => ({
+    imageUrl: buildDynamicNewsCoverUrl({ headline, category, symbol, source: sourceName }),
+    attribution: "IFXTrades Desk Dynamic Visual",
+    attributionUrl: sourceUrl,
+  }));
   return {
     imageUrl: resolved.imageUrl,
     imageAttribution: resolved.attribution || `${sourceName} / Editorial Desk`,
@@ -313,7 +328,8 @@ async function mapWireItemToMacroNews(wire: WireItem): Promise<MacroNewsItem> {
     category,
     headline,
     wire.source_name,
-    wire.attribution_url || wire.source_url
+    wire.attribution_url || wire.source_url,
+    wire.primary_symbol
   );
 
   return {
@@ -601,15 +617,16 @@ async function mapSeoArticleToMacroNews(record: SeoNewsArticleRecord): Promise<M
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const primary = (record.primary_symbol || "XAUUSD") as PrimaryMarketSymbol;
   const image = await resolveSafeImage(
     record.image_url,
     "IFXTrades Quantitative Research Desk",
     category,
     headline,
     record.source_name || "IFXTrades Research Desk",
-    record.source_url || undefined
+    record.source_url || undefined,
+    primary
   );
-  const primary = (record.primary_symbol || "XAUUSD") as PrimaryMarketSymbol;
 
   return {
     id: record.slug || record.id,
@@ -643,38 +660,57 @@ export class MacroNewsController {
         ? req.query.category.trim().toLowerCase()
         : "all";
     const parsedLimit = Number.parseInt(
-      typeof req.query.limit === "string" ? req.query.limit : "25",
+      typeof req.query.limit === "string" ? req.query.limit : "48",
       10
     );
-    const limit = Math.min(50, Math.max(1, Number.isFinite(parsedLimit) ? parsedLimit : 25));
+    const parsedOffset = Number.parseInt(
+      typeof req.query.offset === "string" ? req.query.offset : "0",
+      10
+    );
+    const limit = Math.min(100, Math.max(1, Number.isFinite(parsedLimit) ? parsedLimit : 48));
+    const offset = Math.max(0, Number.isFinite(parsedOffset) ? parsedOffset : 0);
+    const searchQuery = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+    const windowFilter =
+      typeof req.query.window === "string" ? req.query.window.trim().toLowerCase() : "all";
 
     try {
-      const [seoOutcome, wireOutcome, supabaseOutcome] = await Promise.allSettled([
-        listPublishedSeoNewsArticles(limit),
+      const wireFastRace = Promise.race([
         refreshFreeNewsWire(false),
+        new Promise<WireItem[]>((resolve) => setTimeout(() => resolve([]), 2800)),
+      ]);
+      const [seoOutcome, wireOutcome, archiveOutcome, supabaseOutcome] = await Promise.allSettled([
+        listPublishedSeoNewsArticles(100),
+        wireFastRace,
+        readWireArchiveItems({ limit: 180, offset: 0, category, query: searchQuery }),
         fetchSupabaseMacroItems(limit),
       ]);
 
       const seoRaw = seoOutcome.status === "fulfilled" ? seoOutcome.value : [];
       const wireRaw = wireOutcome.status === "fulfilled" ? wireOutcome.value : [];
+      const archiveData =
+        archiveOutcome.status === "fulfilled" ? archiveOutcome.value : { items: [], total: 0 };
       const supabaseItems = supabaseOutcome.status === "fulfilled" ? supabaseOutcome.value : [];
 
-      const [seoItems, wireItems] = await Promise.all([
+      const [seoItems, wireItems, archiveMapped] = await Promise.all([
         Promise.all(seoRaw.map((item) => mapSeoArticleToMacroNews(item))),
         Promise.all(wireRaw.map((item) => mapWireItemToMacroNews(item))),
+        Promise.all(archiveData.items.map((item) => mapWireItemToMacroNews(item))),
       ]);
 
-      // Attach SEO slug onto matching live wire item if an expanded 1,400-2,200w brief was generated
+      // Attach SEO slug onto matching live/archived wire item if an expanded 1,400-2,200w brief exists
       const slugByWireId = new Map(
         seoRaw.filter((s) => s.source_wire_id).map((s) => [s.source_wire_id!, s.slug])
       );
-      const linkedWireItems = wireItems.map((w) => {
+      const linkSlug = (w: MacroNewsItem) => {
         const matchedSlug = slugByWireId.get(w.id);
         return matchedSlug ? { ...w, seoSlug: matchedSlug } : w;
-      });
+      };
 
-      // Merge SEO Desk Briefings, Supabase canonical articles, and live wire items without duplicates
-      const combined = [...seoItems, ...supabaseItems, ...linkedWireItems];
+      const linkedWireItems = wireItems.map(linkSlug);
+      const linkedArchiveItems = archiveMapped.map(linkSlug);
+
+      // Merge SEO Desk Briefings, Supabase canonical articles, live wire, and multi-week Turso archive
+      const combined = [...seoItems, ...supabaseItems, ...linkedWireItems, ...linkedArchiveItems];
       const deduplicated: MacroNewsItem[] = [];
       const seenHeadlines = new Set<string>();
       const seenUrls = new Set<string>();
@@ -699,8 +735,29 @@ export class MacroNewsController {
         deduplicated.push(item);
       }
 
-      const filtered = filterItemsByCategory(deduplicated, category);
-      const finalItems = filtered.slice(0, limit);
+      let filtered = filterItemsByCategory(deduplicated, category);
+      if (searchQuery) {
+        filtered = filtered.filter((item) => {
+          const hay = `${item.headline} ${item.summary} ${item.category} ${item.source} ${item.relatedSymbols.join(" ")}`.toLowerCase();
+          return hay.includes(searchQuery);
+        });
+      }
+
+      const nowMs = Date.now();
+      if (windowFilter === "latest") {
+        filtered = filtered.filter((item) => {
+          const ts = new Date(item.timestamp).getTime();
+          return Number.isFinite(ts) && nowMs - ts <= 12 * 3600 * 1000;
+        });
+      } else if (windowFilter === "archive") {
+        filtered = filtered.filter((item) => {
+          const ts = new Date(item.timestamp).getTime();
+          return Number.isFinite(ts) && nowMs - ts > 6 * 3600 * 1000;
+        });
+      }
+
+      const totalAvailable = filtered.length;
+      const finalItems = filtered.slice(offset, offset + limit);
 
       res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
       res.status(200).json({
@@ -714,7 +771,13 @@ export class MacroNewsController {
         error: null,
         meta: {
           count: finalItems.length,
+          total: totalAvailable,
+          archiveTotal: archiveData.total,
+          offset,
+          limit,
+          hasMore: offset + finalItems.length < totalAvailable,
           category,
+          window: windowFilter,
         },
       });
     } catch {
@@ -764,17 +827,20 @@ export class MacroNewsController {
         return;
       }
 
-      // 1. Check live news wire cache / feed next
+      // 1. Check live news wire cache / persistent archive next & expand thin stubs automatically
       const wireItem = await getWireItemById(rawId).catch(() => null);
       if (wireItem) {
-        const mapped = await mapWireItemToMacroNews(wireItem);
+        const enrichedRecord = await ensureRichBriefingForWireItem(wireItem).catch(() => null);
+        const mapped = enrichedRecord
+          ? await mapSeoArticleToMacroNews(enrichedRecord)
+          : await mapWireItemToMacroNews(wireItem);
         res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
         res.status(200).json({
           success: true,
           data: mapped,
           news: mapped,
           error: null,
-          meta: { source: "live_wire" },
+          meta: { source: enrichedRecord ? "enriched_archive_desk" : "live_wire" },
         });
         return;
       }

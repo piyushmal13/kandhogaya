@@ -60,17 +60,17 @@ export const TradebookHeroWidget: React.FC = () => {
   };
 
   return (
-    <div className="rounded-2xl border border-white/[0.12] bg-[#0D121D]/90 p-5 sm:p-6">
+    <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#121D34]/95 p-5 sm:p-6 shadow-[0_14px_40px_rgba(3,8,20,0.55)]">
       {/* Top Product Header (Our Flagship Product - Not a Sponsor Ad) */}
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F8FAFC]">
             IFX Tradebook Pro | Live Diary
           </span>
         </div>
-        <span className="rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#D4AF37]">
-          10 Free | $10 / 30d
+        <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#F4DF9B]">
+          2 Demo Tickets | $10 / 30d
         </span>
       </div>
 
@@ -166,16 +166,16 @@ export const TradebookHeroWidget: React.FC = () => {
       {/* Conversion CTAs */}
       <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Link
-          to="/journal"
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e]"
+          to="/journal?upgrade=pro"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_18px_rgba(212,175,55,0.28)] transition hover:brightness-110"
         >
-          Try 10 Free Trades <ArrowRight className="h-3.5 w-3.5" />
+          Unlock Pro $10/30d <ArrowRight className="h-3.5 w-3.5" />
         </Link>
         <Link
-          to="/journal?upgrade=pro"
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/[0.08] px-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+          to="/journal"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/60 hover:bg-[#192846]"
         >
-          Pro $10/30d
+          Try 2-Ticket Demo
         </Link>
       </div>
     </div>

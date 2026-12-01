@@ -153,19 +153,23 @@ export const PaymentManager = () => {
     void fetchCrmBilling();
   };
 
-  const handleGrantSub = async (e: React.FormEvent) => {
+  const handleGrantSub = async (e: React.FormEvent, action: "grant_30d" | "grant_lifetime" = "grant_30d") => {
     e.preventDefault();
     if (!grantEmail.includes("@")) return;
     setCrmMsg(null);
     const res = await fetch("/api/admin/subscriptions", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...adminKeyHeader() },
-      body: JSON.stringify({ email: grantEmail.trim(), action: "grant_30d" }),
+      body: JSON.stringify({ email: grantEmail.trim(), action }),
     });
     const json = await res.json();
     if (res.ok && json.success) {
       setGrantEmail("");
-      setCrmMsg(`Granted 30-day Pro pass to ${json.data.email}.`);
+      setCrmMsg(
+        action === "grant_lifetime"
+          ? `Granted Lifetime Pro access to ${json.data.email}.`
+          : `Granted 30-day Pro pass to ${json.data.email}.`
+      );
       void fetchCrmBilling();
     } else {
       setCrmMsg(json?.error || "Unable to update subscription.");
@@ -249,20 +253,27 @@ export const PaymentManager = () => {
             </h2>
           </div>
 
-          <form onSubmit={handleGrantSub} className="flex gap-2">
+          <form onSubmit={(e) => void handleGrantSub(e, "grant_30d")} className="flex flex-wrap gap-2">
             <input
               type="email"
               required
               value={grantEmail}
               onChange={(e) => setGrantEmail(e.target.value)}
-              placeholder="Grant 30-day Pro to trader email..."
-              className="h-9 flex-1 rounded-lg border border-white/10 bg-[#06080D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+              placeholder="Grant Pro access to trader email..."
+              className="h-9 min-w-[200px] flex-1 rounded-lg border border-white/10 bg-[#06080D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
             />
             <button
               type="submit"
               className="h-9 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 font-mono text-[11px] font-bold uppercase text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
             >
               Grant 30d
+            </button>
+            <button
+              type="button"
+              onClick={(e) => void handleGrantSub(e as unknown as React.FormEvent, "grant_lifetime")}
+              className="h-9 rounded-lg border border-emerald-500/45 bg-emerald-500/10 px-3.5 font-mono text-[11px] font-bold uppercase text-emerald-300 hover:bg-emerald-500 hover:text-[#06080D] cursor-pointer"
+            >
+              Lifetime
             </button>
           </form>
 

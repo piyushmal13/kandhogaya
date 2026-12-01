@@ -613,20 +613,25 @@ export const Academy: React.FC = () => {
           </div>
         </section>
 
-        {/* Section 2: 40+ Name-Only Trader Reviews Marquee */}
-        <section className="py-12 border-y border-white/5 bg-[#04060A] overflow-hidden">
+        {/* Section 2: Trustpilot 3.6/5 & Verified Trader Feedback Marquee */}
+        <section className="py-12 border-y border-white/[0.10] bg-[#0B1427]/60 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37]">
-                Desk &amp; Student Feedback ({ACADEMY_TRADER_REVIEWS.length} Traders)
-              </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37]">
+                  Desk &amp; Student Feedback ({ACADEMY_TRADER_REVIEWS.length} Verified)
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#00B67A]/40 bg-[#00B67A]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#00B67A]">
+                  Trustpilot 3.6 / 5.0
+                </span>
+              </div>
               <h2 className="text-2xl font-black text-white mt-1">
                 What Traders Say After Completing Track 01
               </h2>
             </div>
             <a
               href="#curriculum-tracks"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] text-xs font-black uppercase tracking-wider hover:bg-white transition-all self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] text-[#090F1E] text-xs font-black uppercase tracking-wider hover:brightness-110 transition-all self-start sm:self-auto"
             >
               Start Course &amp; Q&amp;A <ArrowRight className="w-3.5 h-3.5" />
             </a>

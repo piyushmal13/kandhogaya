@@ -106,9 +106,19 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
   }
 
   try {
+    // Verify JWT with supabaseAdmin (uses SUPABASE_SERVICE_ROLE_KEY when set, avoiding
+    // serverless errors if VITE_SUPABASE_ANON_KEY was not forwarded to functions).
     const authClient = createAuthedClient(token);
-    const { data, error } = await authClient.auth.getUser(token);
-    const authUser = data?.user;
+    let authUser: any = null;
+    let error: any = null;
+    const adminCheck = await supabaseAdmin.auth.getUser(token).catch(() => null);
+    if (adminCheck?.data?.user) {
+      authUser = adminCheck.data.user;
+    } else {
+      const fallbackCheck = await authClient.auth.getUser(token);
+      authUser = fallbackCheck.data?.user;
+      error = fallbackCheck.error;
+    }
     if (error || !authUser || !authUser.email) {
       return {
         authorized: false,

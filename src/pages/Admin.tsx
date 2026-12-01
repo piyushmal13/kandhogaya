@@ -145,8 +145,8 @@ function AdminGate({
   };
 
   return (
-    <div className="min-h-screen bg-[#06080D] flex items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="min-h-screen bg-[#090F1E] flex items-center justify-center p-6">
+      <div className="w-full max-w-sm space-y-6 rounded-3xl border border-white/15 bg-[#121D34]/95 p-7 shadow-2xl">
         <div className="text-center space-y-2">
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
             CRM Control Plane
@@ -364,7 +364,7 @@ function CampaignForm({ onSave }: { onSave: () => void }) {
 // ── Main Admin Page ────────────────────────────────────────────────────────────
 export const Admin: React.FC = () => {
   const location = useLocation();
-  const { user, session, logout: signOutSupabase } = useAuth();
+  const { user, session, sessionReady, logout: signOutSupabase } = useAuth();
   const [sessionInfo, setSessionInfo] = useState<AdminSessionState>({
     checked: false,
     authorized: false,
@@ -385,8 +385,13 @@ export const Admin: React.FC = () => {
 
   const verifyCrmSession = useCallback(async () => {
     try {
-      if (session?.access_token) {
-        sessionStorage.setItem("ifx_admin_jwt", session.access_token);
+      let liveToken = session?.access_token || "";
+      if (!liveToken) {
+        const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+        liveToken = data?.session?.access_token || "";
+      }
+      if (liveToken) {
+        sessionStorage.setItem("ifx_admin_jwt", liveToken);
       }
       const res = await fetch("/api/admin/session", { headers: getAdminAuthHeaders() });
       const json = await res.json().catch(() => null);
@@ -408,8 +413,9 @@ export const Admin: React.FC = () => {
   }, [session?.access_token]);
 
   useEffect(() => {
+    if (!sessionReady) return;
     void verifyCrmSession();
-  }, [verifyCrmSession, user?.email]);
+  }, [verifyCrmSession, user?.email, sessionReady]);
 
   const load = async (t: Tab) => {
     setLoading(true);

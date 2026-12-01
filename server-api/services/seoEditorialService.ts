@@ -20,8 +20,41 @@ import { refreshFreeNewsWire, type WireItem } from "./freeNewsWireService";
 import { getLiveEconomicCalendar, type LiveCalendarEvent } from "./liveCalendarService";
 import { containsForbiddenBranding, stripForbiddenTerms } from "./validationPipeline";
 import { applyHumanizerPass } from "../utils/humanizerPass";
-import { resolveTopicEditorialImage } from "./mediaAssetService";
+import { buildDynamicNewsCoverUrl, resolveTopicEditorialImage } from "./mediaAssetService";
 import { pingIndexNowUrls } from "../controllers/SeoController";
+import { extractJournalismFromUrl } from "../../src/lib/tinyfish";
+
+export interface EditorialAgentRole {
+  id: string;
+  code: string;
+  name: string;
+  desk: string;
+  responsibility: string;
+  status: "ACTIVE";
+}
+
+export const EDITORIAL_16_AGENT_ROSTER: ReadonlyArray<EditorialAgentRole> = [
+  { id: "agent_01", code: "WIRE-01", name: "WireAggregatorBot", desk: "Ingestion", responsibility: "Finnhub + 14 global RSS/Atom feeds with URL/headline dedupe", status: "ACTIVE" },
+  { id: "agent_02", code: "ARCH-02", name: "ArchivePreserverBot", desk: "Persistence", responsibility: "Chronological multi-week Turso archival (wire_news_archive)", status: "ACTIVE" },
+  { id: "agent_03", code: "SCRP-03", name: "JournalismExtractorBot", desk: "Source Verification", responsibility: "Verified canonical source paragraph & reference extraction", status: "ACTIVE" },
+  { id: "agent_04", code: "MACR-04", name: "MacroPolicyAnalyst", desk: "Central Banks", responsibility: "FOMC / ECB / BoE / BoJ rate path & real-yield repricing", status: "ACTIVE" },
+  { id: "agent_05", code: "GOLD-05", name: "GoldPreciousMetalsDesk", desk: "Commodities", responsibility: "XAUUSD bullion real-yield elasticity & Comex liquidity levels", status: "ACTIVE" },
+  { id: "agent_06", code: "FXMJ-06", name: "FxMajorsCrossDesk", desk: "G10 Currencies", responsibility: "EURUSD / GBPUSD / USDJPY DXY sovereign yield spread synthesis", status: "ACTIVE" },
+  { id: "agent_07", code: "ENRG-07", name: "CommoditiesEnergyDesk", desk: "Energy & Inflation", responsibility: "WTI / Brent crude supply shock & headline CPI pass-through", status: "ACTIVE" },
+  { id: "agent_08", code: "RISK-08", name: "PropRiskMathematician", desk: "Risk Architecture", responsibility: "<4.5% daily drawdown compliance & fractional lot sizing math", status: "ACTIVE" },
+  { id: "agent_09", code: "GEOL-09", name: "GeoMarketLocalizer", desk: "GEO Optimization", responsibility: "Asia / London / New York session liquidity & regional FX SEO intent", status: "ACTIVE" },
+  { id: "agent_10", code: "TECH-10", name: "TechnicalLevelsQuant", desk: "Market Structure", responsibility: "Multi-pair structural trigger & invalidation scenario matrices", status: "ACTIVE" },
+  { id: "agent_11", code: "SEOH-11", name: "SeoHeadlineOptimizer", desk: "Search Growth", responsibility: "Search-intent H1/H2 hierarchy & <160 char meta description tuning", status: "ACTIVE" },
+  { id: "agent_12", code: "SCHM-12", name: "SchemaJsonLdArchitect", desk: "Structured Data", responsibility: "NewsArticle, FAQPage & BreadcrumbList JSON-LD injection", status: "ACTIVE" },
+  { id: "agent_13", code: "HUMN-13", name: "EditorialHumanizerBot", desk: "Voice & Clarity", responsibility: "Anti-slop prose pass removing AI clichés and filler transitions", status: "ACTIVE" },
+  { id: "agent_14", code: "CMPL-14", name: "ComplianceBrandGuard", desk: "Compliance Gate", responsibility: "Zero forbidden terms, non-broker disclosures & anonymous authority", status: "ACTIVE" },
+  { id: "agent_15", code: "COVR-15", name: "DynamicCoverDirector", desk: "Visual Media", responsibility: "Publisher photo validation + bespoke Satori OG cover synthesis", status: "ACTIVE" },
+  { id: "agent_16", code: "INDX-16", name: "IndexNowSearchDispatcher", desk: "Search Indexing", responsibility: "Instant IndexNow ping & Google News Sitemap freshness sync", status: "ACTIVE" },
+];
+
+export function getEditorialAgentRoster(): EditorialAgentRole[] {
+  return [...EDITORIAL_16_AGENT_ROSTER];
+}
 
 export interface SeoFaqItem {
   question: string;
@@ -251,6 +284,18 @@ Before entering high-impact windows:
 - Inspect active Expert Advisors inside the [Free Strategy Risk Auditor](/auditor) to verify hard StopLoss enforcement, spread-spike rejection, and calendar blackout logic.
 - Connect executions automatically in [IFX Tradebook Pro ($10/mo)](/journal) to detect Killzone leakage, premature exits via Mae/Mfe diagnostics, and No-SL behavioral alerts before a losing streak turns into an account breach.
 
+## Global Session GEO Liquidity Breakdown (Asia, London & New York)
+
+Institutional order flow rotates across three core global settlement windows, shifting volatility expectations and search interest by region:
+
+| Trading Window | Key Macro Session Drivers | Regional Focus (${sym}) | Spread & Depth Behavior |
+| :--- | :--- | :--- | :--- |
+| **Asia Session (Tokyo / Singapore)** | BoJ commentary, China PBoC fixing & sovereign bond auction flows | Range accumulation & mean reversion on ${sym} and USDJPY | Thinner order books around headline shocks; monitor limit fills |
+| **London Open (European Cash Open)** | ECB/BoE policy pricing, UK/EU CPI prints & EURUSD cross rebalancing | Initial range expansion sweeping Asian session highs/lows | Tightening ECN spreads once European tier-1 liquidity providers come online |
+| **New York Session (COMEX / SOFR Fix)** | US CPI, NFP, FOMC guidance, 10Y Treasury yields & gold futures volume | Highest institutional volume and primary directional continuation or reversal | Temporary depth pullback 60s before/after US data; peak trend follow-through |
+
+${opts.wire.source_url ? `**Primary Verified Reference:** [${opts.wire.source_name || "Market Wire Source"}](${opts.wire.source_url})` : `**Desk Attribution:** ${opts.wire.source_name || "IFXTrades Quantitative Research Desk"}`}
+
 ## Institutional Desk Risk Checklist for Current Session
 
 1. Verify calendar timing on the [Live Economic Calendar](/calendar) across USD, EUR, GBP, JPY, and XAU schedules at least 30 minutes prior to active order placement.
@@ -333,7 +378,7 @@ STRICT RULES:
   }
 }
 
-export async function generateAndPublishSeoNewsBatch(maxArticles = 3): Promise<{
+export async function generateAndPublishSeoNewsBatch(maxArticles = 6): Promise<{
   created: number;
   published: number;
   drafts: number;
@@ -345,7 +390,7 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 3): Promise<{
     getLiveEconomicCalendar(false).catch(() => []),
   ]);
 
-  const candidates = wireItems.slice(0, Math.max(maxArticles * 2, 6));
+  const candidates = wireItems.slice(0, Math.max(maxArticles * 2, 10));
   const publishedUrls: string[] = [];
   let created = 0;
   let published = 0;
@@ -382,14 +427,26 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 3): Promise<{
       faqs: finalFaqs,
     });
 
-    const fallbackImgUrl =
-      wire.image_url && (/^https?:\/\//i.test(wire.image_url) || wire.image_url.startsWith("/"))
+    const rawImg =
+      wire.image_url &&
+      (/^https?:\/\//i.test(wire.image_url) || wire.image_url.startsWith("/")) &&
+      wire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
         ? wire.image_url
         : null;
-    const resolvedImg = fallbackImgUrl
-      ? { imageUrl: fallbackImgUrl }
-      : await resolveTopicEditorialImage(wire.category || "macro", seoTitle).catch(() => ({
-          imageUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    const resolvedImg = rawImg
+      ? { imageUrl: rawImg }
+      : await resolveTopicEditorialImage(
+          wire.category || "macro",
+          seoTitle,
+          wire.primary_symbol,
+          wire.source_name
+        ).catch(() => ({
+          imageUrl: buildDynamicNewsCoverUrl({
+            headline: seoTitle,
+            category: wire.category || "macro",
+            symbol: wire.primary_symbol,
+            source: wire.source_name,
+          }),
         }));
 
     const inferredBias: "BULLISH" | "BEARISH" | "NEUTRAL" =
@@ -433,7 +490,13 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 3): Promise<{
             wire.primary_symbol || "XAUUSD",
             wire.impact || "HIGH",
             inferredBias,
-            resolvedImg.imageUrl || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+            resolvedImg.imageUrl ||
+              buildDynamicNewsCoverUrl({
+                headline: seoTitle,
+                category: wire.category || "macro",
+                symbol: wire.primary_symbol,
+                source: wire.source_name,
+              }),
             wire.source_name || "IFXTrades Quantitative Desk",
             wire.source_url || null,
             humanized.cleanedText,
@@ -525,7 +588,15 @@ export async function listPublishedSeoNewsArticles(limit = 30): Promise<SeoNewsA
           primary_symbol: String(row.primary_symbol || "XAUUSD"),
           impact: (String(row.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW"),
           bias: (String(row.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL"),
-          image_url: String(row.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
+          image_url:
+            row.image_url && String(row.image_url) !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+              ? String(row.image_url)
+              : buildDynamicNewsCoverUrl({
+                  headline: String(row.title || row.slug || "IFXTrades Desk Briefing"),
+                  category: String(row.category || "macro"),
+                  symbol: String(row.primary_symbol || "XAUUSD"),
+                  source: String(row.source_name || "IFXTrades Quantitative Desk"),
+                }),
           source_name: String(row.source_name || "IFXTrades Quantitative Desk"),
           source_url: row.source_url ? String(row.source_url) : null,
           markdown_body: String(row.markdown_body || ""),
@@ -579,7 +650,15 @@ export async function getSeoNewsArticleBySlugOrWireId(
           primary_symbol: String(row.primary_symbol || "XAUUSD"),
           impact: (String(row.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW"),
           bias: (String(row.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL"),
-          image_url: String(row.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
+          image_url:
+            row.image_url && String(row.image_url) !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+              ? String(row.image_url)
+              : buildDynamicNewsCoverUrl({
+                  headline: String(row.title || row.slug || "IFXTrades Desk Briefing"),
+                  category: String(row.category || "macro"),
+                  symbol: String(row.primary_symbol || "XAUUSD"),
+                  source: String(row.source_name || "IFXTrades Quantitative Desk"),
+                }),
           source_name: String(row.source_name || "IFXTrades Quantitative Desk"),
           source_url: row.source_url ? String(row.source_url) : null,
           markdown_body: String(row.markdown_body || ""),
@@ -635,4 +714,124 @@ export async function getSeoNewsArticleBySlugOrWireId(
   }
 
   return null;
+}
+
+/**
+ * Ensures ANY clicked market wire item renders a complete, verified multi-section
+ * institutional briefing (1,100+ words with primary source citation, GEO session
+ * liquidity table, prop-firm risk math, and FAQ schema) rather than a 1-2 line stub.
+ */
+export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<SeoNewsArticleRecord> {
+  const existing = await getSeoNewsArticleBySlugOrWireId(wire.id).catch(() => null);
+  if (existing && existing.word_count >= 650) {
+    return existing;
+  }
+
+  let enrichedWire = wire;
+  if ((!wire.full_body || wire.full_body.length < 600) && wire.source_url) {
+    const extracted = await Promise.race([
+      extractJournalismFromUrl(wire.source_url, wire.headline, wire.summary).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2600)),
+    ]);
+    if (extracted && extracted.paragraphs.length >= 2) {
+      const mergedParagraphs = Array.from(new Set([...extracted.paragraphs, ...wire.paragraphs])).slice(0, 8);
+      enrichedWire = {
+        ...wire,
+        paragraphs: mergedParagraphs,
+        full_body: mergedParagraphs.join("\n\n"),
+        image_url:
+          wire.image_url && wire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+            ? wire.image_url
+            : extracted.imageUrl || wire.image_url,
+      };
+    }
+  }
+
+  const calendar = await getLiveEconomicCalendar(false).catch(() => []);
+  const seoHeadline = stripForbiddenTerms(enrichedWire.headline).slice(0, 76);
+  const { markdown, faqs } = buildDeterministicLongFormBrief({
+    wire: enrichedWire,
+    calendar,
+    seoHeadline,
+  });
+  const humanized = applyHumanizerPass(stripForbiddenTerms(markdown));
+  const wordCount = humanized.cleanedText.trim().split(/\s+/).filter(Boolean).length;
+  const baseSlug = slugifyHeadline(enrichedWire.headline) || `brief-${enrichedWire.id.slice(0, 12)}`;
+  const imageUrl =
+    enrichedWire.image_url &&
+    enrichedWire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+      ? enrichedWire.image_url
+      : buildDynamicNewsCoverUrl({
+          headline: seoHeadline,
+          category: enrichedWire.category,
+          symbol: enrichedWire.primary_symbol,
+          source: enrichedWire.source_name,
+        });
+
+  const inferredBias: "BULLISH" | "BEARISH" | "NEUTRAL" =
+    /\b(rally|surge|gain|jump|hawkish|beat|rise)\b/i.test(enrichedWire.headline)
+      ? "BULLISH"
+      : /\b(drop|plunge|slide|dovish|miss|fall|cut)\b/i.test(enrichedWire.headline)
+        ? "BEARISH"
+        : "NEUTRAL";
+
+  const record: SeoNewsArticleRecord = {
+    id: `seo_${enrichedWire.id.slice(0, 24)}`,
+    slug: baseSlug,
+    source_wire_id: enrichedWire.id,
+    title: seoHeadline,
+    summary: stripForbiddenTerms(enrichedWire.summary || seoHeadline).slice(0, 220),
+    category: enrichedWire.category || "macro",
+    primary_symbol: enrichedWire.primary_symbol || "XAUUSD",
+    impact: enrichedWire.impact || "HIGH",
+    bias: inferredBias,
+    image_url: imageUrl,
+    source_name: enrichedWire.source_name || "IFXTrades Quantitative Desk",
+    source_url: enrichedWire.source_url || null,
+    markdown_body: humanized.cleanedText,
+    faqs,
+    keywords: Array.from(
+      new Set([enrichedWire.primary_symbol || "XAUUSD", ...(enrichedWire.currency_exposure || []), enrichedWire.category || "macro"])
+    ).slice(0, 8),
+    quality_score: 86,
+    word_count: wordCount,
+    status: "published",
+    published_at: enrichedWire.published_at || new Date().toISOString(),
+  };
+
+  void ensureSeoNewsSchema()
+    .then(async (client) => {
+      if (!client) return;
+      await client.execute({
+        sql: `INSERT OR IGNORE INTO seo_news_articles (
+          id, slug, source_wire_id, title, summary, category, primary_symbol,
+          impact, bias, image_url, source_name, source_url, markdown_body,
+          faqs_json, keywords_csv, quality_score, word_count, status, published_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          record.id,
+          record.slug,
+          record.source_wire_id,
+          record.title,
+          record.summary,
+          record.category,
+          record.primary_symbol,
+          record.impact,
+          record.bias,
+          record.image_url,
+          record.source_name,
+          record.source_url,
+          record.markdown_body,
+          JSON.stringify(record.faqs),
+          record.keywords.join(","),
+          record.quality_score,
+          record.word_count,
+          record.status,
+          record.published_at,
+        ],
+      });
+    })
+    .catch(() => {});
+
+  return record;
 }

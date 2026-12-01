@@ -2,10 +2,10 @@ import { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
-import { verifyCrmEndpointAccess } from "../utils/crmAccess";
+import { getOwnerEmail, verifyCrmEndpointAccess } from "../utils/crmAccess";
 import { extractRequestContext } from "../utils/requestContext";
 import { captureLead } from "../services/leadIntakeService";
-import { crmCouponsOffload, ensureOffloadSchema, getOffloadDb } from "../../src/lib/db/client";
+import { crmCouponsOffload, ensureOffloadSchema, getOffloadClient, getOffloadDb } from "../../src/lib/db/client";
 import { recordServerTelemetry } from "./TelemetryController";
 
 export interface CouponRecord {
@@ -113,12 +113,81 @@ async function findCouponByCode(code: string): Promise<CouponRecord | null> {
   return all.find((c) => c.code.toUpperCase() === clean) || null;
 }
 
+async function ensureTursoSubscriptionsTable() {
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client) return null;
+    await client.execute(
+      `CREATE TABLE IF NOT EXISTS journal_subscriptions_offload (
+        email TEXT PRIMARY KEY,
+        plan TEXT NOT NULL,
+        source TEXT NOT NULL,
+        coupon_code TEXT,
+        tx_hash TEXT,
+        nowpayments_payment_id TEXT,
+        started_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      )`
+    );
+    return client;
+  } catch {
+    return null;
+  }
+}
+
 export async function getActiveSubscriptionForEmail(
   email: string
 ): Promise<ProSubscriptionRecord | null> {
   const clean = email.trim().toLowerCase();
   if (!clean) return null;
+
+  if (clean === getOwnerEmail()) {
+    return {
+      email: clean,
+      plan: "owner_full_access",
+      source: "admin_grant",
+      couponCode: "OWNER",
+      txHash: null,
+      nowpaymentsPaymentId: null,
+      startedAt: "2018-01-01T00:00:00.000Z",
+      expiresAt: "2099-12-31T23:59:59.000Z",
+      active: true,
+    };
+  }
+
   const now = Date.now();
+
+  try {
+    const client = await ensureTursoSubscriptionsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT * FROM journal_subscriptions_offload WHERE lower(email) = ? LIMIT 1`,
+        args: [clean],
+      });
+      const row = rs.rows?.[0] as Record<string, any> | undefined;
+      if (row && Number(row.active) === 1 && row.expires_at && Date.parse(String(row.expires_at)) > now) {
+        return {
+          email: clean,
+          plan: String(row.plan || "tradebook_10_monthly"),
+          source: (row.source || "admin_grant") as ProSubscriptionRecord["source"],
+          couponCode: row.coupon_code ? String(row.coupon_code) : null,
+          txHash: row.tx_hash ? String(row.tx_hash) : null,
+          nowpaymentsPaymentId: row.nowpayments_payment_id ? String(row.nowpayments_payment_id) : null,
+          startedAt: String(row.started_at || new Date().toISOString()),
+          expiresAt: String(row.expires_at),
+          active: true,
+        };
+      }
+      if (row && Number(row.active) === 0) {
+        return null;
+      }
+    }
+  } catch {
+    // fallback to Supabase below
+  }
 
   try {
     const { data } = await supabaseAdmin
@@ -183,7 +252,7 @@ export async function grant30DaySubscription(
   email: string,
   source: ProSubscriptionRecord["source"],
   couponCode?: string | null,
-  extra?: { txHash?: string | null; nowpaymentsPaymentId?: string | null; network?: string | null }
+  extra?: { txHash?: string | null; nowpaymentsPaymentId?: string | null; network?: string | null; lifetime?: boolean }
 ): Promise<ProSubscriptionRecord> {
   const clean = email.trim().toLowerCase();
   const now = new Date();
@@ -192,11 +261,13 @@ export async function grant30DaySubscription(
     existing && existing.active && Date.parse(existing.expiresAt) > now.getTime()
       ? Date.parse(existing.expiresAt)
       : now.getTime();
-  const expiresAt = new Date(baseMs + 30 * 24 * 60 * 60 * 1000).toISOString();
+  const expiresAt = extra?.lifetime
+    ? "2099-12-31T23:59:59.000Z"
+    : new Date(baseMs + 30 * 24 * 60 * 60 * 1000).toISOString();
 
   const updated: ProSubscriptionRecord = {
     email: clean,
-    plan: "tradebook_10_monthly",
+    plan: extra?.lifetime ? "tradebook_pro_lifetime" : "tradebook_10_monthly",
     source,
     couponCode: couponCode || null,
     txHash: extra?.txHash || null,
@@ -207,6 +278,38 @@ export async function grant30DaySubscription(
   };
 
   memorySubs = [updated, ...memorySubs.filter((s) => s.email.toLowerCase() !== clean)];
+
+  try {
+    const client = await ensureTursoSubscriptionsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT INTO journal_subscriptions_offload (email, plan, source, coupon_code, tx_hash, nowpayments_payment_id, started_at, expires_at, active, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+              ON CONFLICT(email) DO UPDATE SET
+                plan = excluded.plan,
+                source = excluded.source,
+                coupon_code = excluded.coupon_code,
+                tx_hash = excluded.tx_hash,
+                nowpayments_payment_id = excluded.nowpayments_payment_id,
+                expires_at = excluded.expires_at,
+                active = 1,
+                updated_at = excluded.updated_at`,
+        args: [
+          clean,
+          updated.plan,
+          updated.source,
+          updated.couponCode,
+          updated.txHash,
+          updated.nowpaymentsPaymentId,
+          updated.startedAt,
+          updated.expiresAt,
+          now.toISOString(),
+        ],
+      });
+    }
+  } catch {
+    // non-fatal
+  }
 
   try {
     await supabaseAdmin.from("journal_subscriptions").upsert(
@@ -248,6 +351,50 @@ export async function grant30DaySubscription(
 }
 
 export const SubscriptionController = {
+  getSubscriptionStatus: async (req: Request, res: Response) => {
+    try {
+      let email = String(req.query.email || "").trim().toLowerCase();
+      const authHeader = req.headers.authorization;
+      const token =
+        typeof authHeader === "string" && authHeader.toLowerCase().startsWith("bearer ")
+          ? authHeader.slice(7).trim()
+          : "";
+      if (token) {
+        const uRes = await supabaseAdmin.auth.getUser(token).catch(() => null);
+        if (uRes?.data?.user?.email) {
+          email = uRes.data.user.email.trim().toLowerCase();
+        }
+      }
+      if (!email || !email.includes("@")) {
+        return res.json({
+          success: true,
+          data: { unlocked: false, isOwner: false, subscription: null },
+          error: null,
+          meta: {},
+        });
+      }
+      const isOwner = email === getOwnerEmail();
+      const sub = await getActiveSubscriptionForEmail(email);
+      return res.json({
+        success: true,
+        data: {
+          unlocked: Boolean(isOwner || sub?.active),
+          isOwner,
+          subscription: sub,
+        },
+        error: null,
+        meta: {},
+      });
+    } catch {
+      return res.json({
+        success: true,
+        data: { unlocked: false, isOwner: false, subscription: null },
+        error: null,
+        meta: {},
+      });
+    }
+  },
+
   validateCoupon: async (req: Request, res: Response) => {
     try {
       const code = String(req.query.code || req.body?.code || "").trim().toUpperCase();
@@ -510,6 +657,31 @@ export const SubscriptionController = {
     if (!access.ok) {
       return res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
     }
+    const rowsMap = new Map<string, ProSubscriptionRecord>();
+    for (const s of memorySubs) rowsMap.set(s.email.toLowerCase(), s);
+    try {
+      const client = await ensureTursoSubscriptionsTable();
+      if (client) {
+        const rs = await client.execute(`SELECT * FROM journal_subscriptions_offload ORDER BY updated_at DESC LIMIT 200`);
+        for (const r of rs.rows as any[]) {
+          const em = String(r.email || "").toLowerCase();
+          if (!em) continue;
+          rowsMap.set(em, {
+            email: em,
+            plan: String(r.plan || "tradebook_10_monthly"),
+            source: (r.source || "admin_grant") as ProSubscriptionRecord["source"],
+            couponCode: r.coupon_code ? String(r.coupon_code) : null,
+            txHash: r.tx_hash ? String(r.tx_hash) : null,
+            nowpaymentsPaymentId: r.nowpayments_payment_id ? String(r.nowpayments_payment_id) : null,
+            startedAt: String(r.started_at || r.updated_at || ""),
+            expiresAt: String(r.expires_at || ""),
+            active: Number(r.active) === 1,
+          });
+        }
+      }
+    } catch {
+      // non-fatal
+    }
     try {
       const { data, error } = await supabaseAdmin
         .from("journal_subscriptions")
@@ -517,23 +689,26 @@ export const SubscriptionController = {
         .order("updated_at", { ascending: false })
         .limit(200);
       if (!error && Array.isArray(data)) {
-        const mapped: ProSubscriptionRecord[] = data.map((row: any) => ({
-          email: String(row.email || ""),
-          plan: String(row.plan || "tradebook_10_monthly"),
-          source: (row.source || "crypto") as ProSubscriptionRecord["source"],
-          couponCode: row.coupon_code || null,
-          txHash: row.tx_hash || null,
-          nowpaymentsPaymentId: row.nowpayments_payment_id || null,
-          startedAt: String(row.started_at || row.updated_at || ""),
-          expiresAt: String(row.expires_at || ""),
-          active: row.status === "active",
-        }));
-        return res.json({ success: true, data: mapped, error: null, meta: {} });
+        for (const row of data as any[]) {
+          const em = String(row.email || "").toLowerCase();
+          if (!em) continue;
+          rowsMap.set(em, {
+            email: em,
+            plan: String(row.plan || "tradebook_10_monthly"),
+            source: (row.source || "crypto") as ProSubscriptionRecord["source"],
+            couponCode: row.coupon_code || null,
+            txHash: row.tx_hash || null,
+            nowpaymentsPaymentId: row.nowpayments_payment_id || null,
+            startedAt: String(row.started_at || row.updated_at || ""),
+            expiresAt: String(row.expires_at || ""),
+            active: row.status === "active",
+          });
+        }
       }
     } catch {
       // fall through
     }
-    return res.json({ success: true, data: memorySubs, error: null, meta: {} });
+    return res.json({ success: true, data: Array.from(rowsMap.values()), error: null, meta: {} });
   },
 
   manageSubscription: async (req: Request, res: Response) => {
@@ -550,6 +725,17 @@ export const SubscriptionController = {
 
     if (action === "revoke") {
       try {
+        const client = await ensureTursoSubscriptionsTable();
+        if (client) {
+          await client.execute({
+            sql: `UPDATE journal_subscriptions_offload SET active = 0, updated_at = ? WHERE lower(email) = ?`,
+            args: [new Date().toISOString(), email],
+          });
+        }
+      } catch {
+        // non-fatal
+      }
+      try {
         await supabaseAdmin
           .from("journal_subscriptions")
           .update({ status: "revoked", updated_at: new Date().toISOString() })
@@ -565,7 +751,9 @@ export const SubscriptionController = {
       return res.json({ success: true, data: { email, active: false }, error: null, meta: {} });
     }
 
-    const sub = await grant30DaySubscription(email, "admin_grant", null);
+    const sub = await grant30DaySubscription(email, "admin_grant", null, {
+      lifetime: action === "grant_lifetime",
+    });
     return res.json({ success: true, data: sub, error: null, meta: {} });
   },
 

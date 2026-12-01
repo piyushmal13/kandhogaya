@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { createAuthedClient, supabaseAdmin, safeQuery } from "../utils/supabase";
+import { getOwnerEmail } from "../utils/crmAccess";
 import { logger } from "../config";
 
 export interface AuthenticatedRequest extends Request {
@@ -12,7 +13,11 @@ const normalizeRole = (role: unknown): string | null => {
   return typeof role === "string" && validRoles.includes(role) ? role : null;
 };
 
-const resolveUserRole = async (authUser: any, authedClient: any): Promise<string> => {
+const resolveUserRole = async (authUser: any, _authedClient: any): Promise<string> => {
+  const email = typeof authUser?.email === "string" ? authUser.email.trim().toLowerCase() : "";
+  if (email && email === getOwnerEmail()) {
+    return "admin";
+  }
   const appMetadataRole = normalizeRole(authUser.app_metadata?.role);
   
   try {
@@ -34,7 +39,16 @@ export const authenticate = async (req: AuthenticatedRequest, res: Response, nex
 
   try {
     const authClient = createAuthedClient(token);
-    const { data: { user: authUser }, error: authError } = await authClient.auth.getUser(token);
+    let authUser: any = null;
+    let authError: any = null;
+    const adminCheck = await supabaseAdmin.auth.getUser(token).catch(() => null);
+    if (adminCheck?.data?.user) {
+      authUser = adminCheck.data.user;
+    } else {
+      const fb = await authClient.auth.getUser(token);
+      authUser = fb.data?.user;
+      authError = fb.error;
+    }
     
     if (authError || !authUser) {
       throw authError || new Error("User not found");

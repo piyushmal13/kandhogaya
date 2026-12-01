@@ -61,7 +61,7 @@ export const PrivacyPolicy = (): JSX.Element => (
             <strong className={STRONG_CLS}>Account, Inquiry &amp; Registration Details:</strong> Email address, display name, optional company or contact details, webinar registrations, newsletter subscriptions, and custom MQL4/MQL5/Python project scope notes you submit.
           </li>
           <li>
-            <strong className={STRONG_CLS}>Tradebook Statement Imports &amp; Diary Entries (Zero Passwords):</strong> When you preview or import MT4, MT5, HTML, XML, or CSV trade-history exports into the Tradebook, or use an optional self-managed webhook sync token, we process closed execution telemetry, symbol notes, and risk-rule entries. <strong className={STRONG_CLS}>IFXTrades never requests, collects, or stores broker investor passwords or brokerage account login credentials.</strong>
+            <strong className={STRONG_CLS}>Tradebook Statement Imports, Webhook Sync &amp; Read-Only Investor Telemetry (Zero Trading Passwords):</strong> When you import MT4, MT5, HTML, XML, or CSV trade-history exports, use our webhook sync token (`IFXTradesGateway.mq5`), or optionally opt into our Read-Only Investor Cloud Bridge, credentials are strictly read-only investor tokens encrypted with AES-256-GCM. <strong className={STRONG_CLS}>IFXTrades never requests, collects, or stores master/trading passwords capable of placing or modifying brokerage orders.</strong>
           </li>
           <li>
             <strong className={STRONG_CLS}>Risk Auditor &amp; Calculator Inputs:</strong> Strategy rule descriptions, MQL4/MQL5/Python/Pine Script code snippets, and quantitative calculator parameters provided to run risk diagnostics and drawdown evaluations.

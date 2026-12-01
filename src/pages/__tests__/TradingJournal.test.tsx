@@ -4,7 +4,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TradingJournal } from "../TradingJournal";
 import * as journalService from "../../services/journalService";
 
-vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "user-1" } }) }));
+const authState: { user: { id: string } | null; userProfile: { isPro?: boolean } | null } = {
+  user: { id: "user-1" },
+  userProfile: { isPro: false },
+};
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => authState }));
 vi.mock("../../components/journal/EquityDrawdownCharts", () => ({
   EquityDrawdownCharts: () => <div data-testid="equity-drawdown-chart" />
 }));
@@ -43,7 +47,11 @@ const fillManualTrade = () => {
   fireEvent.change(screen.getByLabelText("Realized P&L"), { target: { value: "12.5" } });
 };
 
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  authState.user = { id: "user-1" };
+  authState.userProfile = { isPro: false };
+});
 
 describe("TradingJournal manual trade workflows", () => {
   it("renders the persisted-trades empty state", async () => {
@@ -81,7 +89,8 @@ describe("TradingJournal manual trade workflows", () => {
   });
 
 
-  it("persists session notes, psychological tags and market reviews", async () => {
+  it("persists session notes, psychological tags and market reviews for Pro pass holders", async () => {
+    authState.userProfile = { isPro: true };
     vi.mocked(journalService.upsertLogbookEntry).mockResolvedValue({
       id: "log-1", user_id: "user-1", entry_date: "2026-11-20", session_name: "London",
       session_notes: "Waited for confirmation", psychological_tags: ["patient", "disciplined"],
@@ -106,9 +115,20 @@ describe("TradingJournal manual trade workflows", () => {
     expect(screen.getAllByText("Waited for confirmation").length).toBeGreaterThan(0);
   });
 
-  it("mounts the equity and drawdown charts exactly once", async () => {
+  it("mounts the equity and drawdown charts exactly once for Pro pass holders", async () => {
+    authState.userProfile = { isPro: true };
     await setup([trade]);
     fireEvent.click(screen.getByRole("button", { name: /Equity & Drawdown Analytics/ }));
     expect(screen.getAllByTestId("equity-drawdown-chart")).toHaveLength(1);
+  });
+
+  it("enforces strict 2-trade demo limit and shows interactive outside Pro preview when unsubscribed", async () => {
+    authState.userProfile = { isPro: false };
+    await setup([trade, { ...trade, id: "trade-2", ticket: "1002" }]);
+    fireEvent.click(screen.getByRole("button", { name: /Equity & Drawdown Analytics/ }));
+    expect(screen.queryByTestId("equity-drawdown-chart")).not.toBeInTheDocument();
+    expect(screen.getByText(/Pro Equity Curve, MAE\/MFE Optimizer & Killzone Edge Matrix/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add Trade" }));
+    expect(journalService.createTrade).not.toHaveBeenCalled();
   });
 });

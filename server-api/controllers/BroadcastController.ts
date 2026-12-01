@@ -137,11 +137,11 @@ export class BroadcastController {
       const headline = options.headline || "IFX DESK — INSTITUTIONAL MARKET BRIEFING";
       const customBody = options.body || "Focus on scheduled central bank policy releases, G10 yield differentials, and spread hygiene across London and New York session overlaps.";
 
-      const telegram = `<b>${headline}</b>\n<i>${todayStr} | IFXTrades Market Desk</i>\n\n${customBody}\n\n<b>Risk Note:</b> Maintain hard stop-losses and check high-impact economic release times before sizing.\n\n<a href="https://www.ifxtrades.com/intelligence">Live Micro News</a> | <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`;
+      const telegram = `<b>${headline}</b>\n<i>${todayStr} | IFXTrades Market Desk</i>\n\n${customBody}\n\n<b>Risk Note:</b> Maintain hard stop-losses and check high-impact economic release times before sizing.\n\n<a href="https://www.ifxtrades.com/intelligence">Live Macro Intelligence</a> | <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`;
 
-      const whatsapp = `*${headline}*\n_${todayStr} | IFXTrades Market Desk_\n\n${customBody}\n\n*Risk Note:* Verify economic calendar releases and preserve hard daily drawdown limits.\n\n*Micro News:* https://www.ifxtrades.com/intelligence\n*Tradebook:* https://www.ifxtrades.com/journal`;
+      const whatsapp = `*${headline}*\n_${todayStr} | IFXTrades Market Desk_\n\n${customBody}\n\n*Risk Note:* Verify economic calendar releases and preserve hard daily drawdown limits.\n\n*Macro Intelligence:* https://www.ifxtrades.com/intelligence\n*Tradebook:* https://www.ifxtrades.com/journal`;
 
-      const social = `${headline}\n\n${customBody}\n\nRead Micro News + Desk Scenario Briefs: https://www.ifxtrades.com/intelligence\n#Forex #XAUUSD #Trading #IFXTrades`;
+      const social = `${headline}\n\n${customBody}\n\nRead Macro Intelligence + Desk Scenario Briefs: https://www.ifxtrades.com/intelligence\n#Forex #XAUUSD #Trading #IFXTrades`;
 
       return { headline, telegram, whatsapp, social };
     }
@@ -150,26 +150,26 @@ export class BroadcastController {
       const headline = options.headline || "STOP LOSING $1,000+ TO REPEAT NO-SL & TILT MISTAKES";
       const customBody =
         options.body ||
-        "IFX Tradebook Pro gives you thumb-fast MT5-style execution logging, automated stop-loss guardrails, monthly performance tear-sheets, and WhatsApp/Telegram alerts 15 minutes before CPI, FOMC & NFP — $10 per 30 days (first 10 trades free).";
+        "IFX Tradebook Pro gives you thumb-fast MT5-style execution logging, Read-Only MT5 Investor Bridge & Gateway EA sync, automated stop-loss guardrails, monthly performance tear-sheets, and WhatsApp/Telegram alerts — $10 per 30 days (2-ticket demo preview included).";
 
-      const telegram = `📊 <b>${headline}</b>\n\n${customBody}\n\n✅ 10 Free MT5 Tickets\n✅ Pre-News WhatsApp/Telegram Alerts\n✅ Prop-Firm Drawdown Guardrails\n\n🔗 <a href="https://www.ifxtrades.com/journal">Try Tradebook Free Now</a>`;
+      const telegram = `📊 <b>${headline}</b>\n\n${customBody}\n\n✅ Encrypted MT5 Sync\n✅ Pre-News WhatsApp/Telegram Alerts\n✅ Prop-Firm Drawdown Guardrails\n\n🔗 <a href="https://www.ifxtrades.com/journal">Explore Tradebook Pro Now</a>`;
 
-      const whatsapp = `📊 *${headline}*\n\n${customBody}\n\n✅ First 10 MT5 Tickets Free\n✅ Pre-News Catalyst Alerts (15m early)\n✅ $10/30d Pro Pass\n\n👉 *Open Tradebook:* https://www.ifxtrades.com/journal`;
+      const whatsapp = `📊 *${headline}*\n\n${customBody}\n\n✅ Read-Only MT5 Sync + 2-Ticket Demo\n✅ Pre-News Catalyst Alerts (15m early)\n✅ $10/30d Pro Pass\n\n👉 *Open Tradebook Pro:* https://www.ifxtrades.com/journal`;
 
-      const social = `${headline}\n\n${customBody}\n\nStart with 10 free trades: https://www.ifxtrades.com/journal\n#TradingJournal #MT5 #ForexTraders #RiskManagement`;
+      const social = `${headline}\n\n${customBody}\n\nUnlock Tradebook Pro ($10/mo): https://www.ifxtrades.com/journal\n#TradingJournal #MT5 #ForexTraders #RiskManagement`;
 
       return { headline, telegram, whatsapp, social };
     }
 
     if (type === "macro_alert") {
-      const headline = options.headline || options.macroItem?.headline || "HIGH-IMPACT MICRO NEWS ALERT";
+      const headline = options.headline || options.macroItem?.headline || "HIGH-IMPACT MACRO INTELLIGENCE ALERT";
       const body = options.body || options.macroItem?.summary || "Central bank rate policy divergence and yield curve shifts prompt elevated volatility across G10 currencies and XAUUSD.";
       const bias = options.macroItem?.bias || "NEUTRAL";
       const symbols = options.macroItem?.relatedSymbols ? options.macroItem.relatedSymbols.join(", ") : "XAU/USD, EUR/USD, DXY";
 
-      const telegram = `🚨 <b>BREAKING MICRO NEWS: ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n⚠️ <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
+      const telegram = `🚨 <b>BREAKING MACRO BRIEF: ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n⚠️ <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
 
-      const whatsapp = `🚨 *BREAKING MICRO NEWS: ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n⚠️ *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n👉 *Open Micro News:* https://www.ifxtrades.com/intelligence`;
+      const whatsapp = `🚨 *BREAKING MACRO BRIEF: ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n⚠️ *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n👉 *Open Macro Intelligence:* https://www.ifxtrades.com/intelligence`;
 
       const social = `🚨 ${headline}\n\nImpacted: ${symbols} (${bias})\n${body}\n\nFull Desk Scenario Brief: https://www.ifxtrades.com/intelligence`;
 

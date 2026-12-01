@@ -23,6 +23,8 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
 import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
+import { HomeCoursesShowcase } from "../components/home/HomeCoursesShowcase";
+import { VerifiedTrustpilotReviews } from "../components/home/VerifiedTrustpilotReviews";
 import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
 
 interface UpcomingRelease {
@@ -80,8 +82,8 @@ const DEFAULT_HOME_CMS: HomeCmsConfig = {
   hero_eyebrow: "Institutional Desk Infrastructure",
   hero_title: "Precision Tradebook Pro, Live Macro Intelligence & Custom Desk Systems.",
   hero_subtitle:
-    "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
-  primary_cta_label: "Open Free Tradebook",
+    "Sync MT5 accounts via encrypted Read-Only Investor Bridge or Gateway EA, catch high-impact CPI/FOMC catalysts early, and stop drawdown leaks before they breach your account.",
+  primary_cta_label: "Unlock Tradebook Pro ($10)",
   primary_cta_url: "/journal",
   secondary_cta_label: "Macro Intelligence",
   secondary_cta_url: "/intelligence",
@@ -93,29 +95,29 @@ const DEFAULT_HOME_CMS: HomeCmsConfig = {
 
 const TRADEBOOK_COMPARISON = [
   {
-    tier: "Free Starter",
+    tier: "Outer Showcase & 2-Ticket Demo",
     price: "$0",
-    cadence: "First 10 Trades",
+    cadence: "Max 2 Demo Tickets",
     highlight: false,
     features: [
-      "Thumb-first MT5 SELL / Lots / BUY quick ticket",
-      "Fast pair search (XAUUSD, EURUSD, BTCUSD & majors)",
+      "Full animated Tradebook Pro telemetry preview",
+      "Thumb-first MT5 SELL / Lots / BUY quick ticket (2 demo fills)",
+      "Fast custom pair & symbol search across FX, Gold & Crypto",
       "Installable Mobile Home Screen Shortcut (PWA)",
-      "Core win rate, equity curve & drawdown stats",
     ],
-    ctaLabel: "Start 10 Free Tickets",
+    ctaLabel: "Try 2-Ticket Demo",
     ctaTo: "/journal",
   },
   {
-    tier: "Tradebook Pro",
+    tier: "Tradebook Pro Pass",
     price: "$10",
     cadence: "per 30 days",
     highlight: true,
     features: [
-      "Unlimited MT4/MT5 EA webhook & cloud logbook sync",
-      "WhatsApp & Telegram alerts 15m before CPI, FOMC & NFP",
+      "AES-256-GCM Read-Only MT5 Investor Bridge + Gateway v2.50 EA sync",
+      "MAE/MFE edge profiler, Killzone session heatmaps & custom analytics",
       "Real-time No-SL & tilt guardrails saving $1,000+ in leaks",
-      "Automated monthly performance tear-sheet email reports",
+      "Automated monthly performance tear-sheet & economic calendar alerts",
     ],
     ctaLabel: "Unlock Pro Pass ($10/mo)",
     ctaTo: "/journal?upgrade=pro",
@@ -125,11 +127,11 @@ const TRADEBOOK_COMPARISON = [
 const PRODUCT_TOOLS = [
   {
     icon: Terminal,
-    tag: "FREE + $10/MO PRO",
+    tag: "$10/30D PRO · 2-TICKET DEMO",
     title: "Tradebook & Risk Diary",
-    desc: "Try 10 local trades free with the MT5 quick ticket, or unlock Pro alerts, EA sync, and monthly reports.",
+    desc: "Inspect the visual Pro terminal or log 2 demo tickets, then unlock Read-Only MT5 Investor Bridge, Gateway EA, and diagnostics for $10/mo.",
     to: "/journal",
-    cta: "Open Tradebook",
+    cta: "Open Tradebook Pro",
   },
   {
     icon: CalendarDays,
@@ -188,6 +190,16 @@ const CUSTOM_ALGO_STEPS = [
   { n: "03", title: "Fixed quote", detail: "Clear deliverables before coding starts." },
   { n: "04", title: "Source handover", detail: "Compiled binary plus clean documented code." },
 ];
+
+function buildHomeNewsCoverUrl(title: string, category = "macro", source = "IFXTrades Desk"): string {
+  const params = new URLSearchParams({
+    title: (title || "IFXTrades Institutional Briefing").slice(0, 110),
+    category: (category || "macro").replace(/[\s_-]+/g, " ").toUpperCase(),
+    source: source.slice(0, 48),
+    format: "webp",
+  });
+  return `/api/og/blog?${params.toString()}`;
+}
 
 const DEFAULT_FALLBACK_COVER = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
@@ -315,14 +327,14 @@ export const Home: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-[#06080D] text-[#F8FAFC]">
+      <div className="min-h-screen bg-transparent text-[#F8FAFC]">
         {/* Sleek 36px Sponsored Partner Bar */}
         <BrokerSponsorSlot placement="top_liquidity_bar" />
 
         {/* =====================================================================
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-[#06080D]">
+        <section className="border-b border-white/[0.10] bg-transparent">
           <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-7 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-12">
             {/* Left Column: Clear Positioning, Audience Flow Switcher & Webinar Spotlight */}
             <div className="flex flex-col justify-between gap-8">
@@ -340,13 +352,13 @@ export const Home: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
                     to={cms.primary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e]"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.3)] transition hover:brightness-110"
                   >
                     {cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                   <Link
                     to={cms.secondary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-4 font-mono text-xs font-semibold uppercase tracking-wider text-slate-200 transition hover:border-[#D4AF37]/50 hover:text-white"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#121D34]/90 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-100 transition hover:border-[#D4AF37]/60 hover:bg-[#192846] hover:text-white"
                   >
                     {cms.secondary_cta_label} <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
                   </Link>
@@ -521,12 +533,12 @@ export const Home: React.FC = () => {
             SECTION 2: SPONSORED PRODUCT SPOTLIGHT - FREE VS TRADEBOOK PRO ($10/30D)
            ===================================================================== */}
         {cms.show_pro_tradebook_block && (
-          <section className="border-b border-white/[0.08] bg-[#080B11] px-4 py-10 sm:px-8 lg:px-10">
+          <section className="border-b border-white/[0.10] bg-[#0B1427]/55 px-4 py-10 sm:px-8 lg:px-10">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                    Flagship Execution Diary | Free + Pro
+                    Flagship Execution Diary · Strict Pro $10 / 30d
                   </div>
                   <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-3xl">
                     Built to save $1,000+ in repeated SL &amp; tilt mistakes
@@ -597,7 +609,7 @@ export const Home: React.FC = () => {
             SECTION 3: EDITORIAL MARKET INTELLIGENCE & DESK SCENARIO ENGINE
            ===================================================================== */}
         {cms.show_ai_briefings_block && (
-          <section className="border-b border-white/[0.08] bg-[#06080D] px-4 py-10 sm:px-8 lg:px-10">
+          <section className="border-b border-white/[0.10] bg-transparent px-4 py-10 sm:px-8 lg:px-10">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
@@ -626,10 +638,18 @@ export const Home: React.FC = () => {
                         className="relative block aspect-video w-full overflow-hidden rounded-xl bg-[#0D121D]"
                       >
                         <img
-                          src={proxyNewsImage(leadNews.imageUrl) || DEFAULT_FALLBACK_COVER}
+                          src={
+                            proxyNewsImage(leadNews.imageUrl) ||
+                            buildHomeNewsCoverUrl(leadNews.headline, leadNews.category, leadNews.source)
+                          }
                           alt={leadNews.headline}
                           onError={(e) => {
-                            e.currentTarget.src = DEFAULT_FALLBACK_COVER;
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = buildHomeNewsCoverUrl(
+                              leadNews.headline,
+                              leadNews.category,
+                              leadNews.source
+                            );
                           }}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
@@ -671,12 +691,20 @@ export const Home: React.FC = () => {
                         className="group flex items-start gap-4 py-4 transition hover:bg-white/[0.02]"
                       >
                         <img
-                          src={proxyNewsImage(item.imageUrl) || DEFAULT_FALLBACK_COVER}
+                          src={
+                            proxyNewsImage(item.imageUrl) ||
+                            buildHomeNewsCoverUrl(item.headline, item.category, item.source)
+                          }
                           alt={item.headline}
                           onError={(e) => {
-                            e.currentTarget.src = DEFAULT_FALLBACK_COVER;
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = buildHomeNewsCoverUrl(
+                              item.headline,
+                              item.category,
+                              item.source
+                            );
                           }}
-                          className="h-20 w-28 shrink-0 rounded-lg object-cover bg-[#06080D]"
+                          className="h-20 w-28 shrink-0 rounded-lg object-cover bg-[#0C1426]"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-[10px] uppercase text-[#38BDF8]">
@@ -709,7 +737,7 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 4: PLATFORM MODULES + HIGH-INTENT CALCULATOR LINKS
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-[#080B11] px-4 py-10 sm:px-8 lg:px-10">
+        <section className="border-b border-white/[0.10] bg-[#0B1427]/55 px-4 py-10 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-8">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
@@ -777,7 +805,7 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 5: PARTNER VENUE BENCHMARKS + HEAD-TO-HEAD COMPARISONS
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-[#06080D] px-4 py-10 sm:px-8 lg:px-10">
+        <section className="border-b border-white/[0.10] bg-transparent px-4 py-10 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-5">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
@@ -897,13 +925,19 @@ export const Home: React.FC = () => {
           </div>
         </section>
 
-        {/* Competitive Edge Matrix */}
+        {/* Interactive Visual Benchmark Arena */}
         <CompetitiveMatrix />
+
+        {/* Structured 5-Track Academy Curriculum Showcase */}
+        <HomeCoursesShowcase />
+
+        {/* Transparent Trustpilot (3.6 / 5) & Verified Trader Reviews */}
+        <VerifiedTrustpilotReviews />
 
         {/* =====================================================================
             SECTION 6: RESEARCH & ACADEMY PLAYBOOKS
            ===================================================================== */}
-        <section className="border-b border-white/[0.08] bg-[#080B11] px-4 py-10 sm:px-8 lg:px-10">
+        <section className="border-b border-white/[0.10] bg-[#0B1427]/55 px-4 py-10 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
@@ -960,7 +994,7 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 7: COMPACT STRATEGY INTAKE FORM
            ===================================================================== */}
-        <section id="project-review" className="bg-[#06080D] px-4 py-10 sm:px-8 lg:px-10">
+        <section id="project-review" className="bg-transparent px-4 py-10 sm:px-8 lg:px-10">
           <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="space-y-4">
               <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">

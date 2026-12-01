@@ -18,7 +18,7 @@ import {
   ensureOffloadSchema,
   marketPulseCache,
 } from "../../src/lib/db/client";
-import { resolveTopicEditorialImage, validateImageUrl } from "./mediaAssetService";
+import { buildDynamicNewsCoverUrl, resolveTopicEditorialImage, validateImageUrl } from "./mediaAssetService";
 import {
   sanitizeEditorialText,
   stripForbiddenTerms,
@@ -90,8 +90,8 @@ interface DraftWireItem {
 
 const CACHE_KEY = "live_news_wire_v2";
 const CACHE_TTL_MS = 12 * 60 * 1000;
-const MAX_WIRE_ITEMS = 36;
-const MAX_ITEMS_PER_FEED = 6;
+const MAX_WIRE_ITEMS = 60;
+const MAX_ITEMS_PER_FEED = 8;
 const MAX_OG_ENRICHMENTS = 8;
 const MAX_FULL_BODY_CHARS = 2400;
 const RSS_TIMEOUT_MS = 5000;
@@ -1091,7 +1091,12 @@ async function resolveValidatedWireItems(
             };
           }
         }
-        const photo = await resolveTopicEditorialImage(draft.category, draft.headline);
+        const photo = await resolveTopicEditorialImage(
+          draft.category,
+          draft.headline,
+          draft.primary_symbol,
+          draft.source_name
+        );
         return { idx, photo };
       })
     );
@@ -1182,6 +1187,138 @@ async function readTursoWireCache(ignoreTtl = false): Promise<WireItem[] | null>
     return parseWireItemsFromJson(rows[0].payloadJson);
   } catch {
     return null;
+  }
+}
+
+let wireArchiveEnsured = false;
+
+async function ensureWireArchiveTable() {
+  await ensureOffloadSchema();
+  const client = getOffloadClient();
+  if (!client) return null;
+  if (!wireArchiveEnsured) {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS wire_news_archive (
+        id TEXT PRIMARY KEY,
+        headline TEXT NOT NULL,
+        category TEXT NOT NULL,
+        primary_symbol TEXT NOT NULL,
+        impact TEXT NOT NULL,
+        source_name TEXT NOT NULL,
+        published_at TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        archived_at TEXT NOT NULL
+      )
+    `);
+    await client
+      .execute(`CREATE INDEX IF NOT EXISTS idx_wire_archive_published ON wire_news_archive(published_at DESC)`)
+      .catch(() => undefined);
+    wireArchiveEnsured = true;
+  }
+  return client;
+}
+
+async function upsertWireArchiveItems(items: WireItem[]): Promise<void> {
+  if (!items.length) return;
+  try {
+    const client = await ensureWireArchiveTable();
+    if (!client) return;
+    const archivedAt = new Date().toISOString();
+    for (const item of items) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO wire_news_archive (
+          id, headline, category, primary_symbol, impact, source_name, published_at, payload_json, archived_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          item.id,
+          item.headline.slice(0, 240),
+          item.category || "macro",
+          item.primary_symbol || "XAUUSD",
+          item.impact || "MEDIUM",
+          item.source_name || "Market Wire",
+          item.published_at || archivedAt,
+          JSON.stringify(item),
+          archivedAt,
+        ],
+      });
+    }
+  } catch {
+    // Archive upsert is best-effort and never blocks live wire delivery
+  }
+}
+
+export async function readWireArchiveItems(options?: {
+  limit?: number;
+  offset?: number;
+  category?: string;
+  query?: string;
+}): Promise<{ items: WireItem[]; total: number }> {
+  const limit = Math.min(200, Math.max(1, options?.limit ?? 80));
+  const offset = Math.max(0, options?.offset ?? 0);
+  try {
+    const client = await ensureWireArchiveTable();
+    if (!client) return { items: [], total: 0 };
+
+    const whereClauses: string[] = [];
+    const args: Array<string | number> = [];
+
+    const cat = (options?.category || "").trim().toLowerCase();
+    if (cat && cat !== "all") {
+      if (cat === "high_impact" || cat === "high") {
+        whereClauses.push(`UPPER(impact) = 'HIGH'`);
+      } else if (cat === "majors" || cat === "forex") {
+        whereClauses.push(`LOWER(category) IN ('forex', 'majors')`);
+      } else if (cat === "central_bank" || cat === "central_banks") {
+        whereClauses.push(`LOWER(category) IN ('central_bank', 'central_banks')`);
+      } else {
+        whereClauses.push(`LOWER(category) = ?`);
+        args.push(cat);
+      }
+    }
+
+    const q = (options?.query || "").trim().toLowerCase();
+    if (q) {
+      whereClauses.push(
+        `(LOWER(headline) LIKE ? OR LOWER(primary_symbol) LIKE ? OR LOWER(source_name) LIKE ? OR LOWER(payload_json) LIKE ?)`
+      );
+      const pattern = `%${q}%`;
+      args.push(pattern, pattern, pattern, pattern);
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(" AND ")}` : "";
+    const countRes = await client.execute({
+      sql: `SELECT COUNT(*) AS cnt FROM wire_news_archive ${whereSql}`,
+      args,
+    });
+    const total = Number(countRes.rows[0]?.cnt || 0);
+
+    const rowsRes = await client.execute({
+      sql: `SELECT payload_json FROM wire_news_archive ${whereSql} ORDER BY published_at DESC LIMIT ? OFFSET ?`,
+      args: [...args, limit, offset],
+    });
+
+    const items: WireItem[] = [];
+    for (const row of rowsRes.rows) {
+      try {
+        const parsed = JSON.parse(String(row.payload_json || "{}"));
+        if (isValidWireItem(parsed)) {
+          if (parsed.image_url === "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp") {
+            parsed.image_url = buildDynamicNewsCoverUrl({
+              headline: parsed.headline,
+              category: parsed.category,
+              symbol: parsed.primary_symbol,
+              source: parsed.source_name,
+            });
+          }
+          items.push(parsed);
+        }
+      } catch {
+        // skip corrupt row
+      }
+    }
+    return { items, total };
+  } catch {
+    return { items: [], total: 0 };
   }
 }
 
@@ -1359,6 +1496,7 @@ export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
 
   if (validatedItems.length > 0) {
     memoryCache = { items: validatedItems, fetchedAt: Date.now() };
+    void upsertWireArchiveItems(validatedItems);
     try {
       await ensureOffloadSchema();
       const db = getOffloadDb();
@@ -1448,6 +1586,22 @@ export async function getWireItemById(id: string): Promise<WireItem | null> {
 
   const memMatch = memoryCache.items.find((item) => item.id === cleanId);
   if (memMatch) return memMatch;
+
+  try {
+    const client = await ensureWireArchiveTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT payload_json FROM wire_news_archive WHERE id = ? LIMIT 1`,
+        args: [cleanId],
+      });
+      if (rs.rows.length > 0) {
+        const parsed = JSON.parse(String(rs.rows[0].payload_json || "{}"));
+        if (isValidWireItem(parsed)) return parsed;
+      }
+    }
+  } catch {
+    // Fall through to Turso cache and live refresh
+  }
 
   const tursoItems = await readTursoWireCache(true);
   if (tursoItems) {

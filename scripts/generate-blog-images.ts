@@ -15,9 +15,29 @@ const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, "public", "generated", "blogs");
 
 function loadFont(relPath: string): Buffer {
-  const full = path.join(ROOT, relPath);
-  if (fs.existsSync(full)) return fs.readFileSync(full);
-  throw new Error(`Required local font not found: ${full}`);
+  const candidates = [
+    path.join(ROOT, relPath),
+    path.resolve(process.cwd(), relPath),
+    path.resolve(process.cwd(), "..", relPath),
+  ];
+  for (const full of candidates) {
+    if (fs.existsSync(full)) return fs.readFileSync(full);
+  }
+  throw new Error(`Required local font not found: ${candidates[0]}`);
+}
+
+function pickCategoryAccent(category: string): { hex: string; border: string; glow: string } {
+  const upper = category.toUpperCase();
+  if (upper.includes("GOLD") || upper.includes("COMMODIT") || upper.includes("XAU")) {
+    return { hex: "#D4AF37", border: "#D4AF37", glow: "rgba(212, 175, 55, 0.22)" };
+  }
+  if (upper.includes("CRYPTO") || upper.includes("INDICES") || upper.includes("BTC")) {
+    return { hex: "#10B981", border: "#10B981", glow: "rgba(16, 185, 129, 0.20)" };
+  }
+  if (upper.includes("REGULAT") || upper.includes("RISK")) {
+    return { hex: "#F59E0B", border: "#F59E0B", glow: "rgba(245, 158, 11, 0.20)" };
+  }
+  return { hex: "#38BDF8", border: "#38BDF8", glow: "rgba(56, 189, 248, 0.20)" };
 }
 
 export async function renderInstitutionalCard(options: {
@@ -27,6 +47,7 @@ export async function renderInstitutionalCard(options: {
   author?: string;
   readingTime?: string;
   slug?: string;
+  symbol?: string;
 }): Promise<{ svg: string; png: Buffer; webp: Buffer }> {
   const interRegular = loadFont("node_modules/@fontsource/inter/files/inter-latin-400-normal.woff");
   const interBold = loadFont("node_modules/@fontsource/inter/files/inter-latin-700-normal.woff");
@@ -37,6 +58,8 @@ export async function renderInstitutionalCard(options: {
   const category = (options.category || "Macro Research").toUpperCase();
   const author = options.author || "IFXTrades Desk";
   const readingTime = options.readingTime || "5 min read";
+  const symbolLabel = (options.symbol || "MACRO WIRE").toUpperCase().slice(0, 18);
+  const accent = pickCategoryAccent(category);
 
   const element = {
     type: "div",
@@ -47,13 +70,12 @@ export async function renderInstitutionalCard(options: {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#06080D",
-        backgroundImage:
-          "radial-gradient(circle at 82% 18%, rgba(212, 175, 55, 0.16) 0%, rgba(14, 26, 43, 0.45) 42%, rgba(6, 8, 13, 1) 85%)",
+        backgroundColor: "#090F1E",
+        backgroundImage: `radial-gradient(circle at 84% 18%, ${accent.glow} 0%, rgba(18, 29, 52, 0.58) 44%, rgba(9, 15, 30, 1) 86%)`,
         padding: "56px 64px",
         fontFamily: "Inter",
         color: "#F8FAFC",
-        border: "1px solid rgba(212, 175, 55, 0.25)",
+        border: "1px solid rgba(212, 175, 55, 0.28)",
       },
       children: [
         // Top Header Bar
@@ -80,9 +102,9 @@ export async function renderInstitutionalCard(options: {
                         style: {
                           padding: "8px 16px",
                           backgroundColor: "#0E1A2B",
-                          border: "1px solid #00A3FF",
+                          border: `1px solid ${accent.border}`,
                           borderRadius: "6px",
-                          color: "#38BDF8",
+                          color: accent.hex,
                           fontFamily: "JetBrains Mono",
                           fontSize: "15px",
                           fontWeight: 700,
@@ -208,10 +230,10 @@ export async function renderInstitutionalCard(options: {
                 props: {
                   style: { display: "flex", alignItems: "center", gap: "20px" },
                   children: [
-                    { type: "span", props: { children: "DUBAI · LONDON · SINGAPORE" } },
+                    { type: "span", props: { children: `${symbolLabel} · DESK EST. 2018` } },
                     {
                       type: "span",
-                      props: { style: { color: "#10B981", fontWeight: 700 }, children: "NON-CUSTODIAL RESEARCH" },
+                      props: { style: { color: "#10B981", fontWeight: 700 }, children: "VERIFIED INTELLIGENCE" },
                     },
                   ],
                 },

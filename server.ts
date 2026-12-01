@@ -146,6 +146,8 @@ async function startServer() {
   apiRouter.post("/journal/create-verification", authenticate, JournalSyncController.createVerification);
   apiRouter.get("/journal/risk-directive", JournalSyncController.getRiskDirective);
   apiRouter.get("/journal/candles", JournalSyncController.getCandles);
+  apiRouter.get("/journal/mt5-bridge", JournalSyncController.getInvestorBridgeStatus);
+  apiRouter.post("/journal/mt5-bridge", JournalSyncController.connectInvestorBridge);
 
   // Full-Funnel Server Telemetry & IP/Geo Forensics
   apiRouter.post("/telemetry/collect", TelemetryController.collect);
@@ -242,6 +244,7 @@ async function startServer() {
 
   // Admin Session + 30-Day Pro Subscriptions, Promo Coupons & Monthly Email Reports
   apiRouter.get("/admin/session", getCrmSession);
+  apiRouter.get("/journal/subscription", SubscriptionController.getSubscriptionStatus);
   apiRouter.post("/coupons/validate", sensitiveLimiter, SubscriptionController.validateCoupon);
   apiRouter.post("/coupons/redeem", sensitiveLimiter, SubscriptionController.redeemCoupon);
   apiRouter.get("/admin/coupons", requireCrmAccess, SubscriptionController.listCoupons);
@@ -327,6 +330,7 @@ async function startServer() {
   apiRouter.post("/admin/ops/ai-config", AdminAiOpsController.saveCustomAiConfig);
   apiRouter.post("/admin/ops/rss-sources", AdminAiOpsController.addRssSource);
   apiRouter.delete("/admin/ops/rss-sources/:id", AdminAiOpsController.deleteRssSource);
+  apiRouter.post("/admin/ops/run-16-desk-pipeline", AdminAiOpsController.run16DeskPipeline);
   apiRouter.post("/admin/ops/team-seats", AdminAiOpsController.upsertStaffSeat);
   apiRouter.delete("/admin/ops/team-seats/:id", AdminAiOpsController.deleteStaffSeat);
   apiRouter.get("/admin/ops/notebooklm-pack", AdminAiOpsController.exportNotebookLmPack);

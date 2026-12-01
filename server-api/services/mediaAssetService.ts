@@ -20,7 +20,26 @@ export interface UnsplashPhoto {
 const UNSPLASH_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const UNSPLASH_TIMEOUT_MS = 8000;
 const IMAGE_VALIDATION_TIMEOUT_MS = 5000;
-const FALLBACK_EDITORIAL_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+
+export function buildDynamicNewsCoverUrl(opts: {
+  headline?: string;
+  category?: string;
+  symbol?: string;
+  source?: string;
+}): string {
+  const title = (opts.headline || "IFXTrades Institutional Market Briefing").trim().slice(0, 110);
+  const category = (opts.category || "macro").replace(/[\s_-]+/g, " ").trim().toUpperCase();
+  const symbol = (opts.symbol || "MACRO").trim().toUpperCase();
+  const source = (opts.source || "IFXTrades Market Desk").trim().slice(0, 48);
+  const params = new URLSearchParams({
+    title,
+    category,
+    symbol,
+    source,
+    format: "webp",
+  });
+  return `/api/og/blog?${params.toString()}`;
+}
 
 const BLOCKED_HOTLINK_DOMAINS: ReadonlyArray<string> = [
   "picsum.photos",
@@ -453,7 +472,9 @@ export async function validateImageUrl(url: string): Promise<boolean> {
  */
 export async function resolveTopicEditorialImage(
   category: string,
-  headline?: string
+  headline?: string,
+  symbol?: string,
+  source?: string
 ): Promise<{ imageUrl: string; attribution: string; attributionUrl?: string }> {
   const normalizedCategory = (category || "macro")
     .trim()
@@ -470,8 +491,8 @@ export async function resolveTopicEditorialImage(
 
   if (photos.length === 0) {
     return {
-      imageUrl: FALLBACK_EDITORIAL_IMAGE,
-      attribution: "",
+      imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
+      attribution: "IFXTrades Desk Dynamic Visual",
     };
   }
 
@@ -481,8 +502,8 @@ export async function resolveTopicEditorialImage(
 
   if (!selected || !selected.url.startsWith("https://")) {
     return {
-      imageUrl: FALLBACK_EDITORIAL_IMAGE,
-      attribution: "",
+      imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
+      attribution: "IFXTrades Desk Dynamic Visual",
     };
   }
 

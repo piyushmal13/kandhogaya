@@ -15,6 +15,10 @@ import { Request, Response } from "express";
 import { getOffloadClient, ensureOffloadSchema } from "../../src/lib/db/client";
 import { getAiWaterfallStatus, runFreeAiWaterfall, setRuntimeCustomAiEndpoint } from "../services/freeAiWaterfall";
 import { getAllRssFeeds, refreshFreeNewsWire } from "../services/freeNewsWireService";
+import {
+  generateAndPublishSeoNewsBatch,
+  getEditorialAgentRoster,
+} from "../services/seoEditorialService";
 import { generateAutoEditorialWebp } from "../services/autoImagePipeline";
 import { readServerMdxBrokers, readServerMdxBlogs } from "../services/mdxRepository";
 import {
@@ -155,6 +159,7 @@ export class AdminAiOpsController {
         success: true,
         data: {
           ai: getAiWaterfallStatus(),
+          editorial_team_agents: getEditorialAgentRoster(),
           rss_feeds: feeds,
           staff_seats: seats,
           drafts,
@@ -843,6 +848,36 @@ export class AdminAiOpsController {
       res.status(200).json({ success: true, data: { deleted: true, id: idOrSlug }, error: null, meta: {} });
     } catch (err: any) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting blog", meta: {} });
+    }
+  }
+
+  static async run16DeskPipeline(req: Request, res: Response): Promise<void> {
+    if (!(await enforceOpsAccess(req, res, { permission: "ai_ops" }))) return;
+
+    try {
+      const requestedBatch = Number.parseInt(String(req.body?.batch_size || "6"), 10);
+      const batchSize = Math.min(10, Math.max(1, Number.isFinite(requestedBatch) ? requestedBatch : 6));
+      const wireItems = await refreshFreeNewsWire(true);
+      const seoResult = await generateAndPublishSeoNewsBatch(batchSize);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          agents_executed: getEditorialAgentRoster().length,
+          roster: getEditorialAgentRoster(),
+          wire_refreshed_count: wireItems.length,
+          seo_batch: seoResult,
+        },
+        error: null,
+        meta: { pipeline: "16_agent_autonomous_newsroom" },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed executing 16-agent newsroom pipeline",
+        meta: {},
+      });
     }
   }
 }

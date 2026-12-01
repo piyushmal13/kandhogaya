@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { supabaseAdmin } from '../utils/supabase';
+import { ensureOffloadSchema, getOffloadClient } from '../../src/lib/db/client';
 import { logger } from '../config';
 import {
   computeQuantForensics,
@@ -879,6 +880,182 @@ export class JournalSyncController {
       });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err?.message || 'Failed to analyze tradebook data' });
+    }
+  }
+
+  /**
+   * GET /api/journal/mt5-bridge
+   * Returns masked read-only investor bridge accounts linked to the user.
+   */
+  static async getInvestorBridgeStatus(req: Request, res: Response): Promise<void> {
+    try {
+      let userEmail = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
+      const token = req.headers.authorization?.replace(/^Bearer\s+/i, '').trim() || '';
+      if (token) {
+        const u = await supabaseAdmin.auth.getUser(token).catch(() => null);
+        if (u?.data?.user?.email) userEmail = u.data.user.email.trim().toLowerCase();
+      }
+      if (!userEmail) {
+        res.status(200).json({ success: true, data: [], error: null, meta: {} });
+        return;
+      }
+
+      await ensureOffloadSchema();
+      const client = getOffloadClient();
+      if (!client) {
+        res.status(200).json({ success: true, data: [], error: null, meta: {} });
+        return;
+      }
+      await client.execute(
+        `CREATE TABLE IF NOT EXISTS journal_mt5_connections (
+          id TEXT PRIMARY KEY,
+          email TEXT NOT NULL,
+          platform TEXT NOT NULL,
+          broker_server TEXT NOT NULL,
+          account_login TEXT NOT NULL,
+          encrypted_investor_pw TEXT NOT NULL,
+          status TEXT NOT NULL,
+          provider_mode TEXT NOT NULL,
+          metaapi_account_id TEXT,
+          last_sync_at TEXT NOT NULL
+        )`
+      );
+      const rs = await client.execute({
+        sql: `SELECT id, platform, broker_server, account_login, status, provider_mode, last_sync_at FROM journal_mt5_connections WHERE lower(email) = ? ORDER BY last_sync_at DESC LIMIT 20`,
+        args: [userEmail],
+      });
+      const rows = (rs.rows || []).map((r: any) => ({
+        id: String(r.id),
+        platform: String(r.platform || 'MT5'),
+        brokerServer: String(r.broker_server || ''),
+        accountLogin: String(r.account_login || ''),
+        status: String(r.status || 'encrypted_ready'),
+        maskedPassword: '•••••••• (AES-256)',
+        providerMode: String(r.provider_mode || 'read_only_bridge'),
+        lastSyncAt: String(r.last_sync_at || new Date().toISOString()),
+      }));
+      res.status(200).json({ success: true, data: rows, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(200).json({ success: true, data: [], error: null, meta: { warning: err?.message } });
+    }
+  }
+
+  /**
+   * POST /api/journal/mt5-bridge
+   * Encrypts read-only investor credentials with AES-256-GCM and provisions MetaApi read-only cloud sync if configured.
+   */
+  static async connectInvestorBridge(req: Request, res: Response): Promise<void> {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const platform = String(body.platform || 'MT5').toUpperCase() === 'MT4' ? 'MT4' : 'MT5';
+      const brokerServer = String(body.brokerServer || '').trim();
+      const accountLogin = String(body.accountLogin || '').trim();
+      const investorPassword = String(body.investorPassword || '').trim();
+
+      let userEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      const token = req.headers.authorization?.replace(/^Bearer\s+/i, '').trim() || '';
+      if (token) {
+        const u = await supabaseAdmin.auth.getUser(token).catch(() => null);
+        if (u?.data?.user?.email) userEmail = u.data.user.email.trim().toLowerCase();
+      }
+
+      if (!userEmail || !userEmail.includes('@')) {
+        res.status(401).json({ success: false, data: null, error: 'Sign in required to link MT5 read-only bridge.', meta: {} });
+        return;
+      }
+      if (!brokerServer || !accountLogin || investorPassword.length < 3) {
+        res.status(400).json({ success: false, data: null, error: 'Broker server, account login, and read-only investor password are required.', meta: {} });
+        return;
+      }
+
+      const secretSource = (process.env.JOURNAL_ENCRYPTION_KEY || process.env.JOURNAL_SYNC_SECRET || process.env.ADMIN_SECRET_KEY || 'ifx-fallback-bridge-key').trim();
+      const aesKey = crypto.createHash('sha256').update(secretSource).digest();
+      const iv = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv('aes-256-gcm', aesKey, iv);
+      const encBuf = Buffer.concat([cipher.update(investorPassword, 'utf8'), cipher.final()]);
+      const tag = cipher.getAuthTag();
+      const encryptedPayload = `${iv.toString('hex')}:${tag.toString('hex')}:${encBuf.toString('hex')}`;
+
+      let metaApiConnected = false;
+      let metaApiAccountId: string | null = null;
+      const metaApiToken = (process.env.METAAPI_TOKEN || '').trim();
+      if (metaApiToken) {
+        try {
+          const provisionRes = await fetch('https://mt-provisioning-api-v1.agiliumtrade.ai/users/current/accounts', {
+            method: 'POST',
+            headers: {
+              'auth-token': metaApiToken,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              name: `IFXTrades ReadOnly ${accountLogin}`,
+              type: 'cloud-g2',
+              login: accountLogin,
+              password: investorPassword,
+              server: brokerServer,
+              platform: platform.toLowerCase(),
+              magic: 0,
+              manualTrades: false,
+            }),
+            signal: AbortSignal.timeout(8000),
+          });
+          if (provisionRes.ok) {
+            const pj: any = await provisionRes.json().catch(() => null);
+            metaApiAccountId = pj?.id ? String(pj.id) : null;
+            metaApiConnected = true;
+          }
+        } catch {
+          // fall back cleanly to encrypted read-only record
+        }
+      }
+
+      const id = `mt5_${crypto.randomUUID()}`;
+      const nowIso = new Date().toISOString();
+      const providerMode = metaApiConnected ? 'metaapi_cloud_readonly' : 'encrypted_investor_bridge';
+      const status = metaApiConnected ? 'connected' : 'encrypted_ready';
+
+      await ensureOffloadSchema();
+      const client = getOffloadClient();
+      if (client) {
+        await client.execute(
+          `CREATE TABLE IF NOT EXISTS journal_mt5_connections (
+            id TEXT PRIMARY KEY,
+            email TEXT NOT NULL,
+            platform TEXT NOT NULL,
+            broker_server TEXT NOT NULL,
+            account_login TEXT NOT NULL,
+            encrypted_investor_pw TEXT NOT NULL,
+            status TEXT NOT NULL,
+            provider_mode TEXT NOT NULL,
+            metaapi_account_id TEXT,
+            last_sync_at TEXT NOT NULL
+          )`
+        );
+        await client.execute({
+          sql: `INSERT INTO journal_mt5_connections (id, email, platform, broker_server, account_login, encrypted_investor_pw, status, provider_mode, metaapi_account_id, last_sync_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          args: [id, userEmail, platform, brokerServer, accountLogin, encryptedPayload, status, providerMode, metaApiAccountId, nowIso],
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          id,
+          platform,
+          brokerServer,
+          accountLogin,
+          status,
+          providerMode,
+          metaApiConnected,
+          lastSyncAt: nowIso,
+        },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      logger.error({ err: err?.message }, 'connectInvestorBridge failed');
+      res.status(500).json({ success: false, data: null, error: 'Failed linking read-only investor bridge.', meta: {} });
     }
   }
 }

@@ -99,34 +99,70 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           supabase.auth.getSession()
         ]);
 
-        if (userRes.error) throw userRes.error;
-        if (entitlementRes.error) throw entitlementRes.error;
         if (sessionData.error) throw sessionData.error;
+        const accessToken = sessionData.data.session?.access_token || "";
+        const resolvedEmail = (email || sessionData.data.session?.user?.email || "").trim().toLowerCase();
 
-        const userData = userRes?.data || null;
-        if (!userData) throw new Error("Profile record unavailable");
-        const rawEntitlements = entitlementRes?.data || [];
+        const userData = (!userRes.error && userRes?.data)
+          ? userRes.data
+          : {
+              id: userId,
+              email: resolvedEmail || undefined,
+              full_name: sessionData.data.session?.user?.user_metadata?.full_name || undefined,
+              role: "user" as const,
+            };
+        const rawEntitlements = (!entitlementRes.error && Array.isArray(entitlementRes?.data))
+          ? entitlementRes.data
+          : [];
         // Map DB rows to the Entitlement shape the access engine expects
         const entitlementData: Entitlement[] = rawEntitlements.map((e: any) => ({
           feature:    e.product_id || e.feature || "unknown",
           active:     e.active ?? false,
           expires_at: e.expires_at ?? null,
         }));
+
+        // Authoritative server check for Owner/CRM admin role & Tradebook Pro entitlement
+        let serverAuthorizedAdmin = false;
+        let serverProUnlocked = false;
+        if (typeof fetch === "function" && resolvedEmail) {
+          const authHdr: Record<string, string> = accessToken
+            ? { Authorization: `Bearer ${accessToken}` }
+            : {};
+          const [subRes, admRes] = await Promise.allSettled([
+            fetch(`/api/journal/subscription?email=${encodeURIComponent(resolvedEmail)}`, { headers: authHdr }),
+            fetch("/api/admin/session", { headers: authHdr }),
+          ]);
+          if (subRes.status === "fulfilled" && subRes.value.ok) {
+            const subJson = await subRes.value.json().catch(() => null);
+            if (subJson?.data?.unlocked) {
+              serverProUnlocked = true;
+              entitlementData.push({
+                feature: String(subJson.data.subscription?.plan || "tradebook_10_monthly"),
+                active: true,
+                expires_at: subJson.data.subscription?.expiresAt || null,
+              });
+            }
+          }
+          if (admRes.status === "fulfilled" && admRes.value.ok) {
+            const admJson = await admRes.value.json().catch(() => null);
+            if (admJson?.data?.authorized && (admJson.data.isOwner || admJson.data.role === "OWNER" || admJson.data.role === "ADMIN")) {
+              serverAuthorizedAdmin = true;
+            }
+          }
+        }
         
-        // Institutional Validation: Extract custom claim or fallback to database role
+        // Institutional Validation: Extract custom claim or fallback to database / server-verified role
         const tokenRole = sessionData.data.session?.user?.app_metadata?.role;
-        const serverRole = (tokenRole || userData?.role || "user") as UserProfile["role"];
+        const serverRole = (serverAuthorizedAdmin ? "admin" : (tokenRole || userData?.role || "user")) as UserProfile["role"];
 
         if (isMountedRef.current) {
-          const base = userData || { id: userId, email, role: "user" as const };
+          const base = userData || { id: userId, email: resolvedEmail, role: "user" as const };
           setEntitlements(entitlementData);
           
           const profileData = {
             ...base,
             role: serverRole,
-            // Client entitlements are presentation state only; privileged APIs
-            // must independently authorize the verified server session.
-            isPro: entitlementData.some(e => e.active),
+            isPro: serverProUnlocked || serverAuthorizedAdmin || entitlementData.some(e => e.active),
           };
           
           setUserProfile(profileData);

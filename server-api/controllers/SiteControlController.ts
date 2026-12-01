@@ -44,12 +44,12 @@ export interface FullSiteConfig {
 export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
   homepage: {
     hero_eyebrow: "Institutional Desk Infrastructure",
-    hero_title: "Precision Tradebook, Micro News & Custom Desk Systems.",
+    hero_title: "Precision Tradebook Pro, Macro Intelligence & Custom Desk Systems.",
     hero_subtitle:
-      "Log MT5 executions in one click, catch high-impact CPI/FOMC catalysts early, and eliminate costly stop-loss mistakes.",
-    primary_cta_label: "Open Tradebook",
+      "Sync MT5 accounts via encrypted Read-Only Investor Bridge or Gateway EA, catch high-impact CPI/FOMC catalysts early, and stop drawdown leaks before they breach your account.",
+    primary_cta_label: "Unlock Tradebook Pro ($10)",
     primary_cta_url: "/journal",
-    secondary_cta_label: "Micro News",
+    secondary_cta_label: "Macro Intelligence",
     secondary_cta_url: "/intelligence",
     show_webinar_spotlight: true,
     show_ai_briefings_block: true,
@@ -131,8 +131,18 @@ function asRecord(val: unknown): Record<string, unknown> {
 }
 
 function mergeSiteConfig(partial: Partial<FullSiteConfig>): FullSiteConfig {
+  const mergedHomepage = { ...DEFAULT_SITE_CONFIG.homepage, ...asRecord(partial.homepage) };
+  if (/micro\s*news/i.test(mergedHomepage.hero_title)) {
+    mergedHomepage.hero_title = DEFAULT_SITE_CONFIG.homepage.hero_title;
+  }
+  if (/micro\s*news/i.test(mergedHomepage.secondary_cta_label)) {
+    mergedHomepage.secondary_cta_label = DEFAULT_SITE_CONFIG.homepage.secondary_cta_label;
+  }
+  if (/^open(\s+free)?\s+tradebook$/i.test(mergedHomepage.primary_cta_label.trim())) {
+    mergedHomepage.primary_cta_label = DEFAULT_SITE_CONFIG.homepage.primary_cta_label;
+  }
   return {
-    homepage: { ...DEFAULT_SITE_CONFIG.homepage, ...asRecord(partial.homepage) },
+    homepage: mergedHomepage,
     community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord(partial.community) },
     pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord(partial.pro_alerts) },
   };

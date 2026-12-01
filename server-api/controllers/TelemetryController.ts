@@ -360,14 +360,18 @@ export class TelemetryController {
     }
 
     try {
-      const { data: person } = await supabaseAdmin
-        .from("crm_persons")
-        .select("id, email, email_normalized, visitor_id, last_ip, last_ip_hash, last_country, last_region, last_city, last_user_agent, last_seen_path")
-        .eq("id", personId)
-        .maybeSingle();
+      const isPrefixed = personId.startsWith("visitor:") || personId.startsWith("user:") || personId.startsWith("lead:");
+      const rawKey = isPrefixed ? personId.slice(personId.indexOf(":") + 1) : personId;
+      const { data: person } = !isPrefixed
+        ? await supabaseAdmin
+            .from("crm_persons")
+            .select("id, email, email_normalized, visitor_id, last_ip, last_ip_hash, last_country, last_region, last_city, last_user_agent, last_seen_path")
+            .eq("id", personId)
+            .maybeSingle()
+        : { data: null };
 
-      const emailNorm = person?.email_normalized || (person?.email ? String(person.email).toLowerCase() : null);
-      const visitorId = person?.visitor_id ? String(person.visitor_id) : null;
+      const emailNorm = person?.email_normalized || (person?.email ? String(person.email).toLowerCase() : (rawKey.includes("@") ? rawKey.toLowerCase() : null));
+      const visitorId = person?.visitor_id ? String(person.visitor_id) : (personId.startsWith("visitor:") ? rawKey : null);
 
       let rows: any[] = [];
       try {

@@ -27,6 +27,7 @@ import { IntelligenceController } from "../server-api/controllers/IntelligenceCo
 import { MacroNewsController } from "../server-api/controllers/MacroNewsController";
 import { OperationsController } from "../server-api/controllers/OperationsController";
 import { AdminController } from "../server-api/controllers/AdminController";
+import { AdminManageController } from "../server-api/controllers/AdminManageController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
 import { StrategyAuditorController } from "../server-api/controllers/StrategyAuditorController";
 import { RequestController } from "../server-api/controllers/RequestController";
@@ -143,8 +144,17 @@ const authenticate = async (req: any, res: Response, next: NextFunction) => {
   if (!token) return res.status(401).json({ success: false, error: "Unauthorized: Missing Token" });
   try {
     const authClient = createAuthedSupabaseClient(token);
-    const { data: { user }, error } = await authClient.auth.getUser(token);
-    if (error || !user) throw error;
+    let user: any = null;
+    let error: any = null;
+    const svc = await getSupabase().auth.getUser(token).catch(() => null);
+    if (svc?.data?.user) {
+      user = svc.data.user;
+    } else {
+      const fb = await authClient.auth.getUser(token);
+      user = fb.data?.user;
+      error = fb.error;
+    }
+    if (error || !user) throw error || new Error("User not found");
 
     req.supabase = authClient;
     req.user = user;
@@ -224,6 +234,8 @@ app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
 app.post("/api/journal/create-verification", authenticate, JournalSyncController.createVerification);
 app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
+app.get("/api/journal/mt5-bridge", JournalSyncController.getInvestorBridgeStatus);
+app.post("/api/journal/mt5-bridge", JournalSyncController.connectInvestorBridge);
 
 // Full-Funnel Server Telemetry & IP/Geo Forensics
 app.post("/api/telemetry/collect", TelemetryController.collect);
@@ -389,39 +401,7 @@ app.post("/api/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoPr
 // ADMIN CONTROL PLANE (`/api/admin/manage/*`)
 // ============================================================================
 
-app.get("/api/admin/manage/dashboard", requireAdminKey, async (_req: Request, res: Response) => {
-  try {
-    let leadCount = 0;
-    let partnerCount = 3;
-    let campaignCount = 0;
-    let sponsorCount = 0;
-
-    if (!getSupabaseUrl().includes("placeholder")) {
-      const [leads, partners, campaigns, sponsors] = await Promise.all([
-        getSupabase().from("leads").select("*", { count: "exact", head: true }),
-        getSupabase().from("execution_partners").select("*", { count: "exact", head: true }).eq("is_active", true),
-        getSupabase().from("campaigns").select("*", { count: "exact", head: true }).eq("is_active", true),
-        getSupabase().from("webinar_sponsors").select("*", { count: "exact", head: true }).eq("is_active", true)
-      ]);
-      leadCount = leads.count || 0;
-      partnerCount = partners.count || partnerCount;
-      campaignCount = campaigns.count || 0;
-      sponsorCount = sponsors.count || 0;
-    }
-
-    res.json({
-      success: true,
-      stats: {
-        totalLeads: leadCount,
-        activePartners: partnerCount,
-        activeCampaigns: campaignCount,
-        activeSponsor: sponsorCount
-      }
-    });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
+app.get("/api/admin/manage/dashboard", requireAdminKey, AdminManageController.getDashboard);
 
 app.get("/api/admin/manage/sponsors", requireAdminKey, async (_req: Request, res: Response) => {
   try {
@@ -792,6 +772,7 @@ app.post("/api/admin/partner-link", requireAdminKey, async (req: Request, res: R
     return res.status(500).json({ success: false, data: null, error: err instanceof Error ? err.message : "Failed to save partner link", meta: {} });
   }
 });
+app.get("/api/journal/subscription", SubscriptionController.getSubscriptionStatus);
 app.post("/api/coupons/validate", SubscriptionController.validateCoupon);
 app.post("/api/coupons/redeem", SubscriptionController.redeemCoupon);
 app.get("/api/admin/coupons", requireAdminKey, SubscriptionController.listCoupons);
@@ -817,6 +798,7 @@ app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);
 app.post("/api/admin/ops/ai-config", AdminAiOpsController.saveCustomAiConfig);
 app.post("/api/admin/ops/rss-sources", AdminAiOpsController.addRssSource);
 app.delete("/api/admin/ops/rss-sources/:id", AdminAiOpsController.deleteRssSource);
+app.post("/api/admin/ops/run-16-desk-pipeline", AdminAiOpsController.run16DeskPipeline);
 app.post("/api/admin/ops/team-seats", AdminAiOpsController.upsertStaffSeat);
 app.delete("/api/admin/ops/team-seats/:id", AdminAiOpsController.deleteStaffSeat);
 app.get("/api/admin/ops/notebooklm-pack", AdminAiOpsController.exportNotebookLmPack);

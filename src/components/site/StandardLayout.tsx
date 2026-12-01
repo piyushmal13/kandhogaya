@@ -113,7 +113,7 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     <>
       <ScrollToTop />
       <TelemetryBeacon />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#05080F] pb-16 text-[#F8FAFC] md:pb-0">
+      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#090F1E] pb-16 text-[#F8FAFC] md:pb-0">
         <div className="noise-overlay" />
         <SiteBackdrop />
 

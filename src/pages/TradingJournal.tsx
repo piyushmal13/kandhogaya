@@ -40,6 +40,8 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { ProUpgradeModal } from "../components/journal/ProUpgradeModal";
 import { Mt5QuickTicket, type QuickTicketSubmit } from "../components/journal/Mt5QuickTicket";
+import { TradebookProPreview } from "../components/journal/TradebookProPreview";
+import { Mt5BridgePanel } from "../components/journal/Mt5BridgePanel";
 import { PageHero } from "../components/institutional/PageHero";
 import {
   analyzeTradebookDiagnostics,
@@ -116,32 +118,6 @@ const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => {
       ticket: "DEMO-902",
       ticket_number: "DEMO-902",
       symbol: "XAUUSD",
-      direction: "SELL",
-      lots: 1.0,
-      openTime: iso(5),
-      closeTime: iso(4.6),
-      open_time: iso(5),
-      close_time: iso(4.6),
-      openPrice: 2664.0,
-      closePrice: 2673.0,
-      open_price: 2664.0,
-      close_price: 2673.0,
-      stopLoss: 2673.0,
-      takeProfit: 2645.0,
-      pnl: -900,
-      commission: -7,
-      swap: 0,
-      account_currency: "USD",
-      tag: "NY Impulse",
-      notes: "Entered pre-news spike; stopped cleanly.",
-    },
-    {
-      id: "demo-3",
-      account_id: "demo-acct",
-      user_id: "demo-user",
-      ticket: "DEMO-903",
-      ticket_number: "DEMO-903",
-      symbol: "XAUUSD",
       direction: "BUY",
       lots: 1.6,
       openTime: iso(4.5),
@@ -159,13 +135,15 @@ const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => {
       swap: 0,
       account_currency: "USD",
       tag: "Revenge Recovery",
-      notes: "Escalated lot size 6 minutes after loss without stop-loss.",
+      notes: "Escalated lot size without stop-loss — flagged by Pro Risk Guard.",
     },
   ];
 };
 
+const MAX_DEMO_TRADES = 2;
+
 export const TradingJournal: React.FC = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const [trades, setTrades] = useState<JournalTrade[]>([]);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
@@ -462,20 +440,26 @@ export const TradingJournal: React.FC = () => {
     if (demoMode) {
       setDemoMode(false);
     }
-    if (user?.email && typeof fetch === "function") {
-      fetch(`/api/payments/entitlement?email=${encodeURIComponent(user.email)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((json) => {
-          if (active && json?.data?.unlocked) {
-            setProUnlocked(true);
-            try {
-              window.localStorage.setItem("ifx_tradebook_unlocked", "1");
-            } catch {
-              // Ignore
-            }
+    if (userProfile?.isPro) {
+      setProUnlocked(true);
+    } else if (user?.email && typeof fetch === "function") {
+      Promise.allSettled([
+        fetch(`/api/journal/subscription?email=${encodeURIComponent(user.email)}`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/payments/entitlement?email=${encodeURIComponent(user.email)}`).then((r) => (r.ok ? r.json() : null)),
+      ]).then(([subRes, entRes]) => {
+        if (!active) return;
+        const unlocked =
+          (subRes.status === "fulfilled" && subRes.value?.data?.unlocked) ||
+          (entRes.status === "fulfilled" && entRes.value?.data?.unlocked);
+        if (unlocked) {
+          setProUnlocked(true);
+          try {
+            window.localStorage.setItem("ifx_tradebook_unlocked", "1");
+          } catch {
+            // Ignore
           }
-        })
-        .catch(() => {});
+        }
+      });
     }
     setJournalLoading(true);
     void fetchOrCreateDefaultAccount()
@@ -522,10 +506,25 @@ export const TradingJournal: React.FC = () => {
       })
       .catch(error => { if (active) setJournalError(error instanceof Error ? error.message : "Unable to load your journal."); })
       .finally(() => { if (active) setJournalLoading(false); });
-    return () => { active = false; };
-  }, [user?.id, demoMode]);
+    const pollInterval =
+      proUnlocked && user && accountId
+        ? window.setInterval(() => {
+            void fetchTrades(accountId).then((rows) => {
+              if (active && Array.isArray(rows)) setTrades(rows);
+            }).catch(() => {});
+          }, 30_000)
+        : null;
+    return () => {
+      active = false;
+      if (pollInterval) window.clearInterval(pollInterval);
+    };
+  }, [user?.id, userProfile?.isPro, proUnlocked, demoMode]);
 
   const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
+    if (!proUnlocked && trades.length >= MAX_DEMO_TRADES) {
+      setProShowcaseOpen(true);
+      return;
+    }
     const nowIso = new Date().toISOString();
     const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
     const payload: JournalTradeInput = {
@@ -544,10 +543,6 @@ export const TradingJournal: React.FC = () => {
     };
 
     if (!user) {
-      if (!proUnlocked && trades.length >= 10) {
-        setCheckoutOpen(true);
-        return;
-      }
       const localItem: JournalTrade = {
         ...payload,
         id: "local-" + Date.now(),
@@ -632,6 +627,10 @@ export const TradingJournal: React.FC = () => {
   };
 
   const openTradeForm = (trade?: JournalTrade) => {
+    if (!trade && !proUnlocked && trades.length >= MAX_DEMO_TRADES) {
+      setProShowcaseOpen(true);
+      return;
+    }
     setJournalError(null);
     setEditingTrade(trade || null);
     setTradeDraft(trade ? {
@@ -649,6 +648,11 @@ export const TradingJournal: React.FC = () => {
   const handleTradeSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (tradeMutationLoading) return;
+    if (!editingTrade && !proUnlocked && trades.length >= MAX_DEMO_TRADES) {
+      setTradeModalOpen(false);
+      setProShowcaseOpen(true);
+      return;
+    }
     const requiredNumber = (value: string, label: string) => {
       const parsed = Number(value);
       if (!value.trim() || !Number.isFinite(parsed)) throw new Error(label + " must be a valid number.");
@@ -1156,8 +1160,11 @@ export const TradingJournal: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setStatementImportOpen(true)}
-              className="px-3.5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              onClick={() => {
+                if (!proUnlocked) setProShowcaseOpen(true);
+                else setStatementImportOpen(true);
+              }}
+              className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] hover:brightness-110 text-[#070B14] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               Import MT4/5
@@ -1212,27 +1219,29 @@ export const TradingJournal: React.FC = () => {
         {/* Mobile-First MT5 One-Click Execution Ticket at Top */}
         <Mt5QuickTicket
           onQuickLog={handleQuickTicketLog}
-          freeLimitReached={!user && !proUnlocked && trades.length >= 10}
+          freeLimitReached={!proUnlocked && trades.length >= MAX_DEMO_TRADES}
           onUpgradeClick={() => setProShowcaseOpen(true)}
         />
 
-        {/* Transparent Account Sync Status & Optional Pro Strip */}
+        {/* Transparent Account Sync Status & Strict $10 Pro Entitlement Strip */}
         {!proUnlocked ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-y border-white/[0.08] py-3.5 text-xs">
-            <div className="flex flex-wrap items-center gap-3 text-slate-300">
-              <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold ${user ? "text-emerald-400" : "text-[#38BDF8]"}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-y border-white/[0.12] py-3.5 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-[#E2E8F0]">
+              <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold ${user ? "text-emerald-300" : "text-[#38BDF8]"}`}>
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {user ? `Cloud Synced (${user.email})` : `Browser Draft (${Math.min(trades.length, 10)}/10 Free Tickets) - Sign in to save to account`}
+                {user
+                  ? `Signed in (${user.email}) · Demo Quota (${Math.min(trades.length, MAX_DEMO_TRADES)}/${MAX_DEMO_TRADES} Demo Tickets)`
+                  : `Outside Demo Mode (${Math.min(trades.length, MAX_DEMO_TRADES)}/${MAX_DEMO_TRADES} Demo Tickets)`}
               </span>
               <span className="text-slate-500"> | </span>
-              <span className="text-slate-400">Optional Pro ($10/30d) adds EA auto-sync, WhatsApp news alerts &amp; monthly tear sheets.</span>
+              <span className="text-[#CBD5E1]">Full execution analytics, MT5 Investor/Webhook auto-sync, custom-pair intelligence &amp; risk lockouts require $10/30d Pro Pass.</span>
             </div>
             <button
               type="button"
               onClick={() => setProShowcaseOpen(true)}
-              className="shrink-0 font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline cursor-pointer text-left sm:text-right"
+              className="shrink-0 font-mono text-xs font-bold text-[#F3DC8E] hover:underline cursor-pointer text-left sm:text-right"
             >
-              Compare Free vs Pro &rarr;
+              Unlock All Features ($10/30d) &rarr;
             </button>
           </div>
         ) : (
@@ -1620,20 +1629,41 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* Tab Content: Pre-Warnings, Fixtures & Mistake Diagnostics */}
-        {activeTab === 'diagnostics' && (
-          <TradebookDiagnosticsPanel
-            diagnostics={diagnostics}
-            trades={trades}
-            rules={{ ...deskRules, startingBalance }}
-            interrogations={interrogations}
-            onUpdateRules={updateDeskRules}
-            onSelectTradeToInterrogate={(t, key) => setInterrogatingItem({ trade: t, key })}
+        {/* Interactive Outer Visual Preview when Free/Demo */}
+        {!proUnlocked && activeTab === "log" && (
+          <TradebookProPreview
+            compact
+            onUnlockClick={() => setProShowcaseOpen(true)}
           />
         )}
 
-        {/* Tab Content: Analytics, Quant Optimizer, Killzone Leakage & AI Debrief (Worth $1,000+ for $10/mo) */}
+        {/* Tab Content: Pre-Warnings, Fixtures & Mistake Diagnostics */}
+        {activeTab === 'diagnostics' && (
+          !proUnlocked ? (
+            <TradebookProPreview
+              title="Pro Behavioral Guardrails, Pre-Warnings & Tilt Lockout"
+              onUnlockClick={() => setProShowcaseOpen(true)}
+            />
+          ) : (
+            <TradebookDiagnosticsPanel
+              diagnostics={diagnostics}
+              trades={trades}
+              rules={{ ...deskRules, startingBalance }}
+              interrogations={interrogations}
+              onUpdateRules={updateDeskRules}
+              onSelectTradeToInterrogate={(t, key) => setInterrogatingItem({ trade: t, key })}
+            />
+          )
+        )}
+
+        {/* Tab Content: Analytics, Quant Optimizer, Killzone Leakage & AI Debrief */}
         {activeTab === 'analytics' && (
+          !proUnlocked ? (
+            <TradebookProPreview
+              title="Pro Equity Curve, MAE/MFE Optimizer & Killzone Edge Matrix"
+              onUnlockClick={() => setProShowcaseOpen(true)}
+            />
+          ) : (
           <div className="space-y-6">
             <EquityDrawdownCharts analytics={analytics} />
 
@@ -1733,10 +1763,17 @@ export const TradingJournal: React.FC = () => {
               </div>
             </div>
           </div>
+          )
         )}
 
-        {/* Tab Content: Daily PnL Calendar (Myfxbook & TradeZella style) */}
+        {/* Tab Content: Daily PnL Calendar */}
         {activeTab === 'calendar' && (
+          !proUnlocked ? (
+            <TradebookProPreview
+              title="Pro Daily Realized P&L Heatmap Calendar"
+              onUnlockClick={() => setProShowcaseOpen(true)}
+            />
+          ) : (
           <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] p-6 space-y-6 shadow-2xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
               <div>
@@ -1789,9 +1826,16 @@ export const TradingJournal: React.FC = () => {
               </div>
             )}
           </div>
+          )
         )}
 
         {activeTab === "logbook" && (
+          !proUnlocked ? (
+            <TradebookProPreview
+              title="Pro Traders' Psychological Logbook & Pre/Post Market Desk Reviews"
+              onUnlockClick={() => setProShowcaseOpen(true)}
+            />
+          ) : (
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <form onSubmit={handleLogbookSave} className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-6 space-y-4">
               <div>
@@ -1838,11 +1882,23 @@ export const TradingJournal: React.FC = () => {
                 ))}</div>}
             </section>
           </div>
+          )
         )}
 
         {/* Tab Content: MT5 Investor Direct Sync & Audit */}
         {activeTab === 'import' && (
+          !proUnlocked ? (
+            <TradebookProPreview
+              title="Pro Auto-Sync: Read-Only MT5 Investor Bridge + Gateway v2.50 EA + Statement Importer"
+              onUnlockClick={() => setProShowcaseOpen(true)}
+            />
+          ) : (
           <div className="space-y-8">
+            <Mt5BridgePanel
+              proUnlocked={proUnlocked}
+              onRequirePro={() => setProShowcaseOpen(true)}
+              userEmail={user?.email}
+            />
             {/* 1. Real MT5/MT4 Detailed Report & Statement Importer */}
             <div className="rounded-2xl bg-[#0D121D] border border-[#D4AF37]/30 p-6 sm:p-8 space-y-6 shadow-2xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
@@ -2044,6 +2100,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
               )}
             </div>
           </div>
+          )
         )}
 
 

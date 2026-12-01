@@ -806,7 +806,7 @@ export async function listPeople(opts: {
       .range(from, from + limit - 1);
     if (search) query = query.or(`email.ilike.%${search}%,name.ilike.%${search}%`);
     const { data, error, count } = await query;
-    if (!error) {
+    if (!error && Array.isArray(data) && data.length > 0) {
       const rows = ((data || []) as any[]).map((row) => ({
         id: row.id,
         email: row.email,
@@ -820,7 +820,106 @@ export async function listPeople(opts: {
         created_at: row.created_at,
         updated_at: row.updated_at,
       }));
-      return { rows, page, limit, total: typeof count === "number" ? count : null, has_more: rows.length === limit, source: "contacts" };
+      return { rows, page, limit, total: typeof count === "number" ? count : rows.length, has_more: rows.length === limit, source: "contacts" };
+    }
+  } catch {
+    // fall through to registered users + Turso leads/telemetry
+  }
+
+  // Tertiary fallback: aggregate registered users, Turso leads, and tracked visitor IPs/clicks
+  try {
+    const mergedMap = new Map<string, Record<string, unknown>>();
+    const searchLower = search.toLowerCase();
+
+    try {
+      const { data: usersData } = await supabaseAdmin
+        .from("users")
+        .select("id, email, full_name, role, created_at")
+        .order("created_at", { ascending: false })
+        .limit(80);
+      if (Array.isArray(usersData)) {
+        for (const u of usersData as any[]) {
+          const email = String(u.email || "").trim().toLowerCase();
+          if (!email) continue;
+          if (searchLower && !email.includes(searchLower) && !String(u.full_name || "").toLowerCase().includes(searchLower)) continue;
+          mergedMap.set(email, {
+            id: `user:${u.id}`,
+            email,
+            full_name: u.full_name || email.split("@")[0],
+            phone_e164: null,
+            lifecycle_stage: u.role === "admin" ? "owner" : "registered",
+            owner_id: null,
+            intent_score: 50,
+            intent_tier: "warm",
+            source_channel: "auth_account",
+            created_at: u.created_at || new Date().toISOString(),
+            updated_at: u.created_at || new Date().toISOString(),
+          });
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+
+    try {
+      await ensureOffloadSchema();
+      const client = getOffloadClient();
+      if (client) {
+        const leadsRes = await client.execute(`SELECT id, full_name, email, contact_handle, lead_type, stage, intent_score, source_channel, metadata_json, created_at, updated_at FROM crm_leads ORDER BY updated_at DESC LIMIT 100`);
+        for (const r of leadsRes.rows as any[]) {
+          const email = String(r.email || "").trim().toLowerCase();
+          if (!email) continue;
+          if (searchLower && !email.includes(searchLower) && !String(r.full_name || "").toLowerCase().includes(searchLower)) continue;
+          if (!mergedMap.has(email)) {
+            const score = Number(r.intent_score ?? 25);
+            mergedMap.set(email, {
+              id: `lead:${r.id}`,
+              email,
+              full_name: r.full_name || email.split("@")[0],
+              phone_e164: r.contact_handle || null,
+              lifecycle_stage: r.stage || "NEW",
+              owner_id: null,
+              intent_score: score,
+              intent_tier: score >= 70 ? "hot" : score >= 40 ? "warm" : "cold",
+              source_channel: r.source_channel || r.lead_type || "lead_intake",
+              created_at: r.created_at || new Date().toISOString(),
+              updated_at: r.updated_at || r.created_at || new Date().toISOString(),
+            });
+          }
+        }
+
+        const telRes = await client.execute(`SELECT visitor_id, email, ip_address, country, city, path, MAX(created_at) AS last_at, COUNT(*) AS hits FROM telemetry_events GROUP BY COALESCE(NULLIF(lower(email), ''), visitor_id) ORDER BY last_at DESC LIMIT 80`);
+        for (const r of telRes.rows as any[]) {
+          const em = r.email ? String(r.email).trim().toLowerCase() : "";
+          const vid = String(r.visitor_id || "");
+          const key = em || `visitor:${vid}`;
+          if (!key || key === "visitor:") continue;
+          if (searchLower && !key.includes(searchLower) && !String(r.ip_address || "").includes(searchLower)) continue;
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, {
+              id: `visitor:${vid || em}`,
+              email: em || `${vid.slice(0, 12)}@visitor.local`,
+              full_name: em ? em.split("@")[0] : `Visitor ${r.ip_address || vid.slice(0, 8)}`,
+              phone_e164: null,
+              lifecycle_stage: "visitor_clickstream",
+              owner_id: null,
+              intent_score: Math.min(95, Number(r.hits || 1) * 10),
+              intent_tier: Number(r.hits || 1) >= 5 ? "warm" : "cold",
+              source_channel: `${r.path || "/"} (${r.ip_address || "IP logged"})`,
+              created_at: String(r.last_at || new Date().toISOString()),
+              updated_at: String(r.last_at || new Date().toISOString()),
+            });
+          }
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+
+    const allRows = Array.from(mergedMap.values());
+    if (allRows.length > 0) {
+      const sliced = allRows.slice(from, from + limit);
+      return { rows: sliced, page, limit, total: allRows.length, has_more: from + limit < allRows.length, source: "contacts" };
     }
   } catch {
     // unavailable
@@ -830,6 +929,86 @@ export async function listPeople(opts: {
 }
 
 export async function getPerson360(personId: string): Promise<Record<string, unknown>> {
+  let syntheticPerson: Record<string, unknown> | null = null;
+  if (personId.startsWith("visitor:") || personId.startsWith("user:") || personId.startsWith("lead:")) {
+    const rawKey = personId.slice(personId.indexOf(":") + 1);
+    let resolvedEmail = rawKey.includes("@") ? rawKey : "";
+    let resolvedName = resolvedEmail ? resolvedEmail.split("@")[0] : `Visitor ${rawKey.slice(0, 10)}`;
+    let visitorId = personId.startsWith("visitor:") ? rawKey : "";
+    let lastIp: string | null = null;
+    let lastCountry: string | null = null;
+    let lastCity: string | null = null;
+    let sourceChannel = personId.split(":")[0];
+
+    try {
+      await ensureOffloadSchema();
+      const client = getOffloadClient();
+      if (client) {
+        if (personId.startsWith("lead:")) {
+          const lr = await client.execute({ sql: `SELECT * FROM crm_leads WHERE id = ? LIMIT 1`, args: [rawKey] });
+          const row = lr.rows?.[0] as any;
+          if (row) {
+            resolvedEmail = String(row.email || resolvedEmail);
+            resolvedName = String(row.full_name || resolvedName);
+            sourceChannel = String(row.source_channel || sourceChannel);
+          }
+        }
+        const tr = await client.execute({
+          sql: `SELECT * FROM telemetry_events WHERE visitor_id = ? OR lower(email) = ? ORDER BY created_at DESC LIMIT 120`,
+          args: [visitorId || rawKey, resolvedEmail.toLowerCase()],
+        });
+        const events = (tr.rows || []) as any[];
+        if (events.length > 0) {
+          lastIp = events[0].ip_address ? String(events[0].ip_address) : null;
+          lastCountry = events[0].country ? String(events[0].country) : null;
+          lastCity = events[0].city ? String(events[0].city) : null;
+          visitorId = visitorId || String(events[0].visitor_id || "");
+          if (!resolvedEmail && events[0].email) resolvedEmail = String(events[0].email);
+        }
+        syntheticPerson = {
+          id: personId,
+          email: resolvedEmail || `${rawKey.slice(0, 12)}@visitor.local`,
+          full_name: resolvedName,
+          lifecycle_stage: sourceChannel,
+          visitor_id: visitorId || null,
+          last_ip: lastIp,
+          last_country: lastCountry,
+          last_city: lastCity,
+        };
+        return {
+          person: syntheticPerson,
+          memberships: [],
+          deals: [],
+          activities: [],
+          events: [],
+          tasks: [],
+          consents: [],
+          attribution: [],
+          telemetry: events.map((r) => ({
+            id: r.id,
+            event_type: r.event_type,
+            path: r.path,
+            cta_label: r.cta_label,
+            dwell_ms: r.dwell_ms,
+            ip_address: r.ip_address,
+            ip_hash: r.ip_hash,
+            country: r.country,
+            region: r.region,
+            city: r.city,
+            device_type: r.device_type,
+            browser: r.browser,
+            os: r.os,
+            referrer: r.referrer,
+            created_at: r.created_at,
+          })),
+          intake: null,
+          contact: null,
+        };
+      }
+    } catch {
+      // fall through
+    }
+  }
   const [{ data: person }, { data: memberships }, { data: deals }, { data: activities }, { data: events }, { data: tasks }, { data: consents }, { data: attribution }] =
     await Promise.all([
       supabaseAdmin.from("crm_persons").select("*").eq("id", personId).maybeSingle(),

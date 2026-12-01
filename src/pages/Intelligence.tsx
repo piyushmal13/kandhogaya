@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Archive,
   ArrowRight,
   Calendar,
   Clock,
   Filter,
   Flame,
   Newspaper,
+  Search,
   ShieldCheck,
   TrendingDown,
   TrendingUp,
@@ -19,7 +21,21 @@ import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainer
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { proxyNewsImage } from "../utils/newsImageProxy";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+function buildNewsOgFallback(
+  headline: string,
+  category: string,
+  symbol = "MACRO",
+  source = "IFXTrades Desk"
+): string {
+  const params = new URLSearchParams({
+    title: (headline || "IFXTrades Institutional Market Briefing").slice(0, 110),
+    category: (category || "macro").replace(/[\s_-]+/g, " ").toUpperCase(),
+    symbol: (symbol || "MACRO").toUpperCase(),
+    source: source.slice(0, 48),
+    format: "webp",
+  });
+  return `/api/og/blog?${params.toString()}`;
+}
 
 export type NewsCategory = | "gold" | "majors" | "indices" | "commodities" | "crypto" | "central_banks" | "macro" | "regulation";
 
@@ -94,20 +110,21 @@ function normalizeCategory(raw: string): NewsCategory {
   return "macro";
 }
 
-function normalizeImageUrl(raw: string | undefined, category: NewsCategory): string {
-  if (raw && (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/"))) {
+function normalizeImageUrl(
+  raw: string | undefined,
+  category: NewsCategory,
+  headline: string,
+  primarySymbol: string,
+  source: string
+): string {
+  if (
+    raw &&
+    raw !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" &&
+    (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/"))
+  ) {
     return raw;
   }
-  if (category === "gold" || category === "central_banks") {
-    return "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
-  }
-  if (category === "majors") {
-    return "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp";
-  }
-  if (category === "indices") {
-    return "/generated/blogs/prop-firm-drawdown-mathematics.webp";
-  }
-  return DEFAULT_FALLBACK_IMAGE;
+  return buildNewsOgFallback(headline, category, primarySymbol, source);
 }
 
 function toChartSymbol(symbol: string): string {
@@ -163,6 +180,7 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
   const qualityScore = typeof raw.qualityScore === "number" ? raw.qualityScore : typeof raw.quality_score === "number" ? raw.quality_score : undefined;
   const seoSlug = readString(raw, ["seoSlug", "seo_slug", "slug"]) || undefined;
 
+  const sourceName = readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk");
   return {
     id: readString(raw, ["id", "external_id"], `brief-${index}`),
     seoSlug,
@@ -172,9 +190,11 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
     paragraphs: paragraphs.length > 0 ? paragraphs : undefined,
     category,
     impact,
-    source: readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk"),
+    source: sourceName,
     sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
-    imageUrl: proxyNewsImage(normalizeImageUrl(rawImage, category)),
+    imageUrl: proxyNewsImage(
+      normalizeImageUrl(rawImage, category, headline, primarySymbol, sourceName)
+    ),
     imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
     timestamp: readString(raw, ["timestamp", "published_at", "created_at"], new Date().toISOString()),
     relatedSymbols,
@@ -209,40 +229,77 @@ const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
 export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsArticle[]>([]);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
+  const [windowMode, setWindowMode] = useState<"all" | "latest" | "archive">("all");
+  const [searchInput, setSearchInput] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [offset, setOffset] = useState<number>(0);
+  const [hasMoreArchive, setHasMoreArchive] = useState<boolean>(false);
+  const [archiveTotal, setArchiveTotal] = useState<number>(0);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const [upcomingEvents, setUpcomingEvents] = useState<UpcomingCalendarRelease[]>([]);
 
-  const fetchNews = useCallback(async (cat: CategoryFilter) => {
-    setIsLoading(true);
-    try {
-      const param = cat === "all" ? "" : `?category=${encodeURIComponent(cat)}`;
-      const res = await fetch(`/api/news${param}`, {
-        headers: { Accept: "application/json" },
-      });
-      if (!res.ok) throw new Error(`News endpoint returned ${res.status}`);
-      const json: unknown = await res.json();
-      const rows = isRecord(json)
-        ? Array.isArray(json.news)
-          ? json.news
-          : Array.isArray(json.data)
-          ? json.data
-          : []
-        : Array.isArray(json)
-        ? json
-        : [];
+  const fetchNews = useCallback(
+    async (
+      cat: CategoryFilter,
+      win: "all" | "latest" | "archive",
+      q: string,
+      pageOffset = 0,
+      append = false
+    ) => {
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setIsLoading(true);
+      }
+      try {
+        const params = new URLSearchParams({
+          limit: "48",
+          offset: String(pageOffset),
+          window: win,
+        });
+        if (cat !== "all") params.set("category", cat);
+        if (q.trim()) params.set("q", q.trim());
 
-      const normalized = rows
-        .map((row, idx) => normalizeNewsItem(row, idx))
-        .filter((item): item is MacroNewsArticle => item !== null);
+        const res = await fetch(`/api/news?${params.toString()}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) throw new Error(`News endpoint returned ${res.status}`);
+        const json: unknown = await res.json();
+        const rows = isRecord(json)
+          ? Array.isArray(json.news)
+            ? json.news
+            : Array.isArray(json.data)
+            ? json.data
+            : []
+          : Array.isArray(json)
+          ? json
+          : [];
 
-      setNews(normalized);
-    } catch {
-      setNews([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        const normalized = rows
+          .map((row, idx) => normalizeNewsItem(row, pageOffset + idx))
+          .filter((item): item is MacroNewsArticle => item !== null);
+
+        const metaObj = isRecord(json) && isRecord(json.meta) ? json.meta : {};
+        setHasMoreArchive(Boolean(metaObj.hasMore));
+        setArchiveTotal(typeof metaObj.total === "number" ? metaObj.total : normalized.length);
+        setOffset(pageOffset + normalized.length);
+
+        setNews((prev) => {
+          if (!append) return normalized;
+          const existingIds = new Set(prev.map((p) => p.id));
+          return [...prev, ...normalized.filter((n) => !existingIds.has(n.id))];
+        });
+      } catch {
+        if (!append) setNews([]);
+      } finally {
+        setIsLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    []
+  );
 
   const fetchCalendarPreview = useCallback(async () => {
     try {
@@ -305,14 +362,11 @@ export const Intelligence: React.FC = () => {
   }, [fetchCalendarPreview]);
 
   useEffect(() => {
-    void fetchNews(activeFilter);
-  }, [activeFilter, fetchNews]);
+    setOffset(0);
+    void fetchNews(activeFilter, windowMode, searchQuery, 0, false);
+  }, [activeFilter, windowMode, searchQuery, fetchNews]);
 
-  const filteredNews = useMemo(() => {
-    if (activeFilter === "all") return news;
-    if (activeFilter === "high_impact") return news.filter((item) => item.impact === "HIGH");
-    return news.filter((item) => item.category === activeFilter);
-  }, [news, activeFilter]);
+  const filteredNews = news;
 
   const leadStory = filteredNews[0] || null;
   const streamItems = filteredNews.length > 1 ? filteredNews.slice(1) : [];
@@ -383,27 +437,83 @@ export const Intelligence: React.FC = () => {
           accentTitle="Desk"
           description="Real-time Gold (XAU/USD), FX, commodities & central bank research briefings with Desk Scenario Levels."
           bottomSlot={
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-              <span className="mr-1 inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                <Filter className="h-3.5 w-3.5" /> Desk:
-              </span>
-              {CATEGORY_TABS.map((tab) => {
-                const isActive = activeFilter === tab.id;
-                return (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                <span className="mr-1 inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                  <Filter className="h-3.5 w-3.5" /> Desk:
+                </span>
+                {CATEGORY_TABS.map((tab) => {
+                  const isActive = activeFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveFilter(tab.id)}
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        isActive
+                          ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
+                          : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {([
+                    { id: "all", label: "All Saved News" },
+                    { id: "latest", label: "Latest (12h)" },
+                    { id: "archive", label: "Historical Archive" },
+                  ] as const).map((w) => {
+                    const activeWin = windowMode === w.id;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => setWindowMode(w.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-semibold transition cursor-pointer ${
+                          activeWin
+                            ? "border border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#38BDF8]"
+                            : "border border-white/10 bg-[#121D34]/75 text-[#CBD5E1] hover:border-white/25 hover:text-white"
+                        }`}
+                      >
+                        <Archive className="h-3 w-3" /> {w.label}
+                      </button>
+                    );
+                  })}
+                  <span className="ml-1 font-mono text-[10px] text-[#94A3B8]">
+                    {archiveTotal} indexed brief{archiveTotal === 1 ? "" : "s"}
+                  </span>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setSearchQuery(searchInput.trim());
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <div className="relative flex-1 sm:w-64">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+                    <input
+                      type="text"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder="Search archive: XAUUSD, FOMC, CPI..."
+                      className="h-9 w-full rounded-lg border border-white/15 bg-[#121D34]/90 pr-3 pl-8 text-xs text-white placeholder:text-[#94A3B8] focus:border-[#D4AF37] focus:outline-none"
+                    />
+                  </div>
                   <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveFilter(tab.id)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                      isActive
-                        ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
-                        : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
-                    }`}
+                    type="submit"
+                    className="h-9 shrink-0 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 font-mono text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
                   >
-                    {tab.label}
+                    Filter
                   </button>
-                );
-              })}
+                </form>
+              </div>
             </div>
           }
         />
@@ -438,7 +548,12 @@ export const Intelligence: React.FC = () => {
                         onError={(e) => {
                           const target = e.currentTarget;
                           target.onerror = null;
-                          target.src = DEFAULT_FALLBACK_IMAGE;
+                          target.src = buildNewsOgFallback(
+                            leadStory.headline,
+                            leadStory.category,
+                            leadStory.primarySymbol,
+                            leadStory.source
+                          );
                         }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0D121D] via-[#0D121D]/30 to-transparent" />
@@ -547,7 +662,12 @@ export const Intelligence: React.FC = () => {
                               onError={(e) => {
                                 const target = e.currentTarget;
                                 target.onerror = null;
-                                target.src = DEFAULT_FALLBACK_IMAGE;
+                                target.src = buildNewsOgFallback(
+                                  item.headline,
+                                  item.category,
+                                  item.primarySymbol,
+                                  item.source
+                                );
                               }}
                             />
                           </Link>
@@ -622,6 +742,20 @@ export const Intelligence: React.FC = () => {
                       )}
                     </React.Fragment>
                   ))}
+                </div>
+              )}
+
+              {hasMoreArchive && (
+                <div className="flex justify-center pt-4">
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => void fetchNews(activeFilter, windowMode, searchQuery, offset, true)}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#121D34] px-6 py-2.5 font-mono text-xs font-bold text-[#F8FAFC] transition hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Archive className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    {loadingMore ? "Loading Older Briefings..." : `Load Older Archived Briefings (${news.length} / ${archiveTotal})`}
+                  </button>
                 </div>
               )}
 

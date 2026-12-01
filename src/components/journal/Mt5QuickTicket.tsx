@@ -160,20 +160,20 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
     <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#0D121D] p-4 sm:p-5 space-y-3.5 shadow-xl shadow-black/40">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#E6C86E]">
             MT5 One-Click Execution Ticket
           </span>
-          <p className="text-[11px] sm:text-xs text-slate-400">
-            Search pair (2-3 chars), set lot size in center, and tap SELL or BUY.
+          <p className="text-[11px] sm:text-xs text-[#CBD5E1]">
+            Search any pair or type any custom ticker (Forex, XAU, BTC, Stocks, Indices), set lot size, and tap SELL or BUY.
           </p>
         </div>
         {freeLimitReached && (
           <button
             type="button"
             onClick={onUpgradeClick}
-            className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[10px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+            className="rounded-full bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#070B14] hover:brightness-110 cursor-pointer"
           >
-            10 Free Limit | Unlock Pro $10/mo
+            2-Trade Demo Limit · Unlock Pro ($10/mo)
           </button>
         )}
       </div>

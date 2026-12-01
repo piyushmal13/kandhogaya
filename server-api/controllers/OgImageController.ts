@@ -14,7 +14,7 @@ export class OgImageController {
   static async getBlogOgImage(req: Request, res: Response): Promise<void> {
     try {
       const slug = typeof req.query.slug === "string" ? req.query.slug.trim() : "";
-      const format = req.query.format === "webp" ? "webp" : "png";
+      const format = req.query.format === "png" ? "png" : "webp";
 
       if (slug) {
         const prebuiltWebp = path.join(process.cwd(), "public", "generated", "blogs", `${slug}.webp`);
@@ -39,14 +39,21 @@ export class OgImageController {
         mdxPost?.category ||
         (typeof req.query.category === "string" && req.query.category.trim()) ||
         "Institutional Desk";
+      const symbol =
+        (typeof req.query.symbol === "string" && req.query.symbol.trim()) || "MULTI-ASSET";
+      const source =
+        mdxPost?.author ||
+        (typeof req.query.source === "string" && req.query.source.trim()) ||
+        "IFXTrades Desk";
 
       const rendered = await renderInstitutionalCard({
         title,
         subtitle,
         category,
-        author: mdxPost?.author || "IFXTrades Desk",
-        readingTime: mdxPost?.reading_time || "Research Note",
+        author: source,
+        readingTime: mdxPost?.reading_time || "Desk Brief",
         slug,
+        symbol,
       });
 
       res.setHeader("Content-Type", format === "webp" ? "image/webp" : "image/png");

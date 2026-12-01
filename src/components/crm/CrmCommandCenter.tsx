@@ -446,6 +446,34 @@ export function CrmCommandCenter() {
     }
   };
 
+  const manageProAccess = async (email: string, action: "grant_30d" | "grant_lifetime" | "revoke") => {
+    const clean = email.trim().toLowerCase();
+    if (!clean || !clean.includes("@") || clean.endsWith("@visitor.local")) {
+      setError("A registered user or lead email is required to grant Tradebook Pro.");
+      return;
+    }
+    setBusy(clean);
+    setError(null);
+    try {
+      await api("/api/admin/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean, action }),
+      });
+      setNotice(
+        action === "revoke"
+          ? `Revoked Tradebook Pro access for ${clean}.`
+          : action === "grant_lifetime"
+          ? `Granted Permanent Lifetime Pro Access to ${clean}.`
+          : `Granted 30-Day Tradebook Pro Pass to ${clean}.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed updating Pro access.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const moveCard = async (card: BoardCard, toStage: string) => {
     if (!toStage || toStage === card.stage_key) return;
     setBusy(card.id);
@@ -763,7 +791,17 @@ export function CrmCommandCenter() {
                   </td>
                   <td className="px-4 py-2.5 text-[10px] text-white/40">{row.source_channel || "—"}</td>
                   <td className="px-4 py-2.5 font-mono text-[10px] text-white/35">{relative(row.created_at)}</td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="px-4 py-2.5 text-right space-x-2 whitespace-nowrap">
+                    {row.email && !row.email.endsWith("@visitor.local") && (
+                      <button
+                        type="button"
+                        onClick={() => void manageProAccess(row.email, "grant_30d")}
+                        disabled={busy === row.email.toLowerCase()}
+                        className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-emerald-300 hover:bg-emerald-500/20 cursor-pointer disabled:opacity-50"
+                      >
+                        Grant Pro
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void openPerson(row.id)}
@@ -1101,7 +1139,32 @@ export function CrmCommandCenter() {
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {Boolean(selectedPerson.person.email && !String(selectedPerson.person.email).endsWith("@visitor.local")) && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void manageProAccess(String(selectedPerson.person.email), "grant_30d")}
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+                    >
+                      Grant 30d Pro
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void manageProAccess(String(selectedPerson.person.email), "grant_lifetime")}
+                      className="rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase text-[#D4AF37] hover:bg-[#D4AF37]/25 cursor-pointer"
+                    >
+                      Lifetime Pro
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void manageProAccess(String(selectedPerson.person.email), "revoke")}
+                      className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-[10px] font-mono font-bold uppercase text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+                    >
+                      Revoke Pro
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => void erasePerson(String(selectedPerson.person.id || ""), String(selectedPerson.person.email || ""))}

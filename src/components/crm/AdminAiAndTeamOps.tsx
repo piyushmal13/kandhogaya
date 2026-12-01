@@ -210,10 +210,21 @@ function parseCronHealthPayload(json: unknown): CronRunRecord[] {
   return parsed;
 }
 
+interface EditorialAgentRole {
+  id: string;
+  code: string;
+  name: string;
+  desk: string;
+  responsibility: string;
+  status: string;
+}
+
 export const AdminAiAndTeamOps: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [providers, setProviders] = useState<AiProviderItem[]>([]);
   const [lastProvider, setLastProvider] = useState("deterministic");
+  const [editorialAgents, setEditorialAgents] = useState<EditorialAgentRole[]>([]);
+  const [running16Desk, setRunning16Desk] = useState(false);
   const [feeds, setFeeds] = useState<RssFeedItem[]>([]);
   const [seats, setSeats] = useState<StaffSeat[]>([]);
   const [n8nFiles, setN8nFiles] = useState<string[]>([]);
@@ -284,6 +295,7 @@ export const AdminAiAndTeamOps: React.FC = () => {
       if (res.ok && json.success && json.data) {
         setProviders(json.data.ai?.providers || []);
         setLastProvider(json.data.ai?.lastProviderUsed || "deterministic");
+        setEditorialAgents(Array.isArray(json.data.editorial_team_agents) ? json.data.editorial_team_agents : []);
         const colab = (json.data.ai?.providers || []).find((p: AiProviderItem) => p.id === "custom_colab");
         if (colab?.endpointUrl) setCustomUrl(colab.endpointUrl);
         setFeeds(json.data.rss_feeds || []);
@@ -297,6 +309,32 @@ export const AdminAiAndTeamOps: React.FC = () => {
       setLoading(false);
     }
   }, [loadCronHealth]);
+
+  const handleRun16DeskPipeline = async () => {
+    setRunning16Desk(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/ops/run-16-desk-pipeline", {
+        method: "POST",
+        headers: opsHeaders(),
+        body: JSON.stringify({ batch_size: 6 }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const b = json.data?.seo_batch || {};
+        setFeedback(
+          `16-Agent Newsroom Swarm complete: refreshed ${json.data?.wire_refreshed_count ?? 0} live wire items, created ${b.created ?? 0} deep GEO/SEO briefings (${b.published ?? 0} published + IndexNow pinged).`
+        );
+        void loadOverview();
+      } else {
+        setFeedback(json?.error || "Failed executing 16-agent editorial pipeline.");
+      }
+    } catch {
+      setFeedback("Network error triggering 16-agent newsroom pipeline.");
+    } finally {
+      setRunning16Desk(false);
+    }
+  };
 
   useEffect(() => {
     void loadOverview();
@@ -608,6 +646,50 @@ jobs:
           </button>
         </div>
       )}
+
+      {/* 0.5. 16-AGENT AUTONOMOUS NEWSROOM, GEO & SEO DESK SWARM */}
+      <section className="rounded-2xl border border-[#38BDF8]/30 bg-[#0D121D] p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Bot className="h-4 w-4 text-[#38BDF8]" />
+            <div>
+              <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                16-Agent Autonomous Editorial, GEO &amp; Search Growth Swarm ({editorialAgents.length || 16})
+              </h3>
+              <p className="text-xs text-[#CBD5E1]">
+                Multi-specialist newsroom team handling wire aggregation, chronological Turso archival, verified extraction, GEO session localization, Schema JSON-LD, bespoke covers &amp; IndexNow pings.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={running16Desk}
+            onClick={() => void handleRun16DeskPipeline()}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#38BDF8] px-4 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#06080D] hover:bg-[#7DD3FC] disabled:opacity-50 cursor-pointer"
+          >
+            {running16Desk ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {running16Desk ? "Running 16-Agent Swarm..." : "Run 16-Desk SEO & Archive Pipeline"}
+          </button>
+        </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {editorialAgents.map((agent) => (
+            <div
+              key={agent.id}
+              className="rounded-xl border border-white/10 bg-[#06080D] p-3 space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold text-[#38BDF8]">{agent.code} · {agent.desk}</span>
+                <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+                  {agent.status}
+                </span>
+              </div>
+              <div className="text-xs font-bold text-white">{agent.name}</div>
+              <p className="text-[11px] leading-relaxed text-[#CBD5E1]/80">{agent.responsibility}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* 0. 24/7 CLOUD CRON & SELF-HEALING VERIFIER MONITOR */}
       <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-6 space-y-5 shadow-[0_0_24px_rgba(212,175,55,0.06)]">

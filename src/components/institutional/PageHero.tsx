@@ -20,16 +20,16 @@ export const PageHero: React.FC<PageHeroProps> = ({
   bottomSlot,
 }) => {
   return (
-    <section className="relative overflow-hidden border-b border-white/[0.12] bg-gradient-to-b from-[#0E1628] via-[#0A101E] to-[#060911]">
+    <section className="relative overflow-hidden border-b border-white/[0.14] bg-gradient-to-b from-[#131E36] via-[#0E172B] to-[#0A1120]">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.09),transparent_60%),radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.06),transparent_55%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.13),transparent_62%),radial-gradient(ellipse_at_top_right,rgba(56,189,248,0.09),transparent_58%)]"
       />
       <div className="relative z-10 mx-auto max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 lg:px-10">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div className="max-w-3xl space-y-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#E6C86E]">
                 {eyebrow}
               </span>
               {badge}
@@ -39,11 +39,11 @@ export const PageHero: React.FC<PageHeroProps> = ({
               {accentTitle ? (
                 <>
                   {" "}
-                  <span className="text-[#D4AF37]">{accentTitle}</span>
+                  <span className="bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#E6C86E] bg-clip-text text-transparent">{accentTitle}</span>
                 </>
               ) : null}
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-[#E2E8F0] sm:text-[15px]">
+            <p className="max-w-2xl text-sm leading-relaxed text-[#E2E8F0] sm:text-[15.5px]">
               {description}
             </p>
           </div>
@@ -51,7 +51,7 @@ export const PageHero: React.FC<PageHeroProps> = ({
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>
           ) : null}
         </div>
-        {bottomSlot ? <div className="mt-5 border-t border-white/[0.10] pt-4">{bottomSlot}</div> : null}
+        {bottomSlot ? <div className="mt-5 border-t border-white/[0.12] pt-4">{bottomSlot}</div> : null}
       </div>
     </section>
   );
