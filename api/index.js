@@ -13245,39 +13245,13 @@ function escapeXml(value) {
 function escapeHtml2(value) {
   return String(value || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
+var FALLBACK_INDEXNOW_KEY = "edf98b7d50ca3fe6f5dbbe34f67243d1";
 function readLocalIndexNowKey() {
-  const envKey = (process.env.INDEXNOW_KEY || "").trim();
-  if (envKey)
-    return envKey;
-  try {
-    const publicDir = path2.resolve(process.cwd(), "public");
-    if (fs2.existsSync(publicDir)) {
-      const found = fs2.readdirSync(publicDir).find((file) => file.startsWith("indexnow-") && file.endsWith(".txt"));
-      if (found) {
-        return found.replace("indexnow-", "").replace(".txt", "").trim();
-      }
-    }
-  } catch {
-  }
-  return "";
+  return (process.env.INDEXNOW_KEY || FALLBACK_INDEXNOW_KEY).trim();
 }
 function loadHtmlShellTemplate() {
   if (typeof BUILT_INDEX_HTML === "string" && BUILT_INDEX_HTML.includes('<div id="root"')) {
     return BUILT_INDEX_HTML;
-  }
-  const candidates = [
-    path2.resolve(process.cwd(), "dist", "index.html"),
-    path2.resolve(process.cwd(), "index.html")
-  ];
-  for (const filePath of candidates) {
-    try {
-      if (fs2.existsSync(filePath)) {
-        const raw = fs2.readFileSync(filePath, "utf8");
-        if (raw.includes("</head>"))
-          return raw;
-      }
-    } catch {
-    }
   }
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>IFXTrades</title></head><body><div id="root"></div></body></html>`;
 }

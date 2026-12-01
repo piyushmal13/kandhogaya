@@ -40,42 +40,15 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;");
 }
 
+const FALLBACK_INDEXNOW_KEY = "edf98b7d50ca3fe6f5dbbe34f67243d1";
+
 function readLocalIndexNowKey(): string {
-  const envKey = (process.env.INDEXNOW_KEY || "").trim();
-  if (envKey) return envKey;
-  try {
-    const publicDir = path.resolve(process.cwd(), "public");
-    if (fs.existsSync(publicDir)) {
-      const found = fs
-        .readdirSync(publicDir)
-        .find((file) => file.startsWith("indexnow-") && file.endsWith(".txt"));
-      if (found) {
-        return found.replace("indexnow-", "").replace(".txt", "").trim();
-      }
-    }
-  } catch {
-    // non-fatal
-  }
-  return "";
+  return (process.env.INDEXNOW_KEY || FALLBACK_INDEXNOW_KEY).trim();
 }
 
 function loadHtmlShellTemplate(): string {
-  if (typeof BUILT_INDEX_HTML === "string" && BUILT_INDEX_HTML.includes("<div id=\"root\"")) {
+  if (typeof BUILT_INDEX_HTML === "string" && BUILT_INDEX_HTML.includes('<div id="root"')) {
     return BUILT_INDEX_HTML;
-  }
-  const candidates = [
-    path.resolve(process.cwd(), "dist", "index.html"),
-    path.resolve(process.cwd(), "index.html"),
-  ];
-  for (const filePath of candidates) {
-    try {
-      if (fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, "utf8");
-        if (raw.includes("</head>")) return raw;
-      }
-    } catch {
-      // try next fallback
-    }
   }
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>IFXTrades</title></head><body><div id="root"></div></body></html>`;
 }
