@@ -16,27 +16,34 @@ import {
   crmSponsorDeals,
 } from "../../src/lib/db/client";
 import { recordStageAudit, legacyRetailStageToKey, CrmActor } from "../services/crmUnifiedService";
-import { CrmAuthedRequest } from "../utils/crmAccess";
+import { CrmAuthedRequest, CrmModulePermission, verifyCrmEndpointAccess } from "../utils/crmAccess";
 
 function actorOf(req: Request): CrmActor {
   const principal = (req as CrmAuthedRequest).crmPrincipal;
   return { userId: principal?.userId ?? null, email: principal?.email ?? null, role: principal?.role ?? "guest", type: "human" };
 }
 
-function isAuthorizedAdmin(req: Request): boolean {
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  if (adminSecret.length >= 8 && provided === adminSecret) return true;
-  const user = (req as any).user;
-  return Boolean(user && ["admin", "agent", "sales_agent"].includes(user.role));
+async function enforceKanbanPermission(
+  req: Request,
+  res: Response,
+  permission: CrmModulePermission
+): Promise<boolean> {
+  const verdict = await verifyCrmEndpointAccess(req, { permission });
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      data: null,
+      error: verdict.error || "Unauthorized admin clearance",
+      meta: {},
+    });
+    return false;
+  }
+  return true;
 }
 
 export class CrmOffloadController {
   static async getKanbanBoard(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized admin clearance", meta: {} });
-      return;
-    }
+    if (!(await enforceKanbanPermission(req, res, "leads"))) return;
 
     try {
       await ensureOffloadSchema();
@@ -110,10 +117,7 @@ export class CrmOffloadController {
   }
 
   static async createSponsorDeal(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceKanbanPermission(req, res, "sponsors"))) return;
 
     try {
       const body = req.body || {};
@@ -163,10 +167,7 @@ export class CrmOffloadController {
   }
 
   static async updateSponsorDealStage(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceKanbanPermission(req, res, "sponsors"))) return;
 
     try {
       const id = req.params.id;
@@ -212,10 +213,7 @@ export class CrmOffloadController {
   }
 
   static async updateRetailLeadStage(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceKanbanPermission(req, res, "leads"))) return;
 
     try {
       const id = req.params.id;

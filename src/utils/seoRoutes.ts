@@ -1,281 +1,338 @@
 /**
- * Server-Side SEO Route Map
- * Maps routes to their meta tags for server-side injection.
- * This ensures crawlers see proper meta tags without JavaScript.
+ * Server-Side SEO Route Map & HTML Metadata/Schema Injector
+ * Renders distinct per-route metadata, Sitelinks JSON-LD, OpenGraph, and semantic fallback markup
+ * so search crawlers receive complete HTML even before client JS hydrates.
  */
+
+import {
+  organizationSchema,
+  websiteSchema,
+  siteNavigationSchema,
+  breadcrumbSchema,
+} from "./structuredData";
 
 export interface RouteMeta {
   title: string;
   description: string;
   keywords: string;
+  h1?: string;
   robots?: string;
   ogType?: string;
+  imageUrl?: string;
 }
 
+export interface DynamicSeoOverride {
+  title?: string;
+  description?: string;
+  keywords?: string;
+  canonicalPath?: string;
+  robots?: string;
+  ogType?: string;
+  imageUrl?: string;
+  h1?: string;
+  semanticHtml?: string;
+  extraSchemas?: Record<string, unknown>[];
+}
+
+const SITE_URL = "https://www.ifxtrades.com";
+
 const BASE_KEYWORDS =
-  "IFX Trades, IFX, FX, IFX trading, ifx trading, MT4 MT5 bridging, FX algorithmic trading, algo trading, algorithmic trading, forex signals, gold trading, market intelligence";
+  "IFXTrades, institutional forex intelligence, Tradebook Pro, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
-    title: "IFXTrades | Tradebook Pro, Micro News & Quantitative Infrastructure",
+    title: "IFXTrades | Tradebook Pro ($10/mo), Macro Intelligence & Quant Software",
+    h1: "Precision Tradebook Pro, Live Macro Intelligence & Custom Quant Engineering",
     description:
-      "Log MT5 executions in one click with IFX Tradebook Pro ($10/mo), read live Micro News with Desk Scenario Briefs, track CPI/FOMC catalysts, compare raw ECN brokers, or commission custom algos.",
-    keywords: `${BASE_KEYWORDS}, MT5 trading journal, Tradebook Pro, forex micro news, XAUUSD lot calculator`,
+      "Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro & XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers.",
+    keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage`,
   },
   "/journal": {
-    title: "IFX Tradebook Pro | Thumb-First MT5 Journal & Risk Diary",
+    title: "IFX Tradebook Pro | Quant Forensics, Mae/Mfe & MT5 Risk Diary ($10/mo)",
+    h1: "IFX Tradebook Pro — Quantitative Execution Forensics & MT5 Risk Guard",
     description:
-      "Try 10 free MT5 trades in your Tradebook or unlock the $10/30-day Pro Pass with behavioral no-SL guardrails, 15m pre-news WhatsApp/Telegram alerts & automated monthly tear-sheets.",
-    keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, prop firm risk diary`,
-  },
-  "/tradebook": {
-    title: "IFX Tradebook Pro | Thumb-First MT5 Journal & Risk Diary",
-    description:
-      "Thumb-first MT5 execution ticket, real-time behavioral SL guardrails, and $10/mo Pro alerts for CPI, FOMC & NFP.",
-    keywords: `${BASE_KEYWORDS}, tradebook app, MT5 execution diary`,
+      "Try 10 free trades or unlock the $10/month Tradebook Pro Pass: Mae/Mfe Profit Optimizer, Killzone Leakage Matrix, 30 monthly AI debriefs, MT5 Risk Guard EA & verified share cards.",
+    keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, MFE MAE optimizer, prop firm risk diary`,
   },
   "/intelligence": {
-    title: "Market Micro News & Desk Scenario Briefings | IFXTrades",
+    title: "Institutional Market Intelligence & Macro Research Desk | IFXTrades",
+    h1: "Market Intelligence — Central Bank Briefings, Gold & G10 FX Analysis",
     description:
-      "Real-time FX, Gold (XAU/USD), oil, equity & central bank Micro News wire with Desk Scenario Briefs.",
-    keywords: `${BASE_KEYWORDS}, forex micro news, XAUUSD news, central bank briefings`,
+      "Long-form institutional FX, XAUUSD Gold, indices, and central bank policy briefings with scenario levels, economic data tables, and execution risk context.",
+    keywords: `${BASE_KEYWORDS}, forex macro news, XAUUSD analysis today, central bank research`,
   },
   "/calendar": {
     title: "Forex Economic Calendar & High-Impact Releases | IFXTrades",
+    h1: "Global Economic Calendar — CPI, FOMC, NFP & Central Bank Catalysts",
     description:
-      "Weekly & monthly macroeconomic calendar tracking CPI, FOMC, NFP, ECB & BoJ release times, consensus forecasts, and countdowns.",
+      "Live macroeconomic calendar tracking CPI, FOMC, NFP, ECB, and BoJ release times, consensus forecasts, surprise deltas, and session volatility windows.",
     keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`,
   },
   "/brokers": {
     title: "Verified Broker Audit Directory & Raw ECN Spread Benchmarks | IFXTrades",
+    h1: "Regulated Raw ECN Broker Directory & Execution Cost Benchmarks",
     description:
-      "Compare ASIC, FCA, DFSA & CySEC regulated brokers side-by-side on raw EUR/USD spreads, XAU/USD pricing, commissions & execution speed.",
-    keywords: `${BASE_KEYWORDS}, regulated forex brokers, raw ECN spread comparison`,
+      "Compare ASIC, FCA, DFSA, and CySEC regulated brokers side-by-side on raw EURUSD spreads, XAUUSD pricing, round-turn commissions, and institutional execution terms.",
+    keywords: `${BASE_KEYWORDS}, regulated forex brokers, raw ECN spread comparison, IC Markets Vantage Pepperstone Exness`,
   },
   "/calculators": {
-    title: "10 Forex Calculators - Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
+    title: "10 Institutional Forex Calculators — Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
+    h1: "10 Free Institutional Forex & Prop-Firm Calculators",
     description:
-      "Calculate exact lot sizes for XAUUSD, EURUSD, GBPUSD, USDJPY & BTCUSD with live rates, Kelly criterion & prop-firm drawdown thresholds.",
-    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator`,
+      "Compute exact lot sizes for XAUUSD, EURUSD, GBPUSD, USDJPY & BTCUSD with live rates, Kelly criterion expectancy, ATR stops, and <4.5% prop-firm drawdown thresholds.",
+    keywords: `${BASE_KEYWORDS}, forex lot size calculator, XAUUSD position size calculator, pip calculator, prop drawdown calculator`,
   },
   "/auditor": {
-    title: "Free Prop-Firm Strategy Risk Auditor | MQL5, Python & Pine | IFXTrades",
+    title: "Free Prop-Firm Strategy Risk Auditor | MQL4, MQL5, Python & PineScript | IFXTrades",
+    h1: "Free AI Strategy Risk Auditor — Prop-Firm Compliance & Stress Tester",
     description:
-      "Audit trading bot source code for <4.5% max drawdown survival, news slippage vulnerability & spread sensitivity.",
-    keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator`,
+      "Audit trading algorithm source code for <4.5% max drawdown survival, martingale exposure, news spike vulnerability, and spread sensitivity 100% free.",
+    keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator, MQL5 code audit`,
   },
   "/algorithms": {
-    title: "Bespoke Trading Algorithm Engineering | MQL4, MQL5, Python & Pine | IFXTrades",
+    title: "Bespoke Trading Algorithm Engineering | MQL4, MQL5, Python, Pine & cTrader | IFXTrades",
+    h1: "Custom White-Box Trading Algorithm Engineering & Source Handover",
     description:
-      "Commission white-box custom MT4/MT5 Expert Advisors, PineScript indicators, and Python systems with full source handover.",
-    keywords: `${BASE_KEYWORDS}, bespoke algo development, MQL5 programming`,
-  },
-  "/community": {
-    title: "IFXTrades Trader Community, Forum & WhatsApp/Telegram Desks",
-    description:
-      "Join active FX & Gold systematic traders across moderated community threads, official WhatsApp desk & Telegram channels.",
-    keywords: `${BASE_KEYWORDS}, forex trading community, telegram trading desk`,
-  },
-  "/pricing": {
-    title: "Transparent Pricing - Tradebook Pro ($10/mo) & Custom Algos | IFXTrades",
-    description:
-      "Compare Free Tradebook Starter, $10/30-day Tradebook Pro Pass, and milestone-based Custom Algo Engineering.",
-    keywords: `${BASE_KEYWORDS}, tradebook pro pricing, custom algo quote`,
-  },
-  "/solutions": {
-    title: "Institutional Solutions | Bespoke Algorithmic Engineering | IFXTrades",
-    description: "Custom algorithmic development, systematic software engineering, and B2B broker growth infrastructure.",
-    keywords: `${BASE_KEYWORDS}, custom algorithmic trading bot, MT5 expert advisor development`,
-  },
-  "/solutions/bridge": {
-    title: "MT4/MT5 Custom Algo Engineering & Bridge Integration | IFXTrades",
-    description: "Custom MQL4/MQL5 and Python execution systems built to client specifications with automated drawdown and slippage guardrails.",
-    keywords: "IFXTrades, MT4 MT5 custom coding, MQL5 engineering, execution diagnostics, custom algorithm development",
+      "Commission bespoke MQL4/MQL5 Expert Advisors, Python execution pipelines, TradingView PineScript, and cTrader bots built cleanly to your exact rules.",
+    keywords: `${BASE_KEYWORDS}, bespoke algo development, MQL5 programming, PineScript custom indicator, cTrader developer`,
   },
   "/solutions/custom": {
-    title: "Custom Strategy Engineering | IFXTrades",
-    description: "Submit custom systematic execution specifications to the IFXTrades Quantitative Engineering Desk.",
+    title: "Custom Strategy Specification Terminal | IFXTrades",
+    h1: "Submit Custom Algorithm & Quantitative Software Specifications",
+    description:
+      "Scope milestone-based custom systematic execution software directly with the IFXTrades Quantitative Engineering Desk.",
     keywords: `${BASE_KEYWORDS}, custom strategy engineering, custom trading software`,
   },
-  "/academy": {
-    title: "Free Track 01 Trading Manual & Research Academy | IFXTrades",
+  "/community": {
+    title: "IFXTrades Trader Community, Forum & Desk Channels",
+    h1: "Systematic Trader Forum & Macro Execution Discussions",
     description:
-      "Structured 6-lesson zero-to-mastery forex and gold trading curriculum free forever, paired with quantitative research briefings.",
-    keywords: `${BASE_KEYWORDS}, trading academy, learn forex free, algo trading course`,
+      "Join active FX & Gold systematic traders across moderated execution threads and official desk announcement channels.",
+    keywords: `${BASE_KEYWORDS}, forex trading community, algorithmic trading forum`,
+  },
+  "/pricing": {
+    title: "Transparent Pricing — Free Starter, $10/mo Tradebook Pro & Custom Builds | IFXTrades",
+    h1: "Transparent Commercial Pricing — $10/mo Tradebook Pro & Bespoke Engineering",
+    description:
+      "Compare Free Tradebook Starter + Risk Auditor, recurring $10/30-day Tradebook Pro Pass (USDT/USDC), and milestone-based Custom Algo Engineering.",
+    keywords: `${BASE_KEYWORDS}, tradebook pro pricing, $10 trading journal, custom algo quote`,
+  },
+  "/academy": {
+    title: "Free Track 01 Trading Manual & Quantitative Academy | IFXTrades",
+    h1: "IFXTrades Research & Academy — Structured FX & Gold Curriculum",
+    description:
+      "Complete zero-to-mastery Free Track 01 trading manual, prop-firm drawdown mathematics, and broker-sponsored live workshops.",
+    keywords: `${BASE_KEYWORDS}, trading academy, learn forex free, algo trading manual`,
   },
   "/research": {
     title: "Quantitative Market Research & Free Trading Manual | IFXTrades",
+    h1: "Quantitative Market Research Desk & Structured Trading Manual",
     description:
-      "Explore IFXTrades quantitative research briefings and structured FX & Gold curriculum.",
+      "Explore IFXTrades quantitative research studies, liquidity microstructure whitepapers, and structured curriculum tracks.",
     keywords: `${BASE_KEYWORDS}, quantitative forex research, XAUUSD study`,
   },
   "/webinars": {
-    title: "Live Webinars | IFXTrades",
+    title: "Live Broker-Sponsored Webinars & Macro Briefings | IFXTrades",
+    h1: "Live Institutional Webinars & Macro Strategy Briefings",
     description:
-      "Register for IFXTrades webinars covering market structure, live analysis, algorithmic workflows, and trader education.",
-    keywords: `${BASE_KEYWORDS}, trading webinars, live market analysis, forex webinar`,
+      "Reserve your seat for broker-sponsored live sessions covering central bank policy shifts, MQL5 risk filters, and execution workshops.",
+    keywords: `${BASE_KEYWORDS}, trading webinars, live forex workshop`,
   },
   "/blog": {
-    title: "Market Insights | IFXTrades",
+    title: "Institutional Research & Quantitative Insights | IFXTrades",
+    h1: "IFXTrades Research Library — Forex, Gold & Systematic Engineering",
     description:
-      "Read IFXTrades research on forex, gold, macro structure, and execution workflows from the institutional analysis desk.",
-    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market insights, trading research`,
+      "Read deep-dive research articles on central bank liquidity, raw ECN market structure, MT5 tick execution, and prop drawdown survival math.",
+    keywords: `${BASE_KEYWORDS}, trading blog, forex market analysis, gold market research`,
+  },
+  "/partners": {
+    title: "Global Master-IB & Institutional Broker Partner Portal | IFXTrades",
+    h1: "Master-IB, Rebate & B2B Broker Growth Infrastructure",
+    description:
+      "Partner with IFXTrades to grow high-retention regulated trading volume with co-branded Tradebook guardrails and rebate telemetry.",
+    keywords: `${BASE_KEYWORDS}, forex master IB program, broker growth infrastructure`,
+  },
+  "/search": {
+    title: "Search Intelligence, Tools, Calculators & Brokers | IFXTrades",
+    h1: "Search IFXTrades Knowledge Base, Macro News & Quantitative Tools",
+    description:
+      "Search across live macro briefings, quantitative research posts, 10 forex calculators, regulated brokers, and academy modules.",
+    keywords: `${BASE_KEYWORDS}, site search`,
   },
   "/about": {
-    title: "About IFXTrades | Institutional Trading DNA",
+    title: "About IFXTrades | Institutional Trading Software & Research (Est. 2018)",
+    h1: "About IFXTrades — Financial Technology & Quantitative Research Desk",
     description:
-      "Learn how IFXTrades combines institutional market structure, trader education, and algorithmic systems into one execution-focused platform.",
-    keywords: `${BASE_KEYWORDS}, about IFXTrades, institutional trading team, algorithmic trading firm`,
+      "Learn how IFXTrades builds non-custodial trading analytics, AI code risk auditing, and institutional broker infrastructure since 2018.",
+    keywords: `${BASE_KEYWORDS}, about IFXTrades, financial software firm`,
   },
   "/contact": {
-    title: "Contact | IFXTrades",
+    title: "Contact the IFXTrades Engineering & Partner Desk",
+    h1: "Contact IFXTrades — Support, Partner & Engineering Inquiries",
     description:
-      "Contact IFXTrades for support, partnership inquiries, algorithm licensing, or signal access questions.",
-    keywords: `${BASE_KEYWORDS}, contact IFXTrades, trading support, algo licensing`,
-  },
-  "/hiring": {
-    title: "Careers | IFXTrades",
-    description:
-      "Join the IFXTrades team. Explore careers in quantitative trading, development, market research, and operations.",
-    keywords: `${BASE_KEYWORDS}, trading careers, fintech jobs, quantitative analyst`,
-  },
-  "/careers": {
-    title: "Careers | IFXTrades",
-    description:
-      "Join the IFXTrades team. Explore careers in quantitative trading, development, market research, and operations.",
-    keywords: `${BASE_KEYWORDS}, trading careers, fintech jobs, quantitative analyst`,
-  },
-  "/broker-talent": {
-    title: "Broker Talent Sourcing & HR Services | IFXTrades",
-    description:
-      "Global outsourced recruitment, margin education, and system developer staffing for broker partners.",
-    keywords: `${BASE_KEYWORDS}, broker talent sourcing, brokerage HR support, training programs`,
+      "Contact IFXTrades for Tradebook Pro assistance, B2B broker growth partnerships, or custom algorithm scoping inquiries.",
+    keywords: `${BASE_KEYWORDS}, contact IFXTrades, trading software support`,
   },
   "/login": {
     title: "Client Access | IFXTrades",
-    description:
-      "Sign in to IFXTrades to access dashboards, trading products, and client workflows.",
+    h1: "Sign In to IFXTrades",
+    description: "Sign in to access your Tradebook Pro diary, saved calculators, and synced MT5 diagnostics.",
     keywords: BASE_KEYWORDS,
     robots: "noindex,follow",
   },
   "/privacy": {
-    title: "Privacy Policy | IFXTrades",
-    description:
-      "IFXTrades privacy policy covering data handling, cookies, and user rights.",
+    title: "Privacy Policy & IP Telemetry Disclosure | IFXTrades",
+    h1: "Privacy Policy & Data Handling",
+    description: "IFXTrades privacy policy covering account records, 90-day IP/clickstream security telemetry, and erasure rights.",
     keywords: BASE_KEYWORDS,
   },
   "/terms": {
-    title: "Terms of Service | IFXTrades",
-    description:
-      "IFXTrades terms of service for platform usage, signal subscriptions, and algorithm licensing.",
+    title: "Terms of Service & Affiliate Disclosure | IFXTrades",
+    h1: "Terms of Service",
+    description: "IFXTrades terms of service covering non-broker software use, Tradebook Pro licensing, custom engineering scopes, and affiliate disclosures.",
     keywords: BASE_KEYWORDS,
   },
   "/risk": {
     title: "Risk Disclosure | IFXTrades",
-    description:
-      "IFXTrades risk disclosure for leveraged trading products including forex, CFDs, and algorithmic strategies.",
+    h1: "Market & Quantitative Software Risk Disclosure",
+    description: "IFXTrades risk disclosure for leveraged foreign exchange, CFDs, and automated software workflows.",
     keywords: BASE_KEYWORDS,
   },
   "/cookies": {
-    title: "Cookie Policy | IFXTrades",
-    description:
-      "IFXTrades cookie policy and consent management.",
+    title: "Cookie & First-Party Attribution Policy | IFXTrades",
+    h1: "Cookie & Telemetry Policy",
+    description: "IFXTrades cookie, first-party visitor attribution, and security telemetry disclosure.",
     keywords: BASE_KEYWORDS,
   },
 };
 
-import { organizationSchema, websiteSchema, siteNavigationSchema } from "./structuredData";
+function escapeAttr(val: string): string {
+  return String(val || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function escapeHtml(val: string): string {
+  return String(val || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function resolveDynamicMeta(cleanPath: string): RouteMeta | null {
+  if (routeMetaMap[cleanPath]) return routeMetaMap[cleanPath];
+  if (cleanPath.startsWith("/calculators/")) return routeMetaMap["/calculators"];
+  if (cleanPath.startsWith("/calendar/")) return routeMetaMap["/calendar"];
+  if (cleanPath.startsWith("/brokers/compare/")) return routeMetaMap["/brokers"];
+  return null;
+}
+
+const DEFAULT_PRE_RENDER_NAV = `
+  <nav aria-label="Primary sections">
+    <ul>
+      <li><a href="/journal">Tradebook Pro ($10/mo)</a></li>
+      <li><a href="/intelligence">Market Intelligence &amp; News</a></li>
+      <li><a href="/calendar">Economic Calendar</a></li>
+      <li><a href="/calculators">10 Forex Calculators</a></li>
+      <li><a href="/auditor">Free Strategy Risk Auditor</a></li>
+      <li><a href="/brokers">Verified Broker Directory</a></li>
+      <li><a href="/academy">Academy &amp; Webinars</a></li>
+      <li><a href="/algorithms">Custom Algo Engineering</a></li>
+      <li><a href="/pricing">Pricing</a></li>
+      <li><a href="/search">Search</a></li>
+    </ul>
+  </nav>`;
 
 /**
- * Injects per-route meta tags into the HTML template for SSR.
+ * Injects per-route metadata, clean JSON-LD Sitelinks graph, canonical tags,
+ * and semantic pre-render fallback HTML into the HTML document.
  */
-export function injectMetaTags(html: string, path: string): string {
-  // Normalize path: strip query strings and trailing slashes
-  const cleanPath = path.split("?")[0].replace(/\/$/, "") || "/";
-  const meta = routeMetaMap[cleanPath];
+export function injectMetaTags(
+  html: string,
+  reqPath: string,
+  override?: DynamicSeoOverride
+): string {
+  const cleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
+  const baseMeta = resolveDynamicMeta(cleanPath);
 
-  // Inject Base Structured JSON-LD Data for Enterprise SEO
-  const jsonLd = [
+  const title = override?.title || baseMeta?.title || "IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software";
+  const description =
+    override?.description ||
+    baseMeta?.description ||
+    "Quantitative forex intelligence, Tradebook Pro analytics ($10/mo), economic calendar, free risk auditor, and bespoke algorithmic software.";
+  const keywords = override?.keywords || baseMeta?.keywords || BASE_KEYWORDS;
+  const robots = override?.robots || baseMeta?.robots;
+  const ogType = override?.ogType || baseMeta?.ogType || "website";
+  const imageUrl = override?.imageUrl || baseMeta?.imageUrl || `${SITE_URL}/logo.png`;
+  const canonicalUrl = `${SITE_URL}${cleanPath === "/" ? "" : cleanPath}`;
+
+  const crumbs = [{ name: "Home", path: "/" }];
+  if (cleanPath !== "/") {
+    const label = (override?.h1 || baseMeta?.h1 || title.split("|")[0]).trim().slice(0, 72);
+    crumbs.push({ name: label, path: cleanPath });
+  }
+
+  const jsonLdGraph: Record<string, unknown>[] = [
     organizationSchema(),
     websiteSchema(),
-    siteNavigationSchema()
+    siteNavigationSchema(),
+    breadcrumbSchema(crumbs),
+    ...(override?.extraSchemas || []),
   ];
-  
-  const scriptTag = `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
-  if (!html.includes('application/ld+json')) {
-    html = html.replace("</head>", `  ${scriptTag}\n  </head>`);
-  }
 
-  if (!meta) return html;
+  // Replace any static JSON-LD script blocks cleanly so Googlebot sees route-specific Sitelinks & schemas
+  const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(jsonLdGraph)}</script>`;
+  html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
+  html = html.replace("</head>", `    ${jsonLdScript}\n  </head>`);
 
-  // Replace <title>
-  html = html.replace(
-    /<title>[^<]*<\/title>/,
-    `<title>${meta.title}</title>`
-  );
+  const safeTitle = escapeHtml(title);
+  const safeAttrTitle = escapeAttr(title);
+  const safeDesc = escapeAttr(description);
+  const safeKeywords = escapeAttr(keywords);
+  const safeImg = escapeAttr(imageUrl);
 
-  // Replace meta description
-  html = html.replace(
-    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
-    `<meta name="description" content="${meta.description}" />`
-  );
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
 
-  // Replace meta keywords
-  html = html.replace(
-    /<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/,
-    `<meta name="keywords" content="${meta.keywords}" />`
-  );
-
-  // Replace OG title
-  html = html.replace(
-    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
-    `<meta property="og:title" content="${meta.title}" />`
-  );
-
-  // Replace OG description
-  html = html.replace(
-    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
-    `<meta property="og:description" content="${meta.description}" />`
-  );
-
-  // Replace Twitter title
-  html = html.replace(
-    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/,
-    `<meta name="twitter:title" content="${meta.title}" />`
-  );
-
-  // Replace Twitter description
-  html = html.replace(
-    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/,
-    `<meta name="twitter:description" content="${meta.description}" />`
-  );
-
-  // Add robots meta if specified
-  if (meta.robots) {
-    const robotsTag = `<meta name="robots" content="${meta.robots}" />`;
-    if (html.includes('name="robots"')) {
-      html = html.replace(
-        /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/,
-        robotsTag
-      );
+  const replaceOrAppendMeta = (attr: string, name: string, value: string) => {
+    const regex = new RegExp(`<meta\\s+${attr}="${name}"\\s+content="[^"]*"\\s*\\/?>`, "i");
+    const tag = `<meta ${attr}="${name}" content="${value}" />`;
+    if (regex.test(html)) {
+      html = html.replace(regex, tag);
     } else {
-      html = html.replace("</head>", `    ${robotsTag}\n  </head>`);
+      html = html.replace("</head>", `    ${tag}\n  </head>`);
     }
+  };
+
+  replaceOrAppendMeta("name", "description", safeDesc);
+  replaceOrAppendMeta("name", "keywords", safeKeywords);
+  replaceOrAppendMeta("property", "og:title", safeAttrTitle);
+  replaceOrAppendMeta("property", "og:description", safeDesc);
+  replaceOrAppendMeta("property", "og:type", escapeAttr(ogType));
+  replaceOrAppendMeta("property", "og:url", escapeAttr(canonicalUrl));
+  replaceOrAppendMeta("property", "og:image", safeImg);
+  replaceOrAppendMeta("name", "twitter:title", safeAttrTitle);
+  replaceOrAppendMeta("name", "twitter:description", safeDesc);
+  replaceOrAppendMeta("name", "twitter:image", safeImg);
+
+  if (robots) {
+    replaceOrAppendMeta("name", "robots", escapeAttr(robots));
   }
 
-  // Add canonical link
-  const canonicalUrl = `https://www.ifxtrades.com${cleanPath === "/" ? "" : cleanPath}`;
-  if (html.includes('rel="canonical"')) {
-    html = html.replace(
-      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/,
-      `<link rel="canonical" href="${canonicalUrl}" />`
-    );
+  if (/rel="canonical"/i.test(html)) {
+    html = html.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeAttr(canonicalUrl)}" />`);
   } else {
-    html = html.replace(
-      "</head>",
-      `    <link rel="canonical" href="${canonicalUrl}" />\n  </head>`
-    );
+    html = html.replace("</head>", `    <link rel="canonical" href="${escapeAttr(canonicalUrl)}" />\n  </head>`);
   }
+
+  // Inject semantic HTML inside #root for Googlebot / AI crawlers before React hydration replaces #root
+  const h1Text = override?.h1 || baseMeta?.h1 || title.split("|")[0].trim();
+  const semanticShell =
+    override?.semanticHtml ||
+    `<main data-ssr-shell="1"><h1>${escapeHtml(h1Text)}</h1><p>${escapeHtml(description)}</p>${DEFAULT_PRE_RENDER_NAV}<footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`;
+
+  html = html.replace(/<div id="root"><\/div>/i, `<div id="root">${semanticShell}</div>`);
 
   return html;
 }

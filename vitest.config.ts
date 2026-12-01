@@ -13,6 +13,6 @@ export default defineConfig({
     setupFiles: './src/setupTests.ts',
     testTimeout: 15000,
     hookTimeout: 15000,
-    exclude: ['**/node_modules/**', '**/dist/**', 'skills/**', '.tools/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'skills/**', '.tools/**', '.agents/**'],
   },
 });

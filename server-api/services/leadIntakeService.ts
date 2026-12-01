@@ -248,6 +248,17 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureResul
     captured_at: new Date().toISOString(),
   } as Record<string, unknown>;
 
+  const telemetryPatch: Record<string, unknown> = {};
+  if (typeof metadata.visitor_id === "string" && metadata.visitor_id) telemetryPatch.visitor_id = metadata.visitor_id;
+  if (typeof metadata.session_id === "string" && metadata.session_id) telemetryPatch.session_id = metadata.session_id;
+  if (typeof metadata.ip === "string" && metadata.ip) telemetryPatch.last_ip = metadata.ip;
+  if (typeof metadata.ip_hash === "string" && metadata.ip_hash) telemetryPatch.last_ip_hash = metadata.ip_hash;
+  if (typeof metadata.country === "string" && metadata.country) telemetryPatch.last_country = metadata.country;
+  if (typeof metadata.region === "string" && metadata.region) telemetryPatch.last_region = metadata.region;
+  if (typeof metadata.city === "string" && metadata.city) telemetryPatch.last_city = metadata.city;
+  if (typeof metadata.user_agent === "string" && metadata.user_agent) telemetryPatch.last_user_agent = metadata.user_agent;
+  if (typeof metadata.path === "string" && metadata.path) telemetryPatch.last_seen_path = metadata.path;
+
   try {
     if (existing?.id) {
       const { error } = await supabaseAdmin
@@ -266,6 +277,7 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureResul
           submission_count: (existing.submission_count ?? 1) + 1,
           last_seen_at: new Date().toISOString(),
           metadata_json: metadata,
+          ...telemetryPatch,
           // A discarded visitor who comes back is new interest again.
           status: existing.status === "discarded" ? "new" : existing.status ?? "new",
         })
@@ -292,6 +304,7 @@ export async function captureLead(input: LeadCaptureInput): Promise<CaptureResul
             first_seen_at: new Date().toISOString(),
             last_seen_at: new Date().toISOString(),
             metadata_json: metadata,
+            ...telemetryPatch,
           },
         ])
         .select("id")

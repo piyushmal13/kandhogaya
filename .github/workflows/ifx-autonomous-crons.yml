@@ -28,6 +28,14 @@ jobs:
           BASE_URL="${IFX_BASE_URL:-https://www.ifxtrades.com}"
           curl -sfS -m 25 -H "Authorization: Bearer ${CRON_SECRET}" "${BASE_URL}/api/cron/sync-calendar" || echo "::warning::Calendar sync skipped or deferred"
 
+      - name: Generate & Auto-Publish SEO News Research Briefs
+        env:
+          IFX_BASE_URL: ${{ secrets.IFX_BASE_URL || 'https://www.ifxtrades.com' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_URL="${IFX_BASE_URL:-https://www.ifxtrades.com}"
+          curl -sfS -m 45 -H "Authorization: Bearer ${CRON_SECRET}" "${BASE_URL}/api/cron/generate-seo-news?max=2" || echo "::warning::SEO News generator deferred"
+
       - name: Run Live Broadcaster (Kill-Switch & Approval Enforced)
         env:
           IFX_BASE_URL: ${{ secrets.IFX_BASE_URL || 'https://www.ifxtrades.com' }}

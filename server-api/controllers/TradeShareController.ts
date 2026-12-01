@@ -44,25 +44,95 @@ export class TradeShareController {
         return;
       }
 
-      const {
-        symbol = "XAUUSD",
-        direction = "BUY",
-        lots,
-        entryPrice,
-        exitPrice,
-        pnl,
-        pnlPct,
-        winRate,
-        profitFactor,
-        totalTrades,
-      } = req.body as Record<string, unknown>;
+      const body = (req.body || {}) as Record<string, unknown>;
+      const requestedTradeId =
+        typeof body.tradeId === "string" && body.tradeId.trim() ? body.tradeId.trim() : null;
+      const requestedSymbol =
+        typeof body.symbol === "string" && body.symbol.trim()
+          ? body.symbol.trim().toUpperCase()
+          : null;
+      const requestedDirection =
+        typeof body.direction === "string" && body.direction.trim()
+          ? body.direction.trim().toUpperCase()
+          : null;
 
-      // Generate a URL-safe 12-char hash
-      const payload = `${user.id}:${symbol}:${direction}:${pnl}:${Date.now()}`;
+      const { data: dbTrades, error: tradesErr } = await supabaseAdmin
+        .from("journal_trades")
+        .select("id, ticket_number, symbol, direction, lots, open_price, close_price, pnl, close_time")
+        .eq("user_id", user.id)
+        .order("close_time", { ascending: false })
+        .limit(2000);
+
+      if (tradesErr) {
+        logger.error(`[TradeShare] query trades error: ${tradesErr.message}`);
+        res.status(503).json({ success: false, error: "Unable to verify journal trades right now." });
+        return;
+      }
+
+      const trades = (dbTrades || []) as Array<Record<string, unknown>>;
+      if (trades.length === 0) {
+        res.status(400).json({
+          success: false,
+          error: "At least one recorded trade in your Tradebook is required before generating a verified share card.",
+        });
+        return;
+      }
+
+      let targetTrade: Record<string, unknown> | undefined;
+      if (requestedTradeId) {
+        targetTrade = trades.find((t) => String(t.id) === requestedTradeId);
+        if (!targetTrade) {
+          res.status(404).json({
+            success: false,
+            error: "Trade not found in your authenticated Tradebook ledger.",
+          });
+          return;
+        }
+      } else if (requestedSymbol) {
+        targetTrade =
+          trades.find(
+            (t) =>
+              String(t.symbol || "").toUpperCase() === requestedSymbol &&
+              (!requestedDirection || String(t.direction || "").toUpperCase() === requestedDirection)
+          ) || trades[0];
+      } else {
+        targetTrade = trades[0];
+      }
+
+      // Compute track-record KPIs strictly server-side from verified journal_trades rows
+      let wins = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+      for (const t of trades) {
+        const val = Number(t.pnl ?? 0);
+        if (!Number.isFinite(val)) continue;
+        if (val > 0) {
+          wins += 1;
+          grossProfit += val;
+        } else if (val < 0) {
+          grossLoss += Math.abs(val);
+        }
+      }
+      const computedTotalTrades = trades.length;
+      const computedWinRate = Number(((wins / computedTotalTrades) * 100).toFixed(2));
+      const computedProfitFactor =
+        grossLoss > 0
+          ? Number((grossProfit / grossLoss).toFixed(2))
+          : grossProfit > 0
+            ? 99.9
+            : 0;
+
+      const symbol = String(targetTrade.symbol || "XAUUSD").toUpperCase();
+      const direction = String(targetTrade.direction || "BUY").toUpperCase();
+      const lots = targetTrade.lots != null ? Number(targetTrade.lots) : null;
+      const entryPrice = targetTrade.open_price != null ? Number(targetTrade.open_price) : null;
+      const exitPrice = targetTrade.close_price != null ? Number(targetTrade.close_price) : null;
+      const pnlNum = Number(targetTrade.pnl ?? 0);
+
+      // Generate a URL-safe 14-char cryptographic hash anchored to server-verified values
+      const payload = `${user.id}:${String(targetTrade.id || "")}:${symbol}:${direction}:${pnlNum}:${computedWinRate}:${computedTotalTrades}:${Date.now()}`;
       const hash = crypto.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
 
-      // Auto-assign badge
-      const pnlNum = Number(pnl ?? 0);
       const badge =
         pnlNum >= 500 ? "🏆 Elite Execution" :
         pnlNum >= 200 ? "🥇 Pro Desk" :
@@ -76,16 +146,16 @@ export class TradeShareController {
         .from("shared_trade_cards")
         .upsert({
           hash,
-          symbol: String(symbol).toUpperCase(),
-          direction: String(direction).toUpperCase(),
-          lots: lots != null ? Number(lots) : null,
-          entry_price: entryPrice != null ? Number(entryPrice) : null,
-          exit_price: exitPrice != null ? Number(exitPrice) : null,
+          symbol,
+          direction,
+          lots,
+          entry_price: entryPrice,
+          exit_price: exitPrice,
           pnl: pnlNum,
-          pnl_pct: pnlPct != null ? Number(pnlPct) : null,
-          win_rate: winRate != null ? Number(winRate) : null,
-          profit_factor: profitFactor != null ? Number(profitFactor) : null,
-          total_trades: totalTrades != null ? Number(totalTrades) : null,
+          pnl_pct: null,
+          win_rate: computedWinRate,
+          profit_factor: computedProfitFactor,
+          total_trades: computedTotalTrades,
           badge,
         }, { onConflict: "hash" });
 

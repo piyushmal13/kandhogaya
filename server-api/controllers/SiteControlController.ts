@@ -4,6 +4,7 @@ import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { isCloudinaryConfigured, uploadMediaToCloudinary } from "../services/mediaAssetService";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
+import { verifyCrmEndpointAccess, type VerifyCrmAccessOptions } from "../utils/crmAccess";
 
 export interface HomepageSiteConfig {
   hero_eyebrow: string;
@@ -70,14 +71,22 @@ export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
   },
 };
 
-function isAuthorizedAdmin(req: Request): boolean {
-  const crmPrincipal = (req as { crmPrincipal?: { authorized?: boolean } }).crmPrincipal;
-  if (crmPrincipal?.authorized) return true;
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  if (adminSecret.length >= 8 && provided === adminSecret) return true;
-  const user = (req as { user?: { role?: string } }).user;
-  return Boolean(user && ["admin", "agent", "sales_agent"].includes(String(user.role || "")));
+async function enforceSiteControlAccess(
+  req: Request,
+  res: Response,
+  options: VerifyCrmAccessOptions
+): Promise<boolean> {
+  const verdict = await verifyCrmEndpointAccess(req, options);
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      data: null,
+      error: verdict.error || "Unauthorized",
+      meta: {},
+    });
+    return false;
+  }
+  return true;
 }
 
 async function ensureSiteControlTables() {
@@ -182,8 +191,7 @@ export class SiteControlController {
   }
 
   static async getAdminSiteConfig(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+    if (!(await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] }))) {
       return;
     }
     const config = await readSiteConfigFromStorage();
@@ -191,8 +199,7 @@ export class SiteControlController {
   }
 
   static async saveAdminSiteConfig(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+    if (!(await enforceSiteControlAccess(req, res, { requireFullAdmin: true }))) {
       return;
     }
     try {
@@ -247,8 +254,7 @@ export class SiteControlController {
   }
 
   static async listMediaAssets(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+    if (!(await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] }))) {
       return;
     }
     try {
@@ -285,8 +291,7 @@ export class SiteControlController {
   }
 
   static async uploadMediaAsset(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+    if (!(await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] }))) {
       return;
     }
     try {
@@ -356,8 +361,7 @@ export class SiteControlController {
   }
 
   static async deleteMediaAsset(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+    if (!(await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] }))) {
       return;
     }
     try {
@@ -500,8 +504,7 @@ export class SiteControlController {
   }
 
   static async adminListProAlerts(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
+    if (!(await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] }))) {
       return;
     }
     try {

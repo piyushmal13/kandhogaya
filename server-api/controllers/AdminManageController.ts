@@ -1,21 +1,23 @@
 import { Request, Response } from "express";
 import { supabaseAdmin as supabase } from "../utils/supabase";
 import { logger } from "../config";
+import { verifyCrmEndpointAccess, type CrmModulePermission } from "../utils/crmAccess";
 
-/** Validates owner/staff CRM session OR x-admin-key header */
-function authorizeAdmin(req: Request, res: Response): boolean {
-  const crmPrincipal = (req as { crmPrincipal?: { authorized?: boolean } }).crmPrincipal;
-  if (crmPrincipal?.authorized) return true;
-  const user = (req as { user?: { role?: string } }).user;
-  if (user && ["admin", "agent", "sales_agent"].includes(String(user.role || ""))) return true;
-
-  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  if (adminKey && provided === adminKey) {
-    return true;
+/** Validates owner/staff CRM session with granular permission OR x-admin-key header */
+async function authorizeAdmin(
+  req: Request,
+  res: Response,
+  permission: CrmModulePermission = "dashboard"
+): Promise<boolean> {
+  const verdict = await verifyCrmEndpointAccess(req, { permission });
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      error: verdict.error || "Unauthorized — owner email or admin key required.",
+    });
+    return false;
   }
-  res.status(401).json({ error: "Unauthorized — owner email or admin key required." });
-  return false;
+  return true;
 }
 
 // ── Generic CRUD helpers ───────────────────────────────────────────────────────
@@ -57,7 +59,7 @@ export const AdminManageController = {
 
   // ── WEBINAR SPONSORS ──────────────────────────────────────────────────────
   getSponsors: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await fetchAll("webinar_sponsors");
       if (error) throw error;
@@ -69,7 +71,7 @@ export const AdminManageController = {
   },
 
   createSponsor: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await insertRow("webinar_sponsors", req.body);
       if (error) throw error;
@@ -80,7 +82,7 @@ export const AdminManageController = {
   },
 
   updateSponsor: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await updateRow("webinar_sponsors", req.params.id, req.body);
       if (error) throw error;
@@ -91,7 +93,7 @@ export const AdminManageController = {
   },
 
   deleteSponsor: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { error } = await deleteRow("webinar_sponsors", req.params.id);
       if (error) throw error;
@@ -103,7 +105,7 @@ export const AdminManageController = {
 
   // ── EXECUTION PARTNERS ────────────────────────────────────────────────────
   getPartners: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await fetchAll("execution_partners");
       if (error) throw error;
@@ -114,7 +116,7 @@ export const AdminManageController = {
   },
 
   createPartner: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await insertRow("execution_partners", req.body);
       if (error) throw error;
@@ -125,7 +127,7 @@ export const AdminManageController = {
   },
 
   updatePartner: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await updateRow("execution_partners", req.params.id, req.body);
       if (error) throw error;
@@ -137,7 +139,7 @@ export const AdminManageController = {
 
   // ── CAMPAIGNS ─────────────────────────────────────────────────────────────
   getCampaigns: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await fetchAll("campaigns");
       if (error) throw error;
@@ -148,7 +150,7 @@ export const AdminManageController = {
   },
 
   createCampaign: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await insertRow("campaigns", req.body);
       if (error) throw error;
@@ -159,7 +161,7 @@ export const AdminManageController = {
   },
 
   updateCampaign: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { data, error } = await updateRow("campaigns", req.params.id, req.body);
       if (error) throw error;
@@ -170,7 +172,7 @@ export const AdminManageController = {
   },
 
   deleteCampaign: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const { error } = await deleteRow("campaigns", req.params.id);
       if (error) throw error;
@@ -182,7 +184,7 @@ export const AdminManageController = {
 
   // ── LEADS FEED ────────────────────────────────────────────────────────────
   getLeads: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "leads"))) return;
     try {
       let q = supabase
         .from("leads")
@@ -205,7 +207,7 @@ export const AdminManageController = {
 
   // ── CRM MUTATIONS (admin-key protected; return only confirmed database rows) ──
   createLead: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "leads"))) return;
     try {
       const body = crmObject(req.body);
       const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
@@ -260,7 +262,7 @@ export const AdminManageController = {
   },
 
   updateLeadStage: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "leads"))) return;
     try {
       const stage = typeof req.body?.stage === "string" ? req.body.stage : "";
       if (!(CRM_LEAD_STAGES as readonly string[]).includes(stage)) {
@@ -300,7 +302,7 @@ export const AdminManageController = {
   },
 
   addLeadActivity: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "leads"))) return;
     try {
       const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
       if (!note || note.length > 2000) {
@@ -337,7 +339,7 @@ export const AdminManageController = {
   },
 
   createCrmPartner: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "sponsors"))) return;
     try {
       const body = crmObject(req.body);
       const brokerName = typeof body.broker_name === "string" ? body.broker_name.trim() : "";
@@ -387,7 +389,7 @@ export const AdminManageController = {
 
   // ── DASHBOARD STATS ───────────────────────────────────────────────────────
   getDashboard: async (req: Request, res: Response) => {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res, "dashboard"))) return;
     try {
       const now = new Date().toISOString();
       const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();

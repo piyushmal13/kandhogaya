@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { createAuthedClient, supabaseAdmin } from "./supabase";
 import { logger } from "../config";
+import { authenticate } from "../middleware/auth";
 
 /**
  * The owner identity is configuration, not source code. Set CRM_OWNER_EMAIL in
@@ -158,7 +159,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
         crmReq.user = {
           ...authUser,
           email,
-          role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : "agent",
+          role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : staffRole.toLowerCase(),
           crmRole: staffRole,
           crmPermissions: permissions,
         };
@@ -199,7 +200,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
           crmReq.user = {
             ...authUser,
             email,
-            role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : "agent",
+            role: staffRole === "OWNER" || staffRole === "ADMIN" ? "admin" : staffRole.toLowerCase(),
             crmRole: staffRole,
             crmPermissions: permissions,
           };
@@ -248,7 +249,15 @@ export async function resolveOwnerUserId(): Promise<string | null> {
       .select("id")
       .eq("email", getOwnerEmail())
       .maybeSingle();
-    return data?.id ? String(data.id) : null;
+    if (data?.id) return String(data.id);
+
+    const { data: fallbackAdmin } = await supabaseAdmin
+      .from("users")
+      .select("id")
+      .eq("role", "admin")
+      .limit(1)
+      .maybeSingle();
+    return fallbackAdmin?.id ? String(fallbackAdmin.id) : null;
   } catch (err) {
     logger.warn({ err }, "CRM owner identity lookup failed");
     return null;
@@ -348,4 +357,109 @@ export const getCrmSession = async (req: Request, res: Response): Promise<void> 
     error: null,
     meta: {},
   });
+};
+
+export interface VerifyCrmAccessOptions {
+  permission?: CrmModulePermission | CrmModulePermission[];
+  requireFullAdmin?: boolean;
+  allowLegacySalesAgent?: boolean;
+}
+
+/**
+ * Granular authorization guard for Admin/Ops/CRM endpoints.
+ * Enforces owner/ADMIN status for privileged mutations and per-module permissions
+ * for invited staff seats instead of mapping non-admin seats to generic "agent".
+ */
+export async function verifyCrmEndpointAccess(
+  req: Request,
+  options: VerifyCrmAccessOptions = {}
+): Promise<{ ok: boolean; status: 200 | 401 | 403; error?: string; principal?: CrmPrincipal }> {
+  const crmReq = req as CrmAuthedRequest;
+  const principal = crmReq.crmPrincipal ?? (await resolveCrmPrincipal(req));
+  crmReq.crmPrincipal = principal;
+
+  const requiredPerms = Array.isArray(options.permission)
+    ? options.permission
+    : options.permission
+      ? [options.permission]
+      : [];
+
+  if (principal.authorized) {
+    const isFullAdmin =
+      principal.isOwner ||
+      principal.role === "OWNER" ||
+      principal.role === "ADMIN" ||
+      principal.permissions.includes("all");
+
+    if (options.requireFullAdmin && !isFullAdmin) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Forbidden: admin or owner privileges required.",
+        principal,
+      };
+    }
+
+    if (requiredPerms.length > 0 && !isFullAdmin) {
+      const hasAny = requiredPerms.some((p) => hasCrmPermission(principal, p));
+      if (!hasAny) {
+        return {
+          ok: false,
+          status: 403,
+          error: `Forbidden: requires ${requiredPerms.join(" or ")} permission.`,
+          principal,
+        };
+      }
+    }
+
+    return { ok: true, status: 200, principal };
+  }
+
+  // Fallback for direct controller unit tests that populate req.user without JWT header
+  const user = crmReq.user as
+    | { role?: string; crmRole?: string; crmPermissions?: CrmModulePermission[] }
+    | undefined;
+  if (user) {
+    if (user.crmRole) {
+      const upper = user.crmRole.toUpperCase();
+      const perms = Array.isArray(user.crmPermissions) ? user.crmPermissions : [];
+      const isFull = upper === "OWNER" || upper === "ADMIN" || perms.includes("all");
+      if (options.requireFullAdmin && !isFull) {
+        return { ok: false, status: 403, error: "Forbidden: admin or owner privileges required." };
+      }
+      if (requiredPerms.length > 0 && !isFull) {
+        const hasAny = requiredPerms.some((p) => perms.includes(p));
+        if (!hasAny) {
+          return { ok: false, status: 403, error: `Forbidden: requires ${requiredPerms.join(" or ")} permission.` };
+        }
+      }
+      return { ok: true, status: 200 };
+    }
+
+    const legacyRole = String(user.role || "").toLowerCase();
+    if (legacyRole === "admin") {
+      return { ok: true, status: 200 };
+    }
+    if (options.allowLegacySalesAgent && legacyRole === "sales_agent" && !options.requireFullAdmin) {
+      return { ok: true, status: 200 };
+    }
+    return { ok: false, status: 403, error: "Forbidden: insufficient role privileges." };
+  }
+
+  return { ok: false, status: 401, error: "Unauthorized" };
+}
+
+export const allowAdminOrAuth = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  const crmReq = req as CrmAuthedRequest;
+  const principal = crmReq.crmPrincipal ?? (await resolveCrmPrincipal(req));
+  crmReq.crmPrincipal = principal;
+  if (principal.authorized) {
+    next();
+    return;
+  }
+  await authenticate(req, res, next);
 };

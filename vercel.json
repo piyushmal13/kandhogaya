@@ -63,6 +63,10 @@
       "destination": "/api/seo/news-sitemap.xml"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/seo/sitemap.xml"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api"
     },
@@ -75,8 +79,8 @@
       "destination": "https://fjvuzgkctuwmkhajmgeo.supabase.co/:path*"
     },
     {
-      "source": "/((?!api/|go/).*)",
-      "destination": "/index.html"
+      "source": "/((?!api/|go/|assets/|generated/|supabase-proxy/|.*\\.[a-zA-Z0-9]{2,6}$).*)",
+      "destination": "/api/seo/render?path=/$1"
     }
   ]
 }

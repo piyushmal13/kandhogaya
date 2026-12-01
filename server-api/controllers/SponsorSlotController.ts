@@ -21,6 +21,8 @@ import {
   sanitizeEditorialText,
 } from "../services/validationPipeline";
 import { supabaseAdmin } from "../utils/supabase";
+import { verifyCrmEndpointAccess } from "../utils/crmAccess";
+import { extractRequestContext } from "../utils/requestContext";
 
 export type SponsorDealStatus = "active" | "paused" | "scheduled" | "ended";
 
@@ -418,21 +420,18 @@ function isWithinFlightWindow(deal: SponsorDealRecord, nowMs: number): boolean {
   return true;
 }
 
-function isAuthorizedAdmin(req: Request): boolean {
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const provided =
-    typeof req.headers["x-admin-key"] === "string"
-      ? req.headers["x-admin-key"].trim()
-      : "";
-  if (adminSecret.length >= 8 && provided === adminSecret) {
-    return true;
+async function enforceSponsorAccess(req: Request, res: Response): Promise<boolean> {
+  const verdict = await verifyCrmEndpointAccess(req, { permission: "sponsors" });
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      data: null,
+      error: verdict.error || "Unauthorized",
+      meta: {},
+    });
+    return false;
   }
-  const user = (req as AuthenticatedRequest).user;
-  return Boolean(
-    user &&
-      typeof user.role === "string" &&
-      ["admin", "agent", "sales_agent"].includes(user.role)
-  );
+  return true;
 }
 
 async function ensureSponsorDealsSchema(): Promise<{
@@ -925,13 +924,7 @@ export class SponsorSlotController {
    * Admin-protected per-deal & per-placement performance analytics.
    */
   static async getTelemetrySummary(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized",
-        meta: {},
-      });
+    if (!(await enforceSponsorAccess(req, res))) {
       return;
     }
 
@@ -1145,13 +1138,7 @@ export class SponsorSlotController {
    * Lists all Turso sponsor deals (and active fallback state) for CRM management.
    */
   static async adminListDeals(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized",
-        meta: {},
-      });
+    if (!(await enforceSponsorAccess(req, res))) {
       return;
     }
 
@@ -1183,13 +1170,7 @@ export class SponsorSlotController {
    * Creates or updates a performance-marketing sponsor deal in Turso `crm_sponsor_deals`.
    */
   static async adminUpsertDeal(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized",
-        meta: {},
-      });
+    if (!(await enforceSponsorAccess(req, res))) {
       return;
     }
 
@@ -1489,13 +1470,7 @@ export class SponsorSlotController {
    * Toggles a deal status cleanly between `active` and `paused`.
    */
   static async adminToggleDeal(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized",
-        meta: {},
-      });
+    if (!(await enforceSponsorAccess(req, res))) {
       return;
     }
 
@@ -1589,13 +1564,7 @@ export class SponsorSlotController {
    * Removes a sponsor deal from Turso `crm_sponsor_deals`.
    */
   static async adminDeleteDeal(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({
-        success: false,
-        data: null,
-        error: "Unauthorized",
-        meta: {},
-      });
+    if (!(await enforceSponsorAccess(req, res))) {
       return;
     }
 

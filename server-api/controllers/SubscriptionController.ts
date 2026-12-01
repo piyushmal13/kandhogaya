@@ -1,10 +1,16 @@
 import { Request, Response } from "express";
+import { eq } from "drizzle-orm";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
+import { verifyCrmEndpointAccess } from "../utils/crmAccess";
+import { extractRequestContext } from "../utils/requestContext";
+import { captureLead } from "../services/leadIntakeService";
+import { crmCouponsOffload, ensureOffloadSchema, getOffloadDb } from "../../src/lib/db/client";
+import { recordServerTelemetry } from "./TelemetryController";
 
 export interface CouponRecord {
   code: string;
-  discountPct: number; // 1 - 100
+  discountPct: number;
   maxUses: number;
   usedCount: number;
   active: boolean;
@@ -17,13 +23,12 @@ export interface ProSubscriptionRecord {
   plan: string;
   source: "crypto" | "coupon" | "admin_grant";
   couponCode?: string | null;
+  txHash?: string | null;
+  nowpaymentsPaymentId?: string | null;
   startedAt: string;
   expiresAt: string;
   active: boolean;
 }
-
-const COUPONS_KEY = "ifx_crm_coupons";
-const SUBS_KEY = "ifx_crm_subscriptions";
 
 let memoryCoupons: CouponRecord[] = [
   {
@@ -38,33 +43,74 @@ let memoryCoupons: CouponRecord[] = [
 ];
 let memorySubs: ProSubscriptionRecord[] = [];
 
-async function loadSettingArray<T>(key: string, fallback: T[]): Promise<T[]> {
-  try {
-    const { data } = await supabaseAdmin
-      .from("site_settings")
-      .select("value")
-      .eq("key", key)
-      .maybeSingle();
-    if (data && typeof data.value === "string") {
-      const parsed = JSON.parse(data.value);
-      if (Array.isArray(parsed)) return parsed as T[];
-    } else if (data && Array.isArray(data.value)) {
-      return data.value as T[];
-    }
-  } catch {
-    // non-fatal fallback to memory
-  }
-  return fallback;
+function normalizeCouponRow(row: Record<string, any>): CouponRecord {
+  return {
+    code: String(row.code || "").trim().toUpperCase(),
+    discountPct: Number(row.discount_pct ?? row.discountPct ?? 20),
+    maxUses: Number(row.max_uses ?? row.maxUses ?? 100),
+    usedCount: Number(row.used_count ?? row.usedCount ?? 0),
+    active: row.active !== false && row.active !== 0,
+    expiresAt: row.expires_at ?? row.expiresAt ?? null,
+    createdAt: row.created_at ?? row.createdAt ?? new Date().toISOString(),
+  };
 }
 
-async function saveSettingArray<T>(key: string, items: T[]): Promise<void> {
-  try {
-    await supabaseAdmin
-      .from("site_settings")
-      .upsert({ key, value: JSON.stringify(items) }, { onConflict: "key" });
-  } catch {
-    // memory already updated
+function isCouponValid(c: CouponRecord): boolean {
+  if (!c.active) return false;
+  if (c.maxUses > 0 && c.usedCount >= c.maxUses) return false;
+  if (c.expiresAt) {
+    const exp = Date.parse(c.expiresAt);
+    if (Number.isFinite(exp) && exp < Date.now()) return false;
   }
+  return true;
+}
+
+async function listAllCoupons(): Promise<CouponRecord[]> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("crm_coupons")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (!error && Array.isArray(data) && data.length > 0) {
+      return data.map(normalizeCouponRow);
+    }
+  } catch {
+    // fallback to Turso / memory
+  }
+
+  try {
+    await ensureOffloadSchema();
+    const db = getOffloadDb();
+    if (db) {
+      const rows = await db.select().from(crmCouponsOffload);
+      if (rows.length > 0) {
+        return rows.map((r) => normalizeCouponRow(r as unknown as Record<string, any>));
+      }
+    }
+  } catch {
+    // fallback to memory
+  }
+
+  return memoryCoupons;
+}
+
+async function findCouponByCode(code: string): Promise<CouponRecord | null> {
+  const clean = code.trim().toUpperCase();
+  if (!clean) return null;
+  try {
+    const { data, error } = await supabaseAdmin
+      .from("crm_coupons")
+      .select("*")
+      .ilike("code", clean)
+      .maybeSingle();
+    if (!error && data) {
+      return normalizeCouponRow(data);
+    }
+  } catch {
+    // fallback below
+  }
+  const all = await listAllCoupons();
+  return all.find((c) => c.code.toUpperCase() === clean) || null;
 }
 
 export async function getActiveSubscriptionForEmail(
@@ -72,9 +118,58 @@ export async function getActiveSubscriptionForEmail(
 ): Promise<ProSubscriptionRecord | null> {
   const clean = email.trim().toLowerCase();
   if (!clean) return null;
-  const subs = await loadSettingArray<ProSubscriptionRecord>(SUBS_KEY, memorySubs);
   const now = Date.now();
-  const active = subs.find(
+
+  try {
+    const { data } = await supabaseAdmin
+      .from("journal_subscriptions")
+      .select("*")
+      .ilike("email", clean)
+      .eq("status", "active")
+      .maybeSingle();
+    if (data && data.expires_at && Date.parse(data.expires_at) > now) {
+      return {
+        email: clean,
+        plan: String(data.plan || "tradebook_10_monthly"),
+        source: (data.source || "crypto") as ProSubscriptionRecord["source"],
+        couponCode: data.coupon_code || null,
+        txHash: data.tx_hash || null,
+        nowpaymentsPaymentId: data.nowpayments_payment_id || null,
+        startedAt: String(data.started_at || data.updated_at || new Date().toISOString()),
+        expiresAt: String(data.expires_at),
+        active: true,
+      };
+    }
+  } catch {
+    // Fall back to user_entitlements or memory cache
+  }
+
+  try {
+    const { data: ent } = await supabaseAdmin
+      .from("user_entitlements")
+      .select("*")
+      .ilike("email", clean)
+      .eq("active", true)
+      .order("expires_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (ent && ent.expires_at && Date.parse(ent.expires_at) > now) {
+      return {
+        email: clean,
+        plan: "tradebook_10_monthly",
+        source: (ent.source || "crypto") as ProSubscriptionRecord["source"],
+        couponCode: ent.coupon_code || null,
+        txHash: ent.tx_hash || null,
+        startedAt: String(ent.granted_at || new Date().toISOString()),
+        expiresAt: String(ent.expires_at),
+        active: true,
+      };
+    }
+  } catch {
+    // non-fatal
+  }
+
+  const active = memorySubs.find(
     (s) =>
       s.email.toLowerCase() === clean &&
       s.active &&
@@ -87,12 +182,12 @@ export async function getActiveSubscriptionForEmail(
 export async function grant30DaySubscription(
   email: string,
   source: ProSubscriptionRecord["source"],
-  couponCode?: string | null
+  couponCode?: string | null,
+  extra?: { txHash?: string | null; nowpaymentsPaymentId?: string | null; network?: string | null }
 ): Promise<ProSubscriptionRecord> {
   const clean = email.trim().toLowerCase();
-  const subs = await loadSettingArray<ProSubscriptionRecord>(SUBS_KEY, memorySubs);
   const now = new Date();
-  const existing = subs.find((s) => s.email.toLowerCase() === clean);
+  const existing = await getActiveSubscriptionForEmail(clean);
   const baseMs =
     existing && existing.active && Date.parse(existing.expiresAt) > now.getTime()
       ? Date.parse(existing.expiresAt)
@@ -104,46 +199,78 @@ export async function grant30DaySubscription(
     plan: "tradebook_10_monthly",
     source,
     couponCode: couponCode || null,
+    txHash: extra?.txHash || null,
+    nowpaymentsPaymentId: extra?.nowpaymentsPaymentId || null,
     startedAt: existing?.startedAt || now.toISOString(),
     expiresAt,
     active: true,
   };
 
-  const next = [updated, ...subs.filter((s) => s.email.toLowerCase() !== clean)];
-  memorySubs = next;
-  await saveSettingArray(SUBS_KEY, next);
-  return updated;
-}
+  memorySubs = [updated, ...memorySubs.filter((s) => s.email.toLowerCase() !== clean)];
 
-function isCouponValid(c: CouponRecord): boolean {
-  if (!c.active) return false;
-  if (c.maxUses > 0 && c.usedCount >= c.maxUses) return false;
-  if (c.expiresAt && Number.isFinite(Date.parse(c.expiresAt)) && Date.parse(c.expiresAt) <= Date.now()) {
-    return false;
+  try {
+    await supabaseAdmin.from("journal_subscriptions").upsert(
+      {
+        email: clean,
+        plan: updated.plan,
+        source: updated.source,
+        coupon_code: updated.couponCode,
+        tx_hash: updated.txHash,
+        nowpayments_payment_id: updated.nowpaymentsPaymentId,
+        status: "active",
+        started_at: updated.startedAt,
+        expires_at: updated.expiresAt,
+        updated_at: now.toISOString(),
+      },
+      { onConflict: "email" }
+    );
+  } catch (err: any) {
+    logger.warn({ err: err?.message }, "[SubscriptionController] journal_subscriptions upsert skipped");
   }
-  return true;
+
+  try {
+    await supabaseAdmin.from("user_entitlements").insert({
+      email: clean,
+      product_slug: "tradebook-pro-monthly",
+      source: updated.source,
+      tx_hash: updated.txHash,
+      network: extra?.network || null,
+      coupon_code: updated.couponCode,
+      nowpayments_payment_id: updated.nowpaymentsPaymentId,
+      active: true,
+      expires_at: updated.expiresAt,
+    });
+  } catch {
+    // user_entitlements may enforce unique user_id on older schema; journal_subscriptions remains primary
+  }
+
+  return updated;
 }
 
 export const SubscriptionController = {
   validateCoupon: async (req: Request, res: Response) => {
     try {
-      const code = String((req.body || {}).code || "").trim().toUpperCase();
+      const code = String(req.query.code || req.body?.code || "").trim().toUpperCase();
       if (!code) {
         return res.status(400).json({ success: false, data: null, error: "Coupon code is required.", meta: {} });
       }
-      const coupons = await loadSettingArray<CouponRecord>(COUPONS_KEY, memoryCoupons);
-      const found = coupons.find((c) => c.code.toUpperCase() === code);
+      const found = await findCouponByCode(code);
       if (!found || !isCouponValid(found)) {
-        return res.status(404).json({ success: false, data: null, error: "Invalid or expired coupon code.", meta: {} });
+        return res.status(404).json({
+          success: false,
+          data: null,
+          error: "Coupon code is invalid, expired, or fully redeemed.",
+          meta: {},
+        });
       }
-      const baseAmount = Number((req.body || {}).amount || 10);
-      const finalAmount = Math.max(0, Number((baseAmount * (1 - found.discountPct / 100)).toFixed(2)));
+      const discountedPriceUsd = Number((10 * (1 - found.discountPct / 100)).toFixed(2));
       return res.json({
         success: true,
         data: {
           code: found.code,
           discountPct: found.discountPct,
-          finalAmountUsd: finalAmount,
+          discountedPriceUsd,
+          freeUnlock: found.discountPct === 100,
         },
         error: null,
         meta: {},
@@ -172,44 +299,87 @@ export const SubscriptionController = {
         });
       }
 
-      const coupons = await loadSettingArray<CouponRecord>(COUPONS_KEY, memoryCoupons);
-      const idx = coupons.findIndex((c) => c.code.toUpperCase() === code);
-      if (idx < 0 || !isCouponValid(coupons[idx])) {
-        return res.status(404).json({
-          success: false,
-          data: null,
-          error: "Invalid, expired, or exhausted coupon code.",
-          meta: {},
-        });
-      }
-
-      const coupon = coupons[idx];
-      if (coupon.discountPct < 100) {
-        return res.status(400).json({
-          success: false,
-          data: null,
-          error: `Coupon ${coupon.code} gives ${coupon.discountPct}% off at crypto checkout.`,
-          meta: {},
-        });
-      }
-
-      coupons[idx] = { ...coupon, usedCount: coupon.usedCount + 1 };
-      memoryCoupons = coupons;
-      await saveSettingArray(COUPONS_KEY, coupons);
-
-      const sub = await grant30DaySubscription(email, "coupon", coupon.code);
+      // 1. Attempt atomic Postgres RPC redemption first
+      let redeemed = false;
       try {
-        await supabaseAdmin.from("leads").insert([{
-          full_name: email.split("@")[0],
-          email,
-          lead_type: "tradebook_pro_coupon",
-          source_channel: "coupon_redeem",
-          status: "converted",
-          metadata: { coupon_code: coupon.code, expires_at: sub.expiresAt },
-        }]);
+        const { data: rpcData, error: rpcErr } = await supabaseAdmin.rpc("redeem_crm_coupon", {
+          p_code: code,
+          p_email: email,
+          p_source: "coupon_redeem",
+          p_require_full_discount: true,
+        });
+        if (!rpcErr && rpcData && typeof rpcData === "object") {
+          const outcome = rpcData as { ok?: boolean; error?: string; status?: number };
+          if (!outcome.ok) {
+            return res.status(outcome.status || 400).json({
+              success: false,
+              data: null,
+              error: outcome.error || "Invalid, expired, or exhausted coupon code.",
+              meta: {},
+            });
+          }
+          redeemed = true;
+        }
       } catch {
-        // non-fatal mirror
+        // Fallback below when RPC is not yet applied
       }
+
+      if (!redeemed) {
+        const idx = memoryCoupons.findIndex((c) => c.code.toUpperCase() === code);
+        const coupon = idx >= 0 ? memoryCoupons[idx] : await findCouponByCode(code);
+        if (!coupon || !isCouponValid(coupon)) {
+          return res.status(404).json({
+            success: false,
+            data: null,
+            error: "Invalid, expired, or exhausted coupon code.",
+            meta: {},
+          });
+        }
+        if (coupon.discountPct < 100) {
+          return res.status(400).json({
+            success: false,
+            data: null,
+            error: `Coupon ${coupon.code} gives ${coupon.discountPct}% off at crypto checkout.`,
+            meta: {},
+          });
+        }
+        if (idx >= 0) {
+          memoryCoupons[idx] = { ...coupon, usedCount: coupon.usedCount + 1 };
+        }
+        try {
+          await supabaseAdmin
+            .from("crm_coupons")
+            .update({ used_count: coupon.usedCount + 1, updated_at: new Date().toISOString() })
+            .eq("code", coupon.code);
+        } catch {
+          // ignore
+        }
+      }
+
+      const sub = await grant30DaySubscription(email, "coupon", code);
+      const ctx = extractRequestContext(req);
+      const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : undefined;
+
+      void captureLead({
+        email,
+        full_name: email.split("@")[0],
+        lead_type: "manual_10_pass",
+        source_channel: "coupon_redeem",
+        notes: `Tradebook Pro unlocked via 100% CRM coupon ${code}`,
+        metadata: {
+          coupon_code: code,
+          expires_at: sub.expiresAt,
+          visitor_id: visitorId || null,
+          ip: ctx.ip,
+          ip_hash: ctx.ipHash,
+          country: ctx.country,
+          city: ctx.city,
+          user_agent: ctx.userAgent,
+        },
+      });
+      void recordServerTelemetry(req, [
+        { visitor_id: visitorId, email, event_type: "coupon_redeem", cta_label: code, path: "/journal" },
+      ]);
 
       return res.json({
         success: true,
@@ -227,16 +397,24 @@ export const SubscriptionController = {
     }
   },
 
-  listCoupons: async (_req: Request, res: Response) => {
-    const coupons = await loadSettingArray<CouponRecord>(COUPONS_KEY, memoryCoupons);
+  listCoupons: async (req: Request, res: Response) => {
+    const access = await verifyCrmEndpointAccess(req, { permission: "coupons" });
+    if (!access.ok) {
+      return res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
+    }
+    const coupons = await listAllCoupons();
     return res.json({ success: true, data: coupons, error: null, meta: {} });
   },
 
   upsertCoupon: async (req: Request, res: Response) => {
+    const access = await verifyCrmEndpointAccess(req, { permission: "coupons" });
+    if (!access.ok) {
+      return res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
+    }
     const body = (req.body || {}) as Record<string, unknown>;
     const code = String(body.code || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
-    const discountPct = Math.min(100, Math.max(1, Number(body.discountPct || 20)));
-    const maxUses = Math.max(0, Number(body.maxUses || 100));
+    const discountPct = Math.min(100, Math.max(1, Number(body.discountPct ?? body.discount_pct ?? 20)));
+    const maxUses = Math.max(0, Number(body.maxUses ?? body.max_uses ?? 100));
     const active = body.active !== false;
     const expiresAt = typeof body.expiresAt === "string" && body.expiresAt.trim() ? body.expiresAt.trim() : null;
 
@@ -244,40 +422,125 @@ export const SubscriptionController = {
       return res.status(400).json({ success: false, data: null, error: "Coupon code must be at least 3 characters.", meta: {} });
     }
 
-    const coupons = await loadSettingArray<CouponRecord>(COUPONS_KEY, memoryCoupons);
-    const existingIdx = coupons.findIndex((c) => c.code === code);
+    const existing = await findCouponByCode(code);
+    const nowIso = new Date().toISOString();
     const nextItem: CouponRecord = {
       code,
       discountPct,
       maxUses,
-      usedCount: existingIdx >= 0 ? coupons[existingIdx].usedCount : 0,
+      usedCount: existing?.usedCount ?? 0,
       active,
       expiresAt,
-      createdAt: existingIdx >= 0 ? coupons[existingIdx].createdAt : new Date().toISOString(),
+      createdAt: existing?.createdAt || nowIso,
     };
-    const next = existingIdx >= 0
-      ? coupons.map((c, i) => (i === existingIdx ? nextItem : c))
-      : [nextItem, ...coupons];
-    memoryCoupons = next;
-    await saveSettingArray(COUPONS_KEY, next);
+
+    try {
+      await supabaseAdmin.from("crm_coupons").upsert(
+        {
+          code: nextItem.code,
+          discount_pct: nextItem.discountPct,
+          max_uses: nextItem.maxUses,
+          used_count: nextItem.usedCount,
+          active: nextItem.active,
+          expires_at: nextItem.expiresAt,
+          updated_at: nowIso,
+        },
+        { onConflict: "code" }
+      );
+    } catch {
+      // ignore if table offline
+    }
+
+    try {
+      await ensureOffloadSchema();
+      const db = getOffloadDb();
+      if (db) {
+        await db
+          .insert(crmCouponsOffload)
+          .values({
+            code: nextItem.code,
+            discountPct: nextItem.discountPct,
+            maxUses: nextItem.maxUses,
+            usedCount: nextItem.usedCount,
+            active: nextItem.active,
+            expiresAt: nextItem.expiresAt,
+            createdAt: nextItem.createdAt,
+          })
+          .onConflictDoUpdate({
+            target: crmCouponsOffload.code,
+            set: {
+              discountPct: nextItem.discountPct,
+              maxUses: nextItem.maxUses,
+              active: nextItem.active,
+              expiresAt: nextItem.expiresAt,
+            },
+          });
+      }
+    } catch {
+      // ignore
+    }
+
+    memoryCoupons = [nextItem, ...memoryCoupons.filter((c) => c.code !== code)];
     return res.json({ success: true, data: nextItem, error: null, meta: {} });
   },
 
   deleteCoupon: async (req: Request, res: Response) => {
+    const access = await verifyCrmEndpointAccess(req, { permission: "coupons" });
+    if (!access.ok) {
+      return res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
+    }
     const code = String(req.params.code || "").trim().toUpperCase();
-    const coupons = await loadSettingArray<CouponRecord>(COUPONS_KEY, memoryCoupons);
-    const next = coupons.filter((c) => c.code !== code);
-    memoryCoupons = next;
-    await saveSettingArray(COUPONS_KEY, next);
+    try {
+      await supabaseAdmin.from("crm_coupons").delete().ilike("code", code);
+    } catch {
+      // non-fatal
+    }
+    try {
+      const db = getOffloadDb();
+      if (db) await db.delete(crmCouponsOffload).where(eq(crmCouponsOffload.code, code));
+    } catch {
+      // non-fatal
+    }
+    memoryCoupons = memoryCoupons.filter((c) => c.code !== code);
     return res.json({ success: true, data: { deleted: code }, error: null, meta: {} });
   },
 
-  listSubscriptions: async (_req: Request, res: Response) => {
-    const subs = await loadSettingArray<ProSubscriptionRecord>(SUBS_KEY, memorySubs);
-    return res.json({ success: true, data: subs, error: null, meta: {} });
+  listSubscriptions: async (req: Request, res: Response) => {
+    const access = await verifyCrmEndpointAccess(req, { permission: "coupons" });
+    if (!access.ok) {
+      return res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
+    }
+    try {
+      const { data, error } = await supabaseAdmin
+        .from("journal_subscriptions")
+        .select("*")
+        .order("updated_at", { ascending: false })
+        .limit(200);
+      if (!error && Array.isArray(data)) {
+        const mapped: ProSubscriptionRecord[] = data.map((row: any) => ({
+          email: String(row.email || ""),
+          plan: String(row.plan || "tradebook_10_monthly"),
+          source: (row.source || "crypto") as ProSubscriptionRecord["source"],
+          couponCode: row.coupon_code || null,
+          txHash: row.tx_hash || null,
+          nowpaymentsPaymentId: row.nowpayments_payment_id || null,
+          startedAt: String(row.started_at || row.updated_at || ""),
+          expiresAt: String(row.expires_at || ""),
+          active: row.status === "active",
+        }));
+        return res.json({ success: true, data: mapped, error: null, meta: {} });
+      }
+    } catch {
+      // fall through
+    }
+    return res.json({ success: true, data: memorySubs, error: null, meta: {} });
   },
 
   manageSubscription: async (req: Request, res: Response) => {
+    const access = await verifyCrmEndpointAccess(req, { permission: "coupons" });
+    if (!access.ok) {
+      return res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
+    }
     const body = (req.body || {}) as Record<string, unknown>;
     const email = String(body.email || "").trim().toLowerCase();
     const action = String(body.action || "grant_30d");
@@ -286,10 +549,19 @@ export const SubscriptionController = {
     }
 
     if (action === "revoke") {
-      const subs = await loadSettingArray<ProSubscriptionRecord>(SUBS_KEY, memorySubs);
-      const next = subs.map((s) => (s.email.toLowerCase() === email ? { ...s, active: false } : s));
-      memorySubs = next;
-      await saveSettingArray(SUBS_KEY, next);
+      try {
+        await supabaseAdmin
+          .from("journal_subscriptions")
+          .update({ status: "revoked", updated_at: new Date().toISOString() })
+          .ilike("email", email);
+        await supabaseAdmin
+          .from("user_entitlements")
+          .update({ active: false, updated_at: new Date().toISOString() })
+          .ilike("email", email);
+      } catch {
+        // non-fatal
+      }
+      memorySubs = memorySubs.map((s) => (s.email.toLowerCase() === email ? { ...s, active: false } : s));
       return res.json({ success: true, data: { email, active: false }, error: null, meta: {} });
     }
 

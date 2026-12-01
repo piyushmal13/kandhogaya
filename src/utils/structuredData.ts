@@ -31,7 +31,7 @@ export const educationalOrganizationSchema = () => ({
   name: "IFXTrades",
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
-  description: "Quantitative trading infrastructure, Tradebook Pro analytics, Micro News research, and custom MQL5 engineering platform.",
+  description: "Institutional trading intelligence, Tradebook Pro analytics, macro research briefings, and white-box algorithmic engineering platform.",
   sameAs: [BRANDING.whatsappUrl],
 });
 
@@ -44,6 +44,14 @@ export const websiteSchema = () => ({
   publisher: {
     "@id": "https://www.ifxtrades.com/#organization",
   },
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE_URL}/search?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
 });
 
 export const siteNavigationSchema = () => ({
@@ -51,30 +59,103 @@ export const siteNavigationSchema = () => ({
   "@graph": [
     {
       "@type": "SiteNavigationElement",
-      "name": "Algorithm Marketplace",
-      "description": "Explore institutional-grade MT5 trading systems and quantitative expert advisors (EAs).",
-      "url": `${SITE_URL}/marketplace`
+      name: "Tradebook Pro ($10/mo)",
+      description: "Automated MT5 execution journal, Mae/Mfe forensics, AI execution debriefs, and pre-news risk guardrails.",
+      url: `${SITE_URL}/journal`,
     },
     {
       "@type": "SiteNavigationElement",
-      "name": "Institutional Research",
-      "description": "Read deep-dive forex research, gold market structures, and systematic trading briefings.",
-      "url": `${SITE_URL}/blog`
+      name: "Market Intelligence & News",
+      description: "Live FX, Gold (XAUUSD), and central bank macro analysis with scenario levels and FAQ briefs.",
+      url: `${SITE_URL}/intelligence`,
     },
     {
       "@type": "SiteNavigationElement",
-      "name": "Custom Algorithm Engineering",
-      "description": "Commission bespoke client-specified MT4/MT5 and Python execution algorithms with transparent test criteria.",
-      "url": `${SITE_URL}/algorithms`
+      name: "Economic Calendar",
+      description: "Live CPI, FOMC, NFP, ECB, and BoJ high-impact release schedule with real-time countdowns.",
+      url: `${SITE_URL}/calendar`,
     },
     {
       "@type": "SiteNavigationElement",
-      "name": "Contact Support Portal",
-      "description": "Establish direct channels with quantitative analysts and licensing representatives.",
-      "url": `${SITE_URL}/contact`
-    }
-  ]
+      name: "10 Forex Calculators",
+      description: "Position size, pip value, margin, prop-firm drawdown, Kelly edge, and swap calculators.",
+      url: `${SITE_URL}/calculators`,
+    },
+    {
+      "@type": "SiteNavigationElement",
+      name: "Free Strategy Risk Auditor",
+      description: "Automated MQL4, MQL5, Python, and PineScript risk auditing for <4.5% prop-firm compliance.",
+      url: `${SITE_URL}/auditor`,
+    },
+    {
+      "@type": "SiteNavigationElement",
+      name: "Verified Broker Directory",
+      description: "Compare regulated raw ECN broker spreads, commissions, and execution specifications side-by-side.",
+      url: `${SITE_URL}/brokers`,
+    },
+    {
+      "@type": "SiteNavigationElement",
+      name: "Trading Academy & Webinars",
+      description: "100% free Track 01 trading manual, sponsored macro briefings, and quantitative workshops.",
+      url: `${SITE_URL}/academy`,
+    },
+    {
+      "@type": "SiteNavigationElement",
+      name: "Custom Algo Engineering",
+      description: "Bespoke client-specified MQL4, MQL5, Python, PineScript, and cTrader software engineering.",
+      url: `${SITE_URL}/algorithms`,
+    },
+  ],
 });
+
+export const newsArticleSchema = (article: {
+  id?: string;
+  headline: string;
+  description?: string;
+  summary?: string;
+  url?: string;
+  imageUrl?: string;
+  publishedAt: string;
+  modifiedAt?: string;
+  section?: string;
+  category?: string;
+}) => {
+  const canonicalUrl =
+    article.url ||
+    (article.id ? `${SITE_URL}/intelligence/${encodeURIComponent(article.id)}` : `${SITE_URL}/intelligence`);
+  const desc = (article.description || article.summary || article.headline).slice(0, 200);
+  const rawImg = article.imageUrl || `${SITE_URL}/logo.png`;
+  const img = rawImg.startsWith("http") ? rawImg : `${SITE_URL}${rawImg}`;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: article.headline.slice(0, 110),
+    description: desc,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": canonicalUrl,
+    },
+    image: [img],
+    datePublished: article.publishedAt,
+    dateModified: article.modifiedAt || article.publishedAt,
+    articleSection: article.section || article.category || "Forex & Macro Intelligence",
+    author: {
+      "@type": "Organization",
+      name: "IFXTrades Quantitative Research Desk",
+      url: SITE_URL,
+    },
+    publisher: {
+      "@type": "Organization",
+      "@id": "https://www.ifxtrades.com/#organization",
+      name: BRANDING.name,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/logo.png`,
+      },
+    },
+  };
+};
 
 
 export const breadcrumbSchema = (
@@ -186,8 +267,8 @@ export const productSchema = (product: {
   "@type": "Product",
   name: product.name,
   description: product.description,
-  url: `${SITE_URL}/marketplace`,
-  category: product.category || "Trading Algorithm",
+  url: `${SITE_URL}/journal`,
+  category: product.category || "Quantitative Trading Software",
   brand: {
     "@type": "Brand",
     name: BRANDING.name,
@@ -251,42 +332,6 @@ export const eventSchema = (webinar: {
     price: webinar.is_paid ? webinar.price : 0,
     priceCurrency: "USD",
     availability: "https://schema.org/InStock",
-  },
-});
-
-export const newsArticleSchema = (item: {
-  id: string;
-  headline: string;
-  summary: string;
-  imageUrl: string;
-  publishedAt: string;
-  category?: string;
-}) => ({
-  "@context": "https://schema.org",
-  "@type": "NewsArticle",
-  mainEntityOfPage: {
-    "@type": "WebPage",
-    "@id": `${SITE_URL}/intelligence/${encodeURIComponent(item.id)}`,
-  },
-  headline: item.headline,
-  description: item.summary.slice(0, 200),
-  image: [item.imageUrl.startsWith("http") ? item.imageUrl : `${SITE_URL}${item.imageUrl}`],
-  datePublished: item.publishedAt,
-  dateModified: item.publishedAt,
-  articleSection: item.category || "Forex & Gold Markets",
-  author: {
-    "@type": "Organization",
-    name: "IFXTrades Market Desk",
-    url: SITE_URL,
-  },
-  publisher: {
-    "@type": "Organization",
-    "@id": "https://www.ifxtrades.com/#organization",
-    name: BRANDING.name,
-    logo: {
-      "@type": "ImageObject",
-      url: `${SITE_URL}/logo.png`,
-    },
   },
 });
 

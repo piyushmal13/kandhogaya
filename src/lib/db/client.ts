@@ -153,6 +153,41 @@ export async function ensureOffloadSchema(): Promise<boolean> {
           verification_details_json TEXT,
           created_at TEXT NOT NULL
         )`,
+        `CREATE TABLE IF NOT EXISTS telemetry_events (
+          id TEXT PRIMARY KEY,
+          visitor_id TEXT NOT NULL,
+          session_id TEXT,
+          user_id TEXT,
+          person_id TEXT,
+          email TEXT,
+          event_type TEXT NOT NULL,
+          path TEXT,
+          referrer TEXT,
+          cta_label TEXT,
+          dwell_ms INTEGER,
+          ip_address TEXT,
+          ip_hash TEXT,
+          country TEXT,
+          region TEXT,
+          city TEXT,
+          user_agent TEXT,
+          device_type TEXT,
+          browser TEXT,
+          os TEXT,
+          utm_json TEXT,
+          metadata_json TEXT,
+          created_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_coupons (
+          code TEXT PRIMARY KEY,
+          discount_pct INTEGER NOT NULL,
+          max_uses INTEGER NOT NULL DEFAULT 100,
+          used_count INTEGER NOT NULL DEFAULT 0,
+          active INTEGER NOT NULL DEFAULT 1,
+          expires_at TEXT,
+          created_at TEXT NOT NULL
+        )`,
       ],
       "write"
     );

@@ -14,6 +14,8 @@ import { logger } from "../config";
 import { captureLead, normalizeEmail } from "../services/leadIntakeService";
 import { CrmService, CrmSegment } from "../../src/services/crmService";
 import { CrmAuthedRequest, resolveOwnerUserId } from "../utils/crmAccess";
+import { extractRequestContext } from "../utils/requestContext";
+import { recordServerTelemetry, stitchVisitorIdentity } from "./TelemetryController";
 
 const VALID_SEGMENTS: readonly CrmSegment[] = ["trader", "ib_partner", "b2b_client"];
 
@@ -69,12 +71,28 @@ export class IntakeController {
         return;
       }
 
+      const ctx = extractRequestContext(req);
+      const visitorId =
+        typeof body.visitor_id === "string"
+          ? body.visitor_id
+          : typeof req.headers["x-visitor-id"] === "string"
+            ? req.headers["x-visitor-id"]
+            : null;
       const result = await captureLead({
         ...(body as any),
         email,
         metadata: {
           ...((body.metadata as Record<string, unknown>) || {}),
-          user_agent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : null,
+          visitor_id: visitorId,
+          ip: ctx.ip,
+          ip_hash: ctx.ipHash,
+          country: ctx.country,
+          region: ctx.region,
+          city: ctx.city,
+          device_type: ctx.deviceType,
+          browser: ctx.browser,
+          os: ctx.os,
+          user_agent: ctx.userAgent,
         },
       });
 
@@ -83,6 +101,18 @@ export class IntakeController {
         envelopeError(res, 503, result.error || "Lead could not be persisted.", "INTAKE_PERSIST_FAILED");
         return;
       }
+
+      if (visitorId) {
+        void stitchVisitorIdentity({ visitorId, email, req });
+      }
+      void recordServerTelemetry(req, [
+        {
+          visitor_id: visitorId || undefined,
+          email,
+          event_type: "intake_submit",
+          cta_label: String(body.lead_type || body.leadType || "external"),
+        },
+      ]);
 
       void forwardToIntegrations({
         email,
@@ -128,7 +158,7 @@ export class IntakeController {
       let query = supabaseAdmin
         .from("crm_intake")
         .select(
-          "id, email, full_name, phone_or_telegram, lead_type, segment, source_channel, campaign_slug, sponsor_id, intent_score, intent_tier, intent_reasons, status, submission_count, first_seen_at, last_seen_at, promoted_contact_id, owner_note"
+          "id, email, full_name, phone_or_telegram, lead_type, segment, source_channel, campaign_slug, sponsor_id, intent_score, intent_tier, intent_reasons, status, submission_count, first_seen_at, last_seen_at, promoted_contact_id, owner_note, metadata_json, visitor_id, last_ip, last_country, last_region, last_city, last_user_agent, last_seen_path"
         )
         .order("intent_score", { ascending: false })
         .order("last_seen_at", { ascending: false })
@@ -225,8 +255,10 @@ export class IntakeController {
         : "trader";
 
       const crmService = new CrmService(supabaseAdmin);
+      const resolvedFullName =
+        (typeof body.name === "string" && body.name.trim()) || intake.full_name || intake.email;
       const contact = await crmService.createContact(ownerId, {
-        name: (typeof body.name === "string" && body.name.trim()) || intake.full_name || intake.email,
+        name: resolvedFullName,
         email: intake.email,
         phone_or_telegram: intake.phone_or_telegram || undefined,
         source: `intake:${intake.source_channel || "direct"}`,
@@ -245,8 +277,65 @@ export class IntakeController {
           sponsor_id: intake.sponsor_id,
           promoted_by: principal?.email || null,
           promoted_at: new Date().toISOString(),
+          visitor_id: intake.visitor_id || (intake.metadata_json as any)?.visitor_id || null,
+          last_ip: intake.last_ip || (intake.metadata_json as any)?.ip || null,
+          last_country: intake.last_country || (intake.metadata_json as any)?.country || null,
+          last_city: intake.last_city || (intake.metadata_json as any)?.city || null,
         },
       });
+
+      // Mirror / upsert canonical crm_persons row so Person360 & Unified CRM reflect promoted lead immediately
+      let promotedPersonId: string | null = null;
+      try {
+        const cleanEmail = String(intake.email || "").trim().toLowerCase();
+        const { data: existingPerson } = await supabaseAdmin
+          .from("crm_persons")
+          .select("id")
+          .eq("email_normalized", cleanEmail)
+          .maybeSingle();
+
+        const personPatch = {
+          full_name: resolvedFullName,
+          phone: intake.phone_or_telegram || null,
+          segment,
+          source_channel: intake.source_channel || "direct",
+          visitor_id: intake.visitor_id || (intake.metadata_json as any)?.visitor_id || null,
+          last_ip: intake.last_ip || (intake.metadata_json as any)?.ip || null,
+          last_ip_hash: intake.last_ip_hash || (intake.metadata_json as any)?.ip_hash || null,
+          last_country: intake.last_country || (intake.metadata_json as any)?.country || null,
+          last_region: intake.last_region || (intake.metadata_json as any)?.region || null,
+          last_city: intake.last_city || (intake.metadata_json as any)?.city || null,
+          last_user_agent: intake.last_user_agent || (intake.metadata_json as any)?.user_agent || null,
+        };
+
+        if (existingPerson?.id) {
+          promotedPersonId = String(existingPerson.id);
+          await supabaseAdmin.from("crm_persons").update(personPatch).eq("id", promotedPersonId);
+        } else {
+          const { data: insertedPerson } = await supabaseAdmin
+            .from("crm_persons")
+            .insert([
+              {
+                email: cleanEmail,
+                ...personPatch,
+                owner_email: principal?.email || null,
+              },
+            ])
+            .select("id")
+            .maybeSingle();
+          if (insertedPerson?.id) promotedPersonId = String(insertedPerson.id);
+        }
+
+        if (promotedPersonId && (intake.visitor_id || (intake.metadata_json as any)?.visitor_id)) {
+          await stitchVisitorIdentity({
+            visitorId: String(intake.visitor_id || (intake.metadata_json as any)?.visitor_id),
+            email: cleanEmail,
+            personId: promotedPersonId,
+          });
+        }
+      } catch (personErr: any) {
+        logger.warn({ err: personErr?.message }, "[IntakeController.promote] crm_persons sync skipped");
+      }
 
       const { error: updateError } = await supabaseAdmin
         .from("crm_intake")

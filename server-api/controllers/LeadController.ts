@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { logger } from "../config";
 import { captureLead } from "../services/leadIntakeService";
+import { extractRequestContext } from "../utils/requestContext";
+import { recordServerTelemetry, stitchVisitorIdentity } from "./TelemetryController";
 
 /**
  * Legacy universal lead endpoint (`POST /api/leads`).
@@ -41,11 +43,27 @@ export class LeadController {
   static async submitLead(req: Request, res: Response): Promise<void> {
     try {
       const body = (req.body || {}) as LeadSubmission;
+      const ctx = extractRequestContext(req);
+      const visitorId =
+        typeof (body as any).visitor_id === "string"
+          ? (body as any).visitor_id
+          : typeof req.headers["x-visitor-id"] === "string"
+            ? req.headers["x-visitor-id"]
+            : null;
       const result = await captureLead({
         ...body,
         metadata: {
           ...(body.metadata || {}),
-          user_agent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : null,
+          visitor_id: visitorId,
+          ip: ctx.ip,
+          ip_hash: ctx.ipHash,
+          country: ctx.country,
+          region: ctx.region,
+          city: ctx.city,
+          device_type: ctx.deviceType,
+          browser: ctx.browser,
+          os: ctx.os,
+          user_agent: ctx.userAgent,
         },
       });
 
@@ -60,6 +78,19 @@ export class LeadController {
         });
         return;
       }
+
+      if (visitorId) {
+        void stitchVisitorIdentity({ visitorId, email: body.email, req });
+      }
+      void recordServerTelemetry(req, [
+        {
+          visitor_id: visitorId || undefined,
+          email: body.email,
+          event_type: "lead_submit",
+          cta_label: String(body.lead_type || body.leadType || "external"),
+          path: typeof (body.metadata as any)?.path === "string" ? (body.metadata as any).path : undefined,
+        },
+      ]);
 
       res.status(201).json({
         success: true,

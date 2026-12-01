@@ -19,15 +19,15 @@ IFXTrades (Est. 2018) is an **Institutional Forex Intelligence, Quantitative Sof
 
 ## 3. Zero Proprietary Black-Box Bots Rule
 Never market or mention "get-rich-quick" black-box proprietary trading bots:
-- **FORBIDDEN TERMS:** `CHIMERA`, `CHIMERA EA`, `ifxBTCBOT`, or any claim of "guaranteed returns".
+- **FORBIDDEN TERMS:** `CHIMERA`, `CHIMERA EA`, `ifxBTCBOT`, `QuantX`, pre-made retail bot sales, fake datacenter/ping claims (`Equinix`, `NY4/LD4`, `sub-millisecond`, `Sub-12ms`), or any claim of "guaranteed returns".
 - **AUTHORIZED COMMERCIAL OFFERINGS ONLY:**
-  1. **Automated Tradebook & Execution Diary** (`/tradebook`, `$10 Starter Pass`): Systematic risk logging, non-Gaussian position sizing formulas, and economic calendar web app access.
-  2. **Bespoke White-Box Algo Engineering** (`/algorithms`): Custom client-specified MQL5/MT5, MT4, and Python execution algorithms built to transparent client specifications.
+  1. **Automated Tradebook & Execution Diary** (`/journal`, Free Starter + `$10/mo` Pro Pass): Systematic risk logging, non-Gaussian position sizing formulas, quant diagnostics, AI debriefs (30/mo), MT5 risk guardrails (`.mq5`/`.ex5`), and economic calendar access.
+  2. **Bespoke White-Box Algo Engineering** (`/algorithms`): Custom client-specified MQL4, MQL5/MT5, Python, TradingView PineScript, and cTrader cBot / FIX execution algorithms built to transparent client specifications.
   3. **Free AI Strategy Risk Auditor** (`/auditor`): Automated code analysis auditing algorithms for prop firm survival (<4.5% drawdown), slippage tolerance, and macro event filters.
-  4. **Institutional Macro Wire & Desk Briefings** (`/intelligence`): Autonomous RSS + AI macro analysis and central bank policy sentiment.
-  5. **Sponsored Sunday Live Webinars** (`/academy`): Institutional market breakdowns co-branded with vetted session sponsors.
-  6. **Vetted Master-IB Execution Partners** (`/partners`, `/marketplace`): Tier-1 regulated broker counterparties with raw ECN spreads and volume rebate tiers.
-  7. **B2B Broker Growth & Liquidity Pilots** (`/brokers`, `/solutions`): High-volume corridor acquisition and IB network infrastructure.
+  4. **Institutional Macro Wire & SEO Desk Briefings** (`/intelligence`): Autonomous RSS + AI macro analysis, central bank policy sentiment, and long-form research briefings.
+  5. **Sponsored Sunday Live Webinars** (`/academy`, `/webinars`): Institutional market breakdowns co-branded with vetted session sponsors.
+  6. **Vetted Master-IB Execution Partners** (`/partners`, `/brokers`): Tier-1 regulated broker counterparties with raw ECN spreads and volume rebate tiers.
+  7. **B2B Broker Growth & Liquidity Pilots** (`/brokers`): High-volume corridor acquisition and IB network infrastructure.
 
 ---
 

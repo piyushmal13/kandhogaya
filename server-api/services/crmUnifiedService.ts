@@ -849,10 +849,28 @@ export async function getPerson360(personId: string): Promise<Record<string, unk
   if (email) {
     const { data } = await supabaseAdmin
       .from("crm_intake")
-      .select("id, email, full_name, lead_type, segment, source_channel, campaign_slug, sponsor_id, intent_score, intent_tier, intent_reasons, status, submission_count, first_seen_at, last_seen_at")
+      .select("id, email, full_name, lead_type, segment, source_channel, campaign_slug, sponsor_id, intent_score, intent_tier, intent_reasons, status, submission_count, first_seen_at, last_seen_at, visitor_id, last_ip, last_country, last_region, last_city, last_user_agent, last_seen_path")
       .eq("email_normalized", email.trim().toLowerCase())
       .maybeSingle();
     intake = (data as Record<string, unknown> | null) ?? null;
+  }
+
+  let telemetry: Record<string, unknown>[] = [];
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const visitorId = (person as any).visitor_id ? String((person as any).visitor_id) : null;
+    const filters = [`person_id.eq.${personId}`];
+    if (cleanEmail) filters.push(`email_normalized.eq.${cleanEmail}`);
+    if (visitorId) filters.push(`visitor_id.eq.${visitorId}`);
+    const { data: telRows } = await supabaseAdmin
+      .from("telemetry_events")
+      .select("id, event_type, path, cta_label, dwell_ms, ip_address, ip_hash, country, region, city, timezone, device_type, browser, os, referrer, created_at")
+      .or(filters.join(","))
+      .order("created_at", { ascending: false })
+      .limit(120);
+    if (Array.isArray(telRows)) telemetry = telRows as Record<string, unknown>[];
+  } catch {
+    // non-fatal
   }
 
   const legacyContact = email
@@ -872,6 +890,7 @@ export async function getPerson360(personId: string): Promise<Record<string, unk
     tasks: tasks || [],
     consents: consents || [],
     attribution: attribution || [],
+    telemetry,
     intake,
     contact: legacyContact.data || null,
   };

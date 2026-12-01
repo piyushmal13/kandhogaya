@@ -12,15 +12,34 @@ import {
   dispatchWebhookEvent,
 } from "../../src/services/integrationsService";
 import { logger } from "../config";
+import { supabaseAdmin } from "../utils/supabase";
+import { resolveCrmPrincipal, resolveOwnerUserId, type CrmAuthedRequest } from "../utils/crmAccess";
 
-function getAuthenticatedUserId(req: Request): string | null {
+async function getAuthenticatedUserId(req: Request): Promise<string | null> {
+  const crmReq = req as CrmAuthedRequest;
+  const principal = crmReq.crmPrincipal ?? (await resolveCrmPrincipal(req));
+  crmReq.crmPrincipal = principal;
+
+  if (principal.authorized) {
+    if (principal.authMethod === "admin_key" || principal.authMethod === "email_staff") {
+      return (await resolveOwnerUserId()) || principal.userId || null;
+    }
+    if (principal.userId) return principal.userId;
+    return await resolveOwnerUserId();
+  }
+
   const user = (req as any).user;
   return user?.id || user?.sub || null;
 }
 
 function getCrmService(req: Request): CrmService {
+  const crmReq = req as CrmAuthedRequest;
+  const principal = crmReq.crmPrincipal;
+  if (principal?.authorized && (principal.authMethod === "admin_key" || principal.authMethod === "email_staff")) {
+    return new CrmService(supabaseAdmin);
+  }
   const authedClient = (req as any).supabase;
-  return new CrmService(authedClient);
+  return new CrmService(authedClient || supabaseAdmin);
 }
 
 export class CrmController {
@@ -28,7 +47,7 @@ export class CrmController {
 
   static async getContacts(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -56,7 +75,7 @@ export class CrmController {
 
   static async createContact(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -116,7 +135,7 @@ export class CrmController {
 
   static async getContactById(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -145,7 +164,7 @@ export class CrmController {
 
   static async updateContact(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -169,7 +188,7 @@ export class CrmController {
 
   static async deleteContact(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -195,7 +214,7 @@ export class CrmController {
 
   static async getDeals(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -222,7 +241,7 @@ export class CrmController {
 
   static async createDeal(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -264,7 +283,7 @@ export class CrmController {
 
   static async getDealById(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -293,7 +312,7 @@ export class CrmController {
 
   static async updateDeal(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -338,7 +357,7 @@ export class CrmController {
 
   static async deleteDeal(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -364,7 +383,7 @@ export class CrmController {
 
   static async getActivities(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -392,7 +411,7 @@ export class CrmController {
 
   static async createActivity(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -429,7 +448,7 @@ export class CrmController {
 
   static async convertContactToDeal(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -475,7 +494,7 @@ export class CrmController {
 
   static async dispatchManualEvent(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -534,7 +553,7 @@ export class CrmController {
 
   static async getMetrics(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -675,7 +694,7 @@ export class CrmController {
 
   static async getDealsRegister(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -700,7 +719,7 @@ export class CrmController {
 
   static async getFollowUps(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -721,7 +740,7 @@ export class CrmController {
 
   static async createFollowUp(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -755,7 +774,7 @@ export class CrmController {
 
   static async updateFollowUp(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;
@@ -788,7 +807,7 @@ export class CrmController {
 
   static async deleteFollowUp(req: Request, res: Response): Promise<void> {
     try {
-      const ownerId = getAuthenticatedUserId(req);
+      const ownerId = await getAuthenticatedUserId(req);
       if (!ownerId) {
         res.status(401).json({ success: false, data: null, error: "Unauthorized: Missing user identity", meta: {} });
         return;

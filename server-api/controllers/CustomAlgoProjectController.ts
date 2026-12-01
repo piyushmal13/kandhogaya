@@ -113,9 +113,24 @@ export function generateProjectReference(): string {
 }
 
 function verifyStaffAuth(req: Request): { isAuthorized: boolean; isUnauthorized: boolean; user?: any } {
+  const crmPrincipal = (req as { crmPrincipal?: { authorized?: boolean; isOwner?: boolean; role?: string; permissions?: string[]; email?: string; userId?: string | null } }).crmPrincipal;
+  if (crmPrincipal?.authorized) {
+    const isAdminOrAlgos =
+      crmPrincipal.isOwner ||
+      crmPrincipal.role === "OWNER" ||
+      crmPrincipal.role === "ADMIN" ||
+      crmPrincipal.permissions?.includes("all") ||
+      crmPrincipal.permissions?.includes("algos");
+    return {
+      isAuthorized: Boolean(isAdminOrAlgos),
+      isUnauthorized: false,
+      user: { id: crmPrincipal.userId || "admin-system", email: crmPrincipal.email || "admin@ifxtrades.com", role: crmPrincipal.role },
+    };
+  }
+
   const adminKey = req.headers["x-admin-key"] as string | undefined;
-  const configuredSecret = process.env.ADMIN_SECRET_KEY;
-  const isKeyValid = Boolean(configuredSecret) && adminKey === configuredSecret;
+  const configuredSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+  const isKeyValid = configuredSecret.length >= 8 && adminKey?.trim() === configuredSecret;
 
   if (isKeyValid) {
     return { isAuthorized: true, isUnauthorized: false, user: { id: "admin-system", email: "admin@ifxtrades.com", role: "admin" } };
@@ -126,7 +141,13 @@ function verifyStaffAuth(req: Request): { isAuthorized: boolean; isUnauthorized:
     return { isAuthorized: false, isUnauthorized: true };
   }
 
-  if (user && ["admin", "agent", "sales_agent"].includes(user.role)) {
+  if (user?.crmRole) {
+    const perms = Array.isArray(user.crmPermissions) ? user.crmPermissions : [];
+    const allowed = ["OWNER", "ADMIN"].includes(String(user.crmRole).toUpperCase()) || perms.includes("all") || perms.includes("algos");
+    return { isAuthorized: allowed, isUnauthorized: false, user };
+  }
+
+  if (user && ["admin", "sales_agent"].includes(user.role)) {
     return { isAuthorized: true, isUnauthorized: false, user };
   }
 

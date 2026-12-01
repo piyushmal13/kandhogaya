@@ -39,7 +39,7 @@ const NAMED_HTML_ENTITIES: ReadonlyMap<string, string> = new Map<string, string>
 ]);
 
 const FORBIDDEN_BRANDING_PATTERN =
-  "(?<![a-zA-Z0-9_])(?:CHIMERA EA|CHIMERA|ifxBTCBOT|guaranteed returns|guaranteed profit|Equinix NY4 Campus|IFX Trades International Ltd\\.?|DUBAI\\s*·\\s*LONDON\\s*·\\s*BANGKOK\\s*·\\s*SINGAPORE)(?![a-zA-Z0-9_])";
+  "(?<![a-zA-Z0-9_])(?:CHIMERA EA|CHIMERA|ifxBTCBOT|QuantX|Equinix NY4 Campus|Equinix|NY4\\s*\\/?\\s*LD4|sub-millisecond|Sub-12ms|guaranteed returns|guaranteed profit|forex signals|IFX Trades International Ltd\\.?|DUBAI\\s*·\\s*LONDON\\s*·\\s*BANGKOK\\s*·\\s*SINGAPORE)(?![a-zA-Z0-9_])";
 
 const FORBIDDEN_BRANDING_TEST_REGEX = new RegExp(FORBIDDEN_BRANDING_PATTERN, "i");
 const FORBIDDEN_BRANDING_REPLACE_REGEX = new RegExp(FORBIDDEN_BRANDING_PATTERN, "gi");

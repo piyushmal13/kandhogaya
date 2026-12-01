@@ -31,6 +31,7 @@ import { getOwnerEmail } from "../utils/crmAccess";
 import { supabaseAdmin } from "../utils/supabase";
 import { BroadcastController } from "./BroadcastController";
 import { pingIndexNowUrls } from "./SeoController";
+import { generateAndPublishSeoNewsBatch } from "../services/seoEditorialService";
 
 export type N8nBridgeType = "blog" | "webinar" | "lead";
 
@@ -195,11 +196,21 @@ export function isCronOrAdminAuthorized(req: Request): boolean {
 
 function isAdminAuthorizedForStatus(req: Request): boolean {
   if (isCronOrAdminAuthorized(req)) return true;
+  const crmPrincipal = (req as { crmPrincipal?: { authorized?: boolean; isOwner?: boolean; role?: string; permissions?: string[] } }).crmPrincipal;
+  if (crmPrincipal?.authorized) {
+    return Boolean(
+      crmPrincipal.isOwner ||
+      crmPrincipal.role === "OWNER" ||
+      crmPrincipal.role === "ADMIN" ||
+      crmPrincipal.permissions?.includes("all") ||
+      crmPrincipal.permissions?.includes("ai_ops")
+    );
+  }
   const user = (req as AuthenticatedRequest).user;
   return Boolean(
     user &&
       typeof user.role === "string" &&
-      ["admin", "agent", "sales_agent"].includes(user.role)
+      user.role === "admin"
   );
 }
 
@@ -828,6 +839,14 @@ export class CronController {
         }
       );
 
+      // 90-day telemetry retention cleanup (non-blocking)
+      try {
+        const { pruneExpiredTelemetryEvents } = await import("./TelemetryController");
+        await pruneExpiredTelemetryEvents(90);
+      } catch {
+        // non-fatal
+      }
+
       const actions =
         result.tasks_escalated +
         result.intake_tasks_created +
@@ -872,6 +891,66 @@ export class CronController {
         details: { error: errMsg },
       });
 
+      res.status(500).json({
+        success: false,
+        data: { health },
+        error: errMsg,
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * GET|POST /api/cron/generate-seo-news
+   * Runs the 24/7 autonomous News SEO Writer (1,400-2,200w institutional briefings,
+   * 4 automated quality gates, Turso+Supabase persistence, IndexNow ping).
+   */
+  static async generateSeoNewsBriefs(req: Request, res: Response): Promise<void> {
+    if (!isCronOrAdminAuthorized(req)) {
+      res.status(401).json({
+        success: false,
+        data: null,
+        error: "Unauthorized cron trigger",
+        meta: {},
+      });
+      return;
+    }
+
+    const startedAt = Date.now();
+    try {
+      const requestedMax = Number(req.query.max || req.body?.max || 3);
+      const maxArticles = Number.isFinite(requestedMax) ? Math.min(5, Math.max(1, requestedMax)) : 3;
+      const result = await generateAndPublishSeoNewsBatch(maxArticles);
+
+      const health = await recordCronRunHealth({
+        jobName: "generate-seo-news",
+        status: result.published > 0 ? "PASS" : "WARN",
+        fetchedCount: result.created,
+        validatedCount: result.published,
+        rejectedCount: result.drafts,
+        verifiedReadback: result.published > 0,
+        durationMs: Date.now() - startedAt,
+        details: result,
+      });
+
+      res.status(200).json({
+        success: true,
+        data: { job: "generate-seo-news", ...result, health },
+        error: null,
+        meta: { maxArticles },
+      });
+    } catch (err: unknown) {
+      const errMsg = getErrorMessage(err, "generate-seo-news failed");
+      const health = await recordCronRunHealth({
+        jobName: "generate-seo-news",
+        status: "FAIL",
+        fetchedCount: 0,
+        validatedCount: 0,
+        rejectedCount: 0,
+        verifiedReadback: false,
+        durationMs: Date.now() - startedAt,
+        details: { error: errMsg },
+      });
       res.status(500).json({
         success: false,
         data: { health },

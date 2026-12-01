@@ -12,6 +12,9 @@ import { supabaseAdmin } from "../utils/supabase";
 import { USDT_NETWORKS, getNetworkById } from "../../src/config/cryptoAddresses";
 import { getOffloadDb, ensureOffloadSchema, cryptoCheckouts } from "../../src/lib/db/client";
 import { getActiveSubscriptionForEmail, grant30DaySubscription } from "./SubscriptionController";
+import { extractRequestContext } from "../utils/requestContext";
+import { captureLead } from "../services/leadIntakeService";
+import { recordServerTelemetry } from "./TelemetryController";
 
 const ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
@@ -182,29 +185,255 @@ async function verifyTrc20Transfer(opts: {
   }
 }
 
+function sortObjectKeys(obj: unknown): unknown {
+  if (Array.isArray(obj)) return obj.map(sortObjectKeys);
+  if (obj !== null && typeof obj === "object") {
+    return Object.keys(obj as Record<string, unknown>)
+      .sort()
+      .reduce<Record<string, unknown>>((acc, key) => {
+        acc[key] = sortObjectKeys((obj as Record<string, unknown>)[key]);
+        return acc;
+      }, {});
+  }
+  return obj;
+}
+
 export const PaymentController = {
   /**
    * GET /api/payments/crypto-config
    */
   getCryptoConfig: async (_req: Request, res: Response) => {
+    const nowpaymentsEnabled = Boolean(process.env.NOWPAYMENTS_API_KEY?.trim());
     res.status(200).json({
       success: true,
       data: {
-        mode: "NON_CUSTODIAL_CRYPTO_ONLY",
+        mode: nowpaymentsEnabled ? "NOWPAYMENTS_AND_ONCHAIN_RPC" : "NON_CUSTODIAL_CRYPTO_ONLY",
         fiat_enabled: false,
+        nowpayments_enabled: nowpaymentsEnabled,
         networks: USDT_NETWORKS,
         products: {
           tradebook_10_pass: {
             id: "tradebook_10_pass",
-            title: "IFX Sovereign Tradebook Pro Pass",
+            title: "IFX Tradebook Pro Pass ($10/month)",
             amount_usd: 10,
-            billing: "One-Time Pass",
+            billing: "$10 / 30-Day Rolling Pass",
           },
         },
       },
       error: null,
       meta: {},
     });
+  },
+
+  /**
+   * POST /api/payments/nowpayments/create
+   * Creates an automated NOWPayments USDT/USDC invoice when NOWPAYMENTS_API_KEY is configured,
+   * or returns direct non-custodial wallet checkout config deterministically when running RPC-only.
+   */
+  createNowPaymentsInvoice: async (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const email = String(body.email || "").trim().toLowerCase();
+      const productId = String(body.product_id || "tradebook_10_pass").trim();
+      const network = String(body.network || "usdttrc20").trim().toLowerCase();
+      const couponCode = typeof body.coupon_code === "string" ? body.coupon_code.trim().toUpperCase() : null;
+      const amountUsd = Math.max(1, Number(body.amount_usd || 10));
+
+      if (!email || !email.includes("@")) {
+        return res.status(400).json({ success: false, data: null, error: "Valid email is required.", meta: {} });
+      }
+
+      const orderId = `IFX-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+      const ctx = extractRequestContext(req);
+      const apiKey = (process.env.NOWPAYMENTS_API_KEY || "").trim();
+
+      if (!apiKey) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            mode: "onchain_rpc",
+            order_id: orderId,
+            amount_usd: amountUsd,
+            networks: USDT_NETWORKS,
+            message: "Direct non-custodial USDT/USDC transfer ready. Paste your TXID below for instant RPC confirmation.",
+          },
+          error: null,
+          meta: { provider: "onchain_rpc" },
+        });
+      }
+
+      const baseUrl =
+        process.env.PUBLIC_APP_URL?.trim() ||
+        `https://${req.headers.host || "www.ifxtrades.com"}`;
+
+      const npRes = await fetch("https://api.nowpayments.io/v1/invoice", {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          price_amount: amountUsd,
+          price_currency: "usd",
+          pay_currency: network === "bep20" ? "usdtbsc" : network === "polygon" ? "usdcmatic" : "usdttrc20",
+          order_id: orderId,
+          order_description: `${productId} (${email})`,
+          ipn_callback_url: `${baseUrl}/api/payments/nowpayments/ipn`,
+          success_url: `${baseUrl}/journal?upgrade=pro&order=${encodeURIComponent(orderId)}`,
+          cancel_url: `${baseUrl}/journal?upgrade=pro`,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+
+      const npJson: any = await npRes.json().catch(() => null);
+      if (!npRes.ok || !npJson?.invoice_url) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            mode: "onchain_rpc",
+            order_id: orderId,
+            amount_usd: amountUsd,
+            networks: USDT_NETWORKS,
+            message: npJson?.message || "Direct on-chain wallet verification available immediately.",
+          },
+          error: null,
+          meta: { provider: "onchain_rpc_fallback" },
+        });
+      }
+
+      try {
+        await supabaseAdmin.from("crypto_checkouts").upsert({
+          id: `chk_${crypto.randomUUID()}`,
+          product_id: productId,
+          email,
+          provider: "nowpayments",
+          network,
+          asset: "USDT",
+          amount_usd: amountUsd,
+          nowpayments_payment_id: String(npJson.id || ""),
+          order_id: orderId,
+          coupon_code: couponCode,
+          status: "pending",
+          verified_on_chain: false,
+          ip_address: ctx.ip,
+          ip_hash: ctx.ipHash,
+          geo_json: { country: ctx.country, region: ctx.region, city: ctx.city },
+          raw_payload: npJson,
+        });
+      } catch {
+        // non-fatal mirror
+      }
+
+      void captureLead({
+        email,
+        full_name: email.split("@")[0],
+        lead_type: "manual_10_pass",
+        source_channel: "nowpayments_invoice",
+        notes: `Initiated NOWPayments checkout ${orderId} ($${amountUsd})`,
+        metadata: { order_id: orderId, ip: ctx.ip, ip_hash: ctx.ipHash, country: ctx.country, city: ctx.city, user_agent: ctx.userAgent },
+      });
+
+      return res.status(201).json({
+        success: true,
+        data: {
+          mode: "nowpayments",
+          order_id: orderId,
+          invoice_id: String(npJson.id || ""),
+          invoice_url: npJson.invoice_url,
+          amount_usd: amountUsd,
+        },
+        error: null,
+        meta: { provider: "nowpayments" },
+      });
+    } catch (err: any) {
+      logger.warn({ err: err?.message }, "NOWPayments invoice creation error");
+      return res.status(200).json({
+        success: true,
+        data: {
+          mode: "onchain_rpc",
+          networks: USDT_NETWORKS,
+          message: "Use direct USDT/USDC wallet checkout below.",
+        },
+        error: null,
+        meta: { provider: "onchain_rpc_fallback" },
+      });
+    }
+  },
+
+  /**
+   * POST /api/payments/nowpayments/ipn
+   * Cryptographically verified HMAC-SHA512 webhook handler for NOWPayments settlement.
+   */
+  handleNowPaymentsIpn: async (req: Request, res: Response) => {
+    try {
+      const ipnSecret = (process.env.NOWPAYMENTS_IPN_SECRET || "").trim();
+      const sigHeader = String(req.headers["x-nowpayments-sig"] || "").trim().toLowerCase();
+      if (!ipnSecret || !sigHeader) {
+        return res.status(401).json({ success: false, data: null, error: "Missing IPN signature or secret.", meta: {} });
+      }
+
+      const sortedPayload = JSON.stringify(sortObjectKeys(req.body || {}));
+      const expectedSig = crypto.createHmac("sha512", ipnSecret).update(sortedPayload).digest("hex").toLowerCase();
+      const sigBuf = Buffer.from(sigHeader, "utf8");
+      const expBuf = Buffer.from(expectedSig, "utf8");
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        return res.status(401).json({ success: false, data: null, error: "Invalid NOWPayments IPN HMAC signature.", meta: {} });
+      }
+
+      const payload = (req.body || {}) as Record<string, any>;
+      const paymentStatus = String(payload.payment_status || "").toLowerCase();
+      const orderId = String(payload.order_id || "").trim();
+      const paymentId = String(payload.payment_id || payload.invoice_id || "").trim();
+      const desc = String(payload.order_description || "");
+      const emailMatch = desc.match(/\(([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\)/);
+      let email = emailMatch ? emailMatch[1].toLowerCase() : "";
+
+      if (!email && orderId) {
+        try {
+          const { data: chk } = await supabaseAdmin
+            .from("crypto_checkouts")
+            .select("email")
+            .eq("order_id", orderId)
+            .maybeSingle();
+          if (chk?.email) email = String(chk.email).toLowerCase();
+        } catch {
+          // ignore
+        }
+      }
+
+      const isPaid = paymentStatus === "finished" || paymentStatus === "confirmed";
+      try {
+        await supabaseAdmin
+          .from("crypto_checkouts")
+          .update({
+            status: isPaid ? "verified" : paymentStatus,
+            verified_on_chain: isPaid,
+            verified_at: isPaid ? new Date().toISOString() : null,
+            nowpayments_payment_id: paymentId || null,
+            raw_payload: payload,
+          })
+          .eq("order_id", orderId);
+      } catch {
+        // non-fatal
+      }
+
+      if (isPaid && email) {
+        await grant30DaySubscription(email, "crypto", null, { nowpaymentsPaymentId: paymentId });
+        void captureLead({
+          email,
+          full_name: email.split("@")[0],
+          lead_type: "manual_10_pass",
+          source_channel: "nowpayments_ipn",
+          tx_hash: paymentId,
+          notes: `NOWPayments IPN confirmed ${paymentStatus} for order ${orderId}`,
+        });
+      }
+
+      return res.status(200).json({ success: true, data: { received: true, status: paymentStatus }, error: null, meta: {} });
+    } catch (err: any) {
+      logger.error({ err: err?.message }, "NOWPayments IPN failure");
+      return res.status(500).json({ success: false, data: null, error: "IPN processing error.", meta: {} });
+    }
   },
 
   /**
@@ -308,8 +537,9 @@ export const PaymentController = {
 
       const checkoutId = `chk_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      const ctx = extractRequestContext(req);
 
-      // 3. Persist checkout record in Turso offload
+      // 3. Persist checkout record in Turso offload + Supabase crypto_checkouts
       if (db) {
         try {
           await db.insert(cryptoCheckouts).values({
@@ -331,29 +561,59 @@ export const PaymentController = {
         }
       }
 
-      // 4. Mirror lightweight settlement / lead record to Supabase (strictly wrapped in try/catch)
       try {
-        await supabaseAdmin.from("leads").insert([{
-          full_name: email.split("@")[0],
+        await supabaseAdmin.from("crypto_checkouts").insert({
+          id: checkoutId,
+          product_id: productId,
           email,
-          lead_type: productId === "tradebook_10_pass" ? "manual_10_pass" : "external",
-          source_channel: "crypto_checkout",
+          user_id: userId,
+          provider: "onchain_rpc",
+          network: network.id,
+          asset: network.asset,
+          wallet_address: network.address,
+          amount_usd: result.amountObservedUsd || expectedAmount,
           tx_hash: txHash,
-          status: result.verified ? "converted" : "payment_pending",
-          metadata: {
-            network: network.id,
-            asset: network.asset,
-            amount_usd: expectedAmount,
-            verified_on_chain: result.verified,
-            reason: result.reason,
-          },
-        }]);
+          status: result.status,
+          verified_on_chain: result.verified,
+          ip_address: ctx.ip,
+          ip_hash: ctx.ipHash,
+          geo_json: { country: ctx.country, region: ctx.region, city: ctx.city },
+          raw_payload: result,
+          verified_at: result.verified ? nowIso : null,
+        });
       } catch {
-        // Non-fatal mirror
+        // Non-fatal Supabase mirror
       }
 
+      // 4. Unified CRM intake + IP/Geo telemetry capture
+      const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : undefined;
+      void captureLead({
+        email,
+        full_name: email.split("@")[0],
+        lead_type: productId === "tradebook_10_pass" ? "manual_10_pass" : "external",
+        source_channel: "crypto_checkout",
+        tx_hash: txHash,
+        notes: `Crypto checkout (${network.id}): ${result.status} — ${result.reason}`,
+        metadata: {
+          network: network.id,
+          asset: network.asset,
+          amount_usd: expectedAmount,
+          verified_on_chain: result.verified,
+          reason: result.reason,
+          visitor_id: visitorId || null,
+          ip: ctx.ip,
+          ip_hash: ctx.ipHash,
+          country: ctx.country,
+          city: ctx.city,
+          user_agent: ctx.userAgent,
+        },
+      });
+      void recordServerTelemetry(req, [
+        { visitor_id: visitorId, email, event_type: "crypto_tx_submitted", cta_label: network.id, path: "/journal" },
+      ]);
+
       if (result.verified && email) {
-        await grant30DaySubscription(email, "crypto", null).catch(() => {});
+        await grant30DaySubscription(email, "crypto", null, { txHash, network: network.id }).catch(() => {});
       }
 
       return res.status(result.verified ? 200 : 202).json({

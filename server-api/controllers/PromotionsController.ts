@@ -8,6 +8,7 @@
 import { Request, Response } from "express";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
+import { verifyCrmEndpointAccess } from "../utils/crmAccess";
 
 interface CrmPromotion {
   id: string;
@@ -28,7 +29,7 @@ const DEFAULT_PROMOTIONS: CrmPromotion[] = [
     id: "d1000000-0000-0000-0000-000000000001",
     title: "Institutional Execution Partner Sponsorship",
     badge_text: "BROKER SPONSORSHIP",
-    offer_copy: "Trade with Raw 0.0 Pip ECN Spreads, Sub-12ms LD4 Execution, and get a $0 Free Algorithmic Risk Auditor Pass.",
+    offer_copy: "Trade with Raw 0.0 Pip ECN Spreads, Raw ECN Execution Architecture, and get a $0 Free Algorithmic Risk Auditor Pass.",
     cta_label: "View Partner Desk",
     cta_url: "/partners",
     target_segment: "all",
@@ -39,14 +40,18 @@ const DEFAULT_PROMOTIONS: CrmPromotion[] = [
   }
 ];
 
-function isAuthorizedAdmin(req: Request): boolean {
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const authHeader = (req.headers["x-admin-key"] || req.headers["authorization"] || "").toString().trim();
-  if (adminSecret.length >= 8 && (authHeader === adminSecret || authHeader === `Bearer ${adminSecret}`)) {
-    return true;
+async function enforceSponsorPermission(req: Request, res: Response): Promise<boolean> {
+  const verdict = await verifyCrmEndpointAccess(req, { permission: "sponsors", allowLegacySalesAgent: false });
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      data: null,
+      error: verdict.error || "Forbidden: Sponsor permission required",
+      meta: {},
+    });
+    return false;
   }
-  const user = (req as any).user;
-  return Boolean(user && ["admin", "agent", "sales_agent"].includes(user.role));
+  return true;
 }
 
 export class PromotionsController {
@@ -164,10 +169,7 @@ export class PromotionsController {
 
   static async createPromotion(req: Request, res: Response): Promise<void> {
     try {
-      if (!isAuthorizedAdmin(req)) {
-        res.status(403).json({ success: false, data: null, error: "Forbidden: Admin clearance required", meta: {} });
-        return;
-      }
+      if (!(await enforceSponsorPermission(req, res))) return;
 
       const { title, badge_text, offer_copy, cta_label, cta_url, target_segment, placement, is_active } = req.body || {};
       if (!title || !offer_copy || !cta_url) {
@@ -224,10 +226,7 @@ export class PromotionsController {
 
   static async updatePromotion(req: Request, res: Response): Promise<void> {
     try {
-      if (!isAuthorizedAdmin(req)) {
-        res.status(403).json({ success: false, data: null, error: "Forbidden: Admin clearance required", meta: {} });
-        return;
-      }
+      if (!(await enforceSponsorPermission(req, res))) return;
 
       const id = req.params.id;
       if (!id) {
@@ -279,10 +278,7 @@ export class PromotionsController {
 
   static async deletePromotion(req: Request, res: Response): Promise<void> {
     try {
-      if (!isAuthorizedAdmin(req)) {
-        res.status(403).json({ success: false, data: null, error: "Forbidden: Admin clearance required", meta: {} });
-        return;
-      }
+      if (!(await enforceSponsorPermission(req, res))) return;
 
       const id = req.params.id;
       if (!id) {

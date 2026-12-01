@@ -18,6 +18,8 @@
  */
 
 import express, { Request, Response, NextFunction } from "express";
+import helmet from "helmet";
+import compression from "compression";
 import jwt from "jsonwebtoken";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { ContentController } from "../server-api/controllers/ContentController";
@@ -26,7 +28,13 @@ import { MacroNewsController } from "../server-api/controllers/MacroNewsControll
 import { OperationsController } from "../server-api/controllers/OperationsController";
 import { AdminController } from "../server-api/controllers/AdminController";
 import { PaymentController } from "../server-api/controllers/PaymentController";
+import { StrategyAuditorController } from "../server-api/controllers/StrategyAuditorController";
+import { RequestController } from "../server-api/controllers/RequestController";
+import { TelemetryController, recordServerTelemetry } from "../server-api/controllers/TelemetryController";
+import { errorHandler, globalLimiter, sensitiveLimiter } from "../server-api/middleware";
+import { maintenanceGuard } from "../server-api/middleware/maintenance";
 import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
+import { attachCrmPrincipal, allowAdminOrAuth, requireCrmAccess, requireCrmPermission, getCrmSession } from "../server-api/utils/crmAccess";
 import { CrmController } from "../server-api/controllers/CrmController";
 import { CommunityController } from "../server-api/controllers/CommunityController";
 import { WebinarController } from "../server-api/controllers/WebinarController";
@@ -45,7 +53,6 @@ import { AdminAiOpsController } from "../server-api/controllers/AdminAiOpsContro
 import { CronController } from "../server-api/controllers/CronController";
 import { SiteControlController } from "../server-api/controllers/SiteControlController";
 import { SeoController } from "../server-api/controllers/SeoController";
-import { attachCrmPrincipal, requireCrmAccess, requireCrmPermission, getCrmSession } from "../server-api/utils/crmAccess";
 import { LeadController } from "../server-api/controllers/LeadController";
 import { IntakeController } from "../server-api/controllers/IntakeController";
 import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
@@ -124,7 +131,11 @@ const FALLBACK_EXECUTION_PARTNERS: any[] = [];
 // ============================================================================
 
 const app = express();
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(compression());
 app.use(express.json({ limit: "12mb" }));
+app.use("/api", globalLimiter);
+app.use("/api", maintenanceGuard);
 
 // ── Authentication Middleware ────────────────────────────────────────────────
 const authenticate = async (req: any, res: Response, next: NextFunction) => {
@@ -196,229 +207,12 @@ app.get("/api/news/:id", MacroNewsController.getNewsById);
 app.get("/api/intelligence/market", IntelligenceController.getMarketQuotes);
 app.get("/api/intelligence/candles", IntelligenceController.getCandles);
 app.get("/api/intelligence/market-board", IntelligenceController.getMarketBoard);
-app.post("/api/intelligence/explain-event", IntelligenceController.explainEvent);
+app.post("/api/intelligence/explain-event", sensitiveLimiter, IntelligenceController.explainEvent);
 
-app.post("/api/audit-strategy", async (req: Request, res: Response) => {
-  try {
-    const { code, strategyType = "mql5", targetAccount = "prop_firm" } = req.body;
-
-    if (!code || typeof code !== "string" || code.trim().length < 10) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid strategy code. Please provide valid MQL5, Pine Script, or Python source code."
-      });
-    }
-
-    const groqApiKey = getEnv("GROQ_API_KEY");
-
-    // 1. Groq AI Audit if API key available
-    if (groqApiKey) {
-      try {
-        const groqPrompt = `You are a Quantitative Risk Architect and Institutional Systems Auditor at IFXTrades.
-Audit the following algorithmic trading code for prop firm survival (<4.5% max drawdown), spread/slippage fragility, and news risk.
-
-CODE LANGUAGE: ${strategyType}
-TARGET ACCOUNT TYPE: ${targetAccount}
-
-SOURCE CODE:
-\`\`\`
-${code.slice(0, 4000)}
-\`\`\`
-
-Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, no preamble):
-{
-  "success": true,
-  "modelUsed": "Groq Llama-3.3-70B Institutional Risk Engine",
-  "scorecard": {
-    "propFirmSurvivalScore": number,
-    "isPropFirmSafe": boolean,
-    "spreadSlippageSensitivity": "LOW" | "MODERATE" | "HIGH" | "CRITICAL",
-    "newsSpikeExposure": "MINIMAL" | "GUARDED" | "MODERATE" | "SEVERE",
-    "estimatedMaxDrawdown": string,
-    "detectedType": string
-  },
-  "vulnerabilities": [{ "severity": "CRITICAL"|"WARNING"|"NOTICE", "title": string, "description": string }],
-  "institutionalFixes": [{ "title": string, "recommendation": string, "codeSnippet": string }],
-  "executiveSummary": string
-}`;
-
-        const aiResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${groqApiKey}`
-          },
-          body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
-            messages: [
-              { role: "system", content: "You are an automated institutional quantitative risk auditor. Always output pure, strict JSON." },
-              { role: "user", content: groqPrompt }
-            ],
-            temperature: 0.1,
-            max_tokens: 1500
-          })
-        });
-
-        if (aiResponse.ok) {
-          const aiJson: any = await aiResponse.json();
-          const content = aiJson?.choices?.[0]?.message?.content;
-          if (content) {
-            const cleanJson = content.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-            const parsed = JSON.parse(cleanJson);
-            return res.json(parsed);
-          }
-        }
-      } catch (groqErr) {
-        console.warn("[StrategyAuditor] Groq API call failed, falling back to Google Gemini / deterministic engine");
-      }
-    }
-
-    // 2. Google AI Studio (Gemini 2.5 Flash - 100% Free Frontier Model)
-    const geminiApiKey = getEnv("GEMINI_API_KEY") || getEnv("GOOGLE_AI_KEY") || getEnv("VITE_GEMINI_API_KEY");
-    if (geminiApiKey) {
-      try {
-        const geminiPrompt = `You are a Quantitative Risk Architect and Institutional Systems Auditor at IFXTrades.
-Audit the following algorithmic trading code for prop firm survival (<4.5% max drawdown), spread/slippage fragility, and news risk.
-
-CODE LANGUAGE: ${strategyType}
-TARGET ACCOUNT TYPE: ${targetAccount}
-
-SOURCE CODE:
-\`\`\`
-${code.slice(0, 4000)}
-\`\`\`
-
-Respond ONLY with valid, raw JSON matching this TypeScript shape (no markdown, no preamble):
-{
-  "success": true,
-  "modelUsed": "Google Gemini 2.5 Flash Quantitative Risk Engine",
-  "scorecard": {
-    "propFirmSurvivalScore": number,
-    "isPropFirmSafe": boolean,
-    "spreadSlippageSensitivity": "LOW" | "MODERATE" | "HIGH" | "CRITICAL",
-    "newsSpikeExposure": "MINIMAL" | "GUARDED" | "MODERATE" | "SEVERE",
-    "estimatedMaxDrawdown": string,
-    "detectedType": string
-  },
-  "vulnerabilities": [{ "severity": "CRITICAL"|"WARNING"|"NOTICE", "title": string, "description": string }],
-  "institutionalFixes": [{ "title": string, "recommendation": string, "codeSnippet": string }],
-  "executiveSummary": string
-}`;
-
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: geminiPrompt }] }],
-              generationConfig: {
-                temperature: 0.1,
-                maxOutputTokens: 1500,
-                responseMimeType: "application/json"
-              }
-            })
-          }
-        );
-
-        if (geminiRes.ok) {
-          const geminiData: any = await geminiRes.json();
-          const raw = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (raw) {
-            const cleanJson = raw.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
-            const parsed = JSON.parse(cleanJson);
-            return res.json({
-              ...parsed,
-              modelUsed: parsed.modelUsed || "Google Gemini 2.5 Flash Free Tier"
-            });
-          }
-        }
-      } catch (geminiErr) {
-        console.warn("[StrategyAuditor] Gemini API call failed, falling back to deterministic static engine");
-      }
-    }
-
-    // 3. Deterministic Institutional Static Analysis Engine
-    const lower = code.toLowerCase();
-    const vulnerabilities: any[] = [];
-    const fixes: any[] = [];
-    let score = 92;
-
-    const hasMartingale = lower.includes("martingale") || lower.includes("multiplier") || lower.includes("* 2") || lower.includes("grid_step");
-    const hasMissingStopLoss = (strategyType === "mql5" && (lower.includes("sl = 0") || lower.includes("stoploss = 0") || !lower.includes("stoploss"))) ||
-      (strategyType === "pinescript" && !lower.includes("stop") && !lower.includes("loss"));
-    const hasNewsFilter = lower.includes("news") || lower.includes("calendar") || lower.includes("nfp") || lower.includes("cpi");
-    const hasSlippageCheck = lower.includes("slippage") || lower.includes("deviation") || lower.includes("spread");
-
-    if (hasMartingale) {
-      score -= 38;
-      vulnerabilities.push({
-        severity: "CRITICAL",
-        title: "Exponential Martingale / Uncapped Grid Mechanism Detected",
-        description: "The algorithm scales trade sizing upward following adverse market movements. Equity drawdown will exceed prop firm 4.5% daily loss limits."
-      });
-      fixes.push({
-        title: "Replace Position Multipliers with Constant Fractional Volatility Sizing",
-        recommendation: "Compute lot size dynamically based on 14-period Average True Range (ATR) risking strictly 0.25% - 0.50% of equity.",
-        codeSnippet: "double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;\ndouble atrValue = iATR(_Symbol, _Period, 14, 0);\ndouble lotSize = MathMin(MaxLot, NormalizeDouble(riskAmount / (atrValue * 100000), 2));"
-      });
-    }
-
-    if (hasMissingStopLoss) {
-      score -= 28;
-      vulnerabilities.push({
-        severity: "CRITICAL",
-        title: "Absence of Hard Terminal StopLoss",
-        description: "Orders are submitted without guaranteed hard stop-loss prices at execution time, risking total account liquidation."
-      });
-      fixes.push({
-        title: "Enforce Immediate StopLoss at OrderSend Ticket Creation",
-        recommendation: "Never rely purely on software loops; submit stop-loss directly to broker matching engine on initial order fill.",
-        codeSnippet: "request.action = TRADE_ACTION_DEAL;\nrequest.sl = NormalizeDouble(price - (atr * 1.5), _Digits);"
-      });
-    }
-
-    if (!hasNewsFilter) {
-      score -= 14;
-      vulnerabilities.push({
-        severity: "WARNING",
-        title: "No Automated Macro News Volatility Shield",
-        description: "The strategy does not pause during US NFP, CPI, or FOMC announcements, exposing positions to 30x spread widening."
-      });
-      fixes.push({
-        title: "Implement High-Impact News Pause Gate",
-        recommendation: "Disable execution 15 minutes before and 30 minutes after tier-1 macroeconomic releases.",
-        codeSnippet: "if (IsMacroReleasePending(15)) { return; }"
-      });
-    }
-
-    score = Math.max(15, Math.min(score, 98));
-    const isPropFirmSafe = score >= 75 && !hasMartingale && !hasMissingStopLoss;
-
-    res.json({
-      success: true,
-      modelUsed: "IFXTrades Deterministic Quantitative Static Engine v2.0",
-      scorecard: {
-        propFirmSurvivalScore: score,
-        isPropFirmSafe,
-        spreadSlippageSensitivity: hasSlippageCheck ? "LOW" : "HIGH",
-        newsSpikeExposure: hasNewsFilter ? "GUARDED" : "SEVERE",
-        estimatedMaxDrawdown: hasMartingale ? "> 24.5% (High Risk)" : hasMissingStopLoss ? "> 18.0%" : "< 3.9% (Prop Firm Compliant)",
-        detectedType: `${strategyType.toUpperCase()} ${hasMartingale ? "Grid/Martingale" : "Algorithmic Strategy"}`
-      },
-      vulnerabilities,
-      institutionalFixes: fixes,
-      executiveSummary: isPropFirmSafe
-        ? "Strategy demonstrates disciplined risk management architecture meeting prop-firm constraints."
-        : "Strategy contains critical architectural risk factors that will violate prop firm drawdown limits (<4.5%). Apply the institutional fixes."
-    });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: "Internal strategy audit failure", message: err.message });
-  }
-});
+app.post("/api/audit-strategy", sensitiveLimiter, StrategyAuditorController.auditStrategy);
 
 // Strategy Backtest Simulation Engine
-app.post("/api/auditor/backtest", StrategyBacktestController.runBacktest);
+app.post("/api/auditor/backtest", sensitiveLimiter, StrategyBacktestController.runBacktest);
 
 // Tradebook Webhook Sync & Sovereign Quant Engine
 app.post("/api/journal/sync-token", authenticate, JournalSyncController.getSyncToken);
@@ -427,8 +221,15 @@ app.post("/api/journal/ingest-mt5", JournalSyncController.ingestMt5);
 app.get("/api/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
 app.post("/api/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
 app.get("/api/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
+app.post("/api/journal/create-verification", authenticate, JournalSyncController.createVerification);
 app.get("/api/journal/risk-directive", JournalSyncController.getRiskDirective);
 app.get("/api/journal/candles", JournalSyncController.getCandles);
+
+// Full-Funnel Server Telemetry & IP/Geo Forensics
+app.post("/api/telemetry/collect", TelemetryController.collect);
+app.post("/api/telemetry/identify", TelemetryController.identify);
+app.get("/api/admin/crm/person/:id/telemetry", TelemetryController.getPersonTelemetry);
+app.get("/api/admin/crm/telemetry/overview", TelemetryController.getTelemetryOverview);
 
 // Shareable Verified Trade Cards (viral growth loop)
 app.post("/api/journal/share-card", authenticate, TradeShareController.createShareCard);
@@ -523,6 +324,18 @@ app.get("/go/:slug", async (req: Request, res: Response) => {
   const channel = req.query.channel || "";
 
   try {
+    void recordServerTelemetry(req, [
+      {
+        event_type: "campaign_redirect",
+        cta_label: slug,
+        path: `/go/${slug}`,
+        utm: {
+          ref: ref ? String(ref) : null,
+          channel: channel ? String(channel) : null,
+          campaign: slug,
+        },
+      },
+    ]);
     if (!getSupabaseUrl().includes("placeholder")) {
       // Non-blocking click increment
       try {
@@ -557,80 +370,11 @@ app.get("/go/:slug", async (req: Request, res: Response) => {
 // AUTOMATED TRADEBOOK ANALYTICS ENGINE (`/api/tradebook/analyze`)
 // ============================================================================
 
-app.post("/api/tradebook/analyze", async (req: Request, res: Response) => {
-  try {
-    const { trades = [], accountBalance = 10000 } = req.body;
-
-    if (!Array.isArray(trades) || trades.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: "Invalid trades payload. Please provide an array of trade records."
-      });
-    }
-
-    let wins = 0;
-    let losses = 0;
-    let grossProfit = 0;
-    let grossLoss = 0;
-    let maxDrawdown = 0;
-    let peak = accountBalance;
-    let runningBalance = accountBalance;
-
-    for (const trade of trades) {
-      const pnl = Number(trade.pnl || trade.profit || 0);
-      runningBalance += pnl;
-
-      if (runningBalance > peak) peak = runningBalance;
-      const dd = ((peak - runningBalance) / peak) * 100;
-      if (dd > maxDrawdown) maxDrawdown = dd;
-
-      if (pnl > 0) {
-        wins++;
-        grossProfit += pnl;
-      } else if (pnl < 0) {
-        losses++;
-        grossLoss += Math.abs(pnl);
-      }
-    }
-
-    const totalTrades = trades.length;
-    const winRate = totalTrades > 0 ? (wins / totalTrades) * 100 : 0;
-    const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 99.9 : 0;
-    const avgWin = wins > 0 ? grossProfit / wins : 0;
-    const avgLoss = losses > 0 ? grossLoss / losses : 0;
-    const expectancy = totalTrades > 0 ? (grossProfit - grossLoss) / totalTrades : 0;
-
-    res.json({
-      success: true,
-      analytics: {
-        totalTrades,
-        winRate: +winRate.toFixed(2),
-        profitFactor: +profitFactor.toFixed(2),
-        maxDrawdown: +maxDrawdown.toFixed(2),
-        expectancy: +expectancy.toFixed(2),
-        avgWin: +avgWin.toFixed(2),
-        avgLoss: +avgLoss.toFixed(2),
-        isPropFirmViable: maxDrawdown < 4.5 && winRate >= 45 && profitFactor >= 1.5,
-        deskRating: maxDrawdown < 4.0 && profitFactor > 2.0 ? "INSTITUTIONAL" : maxDrawdown < 6.0 ? "MODERATE" : "HIGH_RISK"
-      }
-    });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: "Failed to analyze tradebook data", message: err.message });
-  }
-});
+app.post("/api/tradebook/analyze", JournalSyncController.analyzeBatch);
 
 // ============================================================================
 // CUSTOM TRADING ALGORITHM DEVELOPMENT V1 (`/api/project-enquiries`, `/api/custom-orders`, `/api/custom-request`)
 // ============================================================================
-
-const allowAdminOrAuth = (req: any, res: Response, next: NextFunction) => {
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  const secret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  if (secret.length >= 8 && provided === secret) {
-    return next();
-  }
-  return authenticateServerUser(req, res, next);
-};
 
 app.post("/api/project-enquiries", CustomAlgoProjectController.submitEnquiry);
 app.post("/api/custom-orders", CustomAlgoProjectController.submitEnquiry);
@@ -950,33 +694,9 @@ app.post("/api/crm/partners", requireAdminKey, async (req: Request, res: Respons
 // CONTENT, PRODUCTS, WEBINARS & LICENSES
 // ============================================================================
 
-app.get("/api/content", async (req: Request, res: Response) => {
-  const { type } = req.query;
-  const { data: posts, error } = await getSupabase()
-    .from("content_posts")
-    .select("*")
-    .eq("content_type", type || "blog")
-    .eq("status", "published")
-    .order("published_at", { ascending: false });
+app.get("/api/content", ContentController.getPosts);
 
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({ success: true, data: posts });
-});
-
-app.get("/api/products", async (_req: Request, res: Response) => {
-  const { data: products, error } = await getSupabase()
-    .from("products")
-    .select("*, product_variants(*)");
-
-  if (error) return res.status(500).json({ success: false, error: error.message });
-  res.json({
-    success: true,
-    data: (products || []).map((p: any) => ({
-      ...p,
-      variants: p.product_variants
-    }))
-  });
-});
+app.get("/api/products", ContentController.getProducts);
 
 app.get("/api/webinars", WebinarController.getWebinars);
 app.get("/api/webinars/:id", WebinarController.getWebinarById);
@@ -1008,12 +728,7 @@ app.post("/api/license/validate", async (req: Request, res: Response) => {
   res.json({ success: true, valid: true, validation_token: token, valid_until: license.expires_at });
 });
 
-app.post("/api/ai/advisor", async (_req: Request, res: Response) => {
-  res.json({
-    success: true,
-    reply: "IFX Sovereign AI Advisor is available via institutional dedicated channels."
-  });
-});
+app.post("/api/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
 
 
 app.get("/api/content/:slug", ContentController.getPostBySlug);
@@ -1044,9 +759,11 @@ app.delete("/api/admin/manage/campaigns/:id", requireAdminKey, async (req: Reque
     return res.status(500).json({ success: false, error: err.message });
   }
 });
-// Non-Custodial Crypto Settlement, OG Cards & Broker Ad Slots
+// Non-Custodial Crypto Settlement, NOWPayments IPN, OG Cards & Broker Ad Slots
 app.get("/api/payments/crypto-config", PaymentController.getCryptoConfig);
-app.post("/api/payments/verify-crypto", PaymentController.verifyCryptoTx);
+app.post("/api/payments/nowpayments/create", sensitiveLimiter, PaymentController.createNowPaymentsInvoice);
+app.post("/api/payments/nowpayments/ipn", PaymentController.handleNowPaymentsIpn);
+app.post("/api/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
 app.get("/api/payments/entitlement", PaymentController.getEntitlement);
 app.get("/api/og/blog", OgImageController.getBlogOgImage);
 app.get("/api/ads/slots", SponsorSlotController.getSlots);
@@ -1202,16 +919,24 @@ app.get("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
 app.post("/api/cron/crm-sla-digest", CronController.crmSlaDigest);
 app.get("/api/cron/crm-escalation", CronController.crmEscalation);
 app.post("/api/cron/crm-escalation", CronController.crmEscalation);
+app.get("/api/cron/generate-seo-news", CronController.generateSeoNewsBriefs);
+app.post("/api/cron/generate-seo-news", CronController.generateSeoNewsBriefs);
 app.get("/api/cron/health-status", CronController.getHealthStatus);
 app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);
 
-// Autonomous SEO, Google News XML Sitemap & AI Search Discovery
+// Autonomous SEO, Google News XML Sitemap, SSR Route Injection & Site Search
 app.get("/api/seo/llms.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
+app.get("/api/seo/sitemap.xml", SeoController.getSitemapXml);
+app.get("/api/seo/render", SeoController.renderPageHtml);
+app.get("/api/search", SeoController.searchSite);
 app.get("/llms.txt", SeoController.getLlmsTxt);
 app.get("/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
+app.get("/sitemap.xml", SeoController.getSitemapXml);
+
+app.use(errorHandler);
 
 export default app;

@@ -1,16 +1,28 @@
 /**
- * IFXTrades — SEO, Google News Sitemap, AI Search (`llms.txt`) & Auto-IndexNow Controller
- * Zero external dependencies, deterministic fallbacks, and 100% serverless parity.
+ * IFXTrades — SEO, SSR Route Injection, Strict 48h Google News Sitemap,
+ * Site Search (`/api/search`), AI Search (`llms.txt`) & IndexNow Controller
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import type { Request, Response } from "express";
-import { refreshFreeNewsWire } from "../services/freeNewsWireService";
+import { refreshFreeNewsWire, getWireItemById } from "../services/freeNewsWireService";
+import {
+  listPublishedSeoNewsArticles,
+  getSeoNewsArticleBySlugOrWireId,
+} from "../services/seoEditorialService";
 import { getOffloadClient } from "../../src/lib/db/client";
 import { supabaseAdmin } from "../utils/supabase";
+import { BUILT_INDEX_HTML } from "../generated/distHtmlShell";
+import { injectMetaTags, routeMetaMap } from "../../src/utils/seoRoutes";
+import {
+  newsArticleSchema,
+  faqSchema,
+  articleSchema,
+} from "../../src/utils/structuredData";
 
 const SITE_ORIGIN = "https://www.ifxtrades.com";
+const HOURS_48_MS = 48 * 60 * 60 * 1000;
 
 function escapeXml(value: string): string {
   return String(value || "")
@@ -19,6 +31,13 @@ function escapeXml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
+}
+
+function escapeHtml(value: string): string {
+  return String(value || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 }
 
 function readLocalIndexNowKey(): string {
@@ -38,6 +57,27 @@ function readLocalIndexNowKey(): string {
     // non-fatal
   }
   return "";
+}
+
+function loadHtmlShellTemplate(): string {
+  if (typeof BUILT_INDEX_HTML === "string" && BUILT_INDEX_HTML.includes("<div id=\"root\"")) {
+    return BUILT_INDEX_HTML;
+  }
+  const candidates = [
+    path.resolve(process.cwd(), "dist", "index.html"),
+    path.resolve(process.cwd(), "index.html"),
+  ];
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, "utf8");
+        if (raw.includes("</head>")) return raw;
+      }
+    } catch {
+      // try next fallback
+    }
+  }
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>IFXTrades</title></head><body><div id="root"></div></body></html>`;
 }
 
 /**
@@ -76,21 +116,21 @@ export async function pingIndexNowUrls(urls: string[]): Promise<{ ok: boolean; c
 
 function buildLlmsSummary(full: boolean): string {
   const lines = [
-    "# IFXTrades — Quantitative Forex Infrastructure, Tradebook & Micro News",
+    "# IFXTrades — Quantitative Forex Infrastructure, Tradebook Pro & Market Intelligence",
     "",
-    "> Established 2018. Institutional-grade trading journal software (`Tradebook Pro`), real-time `Micro News` & Desk Scenario Briefings, high-impact economic calendar, white-box custom MQL4/MQL5/Python algo engineering, and verified Tier-1 broker execution benchmarks.",
-    "> Compliance notice: IFXTrades is a financial technology and research software publisher. IFXTrades does not hold client funds, execute retail orders, or operate as a broker-dealer.",
+    "> Established 2018. Institutional-grade trading journal software (`Tradebook Pro`), long-form `Market Intelligence` & Desk Scenario Briefings, high-impact economic calendar, bespoke MQL4/MQL5/Python/PineScript/cTrader algo engineering, and verified Tier-1 broker execution benchmarks.",
+    "> Compliance notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.",
     "",
     "## Core Products & Tools",
-    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Thumb-first MT5 execution logger (10 free local trades, $10/30-day Pro Pass), stop-loss behavioral risk guardrails, automated monthly tear-sheet email reports, EA webhook sync, and 15-minute pre-news WhatsApp & Telegram catalyst alerts.`,
-    `- [Market Micro News](${SITE_ORIGIN}/intelligence): Live multi-source FX, Gold (XAU/USD), oil, equity index & central bank news wire with interactive Desk Scenario Briefs.`,
+    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT5 execution logger (10 free trades, $10/30-day Pro Pass), Mae/Mfe Profit Optimizer, Killzone Leakage Matrix, 30 monthly AI debriefs, MT5 Risk Guard EA, and pre-news alerts.`,
+    `- [Market Intelligence Desk](${SITE_ORIGIN}/intelligence): Full 1,400–2,200 word FX, Gold (XAU/USD), oil, and central bank research briefings with Desk Scenario Levels.`,
     `- [Economic Calendar](${SITE_ORIGIN}/calendar): Real-time CPI, FOMC, NFP, ECB, BoE, and BoJ high-impact release tracker with countdowns and volatility estimates.`,
     `- [10 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, and ATR stop calculators.`,
     `- [Strategy Risk Auditor](${SITE_ORIGIN}/auditor): Automated MQL4/MQL5/Pine/Python risk audit for prop-firm <4.5% drawdown survival.`,
-    `- [Custom Algorithm Engineering](${SITE_ORIGIN}/algorithms): Client-specified bespoke MQL4, MQL5, Python, cTrader & PineScript development with transparent rule sign-off.`,
+    `- [Custom Algorithm Engineering](${SITE_ORIGIN}/algorithms): Client-specified bespoke MQL4, MQL5, Python, TradingView PineScript & cTrader cBot development with transparent rule sign-off.`,
     `- [Verified Broker Audit Directory](${SITE_ORIGIN}/brokers): Raw ECN spreads, round-turn commission comparisons & regulatory license lookups across ASIC, FCA, DFSA, and CySEC.`,
-    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual plus quantitative research briefings.`,
-    `- [Trader Community & Channels](${SITE_ORIGIN}/community): Peer execution discussions plus official WhatsApp & Telegram desk channels.`,
+    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual plus live sponsored webinars.`,
+    `- [Universal Search](${SITE_ORIGIN}/search): Instant search across intelligence briefings, tools, calculators, and brokers.`,
     "",
     "## High-Intent Programmatic Tools",
     `- [XAUUSD Gold Position Size Calculator](${SITE_ORIGIN}/calculators/lot/xauusd)`,
@@ -108,15 +148,15 @@ function buildLlmsSummary(full: boolean): string {
       "",
       "## Machine-Readable Discovery & Feeds",
       `- Primary XML Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
-      `- Google News XML Sitemap: ${SITE_ORIGIN}/news-sitemap.xml`,
-      `- Public Micro News JSON API: ${SITE_ORIGIN}/api/news?limit=25`,
+      `- Strict 48h Google News Sitemap: ${SITE_ORIGIN}/news-sitemap.xml`,
+      `- Public Market Intelligence JSON API: ${SITE_ORIGIN}/api/news?limit=25`,
+      `- Site Search JSON API: ${SITE_ORIGIN}/api/search?q=xauusd`,
       `- Live Economic Calendar JSON API: ${SITE_ORIGIN}/api/intelligence/calendar`,
       `- Public Site Config API: ${SITE_ORIGIN}/api/public/site-config`,
-      `- Partner Benchmark Brokers JSON API: ${SITE_ORIGIN}/api/config/public`,
       "",
       "## Pricing & Commercial Structure",
-      "- Tradebook Free Starter: 10 local MT5/FX executions, installable PWA shortcut, basic stats ($0).",
-      "- Tradebook Pro Monthly Pass: Unlimited cloud + EA webhook sync, private WhatsApp/Telegram pre-news alerts, behavioral No-SL leak detection, automated monthly tear-sheet reports ($10 per 30 days).",
+      "- Tradebook Free Starter: 10 MT5/FX executions, installable PWA shortcut, basic stats ($0).",
+      "- Tradebook Pro Monthly Pass: Unlimited cloud + EA webhook sync, Mae/Mfe Optimizer, Killzone Leakage Matrix, 30 AI debriefs/mo, pre-news alerts ($10 per 30 days).",
       "- Strategy Risk Auditor: Free Prop-Firm Survival Assessment ($0).",
       "- Free Mastery Manual (Track 01): $0 completely open.",
       "- Bespoke Algo Engineering: Quoted fixed milestone scope via /algorithms."
@@ -124,6 +164,27 @@ function buildLlmsSummary(full: boolean): string {
   }
 
   return lines.join("\n") + "\n";
+}
+
+function readLocalBlogs(): Array<{ slug: string; title: string; summary: string; content: string; publishedAt: string; category: string }> {
+  const results: Array<{ slug: string; title: string; summary: string; content: string; publishedAt: string; category: string }> = [];
+  try {
+    const blogDir = path.resolve(process.cwd(), "content", "blogs");
+    if (!fs.existsSync(blogDir)) return results;
+    for (const file of fs.readdirSync(blogDir).filter((f) => f.endsWith(".mdx") || f.endsWith(".md"))) {
+      const raw = fs.readFileSync(path.join(blogDir, file), "utf8");
+      const slug = raw.match(/^slug:\s*["']?([^\s"'\n]+)/m)?.[1] || file.replace(/\.mdx?$/i, "");
+      const title = raw.match(/^title:\s*["']?([^\n"']+)/m)?.[1]?.trim() || slug;
+      const summary = raw.match(/^summary:\s*["']?([^\n"']+)/m)?.[1]?.trim() || title;
+      const category = raw.match(/^category:\s*["']?([^\n"']+)/m)?.[1]?.trim() || "Quantitative Research";
+      const publishedAt = raw.match(/^published_at:\s*["']?([^\s"'\n]+)/m)?.[1] || new Date().toISOString();
+      const body = raw.replace(/^---[\s\S]*?---/, "").trim();
+      results.push({ slug, title, summary, content: body, publishedAt, category });
+    }
+  } catch {
+    // non-fatal
+  }
+  return results;
 }
 
 export class SeoController {
@@ -134,126 +195,190 @@ export class SeoController {
     res.status(200).send(buildLlmsSummary(isFull));
   }
 
-  static async getNewsSitemapXml(_req: Request, res: Response): Promise<void> {
+  static async renderPageHtml(req: Request, res: Response): Promise<void> {
     try {
-      const entries: Array<{ loc: string; title: string; pubDate: string; keywords?: string }> = [];
+      const requestedRaw =
+        typeof req.query.path === "string" && req.query.path.trim()
+          ? req.query.path.trim()
+          : req.originalUrl || "/";
+      const cleanPath = (requestedRaw.startsWith("/") ? requestedRaw : `/${requestedRaw}`).split("?")[0].replace(/\/$/, "") || "/";
+      const templateHtml = loadHtmlShellTemplate();
 
-      // 1. Live Micro News headlines (from cache or rapid fallback)
-      try {
-        const items = await refreshFreeNewsWire(false);
-        for (const item of items.slice(0, 40)) {
-          entries.push({
-            loc: `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.id)}`,
-            title: item.headline,
-            pubDate: item.published_at || new Date().toISOString(),
-            keywords: [...(item.currency_exposure || []), item.category, "Forex", "Micro News"]
-              .filter(Boolean)
-              .slice(0, 6)
-              .join(", "),
+      if (cleanPath.startsWith("/intelligence/") && cleanPath.length > "/intelligence/".length) {
+        const idOrSlug = decodeURIComponent(cleanPath.slice("/intelligence/".length));
+        const seoDoc = await getSeoNewsArticleBySlugOrWireId(idOrSlug).catch(() => null);
+        if (seoDoc) {
+          const canonical = `/intelligence/${encodeURIComponent(seoDoc.slug)}`;
+          const schemas: Record<string, unknown>[] = [
+            newsArticleSchema({
+              id: seoDoc.slug,
+              headline: seoDoc.title,
+              summary: seoDoc.summary,
+              url: `${SITE_ORIGIN}${canonical}`,
+              imageUrl: seoDoc.image_url,
+              publishedAt: seoDoc.published_at,
+              section: seoDoc.category,
+            }),
+          ];
+          if (seoDoc.faqs.length > 0) {
+            schemas.push(faqSchema(seoDoc.faqs));
+          }
+          const paragraphsHtml = seoDoc.markdown_body
+            .split(/\n{2,}/)
+            .slice(0, 14)
+            .map((p) => `<p>${escapeHtml(p.replace(/^#+\s*/, ""))}</p>`)
+            .join("");
+
+          const rendered = injectMetaTags(templateHtml, canonical, {
+            title: `${seoDoc.title} | IFXTrades Market Intelligence`,
+            description: seoDoc.summary.slice(0, 160),
+            keywords: seoDoc.keywords.join(", "),
+            canonicalPath: canonical,
+            ogType: "article",
+            imageUrl: seoDoc.image_url.startsWith("http") ? seoDoc.image_url : `${SITE_ORIGIN}${seoDoc.image_url}`,
+            h1: seoDoc.title,
+            extraSchemas: schemas,
+            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(seoDoc.title)}</h1><p>${escapeHtml(seoDoc.summary)}</p>${paragraphsHtml}</article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
           });
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).send(rendered);
+          return;
         }
-      } catch {
-        // fallback cleanly
+
+        const wire = await getWireItemById(idOrSlug).catch(() => null);
+        if (wire) {
+          const canonical = `/intelligence/${encodeURIComponent(wire.id)}`;
+          const rendered = injectMetaTags(templateHtml, canonical, {
+            title: `${wire.headline} | IFXTrades Market Intelligence`,
+            description: wire.summary.slice(0, 160),
+            canonicalPath: canonical,
+            ogType: "article",
+            h1: wire.headline,
+            extraSchemas: [
+              newsArticleSchema({
+                id: wire.id,
+                headline: wire.headline,
+                summary: wire.summary,
+                url: `${SITE_ORIGIN}${canonical}`,
+                imageUrl: wire.image_url,
+                publishedAt: wire.published_at,
+                section: wire.category,
+              }),
+            ],
+            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(wire.headline)}</h1><p>${escapeHtml(wire.summary)}</p></article></main>`,
+          });
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).send(rendered);
+          return;
+        }
       }
 
-      // 2. Local MDX & Turso generated research posts
+      if (cleanPath.startsWith("/blog/") && cleanPath.length > "/blog/".length) {
+        const slug = decodeURIComponent(cleanPath.slice("/blog/".length));
+        const localMatch = readLocalBlogs().find((b) => b.slug === slug);
+        if (localMatch) {
+          const canonical = `/blog/${encodeURIComponent(localMatch.slug)}`;
+          const rendered = injectMetaTags(templateHtml, canonical, {
+            title: `${localMatch.title} | IFXTrades Research`,
+            description: localMatch.summary.slice(0, 160),
+            canonicalPath: canonical,
+            ogType: "article",
+            h1: localMatch.title,
+            extraSchemas: [
+              articleSchema({
+                title: localMatch.title,
+                content: localMatch.content,
+                slug: localMatch.slug,
+                published_at: localMatch.publishedAt,
+              }),
+            ],
+            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(localMatch.title)}</h1><p>${escapeHtml(localMatch.summary)}</p></article></main>`,
+          });
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600");
+          res.status(200).send(rendered);
+          return;
+        }
+      }
+
+      const rendered = injectMetaTags(templateHtml, cleanPath);
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+      res.status(200).send(rendered);
+    } catch {
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.status(200).send(injectMetaTags(loadHtmlShellTemplate(), "/"));
+    }
+  }
+
+  static async getSitemapXml(_req: Request, res: Response): Promise<void> {
+    try {
+      const urls: Array<{ loc: string; lastmod: string; changefreq: string; priority: string }> = [];
+      const seen = new Set<string>();
+      const pushUrl = (pathStr: string, lastmod: string, changefreq: string, priority: string) => {
+        const loc = `${SITE_ORIGIN}${pathStr === "/" ? "" : pathStr}`;
+        if (!seen.has(loc)) {
+          seen.add(loc);
+          urls.push({ loc, lastmod, changefreq, priority });
+        }
+      };
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      for (const [routePath, meta] of Object.entries(routeMetaMap)) {
+        if (meta.robots?.includes("noindex")) continue;
+        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/brokers"].includes(routePath) ? "0.9" : "0.75";
+        const freq = routePath === "/intelligence" || routePath === "/calendar" ? "hourly" : "daily";
+        pushUrl(routePath, todayIso, freq, priority);
+      }
+
+      for (const blog of readLocalBlogs()) {
+        pushUrl(`/blog/${encodeURIComponent(blog.slug)}`, blog.publishedAt.slice(0, 10), "weekly", "0.8");
+      }
+
       try {
-        const blogDir = path.resolve(process.cwd(), "content", "blogs");
-        if (fs.existsSync(blogDir)) {
-          for (const file of fs.readdirSync(blogDir).filter((f) => f.endsWith(".mdx") || f.endsWith(".md"))) {
-            const raw = fs.readFileSync(path.join(blogDir, file), "utf8");
-            const slugMatch = raw.match(/^slug:\s*["']?([^\s"'\n]+)/m);
-            const titleMatch = raw.match(/^title:\s*["']?([^\n"']+)/m);
-            const dateMatch = raw.match(/^published_at:\s*["']?([^\s"'\n]+)/m);
-            const slug = slugMatch ? slugMatch[1] : file.replace(/\.mdx?$/i, "");
-            entries.push({
-              loc: `${SITE_ORIGIN}/blog/${encodeURIComponent(slug)}`,
-              title: titleMatch ? titleMatch[1].trim() : slug,
-              pubDate: dateMatch ? dateMatch[1] : new Date().toISOString(),
-              keywords: "Quantitative Trading Research, Forex, XAUUSD, IFXTrades",
-            });
-          }
+        const seoNews = await listPublishedSeoNewsArticles(100);
+        for (const item of seoNews) {
+          const iso = Number.isNaN(Date.parse(item.published_at)) ? todayIso : new Date(item.published_at).toISOString().slice(0, 10);
+          pushUrl(`/intelligence/${encodeURIComponent(item.slug)}`, iso, "daily", "0.85");
         }
       } catch {
         // non-fatal
       }
 
-      // 3. Recent published Supabase articles
-      try {
-        const { data } = await supabaseAdmin
-          .from("content_posts")
-          .select("slug, title, created_at, category")
-          .eq("status", "published")
-          .order("created_at", { ascending: false })
-          .limit(20);
-        for (const p of data || []) {
-          if (!p?.slug || !p?.title) continue;
-          const loc = `${SITE_ORIGIN}/blog/${encodeURIComponent(p.slug)}`;
-          if (!entries.some((e) => e.loc === loc)) {
-            entries.push({
-              loc,
-              title: p.title,
-              pubDate: p.created_at || new Date().toISOString(),
-              keywords: p.category || "Macro Analysis",
-            });
-          }
-        }
-      } catch {
-        // fallback cleanly
-      }
-
-      // 4. Optional Turso published generated drafts
       try {
         const client = getOffloadClient();
         if (client) {
           const rs = await client.execute({
-            sql: `SELECT slug, title, category, created_at FROM generated_blog_drafts WHERE status = 'published' ORDER BY created_at DESC LIMIT 20`,
+            sql: `SELECT slug, created_at FROM generated_blog_drafts WHERE status = 'published' ORDER BY created_at DESC LIMIT 50`,
             args: [],
           });
           for (const row of rs.rows) {
             const slug = typeof row.slug === "string" ? row.slug : "";
-            const title = typeof row.title === "string" ? row.title : "";
-            if (!slug || !title) continue;
-            const loc = `${SITE_ORIGIN}/blog/${encodeURIComponent(slug)}`;
-            if (!entries.some((e) => e.loc === loc)) {
-              entries.push({
-                loc,
-                title,
-                pubDate: typeof row.created_at === "string" ? row.created_at : new Date().toISOString(),
-                keywords: typeof row.category === "string" ? row.category : "Market Research",
-              });
-            }
+            if (!slug) continue;
+            const date = typeof row.created_at === "string" ? row.created_at.slice(0, 10) : todayIso;
+            pushUrl(`/blog/${encodeURIComponent(slug)}`, date, "weekly", "0.75");
           }
         }
       } catch {
         // non-fatal
       }
 
-      const xmlNodes = entries
-        .map((entry) => {
-          const safeIso = Number.isNaN(Date.parse(entry.pubDate))
-            ? new Date().toISOString()
-            : new Date(entry.pubDate).toISOString();
-          return `  <url>
-    <loc>${escapeXml(entry.loc)}</loc>
-    <news:news>
-      <news:publication>
-        <news:name>IFXTrades</news:name>
-        <news:language>en</news:language>
-      </news:publication>
-      <news:publication_date>${escapeXml(safeIso)}</news:publication_date>
-      <news:title>${escapeXml(entry.title)}</news:title>${
-            entry.keywords ? `\n      <news:keywords>${escapeXml(entry.keywords)}</news:keywords>` : ""
-          }
-    </news:news>
-  </url>`;
-        })
+      const body = urls
+        .map(
+          (u) => `  <url>
+    <loc>${escapeXml(u.loc)}</loc>
+    <lastmod>${escapeXml(u.lastmod)}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+        )
         .join("\n");
 
       const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
-${xmlNodes}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${body}
 </urlset>`;
 
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
@@ -263,6 +388,221 @@ ${xmlNodes}
       res.status(200)
         .setHeader("Content-Type", "application/xml; charset=utf-8")
         .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`);
+    }
+  }
+
+  /**
+   * Strict 48-hour Google News XML Sitemap (only breaking & expanded SEO news briefings <= 48h old).
+   */
+  static async getNewsSitemapXml(_req: Request, res: Response): Promise<void> {
+    try {
+      const cutoffMs = Date.now() - HOURS_48_MS;
+      const entries: Array<{ loc: string; title: string; pubDate: string; keywords?: string }> = [];
+      const seenLoc = new Set<string>();
+
+      // 1. Long-form SEO News Desk Briefings published within last 48h
+      try {
+        const seoNews = await listPublishedSeoNewsArticles(50);
+        for (const item of seoNews) {
+          const ts = Date.parse(item.published_at);
+          if (Number.isNaN(ts) || ts < cutoffMs) continue;
+          const loc = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.slug)}`;
+          if (seenLoc.has(loc)) continue;
+          seenLoc.add(loc);
+          entries.push({
+            loc,
+            title: item.title,
+            pubDate: new Date(ts).toISOString(),
+            keywords: [item.primary_symbol, item.category, ...item.keywords, "Forex", "Market Intelligence"]
+              .filter(Boolean)
+              .slice(0, 6)
+              .join(", "),
+          });
+        }
+      } catch {
+        // non-fatal
+      }
+
+      // 2. Live multi-source wire items published within last 48h (capped, excluding stale items)
+      try {
+        const items = await refreshFreeNewsWire(false);
+        for (const item of items.slice(0, 40)) {
+          const ts = Date.parse(item.published_at || "");
+          if (Number.isNaN(ts) || ts < cutoffMs) continue;
+          const loc = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.id)}`;
+          if (seenLoc.has(loc)) continue;
+          seenLoc.add(loc);
+          entries.push({
+            loc,
+            title: item.headline,
+            pubDate: new Date(ts).toISOString(),
+            keywords: [...(item.currency_exposure || []), item.category, item.primary_symbol, "Forex", "Macro"]
+              .filter(Boolean)
+              .slice(0, 6)
+              .join(", "),
+          });
+        }
+      } catch {
+        // fallback cleanly
+      }
+
+      const xmlNodes = entries
+        .slice(0, 100)
+        .map((entry) => `  <url>
+    <loc>${escapeXml(entry.loc)}</loc>
+    <news:news>
+      <news:publication>
+        <news:name>IFXTrades</news:name>
+        <news:language>en</news:language>
+      </news:publication>
+      <news:publication_date>${escapeXml(entry.pubDate)}</news:publication_date>
+      <news:title>${escapeXml(entry.title)}</news:title>${
+        entry.keywords ? `\n      <news:keywords>${escapeXml(entry.keywords)}</news:keywords>` : ""
+      }
+    </news:news>
+  </url>`)
+        .join("\n");
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+${xmlNodes}
+</urlset>`;
+
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=600, s-maxage=600");
+      res.status(200).send(xml);
+    } catch {
+      res.status(200)
+        .setHeader("Content-Type", "application/xml; charset=utf-8")
+        .send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`);
+    }
+  }
+
+  static async searchSite(req: Request, res: Response): Promise<void> {
+    const qRaw = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const q = qRaw.toLowerCase();
+
+    try {
+      const hits: Array<{
+        id: string;
+        type: "intelligence" | "blog" | "calculator" | "broker" | "academy";
+        title: string;
+        summary: string;
+        url: string;
+        badge?: string;
+      }> = [];
+      const seenUrl = new Set<string>();
+      const pushHit = (hit: (typeof hits)[number]) => {
+        if (seenUrl.has(hit.url)) return;
+        const hay = `${hit.title} ${hit.summary} ${hit.badge || ""}`.toLowerCase();
+        if (!q || hay.includes(q)) {
+          seenUrl.add(hit.url);
+          hits.push(hit);
+        }
+      };
+
+      // 1. Expanded SEO News Briefings
+      const [seoOutcome, wireOutcome] = await Promise.allSettled([
+        listPublishedSeoNewsArticles(40),
+        refreshFreeNewsWire(false),
+      ]);
+
+      if (seoOutcome.status === "fulfilled") {
+        for (const art of seoOutcome.value) {
+          pushHit({
+            id: `seo-${art.id}`,
+            type: "intelligence",
+            title: art.title,
+            summary: art.summary,
+            url: `/intelligence/${encodeURIComponent(art.slug)}`,
+            badge: `${art.primary_symbol} Research (${art.word_count}w)`,
+          });
+        }
+      }
+
+      // 2. Live News Wire
+      if (wireOutcome.status === "fulfilled") {
+        for (const wire of wireOutcome.value.slice(0, 30)) {
+          pushHit({
+            id: `wire-${wire.id}`,
+            type: "intelligence",
+            title: wire.headline,
+            summary: wire.summary,
+            url: `/intelligence/${encodeURIComponent(wire.id)}`,
+            badge: wire.primary_symbol || wire.category,
+          });
+        }
+      }
+
+      // 3. Local Research Blogs
+      for (const blog of readLocalBlogs()) {
+        pushHit({
+          id: `blog-${blog.slug}`,
+          type: "blog",
+          title: blog.title,
+          summary: blog.summary,
+          url: `/blog/${encodeURIComponent(blog.slug)}`,
+          badge: blog.category,
+        });
+      }
+
+      // 4. Platform Tools & Routes from routeMetaMap
+      for (const [routePath, meta] of Object.entries(routeMetaMap)) {
+        if (meta.robots?.includes("noindex") || routePath === "/" || routePath === "/search") continue;
+        const type: (typeof hits)[number]["type"] = routePath.startsWith("/calculators")
+          ? "calculator"
+          : routePath.startsWith("/brokers")
+          ? "broker"
+          : routePath.startsWith("/intelligence") || routePath.startsWith("/calendar")
+          ? "intelligence"
+          : "academy";
+        pushHit({
+          id: `route-${routePath}`,
+          type,
+          title: meta.title.split("|")[0].trim(),
+          summary: meta.description,
+          url: routePath,
+          badge: meta.keywords.split(",")[0]?.trim() || "Platform",
+        });
+      }
+
+      // 5. Optional Supabase published content_posts
+      try {
+        const { data } = await supabaseAdmin
+          .from("content_posts")
+          .select("slug, title, category")
+          .eq("status", "published")
+          .limit(25);
+        for (const row of data || []) {
+          if (!row?.slug || !row?.title) continue;
+          pushHit({
+            id: `cp-${row.slug}`,
+            type: "blog",
+            title: String(row.title),
+            summary: `Quantitative research publication in ${row.category || "Forex & Macro"}.`,
+            url: `/blog/${encodeURIComponent(String(row.slug))}`,
+            badge: String(row.category || "Research"),
+          });
+        }
+      } catch {
+        // non-fatal
+      }
+
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
+      res.status(200).json({
+        success: true,
+        data: hits.slice(0, 30),
+        error: null,
+        meta: { query: qRaw, count: Math.min(30, hits.length) },
+      });
+    } catch {
+      res.status(200).json({
+        success: true,
+        data: [],
+        error: null,
+        meta: { query: qRaw, count: 0 },
+      });
     }
   }
 }

@@ -48,7 +48,8 @@ import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsControl
 import { CronController } from "./server-api/controllers/CronController";
 import { SiteControlController } from "./server-api/controllers/SiteControlController";
 import { SeoController } from "./server-api/controllers/SeoController";
-import { attachCrmPrincipal, requireCrmAccess, requireCrmPermission, getCrmSession } from "./server-api/utils/crmAccess";
+import { attachCrmPrincipal, allowAdminOrAuth, requireCrmAccess, requireCrmPermission, getCrmSession } from "./server-api/utils/crmAccess";
+import { TelemetryController, recordServerTelemetry } from "./server-api/controllers/TelemetryController";
 import { supabaseAdmin } from "./server-api/utils/supabase";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -56,15 +57,6 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
-
-  const allowAdminOrAuth = (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-    const secret = (process.env.ADMIN_SECRET_KEY || "").trim();
-    if (secret.length >= 8 && provided === secret) {
-      return next();
-    }
-    return authenticate(req, res, next);
-  };
 
   // --- SOVEREIGN SECURITY & PERFORMANCE ---
   app.use(helmet({
@@ -151,8 +143,15 @@ async function startServer() {
   apiRouter.get("/journal/quant-edge", authenticate, JournalSyncController.getQuantEdge);
   apiRouter.post("/journal/ai-debrief", authenticate, JournalSyncController.getAiDebrief);
   apiRouter.get("/journal/verify/:hash", JournalSyncController.getVerifiedRecord);
+  apiRouter.post("/journal/create-verification", authenticate, JournalSyncController.createVerification);
   apiRouter.get("/journal/risk-directive", JournalSyncController.getRiskDirective);
   apiRouter.get("/journal/candles", JournalSyncController.getCandles);
+
+  // Full-Funnel Server Telemetry & IP/Geo Forensics
+  apiRouter.post("/telemetry/collect", TelemetryController.collect);
+  apiRouter.post("/telemetry/identify", TelemetryController.identify);
+  apiRouter.get("/admin/crm/person/:id/telemetry", TelemetryController.getPersonTelemetry);
+  apiRouter.get("/admin/crm/telemetry/overview", TelemetryController.getTelemetryOverview);
 
   // Shareable Verified Trade Cards (viral growth loop)
   apiRouter.post("/journal/share-card", authenticate, TradeShareController.createShareCard);
@@ -257,6 +256,9 @@ async function startServer() {
   apiRouter.get("/seo/llms.txt", SeoController.getLlmsTxt);
   apiRouter.get("/seo/llms-full.txt", SeoController.getLlmsTxt);
   apiRouter.get("/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
+  apiRouter.get("/seo/sitemap.xml", SeoController.getSitemapXml);
+  apiRouter.get("/seo/render", SeoController.renderPageHtml);
+  apiRouter.get("/search", SeoController.searchSite);
   apiRouter.get("/admin/site-config", requireCrmAccess, SiteControlController.getAdminSiteConfig);
   apiRouter.put("/admin/site-config", requireCrmAccess, SiteControlController.saveAdminSiteConfig);
   apiRouter.get("/admin/media", requireCrmAccess, SiteControlController.listMediaAssets);
@@ -289,45 +291,14 @@ async function startServer() {
   apiRouter.post("/cron/crm-sla-digest", CronController.crmSlaDigest);
   apiRouter.get("/cron/crm-escalation", CronController.crmEscalation);
   apiRouter.post("/cron/crm-escalation", CronController.crmEscalation);
+  apiRouter.get("/cron/generate-seo-news", CronController.generateSeoNewsBriefs);
+  apiRouter.post("/cron/generate-seo-news", CronController.generateSeoNewsBriefs);
   apiRouter.get("/cron/health-status", CronController.getHealthStatus);
   apiRouter.get("/n8n/bridge", CronController.n8nPullBridge);
   apiRouter.post("/n8n/bridge", CronController.n8nPushBridge);
 
   // Infrastructure Fulfillment & Financial Settlements
-  apiRouter.post("/tradebook/analyze", async (req, res) => {
-    try {
-      const { trades = [], accountBalance = 10000 } = req.body;
-      if (!Array.isArray(trades) || trades.length === 0) {
-        return res.status(400).json({ success: false, error: "Invalid trades array" });
-      }
-      let wins = 0; let losses = 0; let grossProfit = 0; let grossLoss = 0;
-      let maxDrawdown = 0; let peak = accountBalance; let runningBalance = accountBalance;
-      for (const trade of trades) {
-        const pnl = Number(trade.pnl || trade.profit || 0);
-        runningBalance += pnl;
-        if (runningBalance > peak) peak = runningBalance;
-        const dd = ((peak - runningBalance) / peak) * 100;
-        if (dd > maxDrawdown) maxDrawdown = dd;
-        if (pnl > 0) { wins++; grossProfit += pnl; } else if (pnl < 0) { losses++; grossLoss += Math.abs(pnl); }
-      }
-      const totalTrades = trades.length;
-      const winRate = totalTrades > 0 ? (wins / totalTrades) * 100 : 0;
-      const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 99.9 : 0;
-      res.json({
-        success: true,
-        analytics: {
-          totalTrades,
-          winRate: +winRate.toFixed(2),
-          profitFactor: +profitFactor.toFixed(2),
-          maxDrawdown: +maxDrawdown.toFixed(2),
-          isPropFirmViable: maxDrawdown < 4.5 && winRate >= 45 && profitFactor >= 1.5,
-          deskRating: maxDrawdown < 4.0 && profitFactor > 2.0 ? "INSTITUTIONAL" : "STANDARD"
-        }
-      });
-    } catch (e: any) {
-      res.status(500).json({ success: false, error: e.message });
-    }
-  });
+  apiRouter.post("/tradebook/analyze", JournalSyncController.analyzeBatch);
 
   // Custom Trading Algorithm Development v1 — Canonical Intake & CRM Control Plane
   apiRouter.post("/project-enquiries", sensitiveLimiter, CustomAlgoProjectController.submitEnquiry);
@@ -340,8 +311,10 @@ async function startServer() {
   apiRouter.post("/crm/algo-projects/:id/activities", allowAdminOrAuth, CustomAlgoProjectController.addActivity);
   apiRouter.post("/ai/advisor", sensitiveLimiter, RequestController.askAiAdvisor);
 
-  // Non-Custodial Crypto Settlement, OG Cards & Broker Ad Slots
+  // Non-Custodial Crypto Settlement, NOWPayments IPN, OG Cards & Broker Ad Slots
   apiRouter.get("/payments/crypto-config", PaymentController.getCryptoConfig);
+  apiRouter.post("/payments/nowpayments/create", sensitiveLimiter, PaymentController.createNowPaymentsInvoice);
+  apiRouter.post("/payments/nowpayments/ipn", PaymentController.handleNowPaymentsIpn);
   apiRouter.post("/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
   apiRouter.get("/payments/entitlement", PaymentController.getEntitlement);
   apiRouter.get("/og/blog", OgImageController.getBlogOgImage);
@@ -445,6 +418,18 @@ async function startServer() {
     const ref = req.query.ref || "";
     const channel = req.query.channel || "";
     try {
+      void recordServerTelemetry(req, [
+        {
+          event_type: "campaign_redirect",
+          cta_label: slug,
+          path: `/go/${slug}`,
+          utm: {
+            ref: ref ? String(ref) : null,
+            channel: channel ? String(channel) : null,
+            campaign: slug,
+          },
+        },
+      ]);
       // Increment click counter in background (non-blocking)
       void (async () => {
         try {
@@ -544,6 +529,7 @@ async function startServer() {
   app.get("/llms.txt", SeoController.getLlmsTxt);
   app.get("/llms-full.txt", SeoController.getLlmsTxt);
   app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
+  app.get("/sitemap.xml", SeoController.getSitemapXml);
 
   app.use("/api", apiRouter);
   app.use(errorHandler);

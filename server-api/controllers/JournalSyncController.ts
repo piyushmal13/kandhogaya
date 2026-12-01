@@ -478,6 +478,186 @@ export class JournalSyncController {
   }
 
   /**
+   * POST /api/journal/create-verification
+   * Computes verified track-record metrics strictly server-side from journal_trades
+   * and writes an immutable verification snapshot into journal_verified_records.
+   */
+  static async createVerification(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = (req as any).user?.id || (req as any).user?.sub;
+      if (!userId) {
+        res.status(401).json({ success: false, data: null, error: 'Unauthorized', meta: {} });
+        return;
+      }
+
+      const body = (req.body || {}) as Record<string, unknown>;
+      const accountId =
+        typeof body.account_id === 'string' && body.account_id.trim()
+          ? body.account_id.trim()
+          : null;
+      const traderAlias =
+        typeof body.trader_alias === 'string' && body.trader_alias.trim()
+          ? body.trader_alias.trim().slice(0, 60)
+          : 'Institutional Desk Operator';
+
+      let query = supabaseAdmin
+        .from('journal_trades')
+        .select('id, symbol, pnl, pips, tilt_score, session_window, close_time')
+        .eq('user_id', userId)
+        .order('close_time', { ascending: true })
+        .limit(2500);
+
+      if (accountId) {
+        query = query.eq('account_id', accountId);
+      }
+
+      const { data: rows, error: fetchErr } = await query;
+      if (fetchErr) {
+        res.status(503).json({ success: false, data: null, error: fetchErr.message, meta: {} });
+        return;
+      }
+
+      const trades = (rows || []) as Array<Record<string, unknown>>;
+      if (trades.length === 0) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: 'At least one logged trade is required to generate a verified track record.',
+          meta: {},
+        });
+        return;
+      }
+
+      let wins = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+      let totalPips = 0;
+      let cumulative = 0;
+      let peak = 0;
+      let maxDdAbs = 0;
+      let tiltSaved = 0;
+      const negativePnls: number[] = [];
+      const equityCurve: Array<{ index: number; cumulative_pnl: number; date: string }> = [];
+      const sessionMatrix: Record<string, { trades: number; wins: number; net_pnl: number }> = {};
+
+      trades.forEach((t, idx) => {
+        const pnl = Number(t.pnl ?? 0);
+        const pips = Number(t.pips ?? 0);
+        const tilt = Number(t.tilt_score ?? 0);
+        const session = String(t.session_window || 'OFF_SESSION');
+
+        if (pnl > 0) {
+          wins += 1;
+          grossProfit += pnl;
+        } else if (pnl < 0) {
+          grossLoss += Math.abs(pnl);
+          negativePnls.push(pnl);
+          if (tilt >= 75) {
+            tiltSaved += Math.abs(pnl);
+          }
+        }
+
+        totalPips += Number.isFinite(pips) ? pips : 0;
+        cumulative += Number.isFinite(pnl) ? pnl : 0;
+        if (cumulative > peak) peak = cumulative;
+        const dd = peak - cumulative;
+        if (dd > maxDdAbs) maxDdAbs = dd;
+
+        if (!sessionMatrix[session]) {
+          sessionMatrix[session] = { trades: 0, wins: 0, net_pnl: 0 };
+        }
+        sessionMatrix[session].trades += 1;
+        if (pnl > 0) sessionMatrix[session].wins += 1;
+        sessionMatrix[session].net_pnl = Number((sessionMatrix[session].net_pnl + pnl).toFixed(2));
+
+        if (idx % Math.max(1, Math.floor(trades.length / 40)) === 0 || idx === trades.length - 1) {
+          equityCurve.push({
+            index: idx + 1,
+            cumulative_pnl: Number(cumulative.toFixed(2)),
+            date: String(t.close_time || ''),
+          });
+        }
+      });
+
+      const sampleSize = trades.length;
+      const winRatePct = Number(((wins / sampleSize) * 100).toFixed(2));
+      const profitFactor =
+        grossLoss > 0
+          ? Number((grossProfit / grossLoss).toFixed(4))
+          : grossProfit > 0
+            ? 99.9
+            : 0;
+      const netExpectancyPips = Number((totalPips / sampleSize).toFixed(4));
+      const baselinePeak = Math.max(peak, 10000);
+      const maxDrawdownPct = Number(Math.min(100, (maxDdAbs / baselinePeak) * 100).toFixed(2));
+      const downsideVariance =
+        negativePnls.length > 0
+          ? negativePnls.reduce((acc, v) => acc + v * v, 0) / negativePnls.length
+          : 0;
+      const downsideDev = Math.sqrt(downsideVariance);
+      const meanPnl = cumulative / sampleSize;
+      const sortinoRatio =
+        downsideDev > 0
+          ? Number((meanPnl / downsideDev).toFixed(4))
+          : meanPnl > 0
+            ? 9.99
+            : 0;
+
+      const digestInput = `${userId}:${sampleSize}:${cumulative.toFixed(2)}:${winRatePct}:${Date.now()}`;
+      const verificationHash = crypto
+        .createHash('sha256')
+        .update(digestInput)
+        .digest('base64url')
+        .slice(0, 18);
+
+      const { data: inserted, error: insertErr } = await supabaseAdmin
+        .from('journal_verified_records')
+        .upsert(
+          {
+            user_id: userId,
+            account_id: accountId,
+            verification_hash: verificationHash,
+            trader_alias: traderAlias,
+            display_balance_masked: body.display_balance_masked !== false,
+            sample_size_trades: sampleSize,
+            win_rate_pct: winRatePct,
+            profit_factor: profitFactor,
+            net_expectancy_pips: netExpectancyPips,
+            max_drawdown_pct: maxDrawdownPct,
+            sortino_ratio: sortinoRatio,
+            cost_of_tilt_saved: Number(tiltSaved.toFixed(2)),
+            equity_curve: equityCurve,
+            session_matrix: sessionMatrix,
+            is_revoked: false,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'verification_hash' }
+        )
+        .select('*')
+        .single();
+
+      if (insertErr) {
+        res.status(503).json({ success: false, data: null, error: insertErr.message, meta: {} });
+        return;
+      }
+
+      res.status(201).json({
+        success: true,
+        data: {
+          verification_hash: verificationHash,
+          share_url: `/verify/${verificationHash}`,
+          record: inserted,
+        },
+        error: null,
+        meta: { computed_server_side: true },
+      });
+    } catch (err: any) {
+      logger.error({ err }, 'Error in JournalSyncController.createVerification');
+      res.status(500).json({ success: false, data: null, error: err?.message || 'Verification generation failed', meta: {} });
+    }
+  }
+
+  /**
    * GET /api/journal/risk-directive
    * Returns live behavioral circuit breaker instructions to client terminals / MT5 EAs.
    * Enforces 30-minute cooldown & lot ceiling if tilt_score >= 75 or daily loss exceeds threshold.
@@ -633,6 +813,72 @@ export class JournalSyncController {
         error: 'Failed to fetch historical candles',
         meta: {}
       });
+    }
+  }
+
+  /**
+   * POST /api/tradebook/analyze
+   * Shared institutional batch trade analyzer for local and Vercel runtimes.
+   */
+  static async analyzeBatch(req: Request, res: Response): Promise<void> {
+    try {
+      const { trades = [], accountBalance = 10000 } = req.body || {};
+      if (!Array.isArray(trades) || trades.length === 0) {
+        res.status(400).json({
+          success: false,
+          error: 'Invalid trades payload. Please provide an array of trade records.',
+        });
+        return;
+      }
+
+      const startBalance = Math.max(1, Number(accountBalance) || 10000);
+      let wins = 0;
+      let losses = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+      let maxDrawdown = 0;
+      let peak = startBalance;
+      let runningBalance = startBalance;
+
+      for (const trade of trades) {
+        const pnl = Number((trade as any)?.pnl ?? (trade as any)?.profit ?? 0);
+        if (!Number.isFinite(pnl)) continue;
+        runningBalance += pnl;
+        if (runningBalance > peak) peak = runningBalance;
+        const dd = peak > 0 ? ((peak - runningBalance) / peak) * 100 : 0;
+        if (dd > maxDrawdown) maxDrawdown = dd;
+        if (pnl > 0) {
+          wins += 1;
+          grossProfit += pnl;
+        } else if (pnl < 0) {
+          losses += 1;
+          grossLoss += Math.abs(pnl);
+        }
+      }
+
+      const totalTrades = trades.length;
+      const winRate = totalTrades > 0 ? (wins / totalTrades) * 100 : 0;
+      const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 99.9 : 0;
+      const avgWin = wins > 0 ? grossProfit / wins : 0;
+      const avgLoss = losses > 0 ? grossLoss / losses : 0;
+      const expectancy = totalTrades > 0 ? (grossProfit - grossLoss) / totalTrades : 0;
+
+      res.json({
+        success: true,
+        analytics: {
+          totalTrades,
+          winRate: +winRate.toFixed(2),
+          profitFactor: +profitFactor.toFixed(2),
+          maxDrawdown: +maxDrawdown.toFixed(2),
+          expectancy: +expectancy.toFixed(2),
+          avgWin: +avgWin.toFixed(2),
+          avgLoss: +avgLoss.toFixed(2),
+          isPropFirmViable: maxDrawdown < 4.5 && winRate >= 45 && profitFactor >= 1.5,
+          deskRating: maxDrawdown < 4.0 && profitFactor > 2.0 ? 'INSTITUTIONAL' : maxDrawdown < 6.0 ? 'MODERATE' : 'HIGH_RISK',
+        },
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || 'Failed to analyze tradebook data' });
     }
   }
 }

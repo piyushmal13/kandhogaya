@@ -26,15 +26,26 @@ import {
 import { sanitizeEditorialText, containsForbiddenBranding } from "../services/validationPipeline";
 import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websiteAdapter";
 import { supabaseAdmin } from "../utils/supabase";
+import { verifyCrmEndpointAccess, type VerifyCrmAccessOptions } from "../utils/crmAccess";
 
 const FORBIDDEN_PATTERN = /\b(CHIMERA|CHIMERA EA|ifxBTCBOT|guaranteed returns|guaranteed profit)\b/gi;
 
-function isAuthorizedAdmin(req: Request): boolean {
-  const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  if (adminSecret.length >= 8 && provided === adminSecret) return true;
-  const user = (req as any).user;
-  return Boolean(user && ["admin", "agent", "sales_agent"].includes(user.role));
+async function enforceOpsAccess(
+  req: Request,
+  res: Response,
+  options: VerifyCrmAccessOptions
+): Promise<boolean> {
+  const verdict = await verifyCrmEndpointAccess(req, options);
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      data: null,
+      error: verdict.error || "Unauthorized",
+      meta: {},
+    });
+    return false;
+  }
+  return true;
 }
 
 async function ensureOpsTables() {
@@ -89,10 +100,7 @@ async function ensureOpsTables() {
 
 export class AdminAiOpsController {
   static async getOpsOverview(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: "ai_ops" }))) return;
 
     try {
       const client = await ensureOpsTables();
@@ -163,10 +171,7 @@ export class AdminAiOpsController {
   }
 
   static async saveCustomAiConfig(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
 
     try {
       const endpointUrl = String(req.body?.custom_endpoint_url || "").trim();
@@ -213,10 +218,7 @@ export class AdminAiOpsController {
   }
 
   static async addRssSource(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
 
     try {
       const url = String(req.body?.url || "").trim();
@@ -251,10 +253,7 @@ export class AdminAiOpsController {
   }
 
   static async deleteRssSource(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
     try {
       const client = await ensureOpsTables();
       if (client && req.params.id) {
@@ -267,10 +266,7 @@ export class AdminAiOpsController {
   }
 
   static async upsertStaffSeat(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
 
     try {
       const fullName = String(req.body?.full_name || "").trim();
@@ -355,10 +351,7 @@ export class AdminAiOpsController {
   }
 
   static async deleteStaffSeat(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
     try {
       const client = await ensureOpsTables();
       if (client && req.params.id) {
@@ -383,10 +376,7 @@ export class AdminAiOpsController {
   }
 
   static async exportNotebookLmPack(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: "ai_ops" }))) return;
 
     try {
       const [wire, cal] = await Promise.all([
@@ -430,10 +420,7 @@ export class AdminAiOpsController {
   }
 
   static async importNotebookLmDraft(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: "ai_ops" }))) return;
 
     try {
       const title = String(req.body?.title || "").trim();
@@ -478,7 +465,7 @@ export class AdminAiOpsController {
         subtitle: rawMarkdown.split("\n").find((l) => l && !l.startsWith("#") && !l.startsWith("-"))?.slice(0, 140) || title,
         insights: insights.length ? insights : ["Verify spreads prior to central bank releases.", "Enforce daily drawdown guardrails.", "Separate news slippage from strategy expectancy."],
         metrics: [
-          { label: "Spread Discipline", value: "Raw ECN", delta: "NY4 / LD4 Bench" },
+          { label: "Spread Discipline", value: "Raw ECN", delta: "Raw ECN Bench" },
           { label: "Daily Guard", value: "< 2.5%", delta: "Prop Safe Cap" },
           { label: "Source Status", value: "Attributed", delta: "IFX Desk Verified" },
         ],
@@ -544,10 +531,7 @@ export class AdminAiOpsController {
   }
 
   static async generateImagePreview(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: "ai_ops" }))) return;
 
     try {
       const title = String(req.body?.title || "IFXTrades Institutional Research").trim();
@@ -562,10 +546,7 @@ export class AdminAiOpsController {
   }
 
   static async pingWebhook(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
 
     const url = String(req.body?.webhook_url || process.env.N8N_WEBHOOK_URL || "").trim();
     if (!/^https?:\/\//i.test(url)) {
@@ -602,10 +583,7 @@ export class AdminAiOpsController {
   }
 
   static async downloadN8nWorkflow(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
     const rawName = path.basename(String(req.params.filename || ""));
     if (!rawName.endsWith(".json") || !/^[a-zA-Z0-9_.-]+$/.test(rawName)) {
       res.status(400).json({ success: false, data: null, error: "Invalid workflow filename", meta: {} });
@@ -623,10 +601,7 @@ export class AdminAiOpsController {
   }
 
   static async uploadMedia(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
 
     const input = String(req.body?.dataUrl || req.body?.url || req.body?.file || "").trim();
     const folder = String(req.body?.folder || "ifxtrades/cms").trim() || "ifxtrades/cms";
@@ -654,10 +629,7 @@ export class AdminAiOpsController {
   }
 
   static async searchUnsplash(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
 
     const q = String(req.query.q || "financial markets trading").trim();
     const limit = Math.min(12, Math.max(1, Number.parseInt(String(req.query.limit || "8"), 10) || 8));
@@ -670,10 +642,7 @@ export class AdminAiOpsController {
   }
 
   static async listAdminBlogs(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
 
     try {
       const client = await ensureOpsTables();
@@ -760,10 +729,7 @@ export class AdminAiOpsController {
   }
 
   static async saveAdminBlog(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
 
     const body = req.body || {};
     const title = sanitizeEditorialText(String(body.title || ""), 180);
@@ -856,10 +822,7 @@ export class AdminAiOpsController {
   }
 
   static async deleteAdminBlog(req: Request, res: Response): Promise<void> {
-    if (!isAuthorizedAdmin(req)) {
-      res.status(401).json({ success: false, data: null, error: "Unauthorized", meta: {} });
-      return;
-    }
+    if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
 
     const idOrSlug = String(req.params.id || "").trim();
     if (!idOrSlug) {

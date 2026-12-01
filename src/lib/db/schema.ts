@@ -103,3 +103,40 @@ export const cryptoCheckouts = sqliteTable("crypto_checkouts", {
   verificationDetailsJson: text("verification_details_json"),
   createdAt: text("created_at").notNull(),
 });
+
+export const telemetryEventsOffload = sqliteTable("telemetry_events", {
+  id: text("id").primaryKey(),
+  visitorId: text("visitor_id").notNull(),
+  sessionId: text("session_id"),
+  userId: text("user_id"),
+  personId: text("person_id"),
+  email: text("email"),
+  eventType: text("event_type").notNull(),
+  path: text("path"),
+  referrer: text("referrer"),
+  ctaLabel: text("cta_label"),
+  dwellMs: integer("dwell_ms"),
+  ipAddress: text("ip_address"),
+  ipHash: text("ip_hash"),
+  country: text("country"),
+  region: text("region"),
+  city: text("city"),
+  userAgent: text("user_agent"),
+  deviceType: text("device_type"),
+  browser: text("browser"),
+  os: text("os"),
+  utmJson: text("utm_json"),
+  metadataJson: text("metadata_json"),
+  createdAt: text("created_at").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});
+
+export const crmCouponsOffload = sqliteTable("crm_coupons", {
+  code: text("code").primaryKey(),
+  discountPct: integer("discount_pct").notNull(),
+  maxUses: integer("max_uses").notNull().default(100),
+  usedCount: integer("used_count").notNull().default(0),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  expiresAt: text("expires_at"),
+  createdAt: text("created_at").notNull(),
+});

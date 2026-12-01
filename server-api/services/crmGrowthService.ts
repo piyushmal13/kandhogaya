@@ -728,6 +728,14 @@ export async function erasePerson(input: {
       email: erasedEmail,
       full_name: null,
       phone_e164: null,
+      visitor_id: null,
+      last_ip: null,
+      last_ip_hash: null,
+      last_country: null,
+      last_region: null,
+      last_city: null,
+      last_user_agent: null,
+      last_seen_path: null,
       consent_json: { erased: true, erased_at: nowIso, reason: input.reason || "data_subject_request" },
       updated_at: nowIso,
     })
@@ -759,11 +767,29 @@ export async function erasePerson(input: {
         full_name: null,
         phone_or_telegram: null,
         status: "discarded",
+        last_ip: null,
+        last_ip_hash: null,
+        last_user_agent: null,
         owner_note: "Erased on data-subject request.",
       })
       .eq("id", row.id);
     if (error) notes.push(`intake ${row.id} not anonymised: ${error.message}`);
     else anonymisedIntake += 1;
+  }
+
+  try {
+    await supabaseAdmin
+      .from("telemetry_events")
+      .delete()
+      .eq("person_id", input.personId);
+    if (originalEmail) {
+      await supabaseAdmin
+        .from("telemetry_events")
+        .delete()
+        .eq("email_normalized", originalEmail.toLowerCase());
+    }
+  } catch {
+    // Non-fatal if telemetry table is not yet migrated
   }
 
   await logActivity({
