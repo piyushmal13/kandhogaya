@@ -113,6 +113,54 @@ export const INSTRUMENT_SPECS: Record<string, InstrumentSpec> = {
     longSwapPerLot: -24.0,
     shortSwapPerLot: -12.0,
   },
+  ETHUSD: {
+    symbol: "ETHUSD",
+    label: "ETH/USD",
+    assetClass: "crypto",
+    contractSize: 1,
+    pipSize: 1.0,
+    decimals: 2,
+    usdPerPipPerLot: 1.0,
+    typicalSpreadPips: 1.8,
+    longSwapPerLot: -3.2,
+    shortSwapPerLot: -1.6,
+  },
+  SOLUSD: {
+    symbol: "SOLUSD",
+    label: "SOL/USD",
+    assetClass: "crypto",
+    contractSize: 1,
+    pipSize: 0.1,
+    decimals: 2,
+    usdPerPipPerLot: 0.1,
+    typicalSpreadPips: 0.25,
+    longSwapPerLot: -0.45,
+    shortSwapPerLot: -0.25,
+  },
+  XRPUSD: {
+    symbol: "XRPUSD",
+    label: "XRP/USD",
+    assetClass: "crypto",
+    contractSize: 100,
+    pipSize: 0.001,
+    decimals: 4,
+    usdPerPipPerLot: 0.1,
+    typicalSpreadPips: 0.4,
+    longSwapPerLot: -0.3,
+    shortSwapPerLot: -0.15,
+  },
+  BNBUSD: {
+    symbol: "BNBUSD",
+    label: "BNB/USD",
+    assetClass: "crypto",
+    contractSize: 1,
+    pipSize: 0.1,
+    decimals: 2,
+    usdPerPipPerLot: 0.1,
+    typicalSpreadPips: 0.5,
+    longSwapPerLot: -0.8,
+    shortSwapPerLot: -0.4,
+  },
   US30: {
     symbol: "US30",
     label: "US30 (Dow Jones)",
@@ -140,8 +188,104 @@ export const INSTRUMENT_SPECS: Record<string, InstrumentSpec> = {
 };
 
 export function getInstrumentSpec(symbol: string): InstrumentSpec {
-  const clean = symbol.replace("/", "").toUpperCase().trim();
-  return INSTRUMENT_SPECS[clean] || INSTRUMENT_SPECS.EURUSD;
+  const clean = symbol.replace(/[/\s-]/g, "").toUpperCase().trim();
+  const normalized = clean.endsWith("USDT") ? clean.replace(/USDT$/, "USD") : clean;
+  if (INSTRUMENT_SPECS[normalized]) return INSTRUMENT_SPECS[normalized];
+  if (/(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|ADA|DOT|LINK|LTC)/.test(normalized)) {
+    return INSTRUMENT_SPECS.BTCUSD;
+  }
+  return INSTRUMENT_SPECS.EURUSD;
+}
+
+export interface CryptoPerpCalculation {
+  maxRiskUsd: number;
+  stopDistancePct: number;
+  coinQuantity: number;
+  notionalUsd: number;
+  initialMarginUsd: number;
+  liquidationPrice: number;
+  liquidationDistancePct: number;
+  roundTripFeesUsd: number;
+  fundingCostUsd: number;
+  grossRewardUsd: number;
+  netRewardUsd: number;
+  netRoePct: number;
+  riskRewardRatio: number;
+}
+
+/**
+ * Deterministic Perpetual Futures & Spot Crypto Position Sizer.
+ * Computes exact coin size from stop-loss %, isolated liquidation buffer,
+ * 8-hour funding cost bleed, and round-trip exchange fees.
+ */
+export function calculateCryptoPerpPosition(opts: {
+  accountBalanceUsd: number;
+  riskPct: number;
+  leverage: number;
+  side: "LONG" | "SHORT";
+  entryPrice: number;
+  stopLossPrice: number;
+  takeProfitPrice: number;
+  feeBps?: number;
+  fundingRate8hPct?: number;
+  holdDays?: number;
+}): CryptoPerpCalculation {
+  const bal = Math.max(0, opts.accountBalanceUsd);
+  const riskPct = Math.max(0.05, Math.min(100, opts.riskPct));
+  const lev = Math.max(1, Math.min(125, opts.leverage));
+  const entry = Math.max(0.0001, opts.entryPrice);
+  const stop = Math.max(0.0001, opts.stopLossPrice);
+  const tp = Math.max(0.0001, opts.takeProfitPrice);
+  const feeRate = Math.max(0, opts.feeBps ?? 5) / 10_000;
+  const funding8h = (opts.fundingRate8hPct ?? 0.01) / 100;
+  const days = Math.max(0, opts.holdDays ?? 2);
+
+  const maxRiskUsd = bal * (riskPct / 100);
+  const stopDelta = Math.max(0.000001, Math.abs(entry - stop));
+  const stopDistancePct = (stopDelta / entry) * 100;
+
+  // Risk-based coin quantity before leverage cap
+  const rawCoins = maxRiskUsd / stopDelta;
+  const maxNotionalAtLeverage = bal * lev;
+  const rawNotional = rawCoins * entry;
+  const notionalUsd = Math.min(rawNotional, maxNotionalAtLeverage);
+  const coinQuantity = notionalUsd / entry;
+  const initialMarginUsd = notionalUsd / lev;
+
+  // Maintenance margin factor (~0.5% for major USDT perps)
+  const maintRate = 0.005;
+  const liqMoveFrac = Math.max(0.002, 1 / lev - maintRate);
+  const liquidationPrice =
+    opts.side === "LONG"
+      ? Math.max(0, entry * (1 - liqMoveFrac))
+      : entry * (1 + liqMoveFrac);
+  const liquidationDistancePct = (Math.abs(entry - liquidationPrice) / entry) * 100;
+
+  const roundTripFeesUsd = notionalUsd * feeRate * 2;
+  const fundingCostUsd = notionalUsd * funding8h * (days * 3);
+
+  const favorableDelta =
+    opts.side === "LONG" ? Math.max(0, tp - entry) : Math.max(0, entry - tp);
+  const grossRewardUsd = coinQuantity * favorableDelta;
+  const netRewardUsd = grossRewardUsd - roundTripFeesUsd - fundingCostUsd;
+  const netRoePct = initialMarginUsd > 0 ? (netRewardUsd / initialMarginUsd) * 100 : 0;
+  const riskRewardRatio = maxRiskUsd > 0 ? netRewardUsd / maxRiskUsd : 0;
+
+  return {
+    maxRiskUsd: Number(maxRiskUsd.toFixed(2)),
+    stopDistancePct: Number(stopDistancePct.toFixed(2)),
+    coinQuantity: Number(coinQuantity.toFixed(4)),
+    notionalUsd: Number(notionalUsd.toFixed(2)),
+    initialMarginUsd: Number(initialMarginUsd.toFixed(2)),
+    liquidationPrice: Number(liquidationPrice.toFixed(entry >= 100 ? 2 : 4)),
+    liquidationDistancePct: Number(liquidationDistancePct.toFixed(2)),
+    roundTripFeesUsd: Number(roundTripFeesUsd.toFixed(2)),
+    fundingCostUsd: Number(fundingCostUsd.toFixed(2)),
+    grossRewardUsd: Number(grossRewardUsd.toFixed(2)),
+    netRewardUsd: Number(netRewardUsd.toFixed(2)),
+    netRoePct: Number(netRoePct.toFixed(1)),
+    riskRewardRatio: Number(riskRewardRatio.toFixed(2)),
+  };
 }
 
 export function calculateInstrumentMargin(opts: {

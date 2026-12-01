@@ -242,7 +242,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
       {/* Messages Feed */}
       <div
         ref={messagesContainerRef}
-        className={`p-4 overflow-y-auto space-y-3.5 ${compact ? "h-64" : "h-96"} bg-[#06080D]/40`}
+        className={`p-4 overflow-y-auto space-y-3.5 ${compact ? "h-64" : "h-96"} bg-[#06080D]`}
       >
         {loading ? (
           <div className="h-full flex items-center justify-center text-xs text-slate-500 font-mono">
@@ -254,7 +254,7 @@ export const CommunityChatPanel: React.FC<CommunityChatPanelProps> = ({
           </div>
         ) : (
           messages.map(msg => (
-            <div key={msg.id} className="group p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] hover:border-white/[0.08] transition-colors">
+            <div key={msg.id} className="group p-3 rounded-xl bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/30 transition-colors">
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-white font-mono">

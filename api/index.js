@@ -12952,14 +12952,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         send_page_view: true\r
       });\r
     </script>\r
-    <script type="module" crossorigin src="/assets/index-C1-tqHXQ.js"></script>
+    <script type="module" crossorigin src="/assets/index-BuiEo79t.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CpYTdqNA.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CQX3XmfL.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-oqD3r11W.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-C8K7eNaB.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CCjG-Zdg.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -13998,101 +13998,74 @@ ${input.markdown}`);
   };
 }
 function buildDeterministicLongFormBrief(opts) {
-  const sym = opts.wire.primary_symbol || "XAUUSD";
-  const related = opts.wire.currency_exposure?.length ? opts.wire.currency_exposure.join(", ") : `${sym}, DXY, EURUSD, USDJPY`;
-  const sourceFact = stripForbiddenTerms(`${opts.wire.headline}. ${opts.wire.summary} ${opts.wire.full_body || ""}`.trim());
-  const topCal = opts.calendar.slice(0, 4);
-  const calRows = topCal.length > 0 ? topCal.map(
+  const sym = opts.wire.primary_symbol || "EURUSD";
+  const cat = (opts.wire.category || "macro").toLowerCase();
+  const isCrypto = cat === "crypto" || /\b(BTC|ETH|SOL|CRYPTO|BITCOIN|ETHEREUM|TOKEN)\b/i.test(`${opts.wire.headline} ${sym}`);
+  const isEquities = cat === "indices" || /\b(SPX|NDX|NASDAQ|NVIDIA|STOCK|AI|EQUIT)\b/i.test(`${opts.wire.headline} ${sym}`);
+  const isEnergy = /\b(WTI|OIL|BRENT|OPEC|CRUDE|ENERGY)\b/i.test(`${opts.wire.headline} ${sym}`);
+  const isGold = cat === "gold" || /\b(XAU|GOLD|BULLION|METALS)\b/i.test(`${opts.wire.headline} ${sym}`);
+  const related = opts.wire.currency_exposure?.length ? opts.wire.currency_exposure.join(", ") : isCrypto ? "BTCUSD, ETHUSD, SOLUSD" : isEquities ? "SPX, NAS100, DXY" : isEnergy ? "WTI, BRENT, USDCAD" : `${sym}, DXY, EURUSD`;
+  const extractedParagraphBlock = opts.wire.paragraphs && opts.wire.paragraphs.length > 0 ? opts.wire.paragraphs.slice(0, 5).map((p) => stripForbiddenTerms(p)).join("\n\n") : stripForbiddenTerms(`${opts.wire.headline}. ${opts.wire.summary} ${opts.wire.full_body || ""}`.trim());
+  const relevantCal = opts.calendar.filter((ev) => {
+    const text2 = `${ev.currency} ${ev.title}`.toUpperCase();
+    return opts.wire.currency_exposure.some((c) => text2.includes(c.slice(0, 3).toUpperCase())) || ev.impact === "high";
+  }).slice(0, 4);
+  const calRows = relevantCal.length > 0 ? relevantCal.map(
     (ev) => `| ${ev.title} | ${ev.currency} | ${String(ev.impact).toUpperCase()} | ${ev.forecast || "Consensus Pending"} | ${ev.previous || "Prior Print"} |`
-  ).join("\n") : `| Federal Reserve Liquidity & Rate Path | USD | HIGH | Data-Dependent | Prior FOMC Guidance |
-| US Core CPI & PCE Inflation Readout | USD | HIGH | Consensus Watch | Sticky Services Basket |
-| Gold Physical & Real Yield Pricing | XAU | HIGH | 10Y TIPS Sensitivity | Sovereign Accumulating Flow |
-| G10 Policy Differential Check | EUR/JPY | MEDIUM | Central Bank Minutes | Rate Spread Repricing |`;
+  ).join("\n") : isCrypto ? `| US Spot ETF Institutional Net Inflows | BTC/ETH | HIGH | Flow Tracking | Exchange Reserve Shift |
+| Perpetual Futures 8h Funding & Basis | BTC/SOL | MEDIUM | Positive/Negative Skew | Open Interest Delta |` : isEquities ? `| Corporate Earnings & AI Capex Guidance | SPX/NDX | HIGH | Margin Trajectory | Forward Multiple Check |
+| US 10Y Treasury Auction & Term Premium | USD/SPX | HIGH | Bid-to-Cover Watch | Equity Duration Sensitivity |` : `| Sovereign Policy & Growth Release (${opts.seoHeadline.slice(0, 42)}) | ${sym} | HIGH | Data-Dependent | Prior Consensus Baseline |
+| Cross-Currency Yield Spread Differential | ${related.split(",")[0] || sym} | MEDIUM | Bond Market Pricing | Curve Steepening Watch |`;
+  const scenarioMatrix = isCrypto ? `| **BTCUSDT / Spot** | Sustained spot ETF net inflows & reclaiming prior intraday value area high | Funding over-crowding >0.05%/8h paired with US yield spike | Long/short liquidation cascade near clustered exchange leverage stops |
+| **ETHUSDT** | ETH/BTC ratio stabilizing with staking yield demand intact | Breakdown below weekly VWAP on broad risk-off dollar bid | Thin altcoin order-book depth outside US cash equity hours |
+| **SOLUSDT & Alts** | BTC holding range equilibrium while DEX/perp volumes expand | Sudden BTC drawdown flushing high-beta open interest | High slippage (>25 bps) on market orders during liquidation wicks |` : isEquities ? `| **NAS100 / Tech** | Mega-cap guidance beats paired with easing front-end real yields | Treasury yields breaking higher above monthly highs | Gap open volatility around US 09:30 EST equity bell |
+| **SPX (S&P 500)** | Advancing breadth & falling credit spreads confirming headline tone | Defensive sector rotation offsetting growth rallies | Late-day gamma rebalancing into 16:00 EST cash close |
+| **DXY (Dollar Index)** | Safe-haven liquidity bid if equity volatility spikes | Risk-on capital outflows into European & APAC benchmarks | Headline whiplash around Fed speaker schedules |` : isEnergy ? `| **WTI Crude Oil** | Inventory drawdowns or supply constraint reinforcing backwardation | Demand revision or quota expansion easing front-month tightness | Sudden geopolitical headline gaps exceeding tight intraday stops |
+| **USDCAD** | Softer crude pricing tightening Canadian terms of trade | Strong WTI impulse driving CAD inflows against US dollar | Correlated double risk when stacking oil + CAD crosses |` : isGold ? `| **XAUUSD (Gold)** | Falling 10Y real yields & steady sovereign demand holding structure | Rebound in real Treasury yields lifting opportunity cost | Opening spread expansion around Tier-1 data drops |
+| **DXY (US Dollar)** | Strong growth / sticky services data repricing rate path higher | Weakening labor or manufacturing data weighing on front-end yields | Two-way liquidity sweeps around daily pivot clusters |` : `| **${sym}** | Data beat or constructive policy guidance aligned with ${opts.wire.headline.slice(0, 38)} | Reversal in sovereign yield spreads negating initial impulse | Spread expansion during initial 90 seconds of headline digest |
+| **Related Crosses (${related})** | Broad regional growth confirmation across bond and FX curves | Divergent central bank rhetoric pinning pair in rangebound chop | Correlated USD exposure doubling net portfolio drawdown |`;
   const faqs = [
     {
-      question: `How does this macro catalyst affect ${sym} spread and slippage conditions?`,
-      answer: `Tier-1 macroeconomic headlines routinely widen top-of-book quotes by 3x to 8x during the initial 90 seconds after release. Traders running automated systems or discretionary tickets on ${sym} should verify live spread ceilings and avoid stacking new exposure right ahead of scheduled prints.`
+      question: `What are the core verified takeaways from "${opts.seoHeadline.slice(0, 64)}" for ${sym}?`,
+      answer: `${stripForbiddenTerms(opts.wire.summary || opts.wire.headline)} Traders monitoring ${sym} should weigh primary data surprises and spread liquidity before sizing directional positions.`
     },
     {
-      question: `What daily drawdown rules help prop-firm accounts survive high-impact ${sym} swings?`,
-      answer: `Institutional prop desks enforce hard daily loss limits under 4.5% of start-of-day equity, cap per-position risk at 0.25% to 0.50% when volatility rises, and require hard terminal stop-losses attached directly inside the broker ticket rather than soft mental exits.`
+      question: `How can ${sym} traders manage slippage and drawdown on this release?`,
+      answer: `Keep per-trade risk capped under 0.50% to 1.00% of equity, enforce a hard stop-loss (or isolated margin cap on Crypto perpetuals), and avoid stacking correlated pairs across ${related}.`
     },
     {
-      question: `Which cross-asset confirmations should traders check alongside ${sym}?`,
-      answer: `Watch the US Dollar Index (DXY), 10-year US Treasury real yields, and related liquidity pairs (${related}) to confirm whether a move reflects broad sovereign repricing or an isolated liquidity sweep.`
+      question: `Where does primary market data for this briefing originate?`,
+      answer: `${opts.wire.source_name || "Market Wire"} published the original dispatch${opts.wire.source_url ? ` (${opts.wire.source_url})` : ""}. IFXTrades adds structural risk matrices and execution guardrails for systematic analysis.`
     },
     {
-      question: `Can automated MQL5 or Python risk guardrails filter these news spikes automatically?`,
-      answer: `Yes. Using the IFXTrades Strategy Risk Auditor and the IFX Tradebook Pro Risk Guard EA (.mq5/.ex5), traders can inspect code for news blackout windows, ATR-normalized lot sizing, and no-SL circuit breakers before capital is exposed.`
+      question: `Which IFXTrades calculator fits ${sym} sizing best?`,
+      answer: isCrypto ? `Use the Crypto Perps & Liquidation Calculator (/calculators/crypto) to compute exact coin units, isolated liquidation buffer, funding bleed, and fee-adjusted R:R.` : `Use the Position Size & Pip Calculators (/calculators) alongside Tradebook Pro ($10/mo) to size lots strictly by ATR stop distance.`
     }
   ];
-  const markdown = `## Executive Desk Verdict
+  const markdown = `## Primary Source Dispatch & Key Facts
 
-${sourceFact}
+${extractedParagraphBlock}
 
-Institutional liquidity desks treat headlines around **${sym}** as cross-asset volatility events rather than isolated price ticks. Rather than chasing the first impulse candle, systematic participants measure how US Treasury real yields, US Dollar funding conditions, and scheduled central bank expectations absorb the incoming data. When bond yields and DXY fail to confirm an initial spike, late retail entries frequently get trapped inside mean-reverting liquidity pockets around London and New York session overlaps.
+## Market Context & Scheduled Catalysts (${sym})
 
-For prop-firm evaluations and disciplined solo accounts, execution hygiene dictates expectancy far more than directional forecasting. Widened spreads, partial fills, and unhedged correlated positions across ${related} amplify realized risk precisely when traders increase lot size after missing an early move.
-
-## Macroeconomic Catalyst & Consensus Schedule
-
-Macro direction depends heavily on the gap between headline reality and market-priced consensus across sovereign rate futures and inflation breakevens:
-
-| Catalyst / Macro Driver | Currency | Impact Tier | Market Focus | Baseline Context |
+| Catalyst / Factor | Asset / CCY | Impact | Market Pricing / Expectation | Prior Context |
 | :--- | :--- | :--- | :--- | :--- |
 ${calRows}
 
-Central bank forward guidance now reacts rapidly to labor market slack, core services inflation, and sovereign fiscal supply. Whenever a print beats or misses market expectations by more than one standard deviation, market makers pull passive depth temporarily across primary ECN matching engines. That thinning of depth\u2014rather than a single buyer or seller\u2014explains why slippage increases sharply during the first minute after headline release.
+## Scenario & Liquidity Matrix (${related})
 
-## Multi-Asset Impact Matrix (${related})
-
-Different liquidity regimes produce distinct behavioral signatures across gold, major FX pairs, and dollar proxies:
-
-| Instrument | Bullish Continuation Driver | Bearish Invalidation Condition | Primary Execution Hazard |
+| Instrument | Bullish Continuation Context | Bearish Invalidation Condition | Primary Execution Hazard |
 | :--- | :--- | :--- | :--- |
-| **XAUUSD (Gold)** | Falling 10Y real yields + softer USD funding tone holding above Asia/London session lows | Sharp spike in nominal 2Y/10Y yields forcing real rates higher | Opening gap & spread expansion beyond 35\u201350 points on news print |
-| **DXY (US Dollar)** | Hawkish policy repricing + higher front-end rate expectations across SOFR curve | Yields stalling at structural resistance while risk assets bid steadily | False breakout wicks above prior weekly swing highs |
-| **EURUSD** | Contracting US-German yield spread + steady risk appetite into NY close | Renewed dollar liquidity squeeze driving Euro below intraday VWAP | Correlated double exposure when trading both EURUSD and USDCHF |
-| **USDJPY** | Rising US Treasury 10Y yield backed by muted official yen rhetoric | Sudden yield drop or heightened central bank verbal intervention risk | Violent two-way whipsaws around Tokyo fix and US data drops |
+${scenarioMatrix}
 
-Traders evaluating any directional bias should define the exact structural invalidation level **before** calculating lot size. If a logical stop distance expands from 15 pips to 35 pips due to ATR expansion, linear lot size must drop proportionally so account dollar risk stays fixed.
+## Position Sizing, ${isCrypto ? "Crypto Perps Liquidation Guard" : "FX & Prop-Firm Risk Math"}
 
-## Execution Architecture, Costs & Prop-Firm Survival Math
+Before executing around **${sym}** volatility:
+- Compute exact ${isCrypto ? "coin size, isolated liquidation buffer, and funding drag in the [Crypto Perps & Spot Calculator](/calculators/crypto)" : "lot sizes and pip exposure in the [FX, Gold & Crypto Calculators](/calculators)"}.
+- Log tickets automatically in [IFX Tradebook Pro ($10/mo)](/journal) with real-time No-SL alerts and ${isCrypto ? "Crypto/FX portfolio tracking" : "MT5 Investor Bridge auto-sync"}.
+- Inspect EA rules in the [Free Strategy Risk Auditor](/auditor) before allocating capital across sessions.
 
-Most blown evaluations stem from execution mistakes during catalyst volatility rather than flawed higher-timeframe analysis. Consider two common failure vectors:
-
-1. **Correlated Portfolio Stacking:** Opening 0.50 lots on EURUSD long, 0.50 lots on GBPUSD long, and 0.50 lots on XAUUSD long creates roughly 1.50 equivalent units of short-USD exposure. When a hot US macro release reverses dollar direction simultaneously across all three charts, aggregate floating drawdown triples in seconds.
-2. **No-SL Revenge Escalation:** Adding double lot sizes 5 to 15 minutes after stopping out ("revenge recovery") violates constant fractional risk rules and pushes daily equity decline toward the 4.5% to 5.0% prop-firm breach ceiling.
-
-Applying strict position sizing solves both traps mathematically:
-
-\`\`\`
-Position Size (Lots) = (Account Equity * Fixed Risk %) / (Stop Distance in Pips * Pip Value per Standard Lot)
-\`\`\`
-
-Before entering high-impact windows:
-- Run your stop and position math through the [10 Institutional Forex Calculators](/calculators) to cap per-trade equity loss strictly under 0.50%.
-- Inspect active Expert Advisors inside the [Free Strategy Risk Auditor](/auditor) to verify hard StopLoss enforcement, spread-spike rejection, and calendar blackout logic.
-- Connect executions automatically in [IFX Tradebook Pro ($10/mo)](/journal) to detect Killzone leakage, premature exits via Mae/Mfe diagnostics, and No-SL behavioral alerts before a losing streak turns into an account breach.
-
-## Global Session GEO Liquidity Breakdown (Asia, London & New York)
-
-Institutional order flow rotates across three core global settlement windows, shifting volatility expectations and search interest by region:
-
-| Trading Window | Key Macro Session Drivers | Regional Focus (${sym}) | Spread & Depth Behavior |
-| :--- | :--- | :--- | :--- |
-| **Asia Session (Tokyo / Singapore)** | BoJ commentary, China PBoC fixing & sovereign bond auction flows | Range accumulation & mean reversion on ${sym} and USDJPY | Thinner order books around headline shocks; monitor limit fills |
-| **London Open (European Cash Open)** | ECB/BoE policy pricing, UK/EU CPI prints & EURUSD cross rebalancing | Initial range expansion sweeping Asian session highs/lows | Tightening ECN spreads once European tier-1 liquidity providers come online |
-| **New York Session (COMEX / SOFR Fix)** | US CPI, NFP, FOMC guidance, 10Y Treasury yields & gold futures volume | Highest institutional volume and primary directional continuation or reversal | Temporary depth pullback 60s before/after US data; peak trend follow-through |
-
-${opts.wire.source_url ? `**Primary Verified Reference:** [${opts.wire.source_name || "Market Wire Source"}](${opts.wire.source_url})` : `**Desk Attribution:** ${opts.wire.source_name || "IFXTrades Quantitative Research Desk"}`}
-
-## Institutional Desk Risk Checklist for Current Session
-
-1. Verify calendar timing on the [Live Economic Calendar](/calendar) across USD, EUR, GBP, JPY, and XAU schedules at least 30 minutes prior to active order placement.
-2. Confirm raw spread conditions across [Regulated ECN Broker Benchmarks](/brokers) if trading tight intraday targets or systematic strategies sensitive to round-turn commission drag.
-3. Attach mandatory hard terminal stop-losses on every execution ticket; remove manual widen-stop habits once a trade is active.
-4. Review daily cumulative drawdown after every closed position inside your tradebook diary and enforce an automatic daily lockout if two consecutive setups fail under widening spread conditions.
+${opts.wire.source_url ? `**Primary Verified Reference:** [${opts.wire.source_name || "Original Source Dispatch"}](${opts.wire.source_url})` : `**Source Reference:** ${opts.wire.source_name || "IFXTrades Quantitative Research Desk"}`}
 
 ## Frequently Asked Questions
 
@@ -15190,13 +15163,36 @@ var MacroNewsController = class {
       if (!canonicalLookup.error && Array.isArray(canonicalRows) && canonicalRows.length > 0 && isRecord7(canonicalRows[0])) {
         const mapped = await mapCanonicalRowToMacroNews(canonicalRows[0]);
         if (mapped) {
+          let finalItem = mapped;
+          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+            const syntheticWire = {
+              id: mapped.id,
+              headline: mapped.headline,
+              summary: mapped.summary,
+              full_body: mapped.fullBody,
+              paragraphs: mapped.paragraphs,
+              category: mapped.category,
+              currency_exposure: mapped.relatedSymbols,
+              primary_symbol: mapped.primarySymbol,
+              impact: mapped.impact,
+              source_name: mapped.source,
+              source_url: mapped.sourceUrl || "",
+              image_url: mapped.imageUrl,
+              image_attribution: mapped.imageAttribution || "",
+              published_at: mapped.timestamp
+            };
+            const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
+            if (enriched) {
+              finalItem = await mapSeoArticleToMacroNews(enriched);
+            }
+          }
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
-            data: mapped,
-            news: mapped,
+            data: finalItem,
+            news: finalItem,
             error: null,
-            meta: { source: "canonical_articles" }
+            meta: { source: "canonical_articles_enriched" }
           });
           return;
         }
@@ -15218,13 +15214,36 @@ var MacroNewsController = class {
       if (legacyRow) {
         const mapped = await mapLegacyRowToMacroNews(legacyRow);
         if (mapped) {
+          let finalItem = mapped;
+          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+            const syntheticWire = {
+              id: mapped.id,
+              headline: mapped.headline,
+              summary: mapped.summary,
+              full_body: mapped.fullBody,
+              paragraphs: mapped.paragraphs,
+              category: mapped.category,
+              currency_exposure: mapped.relatedSymbols,
+              primary_symbol: mapped.primarySymbol,
+              impact: mapped.impact,
+              source_name: mapped.source,
+              source_url: mapped.sourceUrl || "",
+              image_url: mapped.imageUrl,
+              image_attribution: mapped.imageAttribution || "",
+              published_at: mapped.timestamp
+            };
+            const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
+            if (enriched) {
+              finalItem = await mapSeoArticleToMacroNews(enriched);
+            }
+          }
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
-            data: mapped,
-            news: mapped,
+            data: finalItem,
+            news: finalItem,
             error: null,
-            meta: { source: "macro_news" }
+            meta: { source: "macro_news_enriched" }
           });
           return;
         }
@@ -26583,6 +26602,7 @@ async function renderInstitutionalCard(options) {
       style: {
         width: "1200px",
         height: "630px",
+        boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",

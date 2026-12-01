@@ -192,8 +192,8 @@ export const CompetitiveMatrix: React.FC = () => {
                 onClick={() => setActiveTabId(tab.id)}
                 className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-left transition cursor-pointer ${
                   active
-                    ? "border-[#D4AF37]/60 bg-[#14223D] text-white shadow-[0_10px_28px_rgba(212,175,55,0.14)]"
-                    : "border-white/[0.12] bg-[#101A2F]/80 text-[#CBD5E1] hover:border-white/30 hover:text-white"
+                    ? "fi-terminal-card border-[#D4AF37] bg-[#14223D] text-white shadow-[0_10px_28px_rgba(212,175,55,0.2)]"
+                    : "border-white/[0.12] bg-[#0D121D] text-[#CBD5E1] hover:border-[#D4AF37]/50"
                 }`}
               >
                 <span

@@ -53,24 +53,25 @@ const FOOTER_GROUPS: FooterGroup[] = [
 ];
 
 export const Footer: React.FC = () => (
-  <footer className="border-t border-white/10 bg-[#06080D] text-[#CBD5E1]">
-    <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-10">
-      <div className="grid gap-12 border-b border-white/10 pb-12 lg:grid-cols-[1.35fr_2fr]">
-        <div className="max-w-md space-y-5">
-          <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center">
-            <span className="text-xl font-bold tracking-tight text-[#F8FAFC]">
-              IFX<span className="text-[#D4AF37]">Trades</span>
+  <footer className="fi-footer border-t border-slate-200/80 bg-[#EBF0F7] text-[#334155]">
+    <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-8 lg:px-10">
+      <div className="grid gap-10 border-b border-slate-300/60 pb-10 lg:grid-cols-[1.35fr_2fr]">
+        <div className="max-w-md space-y-4">
+          <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+            <span className="text-xl font-extrabold tracking-tight text-[#0F172A]">
+              IFX<span className="text-[#B8860B]">Trades</span>
             </span>
           </Link>
-          <p className="text-sm leading-7 text-[#CBD5E1]">
-            Independent digital financial software and market research publisher providing Tradebook analytics, custom MQL4/MQL5/Python engineering, quantitative risk tools, and broker comparison infrastructure.
+          <p className="text-sm leading-7 text-[#334155]">
+            Independent digital financial software and market research publisher providing Crypto &amp; FX Tradebook analytics, custom MQL4/MQL5/Python engineering, quantitative risk calculators, and broker comparison infrastructure.
           </p>
-          <div className="font-mono text-xs text-slate-300">
+          <div className="font-mono text-xs font-medium text-[#475569]">
             Independent Market Intelligence &amp; Quant Tools | Est. 2018
           </div>
           <a
             href={`mailto:${BRANDING.supportEmail}`}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#D4AF37] transition-colors hover:text-[#F8FAFC]"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#B48216] transition-colors hover:text-[#0F172A]"
           >
             {BRANDING.supportEmail}
             <ArrowUpRight className="h-4 w-4" />
@@ -79,15 +80,15 @@ export const Footer: React.FC = () => (
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           {FOOTER_GROUPS.map((group) => (
             <div key={group.title}>
-              <h2 className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#F8FAFC]">
+              <h2 className="mb-3.5 text-xs font-bold uppercase tracking-[0.16em] text-[#0F172A]">
                 {group.title}
               </h2>
-              <ul className="space-y-3">
+              <ul className="space-y-2.5">
                 {group.links.map((link) => (
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="text-sm text-[#CBD5E1] transition hover:text-[#D4AF37]"
+                      className="text-sm text-[#334155] transition hover:text-[#B48216]"
                     >
                       {link.label}
                     </Link>
@@ -99,41 +100,47 @@ export const Footer: React.FC = () => (
         </div>
       </div>
 
-      <div className="space-y-4 pt-6 text-xs leading-6 text-slate-300">
+      <div className="space-y-3 pt-5 text-xs leading-6 text-[#475569]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-slate-400">
-            &copy; {new Date().getFullYear()} IFXTrades | Independent financial software &amp; research publisher (non-broker). Est. 2018.
+          <span>
+            &copy; {new Date().getFullYear()} IFXTrades | Financial technology &amp; research publisher (non-broker). Est. 2018.
           </span>
-          <nav aria-label="Legal and compliance" className="flex flex-wrap gap-5 text-[#CBD5E1]">
-            <Link to="/privacy" className="transition-colors hover:text-[#D4AF37]">
+          <nav aria-label="Legal and compliance" className="flex flex-wrap gap-5 font-medium text-[#0F172A]">
+            <Link to="/privacy" className="transition-colors hover:text-[#B48216]">
               Privacy
             </Link>
-            <Link to="/terms" className="transition-colors hover:text-[#D4AF37]">
+            <Link to="/terms" className="transition-colors hover:text-[#B48216]">
               Terms
             </Link>
-            <Link to="/risk" className="transition-colors hover:text-[#D4AF37]">
+            <Link to="/risk" className="transition-colors hover:text-[#B48216]">
               Risk Disclosure
             </Link>
-            <Link to="/cookies" className="transition-colors hover:text-[#D4AF37]">
+            <Link to="/cookies" className="transition-colors hover:text-[#B48216]">
               Cookie Policy
             </Link>
           </nav>
         </div>
 
-        <div className="border-t border-white/[0.06] pt-3 text-[11px] leading-relaxed text-slate-400 space-y-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#D4AF37]">
-            Regulatory &amp; Affiliate Disclosure
+        {/* Compact Expandable Disclosure Key Bar */}
+        <details className="rounded-xl border border-slate-300/70 bg-white/80 px-4 py-2.5 text-[11px] text-[#334155]">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0F172A]">
+            <span>
+              Regulatory &amp; Affiliate Disclosure · Zero Funds Held · Non-Custodial Infrastructure
+            </span>
+            <span className="text-[#B48216] underline">View / Expand Full Notice</span>
+          </summary>
+          <div className="mt-2.5 space-y-2 border-t border-slate-200 pt-2.5 text-[11px] leading-relaxed text-[#334155]">
+            <p>
+              IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer. Trading foreign exchange, CFDs, and digital assets involves substantial risk and may result in loss of capital.
+            </p>
+            <p>
+              Broker directory listings, comparison placements, sponsored webinars, and outbound partner links may generate commercial sponsorship, affiliate, or Master-IB compensation. Commercial relationships never alter objective Tradebook analytics or risk formulas.{" "}
+              <Link to="/terms#affiliate-disclosure" className="font-semibold text-[#B48216] underline hover:text-[#0F172A]">
+                Read full Terms &amp; Disclosures on-site
+              </Link>
+            </p>
           </div>
-          <p>
-            IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, store broker investor passwords, execute retail orders, or act as a broker-dealer. Trading foreign exchange, CFDs, and digital assets involves substantial risk and may result in loss of capital.
-          </p>
-          <p>
-            Broker directory listings, comparison placements, sponsored webinars, and outbound partner links may generate commercial sponsorship, affiliate, or Master-IB compensation. Commercial relationships never alter objective Tradebook analytics or risk formulas.{" "}
-            <Link to="/terms#affiliate-disclosure" className="text-[#D4AF37] underline hover:text-[#F8FAFC]">
-              Full terms &amp; disclosures
-            </Link>
-          </p>
-        </div>
+        </details>
       </div>
     </div>
   </footer>

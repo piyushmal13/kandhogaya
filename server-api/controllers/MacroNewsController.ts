@@ -891,13 +891,36 @@ export class MacroNewsController {
       ) {
         const mapped = await mapCanonicalRowToMacroNews(canonicalRows[0]);
         if (mapped) {
+          let finalItem = mapped;
+          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+            const syntheticWire: WireItem = {
+              id: mapped.id,
+              headline: mapped.headline,
+              summary: mapped.summary,
+              full_body: mapped.fullBody,
+              paragraphs: mapped.paragraphs,
+              category: mapped.category,
+              currency_exposure: mapped.relatedSymbols,
+              primary_symbol: mapped.primarySymbol,
+              impact: mapped.impact,
+              source_name: mapped.source,
+              source_url: mapped.sourceUrl || "",
+              image_url: mapped.imageUrl,
+              image_attribution: mapped.imageAttribution || "",
+              published_at: mapped.timestamp,
+            };
+            const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
+            if (enriched) {
+              finalItem = await mapSeoArticleToMacroNews(enriched);
+            }
+          }
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
-            data: mapped,
-            news: mapped,
+            data: finalItem,
+            news: finalItem,
             error: null,
-            meta: { source: "canonical_articles" },
+            meta: { source: "canonical_articles_enriched" },
           });
           return;
         }
@@ -931,13 +954,36 @@ export class MacroNewsController {
       if (legacyRow) {
         const mapped = await mapLegacyRowToMacroNews(legacyRow);
         if (mapped) {
+          let finalItem = mapped;
+          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+            const syntheticWire: WireItem = {
+              id: mapped.id,
+              headline: mapped.headline,
+              summary: mapped.summary,
+              full_body: mapped.fullBody,
+              paragraphs: mapped.paragraphs,
+              category: mapped.category,
+              currency_exposure: mapped.relatedSymbols,
+              primary_symbol: mapped.primarySymbol,
+              impact: mapped.impact,
+              source_name: mapped.source,
+              source_url: mapped.sourceUrl || "",
+              image_url: mapped.imageUrl,
+              image_attribution: mapped.imageAttribution || "",
+              published_at: mapped.timestamp,
+            };
+            const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
+            if (enriched) {
+              finalItem = await mapSeoArticleToMacroNews(enriched);
+            }
+          }
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
-            data: mapped,
-            news: mapped,
+            data: finalItem,
+            news: finalItem,
             error: null,
-            meta: { source: "macro_news" },
+            meta: { source: "macro_news_enriched" },
           });
           return;
         }

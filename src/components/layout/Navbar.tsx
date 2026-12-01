@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, X, User, LogOut, Search } from "lucide-react";
+import { ArrowUpRight, Menu, Moon, Sun, X, User, LogOut, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -20,9 +20,27 @@ export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [theme, setTheme] = useState<"pearl" | "obsidian">(() => {
+    try {
+      return window.localStorage.getItem("ifx_theme_v1") === "obsidian" ? "obsidian" : "pearl";
+    } catch {
+      return "pearl";
+    }
+  });
   const location = useLocation();
 
   useEffect(() => setIsOpen(false), [location.pathname]);
+
+  const toggleTheme = () => {
+    const next = theme === "pearl" ? "obsidian" : "pearl";
+    setTheme(next);
+    try {
+      window.localStorage.setItem("ifx_theme_v1", next);
+      document.documentElement.setAttribute("data-theme", next);
+    } catch {
+      document.documentElement.setAttribute("data-theme", next);
+    }
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -37,17 +55,17 @@ export const Navbar: React.FC = () => {
 
   return (
     <header
-      className={`fixed inset-x-0 z-40 border-b transition-[top,background-color,border-color] duration-200 ${
+      className={`fi-navbar fixed inset-x-0 z-40 border-b transition-[top,background-color,border-color] duration-200 ${
         scrolled
-          ? "top-0 bg-[#0B1221]/95 border-white/15 shadow-[0_12px_36px_rgba(2,6,23,0.55)] backdrop-blur-xl"
-          : "top-8 bg-[#0B1221]/88 border-white/[0.12] backdrop-blur-lg"
+          ? "top-0 bg-white/95 border-slate-200/90 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl"
+          : "top-8 bg-white/88 border-slate-200/75 backdrop-blur-lg"
       }`}
     >
       <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
         <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.7)]" aria-hidden />
-          <span className="text-lg font-extrabold tracking-[-0.03em] text-[#F8FAFC]">
-            IFX<span className="text-[#E6C86E]">Trades</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.55)]" aria-hidden />
+          <span className="text-lg font-extrabold tracking-[-0.03em] text-[#0F172A]">
+            IFX<span className="text-[#B8860B]">Trades</span>
           </span>
         </Link>
 
@@ -68,10 +86,10 @@ export const Navbar: React.FC = () => {
                 key={item.path}
                 to={item.path}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
+                className={`rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors whitespace-nowrap ${
                   active
-                    ? "bg-[#D4AF37]/15 text-[#F3D98B] border border-[#D4AF37]/35"
-                    : "text-[#E2E8F0] hover:bg-white/[0.08] hover:text-white"
+                    ? "bg-[#D4AF37]/18 text-[#9E7312] border border-[#D4AF37]/45"
+                    : "text-[#334155] hover:bg-slate-100 hover:text-[#0F172A]"
                 }`}
               >
                 {item.name}
@@ -80,35 +98,44 @@ export const Navbar: React.FC = () => {
           })}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2.5">
+        <div className="hidden lg:flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "pearl" ? "Switch to Obsidian Night theme" : "Switch to Pearl Platinum theme"}
+            title={theme === "pearl" ? "Obsidian Desk Mode" : "Pearl Platinum Mode"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#334155] hover:border-[#D4AF37]/60 hover:text-[#0F172A] transition cursor-pointer"
+          >
+            {theme === "pearl" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4 text-[#D4AF37]" />}
+          </button>
           <Link
             to="/search"
             aria-label="Search IFXTrades"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.07] px-3.5 text-xs font-medium text-[#F8FAFC] hover:border-[#D4AF37]/60 hover:bg-white/[0.12] transition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-[#0F172A] hover:border-[#D4AF37]/60 hover:bg-white transition"
           >
-            <Search className="h-3.5 w-3.5 text-[#E6C86E]" />
+            <Search className="h-3.5 w-3.5 text-[#B8860B]" />
             <span>Search</span>
           </Link>
           {user ? (
             <>
               <Link
                 to="/journal?upgrade=pro"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-4 text-xs font-bold tracking-wide text-[#070B14] shadow-[0_6px_18px_rgba(212,175,55,0.28)] hover:brightness-110 active:scale-[0.97] transition"
+                className="fi-btn-gold inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-4 text-xs font-bold tracking-wide text-[#070B14] shadow-[0_6px_18px_rgba(212,175,55,0.28)] hover:brightness-105 active:scale-[0.97] transition"
               >
                 Pro Pass $10
               </Link>
               <Link
                 to="/journal"
-                className="flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3.5 text-xs font-medium text-[#F8FAFC] hover:border-[#D4AF37]/50"
+                className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-[#0F172A] hover:border-[#D4AF37]/50"
               >
-                <User className="h-3.5 w-3.5 text-[#E6C86E]" />
+                <User className="h-3.5 w-3.5 text-[#B8860B]" />
                 <span className="max-w-[120px] truncate">{user.email?.split("@")[0] || "Account"}</span>
               </Link>
               <button
                 type="button"
                 onClick={() => void logout()}
                 aria-label="Sign out"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-[#CBD5E1] hover:text-white cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#475569] hover:text-[#0F172A] cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -118,39 +145,41 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openAuth("signin")}
-                className="px-3 py-2 text-xs font-semibold text-[#E2E8F0] hover:text-white cursor-pointer"
+                className="px-3 py-2 text-xs font-semibold text-[#334155] hover:text-[#0F172A] cursor-pointer"
               >
                 Sign in
               </button>
               <Link
                 to="/journal?upgrade=pro"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-4 text-xs font-bold tracking-wide text-[#070B14] shadow-[0_6px_18px_rgba(212,175,55,0.28)] hover:brightness-110 active:scale-[0.97] transition"
+                className="fi-btn-gold inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-4 text-xs font-bold tracking-wide text-[#070B14] shadow-[0_6px_18px_rgba(212,175,55,0.28)] hover:brightness-105 active:scale-[0.97] transition"
               >
                 Unlock Pro $10
               </Link>
               <Link
                 to="/journal"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.08] px-4 text-xs font-semibold text-[#F8FAFC] backdrop-blur-md transition hover:border-[#D4AF37]/60 hover:bg-white/[0.14]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 text-xs font-semibold text-[#0F172A] shadow-sm transition hover:border-[#D4AF37] hover:bg-slate-50"
               >
-                Tradebook <ArrowUpRight className="h-3.5 w-3.5 text-[#E6C86E]" />
+                Tradebook <ArrowUpRight className="h-3.5 w-3.5 text-[#B8860B]" />
               </Link>
             </>
           )}
         </div>
 
+        {/* Mobile Header Controls — Zero duplicate Search button (Search is cleanly docked at bottom) */}
         <div className="flex items-center gap-2 lg:hidden">
-          <Link
-            to="/search"
-            aria-label="Search IFXTrades"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] text-[#F8FAFC]"
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === "pearl" ? "Switch to Obsidian Night theme" : "Switch to Pearl Platinum theme"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#334155]"
           >
-            <Search className="h-4 w-4" />
-          </Link>
+            {theme === "pearl" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4 text-[#D4AF37]" />}
+          </button>
           {!user && (
             <button
               type="button"
               onClick={() => openAuth("signin")}
-              className="rounded-full border border-white/25 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-[#F8FAFC]"
+              className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm"
             >
               Sign in
             </button>
@@ -161,7 +190,7 @@ export const Navbar: React.FC = () => {
             aria-label={isOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={isOpen}
             aria-controls="ifx-mobile-navigation"
-            className="rounded-full border border-white/25 bg-white/[0.08] p-2 text-white"
+            className="rounded-full border border-slate-200 bg-slate-50 p-2 text-[#0F172A]"
           >
             {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -177,7 +206,7 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-white/15 bg-[#090F1D]/98 px-4 py-5 shadow-2xl backdrop-blur-xl lg:hidden"
+            className="fi-mobile-drawer absolute inset-x-0 top-full max-h-[calc(100svh-7rem)] overflow-y-auto border-b border-slate-200 bg-white/98 px-4 py-5 shadow-2xl backdrop-blur-xl lg:hidden"
           >
             <div className="mx-auto flex max-w-2xl flex-col gap-1">
               {NAV_LINKS.map((item) => (
@@ -185,17 +214,17 @@ export const Navbar: React.FC = () => {
                   key={item.path}
                   to={item.path}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-between rounded-md px-3 py-3 text-sm font-medium text-slate-200 hover:bg-white/[0.06] hover:text-white"
+                  className="flex items-center justify-between rounded-xl px-3.5 py-3 text-sm font-semibold text-[#0F172A] hover:bg-slate-100"
                 >
                   {item.name}
-                  <ArrowUpRight className="h-4 w-4 text-slate-500" />
+                  <ArrowUpRight className="h-4 w-4 text-[#64748B]" />
                 </Link>
               ))}
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-4">
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-4">
                 <Link
                   to="/journal?upgrade=pro"
                   onClick={() => setIsOpen(false)}
-                  className="rounded-md border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3 py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-[#D4AF37]"
+                  className="fi-btn-gold rounded-xl bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-3 py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-[#070B14]"
                 >
                   Unlock Pro $10
                 </Link>
@@ -206,7 +235,7 @@ export const Navbar: React.FC = () => {
                       setIsOpen(false);
                       void logout();
                     }}
-                    className="rounded-md bg-white/[0.08] px-3 py-2.5 text-xs font-medium text-white"
+                    className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-xs font-semibold text-[#0F172A]"
                   >
                     Sign out
                   </button>
@@ -217,9 +246,9 @@ export const Navbar: React.FC = () => {
                       setIsOpen(false);
                       openAuth("signup");
                     }}
-                    className="rounded-md bg-[#D4AF37] px-3 py-2.5 text-xs font-semibold text-[#06080D]"
+                    className="rounded-xl border border-slate-200 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white"
                   >
-                    Start Free
+                    Create Account
                   </button>
                 )}
               </div>

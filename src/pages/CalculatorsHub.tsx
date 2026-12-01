@@ -15,6 +15,7 @@ import { PageHero } from "../components/institutional/PageHero";
 import { softwareApplicationSchema } from "../utils/structuredData";
 import { calculateLotSize } from "../lib/forexMath";
 import {
+  calculateCryptoPerpPosition,
   calculateInstrumentMargin,
   calculateKellyEdge,
   calculatePipsBetween,
@@ -23,12 +24,13 @@ import {
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { marketService } from "../services/marketService";
 
-type TabType = | "lot" | "pip" | "margin" | "prop" | "rr" | "compound" | "swap" | "atr" | "hedge" | "kelly";
+type TabType = | "lot" | "crypto" | "pip" | "margin" | "prop" | "rr" | "compound" | "swap" | "atr" | "hedge" | "kelly";
 
-const VALID_TABS: TabType[] = ["lot", "pip", "margin", "prop", "rr", "compound", "swap", "atr", "hedge", "kelly"];
+const VALID_TABS: TabType[] = ["lot", "crypto", "pip", "margin", "prop", "rr", "compound", "swap", "atr", "hedge", "kelly"];
 
 const CALCULATOR_TABS: Array<{ id: TabType; label: string }> = [
   { id: "lot", label: "Position Size & Lots" },
+  { id: "crypto", label: "Crypto Perps & Liquidation" },
   { id: "pip", label: "Pip Value" },
   { id: "margin", label: "Margin & Leverage" },
   { id: "prop", label: "Prop Firm Simulator" },
@@ -113,6 +115,40 @@ export const CalculatorsHub: React.FC = () => {
   const [kellyWinRate, setKellyWinRate] = useState<number>(52);
   const [kellyAvgWinR, setKellyAvgWinR] = useState<number>(2.1);
   const [kellyAvgLossR, setKellyAvgLossR] = useState<number>(1.0);
+
+  // Calculator 11: Crypto Perpetuals, Leverage & Liquidation Suite
+  const [cryptoSymbol, setCryptoSymbol] = useState<string>("BTCUSDT");
+  const [cryptoSide, setCryptoSide] = useState<"LONG" | "SHORT">("LONG");
+  const [cryptoBalance, setCryptoBalance] = useState<number>(10000);
+  const [cryptoRiskPct, setCryptoRiskPct] = useState<number>(1.0);
+  const [cryptoLeverage, setCryptoLeverage] = useState<number>(10);
+  const [cryptoEntry, setCryptoEntry] = useState<number>(92500);
+  const [cryptoStop, setCryptoStop] = useState<number>(90500);
+  const [cryptoTarget, setCryptoTarget] = useState<number>(97800);
+  const [cryptoFeeBps, setCryptoFeeBps] = useState<number>(5);
+  const [cryptoFunding8h, setCryptoFunding8h] = useState<number>(0.01);
+  const [cryptoHoldDays, setCryptoHoldDays] = useState<number>(2);
+
+  const cryptoCalc = calculateCryptoPerpPosition({
+    accountBalanceUsd: cryptoBalance,
+    riskPct: cryptoRiskPct,
+    leverage: cryptoLeverage,
+    side: cryptoSide,
+    entryPrice: cryptoEntry,
+    stopLossPrice: cryptoStop,
+    takeProfitPrice: cryptoTarget,
+    feeBps: cryptoFeeBps,
+    fundingRate8hPct: cryptoFunding8h,
+    holdDays: cryptoHoldDays,
+  });
+
+  const applyCryptoPreset = (sym: string, entry: number, sl: number, tp: number) => {
+    setCryptoSymbol(sym);
+    setCryptoSide("LONG");
+    setCryptoEntry(entry);
+    setCryptoStop(sl);
+    setCryptoTarget(tp);
+  };
 
   // Fetch live market quotes on mount
   useEffect(() => {
@@ -279,17 +315,21 @@ export const CalculatorsHub: React.FC = () => {
           bottomSlot={
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
-                {["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"].map((sym) => (
+                {["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD", "ETHUSD", "SOLUSD"].map((sym) => (
                   <Link
                     key={sym}
-                    to={`/calculators/lot/${sym.toLowerCase()}`}
+                    to={sym === "ETHUSD" || sym === "SOLUSD" ? "/calculators/crypto" : `/calculators/lot/${sym.toLowerCase()}`}
+                    onClick={() => {
+                      if (sym === "ETHUSD") applyCryptoPreset("ETHUSDT", 3280, 3160, 3620);
+                      if (sym === "SOLUSD") applyCryptoPreset("SOLUSDT", 218, 206, 252);
+                    }}
                     className={`rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition ${
                       normalizedUrlPair === sym || pair === sym
                         ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
                         : "border-white/[0.14] bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
                     }`}
                   >
-                    {sym} Lot Size
+                    {sym} {sym === "ETHUSD" || sym === "SOLUSD" || sym === "BTCUSD" ? "Perps / Lot" : "Lot Size"}
                   </Link>
                 ))}
               </div>
@@ -377,9 +417,12 @@ export const CalculatorsHub: React.FC = () => {
                       <option value="USDJPY">USD/JPY (~6.50 USD/pip)</option>
                       <option value="AUDUSD">AUD/USD (Standard 10.00 USD/pip)</option>
                       <option value="USDCAD">USD/CAD (~7.20 USD/pip)</option>
-                      <option value="USDCHF">USD/CHF (~11.20 USD/pip)</option>
                       <option value="XAUUSD">XAU/USD Spot Gold ($10.00 / 0.10 point)</option>
-                      <option value="BTCUSD">BTC/USD Bitcoin ($1.00 / point)</option>
+                      <option value="BTCUSD">BTC/USD Bitcoin ($1.00 / $1 move)</option>
+                      <option value="ETHUSD">ETH/USD Ethereum ($1.00 / $1 move)</option>
+                      <option value="SOLUSD">SOL/USD Solana ($0.10 / $0.10 move)</option>
+                      <option value="XRPUSD">XRP/USD Ripple (100 XRP / lot)</option>
+                      <option value="BNBUSD">BNB/USD ($0.10 / $0.10 move)</option>
                     </select>
                   </div>
                 </div>
@@ -425,6 +468,254 @@ export const CalculatorsHub: React.FC = () => {
                     <span className="text-xs text-white/70">Prop Firm Risk Compliance Guard Active</span>
                   </div>
                   <span className="text-xs font-mono text-emerald-400 font-bold">&lt;4.5% Cap OK</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Tab 1.5: Dedicated Crypto Perpetuals, Spot, Leverage & Liquidation Suite */}
+          {activeTab === 'crypto' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-6 p-6 sm:p-8 rounded-2xl bg-[#0D121D] border border-white/[0.10] space-y-5 shadow-2xl">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-white uppercase tracking-wider">Crypto Perps &amp; Spot Risk Engine</h2>
+                    <p className="text-xs text-slate-400">Size BTC, ETH, SOL &amp; altcoins with isolated liquidation buffer, 8h funding bleed &amp; maker/taker fees.</p>
+                  </div>
+                </div>
+
+                {/* Crypto Token Presets */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { s: "BTCUSDT", e: 92500, sl: 90500, tp: 97800 },
+                    { s: "ETHUSDT", e: 3280, sl: 3160, tp: 3620 },
+                    { s: "SOLUSDT", e: 218, sl: 206, tp: 252 },
+                    { s: "XRPUSDT", e: 2.35, sl: 2.21, tp: 2.75 },
+                    { s: "BNBUSDT", e: 645, sl: 620, tp: 710 },
+                  ].map((p) => (
+                    <button
+                      key={p.s}
+                      type="button"
+                      onClick={() => applyCryptoPreset(p.s, p.e, p.sl, p.tp)}
+                      className={`rounded-lg px-3 py-1.5 font-mono text-[11px] font-bold transition cursor-pointer ${
+                        cryptoSymbol === p.s
+                          ? "bg-[#D4AF37] text-[#06080D]"
+                          : "border border-white/15 bg-[#06080D] text-slate-300 hover:border-[#D4AF37]/50"
+                      }`}
+                    >
+                      {p.s}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Custom Token</label>
+                    <input
+                      type="text"
+                      value={cryptoSymbol}
+                      onChange={(e) => setCryptoSymbol(e.target.value.toUpperCase())}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Side</label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(["LONG", "SHORT"] as const).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setCryptoSide(s)}
+                          className={`h-[42px] rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
+                            cryptoSide === s
+                              ? s === "LONG"
+                                ? "bg-emerald-500 text-white"
+                                : "bg-rose-500 text-white"
+                              : "border border-white/15 bg-[#06080D] text-slate-300"
+                          }`}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Leverage ({cryptoLeverage}x)</label>
+                    <input
+                      type="range"
+                      min={1}
+                      max={100}
+                      value={cryptoLeverage}
+                      onChange={(e) => setCryptoLeverage(Number(e.target.value) || 1)}
+                      className="w-full mt-2 accent-[#D4AF37]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Portfolio Equity ($)</label>
+                    <input
+                      type="number"
+                      value={cryptoBalance}
+                      onChange={(e) => setCryptoBalance(Number(e.target.value) || 0)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Risk Per Setup (%)</label>
+                    <input
+                      type="number"
+                      step="0.25"
+                      value={cryptoRiskPct}
+                      onChange={(e) => setCryptoRiskPct(Number(e.target.value) || 0.25)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Entry ($)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={cryptoEntry}
+                      onChange={(e) => setCryptoEntry(Number(e.target.value) || 0)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Stop Loss ($)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={cryptoStop}
+                      onChange={(e) => setCryptoStop(Number(e.target.value) || 0)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Target ($)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={cryptoTarget}
+                      onChange={(e) => setCryptoTarget(Number(e.target.value) || 0)}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Fee (bps / side)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={cryptoFeeBps}
+                      onChange={(e) => setCryptoFeeBps(Number(e.target.value) || 0)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Funding / 8h (%)</label>
+                    <input
+                      type="number"
+                      step="0.005"
+                      value={cryptoFunding8h}
+                      onChange={(e) => setCryptoFunding8h(Number(e.target.value) || 0)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Hold (Days)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min={0}
+                      value={cryptoHoldDays}
+                      onChange={(e) => setCryptoHoldDays(Number(e.target.value) || 0)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#06080D] border border-white/10 text-white font-mono text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 space-y-4">
+                <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/35 bg-[#0D121D] p-6 sm:p-8 space-y-5 shadow-2xl">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#D4AF37]">
+                      {cryptoSymbol} · {cryptoSide} · {cryptoLeverage}x Position Profile
+                    </span>
+                    <span className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                      cryptoCalc.liquidationDistancePct > cryptoCalc.stopDistancePct
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-rose-500/20 text-rose-300"
+                    }`}>
+                      {cryptoCalc.liquidationDistancePct > cryptoCalc.stopDistancePct
+                        ? "SL Triggers Before Liquidation"
+                        : "DANGER: Liq Closer Than SL"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="font-mono text-[10px] uppercase text-slate-400">Position Size (Coins)</div>
+                      <div className="mt-1 font-mono text-3xl font-black text-white">
+                        {cryptoCalc.coinQuantity} <span className="text-base text-[#D4AF37]">{cryptoSymbol.replace(/USDT?$/, "")}</span>
+                      </div>
+                      <div className="font-mono text-xs text-slate-400">
+                        Notional: ${cryptoCalc.notionalUsd.toLocaleString()}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="font-mono text-[10px] uppercase text-slate-400">Est. Isolated Liquidation</div>
+                      <div className="mt-1 font-mono text-3xl font-black text-rose-300">
+                        ${cryptoCalc.liquidationPrice.toLocaleString()}
+                      </div>
+                      <div className="font-mono text-xs text-slate-400">
+                        Buffer: {cryptoCalc.liquidationDistancePct}% vs SL {cryptoCalc.stopDistancePct}%
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Visual Buffer SVG Meter */}
+                  <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#080F1E] p-3.5">
+                    <div className="flex justify-between font-mono text-[10px] text-slate-300">
+                      <span>Stop Distance: {cryptoCalc.stopDistancePct}%</span>
+                      <span>Liquidation Cushion: {cryptoCalc.liquidationDistancePct}%</span>
+                    </div>
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          cryptoCalc.liquidationDistancePct > cryptoCalc.stopDistancePct * 1.4
+                            ? "bg-emerald-400"
+                            : "bg-amber-400"
+                        }`}
+                        style={{ width: `${Math.min(100, Math.round(cryptoCalc.liquidationDistancePct * 4.5))}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-white/10 pt-4 font-mono text-xs">
+                    <div>
+                      <div className="text-[10px] uppercase text-slate-400">Init Margin</div>
+                      <div className="mt-0.5 font-bold text-white">${cryptoCalc.initialMarginUsd.toLocaleString()}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase text-slate-400">Fees + Funding</div>
+                      <div className="mt-0.5 font-bold text-amber-300">-${(cryptoCalc.roundTripFeesUsd + cryptoCalc.fundingCostUsd).toFixed(2)}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase text-slate-400">Net Profit Target</div>
+                      <div className="mt-0.5 font-bold text-emerald-300">+${cryptoCalc.netRewardUsd.toLocaleString()}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase text-slate-400">Net ROE / R:R</div>
+                      <div className="mt-0.5 font-bold text-[#38BDF8]">{cryptoCalc.netRoePct}% ({cryptoCalc.riskRewardRatio}R)</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

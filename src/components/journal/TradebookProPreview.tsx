@@ -45,6 +45,18 @@ const PREVIEW_SERIES = {
       { label: "Asian Range", pct: 41, net: "+$90", color: "bg-sky-400" },
     ],
   },
+  CRYPTO: {
+    equity: [10000, 10420, 10290, 10860, 11340, 11180, 11920, 12650, 12490, 13310, 14120, 14960],
+    winRate: "66.4%",
+    pf: "2.48",
+    maxDd: "2.62%",
+    savedTilt: "$1,680",
+    sessions: [
+      { label: "BTCUSDT Perps (10x)", pct: 86, net: "+$2,420", color: "bg-emerald-400" },
+      { label: "ETHUSDT Spot/Perp", pct: 74, net: "+$1,640", color: "bg-[#38BDF8]" },
+      { label: "SOLUSDT Momentum", pct: 68, net: "+$900", color: "bg-[#E6C86E]" },
+    ],
+  },
   CUSTOM: {
     equity: [10000, 10150, 10390, 10680, 10520, 11080, 11540, 11920, 12350, 12610, 13040, 13490],
     winRate: "61.5%",
@@ -65,7 +77,7 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
   subtitle = "Free mode allows 2 demo tickets only. Unlock Pro ($10 / 30 days) for live MT5 Investor/Webhook auto-sync, custom-pair analytics, tilt lockouts, MAE/MFE optimization, and automated monthly tear sheets.",
   compact = false,
 }) => {
-  const [focusMode, setFocusMode] = useState<"ALL" | "XAUUSD" | "CUSTOM">("ALL");
+  const [focusMode, setFocusMode] = useState<"ALL" | "XAUUSD" | "CRYPTO" | "CUSTOM">("ALL");
   const dataset = PREVIEW_SERIES[focusMode];
 
   const svgPoints = useMemo(() => {
@@ -87,7 +99,7 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
   }, [dataset.equity]);
 
   return (
-    <div className="rounded-3xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#142038] via-[#10192D] to-[#0B1221] p-5 sm:p-8 shadow-[0_24px_60px_rgba(2,6,23,0.65)] space-y-6">
+    <div className="fi-terminal-card rounded-3xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#142038] via-[#10192D] to-[#0B1221] p-5 sm:p-8 shadow-[0_24px_60px_rgba(2,6,23,0.65)] space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.12] pb-5">
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#F3DC8E]">
@@ -111,8 +123,9 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
           {(
             [
               { id: "ALL", label: "Multi-Asset Portfolio" },
+              { id: "CRYPTO", label: "Crypto Spot & Perps (BTC/ETH/SOL)" },
               { id: "XAUUSD", label: "Gold (XAUUSD) Desk" },
-              { id: "CUSTOM", label: "Custom Pairs (NAS100 / BTC / Equities)" },
+              { id: "CUSTOM", label: "Indices & Custom Symbols" },
             ] as const
           ).map((m) => (
             <button

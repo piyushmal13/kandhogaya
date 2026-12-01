@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateCryptoPerpPosition,
   calculateInstrumentMargin,
   calculateKellyEdge,
   calculatePipsBetween,
@@ -8,7 +9,7 @@ import {
 import { getAllMdxBlogs, getAllMdxBrokers } from "../content/mdxEngine";
 
 describe("Calculator Specifications & MDX Content Engine", () => {
-  it("computes accurate pip distances and margin across FX, JPY, Gold, Indices, and BTC", () => {
+  it("computes accurate pip distances and margin across FX, JPY, Gold, Indices, and Crypto", () => {
     expect(calculatePipsBetween("EURUSD", 1.09, 1.085)).toBeCloseTo(50, 4);
     expect(calculatePipsBetween("USDJPY", 154.5, 154.0)).toBeCloseTo(50, 4);
     expect(calculatePipsBetween("XAUUSD", 2665.0, 2660.0)).toBeCloseTo(50, 4);
@@ -19,6 +20,10 @@ describe("Calculator Specifications & MDX Content Engine", () => {
     expect(goldSpec.symbol).toBe("XAUUSD");
     expect(goldSpec.usdPerPipPerLot).toBe(10);
 
+    const ethSpec = getInstrumentSpec("ETHUSDT");
+    expect(ethSpec.symbol).toBe("ETHUSD");
+    expect(ethSpec.assetClass).toBe("crypto");
+
     const margin = calculateInstrumentMargin({
       symbol: "XAUUSD",
       lots: 1,
@@ -27,6 +32,43 @@ describe("Calculator Specifications & MDX Content Engine", () => {
     });
     expect(margin.notionalUsd).toBe(266000);
     expect(margin.requiredMarginUsd).toBe(2660);
+  });
+
+  it("computes isolated crypto perpetuals liquidation distance, funding bleed, and net ROE", () => {
+    const btcLong = calculateCryptoPerpPosition({
+      accountBalanceUsd: 10000,
+      riskPct: 1,
+      leverage: 10,
+      side: "LONG",
+      entryPrice: 90000,
+      stopLossPrice: 88200,
+      takeProfitPrice: 95400,
+      feeBps: 5,
+      fundingRate8hPct: 0.01,
+      holdDays: 2,
+    });
+    expect(btcLong.maxRiskUsd).toBe(100);
+    expect(btcLong.stopDistancePct).toBeCloseTo(2.0, 2);
+    expect(btcLong.coinQuantity).toBeCloseTo(0.0556, 3);
+    expect(btcLong.liquidationPrice).toBeCloseTo(81450, 0);
+    expect(btcLong.liquidationDistancePct).toBeCloseTo(9.5, 1);
+    expect(btcLong.roundTripFeesUsd).toBeCloseTo(5, 1);
+    expect(btcLong.fundingCostUsd).toBeCloseTo(3, 1);
+    expect(btcLong.netRewardUsd).toBeGreaterThan(285);
+    expect(btcLong.netRoePct).toBeGreaterThan(50);
+
+    const ethShort = calculateCryptoPerpPosition({
+      accountBalanceUsd: 5000,
+      riskPct: 2,
+      leverage: 20,
+      side: "SHORT",
+      entryPrice: 3000,
+      stopLossPrice: 3060,
+      takeProfitPrice: 2820,
+    });
+    expect(ethShort.liquidationPrice).toBeGreaterThan(3000);
+    expect(ethShort.liquidationDistancePct).toBeCloseTo(4.5, 1);
+    expect(ethShort.riskRewardRatio).toBeGreaterThan(2.5);
   });
 
   it("caps Half-Kelly fraction safely below 25% even on high expectancy", () => {

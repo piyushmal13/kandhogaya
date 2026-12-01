@@ -5,16 +5,12 @@ import {
   ArrowUpRight,
   BookOpen,
   Building2,
-  Calculator,
   CalendarDays,
   CheckCircle2,
   Clock,
-  Cpu,
-  GraduationCap,
   MessageSquare,
   Radio,
   ShieldCheck,
-  Terminal,
   Video,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -22,6 +18,7 @@ import { proxyNewsImage } from "../utils/newsImageProxy";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
+import { OrbitalWorkspaceExplorer } from "../components/home/OrbitalWorkspaceExplorer";
 import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
 import { HomeCoursesShowcase } from "../components/home/HomeCoursesShowcase";
 import { VerifiedTrustpilotReviews } from "../components/home/VerifiedTrustpilotReviews";
@@ -124,63 +121,13 @@ const TRADEBOOK_COMPARISON = [
   },
 ];
 
-const PRODUCT_TOOLS = [
-  {
-    icon: Terminal,
-    tag: "$10/30D PRO · 2-TICKET DEMO",
-    title: "Tradebook & Risk Diary",
-    desc: "Inspect the visual Pro terminal or log 2 demo tickets, then unlock Read-Only MT5 Investor Bridge, Gateway EA, and diagnostics for $10/mo.",
-    to: "/journal",
-    cta: "Open Tradebook Pro",
-  },
-  {
-    icon: CalendarDays,
-    tag: "WEEKLY + MONTHLY",
-    title: "Economic Calendar",
-    desc: "Dual-view macro releases with Google Calendar export so you never get blindsided by Tier-1 spikes.",
-    to: "/calendar",
-    cta: "Open Calendar",
-  },
-  {
-    icon: Radio,
-    tag: "DESK SCENARIO BRIEF",
-    title: "Market Intelligence",
-    desc: "Institutional Gold (XAU/USD), FX, commodities & central bank research briefings with Desk Scenario Levels.",
-    to: "/intelligence",
-    cta: "Read Market Intelligence",
-  },
-  {
-    icon: GraduationCap,
-    tag: "FREE TRACK 01",
-    title: "Research & Academy",
-    desc: "6-lesson zero-to-mastery trading manual free forever, paired with quantitative research briefs.",
-    to: "/academy",
-    cta: "Start Manual",
-  },
-  {
-    icon: Calculator,
-    tag: "10 RISK TOOLS",
-    title: "Trading Calculators",
-    desc: "Position sizing, pip values, margin leverage, Kelly math, and prop drawdown thresholds.",
-    to: "/calculators",
-    cta: "Open Tools",
-  },
-  {
-    icon: Cpu,
-    tag: "CUSTOM SOURCE",
-    title: "Custom Algo Desk",
-    desc: "Commission white-box MT4/MT5, Pine, or Python systems with full source code handover.",
-    to: "/algorithms",
-    cta: "Scope Build",
-  },
-];
-
 const PAIR_CALCULATOR_LINKS = [
+  { label: "Crypto Perps & Liq", to: "/calculators/crypto" },
+  { label: "BTCUSD Risk Sizer", to: "/calculators/lot/btcusd" },
+  { label: "ETHUSD Position Size", to: "/calculators/lot/ethusd" },
   { label: "XAUUSD Lot Size", to: "/calculators/lot/xauusd" },
   { label: "EURUSD Lot Size", to: "/calculators/lot/eurusd" },
-  { label: "GBPUSD Position Size", to: "/calculators/lot/gbpusd" },
   { label: "USDJPY Pip Calculator", to: "/calculators/lot/usdjpy" },
-  { label: "BTCUSD Risk Sizer", to: "/calculators/lot/btcusd" },
   { label: "USD News Calendar", to: "/calendar/usd" },
 ];
 
@@ -349,25 +296,65 @@ export const Home: React.FC = () => {
                 <p className="max-w-lg text-[15px] leading-relaxed text-[#CBD5E1]">
                   {cms.hero_subtitle}
                 </p>
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <Link
                     to={cms.primary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.3)] transition hover:brightness-110"
+                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.28)] transition hover:brightness-105"
                   >
                     {cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                   <Link
                     to={cms.secondary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#121D34]/90 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-100 transition hover:border-[#D4AF37]/60 hover:bg-[#192846] hover:text-white"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#121D34]/90 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-100 transition hover:border-[#D4AF37]/60"
                   >
                     {cms.secondary_cta_label} <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/calendar"
-                    className="inline-flex h-10 items-center gap-1.5 px-2 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#121D34]/90 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-100 transition hover:border-[#D4AF37]/60"
                   >
-                    <CalendarDays className="h-3.5 w-3.5" />
+                    <CalendarDays className="h-3.5 w-3.5 text-[#D4AF37]" />
                     Economic Calendar
+                  </Link>
+                </div>
+
+                {/* Clear Visual 3-Step Trader Architecture Explainer */}
+                <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-3">
+                  <Link
+                    to="/journal"
+                    className="group rounded-xl border border-white/10 bg-[#0D121D] p-3 transition hover:border-[#D4AF37]/50"
+                  >
+                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-[#D4AF37]">
+                      <span>01 · Connect Desk</span>
+                      <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-200 leading-snug">
+                      Sync MT5 or log FX, Gold &amp; Crypto Perps fills in seconds.
+                    </p>
+                  </Link>
+                  <Link
+                    to="/calculators/crypto"
+                    className="group rounded-xl border border-white/10 bg-[#0D121D] p-3 transition hover:border-[#D4AF37]/50"
+                  >
+                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-[#38BDF8]">
+                      <span>02 · Size &amp; Audit</span>
+                      <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-200 leading-snug">
+                      Check exact lots, crypto liquidation &amp; prop DD rules pre-entry.
+                    </p>
+                  </Link>
+                  <Link
+                    to="/intelligence"
+                    className="group rounded-xl border border-white/10 bg-[#0D121D] p-3 transition hover:border-[#D4AF37]/50"
+                  >
+                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-emerald-400">
+                      <span>03 · Execute Wire</span>
+                      <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-200 leading-snug">
+                      Trade CPI, FOMC &amp; BTC flows using live desk scenario tables.
+                    </p>
                   </Link>
                 </div>
               </div>
@@ -735,72 +722,36 @@ export const Home: React.FC = () => {
         )}
 
         {/* =====================================================================
-            SECTION 4: PLATFORM MODULES + HIGH-INTENT CALCULATOR LINKS
+            SECTION 4: INTERACTIVE ORBITAL WORKSPACE + CALCULATOR SHORTCUTS
            ===================================================================== */}
-        <section className="border-b border-white/[0.10] bg-[#0B1427]/55 px-4 py-10 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-[1440px] space-y-8">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-                Trading Workspace &amp; Risk Calculators
-              </h2>
-              <div className="flex items-center gap-4 font-mono text-xs">
-                <Link to="/community" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#D4AF37]">
-                  <MessageSquare className="h-3.5 w-3.5" /> Community &amp; WhatsApp
-                </Link>
-                <Link to="/webinars" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#D4AF37]">
-                  <Video className="h-3.5 w-3.5" /> Webinars
-                </Link>
-              </div>
-            </div>
+        <OrbitalWorkspaceExplorer />
 
-            <div className="grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
-              {PRODUCT_TOOLS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <article
-                    key={item.to}
-                    className="flex flex-col justify-between border-t border-white/[0.08] pt-5"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                          {item.tag}
-                        </span>
-                        <Icon className="h-4 w-4 text-[#D4AF37]" />
-                      </div>
-                      <h3 className="mt-2.5 text-lg font-semibold text-white">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-slate-300">{item.desc}</p>
-                    </div>
-                    <div className="mt-4">
-                      <Link
-                        to={item.to}
-                        className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
-                      >
-                        {item.cta} <ArrowUpRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {/* Quick SEO & Trader Shortcuts */}
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-5">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-2">
-                Quick Position Tools:
+        <div className="border-b border-white/[0.10] bg-transparent px-4 py-4 sm:px-8 lg:px-10">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Quick Risk Calculators:
               </span>
               {PAIR_CALCULATOR_LINKS.map((lnk) => (
                 <Link
                   key={lnk.to}
                   to={lnk.to}
-                  className="rounded-md border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-xs text-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                  className="rounded-lg border border-white/15 bg-[#0D121D] px-3 py-1.5 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
                 >
                   {lnk.label}
                 </Link>
               ))}
             </div>
+            <div className="flex items-center gap-4 font-mono text-xs font-semibold">
+              <Link to="/community" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#D4AF37]">
+                <MessageSquare className="h-3.5 w-3.5" /> Community Desk
+              </Link>
+              <Link to="/webinars" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#D4AF37]">
+                <Video className="h-3.5 w-3.5" /> Webinars
+              </Link>
+            </div>
           </div>
-        </section>
+        </div>
 
         {/* =====================================================================
             SECTION 5: PARTNER VENUE BENCHMARKS + HEAD-TO-HEAD COMPARISONS

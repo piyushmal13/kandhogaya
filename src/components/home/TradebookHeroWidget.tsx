@@ -4,9 +4,10 @@ import { ArrowRight, BellRing, CheckCircle2, ShieldCheck, Smartphone } from "luc
 
 const SAMPLE_PAIRS = [
   { symbol: "XAU/USD", bid: "2,664.40", ask: "2,664.62", slPips: 35, riskPct: "0.75%" },
+  { symbol: "BTC/USD", bid: "92,480", ask: "92,515", slPips: 120, riskPct: "1.00%" },
+  { symbol: "ETH/USD", bid: "3,284.50", ask: "3,286.10", slPips: 25, riskPct: "0.80%" },
+  { symbol: "SOL/USD", bid: "218.40", ask: "218.65", slPips: 18, riskPct: "0.75%" },
   { symbol: "EUR/USD", bid: "1.08420", ask: "1.08422", slPips: 18, riskPct: "0.50%" },
-  { symbol: "GBP/USD", bid: "1.26810", ask: "1.26815", slPips: 22, riskPct: "0.60%" },
-  { symbol: "BTC/USD", bid: "91,420", ask: "91,455", slPips: 120, riskPct: "1.00%" },
 ] as const;
 
 export const TradebookHeroWidget: React.FC = () => {
@@ -60,7 +61,7 @@ export const TradebookHeroWidget: React.FC = () => {
   };
 
   return (
-    <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#121D34]/95 p-5 sm:p-6 shadow-[0_14px_40px_rgba(3,8,20,0.55)]">
+    <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/30 bg-[#121D34]/95 p-5 sm:p-6 shadow-[0_14px_40px_rgba(3,8,20,0.55)]">
       {/* Top Product Header (Our Flagship Product - Not a Sponsor Ad) */}
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
         <div className="flex items-center gap-2">

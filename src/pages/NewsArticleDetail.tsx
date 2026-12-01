@@ -328,6 +328,7 @@ export const NewsArticleDetail: React.FC = () => {
           const parsed = normalizeArticle(candidate, decodedId);
           if (active && parsed) {
             setArticle(parsed);
+            setLoading(false);
           }
         }
 
@@ -427,6 +428,35 @@ export const NewsArticleDetail: React.FC = () => {
     return [article.summary];
   }, [article, enrichedParagraphs]);
 
+  const chartSymbol = article ? (article.primarySymbol || toChartSymbol(article.relatedSymbols[0] || "XAUUSD")) : "XAUUSD";
+  const primaryCurrency = article ? (article.relatedSymbols[0] || chartSymbol) : "USD";
+
+  const structuredSchemas = useMemo(() => {
+    if (!article) return [];
+    const schemas: Record<string, unknown>[] = [
+      newsArticleSchema({
+        id: id || article.id,
+        headline: article.headline,
+        summary: article.summary,
+        url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(article.seoSlug || id || article.id)}`,
+        imageUrl:
+          article.imageUrl ||
+          buildNewsOgFallback(article.headline, article.category, chartSymbol, article.source),
+        publishedAt: article.timestamp,
+        category: article.category,
+      }),
+      breadcrumbSchema([
+        { name: "Home", path: "/" },
+        { name: "Market Intelligence", path: "/intelligence" },
+        { name: article.headline.slice(0, 60), path: `/intelligence/${article.seoSlug || id}` },
+      ]),
+    ];
+    if (article.faqs && article.faqs.length > 0) {
+      schemas.push(faqSchema(article.faqs));
+    }
+    return schemas;
+  }, [article, chartSymbol, id]);
+
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -481,34 +511,6 @@ export const NewsArticleDetail: React.FC = () => {
       </div>
     );
   }
-
-  const chartSymbol = article.primarySymbol || toChartSymbol(article.relatedSymbols[0] || "XAUUSD");
-  const primaryCurrency = article.relatedSymbols[0] || chartSymbol;
-
-  const structuredSchemas = useMemo(() => {
-    const schemas: Record<string, unknown>[] = [
-      newsArticleSchema({
-        id: id || article.id,
-        headline: article.headline,
-        summary: article.summary,
-        url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(article.seoSlug || id || article.id)}`,
-        imageUrl:
-          article.imageUrl ||
-          buildNewsOgFallback(article.headline, article.category, chartSymbol, article.source),
-        publishedAt: article.timestamp,
-        category: article.category,
-      }),
-      breadcrumbSchema([
-        { name: "Home", path: "/" },
-        { name: "Market Intelligence", path: "/intelligence" },
-        { name: article.headline.slice(0, 60), path: `/intelligence/${article.seoSlug || id}` },
-      ]),
-    ];
-    if (article.faqs && article.faqs.length > 0) {
-      schemas.push(faqSchema(article.faqs));
-    }
-    return schemas;
-  }, [article, id]);
 
   return (
     <>
@@ -616,7 +618,7 @@ export const NewsArticleDetail: React.FC = () => {
                 </div>
 
                 {/* Hero Photography with Quiet Corner Credit */}
-                <figure className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
+                <figure className="fi-terminal-card group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
                   <img
                     src={proxyNewsImage(article.imageUrl)}
                     alt={article.headline}
@@ -694,8 +696,17 @@ export const NewsArticleDetail: React.FC = () => {
                       Desk Implications &amp; Risk Checklist
                     </div>
                     <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
-                      <li>Watch {primaryCurrency} liquidity around London/NY session overlaps for headline follow-through.</li>
-                      <li>Verify stop-loss placement ahead of secondary data releases; log slippage in Tradebook.</li>
+                      {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${article.category} ${article.headline} ${chartSymbol}`) ? (
+                        <>
+                          <li>Track perpetual funding rates and {primaryCurrency} open-interest liquidation bands before entering leveraged trades.</li>
+                          <li>Size isolated leverage conservatively via Crypto Perps Calculator and record fill slippage inside Tradebook Pro.</li>
+                        </>
+                      ) : (
+                        <>
+                          <li>Watch {primaryCurrency} liquidity around London/NY session overlaps for headline follow-through.</li>
+                          <li>Verify stop-loss placement ahead of secondary data releases; log slippage in Tradebook Pro.</li>
+                        </>
+                      )}
                     </ul>
                   </div>
 
@@ -721,12 +732,21 @@ export const NewsArticleDetail: React.FC = () => {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
-                    <Link
-                      to={`/calculators/lot/${chartSymbol.toLowerCase()}`}
-                      className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
-                    >
-                      Calculate {chartSymbol} Lot Size
-                    </Link>
+                    {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${article.category} ${article.headline} ${chartSymbol}`) ? (
+                      <Link
+                        to="/calculators/crypto"
+                        className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                      >
+                        Calculate {chartSymbol} Perps &amp; Liquidation
+                      </Link>
+                    ) : (
+                      <Link
+                        to={`/calculators/lot/${chartSymbol.toLowerCase()}`}
+                        className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
+                      >
+                        Calculate {chartSymbol} Lot Size
+                      </Link>
+                    )}
                     <Link
                       to={`/calendar/${primaryCurrency.slice(0, 3).toLowerCase()}`}
                       className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/40"
@@ -783,7 +803,7 @@ export const NewsArticleDetail: React.FC = () => {
                 )}
 
                 {/* Strategy Risk Auditor Callout */}
-                <div className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-br from-[#0D121D] to-[#081322] p-5">
+                <div className="fi-terminal-card rounded-2xl border border-[#38BDF8]/30 bg-[#0D121D] p-5">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
                     <ShieldCheck className="h-4 w-4" /> Automated Risk Guard
                   </div>

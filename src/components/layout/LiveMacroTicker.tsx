@@ -110,7 +110,7 @@ export const LiveMacroTicker: React.FC = () => {
       role="region"
       aria-label="Market rates ticker"
       aria-hidden={hiddenOnScroll}
-      className={`fixed top-0 inset-x-0 z-50 h-8 bg-[#06080D]/95 border-b border-white/[0.08] backdrop-blur-md overflow-hidden select-none pointer-events-none flex items-center transition-all duration-200 ${
+      className={`fi-terminal-card fixed top-0 inset-x-0 z-50 h-8 bg-[#0B1221] border-b border-white/[0.10] overflow-hidden select-none pointer-events-none flex items-center transition-all duration-200 ${
         hiddenOnScroll ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"
       }`}
     >

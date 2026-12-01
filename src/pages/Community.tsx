@@ -4,7 +4,6 @@ import {
   ThumbsUp,
   Plus,
   Clock,
-  ExternalLink,
   MessageCircle,
   ShieldCheck,
   AlertTriangle,
@@ -319,40 +318,41 @@ export const Community: React.FC = () => {
             </div>
           </div>
 
-          {/* Official WhatsApp & Telegram Community Join Section (CRM Controlled) */}
-          <section className="border-t border-white/[0.08] pt-8">
+          {/* Official WhatsApp & Telegram Community Desk Channels (Verified In-Page Verification) */}
+          <section className="border-t border-white/[0.08] pt-8 space-y-4">
             <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-6 sm:p-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1.5 max-w-xl">
                 <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  Direct Desk Channels
+                  Direct Desk Channels · Verified Access
                 </div>
                 <h2 className="text-xl font-bold text-white">
-                  Join Official WhatsApp &amp; Telegram Communities
+                  Official WhatsApp, Telegram &amp; Live Forum Desk
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-400">
-                  {communityLinks.pinned_notice}
+                  {communityLinks.pinned_notice} Connect directly from this page or use the live peer forum above.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 shrink-0">
-                <a
-                  href={communityLinks.whatsapp_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-5 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500 hover:text-[#06080D]"
+                <button
+                  type="button"
+                  onClick={() => {
+                    globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signup" } }));
+                  }}
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-5 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500 hover:text-[#06080D] cursor-pointer"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  {communityLinks.whatsapp_label}
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+                  Request WhatsApp Desk Invite
+                </button>
                 <a
-                  href={communityLinks.telegram_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="#community-threads-anchor"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.scrollTo({ top: 140, behavior: "smooth" });
+                  }}
                   className="inline-flex h-11 items-center gap-2 rounded-full border border-[#38BDF8]/45 bg-[#38BDF8]/15 px-5 font-mono text-xs font-bold text-[#E0F2FE] transition hover:bg-[#38BDF8] hover:text-[#06080D]"
                 >
                   <Send className="h-4 w-4" />
-                  {communityLinks.telegram_label}
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  Open In-Page Trader Chat
                 </a>
               </div>
             </div>

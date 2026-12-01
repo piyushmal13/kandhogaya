@@ -10,37 +10,28 @@ const KNOWN_SYMBOLS = [
   "EURJPY",
   "AUDUSD",
   "USDCAD",
-  "USDCHF",
-  "NZDUSD",
-  "EURGBP",
-  "EURAUD",
+  "BTCUSDT",
+  "ETHUSDT",
+  "SOLUSDT",
+  "XRPUSDT",
+  "BNBUSDT",
+  "DOGEUSDT",
+  "AVAXUSDT",
+  "BTCUSD",
+  "ETHUSD",
+  "SOLUSD",
+  "XRPUSD",
   "XAGUSD",
   "US30",
   "NAS100",
   "SPX500",
   "GER40",
-  "UK100",
   "WTI",
-  "BRENT",
-  "USOIL",
   "DXY",
-  "BTCUSD",
-  "ETHUSD",
-  "SOLUSD",
-  "XRPUSD",
   "AAPL",
   "NVDA",
   "TSLA",
-  "MSFT",
-  "AMZN",
-  "META",
-  "GOOGL",
   "SPY",
-  "QQQ",
-  "NIFTY50",
-  "BANKNIFTY",
-  "RELIANCE",
-  "TCS",
 ];
 
 const SYMBOL_DEFAULTS: Record<string, { open: number; step: number }> = {
@@ -48,8 +39,16 @@ const SYMBOL_DEFAULTS: Record<string, { open: number; step: number }> = {
   EURUSD: { open: 1.085, step: 0.0025 },
   GBPUSD: { open: 1.268, step: 0.003 },
   USDJPY: { open: 154.2, step: 0.45 },
-  BTCUSD: { open: 91400, step: 650 },
-  ETHUSD: { open: 3280, step: 45 },
+  BTCUSDT: { open: 92500, step: 850 },
+  ETHUSDT: { open: 3280, step: 55 },
+  SOLUSDT: { open: 218, step: 4.5 },
+  XRPUSDT: { open: 2.35, step: 0.08 },
+  BNBUSDT: { open: 645, step: 14 },
+  DOGEUSDT: { open: 0.41, step: 0.02 },
+  AVAXUSDT: { open: 44.5, step: 1.6 },
+  BTCUSD: { open: 92500, step: 850 },
+  ETHUSD: { open: 3280, step: 55 },
+  SOLUSD: { open: 218, step: 4.5 },
   NVDA: { open: 138.5, step: 2.5 },
   AAPL: { open: 234.0, step: 2.0 },
   TSLA: { open: 332.0, step: 5.0 },
@@ -157,25 +156,50 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#0D121D] p-4 sm:p-5 space-y-3.5 shadow-xl shadow-black/40">
+    <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/35 bg-[#0D121D] p-4 sm:p-5 space-y-3.5 shadow-xl shadow-black/40">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#E6C86E]">
-            MT5 One-Click Execution Ticket
+            MT5 &amp; Crypto Perps Quick Execution Ticket
           </span>
           <p className="text-[11px] sm:text-xs text-[#CBD5E1]">
-            Search any pair or type any custom ticker (Forex, XAU, BTC, Stocks, Indices), set lot size, and tap SELL or BUY.
+            Search FX, Gold, Crypto Perps (BTCUSDT, ETHUSDT, SOLUSDT) or custom tickers, set size, and tap SELL or BUY.
           </p>
         </div>
         {freeLimitReached && (
           <button
             type="button"
             onClick={onUpgradeClick}
-            className="rounded-full bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#070B14] hover:brightness-110 cursor-pointer"
+            className="fi-btn-gold rounded-full bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] px-3.5 py-1.5 font-mono text-[10px] font-bold text-[#070B14] hover:brightness-110 cursor-pointer"
           >
             2-Trade Demo Limit · Unlock Pro ($10/mo)
           </button>
         )}
+      </div>
+
+      {/* Quick Asset Presets (FX + Gold + Crypto) */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {[
+          { sym: "XAUUSD", label: "XAU/USD" },
+          { sym: "EURUSD", label: "EUR/USD" },
+          { sym: "BTCUSDT", label: "BTC/USDT" },
+          { sym: "ETHUSDT", label: "ETH/USDT" },
+          { sym: "SOLUSDT", label: "SOL/USDT" },
+          { sym: "NAS100", label: "NAS 100" },
+        ].map((preset) => (
+          <button
+            key={preset.sym}
+            type="button"
+            onClick={() => applySymbolPreset(preset.sym)}
+            className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
+              symbolInput === preset.sym
+                ? "bg-[#D4AF37] text-[#070B14]"
+                : "border border-white/15 bg-[#080F1E] text-slate-300 hover:border-[#D4AF37]/50"
+            }`}
+          >
+            {preset.label}
+          </button>
+        ))}
       </div>
 
       {/* Mobile-First Pair Search + MT5 [ SELL | Lot Size +/- | BUY ] Bar */}

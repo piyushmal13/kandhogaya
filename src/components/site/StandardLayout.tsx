@@ -81,7 +81,7 @@ const MobileBottomDock: React.FC = () => {
   return (
     <nav
       aria-label="Quick mobile dock"
-      className="fixed bottom-0 inset-x-0 z-40 flex h-14 items-center justify-around border-t border-white/15 bg-[#090F1D]/95 px-2 backdrop-blur-xl md:hidden"
+      className="fi-mobile-dock fixed bottom-0 inset-x-0 z-40 flex h-14 items-center justify-around border-t border-slate-200/90 bg-white/95 px-2 shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur-xl md:hidden"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -92,7 +92,7 @@ const MobileBottomDock: React.FC = () => {
             to={item.to}
             aria-current={active ? "page" : undefined}
             className={`flex min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg py-1 transition-colors ${
-              active ? "text-[#D4AF37]" : "text-[#CBD5E1] hover:text-white"
+              active ? "text-[#B48216]" : "text-[#475569] hover:text-[#0F172A]"
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -109,12 +109,21 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   const shouldLoadSpeedInsights =
     host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".vercel.app");
 
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("ifx_theme_v1");
+      const mode = saved === "obsidian" ? "obsidian" : "pearl";
+      document.documentElement.setAttribute("data-theme", mode);
+    } catch {
+      document.documentElement.setAttribute("data-theme", "pearl");
+    }
+  }, []);
+
   return (
     <>
       <ScrollToTop />
       <TelemetryBeacon />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-[#090F1E] pb-16 text-[#F8FAFC] md:pb-0">
-        <div className="noise-overlay" />
+      <div className="site-shell relative min-h-screen overflow-x-hidden bg-transparent pb-16 text-[#0F172A] md:pb-0">
         <SiteBackdrop />
 
         {/* Live Macro Ticker - Seamless Roaming Rates Line */}

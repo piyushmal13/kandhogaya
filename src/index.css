@@ -649,71 +649,135 @@ body {
   }
 }
 
-/* IFXTrades Institutional Obsidian & Champagne Gold Visual System */
-:root {
-  color-scheme: dark;
-  --bg-base: #05080f;
-  --bg-raised: #0e1628;
-  --bg-panel: #152036;
-  --bg-card: #0e1628;
-  --brand-primary: #d4af37;
-  --brand-secondary: #38bdf8;
-  --brand-accent: #10b981;
+/* IFXTrades Unified Fintech Design System — Pearl Platinum (Default) & Obsidian Desk */
+:root,
+html[data-theme="pearl"] {
+  color-scheme: light;
+  --fi-canvas: #f3f6fb;
+  --fi-surface: #ffffff;
+  --fi-surface-soft: #e9eff8;
+  --fi-ink: #0f172a;
+  --fi-ink-soft: #334155;
+  --fi-ink-muted: #64748b;
+  --fi-border: rgba(15, 23, 42, 0.1);
+  --fi-gold: #b8860b;
+  --bg-base: #f3f6fb;
+  --bg-raised: #ffffff;
+  --bg-panel: #f8fafc;
+  --bg-card: #ffffff;
+  --brand-primary: #b8860b;
+  --brand-secondary: #0284c7;
+  --brand-accent: #059669;
   --brand-gold: #d4af37;
-  --grad-royale: linear-gradient(120deg, #f8fafc 0%, #d4af37 58%, #f1d98a 100%);
+  --grad-royale: linear-gradient(120deg, #0f172a 0%, #b8860b 65%, #d4af37 100%);
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-default: rgba(184, 134, 11, 0.28);
+  --border-emphasis: rgba(184, 134, 11, 0.5);
+  --border-glow: rgba(184, 134, 11, 0.35);
+  --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --shadow-float: 0 16px 36px rgba(15, 23, 42, 0.09);
+  --shadow-glow-emerald: 0 0 0 1px rgba(212, 175, 55, 0.24), 0 18px 40px rgba(212, 175, 55, 0.12);
+  --ifx-bg: #f3f6fb;
+  --ifx-surface: #ffffff;
+  --ifx-surface-elevated: #f8fafc;
+  --ifx-text: #0f172a;
+  --ifx-text-soft: #334155;
+  --ifx-text-muted: #475569;
+  --ifx-brand: #b8860b;
+  --ifx-brand-strong: #d4af37;
+  --radius-card: 16px;
+  --radius-panel: 16px;
+}
+
+html[data-theme="obsidian"] {
+  color-scheme: dark;
+  --fi-canvas: #090f1e;
+  --fi-surface: #121d34;
+  --fi-surface-soft: #182542;
+  --fi-ink: #f8fafc;
+  --fi-ink-soft: #e2e8f0;
+  --fi-ink-muted: #94a3b8;
+  --fi-border: rgba(255, 255, 255, 0.12);
+  --fi-gold: #d4af37;
+  --bg-base: #090f1e;
+  --bg-raised: #121d34;
+  --bg-panel: #152036;
+  --bg-card: #121d34;
   --text-primary: #f8fafc;
   --text-secondary: #e2e8f0;
   --text-muted: #94a3b8;
-  --border-subtle: rgba(255, 255, 255, 0.13);
-  --border-default: rgba(212, 175, 55, 0.30);
-  --border-emphasis: rgba(212, 175, 55, 0.50);
-  --border-glow: rgba(212, 175, 55, 0.35);
-  --shadow-card: 0 20px 50px rgba(0, 0, 0, 0.55);
-  --shadow-float: 0 20px 40px rgba(0, 0, 0, 0.45);
-  --shadow-glow-emerald: 0 0 0 1px rgba(212, 175, 55, 0.24), 0 24px 55px rgba(212, 175, 55, 0.12);
   --ifx-bg: #090f1e;
   --ifx-surface: #121d34;
   --ifx-surface-elevated: #182542;
   --ifx-text: #f8fafc;
   --ifx-text-soft: #e2e8f0;
   --ifx-text-muted: #cbd5e1;
-  --ifx-brand: #e6c86e;
-  --ifx-brand-strong: #f3dc8e;
-  --radius-card: 16px;
-  --radius-panel: 16px;
 }
 
 html {
-  background: #090f1e;
+  background: var(--fi-canvas);
 }
 body {
-  background: radial-gradient(circle at 14% 0%, rgba(212, 175, 55, 0.11), transparent 40%),
-    radial-gradient(circle at 86% 24%, rgba(56, 189, 248, 0.09), transparent 45%),
-    #090f1e;
-  color: #f8fafc;
-  caret-color: #e6c86e;
+  background: var(--fi-canvas);
+  color: var(--fi-ink);
+  caret-color: var(--fi-gold);
 }
+
+.fi-backdrop {
+  background: var(--fi-canvas);
+}
+html:not([data-theme="obsidian"]) .fi-backdrop-glow {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(212, 175, 55, 0.11), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(2, 132, 199, 0.07), transparent 44%),
+    linear-gradient(180deg, #ffffff 0%, #f3f6fb 48%, #edf2f8 100%);
+}
+html:not([data-theme="obsidian"]) .fi-backdrop-grid {
+  opacity: 0.35;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+html[data-theme="obsidian"] .fi-backdrop-glow {
+  background:
+    radial-gradient(circle at 15% 0%, rgba(212, 175, 55, 0.12), transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.1), transparent 48%),
+    linear-gradient(180deg, #0d1528 0%, #090f1e 50%, #0c1324 100%);
+}
+html[data-theme="obsidian"] .fi-backdrop-grid {
+  opacity: 0.045;
+  background-image:
+    linear-gradient(to right, rgba(226, 232, 240, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 240, 0.45) 1px, transparent 1px);
+}
+
 ::selection {
-  background: rgba(212, 175, 55, 0.30);
-  color: #f8fafc;
+  background: rgba(212, 175, 55, 0.28);
+  color: #0f172a;
 }
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #090f1e;
+  background: var(--fi-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #273755;
+  background: #cbd5e1;
   border-radius: 4px;
 }
+html[data-theme="obsidian"] ::-webkit-scrollbar-thumb {
+  background: #273755;
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 175, 55, 0.65);
+  background: rgba(212, 175, 55, 0.7);
 }
 :focus-visible {
-  outline: 2px solid rgba(230, 200, 110, 0.92);
-  outline-offset: 3px;
+  outline: 2px solid rgba(184, 134, 11, 0.9);
+  outline-offset: 2px;
 }
 button, a {
   -webkit-tap-highlight-color: transparent;
@@ -721,59 +785,282 @@ button, a {
 .tabular-nums, .font-mono {
   font-variant-numeric: tabular-nums;
 }
-/* High-clarity surface & typography elevation across phone OLED/daylight screens */
-.site-shell .bg-\[\#06080D\] {
-  background-color: #0d1527;
+
+/* =====================================================================
+   PEARL-PLATINUM UNIFIED PAGE SURFACE HARMONIZER
+   Unifies every page container, card, form, border & contrast across
+   all routes while preserving explicit dark terminal widgets.
+   ===================================================================== */
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#010203\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#010204\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#020203\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#030406\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#040711\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#05060B\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#050709\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#070A0F\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#070B14\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B11\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080C14\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080D17\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#090D15\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#090F1E\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0D14\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0D1A\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0E17\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0F18\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A1120\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B101A\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1221\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1325\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1427\]\/55,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1427\]\/60,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1427\]\/65 {
+  background-color: #f3f6fb;
 }
-.site-shell .bg-\[\#0D121D\] {
-  background-color: #121d34;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(2, 6, 23, 0.35);
+
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#040507\]\/40,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#040507\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0C1426\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0D121D\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0D121D\]\/60,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0D121D\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0D121D\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0D192B\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0E142B\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0E1628\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0E1628\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0E1628\]\/95,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#111726\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#111C33\]\/92,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#121824\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#121927\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#121D34\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#121D34\]\/95,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#121D34\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A1324\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0C1528\]\/85,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1325\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .bg-slate-900 {
+  background-color: #ffffff;
+  background-image: none;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
-.site-shell .bg-\[\#0E1628\] {
-  background-color: #14213b;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 28px rgba(2, 6, 23, 0.32);
+
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/40,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/50,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/60,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/70,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/85,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\]\/60,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#101A2F\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#14223D\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#192846\],
+html:not([data-theme="obsidian"]) .site-shell .bg-white\/\[0\.02\],
+html:not([data-theme="obsidian"]) .site-shell .bg-white\/\[0\.03\],
+html:not([data-theme="obsidian"]) .site-shell .bg-white\/\[0\.04\],
+html:not([data-theme="obsidian"]) .site-shell .bg-white\/\[0\.06\],
+html:not([data-theme="obsidian"]) .site-shell .bg-white\/5 {
+  background-color: #f1f5f9;
 }
-.site-shell .text-slate-500,
-.site-shell .text-white\/40,
-.site-shell .text-white\/50 {
-  color: #cbd5e1;
+
+html:not([data-theme="obsidian"]) .site-shell input,
+html:not([data-theme="obsidian"]) .site-shell select,
+html:not([data-theme="obsidian"]) .site-shell textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
 }
-.site-shell .text-slate-400,
-.site-shell .text-white\/60 {
+
+html:not([data-theme="obsidian"]) .site-shell .border-white\/10,
+html:not([data-theme="obsidian"]) .site-shell .border-white\/15,
+html:not([data-theme="obsidian"]) .site-shell .border-white\/20,
+html:not([data-theme="obsidian"]) .site-shell .border-white\/\[0\.08\],
+html:not([data-theme="obsidian"]) .site-shell .border-white\/\[0\.1\],
+html:not([data-theme="obsidian"]) .site-shell .border-white\/\[0\.10\],
+html:not([data-theme="obsidian"]) .site-shell .border-white\/\[0\.12\],
+html:not([data-theme="obsidian"]) .site-shell .border-white\/\[0\.14\],
+html:not([data-theme="obsidian"]) .site-shell .divide-white\/\[0\.08\] > :not(:last-child),
+html:not([data-theme="obsidian"]) .site-shell .divide-white\/\[0\.06\] > :not(:last-child),
+html:not([data-theme="obsidian"]) .site-shell .divide-white\/10 > :not(:last-child) {
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+html:not([data-theme="obsidian"]) .site-shell .text-white,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#F8FAFC\] {
+  color: #0f172a;
+}
+html:not([data-theme="obsidian"]) .site-shell .text-slate-100,
+html:not([data-theme="obsidian"]) .site-shell .text-slate-200,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#E2E8F0\],
+html:not([data-theme="obsidian"]) .site-shell .text-white\/80 {
+  color: #1e293b;
+}
+html:not([data-theme="obsidian"]) .site-shell .text-slate-300,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#CBD5E1\],
+html:not([data-theme="obsidian"]) .site-shell .text-white\/70 {
+  color: #334155;
+}
+html:not([data-theme="obsidian"]) .site-shell .text-slate-400,
+html:not([data-theme="obsidian"]) .site-shell .text-slate-500,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#94A3B8\],
+html:not([data-theme="obsidian"]) .site-shell .text-white\/50,
+html:not([data-theme="obsidian"]) .site-shell .text-white\/40,
+html:not([data-theme="obsidian"]) .site-shell .text-white\/60 {
+  color: #475569;
+}
+
+/* Crisp readable brand/semantic accents in Pearl Mode */
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#D4AF37\],
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#E6C86E\],
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#F4DF9B\],
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#F3DC8E\] {
+  color: #9e7312;
+}
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#38BDF8\],
+html:not([data-theme="obsidian"]) .site-shell .text-sky-400 {
+  color: #0369a1;
+}
+html:not([data-theme="obsidian"]) .site-shell .text-emerald-300,
+html:not([data-theme="obsidian"]) .site-shell .text-emerald-400,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#10B981\] {
+  color: #047857;
+}
+html:not([data-theme="obsidian"]) .site-shell .text-rose-300,
+html:not([data-theme="obsidian"]) .site-shell .text-rose-400 {
+  color: #be123c;
+}
+html:not([data-theme="obsidian"]) .site-shell .text-amber-300 {
+  color: #b45309;
+}
+
+/* Preserve bright contrast inside solid gold/sky/dark terminal buttons & explicit dark cards */
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#D4AF37\],
+html:not([data-theme="obsidian"]) .site-shell .fi-btn-gold {
+  color: #090f1e !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card {
+  background: linear-gradient(155deg, #10192d 0%, #091122 100%) !important;
+  border-color: rgba(212, 175, 55, 0.36) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.22) !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-white,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#F8FAFC\] {
+  color: #f8fafc !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-300,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#CBD5E1\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-400,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#E2E8F0\] {
+  color: #cbd5e1 !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#D4AF37\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#F4DF9B\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#F3DC8E\] {
+  color: #f3dc8e !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-300,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-400 {
+  color: #34d399 !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-rose-300 {
+  color: #fda4af !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#38BDF8\] {
+  color: #38bdf8 !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#06080D\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#06080D\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#080F1E\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0D121D\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0E1628\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#14223D\] {
+  background-color: #080f1e !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card input,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card select {
+  background-color: #080f1e !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-white\/\[0\.04\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-white\/\[0\.06\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-white\/5 {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/10,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/\[0\.10\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Obsidian Desk overrides when toggled */
+html[data-theme="obsidian"] .fi-navbar {
+  background-color: rgba(11, 18, 33, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html[data-theme="obsidian"] .fi-navbar a,
+html[data-theme="obsidian"] .fi-navbar button {
   color: #e2e8f0;
 }
+html[data-theme="obsidian"] .fi-footer {
+  background-color: #080f1d !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #cbd5e1 !important;
+}
+html[data-theme="obsidian"] .fi-page-hero {
+  background: linear-gradient(180deg, #131e36 0%, #0a1120 100%) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html[data-theme="obsidian"] .fi-page-hero h1,
+html[data-theme="obsidian"] .fi-footer h2 {
+  color: #f8fafc !important;
+}
+html[data-theme="obsidian"] .fi-page-hero p,
+html[data-theme="obsidian"] .fi-footer p,
+html[data-theme="obsidian"] .fi-footer a {
+  color: #cbd5e1;
+}
+html[data-theme="obsidian"] .fi-mobile-dock {
+  background-color: rgba(9, 15, 29, 0.95) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
 .glass-panel, .glass-card, .site-panel {
-  border-color: rgba(148, 163, 184, 0.24);
+  border-color: var(--fi-border);
 }
 .glass-card {
-  background: #121d34;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow-card);
+  background: var(--fi-surface);
+  box-shadow: var(--shadow-card);
   transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
 }
 .glass-card:hover {
-  border-color: rgba(230, 200, 110, 0.50);
-  background: #182542;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--shadow-card), 0 0 28px rgba(212, 175, 55, 0.12);
+  border-color: rgba(212, 175, 55, 0.45);
+  box-shadow: var(--shadow-float), 0 0 24px rgba(212, 175, 55, 0.12);
 }
 .text-gradient-emerald, .text-gradient-gold, .text-gradient-hero, .site-title-gradient {
-  background: linear-gradient(110deg, #f8fafc 0%, #d4af37 58%, #f1d98a 100%);
+  background: linear-gradient(110deg, #0f172a 0%, #b8860b 60%, #d4af37 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-.neon-glow-emerald {
-  box-shadow: 0 0 20px rgba(212, 175, 55, 0.18), 0 0 40px rgba(212, 175, 55, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-}
-.neon-glow-emerald:hover {
-  box-shadow: 0 0 32px rgba(212, 175, 55, 0.28), 0 0 64px rgba(212, 175, 55, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-.site-pill {
-  color: #d4af37;
-}
-.site-pill:hover {
-  border-color: rgba(212, 175, 55, 0.55);
-  background: rgba(212, 175, 55, 0.08);
-  box-shadow: 0 15px 35px -5px rgba(212, 175, 55, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+html[data-theme="obsidian"] .text-gradient-emerald,
+html[data-theme="obsidian"] .text-gradient-gold,
+html[data-theme="obsidian"] .text-gradient-hero,
+html[data-theme="obsidian"] .site-title-gradient {
+  background: linear-gradient(110deg, #f8fafc 0%, #d4af37 58%, #f1d98a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 @media (max-width: 640px) {
   h1 { line-height: 1.06; }

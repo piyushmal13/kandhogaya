@@ -193,6 +193,7 @@ export const TradingJournal: React.FC = () => {
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
+  const [assetFilter, setAssetFilter] = useState<"ALL" | "CRYPTO" | "FX_GOLD" | "INDICES">("ALL");
   const [demoMode, setDemoMode] = useState(false);
   const [activeTab, setActiveTab] = useState<'log' | 'diagnostics' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
     if (typeof window !== "undefined") {
@@ -1555,7 +1556,57 @@ export const TradingJournal: React.FC = () => {
         </div>
 
         {/* Tab Content: Execution Log */}
-        {activeTab === 'log' && (
+        {activeTab === 'log' && (() => {
+          const isCryptoSymbol = (s: string) => /(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|ADA|USDT|CRYPTO)/i.test(s);
+          const isIndexSymbol = (s: string) => /(US30|NAS100|SPX|NDX|GER40|UK100|NIFTY|BANKNIFTY)/i.test(s);
+          const cryptoTrades = trades.filter((t) => isCryptoSymbol(t.symbol));
+          const cryptoPnl = cryptoTrades.reduce((acc, t) => acc + t.pnl, 0);
+          const filteredTrades = trades.filter((t) => {
+            if (assetFilter === "CRYPTO") return isCryptoSymbol(t.symbol);
+            if (assetFilter === "INDICES") return isIndexSymbol(t.symbol);
+            if (assetFilter === "FX_GOLD") return !isCryptoSymbol(t.symbol) && !isIndexSymbol(t.symbol);
+            return true;
+          });
+          return (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/[0.10] bg-[#0D121D] px-4 py-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([
+                  { id: "ALL", label: `All Executions (${trades.length})` },
+                  { id: "CRYPTO", label: `Crypto Spot & Perps (${cryptoTrades.length})` },
+                  { id: "FX_GOLD", label: "FX & Gold" },
+                  { id: "INDICES", label: "Indices" },
+                ] as const).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setAssetFilter(tab.id)}
+                    className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold transition cursor-pointer ${
+                      assetFilter === tab.id
+                        ? "bg-[#D4AF37] font-bold text-[#070B14]"
+                        : "border border-white/15 bg-[#06080D] text-slate-300 hover:border-[#D4AF37]/50"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+                <span className="text-slate-400">
+                  Crypto P&amp;L:{" "}
+                  <strong className={cryptoPnl >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                    {cryptoPnl >= 0 ? `+$${cryptoPnl.toFixed(2)}` : `-$${Math.abs(cryptoPnl).toFixed(2)}`}
+                  </strong>
+                </span>
+                <a
+                  href="/calculators/crypto"
+                  className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-1 text-[10px] font-bold text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#070B14]"
+                >
+                  Open Crypto Perps Sizer &rarr;
+                </a>
+              </div>
+            </div>
+
           <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] overflow-hidden shadow-2xl">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-mono">
@@ -1564,7 +1615,7 @@ export const TradingJournal: React.FC = () => {
                     <th className="py-3 px-4">Ticket</th>
                     <th className="py-3 px-4">Symbol</th>
                     <th className="py-3 px-4">Side</th>
-                    <th className="py-3 px-4">Lots</th>
+                    <th className="py-3 px-4">Lots / Qty</th>
                     <th className="py-3 px-4">Open Price</th>
                     <th className="py-3 px-4">Close Price</th>
                     <th className="py-3 px-4 text-right">Realized P&amp;L</th>
@@ -1573,9 +1624,9 @@ export const TradingJournal: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
-                  {trades.length === 0 ? (
-                    <tr><td colSpan={9} className="py-14 px-6 text-center"><div className="text-sm font-bold text-white">No executions recorded</div><p className="mt-2 text-xs text-white/45">Your verified trades will appear here after you add an execution or import a broker statement.</p></td></tr>
-                  ) : trades.map((t, idx) => (
+                  {filteredTrades.length === 0 ? (
+                    <tr><td colSpan={9} className="py-14 px-6 text-center"><div className="text-sm font-bold text-white">No executions recorded</div><p className="mt-2 text-xs text-white/45">Your verified FX, Gold &amp; Crypto trades will appear here after you add an execution or import a broker statement.</p></td></tr>
+                  ) : filteredTrades.map((t, idx) => (
                     <tr key={t.ticket || idx} className="hover:bg-white/[0.02] transition-colors">
                       <td className="py-3 px-4 text-white/40">#{t.ticket || idx + 1}</td>
                       <td className="py-3 px-4 font-bold text-white">{t.symbol}</td>
@@ -1627,7 +1678,9 @@ export const TradingJournal: React.FC = () => {
               </table>
             </div>
           </div>
-        )}
+          </div>
+          );
+        })()}
 
         {/* Interactive Outer Visual Preview when Free/Demo */}
         {!proUnlocked && activeTab === "log" && (
