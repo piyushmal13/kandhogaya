@@ -46,19 +46,37 @@ export class OgImageController {
         (typeof req.query.source === "string" && req.query.source.trim()) ||
         "IFXTrades Desk";
 
-      const rendered = await renderInstitutionalCard({
-        title,
-        subtitle,
-        category,
-        author: source,
-        readingTime: mdxPost?.reading_time || "Desk Brief",
-        slug,
-        symbol,
-      });
+      try {
+        const rendered = await renderInstitutionalCard({
+          title,
+          subtitle,
+          category,
+          author: source,
+          readingTime: mdxPost?.reading_time || "Desk Brief",
+          slug,
+          symbol,
+        });
 
-      res.setHeader("Content-Type", format === "webp" ? "image/webp" : "image/png");
-      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
-      res.status(200).send(format === "webp" ? rendered.webp : rendered.png);
+        res.setHeader("Content-Type", format === "webp" ? "image/webp" : "image/png");
+        res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+        res.status(200).send(format === "webp" ? rendered.webp : rendered.png);
+      } catch {
+        const escapeXml = (s: string) =>
+          s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const safeCat = escapeXml(category.toUpperCase());
+        const safeSym = escapeXml(symbol.toUpperCase());
+        const safeTitle = escapeXml(title.slice(0, 84));
+        const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#090F1E"/>
+  <rect x="32" y="32" width="1136" height="566" rx="20" fill="#121D34" stroke="#D4AF37" stroke-opacity="0.35"/>
+  <text x="72" y="102" fill="#D4AF37" font-family="monospace" font-size="20" font-weight="700">${safeCat} · ${safeSym}</text>
+  <text x="72" y="250" fill="#F8FAFC" font-family="sans-serif" font-size="44" font-weight="700">${safeTitle}</text>
+  <text x="72" y="540" fill="#94A3B8" font-family="monospace" font-size="18">IFXTRADES.COM · VERIFIED INTELLIGENCE · EST. 2018</text>
+</svg>`;
+        res.setHeader("Content-Type", "image/svg+xml");
+        res.setHeader("Cache-Control", "public, max-age=1800");
+        res.status(200).send(fallbackSvg);
+      }
     } catch (err: any) {
       res.status(500).json({
         success: false,

@@ -14,16 +14,41 @@ import { readServerMdxBlogs } from "../server-api/services/mdxRepository";
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, "public", "generated", "blogs");
 
-function loadFont(relPath: string): Buffer {
+const FONT_MEMORY_CACHE = new Map<string, Buffer>();
+
+async function loadFontSafe(relPath: string): Promise<Buffer> {
+  const filename = path.basename(relPath);
+  const cached = FONT_MEMORY_CACHE.get(filename);
+  if (cached) return cached;
+
   const candidates = [
+    path.join(ROOT, "server-api", "assets", "fonts", filename),
     path.join(ROOT, relPath),
+    path.resolve(process.cwd(), "server-api", "assets", "fonts", filename),
     path.resolve(process.cwd(), relPath),
     path.resolve(process.cwd(), "..", relPath),
   ];
   for (const full of candidates) {
-    if (fs.existsSync(full)) return fs.readFileSync(full);
+    if (fs.existsSync(full)) {
+      const buf = fs.readFileSync(full);
+      FONT_MEMORY_CACHE.set(filename, buf);
+      return buf;
+    }
   }
-  throw new Error(`Required local font not found: ${candidates[0]}`);
+
+  // Serverless ultra-safe fallback from CDN if filesystem excludes node_modules/@fontsource
+  const pkgPath = filename.startsWith("jetbrains")
+    ? `@fontsource/jetbrains-mono/files/${filename}`
+    : `@fontsource/inter/files/${filename}`;
+  const res = await fetch(`https://cdn.jsdelivr.net/npm/${pkgPath}`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) {
+    throw new Error(`Required font unavailable locally and via CDN: ${filename}`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  FONT_MEMORY_CACHE.set(filename, buf);
+  return buf;
 }
 
 function pickCategoryAccent(category: string): { hex: string; border: string; glow: string } {
@@ -49,9 +74,11 @@ export async function renderInstitutionalCard(options: {
   slug?: string;
   symbol?: string;
 }): Promise<{ svg: string; png: Buffer; webp: Buffer }> {
-  const interRegular = loadFont("node_modules/@fontsource/inter/files/inter-latin-400-normal.woff");
-  const interBold = loadFont("node_modules/@fontsource/inter/files/inter-latin-700-normal.woff");
-  const monoBold = loadFont("node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff");
+  const [interRegular, interBold, monoBold] = await Promise.all([
+    loadFontSafe("node_modules/@fontsource/inter/files/inter-latin-400-normal.woff"),
+    loadFontSafe("node_modules/@fontsource/inter/files/inter-latin-700-normal.woff"),
+    loadFontSafe("node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff"),
+  ]);
 
   const title = (options.title || "IFXTrades Institutional Research Desk").slice(0, 110);
   const subtitle = (options.subtitle || "Quantitative Market Research, Central Bank Liquidity & Algorithmic Infrastructure").slice(0, 150);

@@ -82,5 +82,10 @@
       "source": "/((?!api/|go/|assets/|generated/|supabase-proxy/|.*\\.[a-zA-Z0-9]{2,6}$).*)",
       "destination": "/api/seo/render?path=/$1"
     }
-  ]
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{server-api/assets/fonts/**,public/generated/**}"
+    }
+  }
 }

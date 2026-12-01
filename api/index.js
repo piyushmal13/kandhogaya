@@ -26520,17 +26520,36 @@ import { Resvg } from "@resvg/resvg-js";
 import sharp from "sharp";
 var ROOT = process.cwd();
 var OUT_DIR = path4.join(ROOT, "public", "generated", "blogs");
-function loadFont(relPath) {
+var FONT_MEMORY_CACHE = /* @__PURE__ */ new Map();
+async function loadFontSafe(relPath) {
+  const filename = path4.basename(relPath);
+  const cached = FONT_MEMORY_CACHE.get(filename);
+  if (cached)
+    return cached;
   const candidates = [
+    path4.join(ROOT, "server-api", "assets", "fonts", filename),
     path4.join(ROOT, relPath),
+    path4.resolve(process.cwd(), "server-api", "assets", "fonts", filename),
     path4.resolve(process.cwd(), relPath),
     path4.resolve(process.cwd(), "..", relPath)
   ];
   for (const full of candidates) {
-    if (fs3.existsSync(full))
-      return fs3.readFileSync(full);
+    if (fs3.existsSync(full)) {
+      const buf2 = fs3.readFileSync(full);
+      FONT_MEMORY_CACHE.set(filename, buf2);
+      return buf2;
+    }
   }
-  throw new Error(`Required local font not found: ${candidates[0]}`);
+  const pkgPath = filename.startsWith("jetbrains") ? `@fontsource/jetbrains-mono/files/${filename}` : `@fontsource/inter/files/${filename}`;
+  const res = await fetch(`https://cdn.jsdelivr.net/npm/${pkgPath}`, {
+    signal: AbortSignal.timeout(5e3)
+  });
+  if (!res.ok) {
+    throw new Error(`Required font unavailable locally and via CDN: ${filename}`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  FONT_MEMORY_CACHE.set(filename, buf);
+  return buf;
 }
 function pickCategoryAccent(category) {
   const upper = category.toUpperCase();
@@ -26546,9 +26565,11 @@ function pickCategoryAccent(category) {
   return { hex: "#38BDF8", border: "#38BDF8", glow: "rgba(56, 189, 248, 0.20)" };
 }
 async function renderInstitutionalCard(options) {
-  const interRegular = loadFont("node_modules/@fontsource/inter/files/inter-latin-400-normal.woff");
-  const interBold = loadFont("node_modules/@fontsource/inter/files/inter-latin-700-normal.woff");
-  const monoBold = loadFont("node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff");
+  const [interRegular, interBold, monoBold] = await Promise.all([
+    loadFontSafe("node_modules/@fontsource/inter/files/inter-latin-400-normal.woff"),
+    loadFontSafe("node_modules/@fontsource/inter/files/inter-latin-700-normal.woff"),
+    loadFontSafe("node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff")
+  ]);
   const title = (options.title || "IFXTrades Institutional Research Desk").slice(0, 110);
   const subtitle = (options.subtitle || "Quantitative Market Research, Central Bank Liquidity & Algorithmic Infrastructure").slice(0, 150);
   const category = (options.category || "Macro Research").toUpperCase();
@@ -26800,18 +26821,35 @@ var OgImageController = class {
       const category = mdxPost?.category || typeof req.query.category === "string" && req.query.category.trim() || "Institutional Desk";
       const symbol = typeof req.query.symbol === "string" && req.query.symbol.trim() || "MULTI-ASSET";
       const source = mdxPost?.author || typeof req.query.source === "string" && req.query.source.trim() || "IFXTrades Desk";
-      const rendered = await renderInstitutionalCard({
-        title,
-        subtitle,
-        category,
-        author: source,
-        readingTime: mdxPost?.reading_time || "Desk Brief",
-        slug,
-        symbol
-      });
-      res.setHeader("Content-Type", format === "webp" ? "image/webp" : "image/png");
-      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
-      res.status(200).send(format === "webp" ? rendered.webp : rendered.png);
+      try {
+        const rendered = await renderInstitutionalCard({
+          title,
+          subtitle,
+          category,
+          author: source,
+          readingTime: mdxPost?.reading_time || "Desk Brief",
+          slug,
+          symbol
+        });
+        res.setHeader("Content-Type", format === "webp" ? "image/webp" : "image/png");
+        res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+        res.status(200).send(format === "webp" ? rendered.webp : rendered.png);
+      } catch {
+        const escapeXml2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const safeCat = escapeXml2(category.toUpperCase());
+        const safeSym = escapeXml2(symbol.toUpperCase());
+        const safeTitle = escapeXml2(title.slice(0, 84));
+        const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#090F1E"/>
+  <rect x="32" y="32" width="1136" height="566" rx="20" fill="#121D34" stroke="#D4AF37" stroke-opacity="0.35"/>
+  <text x="72" y="102" fill="#D4AF37" font-family="monospace" font-size="20" font-weight="700">${safeCat} \xB7 ${safeSym}</text>
+  <text x="72" y="250" fill="#F8FAFC" font-family="sans-serif" font-size="44" font-weight="700">${safeTitle}</text>
+  <text x="72" y="540" fill="#94A3B8" font-family="monospace" font-size="18">IFXTRADES.COM \xB7 VERIFIED INTELLIGENCE \xB7 EST. 2018</text>
+</svg>`;
+        res.setHeader("Content-Type", "image/svg+xml");
+        res.setHeader("Cache-Control", "public, max-age=1800");
+        res.status(200).send(fallbackSvg);
+      }
     } catch (err) {
       res.status(500).json({
         success: false,
