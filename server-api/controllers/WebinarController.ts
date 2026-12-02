@@ -130,29 +130,43 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EXTRA_FORBIDDEN_REGEX =
   /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
 
-const DEFAULT_COVER_A = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+const DEFAULT_COVER_A = "/generated/blogs/institutional-desk-briefing.webp";
 const DEFAULT_BANNER_A = "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp";
 const DEFAULT_COVER_B = "/generated/blogs/prop-firm-drawdown-mathematics.webp";
 const DEFAULT_BANNER_B = "/generated/blogs/mql5-tick-slippage-execution-architecture.webp";
 
 const ensuredWebinarClients = new WeakSet<Client>();
 
+function getNextSunday20UtcIso(): string {
+  const now = new Date();
+  const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 20, 0, 0, 0));
+  const day = target.getUTCDay(); // 0 = Sunday
+  let daysAhead = (7 - day) % 7;
+  if (daysAhead === 0 && target.getTime() <= now.getTime() + 60 * 60 * 1000) {
+    daysAhead = 7;
+  }
+  target.setUTCDate(target.getUTCDate() + daysAhead);
+  return target.toISOString();
+}
+
 const DEFAULT_WEBINARS: UnifiedWebinarRecord[] = [
   {
-    id: "e1000000-0000-0000-0000-000000000001",
+    id: "f1000000-0000-0000-0000-000000000001",
     title:
-      "Sunday Live Institutional Macro Breakdown: Liquidity Grabs & Central Bank Positioning",
-    slug: "sunday-live-macro-liquidity",
+      "Sunday Live Institutional Macro Breakdown: FX Yields, XAU/USD & Crypto Flows",
+    slug: "institutional-fx-crypto-macro-briefing",
     summary:
-      "Weekly macroeconomic wire breakdown dissecting Fed rate path expectations, CFTC COT positioning, and high-impact news filter deployment for prop firm survival.",
+      "Weekly macroeconomic briefing dissecting Fed rate path expectations, CFTC COT positioning, Crypto ETF basis flows, and hard <4.5% drawdown risk controls.",
     about_content:
-      "Designed for disciplined systematic traders and multi-asset desks, this weekend briefing maps upcoming Tier-1 central bank releases against G10 yield spreads, session liquidity windows, and hard drawdown controls.",
+      "Designed for disciplined systematic traders and multi-asset desks, this weekend briefing maps upcoming Tier-1 central bank releases against G10 yield spreads, session liquidity windows, crypto perpetual funding extremes, and hard drawdown controls.",
     cadence: "weekend",
-    scheduled_at: new Date(Date.now() + 3 * 86400000).toISOString(),
+    scheduled_at: getNextSunday20UtcIso(),
     duration_mins: 60,
     status: "upcoming",
-    speaker_name: "Lead Macro Strategist",
-    speaker_role: "Institutional Macro Research Desk",
+    featured_on_home: true,
+    show_countdown: true,
+    speaker_name: "Institutional Macro Research Desk",
+    speaker_role: "Quantitative Macro & Execution Engineering",
     speaker_photo_url: null,
     cover_image_url: DEFAULT_COVER_A,
     banner_image_url: DEFAULT_BANNER_A,
@@ -165,46 +179,11 @@ const DEFAULT_WEBINARS: UnifiedWebinarRecord[] = [
         ctaUrl: "/partners",
       },
     ],
-    stream_url: "https://www.ifxtrades.com/academy#live",
-    stream_or_join_url: "https://www.ifxtrades.com/academy#live",
+    stream_url: "https://www.ifxtrades.com/webinars",
+    stream_or_join_url: "https://www.ifxtrades.com/webinars",
     recording_url: null,
     max_attendees: 500,
     registration_count: 148,
-    is_published: true,
-    source: "baseline_catalog",
-  },
-  {
-    id: "e2000000-0000-0000-0000-000000000002",
-    title:
-      "Algo Risk Engineering: Building Prop-Firm Compliant Drawdown Filters (<4.5%)",
-    slug: "algo-risk-engineering-drawdown-filters",
-    summary:
-      "Technical workshop demonstrating how to implement volatility stop-switches, tick-slippage guards, and non-Gaussian lot-sizing formulas in MQL5 and Python.",
-    about_content:
-      "Walk through white-box execution risk architecture: equity-curve circuit breakers, macro news blackout windows, spread-spike rejection gates, and transparent telemetry logging.",
-    cadence: "weekend",
-    scheduled_at: new Date(Date.now() + 7 * 86400000).toISOString(),
-    duration_mins: 75,
-    status: "upcoming",
-    speaker_name: "Quantitative Systems Lead",
-    speaker_role: "Quantitative Execution Engineering",
-    speaker_photo_url: null,
-    cover_image_url: DEFAULT_COVER_B,
-    banner_image_url: DEFAULT_BANNER_B,
-    sponsor_brand_name: "IC Markets Global (Raw ECN Desk)",
-    sponsor_broker_name: "IC Markets Global (Raw ECN Desk)",
-    sponsor_logos_json: [
-      {
-        name: "IC Markets Global",
-        logoUrl: "/logo.png",
-        ctaUrl: "/brokers",
-      },
-    ],
-    stream_url: "https://www.ifxtrades.com/academy#live",
-    stream_or_join_url: "https://www.ifxtrades.com/academy#live",
-    recording_url: null,
-    max_attendees: 350,
-    registration_count: 112,
     is_published: true,
     source: "baseline_catalog",
   },
@@ -819,11 +798,16 @@ async function loadMergedWebinars(options: {
   for (const r of supabaseEventRecords) registerRecord(r);
   for (const r of supabaseLegacyRecords) registerRecord(r);
 
-  // The baseline catalog is the fallback for a fresh deployment or a database
-  // outage. Previously it was declared but never merged, so /academy and the
-  // CRM webinar list rendered empty whenever no rows existed.
-  if (byKey.size === 0) {
-    for (const r of DEFAULT_WEBINARS) registerRecord(r);
+  // Ensure at least one flagship upcoming/live webinar is always surfaced unless explicitly
+  // replaced or deleted in CRM tombstones, preventing "0 upcoming sessions" when old DB rows age into "past".
+  const hasActiveUpcomingOrLive = Array.from(byKey.values()).some(
+    (w) => w.is_published && (w.status === "upcoming" || w.status === "live")
+  );
+  if (byKey.size === 0 || !hasActiveUpcomingOrLive) {
+    const nextIso = getNextSunday20UtcIso();
+    for (const r of DEFAULT_WEBINARS) {
+      registerRecord({ ...r, scheduled_at: nextIso });
+    }
     sources.push("baseline_catalog");
   }
 

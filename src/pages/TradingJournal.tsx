@@ -1980,7 +1980,7 @@ export const TradingJournal: React.FC = () => {
                   </p>
                 </div>
                 <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[11px] font-bold flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   Parser Active (XML, HTML, CSV)
                 </div>
               </div>

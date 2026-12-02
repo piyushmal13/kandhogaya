@@ -508,6 +508,13 @@ async function searchOpenversePhotos(query: string, limit = 6): Promise<Unsplash
       if (!isRecord(row)) continue;
       const url = extractString(row, "url");
       if (!url.startsWith("https://")) continue;
+      let host = "";
+      try {
+        host = new URL(url).hostname;
+      } catch {
+        continue;
+      }
+      if (isBlockedHotlink(url.toLowerCase(), host)) continue;
       photos.push({
         id: extractString(row, "id") || `ov-${photos.length}`,
         url,
@@ -534,12 +541,14 @@ async function searchOpenversePhotos(query: string, limit = 6): Promise<Unsplash
 /**
  * Resolves a verified authentic photo for an editorial topic and headline:
  * Stage 2a: Unsplash search -> Stage 2b: Openverse topic photo lookup -> Stage 3: dynamic /api/og/blog card.
+ * Enforces batch-level uniqueness via excludeUrls so adjacent news stories never share identical imagery.
  */
 export async function resolveTopicEditorialImage(
   category: string,
   headline?: string,
   symbol?: string,
-  source?: string
+  source?: string,
+  excludeUrls?: Set<string>
 ): Promise<{ imageUrl: string; attribution: string; attributionUrl?: string }> {
   const normalizedCategory = (category || "macro")
     .trim()
@@ -549,45 +558,65 @@ export async function resolveTopicEditorialImage(
   const visualHint = extractHeadlineVisualHint(headline, baseQuery);
   const queryWithHint = visualHint ? `${baseQuery} ${visualHint}` : baseQuery;
 
-  let photos = await searchUnsplashPhotos(queryWithHint, 10);
-  if (photos.length === 0 && visualHint) {
-    photos = await searchUnsplashPhotos(baseQuery, 10);
-  }
-  let viaOpenverse = false;
-  if (photos.length === 0) {
-    const topicQuery = visualHint || baseQuery.split(" ").slice(0, 3).join(" ");
-    photos = await searchOpenversePhotos(topicQuery, 6);
-    viaOpenverse = photos.length > 0;
-  }
-
-  if (photos.length === 0) {
-    return {
-      imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
-      attribution: "IFXTrades Desk Dynamic Visual",
-    };
-  }
+  const unsplashPhotos = await searchUnsplashPhotos(queryWithHint, 24);
+  const broadUnsplash =
+    unsplashPhotos.length < 6 && visualHint ? await searchUnsplashPhotos(baseQuery, 24) : [];
+  const combinedUnsplash = [...unsplashPhotos, ...broadUnsplash];
+  const unusedUnsplash = excludeUrls
+    ? combinedUnsplash.filter((p) => !excludeUrls.has(p.url))
+    : combinedUnsplash;
 
   const seed = (headline || "").trim().toLowerCase();
-  const selectedIndex = seed ? fnv1aHash(seed) % photos.length : 0;
-  const candidateOrder = [photos[selectedIndex], ...photos.filter((_, idx) => idx !== selectedIndex)].filter(Boolean);
-
-  for (const selected of candidateOrder.slice(0, 3)) {
-    if (!selected || !selected.url.startsWith("https://")) continue;
-    if (viaOpenverse) {
-      const ok = await validateImageUrl(selected.url).catch(() => false);
-      if (!ok) continue;
+  if (unusedUnsplash.length > 0) {
+    const idx = seed ? fnv1aHash(seed) % unusedUnsplash.length : 0;
+    const ordered = [
+      unusedUnsplash[idx],
+      ...unusedUnsplash.filter((_, i) => i !== idx),
+    ].filter(Boolean);
+    for (const selected of ordered.slice(0, 4)) {
+      if (!selected || !selected.url.startsWith("https://")) continue;
+      if (excludeUrls?.has(selected.url)) continue;
+      excludeUrls?.add(selected.url);
+      return {
+        imageUrl: selected.url,
+        attribution: `Photo by ${selected.photographer} on Unsplash`,
+        attributionUrl: selected.photographerUrl,
+      };
     }
-    return {
-      imageUrl: selected.url,
-      attribution: viaOpenverse
-        ? `Photo by ${selected.photographer} (CC Media)`
-        : `Photo by ${selected.photographer} on Unsplash`,
-      attributionUrl: selected.photographerUrl,
-    };
   }
 
+  const topicQuery = visualHint
+    ? `${visualHint} ${baseQuery.split(" ").slice(0, 2).join(" ")}`.trim()
+    : baseQuery.split(" ").slice(0, 3).join(" ");
+  const openversePhotos = await searchOpenversePhotos(topicQuery, 24);
+  const unusedOpenverse = excludeUrls
+    ? openversePhotos.filter((p) => !excludeUrls.has(p.url))
+    : openversePhotos;
+
+  if (unusedOpenverse.length > 0) {
+    const idx = seed ? fnv1aHash(seed) % unusedOpenverse.length : 0;
+    const ordered = [
+      unusedOpenverse[idx],
+      ...unusedOpenverse.filter((_, i) => i !== idx),
+    ].filter(Boolean);
+    for (const selected of ordered.slice(0, 5)) {
+      if (!selected || !selected.url.startsWith("https://")) continue;
+      if (excludeUrls?.has(selected.url)) continue;
+      const ok = await validateImageUrl(selected.url).catch(() => false);
+      if (!ok) continue;
+      excludeUrls?.add(selected.url);
+      return {
+        imageUrl: selected.url,
+        attribution: `Photo by ${selected.photographer} (CC Media)`,
+        attributionUrl: selected.photographerUrl,
+      };
+    }
+  }
+
+  const dynamicCover = buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source });
+  excludeUrls?.add(dynamicCover);
   return {
-    imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
+    imageUrl: dynamicCover,
     attribution: "IFXTrades Desk Dynamic Visual",
   };
 }

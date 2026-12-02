@@ -10,6 +10,8 @@ import {
   ArrowRight,
   Terminal,
 } from "lucide-react";
+import { withAttribution } from "../../lib/attribution";
+import { tracker } from "../../core/tracker";
 
 const STORAGE_KEY = "ifx_algo_enquiry_draft_v1";
 
@@ -160,7 +162,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
           "Content-Type": "application/json",
           "X-Idempotency-Key": formData.client_submission_key,
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(withAttribution({ ...formData } as Record<string, unknown>)),
       });
 
       const data = await response.json().catch(() => null);
@@ -175,6 +177,9 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
         }
         return;
       }
+
+      void tracker.identify(String(data.reference || formData.email.trim()), formData.email.trim());
+      tracker.track("cta_click", { cta_label: "algo_project_enquiry_submitted", platform: formData.platform });
 
       // Success: Record reference, clear draft
       setSubmittedRef(data.reference);

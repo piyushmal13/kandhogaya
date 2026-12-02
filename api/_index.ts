@@ -242,6 +242,7 @@ app.post("/api/telemetry/collect", TelemetryController.collect);
 app.post("/api/telemetry/identify", TelemetryController.identify);
 app.get("/api/admin/crm/person/:id/telemetry", TelemetryController.getPersonTelemetry);
 app.get("/api/admin/crm/telemetry/overview", TelemetryController.getTelemetryOverview);
+app.get("/api/admin/crm/telemetry/feed", TelemetryController.getVisitorFeed);
 
 // Shareable Verified Trade Cards (viral growth loop)
 app.post("/api/journal/share-card", authenticate, TradeShareController.createShareCard);

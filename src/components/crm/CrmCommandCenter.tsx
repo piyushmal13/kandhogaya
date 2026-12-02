@@ -231,7 +231,47 @@ interface SponsorRoiReport {
   notes: string[];
 }
 
-type View = "board" | "people" | "today" | "forecast" | "quality" | "growth";
+type View = "board" | "people" | "visitors" | "today" | "forecast" | "quality" | "growth";
+
+interface VisitorSessionSummary {
+  visitor_key: string;
+  visitor_id: string | null;
+  person_id: string | null;
+  email: string | null;
+  ip: string;
+  country: string | null;
+  city: string | null;
+  device_type: string | null;
+  browser: string | null;
+  os: string | null;
+  referrer: string | null;
+  hits: number;
+  pages: string[];
+  ctas: string[];
+  last_seen: string;
+}
+
+interface VisitorFeedPayload {
+  visitors: VisitorSessionSummary[];
+  events: Array<{
+    id: string;
+    visitor_id: string | null;
+    person_id: string | null;
+    email_normalized: string | null;
+    event_type: string;
+    path: string | null;
+    cta_label: string | null;
+    ip_address: string | null;
+    ip_hash: string | null;
+    country: string | null;
+    city: string | null;
+    device_type: string | null;
+    browser: string | null;
+    os: string | null;
+    created_at: string;
+  }>;
+  total_events: number;
+}
 
 const money = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return "—";
@@ -292,6 +332,7 @@ export function CrmCommandCenter() {
   const [quality, setQuality] = useState<Record<string, unknown> | null>(null);
   const [escalations, setEscalations] = useState<EscalationQueue | null>(null);
   const [roi, setRoi] = useState<SponsorRoiReport | null>(null);
+  const [visitorFeed, setVisitorFeed] = useState<VisitorFeedPayload | null>(null);
 
   const loadBoard = useCallback(async () => {
     setLoading(true);
@@ -390,14 +431,30 @@ export function CrmCommandCenter() {
     }
   }, []);
 
+  const loadVisitors = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api<VisitorFeedPayload>(
+        `/api/admin/crm/telemetry/feed${search ? `?q=${encodeURIComponent(search)}` : ""}`
+      );
+      setVisitorFeed(result.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Live visitor feed unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }, [search]);
+
   useEffect(() => {
     if (view === "board") void loadBoard();
     else if (view === "people") void loadPeople(1);
+    else if (view === "visitors") void loadVisitors();
     else if (view === "today") void loadToday();
     else if (view === "forecast") void loadForecast();
     else if (view === "quality") void loadQuality();
     else void loadGrowth();
-  }, [view, loadBoard, loadPeople, loadToday, loadForecast, loadQuality, loadGrowth]);
+  }, [view, loadBoard, loadPeople, loadVisitors, loadToday, loadForecast, loadQuality, loadGrowth]);
 
   const openPerson = async (id: string) => {
     setBusy(id);
@@ -410,6 +467,24 @@ export function CrmCommandCenter() {
       ]);
       if (personOutcome.status === "fulfilled") {
         setSelectedPerson(personOutcome.value.data);
+      } else if (id.startsWith("visitor:") && telemetryOutcome.status === "fulfilled") {
+        setSelectedPerson({
+          person: {
+            id,
+            full_name: "Anonymous Website Visitor",
+            email: "",
+            lifecycle_stage: "visitor",
+            intent_tier: "warm",
+            intent_score: null,
+          },
+          memberships: [],
+          deals: [],
+          activities: [],
+          events: [],
+          tasks: [],
+          intake: null,
+          contact: null,
+        });
       } else {
         throw personOutcome.reason;
       }
@@ -571,6 +646,7 @@ export function CrmCommandCenter() {
   const views: { id: View; label: string; icon: React.ReactNode }[] = [
     { id: "board", label: "Pipeline", icon: <Layers className="w-3.5 h-3.5" /> },
     { id: "people", label: "People", icon: <Users className="w-3.5 h-3.5" /> },
+    { id: "visitors", label: "Live Visitors", icon: <MousePointerClick className="w-3.5 h-3.5" /> },
     { id: "today", label: "Today / SLA", icon: <CalendarClock className="w-3.5 h-3.5" /> },
     { id: "forecast", label: "Forecast", icon: <CircleDollarSign className="w-3.5 h-3.5" /> },
     { id: "quality", label: "Data Quality", icon: <AlertTriangle className="w-3.5 h-3.5" /> },
@@ -605,16 +681,31 @@ export function CrmCommandCenter() {
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   if (view === "people") void loadPeople(1);
+                  else if (view === "visitors") void loadVisitors();
                   else void loadBoard();
                 }
               }}
-              placeholder="Search name or email"
+              placeholder={view === "visitors" ? "Search IP, path, geo, CTA" : "Search name or email"}
               className="w-52 rounded-lg border border-white/10 bg-[#0D121D] py-1.5 pl-8 pr-3 text-[11px] text-white/80 placeholder:text-white/25 focus:border-[#D4AF37]/40 focus:outline-none"
             />
           </div>
           <button
             type="button"
-            onClick={() => (view === "people" ? void loadPeople(peoplePage) : view === "today" ? void loadToday() : view === "forecast" ? void loadForecast() : view === "quality" ? void loadQuality() : view === "growth" ? void loadGrowth() : void loadBoard())}
+            onClick={() =>
+              view === "people"
+                ? void loadPeople(peoplePage)
+                : view === "visitors"
+                ? void loadVisitors()
+                : view === "today"
+                ? void loadToday()
+                : view === "forecast"
+                ? void loadForecast()
+                : view === "quality"
+                ? void loadQuality()
+                : view === "growth"
+                ? void loadGrowth()
+                : void loadBoard()
+            }
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D121D] border border-white/10 text-[10px] font-mono uppercase tracking-wider text-white/50 hover:text-white/90 cursor-pointer"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} /> Refresh
@@ -1113,6 +1204,131 @@ export function CrmCommandCenter() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === "visitors" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D121D] px-3.5 py-2.5">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-white/40">Tracked Sessions</div>
+              <div className="mt-0.5 text-lg font-black text-[#F8FAFC]">{visitorFeed?.visitors.length ?? 0}</div>
+              <div className="text-[9px] text-white/35">anonymous &amp; stitched visitors</div>
+            </div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D121D] px-3.5 py-2.5">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-white/40">Captured Events</div>
+              <div className="mt-0.5 text-lg font-black text-[#D4AF37]">{visitorFeed?.total_events ?? 0}</div>
+              <div className="text-[9px] text-white/35">page views, reads &amp; CTA clicks</div>
+            </div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D121D] px-3.5 py-2.5">
+              <div className="text-[9px] font-mono uppercase tracking-wider text-white/40">Known Leads Stitched</div>
+              <div className="mt-0.5 text-lg font-black text-emerald-400">
+                {visitorFeed?.visitors.filter((v) => Boolean(v.person_id || v.email)).length ?? 0}
+              </div>
+              <div className="text-[9px] text-white/35">linked to canonical CRM profile</div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0D121D]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-white/[0.06] text-[9px] font-mono uppercase tracking-wider text-white/40">
+                <tr>
+                  <th className="px-4 py-2.5">Visitor / Identity</th>
+                  <th className="px-4 py-2.5">IP &amp; Geo</th>
+                  <th className="px-4 py-2.5">Device / Browser</th>
+                  <th className="px-4 py-2.5">Visited Pages &amp; CTAs</th>
+                  <th className="px-4 py-2.5">Hits</th>
+                  <th className="px-4 py-2.5 text-right">Clickstream</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05]">
+                {(visitorFeed?.visitors || []).map((v) => {
+                  const inspectId = v.person_id || (v.visitor_id ? `visitor:${v.visitor_id}` : "");
+                  return (
+                    <tr key={v.visitor_key} className="hover:bg-white/[0.02]">
+                      <td className="px-4 py-2.5">
+                        <div className="font-semibold text-[#F8FAFC] truncate max-w-[200px]">
+                          {v.email || (v.visitor_id ? `Visitor ${v.visitor_id.slice(0, 12)}` : v.ip)}
+                        </div>
+                        <div className="font-mono text-[9px] text-white/35">
+                          {v.person_id ? "Identified CRM Person" : "Anonymous Session"} · {relative(v.last_seen)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-[10px] text-slate-200">
+                        <div>{v.ip}</div>
+                        <div className="text-[9px] text-white/40">
+                          {[v.city, v.country].filter(Boolean).join(", ") || "Geo pending"}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-[10px] text-slate-300">
+                        <div>{v.device_type || "desktop"} · {v.browser || "browser"}</div>
+                        <div className="text-[9px] text-white/40">{v.os || "unknown OS"}</div>
+                      </td>
+                      <td className="px-4 py-2.5 text-[10px] text-slate-200 max-w-[260px]">
+                        <div className="truncate font-mono text-[#38BDF8]">
+                          {v.pages.join(", ") || "/"}
+                        </div>
+                        {v.ctas.length > 0 && (
+                          <div className="truncate font-mono text-[9px] text-[#D4AF37]">
+                            CTA: {v.ctas.join(", ")}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs font-bold text-[#F8FAFC]">
+                        {v.hits}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        {inspectId ? (
+                          <button
+                            type="button"
+                            onClick={() => void openPerson(inspectId)}
+                            disabled={busy === inspectId}
+                            className="rounded border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#D4AF37] hover:bg-[#D4AF37]/20 cursor-pointer disabled:opacity-40"
+                          >
+                            {busy === inspectId ? <Loader2 className="h-3 w-3 animate-spin" /> : "Inspect 360"}
+                          </button>
+                        ) : (
+                          <span className="font-mono text-[9px] text-white/30">No ID</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && (!visitorFeed || visitorFeed.visitors.length === 0) && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-xs text-white/40">
+                      No captured visitor clickstream rows yet. Public visits, news clicks, and calculator events appear here automatically.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {visitorFeed && visitorFeed.events.length > 0 && (
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-4 space-y-2">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                Recent Raw Clickstream Logs (Latest {visitorFeed.events.length})
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.05] font-mono text-[10px]">
+                {visitorFeed.events.slice(0, 40).map((ev) => (
+                  <div key={ev.id} className="py-1.5 flex flex-wrap items-center justify-between gap-2 text-slate-300">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="rounded bg-white/5 px-1.5 py-0.5 text-[9px] uppercase text-[#D4AF37]">
+                        {ev.event_type}
+                      </span>
+                      <span className="truncate text-white font-semibold">{ev.path || "/"}</span>
+                      {ev.cta_label && <span className="text-emerald-300">[{ev.cta_label}]</span>}
+                    </div>
+                    <div className="text-[9px] text-white/45 shrink-0">
+                      {ev.ip_address || (ev.ip_hash ? `hash:${ev.ip_hash.slice(0, 8)}` : "ip:n/a")} ·{" "}
+                      {[ev.city, ev.country].filter(Boolean).join(", ") || "Global"} · {relative(ev.created_at)}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

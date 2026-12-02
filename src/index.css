@@ -31,8 +31,12 @@ html {
 .animate-ticker-roam {
   display: flex;
   width: max-content;
-  animation: ticker-roam 35s linear infinite;
+  animation: ticker-roam 42s linear infinite;
   will-change: transform;
+}
+.animate-ticker-roam:hover,
+.animate-ticker-roam[data-paused="true"] {
+  animation-play-state: paused;
 }
 
 
@@ -1020,6 +1024,18 @@ html[data-theme="obsidian"] .fi-navbar a,
 html[data-theme="obsidian"] .fi-navbar button {
   color: #e2e8f0;
 }
+html[data-theme="obsidian"] .fi-navbar .text-\[\#0F172A\] {
+  color: #f8fafc !important;
+}
+html[data-theme="obsidian"] .fi-navbar .bg-slate-50,
+html[data-theme="obsidian"] .fi-navbar .bg-white {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+html[data-theme="obsidian"] .fi-navbar .fi-btn-gold {
+  color: #090f1e !important;
+}
 html[data-theme="obsidian"] .fi-footer {
   background-color: #080f1d !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
@@ -1075,6 +1091,88 @@ html[data-theme="obsidian"] .site-title-gradient {
   h2 { line-height: 1.08; }
   .container { padding-inline: 1rem; }
 }
+/* Theme-aware Markdown prose styling (guarantees crisp legibility in Pearl Light & Obsidian Night) */
+.ifx-prose {
+  color: var(--fi-ink-soft, #334155);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+}
+.ifx-prose h1,
+.ifx-prose h2,
+.ifx-prose h3,
+.ifx-prose h4,
+.ifx-prose strong,
+.ifx-prose thead th {
+  color: var(--fi-ink, #0f172a) !important;
+  font-weight: 700;
+}
+.ifx-prose h2 {
+  font-size: 1.2rem;
+  margin-top: 1.5rem;
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--fi-border, rgba(15, 23, 42, 0.1));
+}
+.ifx-prose h3 {
+  font-size: 1.02rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+.ifx-prose p,
+.ifx-prose li {
+  color: var(--fi-ink-soft, #334155) !important;
+}
+.ifx-prose a {
+  color: #9e7312 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+html[data-theme="obsidian"] .ifx-prose a {
+  color: #e6c86e !important;
+}
+.ifx-prose code {
+  background: var(--fi-surface-soft, #e9eff8);
+  color: var(--fi-ink, #0f172a);
+  padding: 0.14rem 0.38rem;
+  border-radius: 0.35rem;
+  font-size: 0.85em;
+  border: 1px solid var(--fi-border, rgba(15, 23, 42, 0.1));
+}
+.ifx-prose pre {
+  background: #0d1526 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  overflow-x: auto;
+}
+.ifx-prose pre code {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 0;
+}
+.ifx-prose blockquote {
+  border-left: 3px solid #d4af37;
+  background: rgba(212, 175, 55, 0.08);
+  padding: 0.65rem 1rem;
+  border-radius: 0 0.6rem 0.6rem 0;
+  color: var(--fi-ink, #0f172a) !important;
+}
+.ifx-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1rem;
+  font-size: 0.85rem;
+}
+.ifx-prose th,
+.ifx-prose td {
+  border: 1px solid var(--fi-border, rgba(15, 23, 42, 0.12));
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  color: var(--fi-ink-soft, #334155);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;

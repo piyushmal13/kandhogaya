@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Calendar, Clock, Video, CheckCircle2, ShieldCheck, Sparkles, Building2, User, ArrowRight, X } from "lucide-react";
+import { Calendar, Clock, Video, CheckCircle2, ShieldCheck, Building2, User, ArrowRight, X } from "lucide-react";
 import { getAttribution } from "../../lib/attribution";
 
 export interface WebinarItem {

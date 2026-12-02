@@ -36,8 +36,8 @@ import { PageHero } from "@/components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { Webinar } from "@/types";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
-const DEFAULT_WEBINAR_COVER = "/webinar_masterclass.png";
+const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/institutional-desk-briefing.webp";
+const DEFAULT_WEBINAR_COVER = "/generated/blogs/institutional-desk-briefing.webp";
 
 export interface NormalizedWebinar {
   id: string;

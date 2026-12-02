@@ -87,7 +87,6 @@ export const CorporateIntakeWidget = () => {
             {/* Header */}
             <div className="px-5 py-4 bg-[#06080D] border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
                 <div>
                   <h4 className="text-[#F8FAFC] font-bold text-xs uppercase tracking-wider leading-none">
                     IFX Desk Intake

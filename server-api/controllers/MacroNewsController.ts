@@ -757,7 +757,35 @@ export class MacroNewsController {
       }
 
       const totalAvailable = filtered.length;
-      const finalItems = filtered.slice(offset, offset + limit);
+      const sliced = filtered.slice(offset, offset + limit);
+      const seenImageUrls = new Set<string>();
+      const finalItems: MacroNewsItem[] = [];
+      for (const item of sliced) {
+        let finalImageUrl = item.imageUrl;
+        let finalAttribution = item.imageAttribution;
+        let finalAttributionUrl = item.attributionUrl;
+
+        if (finalImageUrl && seenImageUrls.has(finalImageUrl)) {
+          const replacement = await resolveTopicEditorialImage(
+            item.category,
+            item.headline,
+            item.primarySymbol,
+            item.source,
+            seenImageUrls
+          );
+          finalImageUrl = replacement.imageUrl;
+          finalAttribution = replacement.attribution;
+          finalAttributionUrl = replacement.attributionUrl;
+        }
+        if (finalImageUrl) seenImageUrls.add(finalImageUrl);
+        finalItems.push({
+          ...item,
+          imageUrl: finalImageUrl,
+          imageAttribution: finalAttribution,
+          attributionNote: finalAttribution,
+          attributionUrl: finalAttributionUrl,
+        });
+      }
 
       res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
       res.status(200).json({

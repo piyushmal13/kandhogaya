@@ -29,8 +29,8 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution } from "../lib/attribution";
 import { QA, Webinar } from "../types";
 
-const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
-const DEFAULT_WEBINAR_COVER = "/webinar_masterclass.png";
+const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/institutional-desk-briefing.webp";
+const DEFAULT_WEBINAR_COVER = "/generated/blogs/institutional-desk-briefing.webp";
 
 interface DetailSponsor {
   id: string;
@@ -289,7 +289,7 @@ const WebinarCountdown: React.FC<{ dateTime: string }> = ({ dateTime }) => {
   if (!timeLeft) {
     return (
       <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3.5 text-center">
-        <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#10B981] animate-pulse">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#10B981]">
           Session Window Open
         </span>
       </div>

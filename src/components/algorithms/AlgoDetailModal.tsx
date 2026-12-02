@@ -312,7 +312,7 @@ export const AlgoDetailModal = ({ algo, onClose, onSubscribe }: AlgoDetailModalP
                   <FileText className="w-5 h-5 text-emerald-500" />
                   Terms & Strategy Details
                 </h4>
-                <div className="prose prose-invert prose-sm max-w-none text-gray-400 space-y-6">
+                <div className="prose ifx-prose prose-sm max-w-none space-y-6">
                   <p className="whitespace-pre-wrap leading-relaxed text-xs">
                     {algo.terms_and_conditions || "Standard institutional trading terms apply. This algorithm is designed for high-liquidity environments and requires a minimum capital allocation of $500. Past performance is not indicative of future results."}
                   </p>

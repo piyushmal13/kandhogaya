@@ -16,7 +16,7 @@ interface ActivityEvent {
 }
 
 const MOCK_EVENTS: ActivityEvent[] = [
-  { id: 1, type: "registration", user: "Alexander R.", time: "2m ago", icon: UserPlus, color: "text-emerald-500" },
+  { id: 1, type: "registration", user: "Desk Seat", time: "2m ago", icon: UserPlus, color: "text-emerald-500" },
   { id: 2, type: "sale", user: "Pro Trader", time: "5m ago", icon: ShoppingCart, color: "text-blue-500" },
   { id: 3, type: "signal", user: "BTC Long", time: "12m ago", icon: TrendingUp, color: "text-orange-500" },
   { id: 4, type: "capture", user: "Institutional", time: "15m ago", icon: Zap, color: "text-purple-500" }

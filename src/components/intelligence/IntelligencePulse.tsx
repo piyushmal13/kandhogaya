@@ -48,10 +48,6 @@ export const IntelligencePulse: React.FC<IntelligencePulseProps> = ({ events, is
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
             <span className="text-[10px] font-mono font-black uppercase tracking-[0.3em] text-emerald-400">
               Live Macro Telemetry
             </span>

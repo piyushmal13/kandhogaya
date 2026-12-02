@@ -44,8 +44,7 @@ export const ConversionSplitBanner: React.FC = () => {
                   Live Desk Broadcast | Every Sunday
                 </span>
                 <span className="flex items-center gap-1.5 text-xs font-mono font-bold text-[#10B981]">
-                  <span className="w-2 h-2 rounded-full bg-[#10B981] animate-ping" />
-                  Live Stream
+                  Live Broadcast
                 </span>
               </div>
 

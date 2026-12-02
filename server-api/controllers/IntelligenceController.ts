@@ -436,6 +436,40 @@ export class IntelligenceController {
         }
       }
 
+      // Enrich any remaining unavailable or change-missing symbols (XAU, XAG, WTI, SPX, NDX, SOL, DXY) from multi-asset Yahoo/Binance board
+      const needsBoardEnrich = quotes.some(
+        (q) => q.price === null || q.change_24h_pct === null || q.status === "unavailable" || q.status === "unconfigured"
+      );
+      if (needsBoardEnrich) {
+        try {
+          const boardItems = await getLiveMultiAssetBoard();
+          const boardMap = new Map(boardItems.map((item) => [item.symbol.toUpperCase(), item]));
+          for (let i = 0; i < quotes.length; i += 1) {
+            const symKey = normalizeSymbol(quotes[i].symbol);
+            const aliasKey = symKey === "US30" ? "SPX" : symKey === "NAS100" || symKey === "NDX100" ? "NDX" : symKey;
+            const boardMatch = boardMap.get(aliasKey);
+            if (!boardMatch) continue;
+            if (quotes[i].price === null || quotes[i].status === "unavailable" || quotes[i].status === "unconfigured") {
+              quotes[i] = {
+                symbol: quotes[i].symbol,
+                price: boardMatch.price,
+                bid: null,
+                ask: null,
+                change_24h_pct: boardMatch.changePct,
+                timestamp: boardMatch.asOf || new Date().toISOString(),
+                source: boardMatch.source,
+                status: "live",
+                delay_seconds: 0,
+              };
+            } else if (quotes[i].change_24h_pct === null && Number.isFinite(boardMatch.changePct)) {
+              quotes[i].change_24h_pct = boardMatch.changePct;
+            }
+          }
+        } catch {
+          // non-blocking
+        }
+      }
+
       res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=15");
       res.status(200).json(quotes);
     } catch (err: unknown) {

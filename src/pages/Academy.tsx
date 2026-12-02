@@ -32,11 +32,14 @@ import { resolveBlogImage } from "../utils/blogUtils";
 import { useAuth } from "../contexts/AuthContext";
 import {
   ACADEMY_TRACKS,
+  FACULTY_CHAIRS_15,
   type AcademyTrack,
 } from "../data/academyCurriculum";
+import { LessonDiagram } from "../components/academy/LessonDiagram";
 
 const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
 const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
+const MCQ_SCORES_STORAGE_KEY = "ifx_academy_mcq_scores_v1";
 
 export const Academy: React.FC = () => {
   const { user, userProfile } = useAuth();
@@ -72,6 +75,17 @@ export const Academy: React.FC = () => {
   const [selectedTrackId, setSelectedTrackId] = useState<string>(ACADEMY_TRACKS[0].id);
   const [openLessonId, setOpenLessonId] = useState<string>(ACADEMY_TRACKS[0].lessons[0].id);
   const [revealedQa, setRevealedQa] = useState<Record<string, boolean>>({});
+  const [mcqSelections, setMcqSelections] = useState<Record<string, number>>({});
+  const [mcqCheckedLessons, setMcqCheckedLessons] = useState<Record<string, boolean>>({});
+  const [showFacultyChairs, setShowFacultyChairs] = useState(false);
+  const [mcqScores, setMcqScores] = useState<Record<string, { score: number; total: number }>>(() => {
+    try {
+      const raw = localStorage.getItem(MCQ_SCORES_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, { score: number; total: number }>) : {};
+    } catch {
+      return {};
+    }
+  });
   const [completedLessons, setCompletedLessons] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -125,6 +139,14 @@ export const Academy: React.FC = () => {
       // ignore storage errors
     }
   }, [unlockedTracks]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MCQ_SCORES_STORAGE_KEY, JSON.stringify(mcqScores));
+    } catch {
+      // ignore storage errors
+    }
+  }, [mcqScores]);
 
   const totalLessons = useMemo(
     () => ACADEMY_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),
@@ -341,11 +363,18 @@ export const Academy: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">
-                5-Track Curriculum
+                University-Grade 5-Track Curriculum | 15 Desk Disciplines
               </span>
               <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight mt-1">
-                Structured Desk Training &amp; Progress
+                FX, Crypto Perps &amp; Quantitative Risk Training
               </h2>
+              <button
+                type="button"
+                onClick={() => setShowFacultyChairs((prev) => !prev)}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0D121D] px-3 py-1 font-mono text-[11px] font-semibold text-[#D4AF37] hover:border-[#D4AF37]/50 cursor-pointer"
+              >
+                {showFacultyChairs ? "Hide 15 Faculty Chairs" : "Inspect 15 Quantitative Faculty Chairs"}
+              </button>
             </div>
 
             <div className="rounded-xl bg-[#0D121D] border border-white/10 px-4 py-3 min-w-[240px]">
@@ -364,6 +393,27 @@ export const Academy: React.FC = () => {
             </div>
           </div>
 
+          {showFacultyChairs && (
+            <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-4 sm:p-5">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8] mb-2.5">
+                Institutional Faculty Chairs (Anonymous Open-Source Research Governance)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {FACULTY_CHAIRS_15.map((chair, idx) => (
+                  <div
+                    key={chair}
+                    className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 text-xs text-slate-200"
+                  >
+                    <span className="font-mono text-[10px] font-bold text-[#D4AF37]">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span>{chair}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Track Selector Tabs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {ACADEMY_TRACKS.map((track) => {
@@ -381,8 +431,8 @@ export const Academy: React.FC = () => {
                   }}
                   className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                     isSelected
-                      ? "bg-[#0D121D] border-[#D4AF37] shadow-lg shadow-[#D4AF37]/10"
-                      : "bg-[#0D121D]/60 border-white/10 hover:border-white/25"
+                      ? "bg-[#0D121D] border-[#D4AF37] ring-1 ring-[#D4AF37]/40 shadow-lg shadow-[#D4AF37]/10"
+                      : "bg-[#06080D] border-white/15 hover:border-[#D4AF37]/45"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -601,11 +651,18 @@ export const Academy: React.FC = () => {
                     </aside>
 
                     {/* Active Sequential Lesson Reader */}
-                    <article className="rounded-2xl border border-white/10 bg-[#06080D] p-5 sm:p-7 space-y-5">
+                    <article className="rounded-2xl border border-white/15 bg-[#0D121D] p-5 sm:p-7 space-y-5 shadow-sm">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
                         <div className="space-y-1">
-                          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                            Lesson {String(activeIndex + 1).padStart(2, "0")} of {activeTrack.lessons.length} · {currentLesson.duration}
+                          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                            <span>{currentLesson.courseCode}</span>
+                            <span>·</span>
+                            <span>Lesson {String(activeIndex + 1).padStart(2, "0")} of {activeTrack.lessons.length}</span>
+                            <span>·</span>
+                            <span>{currentLesson.duration}</span>
+                          </div>
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8]">
+                            Chair: {currentLesson.facultyChair}
                           </div>
                           <h4 className="text-lg sm:text-xl font-bold text-white leading-snug">
                             {currentLesson.title}
@@ -619,7 +676,7 @@ export const Academy: React.FC = () => {
                           className={`inline-flex h-9 items-center gap-1.5 px-3.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer shrink-0 ${
                             isDone
                               ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
-                              : "bg-[#0D121D] border-white/15 text-slate-200 hover:border-[#D4AF37]/50"
+                              : "bg-[#06080D] border-white/15 text-slate-200 hover:border-[#D4AF37]/50"
                           }`}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -627,42 +684,165 @@ export const Academy: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed">
+                      <LessonDiagram lessonId={currentLesson.id} title={currentLesson.title} />
+
+                      <div className="prose ifx-prose prose-sm max-w-none leading-relaxed">
                         <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
                           {currentLesson.content}
                         </ReactMarkdown>
                       </div>
 
-                      <div className="rounded-xl bg-[#0D121D] border border-[#D4AF37]/25 p-4 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
-                            <HelpCircle className="w-4 h-4" /> Checkpoint Q&amp;A
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRevealedQa((prev) => ({ ...prev, [currentLesson.id]: !prev[currentLesson.id] }))
-                            }
-                            className="text-[11px] font-mono text-[#D4AF37] underline cursor-pointer"
-                          >
-                            {showAnswer ? "Hide Answer" : "Reveal Answer"}
-                          </button>
+                      {currentLesson.references?.length > 0 && (
+                        <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-2">
+                          <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8]">
+                            Primary Open-Access Institutional Reading
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {currentLesson.references.map((ref) => (
+                              <a
+                                key={ref.url + ref.title}
+                                href={ref.url}
+                                target={ref.url.startsWith("http") ? "_blank" : undefined}
+                                rel={ref.url.startsWith("http") ? "noopener noreferrer" : undefined}
+                                className="flex items-start justify-between gap-2 rounded-lg border border-white/10 bg-[#0D121D] px-3 py-2 text-xs hover:border-[#D4AF37]/45 transition"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-white truncate">{ref.title}</div>
+                                  <div className="font-mono text-[10px] text-slate-400 mt-0.5">{ref.source}</div>
+                                </div>
+                                <ExternalLink className="w-3.5 h-3.5 text-[#D4AF37] shrink-0 mt-0.5" />
+                              </a>
+                            ))}
+                          </div>
                         </div>
-                        <p className="text-xs text-white font-medium">{currentLesson.qaPrompt}</p>
-                        {showAnswer && (
-                          <p className="text-xs text-emerald-300 pt-2 border-t border-white/10">
-                            {currentLesson.qaAnswer}
-                          </p>
-                        )}
-                      </div>
+                      )}
+
+                      {/* Graded End-of-Lesson University MCQ Assessment */}
+                      {currentLesson.mcqs?.length > 0 && (
+                        <div className="rounded-xl bg-[#06080D] border border-[#D4AF37]/30 p-4 sm:p-5 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                            <div>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
+                                <HelpCircle className="w-4 h-4" /> End-of-Lesson Assessment ({currentLesson.mcqs.length} MCQs)
+                              </span>
+                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                Score at least 2/{currentLesson.mcqs.length} to log module mastery automatically.
+                              </p>
+                            </div>
+                            {mcqScores[currentLesson.id] && (
+                              <span className="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-400">
+                                Recorded Score: {mcqScores[currentLesson.id].score}/{mcqScores[currentLesson.id].total}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="space-y-4">
+                            {currentLesson.mcqs.map((q, qIdx) => {
+                              const picked = mcqSelections[q.id];
+                              const checked = Boolean(mcqCheckedLessons[currentLesson.id]);
+                              return (
+                                <div key={q.id} className="space-y-2 rounded-xl border border-white/10 bg-[#0D121D] p-3.5">
+                                  <div className="text-xs font-bold text-white leading-snug">
+                                    {qIdx + 1}. {q.question}
+                                  </div>
+                                  <div className="grid grid-cols-1 gap-1.5">
+                                    {q.options.map((opt, optIdx) => {
+                                      const isSelectedOpt = picked === optIdx;
+                                      const isCorrectOpt = optIdx === q.correctIndex;
+                                      let optionStyle =
+                                        "border-white/10 bg-[#06080D] text-slate-200 hover:border-[#D4AF37]/45";
+                                      if (!checked && isSelectedOpt) {
+                                        optionStyle = "border-[#D4AF37] bg-[#D4AF37]/15 text-white font-semibold";
+                                      } else if (checked && isCorrectOpt) {
+                                        optionStyle = "border-emerald-500/60 bg-emerald-500/15 text-emerald-300 font-semibold";
+                                      } else if (checked && isSelectedOpt && !isCorrectOpt) {
+                                        optionStyle = "border-rose-500/60 bg-rose-500/15 text-rose-300";
+                                      }
+                                      return (
+                                        <button
+                                          key={optIdx}
+                                          type="button"
+                                          onClick={() =>
+                                            setMcqSelections((prev) => ({ ...prev, [q.id]: optIdx }))
+                                          }
+                                          className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs transition cursor-pointer ${optionStyle}`}
+                                        >
+                                          <span className="font-mono font-bold text-[#D4AF37] shrink-0">
+                                            {String.fromCharCode(65 + optIdx)}.
+                                          </span>
+                                          <span>{opt}</span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                  {checked && (
+                                    <div className="pt-1.5 text-[11px] leading-relaxed text-slate-300 border-t border-white/10">
+                                      <strong className={picked === q.correctIndex ? "text-emerald-400" : "text-amber-400"}>
+                                        {picked === q.correctIndex ? "Correct: " : `Answer (${String.fromCharCode(65 + q.correctIndex)}): `}
+                                      </strong>
+                                      {q.explanation}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const correctCount = currentLesson.mcqs.filter(
+                                  (q) => mcqSelections[q.id] === q.correctIndex
+                                ).length;
+                                setMcqCheckedLessons((prev) => ({ ...prev, [currentLesson.id]: true }));
+                                setMcqScores((prev) => ({
+                                  ...prev,
+                                  [currentLesson.id]: { score: correctCount, total: currentLesson.mcqs.length },
+                                }));
+                                if (correctCount >= Math.ceil(currentLesson.mcqs.length * 0.66)) {
+                                  setCompletedLessons((prev) =>
+                                    prev.includes(currentLesson.id) ? prev : [...prev, currentLesson.id]
+                                  );
+                                }
+                              }}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#e6c86e] cursor-pointer"
+                            >
+                              Check Answers &amp; Grade Module
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRevealedQa((prev) => ({ ...prev, [currentLesson.id]: !prev[currentLesson.id] }))
+                              }
+                              className="text-[11px] font-mono text-[#D4AF37] underline cursor-pointer"
+                            >
+                              {showAnswer ? "Hide Worked Summary" : "Show Worked Checkpoint Note"}
+                            </button>
+                          </div>
+
+                          {showAnswer && (
+                            <div className="rounded-lg border border-white/10 bg-[#0D121D] p-3 text-xs space-y-1">
+                              <div className="font-semibold text-white">{currentLesson.qaPrompt}</div>
+                              <div className="text-emerald-300">{currentLesson.qaAnswer}</div>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {/* Sequential Previous / Next Controls */}
                       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
                         <button
                           type="button"
                           disabled={!prevLesson}
-                          onClick={() => prevLesson && setOpenLessonId(prevLesson.id)}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D121D] px-4 font-mono text-xs font-semibold text-white transition hover:border-[#D4AF37]/50 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                          onClick={() => {
+                            if (prevLesson) {
+                              setOpenLessonId(prevLesson.id);
+                              document.getElementById("curriculum-tracks")?.scrollIntoView({ behavior: "smooth" });
+                            }
+                          }}
+                          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-[#06080D] px-4 font-mono text-xs font-semibold text-white transition hover:border-[#D4AF37]/50 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                         >
                           <ChevronLeft className="h-4 w-4" />
                           Previous Lesson
@@ -671,7 +851,10 @@ export const Academy: React.FC = () => {
                         {nextLesson ? (
                           <button
                             type="button"
-                            onClick={() => setOpenLessonId(nextLesson.id)}
+                            onClick={() => {
+                              setOpenLessonId(nextLesson.id);
+                              document.getElementById("curriculum-tracks")?.scrollIntoView({ behavior: "smooth" });
+                            }}
                             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e] cursor-pointer"
                           >
                             Next Lesson <ChevronRight className="h-4 w-4" />

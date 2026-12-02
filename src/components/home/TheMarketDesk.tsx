@@ -151,10 +151,7 @@ export const TheMarketDesk: React.FC = () => {
         {/* Top Section Header */}
         <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <span className="flex h-2.5 w-2.5 items-center justify-center">
-              <span className="absolute h-2.5 w-2.5 animate-ping rounded-full bg-[#10B981] opacity-75" />
-              <span className="relative h-2 w-2 rounded-full bg-[#10B981]" />
-            </span>
+            <Activity className="h-4 w-4 text-[#D4AF37]" />
             <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
               THE MARKET DESK
             </span>

@@ -134,11 +134,11 @@ export class TradeShareController {
       const hash = crypto.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
 
       const badge =
-        pnlNum >= 500 ? "🏆 Elite Execution" :
-        pnlNum >= 200 ? "🥇 Pro Desk" :
-        pnlNum >= 50  ? "⚡ Precision Entry" :
-        pnlNum > 0    ? "✅ Verified Win" :
-        "📋 Logged & Verified";
+        pnlNum >= 500 ? "Tier-1 Execution" :
+        pnlNum >= 200 ? "Pro Desk" :
+        pnlNum >= 50  ? "Precision Entry" :
+        pnlNum > 0    ? "Verified Win" :
+        "Logged & Verified";
 
       await ensureSharedCardsTable();
 

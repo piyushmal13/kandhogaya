@@ -164,6 +164,7 @@ async function startServer() {
   apiRouter.post("/telemetry/identify", TelemetryController.identify);
   apiRouter.get("/admin/crm/person/:id/telemetry", TelemetryController.getPersonTelemetry);
   apiRouter.get("/admin/crm/telemetry/overview", TelemetryController.getTelemetryOverview);
+  apiRouter.get("/admin/crm/telemetry/feed", TelemetryController.getVisitorFeed);
 
   // Shareable Verified Trade Cards (viral growth loop)
   apiRouter.post("/journal/share-card", authenticate, TradeShareController.createShareCard);

@@ -9,7 +9,6 @@ import {
   Cpu,
   Lock,
   ShieldAlert,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 
@@ -243,7 +242,7 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
                 { icon: ShieldAlert, text: "Automatic No-SL Detection, Tilt Circuit Breaker & Custom Symbols" },
                 { icon: BellRing, text: "15m Pre-CPI/FOMC WhatsApp Alerts & Monthly Tear Sheets" },
                 { icon: Activity, text: "MAE/MFE Stop Optimizer & SHA-256 Verified Track Records" },
-                { icon: Sparkles, text: "Continuous Visual Equity, Drawdown & Session Heatmaps" },
+                { icon: BarChart3, text: "Continuous Visual Equity, Drawdown & Session Heatmaps" },
               ].map((feat) => {
                 const FIcon = feat.icon;
                 return (

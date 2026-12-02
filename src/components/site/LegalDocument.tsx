@@ -49,7 +49,7 @@ export const LegalDocument = ({
           Back to Home
         </Link>
 
-        <div className="site-copy prose prose-invert max-w-none">
+        <div className="site-copy prose ifx-prose max-w-none">
           {children}
         </div>
       </div>

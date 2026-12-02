@@ -88,11 +88,11 @@ interface DraftWireItem {
   published_at: string;
 }
 
-const CACHE_KEY = "live_news_wire_v2";
+const CACHE_KEY = "live_news_wire_v3";
 const CACHE_TTL_MS = 12 * 60 * 1000;
 const MAX_WIRE_ITEMS = 60;
 const MAX_ITEMS_PER_FEED = 8;
-const MAX_OG_ENRICHMENTS = 18;
+const MAX_OG_ENRICHMENTS = 36;
 const MAX_FULL_BODY_CHARS = 2400;
 const RSS_TIMEOUT_MS = 5000;
 const FINNHUB_TIMEOUT_MS = 6000;
@@ -179,6 +179,41 @@ const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
     impact: "MEDIUM",
   },
   {
+    url: "https://decrypt.co/feed",
+    source: "Decrypt",
+    category: "crypto",
+    currencies: ["BTCUSD", "ETHUSD", "SOLUSD"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://bitcoinmagazine.com/.rss/full/",
+    source: "Bitcoin Magazine",
+    category: "crypto",
+    currencies: ["BTCUSD"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://blockworks.co/feed",
+    source: "Blockworks",
+    category: "crypto",
+    currencies: ["BTCUSD", "ETHUSD", "SOLUSD"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://www.investing.com/rss/news_301.rss",
+    source: "Investing.com Crypto",
+    category: "crypto",
+    currencies: ["BTCUSD", "ETHUSD"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://www.bis.org/doclist/cbspeeches.rss",
+    source: "BIS Central Bank Speeches",
+    category: "central_banks",
+    currencies: ["USD", "EUR", "GBP", "JPY"],
+    impact: "HIGH",
+  },
+  {
     url: "https://www.federalreserve.gov/feeds/press_monetary.xml",
     source: "Federal Reserve",
     category: "central_banks",
@@ -241,15 +276,15 @@ function normalizeApostrophes(text: string): string {
 }
 
 const OFF_TOPIC_NEWS_REGEX =
-  /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
+  /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating app|relationship advice|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
 
 const MARKET_RELEVANCE_REGEX =
-  /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|bullion|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|crypto|binance|coinbase|stablecoin|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
+  /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|solana|sol|crypto|binance|coinbase|stablecoin|etf|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
 
 function isMarketRelevantStory(headline: string, summary: string, sourceName: string): boolean {
   const combined = normalizeApostrophes(`${headline} ${summary}`);
   if (OFF_TOPIC_NEWS_REGEX.test(combined)) return false;
-  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|federal reserve|european central bank|bank of england)/i.test(sourceName)) {
+  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|decrypt|bitcoin magazine|blockworks|cryptocompare|federal reserve|european central bank|bank of england|bis central bank)/i.test(sourceName)) {
     return true;
   }
   return MARKET_RELEVANCE_REGEX.test(combined);
@@ -1035,6 +1070,7 @@ async function resolveValidatedWireItems(
 
   const items: Array<WireItem | null> = new Array<WireItem | null>(drafts.length).fill(null);
   const needsFallbackIndices: number[] = [];
+  const usedImageUrls = new Set<string>();
 
   for (let i = 0; i < drafts.length; i += 1) {
     const draft = drafts[i];
@@ -1042,7 +1078,8 @@ async function resolveValidatedWireItems(
     const isValid = validation?.status === "fulfilled" && validation.value === true;
     const { paragraphs, fullBody } = buildStructuredBody(draft.paragraphs, draft.summary);
 
-    if (isValid && draft.candidate_image_url) {
+    if (isValid && draft.candidate_image_url && !usedImageUrls.has(draft.candidate_image_url)) {
+      usedImageUrls.add(draft.candidate_image_url);
       items[i] = {
         id: draft.id,
         headline: draft.headline,
@@ -1065,41 +1102,49 @@ async function resolveValidatedWireItems(
     }
   }
 
-  // Resolve editorial photography in small batches so Turso Unsplash cache warms up
-  // before redundant category queries execute.
+  // Resolve editorial photography sequentially in small batches while enforcing strict batch-wide URL uniqueness
   let resolvedFallbackCount = 0;
   const BATCH_SIZE = 3;
   for (let start = 0; start < needsFallbackIndices.length; start += BATCH_SIZE) {
     const batch = needsFallbackIndices.slice(start, start + BATCH_SIZE);
-    const resolvedBatch = await Promise.all(
-      batch.map(async (idx) => {
-        const draft = drafts[idx];
-        // First try scraping real og:image from the article page (avoiding publisher logos)
-        if (!draft.candidate_image_url) {
-          await enrichMissingImageAndParagraphs(draft).catch(() => false);
+    const resolvedBatch: Array<{
+      idx: number;
+      photo: { imageUrl: string; attribution: string; attributionUrl?: string };
+    }> = [];
+
+    for (const idx of batch) {
+      const draft = drafts[idx];
+      if (!draft.candidate_image_url) {
+        await enrichMissingImageAndParagraphs(draft).catch(() => false);
+      }
+      if (
+        draft.candidate_image_url &&
+        !usedImageUrls.has(draft.candidate_image_url) &&
+        isAcceptableCandidateImage(draft.candidate_image_url)
+      ) {
+        const ok = await validateImageUrl(draft.candidate_image_url).catch(() => false);
+        if (ok) {
+          usedImageUrls.add(draft.candidate_image_url);
+          resolvedBatch.push({
+            idx,
+            photo: {
+              imageUrl: draft.candidate_image_url,
+              attribution: `Source: ${draft.source_name}`,
+              attributionUrl: draft.source_url,
+            },
+          });
+          continue;
         }
-        if (draft.candidate_image_url && isAcceptableCandidateImage(draft.candidate_image_url)) {
-          const ok = await validateImageUrl(draft.candidate_image_url).catch(() => false);
-          if (ok) {
-            return {
-              idx,
-              photo: {
-                imageUrl: draft.candidate_image_url,
-                attribution: `Source: ${draft.source_name}`,
-                attributionUrl: draft.source_url,
-              },
-            };
-          }
-        }
-        const photo = await resolveTopicEditorialImage(
-          draft.category,
-          draft.headline,
-          draft.primary_symbol,
-          draft.source_name
-        );
-        return { idx, photo };
-      })
-    );
+      }
+      const photo = await resolveTopicEditorialImage(
+        draft.category,
+        draft.headline,
+        draft.primary_symbol,
+        draft.source_name,
+        usedImageUrls
+      );
+      resolvedBatch.push({ idx, photo });
+    }
 
     for (const { idx, photo } of resolvedBatch) {
       const draft = drafts[idx];
@@ -1392,6 +1437,83 @@ export async function getAllRssFeeds(): Promise<RssFeedConfig[]> {
   }
 }
 
+async function fetchCryptoCompareNews(): Promise<{ items: DraftWireItem[]; rejected: number }> {
+  try {
+    const headers: Record<string, string> = {
+      "User-Agent": REALISTIC_USER_AGENT,
+      Accept: "application/json",
+    };
+    const key = (process.env.CRYPTOCOMPARE_API_KEY || "").trim();
+    if (key) headers.authorization = `Apikey ${key}`;
+
+    const res = await fetch("https://min-api.cryptocompare.com/data/v2/news/?lang=EN", {
+      headers,
+      signal: AbortSignal.timeout(RSS_TIMEOUT_MS),
+    });
+    if (!res.ok) return { items: [], rejected: 0 };
+
+    const json: unknown = await res.json();
+    if (!isRecord(json) || !Array.isArray(json.Data)) return { items: [], rejected: 0 };
+
+    const items: DraftWireItem[] = [];
+    let rejected = 0;
+    for (const row of json.Data.slice(0, 14)) {
+      if (!isRecord(row)) continue;
+      const headline = sanitizeEditorialText(typeof row.title === "string" ? row.title : "", 180);
+      const sourceUrl = typeof row.url === "string" ? row.url.trim() : "";
+      const rawBody = typeof row.body === "string" ? row.body : "";
+      const summary = sanitizeEditorialText(rawBody || headline, 320);
+      if (!headline || !sourceUrl.startsWith("https://")) {
+        rejected += 1;
+        continue;
+      }
+      const sourceInfo = isRecord(row.source_info) ? row.source_info : null;
+      const sourceName =
+        (sourceInfo && typeof sourceInfo.name === "string" ? sourceInfo.name : "") ||
+        (typeof row.source === "string" ? row.source : "") ||
+        "CryptoCompare Wire";
+      if (!isMarketRelevantStory(headline, summary, sourceName)) {
+        rejected += 1;
+        continue;
+      }
+
+      const publishedTs = Number(row.published_on || 0);
+      const publishedAt =
+        Number.isFinite(publishedTs) && publishedTs > 0
+          ? new Date(publishedTs * 1000).toISOString()
+          : new Date().toISOString();
+
+      const candidateImage =
+        typeof row.imageurl === "string" && isAcceptableCandidateImage(row.imageurl)
+          ? row.imageurl.trim()
+          : undefined;
+
+      const built = buildStructuredBody(
+        rawBody ? [rawBody] : [],
+        summary || headline
+      );
+
+      items.push({
+        id: buildWireId(sourceUrl),
+        headline,
+        summary: summary || headline,
+        paragraphs: built.paragraphs,
+        category: "crypto",
+        currency_exposure: ["BTCUSD", "ETHUSD", "SOLUSD"],
+        primary_symbol: "BTCUSD",
+        impact: /\b(etf|fed|fomc|sec|hack|liquidation|billion)\b/i.test(headline) ? "HIGH" : "MEDIUM",
+        source_name: sourceName,
+        source_url: sourceUrl,
+        candidate_image_url: candidateImage || "",
+        published_at: publishedAt,
+      });
+    }
+    return { items, rejected };
+  } catch {
+    return { items: [], rejected: 0 };
+  }
+}
+
 export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
   if (
     !force &&
@@ -1412,8 +1534,9 @@ export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
   const startedAt = Date.now();
   const activeFeeds = await getAllRssFeeds();
 
-  const [finnhubOutcome, rssOutcomes] = await Promise.all([
+  const [finnhubOutcome, cryptoCompareOutcome, rssOutcomes] = await Promise.all([
     fetchFinnhubLiveNews().catch(() => ({ items: [] as DraftWireItem[], rejected: 0 })),
+    fetchCryptoCompareNews().catch(() => ({ items: [] as DraftWireItem[], rejected: 0 })),
     Promise.allSettled(
       activeFeeds.map(async (feed) => {
         const res = await fetch(feed.url, {
@@ -1431,9 +1554,16 @@ export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
     ),
   ]);
 
-  let fetchedCount = finnhubOutcome.items.length + finnhubOutcome.rejected;
-  let rejectedCount = finnhubOutcome.rejected;
-  const rawCollected: DraftWireItem[] = [...finnhubOutcome.items];
+  let fetchedCount =
+    finnhubOutcome.items.length +
+    finnhubOutcome.rejected +
+    cryptoCompareOutcome.items.length +
+    cryptoCompareOutcome.rejected;
+  let rejectedCount = finnhubOutcome.rejected + cryptoCompareOutcome.rejected;
+  const rawCollected: DraftWireItem[] = [
+    ...finnhubOutcome.items,
+    ...cryptoCompareOutcome.items,
+  ];
   let rssAcceptedCount = 0;
 
   for (const outcome of rssOutcomes) {

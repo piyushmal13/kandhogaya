@@ -6468,6 +6468,162 @@ var init_TelemetryController = __esm({
           });
         }
       }
+      static async getVisitorFeed(req, res) {
+        const access = await verifyCrmEndpointAccess(req, { permission: "leads" });
+        if (!access.ok) {
+          res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
+          return;
+        }
+        const q = String(req.query.q || "").trim().toLowerCase();
+        try {
+          const mergedRows = [];
+          const seenEventIds = /* @__PURE__ */ new Set();
+          try {
+            const { data } = await supabaseAdmin.from("telemetry_events").select(
+              "id, visitor_id, person_id, email_normalized, event_type, path, cta_label, referrer, dwell_ms, ip_address, ip_hash, country, region, city, device_type, browser, os, created_at"
+            ).order("created_at", { ascending: false }).limit(200);
+            if (Array.isArray(data)) {
+              for (const row of data) {
+                const id = String(row.id || "");
+                if (id && !seenEventIds.has(id)) {
+                  seenEventIds.add(id);
+                  mergedRows.push({
+                    id,
+                    visitor_id: row.visitor_id ? String(row.visitor_id) : null,
+                    person_id: row.person_id ? String(row.person_id) : null,
+                    email_normalized: row.email_normalized ? String(row.email_normalized) : null,
+                    event_type: String(row.event_type || "page_view"),
+                    path: row.path ? String(row.path) : null,
+                    cta_label: row.cta_label ? String(row.cta_label) : null,
+                    referrer: row.referrer ? String(row.referrer) : null,
+                    dwell_ms: typeof row.dwell_ms === "number" ? row.dwell_ms : null,
+                    ip_address: row.ip_address ? String(row.ip_address) : null,
+                    ip_hash: row.ip_hash ? String(row.ip_hash) : null,
+                    country: row.country ? String(row.country) : null,
+                    region: row.region ? String(row.region) : null,
+                    city: row.city ? String(row.city) : null,
+                    device_type: row.device_type ? String(row.device_type) : null,
+                    browser: row.browser ? String(row.browser) : null,
+                    os: row.os ? String(row.os) : null,
+                    created_at: String(row.created_at || (/* @__PURE__ */ new Date()).toISOString())
+                  });
+                }
+              }
+            }
+          } catch {
+          }
+          try {
+            await ensureOffloadSchema();
+            const db = getOffloadDb();
+            if (db) {
+              const tursoRows = await db.select().from(telemetryEventsOffload).orderBy(desc(telemetryEventsOffload.createdAt)).limit(200);
+              for (const r of tursoRows) {
+                if (!r.id || seenEventIds.has(r.id))
+                  continue;
+                seenEventIds.add(r.id);
+                mergedRows.push({
+                  id: r.id,
+                  visitor_id: r.visitorId || null,
+                  person_id: r.personId || null,
+                  email_normalized: null,
+                  event_type: r.eventType,
+                  path: r.path || null,
+                  cta_label: r.ctaLabel || null,
+                  referrer: r.referrer || null,
+                  dwell_ms: r.dwellMs ?? null,
+                  ip_address: r.ipAddress || null,
+                  ip_hash: r.ipHash || null,
+                  country: r.country || null,
+                  region: r.region || null,
+                  city: r.city || null,
+                  device_type: r.deviceType || null,
+                  browser: r.browser || null,
+                  os: r.os || null,
+                  created_at: r.createdAt
+                });
+              }
+            }
+          } catch {
+          }
+          mergedRows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+          const filteredEvents = q ? mergedRows.filter(
+            (ev) => [
+              ev.visitor_id,
+              ev.email_normalized,
+              ev.path,
+              ev.cta_label,
+              ev.ip_address,
+              ev.country,
+              ev.city,
+              ev.event_type
+            ].filter(Boolean).join(" ").toLowerCase().includes(q)
+          ) : mergedRows;
+          const visitorMap = /* @__PURE__ */ new Map();
+          for (const ev of filteredEvents) {
+            const ip = normalizeIp(ev.ip_address) || (ev.ip_hash ? `hash:${ev.ip_hash.slice(0, 12)}` : "unknown");
+            const vKey = ev.visitor_id || ev.person_id || ip;
+            const existing = visitorMap.get(vKey);
+            if (!existing) {
+              visitorMap.set(vKey, {
+                visitor_key: vKey,
+                visitor_id: ev.visitor_id,
+                person_id: ev.person_id,
+                email: ev.email_normalized,
+                ip,
+                country: ev.country,
+                city: ev.city,
+                device_type: ev.device_type,
+                browser: ev.browser,
+                os: ev.os,
+                referrer: ev.referrer,
+                hits: 1,
+                pages: ev.path ? [ev.path] : [],
+                ctas: ev.cta_label ? [ev.cta_label] : [],
+                last_seen: ev.created_at
+              });
+            } else {
+              existing.hits += 1;
+              if (!existing.email && ev.email_normalized)
+                existing.email = ev.email_normalized;
+              if (!existing.person_id && ev.person_id)
+                existing.person_id = ev.person_id;
+              if (!existing.country && ev.country)
+                existing.country = ev.country;
+              if (!existing.city && ev.city)
+                existing.city = ev.city;
+              if (!existing.referrer && ev.referrer)
+                existing.referrer = ev.referrer;
+              if (ev.path && !existing.pages.includes(ev.path) && existing.pages.length < 8) {
+                existing.pages.push(ev.path);
+              }
+              if (ev.cta_label && !existing.ctas.includes(ev.cta_label) && existing.ctas.length < 6) {
+                existing.ctas.push(ev.cta_label);
+              }
+              if (ev.created_at > existing.last_seen)
+                existing.last_seen = ev.created_at;
+            }
+          }
+          const visitors = Array.from(visitorMap.values()).sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen)).slice(0, 100);
+          res.status(200).json({
+            success: true,
+            data: {
+              visitors,
+              events: filteredEvents.slice(0, 120),
+              total_events: filteredEvents.length
+            },
+            error: null,
+            meta: { retention_days: RETENTION_DAYS }
+          });
+        } catch (err) {
+          logger2.warn({ err: err?.message }, "[TelemetryController.getVisitorFeed] fallback");
+          res.status(200).json({
+            success: true,
+            data: { visitors: [], events: [], total_events: 0 },
+            error: null,
+            meta: { retention_days: RETENTION_DAYS }
+          });
+        }
+      }
     };
   }
 });
@@ -8941,6 +9097,14 @@ async function searchOpenversePhotos(query, limit = 6) {
       const url = extractString(row, "url");
       if (!url.startsWith("https://"))
         continue;
+      let host = "";
+      try {
+        host = new URL(url).hostname;
+      } catch {
+        continue;
+      }
+      if (isBlockedHotlink(url.toLowerCase(), host))
+        continue;
       photos.push({
         id: extractString(row, "id") || `ov-${photos.length}`,
         url,
@@ -8962,46 +9126,64 @@ async function searchOpenversePhotos(query, limit = 6) {
     return [];
   }
 }
-async function resolveTopicEditorialImage(category, headline, symbol, source) {
+async function resolveTopicEditorialImage(category, headline, symbol, source, excludeUrls) {
   const normalizedCategory = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
   const baseQuery = CATEGORY_UNSPLASH_QUERY_MAP.get(normalizedCategory) ?? DEFAULT_UNSPLASH_QUERY;
   const visualHint = extractHeadlineVisualHint(headline, baseQuery);
   const queryWithHint = visualHint ? `${baseQuery} ${visualHint}` : baseQuery;
-  let photos = await searchUnsplashPhotos(queryWithHint, 10);
-  if (photos.length === 0 && visualHint) {
-    photos = await searchUnsplashPhotos(baseQuery, 10);
-  }
-  let viaOpenverse = false;
-  if (photos.length === 0) {
-    const topicQuery = visualHint || baseQuery.split(" ").slice(0, 3).join(" ");
-    photos = await searchOpenversePhotos(topicQuery, 6);
-    viaOpenverse = photos.length > 0;
-  }
-  if (photos.length === 0) {
-    return {
-      imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
-      attribution: "IFXTrades Desk Dynamic Visual"
-    };
-  }
+  const unsplashPhotos = await searchUnsplashPhotos(queryWithHint, 24);
+  const broadUnsplash = unsplashPhotos.length < 6 && visualHint ? await searchUnsplashPhotos(baseQuery, 24) : [];
+  const combinedUnsplash = [...unsplashPhotos, ...broadUnsplash];
+  const unusedUnsplash = excludeUrls ? combinedUnsplash.filter((p) => !excludeUrls.has(p.url)) : combinedUnsplash;
   const seed = (headline || "").trim().toLowerCase();
-  const selectedIndex = seed ? fnv1aHash(seed) % photos.length : 0;
-  const candidateOrder = [photos[selectedIndex], ...photos.filter((_, idx) => idx !== selectedIndex)].filter(Boolean);
-  for (const selected of candidateOrder.slice(0, 3)) {
-    if (!selected || !selected.url.startsWith("https://"))
-      continue;
-    if (viaOpenverse) {
+  if (unusedUnsplash.length > 0) {
+    const idx = seed ? fnv1aHash(seed) % unusedUnsplash.length : 0;
+    const ordered = [
+      unusedUnsplash[idx],
+      ...unusedUnsplash.filter((_, i) => i !== idx)
+    ].filter(Boolean);
+    for (const selected of ordered.slice(0, 4)) {
+      if (!selected || !selected.url.startsWith("https://"))
+        continue;
+      if (excludeUrls?.has(selected.url))
+        continue;
+      excludeUrls?.add(selected.url);
+      return {
+        imageUrl: selected.url,
+        attribution: `Photo by ${selected.photographer} on Unsplash`,
+        attributionUrl: selected.photographerUrl
+      };
+    }
+  }
+  const topicQuery = visualHint ? `${visualHint} ${baseQuery.split(" ").slice(0, 2).join(" ")}`.trim() : baseQuery.split(" ").slice(0, 3).join(" ");
+  const openversePhotos = await searchOpenversePhotos(topicQuery, 24);
+  const unusedOpenverse = excludeUrls ? openversePhotos.filter((p) => !excludeUrls.has(p.url)) : openversePhotos;
+  if (unusedOpenverse.length > 0) {
+    const idx = seed ? fnv1aHash(seed) % unusedOpenverse.length : 0;
+    const ordered = [
+      unusedOpenverse[idx],
+      ...unusedOpenverse.filter((_, i) => i !== idx)
+    ].filter(Boolean);
+    for (const selected of ordered.slice(0, 5)) {
+      if (!selected || !selected.url.startsWith("https://"))
+        continue;
+      if (excludeUrls?.has(selected.url))
+        continue;
       const ok3 = await validateImageUrl(selected.url).catch(() => false);
       if (!ok3)
         continue;
+      excludeUrls?.add(selected.url);
+      return {
+        imageUrl: selected.url,
+        attribution: `Photo by ${selected.photographer} (CC Media)`,
+        attributionUrl: selected.photographerUrl
+      };
     }
-    return {
-      imageUrl: selected.url,
-      attribution: viaOpenverse ? `Photo by ${selected.photographer} (CC Media)` : `Photo by ${selected.photographer} on Unsplash`,
-      attributionUrl: selected.photographerUrl
-    };
   }
+  const dynamicCover = buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source });
+  excludeUrls?.add(dynamicCover);
   return {
-    imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
+    imageUrl: dynamicCover,
     attribution: "IFXTrades Desk Dynamic Visual"
   };
 }
@@ -9263,11 +9445,11 @@ async function getRecentCronHealth(limit = 30) {
 }
 
 // server-api/services/freeNewsWireService.ts
-var CACHE_KEY = "live_news_wire_v2";
+var CACHE_KEY = "live_news_wire_v3";
 var CACHE_TTL_MS3 = 12 * 60 * 1e3;
 var MAX_WIRE_ITEMS = 60;
 var MAX_ITEMS_PER_FEED = 8;
-var MAX_OG_ENRICHMENTS = 18;
+var MAX_OG_ENRICHMENTS = 36;
 var MAX_FULL_BODY_CHARS = 2400;
 var RSS_TIMEOUT_MS = 5e3;
 var FINNHUB_TIMEOUT_MS = 6e3;
@@ -9352,6 +9534,41 @@ var RSS_FEEDS = [
     impact: "MEDIUM"
   },
   {
+    url: "https://decrypt.co/feed",
+    source: "Decrypt",
+    category: "crypto",
+    currencies: ["BTCUSD", "ETHUSD", "SOLUSD"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://bitcoinmagazine.com/.rss/full/",
+    source: "Bitcoin Magazine",
+    category: "crypto",
+    currencies: ["BTCUSD"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://blockworks.co/feed",
+    source: "Blockworks",
+    category: "crypto",
+    currencies: ["BTCUSD", "ETHUSD", "SOLUSD"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://www.investing.com/rss/news_301.rss",
+    source: "Investing.com Crypto",
+    category: "crypto",
+    currencies: ["BTCUSD", "ETHUSD"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://www.bis.org/doclist/cbspeeches.rss",
+    source: "BIS Central Bank Speeches",
+    category: "central_banks",
+    currencies: ["USD", "EUR", "GBP", "JPY"],
+    impact: "HIGH"
+  },
+  {
     url: "https://www.federalreserve.gov/feeds/press_monetary.xml",
     source: "Federal Reserve",
     category: "central_banks",
@@ -9408,13 +9625,13 @@ var IGNORED_IMAGE_SUBSTRINGS = [
 function normalizeApostrophes(text2) {
   return text2.replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'");
 }
-var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
-var MARKET_RELEVANCE_REGEX = /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|bullion|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|crypto|binance|coinbase|stablecoin|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
+var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating app|relationship advice|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
+var MARKET_RELEVANCE_REGEX = /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|solana|sol|crypto|binance|coinbase|stablecoin|etf|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
 function isMarketRelevantStory(headline, summary, sourceName) {
   const combined = normalizeApostrophes(`${headline} ${summary}`);
   if (OFF_TOPIC_NEWS_REGEX.test(combined))
     return false;
-  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|federal reserve|european central bank|bank of england)/i.test(sourceName)) {
+  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|decrypt|bitcoin magazine|blockworks|cryptocompare|federal reserve|european central bank|bank of england|bis central bank)/i.test(sourceName)) {
     return true;
   }
   return MARKET_RELEVANCE_REGEX.test(combined);
@@ -10104,12 +10321,14 @@ async function resolveValidatedWireItems(drafts) {
   );
   const items = new Array(drafts.length).fill(null);
   const needsFallbackIndices = [];
+  const usedImageUrls = /* @__PURE__ */ new Set();
   for (let i = 0; i < drafts.length; i += 1) {
     const draft = drafts[i];
     const validation = imageValidationResults[i];
     const isValid = validation?.status === "fulfilled" && validation.value === true;
     const { paragraphs, fullBody } = buildStructuredBody(draft.paragraphs, draft.summary);
-    if (isValid && draft.candidate_image_url) {
+    if (isValid && draft.candidate_image_url && !usedImageUrls.has(draft.candidate_image_url)) {
+      usedImageUrls.add(draft.candidate_image_url);
       items[i] = {
         id: draft.id,
         headline: draft.headline,
@@ -10135,34 +10354,36 @@ async function resolveValidatedWireItems(drafts) {
   const BATCH_SIZE = 3;
   for (let start = 0; start < needsFallbackIndices.length; start += BATCH_SIZE) {
     const batch = needsFallbackIndices.slice(start, start + BATCH_SIZE);
-    const resolvedBatch = await Promise.all(
-      batch.map(async (idx) => {
-        const draft = drafts[idx];
-        if (!draft.candidate_image_url) {
-          await enrichMissingImageAndParagraphs(draft).catch(() => false);
+    const resolvedBatch = [];
+    for (const idx of batch) {
+      const draft = drafts[idx];
+      if (!draft.candidate_image_url) {
+        await enrichMissingImageAndParagraphs(draft).catch(() => false);
+      }
+      if (draft.candidate_image_url && !usedImageUrls.has(draft.candidate_image_url) && isAcceptableCandidateImage(draft.candidate_image_url)) {
+        const ok3 = await validateImageUrl(draft.candidate_image_url).catch(() => false);
+        if (ok3) {
+          usedImageUrls.add(draft.candidate_image_url);
+          resolvedBatch.push({
+            idx,
+            photo: {
+              imageUrl: draft.candidate_image_url,
+              attribution: `Source: ${draft.source_name}`,
+              attributionUrl: draft.source_url
+            }
+          });
+          continue;
         }
-        if (draft.candidate_image_url && isAcceptableCandidateImage(draft.candidate_image_url)) {
-          const ok3 = await validateImageUrl(draft.candidate_image_url).catch(() => false);
-          if (ok3) {
-            return {
-              idx,
-              photo: {
-                imageUrl: draft.candidate_image_url,
-                attribution: `Source: ${draft.source_name}`,
-                attributionUrl: draft.source_url
-              }
-            };
-          }
-        }
-        const photo = await resolveTopicEditorialImage(
-          draft.category,
-          draft.headline,
-          draft.primary_symbol,
-          draft.source_name
-        );
-        return { idx, photo };
-      })
-    );
+      }
+      const photo = await resolveTopicEditorialImage(
+        draft.category,
+        draft.headline,
+        draft.primary_symbol,
+        draft.source_name,
+        usedImageUrls
+      );
+      resolvedBatch.push({ idx, photo });
+    }
     for (const { idx, photo } of resolvedBatch) {
       const draft = drafts[idx];
       const { paragraphs, fullBody } = buildStructuredBody(draft.paragraphs, draft.summary);
@@ -10404,6 +10625,70 @@ async function getAllRssFeeds() {
     return builtIn;
   }
 }
+async function fetchCryptoCompareNews() {
+  try {
+    const headers = {
+      "User-Agent": REALISTIC_USER_AGENT,
+      Accept: "application/json"
+    };
+    const key = (process.env.CRYPTOCOMPARE_API_KEY || "").trim();
+    if (key)
+      headers.authorization = `Apikey ${key}`;
+    const res = await fetch("https://min-api.cryptocompare.com/data/v2/news/?lang=EN", {
+      headers,
+      signal: AbortSignal.timeout(RSS_TIMEOUT_MS)
+    });
+    if (!res.ok)
+      return { items: [], rejected: 0 };
+    const json = await res.json();
+    if (!isRecord2(json) || !Array.isArray(json.Data))
+      return { items: [], rejected: 0 };
+    const items = [];
+    let rejected = 0;
+    for (const row of json.Data.slice(0, 14)) {
+      if (!isRecord2(row))
+        continue;
+      const headline = sanitizeEditorialText(typeof row.title === "string" ? row.title : "", 180);
+      const sourceUrl = typeof row.url === "string" ? row.url.trim() : "";
+      const rawBody = typeof row.body === "string" ? row.body : "";
+      const summary = sanitizeEditorialText(rawBody || headline, 320);
+      if (!headline || !sourceUrl.startsWith("https://")) {
+        rejected += 1;
+        continue;
+      }
+      const sourceInfo = isRecord2(row.source_info) ? row.source_info : null;
+      const sourceName = (sourceInfo && typeof sourceInfo.name === "string" ? sourceInfo.name : "") || (typeof row.source === "string" ? row.source : "") || "CryptoCompare Wire";
+      if (!isMarketRelevantStory(headline, summary, sourceName)) {
+        rejected += 1;
+        continue;
+      }
+      const publishedTs = Number(row.published_on || 0);
+      const publishedAt = Number.isFinite(publishedTs) && publishedTs > 0 ? new Date(publishedTs * 1e3).toISOString() : (/* @__PURE__ */ new Date()).toISOString();
+      const candidateImage = typeof row.imageurl === "string" && isAcceptableCandidateImage(row.imageurl) ? row.imageurl.trim() : void 0;
+      const built = buildStructuredBody(
+        rawBody ? [rawBody] : [],
+        summary || headline
+      );
+      items.push({
+        id: buildWireId(sourceUrl),
+        headline,
+        summary: summary || headline,
+        paragraphs: built.paragraphs,
+        category: "crypto",
+        currency_exposure: ["BTCUSD", "ETHUSD", "SOLUSD"],
+        primary_symbol: "BTCUSD",
+        impact: /\b(etf|fed|fomc|sec|hack|liquidation|billion)\b/i.test(headline) ? "HIGH" : "MEDIUM",
+        source_name: sourceName,
+        source_url: sourceUrl,
+        candidate_image_url: candidateImage || "",
+        published_at: publishedAt
+      });
+    }
+    return { items, rejected };
+  } catch {
+    return { items: [], rejected: 0 };
+  }
+}
 async function refreshFreeNewsWire(force = false) {
   if (!force && memoryCache.items.length > 0 && Date.now() - memoryCache.fetchedAt < CACHE_TTL_MS3) {
     return memoryCache.items;
@@ -10417,8 +10702,9 @@ async function refreshFreeNewsWire(force = false) {
   }
   const startedAt = Date.now();
   const activeFeeds = await getAllRssFeeds();
-  const [finnhubOutcome, rssOutcomes] = await Promise.all([
+  const [finnhubOutcome, cryptoCompareOutcome, rssOutcomes] = await Promise.all([
     fetchFinnhubLiveNews().catch(() => ({ items: [], rejected: 0 })),
+    fetchCryptoCompareNews().catch(() => ({ items: [], rejected: 0 })),
     Promise.allSettled(
       activeFeeds.map(async (feed) => {
         const res = await fetch(feed.url, {
@@ -10436,9 +10722,12 @@ async function refreshFreeNewsWire(force = false) {
       })
     )
   ]);
-  let fetchedCount = finnhubOutcome.items.length + finnhubOutcome.rejected;
-  let rejectedCount = finnhubOutcome.rejected;
-  const rawCollected = [...finnhubOutcome.items];
+  let fetchedCount = finnhubOutcome.items.length + finnhubOutcome.rejected + cryptoCompareOutcome.items.length + cryptoCompareOutcome.rejected;
+  let rejectedCount = finnhubOutcome.rejected + cryptoCompareOutcome.rejected;
+  const rawCollected = [
+    ...finnhubOutcome.items,
+    ...cryptoCompareOutcome.items
+  ];
   let rssAcceptedCount = 0;
   for (const outcome of rssOutcomes) {
     if (outcome.status !== "fulfilled")
@@ -12556,6 +12845,38 @@ var IntelligenceController = class {
           }
         }
       }
+      const needsBoardEnrich = quotes.some(
+        (q) => q.price === null || q.change_24h_pct === null || q.status === "unavailable" || q.status === "unconfigured"
+      );
+      if (needsBoardEnrich) {
+        try {
+          const boardItems = await getLiveMultiAssetBoard();
+          const boardMap = new Map(boardItems.map((item) => [item.symbol.toUpperCase(), item]));
+          for (let i = 0; i < quotes.length; i += 1) {
+            const symKey = normalizeSymbol2(quotes[i].symbol);
+            const aliasKey = symKey === "US30" ? "SPX" : symKey === "NAS100" || symKey === "NDX100" ? "NDX" : symKey;
+            const boardMatch = boardMap.get(aliasKey);
+            if (!boardMatch)
+              continue;
+            if (quotes[i].price === null || quotes[i].status === "unavailable" || quotes[i].status === "unconfigured") {
+              quotes[i] = {
+                symbol: quotes[i].symbol,
+                price: boardMatch.price,
+                bid: null,
+                ask: null,
+                change_24h_pct: boardMatch.changePct,
+                timestamp: boardMatch.asOf || (/* @__PURE__ */ new Date()).toISOString(),
+                source: boardMatch.source,
+                status: "live",
+                delay_seconds: 0
+              };
+            } else if (quotes[i].change_24h_pct === null && Number.isFinite(boardMatch.changePct)) {
+              quotes[i].change_24h_pct = boardMatch.changePct;
+            }
+          }
+        } catch {
+        }
+      }
       res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=15");
       res.status(200).json(quotes);
     } catch (err) {
@@ -13044,14 +13365,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         send_page_view: true\r
       });\r
     </script>\r
-    <script type="module" crossorigin src="/assets/index-CtspKK_W.js"></script>
+    <script type="module" crossorigin src="/assets/index-D4SkpBls.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-amkXa6GE.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BNhpRjW5.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Co6WisMI.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-C68p32aC.css">
   </head>\r
   <body style="background-color:#f8fafc;color:#0f172a;margin:0;">\r
     <div id="root"></div>\r\r
@@ -15155,7 +15476,35 @@ var MacroNewsController = class {
         });
       }
       const totalAvailable = filtered.length;
-      const finalItems = filtered.slice(offset, offset + limit);
+      const sliced = filtered.slice(offset, offset + limit);
+      const seenImageUrls = /* @__PURE__ */ new Set();
+      const finalItems = [];
+      for (const item of sliced) {
+        let finalImageUrl = item.imageUrl;
+        let finalAttribution = item.imageAttribution;
+        let finalAttributionUrl = item.attributionUrl;
+        if (finalImageUrl && seenImageUrls.has(finalImageUrl)) {
+          const replacement = await resolveTopicEditorialImage(
+            item.category,
+            item.headline,
+            item.primarySymbol,
+            item.source,
+            seenImageUrls
+          );
+          finalImageUrl = replacement.imageUrl;
+          finalAttribution = replacement.attribution;
+          finalAttributionUrl = replacement.attributionUrl;
+        }
+        if (finalImageUrl)
+          seenImageUrls.add(finalImageUrl);
+        finalItems.push({
+          ...item,
+          imageUrl: finalImageUrl,
+          imageAttribution: finalAttribution,
+          attributionNote: finalAttribution,
+          attributionUrl: finalAttributionUrl
+        });
+      }
       res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
       res.status(200).json({
         success: true,
@@ -21041,24 +21390,35 @@ var VALID_SEGMENTS = [
 ];
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var EXTRA_FORBIDDEN_REGEX = /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
-var DEFAULT_COVER_A = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+var DEFAULT_COVER_A = "/generated/blogs/institutional-desk-briefing.webp";
 var DEFAULT_BANNER_A = "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp";
-var DEFAULT_COVER_B = "/generated/blogs/prop-firm-drawdown-mathematics.webp";
-var DEFAULT_BANNER_B = "/generated/blogs/mql5-tick-slippage-execution-architecture.webp";
 var ensuredWebinarClients = /* @__PURE__ */ new WeakSet();
+function getNextSunday20UtcIso() {
+  const now = /* @__PURE__ */ new Date();
+  const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 20, 0, 0, 0));
+  const day = target.getUTCDay();
+  let daysAhead = (7 - day) % 7;
+  if (daysAhead === 0 && target.getTime() <= now.getTime() + 60 * 60 * 1e3) {
+    daysAhead = 7;
+  }
+  target.setUTCDate(target.getUTCDate() + daysAhead);
+  return target.toISOString();
+}
 var DEFAULT_WEBINARS = [
   {
-    id: "e1000000-0000-0000-0000-000000000001",
-    title: "Sunday Live Institutional Macro Breakdown: Liquidity Grabs & Central Bank Positioning",
-    slug: "sunday-live-macro-liquidity",
-    summary: "Weekly macroeconomic wire breakdown dissecting Fed rate path expectations, CFTC COT positioning, and high-impact news filter deployment for prop firm survival.",
-    about_content: "Designed for disciplined systematic traders and multi-asset desks, this weekend briefing maps upcoming Tier-1 central bank releases against G10 yield spreads, session liquidity windows, and hard drawdown controls.",
+    id: "f1000000-0000-0000-0000-000000000001",
+    title: "Sunday Live Institutional Macro Breakdown: FX Yields, XAU/USD & Crypto Flows",
+    slug: "institutional-fx-crypto-macro-briefing",
+    summary: "Weekly macroeconomic briefing dissecting Fed rate path expectations, CFTC COT positioning, Crypto ETF basis flows, and hard <4.5% drawdown risk controls.",
+    about_content: "Designed for disciplined systematic traders and multi-asset desks, this weekend briefing maps upcoming Tier-1 central bank releases against G10 yield spreads, session liquidity windows, crypto perpetual funding extremes, and hard drawdown controls.",
     cadence: "weekend",
-    scheduled_at: new Date(Date.now() + 3 * 864e5).toISOString(),
+    scheduled_at: getNextSunday20UtcIso(),
     duration_mins: 60,
     status: "upcoming",
-    speaker_name: "Lead Macro Strategist",
-    speaker_role: "Institutional Macro Research Desk",
+    featured_on_home: true,
+    show_countdown: true,
+    speaker_name: "Institutional Macro Research Desk",
+    speaker_role: "Quantitative Macro & Execution Engineering",
     speaker_photo_url: null,
     cover_image_url: DEFAULT_COVER_A,
     banner_image_url: DEFAULT_BANNER_A,
@@ -21071,43 +21431,11 @@ var DEFAULT_WEBINARS = [
         ctaUrl: "/partners"
       }
     ],
-    stream_url: "https://www.ifxtrades.com/academy#live",
-    stream_or_join_url: "https://www.ifxtrades.com/academy#live",
+    stream_url: "https://www.ifxtrades.com/webinars",
+    stream_or_join_url: "https://www.ifxtrades.com/webinars",
     recording_url: null,
     max_attendees: 500,
     registration_count: 148,
-    is_published: true,
-    source: "baseline_catalog"
-  },
-  {
-    id: "e2000000-0000-0000-0000-000000000002",
-    title: "Algo Risk Engineering: Building Prop-Firm Compliant Drawdown Filters (<4.5%)",
-    slug: "algo-risk-engineering-drawdown-filters",
-    summary: "Technical workshop demonstrating how to implement volatility stop-switches, tick-slippage guards, and non-Gaussian lot-sizing formulas in MQL5 and Python.",
-    about_content: "Walk through white-box execution risk architecture: equity-curve circuit breakers, macro news blackout windows, spread-spike rejection gates, and transparent telemetry logging.",
-    cadence: "weekend",
-    scheduled_at: new Date(Date.now() + 7 * 864e5).toISOString(),
-    duration_mins: 75,
-    status: "upcoming",
-    speaker_name: "Quantitative Systems Lead",
-    speaker_role: "Quantitative Execution Engineering",
-    speaker_photo_url: null,
-    cover_image_url: DEFAULT_COVER_B,
-    banner_image_url: DEFAULT_BANNER_B,
-    sponsor_brand_name: "IC Markets Global (Raw ECN Desk)",
-    sponsor_broker_name: "IC Markets Global (Raw ECN Desk)",
-    sponsor_logos_json: [
-      {
-        name: "IC Markets Global",
-        logoUrl: "/logo.png",
-        ctaUrl: "/brokers"
-      }
-    ],
-    stream_url: "https://www.ifxtrades.com/academy#live",
-    stream_or_join_url: "https://www.ifxtrades.com/academy#live",
-    recording_url: null,
-    max_attendees: 350,
-    registration_count: 112,
     is_published: true,
     source: "baseline_catalog"
   }
@@ -21661,9 +21989,14 @@ async function loadMergedWebinars(options) {
     registerRecord(r);
   for (const r of supabaseLegacyRecords)
     registerRecord(r);
-  if (byKey.size === 0) {
-    for (const r of DEFAULT_WEBINARS)
-      registerRecord(r);
+  const hasActiveUpcomingOrLive = Array.from(byKey.values()).some(
+    (w) => w.is_published && (w.status === "upcoming" || w.status === "live")
+  );
+  if (byKey.size === 0 || !hasActiveUpcomingOrLive) {
+    const nextIso = getNextSunday20UtcIso();
+    for (const r of DEFAULT_WEBINARS) {
+      registerRecord({ ...r, scheduled_at: nextIso });
+    }
     sources.push("baseline_catalog");
   }
   if (sources.length === 0) {
@@ -24865,7 +25198,7 @@ var TradeShareController = class {
       const pnlNum = Number(targetTrade.pnl ?? 0);
       const payload = `${user.id}:${String(targetTrade.id || "")}:${symbol}:${direction}:${pnlNum}:${computedWinRate}:${computedTotalTrades}:${Date.now()}`;
       const hash = crypto17.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
-      const badge = pnlNum >= 500 ? "\u{1F3C6} Elite Execution" : pnlNum >= 200 ? "\u{1F947} Pro Desk" : pnlNum >= 50 ? "\u26A1 Precision Entry" : pnlNum > 0 ? "\u2705 Verified Win" : "\u{1F4CB} Logged & Verified";
+      const badge = pnlNum >= 500 ? "Tier-1 Execution" : pnlNum >= 200 ? "Pro Desk" : pnlNum >= 50 ? "Precision Entry" : pnlNum > 0 ? "Verified Win" : "Logged & Verified";
       await ensureSharedCardsTable();
       const { error: insertErr } = await supabaseAdmin.from("shared_trade_cards").upsert({
         hash,
@@ -25283,24 +25616,24 @@ Read Macro Intelligence + Desk Scenario Briefs: https://www.ifxtrades.com/intell
     if (type === "tradebook_spotlight") {
       const headline2 = options.headline || "STOP LOSING $1,000+ TO REPEAT NO-SL & TILT MISTAKES";
       const customBody = options.body || "IFX Tradebook Pro gives you thumb-fast MT5-style execution logging, Read-Only MT5 Investor Bridge & Gateway EA sync, automated stop-loss guardrails, monthly performance tear-sheets, and WhatsApp/Telegram alerts \u2014 $10 per 30 days (2-ticket demo preview included).";
-      const telegram2 = `\u{1F4CA} <b>${headline2}</b>
+      const telegram2 = `<b>[TRADEBOOK BRIEF] ${headline2}</b>
 
 ${customBody}
 
-\u2705 Encrypted MT5 Sync
-\u2705 Pre-News WhatsApp/Telegram Alerts
-\u2705 Prop-Firm Drawdown Guardrails
+- Encrypted MT5 Sync
+- Pre-News WhatsApp/Telegram Alerts
+- Prop-Firm Drawdown Guardrails
 
-\u{1F517} <a href="https://www.ifxtrades.com/journal">Explore Tradebook Pro Now</a>`;
-      const whatsapp2 = `\u{1F4CA} *${headline2}*
+Link: <a href="https://www.ifxtrades.com/journal">Explore Tradebook Pro Now</a>`;
+      const whatsapp2 = `*[TRADEBOOK BRIEF] ${headline2}*
 
 ${customBody}
 
-\u2705 Read-Only MT5 Sync + 2-Ticket Demo
-\u2705 Pre-News Catalyst Alerts (15m early)
-\u2705 $10/30d Pro Pass
+- Read-Only MT5 Sync + 2-Ticket Demo
+- Pre-News Catalyst Alerts (15m early)
+- $10/30d Pro Pass
 
-\u{1F449} *Open Tradebook Pro:* https://www.ifxtrades.com/journal`;
+*Open Tradebook Pro:* https://www.ifxtrades.com/journal`;
       const social = `${headline2}
 
 ${customBody}
@@ -25314,27 +25647,27 @@ Unlock Tradebook Pro ($10/mo): https://www.ifxtrades.com/journal
       const body2 = options.body || options.macroItem?.summary || "Central bank rate policy divergence and yield curve shifts prompt elevated volatility across G10 currencies and XAUUSD.";
       const bias = options.macroItem?.bias || "NEUTRAL";
       const symbols = options.macroItem?.relatedSymbols ? options.macroItem.relatedSymbols.join(", ") : "XAU/USD, EUR/USD, DXY";
-      const telegram2 = `\u{1F6A8} <b>BREAKING MACRO BRIEF: ${headline2}</b>
+      const telegram2 = `<b>[MACRO BRIEF] ${headline2}</b>
 
 <b>Asset Impact:</b> <code>${symbols}</code>
 <b>Bias:</b> <b>${bias}</b>
 
 ${body2}
 
-\u26A0\uFE0F <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.
+<b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.
 
-\u{1F517} <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
-      const whatsapp2 = `\u{1F6A8} *BREAKING MACRO BRIEF: ${headline2}*
+Link: <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
+      const whatsapp2 = `*[MACRO BRIEF] ${headline2}*
 
 *Impacted Assets:* ${symbols}
 *Desk Bias:* *${bias}*
 
 ${body2}
 
-\u26A0\uFE0F *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.
+*Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.
 
-\u{1F449} *Open Macro Intelligence:* https://www.ifxtrades.com/intelligence`;
-      const social = `\u{1F6A8} ${headline2}
+*Open Macro Intelligence:* https://www.ifxtrades.com/intelligence`;
+      const social = `[MACRO BRIEF] ${headline2}
 
 Impacted: ${symbols} (${bias})
 ${body2}
@@ -25345,22 +25678,22 @@ Full Desk Scenario Brief: https://www.ifxtrades.com/intelligence`;
     if (type === "calendar_alert") {
       const headline2 = options.headline || "TODAY'S TIER-1 ECONOMIC CATALYSTS";
       const body2 = options.body || "\u2022 13:30 UTC: US Non-Farm Payrolls & Unemployment Rate (USD)\n\u2022 14:45 UTC: Global S&P Services PMI (USD, EUR)\n\u2022 18:00 UTC: FOMC Member Speech & Policy Guidance";
-      const telegram2 = `\u{1F4C5} <b>${headline2}</b>
+      const telegram2 = `<b>[CALENDAR MATRIX] ${headline2}</b>
 <i>Economic Calendar Risk Matrix</i>
 
 ${body2}
 
-\u{1F6E1}\uFE0F <b>Prop Firm Warning:</b> News-trading restrictions may apply during Tier-1 events. Check challenge rules before executing within 2 minutes of the release.
+<b>Prop Firm Warning:</b> News-trading restrictions may apply during Tier-1 events. Check challenge rules before executing within 2 minutes of the release.
 
-\u{1F517} <a href="https://www.ifxtrades.com/calendar">View Live Economic Calendar & Countdowns</a>`;
-      const whatsapp2 = `\u{1F4C5} *${headline2}*
+Link: <a href="https://www.ifxtrades.com/calendar">View Live Economic Calendar & Countdowns</a>`;
+      const whatsapp2 = `*[CALENDAR MATRIX] ${headline2}*
 _Economic Calendar Risk Matrix_
 
 ${body2}
 
-\u{1F6E1}\uFE0F *Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.
+*Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.
 
-\u{1F449} *Full Live Calendar:* https://www.ifxtrades.com/calendar`;
+*Full Live Calendar:* https://www.ifxtrades.com/calendar`;
       return {
         headline: headline2,
         telegram: telegram2,
@@ -25375,20 +25708,20 @@ Live calendar: https://www.ifxtrades.com/calendar`
     if (type === "webinar_alert") {
       const headline2 = options.headline || "LIVE SUNDAY MASTERCLASS & SPONSORED WEBINAR";
       const body2 = options.body || "Join the IFXTrades desk alongside our vetted institutional broker partners for a 60-minute deep-dive into Liquidity Sweeps, Central Bank Policy Sentiment, and Systematic Risk Architecture.";
-      const telegram2 = `\u{1F393} <b>${headline2}</b>
+      const telegram2 = `<b>[WEBINAR BRIEF] ${headline2}</b>
 
 ${body2}
 
-\u{1F39F}\uFE0F <b>Free Trader Access:</b> 100% Free sponsored session.
+<b>Free Trader Access:</b> 100% Free sponsored session.
 
-\u{1F517} <a href="https://www.ifxtrades.com/academy">Reserve Your Free Seat Now</a>`;
-      const whatsapp2 = `\u{1F393} *${headline2}*
+Link: <a href="https://www.ifxtrades.com/webinars">Reserve Your Free Seat Now</a>`;
+      const whatsapp2 = `*[WEBINAR BRIEF] ${headline2}*
 
 ${body2}
 
-\u{1F39F}\uFE0F *Free Trader Access:* Sponsored by Tier-1 Broker Partners.
+*Free Trader Access:* Sponsored by Tier-1 Broker Partners.
 
-\u{1F449} *1-Click Free Registration:* https://www.ifxtrades.com/academy`;
+*1-Click Free Registration:* https://www.ifxtrades.com/webinars`;
       return {
         headline: headline2,
         telegram: telegram2,
@@ -25397,22 +25730,22 @@ ${body2}
 
 ${body2}
 
-Reserve Free Seat: https://www.ifxtrades.com/academy`
+Reserve Free Seat: https://www.ifxtrades.com/webinars`
       };
     }
     const headline = options.headline || "IFXTRADES COMMUNITY ANNOUNCEMENT";
     const body = options.body || "Important desk update from the IFXTrades quantitative trading group.";
     const cta = options.cta_url || "https://www.ifxtrades.com";
-    const telegram = `\u{1F4E2} <b>${headline}</b>
+    const telegram = `<b>[DESK NOTICE] ${headline}</b>
 
 ${body}
 
-\u{1F517} <a href="${cta}">Access IFXTrades Workspace</a>`;
-    const whatsapp = `\u{1F4E2} *${headline}*
+Link: <a href="${cta}">Access IFXTrades Workspace</a>`;
+    const whatsapp = `*[DESK NOTICE] ${headline}*
 
 ${body}
 
-\u{1F449} *Learn More:* ${cta}`;
+*Learn More:* ${cta}`;
     return {
       headline,
       telegram,
@@ -26916,6 +27249,17 @@ async function runCli() {
     fs3.writeFileSync(outFile, webp);
     console.log(`  [OK] ${path4.relative(ROOT, outFile)} (${(webp.length / 1024).toFixed(1)} KB)`);
   }
+  const webinarCoverPath = path4.join(OUT_DIR, "institutional-desk-briefing.webp");
+  const { webp: webinarCoverWebp } = await renderInstitutionalCard({
+    title: "Sunday Live Institutional Macro Breakdown",
+    subtitle: "Central Bank Policy Spreads, XAU/USD Liquidity & Crypto Flows",
+    category: "LIVE BRIEFING",
+    author: "IFXTrades Desk",
+    readingTime: "60 min live",
+    symbol: "FX \xB7 XAU \xB7 BTC"
+  });
+  fs3.writeFileSync(webinarCoverPath, webinarCoverWebp);
+  console.log(`  [OK] ${path4.relative(ROOT, webinarCoverPath)} (${(webinarCoverWebp.length / 1024).toFixed(1)} KB)`);
 }
 var isDirectExecution = process.argv[1] && process.argv[1].includes("generate-blog-images");
 if (isDirectExecution) {
@@ -33818,6 +34162,7 @@ app.post("/api/telemetry/collect", TelemetryController.collect);
 app.post("/api/telemetry/identify", TelemetryController.identify);
 app.get("/api/admin/crm/person/:id/telemetry", TelemetryController.getPersonTelemetry);
 app.get("/api/admin/crm/telemetry/overview", TelemetryController.getTelemetryOverview);
+app.get("/api/admin/crm/telemetry/feed", TelemetryController.getVisitorFeed);
 app.post("/api/journal/share-card", authenticate2, TradeShareController.createShareCard);
 app.get("/api/journal/share/:hash", TradeShareController.getShareCard);
 app.post("/api/leads", LeadController.submitLead);

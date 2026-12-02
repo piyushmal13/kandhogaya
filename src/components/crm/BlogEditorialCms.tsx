@@ -1141,7 +1141,7 @@ export const BlogEditorialCms: React.FC = () => {
                   className="w-full rounded-lg border border-white/10 bg-[#0D121D] p-3 font-mono text-xs leading-relaxed text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none"
                 />
               ) : (
-                <div className="prose prose-invert prose-sm max-w-none rounded-lg border border-white/10 bg-[#0D121D] p-4 text-[#CBD5E1] min-h-[260px]">
+                <div className="prose ifx-prose prose-sm max-w-none rounded-lg border border-white/10 bg-[#0D121D] p-4 min-h-[260px]">
                   <ReactMarkdown>{form.markdown || "*Nothing to preview yet.*"}</ReactMarkdown>
                 </div>
               )}

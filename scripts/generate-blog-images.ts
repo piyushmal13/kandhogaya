@@ -308,6 +308,18 @@ async function runCli() {
     fs.writeFileSync(outFile, webp);
     console.log(`  [OK] ${path.relative(ROOT, outFile)} (${(webp.length / 1024).toFixed(1)} KB)`);
   }
+
+  const webinarCoverPath = path.join(OUT_DIR, "institutional-desk-briefing.webp");
+  const { webp: webinarCoverWebp } = await renderInstitutionalCard({
+    title: "Sunday Live Institutional Macro Breakdown",
+    subtitle: "Central Bank Policy Spreads, XAU/USD Liquidity & Crypto Flows",
+    category: "LIVE BRIEFING",
+    author: "IFXTrades Desk",
+    readingTime: "60 min live",
+    symbol: "FX · XAU · BTC",
+  });
+  fs.writeFileSync(webinarCoverPath, webinarCoverWebp);
+  console.log(`  [OK] ${path.relative(ROOT, webinarCoverPath)} (${(webinarCoverWebp.length / 1024).toFixed(1)} KB)`);
 }
 
 const isDirectExecution = process.argv[1] && process.argv[1].includes("generate-blog-images");

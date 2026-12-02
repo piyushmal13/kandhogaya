@@ -162,15 +162,15 @@ const DEFAULT_CALENDAR_EVENTS: MacroEconomicEvent[] = [
   }
 ];
 
-const CURRENCY_FLAGS: Record<string, string> = {
-  USD: "🇺🇸",
-  EUR: "🇪🇺",
-  GBP: "🇬🇧",
-  JPY: "🇯🇵",
-  AUD: "🇦🇺",
-  CAD: "🇨🇦",
-  CHF: "🇨🇭",
-  NZD: "🇳🇿"
+const CURRENCY_CODES: Record<string, string> = {
+  USD: "US",
+  EUR: "EU",
+  GBP: "GB",
+  JPY: "JP",
+  AUD: "AU",
+  CAD: "CA",
+  CHF: "CH",
+  NZD: "NZ"
 };
 
 export interface CalendarWidgetProps {
@@ -328,8 +328,11 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
                 <Flame className="w-3.5 h-3.5 text-rose-400" />
                 Immediate High-Impact Catalyst
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {CURRENCY_FLAGS[nextHighEvent.currency] || "🌐"} {nextHighEvent.currency} - {nextHighEvent.title}
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex flex-wrap items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-white/10 border border-white/15 font-mono text-xs text-[#D4AF37]">
+                  {CURRENCY_CODES[nextHighEvent.currency] || "GLB"}
+                </span>
+                <span>{nextHighEvent.currency} - {nextHighEvent.title}</span>
               </h2>
               <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-white/60">
                 <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} | {formatEventTime(nextHighEvent.scheduled_at)}</span>
@@ -448,7 +451,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
                   : "bg-white/[0.02] text-white/50 hover:text-white border border-white/[0.04]"
                   }`}
               >
-                {c !== "ALL" && (CURRENCY_FLAGS[c] + " ")}{c}
+                {c !== "ALL" && `${CURRENCY_CODES[c] || c} · `}{c}
               </button>
             ))}
           </div>
@@ -619,7 +622,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 text-xs font-mono">
                             <span className="text-white/60">{formatEventTime(ev.scheduled_at)}</span>
-                            <span className="font-bold text-white">{CURRENCY_FLAGS[ev.currency] || ""} {ev.currency}</span>
+                            <span className="font-bold text-white">{CURRENCY_CODES[ev.currency] || "GLB"} · {ev.currency}</span>
                             <span className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold ${ev.impact === "high" ? "bg-rose-500/15 text-rose-400" : "bg-amber-500/15 text-amber-400"}`}>
                               {ev.impact}
                             </span>
@@ -668,7 +671,9 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
 
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-base">{CURRENCY_FLAGS[event.currency] || "🌐"}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 font-mono text-[10px] font-bold text-[#D4AF37]">
+                          {CURRENCY_CODES[event.currency] || "GLB"}
+                        </span>
                         <span className="text-xs font-bold font-mono text-white/90">{event.currency}</span>
                         <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-black uppercase tracking-wider ${isHigh
                           ? "bg-rose-500/10 text-rose-400 border border-rose-500/30"

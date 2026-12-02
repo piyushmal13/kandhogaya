@@ -61,10 +61,6 @@ export const TickerBar: React.FC = () => {
 
       {/* Feed status indicator */}
       <div className="absolute left-3 top-1/2 z-20 flex -translate-y-1/2 items-center gap-1.5">
-        <span className="relative flex h-1.5 w-1.5">
-          <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${pingColor} opacity-75`} />
-          <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${dotColor}`} />
-        </span>
         <span className="hidden font-mono text-[8px] font-black uppercase tracking-[0.25em] text-white/40 sm:inline">
           {feedLabel}
         </span>

@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  Sparkles,
   Tag,
   Trash2,
   Upload,
@@ -1460,7 +1459,7 @@ export const WebinarCrmManager: React.FC = () => {
                           onClick={() => void searchUnsplash(media.field, media.defaultQuery)}
                           className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-2.5 py-1 font-mono text-[10px] font-bold text-[#38BDF8] hover:bg-[#38BDF8]/20"
                         >
-                          <Sparkles className="h-3 w-3" />
+                          <Search className="h-3 w-3" />
                           Unsplash
                         </button>
                       </div>

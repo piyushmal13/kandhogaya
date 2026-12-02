@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   RefreshCw,
   LineChart,
-  Sparkles,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
@@ -443,7 +442,7 @@ export const CalculatorsHub: React.FC = () => {
                 <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl relative overflow-hidden">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono text-[#D4AF37] uppercase tracking-widest">Recommended Execution</span>
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                    <Calculator className="h-4 w-4 text-[#D4AF37]" />
                   </div>
 
                   <div>
@@ -1271,8 +1270,8 @@ export const CalculatorsHub: React.FC = () => {
             <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-mono uppercase tracking-widest font-bold">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Zero-Emotion Execution Machine
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Zero-Emotion Execution Engine
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
                   Turn Deterministic Calculations into Institutional Profit.

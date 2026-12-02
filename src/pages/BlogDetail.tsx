@@ -381,7 +381,7 @@ export const BlogDetail: React.FC = () => {
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <main className="lg:col-span-8">
             <div className="max-w-3xl space-y-8" ref={contentRef}>
-              <div className="prose prose-invert max-w-none space-y-4 leading-7 text-[#CBD5E1] selection:bg-[#D4AF37]/30">
+              <div className="prose ifx-prose max-w-none space-y-4 leading-7 selection:bg-[#D4AF37]/30">
                 {/<[a-z][\s\S]*>/i.test(String(post.body || post.content || "")) ? (
                   <div className="max-w-none whitespace-pre-line text-base leading-relaxed text-[#CBD5E1]">
                     {String(post.body || post.content || "")

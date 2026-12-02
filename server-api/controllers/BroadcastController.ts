@@ -152,9 +152,9 @@ export class BroadcastController {
         options.body ||
         "IFX Tradebook Pro gives you thumb-fast MT5-style execution logging, Read-Only MT5 Investor Bridge & Gateway EA sync, automated stop-loss guardrails, monthly performance tear-sheets, and WhatsApp/Telegram alerts — $10 per 30 days (2-ticket demo preview included).";
 
-      const telegram = `📊 <b>${headline}</b>\n\n${customBody}\n\n✅ Encrypted MT5 Sync\n✅ Pre-News WhatsApp/Telegram Alerts\n✅ Prop-Firm Drawdown Guardrails\n\n🔗 <a href="https://www.ifxtrades.com/journal">Explore Tradebook Pro Now</a>`;
+      const telegram = `<b>[TRADEBOOK BRIEF] ${headline}</b>\n\n${customBody}\n\n- Encrypted MT5 Sync\n- Pre-News WhatsApp/Telegram Alerts\n- Prop-Firm Drawdown Guardrails\n\nLink: <a href="https://www.ifxtrades.com/journal">Explore Tradebook Pro Now</a>`;
 
-      const whatsapp = `📊 *${headline}*\n\n${customBody}\n\n✅ Read-Only MT5 Sync + 2-Ticket Demo\n✅ Pre-News Catalyst Alerts (15m early)\n✅ $10/30d Pro Pass\n\n👉 *Open Tradebook Pro:* https://www.ifxtrades.com/journal`;
+      const whatsapp = `*[TRADEBOOK BRIEF] ${headline}*\n\n${customBody}\n\n- Read-Only MT5 Sync + 2-Ticket Demo\n- Pre-News Catalyst Alerts (15m early)\n- $10/30d Pro Pass\n\n*Open Tradebook Pro:* https://www.ifxtrades.com/journal`;
 
       const social = `${headline}\n\n${customBody}\n\nUnlock Tradebook Pro ($10/mo): https://www.ifxtrades.com/journal\n#TradingJournal #MT5 #ForexTraders #RiskManagement`;
 
@@ -167,11 +167,11 @@ export class BroadcastController {
       const bias = options.macroItem?.bias || "NEUTRAL";
       const symbols = options.macroItem?.relatedSymbols ? options.macroItem.relatedSymbols.join(", ") : "XAU/USD, EUR/USD, DXY";
 
-      const telegram = `🚨 <b>BREAKING MACRO BRIEF: ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n⚠️ <b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\n🔗 <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
+      const telegram = `<b>[MACRO BRIEF] ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n<b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\nLink: <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
 
-      const whatsapp = `🚨 *BREAKING MACRO BRIEF: ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n⚠️ *Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n👉 *Open Macro Intelligence:* https://www.ifxtrades.com/intelligence`;
+      const whatsapp = `*[MACRO BRIEF] ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n*Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n*Open Macro Intelligence:* https://www.ifxtrades.com/intelligence`;
 
-      const social = `🚨 ${headline}\n\nImpacted: ${symbols} (${bias})\n${body}\n\nFull Desk Scenario Brief: https://www.ifxtrades.com/intelligence`;
+      const social = `[MACRO BRIEF] ${headline}\n\nImpacted: ${symbols} (${bias})\n${body}\n\nFull Desk Scenario Brief: https://www.ifxtrades.com/intelligence`;
 
       return { headline, telegram, whatsapp, social };
     }
@@ -180,9 +180,9 @@ export class BroadcastController {
       const headline = options.headline || "TODAY'S TIER-1 ECONOMIC CATALYSTS";
       const body = options.body || "• 13:30 UTC: US Non-Farm Payrolls & Unemployment Rate (USD)\n• 14:45 UTC: Global S&P Services PMI (USD, EUR)\n• 18:00 UTC: FOMC Member Speech & Policy Guidance";
 
-      const telegram = `📅 <b>${headline}</b>\n<i>Economic Calendar Risk Matrix</i>\n\n${body}\n\n🛡️ <b>Prop Firm Warning:</b> News-trading restrictions may apply during Tier-1 events. Check challenge rules before executing within 2 minutes of the release.\n\n🔗 <a href="https://www.ifxtrades.com/calendar">View Live Economic Calendar & Countdowns</a>`;
+      const telegram = `<b>[CALENDAR MATRIX] ${headline}</b>\n<i>Economic Calendar Risk Matrix</i>\n\n${body}\n\n<b>Prop Firm Warning:</b> News-trading restrictions may apply during Tier-1 events. Check challenge rules before executing within 2 minutes of the release.\n\nLink: <a href="https://www.ifxtrades.com/calendar">View Live Economic Calendar & Countdowns</a>`;
 
-      const whatsapp = `📅 *${headline}*\n_Economic Calendar Risk Matrix_\n\n${body}\n\n🛡️ *Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.\n\n👉 *Full Live Calendar:* https://www.ifxtrades.com/calendar`;
+      const whatsapp = `*[CALENDAR MATRIX] ${headline}*\n_Economic Calendar Risk Matrix_\n\n${body}\n\n*Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.\n\n*Full Live Calendar:* https://www.ifxtrades.com/calendar`;
 
       return {
         headline,
@@ -196,15 +196,15 @@ export class BroadcastController {
       const headline = options.headline || "LIVE SUNDAY MASTERCLASS & SPONSORED WEBINAR";
       const body = options.body || "Join the IFXTrades desk alongside our vetted institutional broker partners for a 60-minute deep-dive into Liquidity Sweeps, Central Bank Policy Sentiment, and Systematic Risk Architecture.";
 
-      const telegram = `🎓 <b>${headline}</b>\n\n${body}\n\n🎟️ <b>Free Trader Access:</b> 100% Free sponsored session.\n\n🔗 <a href="https://www.ifxtrades.com/academy">Reserve Your Free Seat Now</a>`;
+      const telegram = `<b>[WEBINAR BRIEF] ${headline}</b>\n\n${body}\n\n<b>Free Trader Access:</b> 100% Free sponsored session.\n\nLink: <a href="https://www.ifxtrades.com/webinars">Reserve Your Free Seat Now</a>`;
 
-      const whatsapp = `🎓 *${headline}*\n\n${body}\n\n🎟️ *Free Trader Access:* Sponsored by Tier-1 Broker Partners.\n\n👉 *1-Click Free Registration:* https://www.ifxtrades.com/academy`;
+      const whatsapp = `*[WEBINAR BRIEF] ${headline}*\n\n${body}\n\n*Free Trader Access:* Sponsored by Tier-1 Broker Partners.\n\n*1-Click Free Registration:* https://www.ifxtrades.com/webinars`;
 
       return {
         headline,
         telegram,
         whatsapp,
-        social: `${headline}\n\n${body}\n\nReserve Free Seat: https://www.ifxtrades.com/academy`,
+        social: `${headline}\n\n${body}\n\nReserve Free Seat: https://www.ifxtrades.com/webinars`,
       };
     }
 
@@ -213,8 +213,8 @@ export class BroadcastController {
     const body = options.body || "Important desk update from the IFXTrades quantitative trading group.";
     const cta = options.cta_url || "https://www.ifxtrades.com";
 
-    const telegram = `📢 <b>${headline}</b>\n\n${body}\n\n🔗 <a href="${cta}">Access IFXTrades Workspace</a>`;
-    const whatsapp = `📢 *${headline}*\n\n${body}\n\n👉 *Learn More:* ${cta}`;
+    const telegram = `<b>[DESK NOTICE] ${headline}</b>\n\n${body}\n\nLink: <a href="${cta}">Access IFXTrades Workspace</a>`;
+    const whatsapp = `*[DESK NOTICE] ${headline}*\n\n${body}\n\n*Learn More:* ${cta}`;
 
     return {
       headline,

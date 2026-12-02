@@ -535,4 +535,222 @@ export class TelemetryController {
       });
     }
   }
+
+  static async getVisitorFeed(req: Request, res: Response): Promise<void> {
+    const access = await verifyCrmEndpointAccess(req, { permission: "leads" });
+    if (!access.ok) {
+      res.status(access.status).json({ success: false, data: null, error: access.error, meta: {} });
+      return;
+    }
+
+    const q = String(req.query.q || "").trim().toLowerCase();
+
+    try {
+      const mergedRows: Array<{
+        id: string;
+        visitor_id: string | null;
+        person_id: string | null;
+        email_normalized: string | null;
+        event_type: string;
+        path: string | null;
+        cta_label: string | null;
+        referrer: string | null;
+        dwell_ms: number | null;
+        ip_address: string | null;
+        ip_hash: string | null;
+        country: string | null;
+        region: string | null;
+        city: string | null;
+        device_type: string | null;
+        browser: string | null;
+        os: string | null;
+        created_at: string;
+      }> = [];
+      const seenEventIds = new Set<string>();
+
+      try {
+        const { data } = await supabaseAdmin
+          .from("telemetry_events")
+          .select(
+            "id, visitor_id, person_id, email_normalized, event_type, path, cta_label, referrer, dwell_ms, ip_address, ip_hash, country, region, city, device_type, browser, os, created_at"
+          )
+          .order("created_at", { ascending: false })
+          .limit(200);
+        if (Array.isArray(data)) {
+          for (const row of data) {
+            const id = String(row.id || "");
+            if (id && !seenEventIds.has(id)) {
+              seenEventIds.add(id);
+              mergedRows.push({
+                id,
+                visitor_id: row.visitor_id ? String(row.visitor_id) : null,
+                person_id: row.person_id ? String(row.person_id) : null,
+                email_normalized: row.email_normalized ? String(row.email_normalized) : null,
+                event_type: String(row.event_type || "page_view"),
+                path: row.path ? String(row.path) : null,
+                cta_label: row.cta_label ? String(row.cta_label) : null,
+                referrer: row.referrer ? String(row.referrer) : null,
+                dwell_ms: typeof row.dwell_ms === "number" ? row.dwell_ms : null,
+                ip_address: row.ip_address ? String(row.ip_address) : null,
+                ip_hash: row.ip_hash ? String(row.ip_hash) : null,
+                country: row.country ? String(row.country) : null,
+                region: row.region ? String(row.region) : null,
+                city: row.city ? String(row.city) : null,
+                device_type: row.device_type ? String(row.device_type) : null,
+                browser: row.browser ? String(row.browser) : null,
+                os: row.os ? String(row.os) : null,
+                created_at: String(row.created_at || new Date().toISOString()),
+              });
+            }
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+
+      try {
+        await ensureOffloadSchema();
+        const db = getOffloadDb();
+        if (db) {
+          const tursoRows = await db
+            .select()
+            .from(telemetryEventsOffload)
+            .orderBy(desc(telemetryEventsOffload.createdAt))
+            .limit(200);
+          for (const r of tursoRows) {
+            if (!r.id || seenEventIds.has(r.id)) continue;
+            seenEventIds.add(r.id);
+            mergedRows.push({
+              id: r.id,
+              visitor_id: r.visitorId || null,
+              person_id: r.personId || null,
+              email_normalized: null,
+              event_type: r.eventType,
+              path: r.path || null,
+              cta_label: r.ctaLabel || null,
+              referrer: r.referrer || null,
+              dwell_ms: r.dwellMs ?? null,
+              ip_address: r.ipAddress || null,
+              ip_hash: r.ipHash || null,
+              country: r.country || null,
+              region: r.region || null,
+              city: r.city || null,
+              device_type: r.deviceType || null,
+              browser: r.browser || null,
+              os: r.os || null,
+              created_at: r.createdAt,
+            });
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+
+      mergedRows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+      const filteredEvents = q
+        ? mergedRows.filter((ev) =>
+            [
+              ev.visitor_id,
+              ev.email_normalized,
+              ev.path,
+              ev.cta_label,
+              ev.ip_address,
+              ev.country,
+              ev.city,
+              ev.event_type,
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase()
+              .includes(q)
+          )
+        : mergedRows;
+
+      const visitorMap = new Map<
+        string,
+        {
+          visitor_key: string;
+          visitor_id: string | null;
+          person_id: string | null;
+          email: string | null;
+          ip: string;
+          country: string | null;
+          city: string | null;
+          device_type: string | null;
+          browser: string | null;
+          os: string | null;
+          referrer: string | null;
+          hits: number;
+          pages: string[];
+          ctas: string[];
+          last_seen: string;
+        }
+      >();
+
+      for (const ev of filteredEvents) {
+        const ip =
+          normalizeIp(ev.ip_address) ||
+          (ev.ip_hash ? `hash:${ev.ip_hash.slice(0, 12)}` : "unknown");
+        const vKey = ev.visitor_id || ev.person_id || ip;
+        const existing = visitorMap.get(vKey);
+        if (!existing) {
+          visitorMap.set(vKey, {
+            visitor_key: vKey,
+            visitor_id: ev.visitor_id,
+            person_id: ev.person_id,
+            email: ev.email_normalized,
+            ip,
+            country: ev.country,
+            city: ev.city,
+            device_type: ev.device_type,
+            browser: ev.browser,
+            os: ev.os,
+            referrer: ev.referrer,
+            hits: 1,
+            pages: ev.path ? [ev.path] : [],
+            ctas: ev.cta_label ? [ev.cta_label] : [],
+            last_seen: ev.created_at,
+          });
+        } else {
+          existing.hits += 1;
+          if (!existing.email && ev.email_normalized) existing.email = ev.email_normalized;
+          if (!existing.person_id && ev.person_id) existing.person_id = ev.person_id;
+          if (!existing.country && ev.country) existing.country = ev.country;
+          if (!existing.city && ev.city) existing.city = ev.city;
+          if (!existing.referrer && ev.referrer) existing.referrer = ev.referrer;
+          if (ev.path && !existing.pages.includes(ev.path) && existing.pages.length < 8) {
+            existing.pages.push(ev.path);
+          }
+          if (ev.cta_label && !existing.ctas.includes(ev.cta_label) && existing.ctas.length < 6) {
+            existing.ctas.push(ev.cta_label);
+          }
+          if (ev.created_at > existing.last_seen) existing.last_seen = ev.created_at;
+        }
+      }
+
+      const visitors = Array.from(visitorMap.values())
+        .sort((a, b) => Date.parse(b.last_seen) - Date.parse(a.last_seen))
+        .slice(0, 100);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          visitors,
+          events: filteredEvents.slice(0, 120),
+          total_events: filteredEvents.length,
+        },
+        error: null,
+        meta: { retention_days: RETENTION_DAYS },
+      });
+    } catch (err: any) {
+      logger.warn({ err: err?.message }, "[TelemetryController.getVisitorFeed] fallback");
+      res.status(200).json({
+        success: true,
+        data: { visitors: [], events: [], total_events: 0 },
+        error: null,
+        meta: { retention_days: RETENTION_DAYS },
+      });
+    }
+  }
 }
