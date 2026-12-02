@@ -928,6 +928,12 @@ app.get("/llms.txt", SeoController.getLlmsTxt);
 app.get("/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/sitemap.xml", SeoController.getSitemapXml);
+app.get("*", async (req: Request, res: Response, next: NextFunction) => {
+  if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/go/")) {
+    return next();
+  }
+  return SeoController.renderPageHtml(req, res);
+});
 
 app.use(errorHandler);
 

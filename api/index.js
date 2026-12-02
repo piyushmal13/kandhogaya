@@ -34430,6 +34430,12 @@ app.get("/llms.txt", SeoController.getLlmsTxt);
 app.get("/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
 app.get("/sitemap.xml", SeoController.getSitemapXml);
+app.get("*", async (req, res, next) => {
+  if (req.path === "/api" || req.path.startsWith("/api/") || req.path.startsWith("/go/")) {
+    return next();
+  }
+  return SeoController.renderPageHtml(req, res);
+});
 app.use(errorHandler);
 var index_default = app;
 export {
