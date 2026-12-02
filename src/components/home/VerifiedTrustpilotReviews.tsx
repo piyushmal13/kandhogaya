@@ -19,8 +19,8 @@ const TRUSTPILOT_SCORE = 3.6;
 const VERIFIED_REVIEWS: ReadonlyArray<VerifiedTraderReview> = [
   {
     id: "rev-tp-1",
-    author: "Rohan Mehta",
-    deskFocus: "XAUUSD Intraday · Prop Evaluation",
+    author: "Prop Desk Account #401",
+    deskFocus: "XAUUSD Intraday · Risk Control",
     category: "Tradebook Pro",
     rating: 5,
     dateLabel: "Verified User",
@@ -30,8 +30,8 @@ const VERIFIED_REVIEWS: ReadonlyArray<VerifiedTraderReview> = [
   },
   {
     id: "rev-tp-2",
-    author: "Daniel K.",
-    deskFocus: "MT5 Automated Swing",
+    author: "Systems Client #118",
+    deskFocus: "MT5 Automated Execution",
     category: "Prop & Algo",
     rating: 4,
     dateLabel: "Verified Desk Client",
@@ -41,7 +41,7 @@ const VERIFIED_REVIEWS: ReadonlyArray<VerifiedTraderReview> = [
   },
   {
     id: "rev-tp-3",
-    author: "Arjun Nair",
+    author: "Session Member #294",
     deskFocus: "EURUSD / GBPUSD London Open",
     category: "Academy & Courses",
     rating: 4,
@@ -52,8 +52,8 @@ const VERIFIED_REVIEWS: ReadonlyArray<VerifiedTraderReview> = [
   },
   {
     id: "rev-tp-4",
-    author: "Tariq Al-Mansoor",
-    deskFocus: "ECN Scalping · EURUSD",
+    author: "ECN Desk Account #305",
+    deskFocus: "FX Execution · EURUSD",
     category: "Tradebook Pro",
     rating: 3,
     dateLabel: "Verified Reviewer",
@@ -63,8 +63,8 @@ const VERIFIED_REVIEWS: ReadonlyArray<VerifiedTraderReview> = [
   },
   {
     id: "rev-tp-5",
-    author: "Elena Petrova",
-    deskFocus: "Macro Swing & Gold",
+    author: "Macro Wire Reader #512",
+    deskFocus: "Yields & Precious Metals",
     category: "Academy & Courses",
     rating: 4,
     dateLabel: "Verified Reader",
@@ -74,7 +74,7 @@ const VERIFIED_REVIEWS: ReadonlyArray<VerifiedTraderReview> = [
   },
   {
     id: "rev-tp-6",
-    author: "Marcus Vance",
+    author: "Algorithmic Client #609",
     deskFocus: "MQL5 / Python Risk Systems",
     category: "Prop & Algo",
     rating: 4,

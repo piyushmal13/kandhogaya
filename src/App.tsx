@@ -34,7 +34,6 @@ const NewsArticleDetail = lazy(() => import("./pages/NewsArticleDetail").then(m 
 const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m => ({ default: m.EconomicCalendar })));
 const CalculatorsHub = lazy(() => import("./pages/CalculatorsHub").then(m => ({ default: m.CalculatorsHub })));
 const Community = lazy(() => import("./pages/Community").then(m => ({ default: m.Community })));
-const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
 const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
 const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default: m.Algorithms })));
@@ -100,9 +99,9 @@ const AnimatedRoutes = () => {
               <Route path="/webinars/:id" element={<WebinarDetail />} />
               <Route path="/academy" element={<Academy />} />
 
-              {/* Verified Brokers Directory, Partners & Custom Algo Engineering */}
-              <Route path="/brokers" element={<Brokers />} />
-              <Route path="/brokers/compare/:comparison" element={<Brokers />} />
+              {/* Institutional Desk & Custom Algo Engineering */}
+              <Route path="/brokers" element={<Navigate to="/pricing" replace />} />
+              <Route path="/brokers/compare/:comparison" element={<Navigate to="/pricing" replace />} />
               <Route path="/partners" element={<Partners />} />
               <Route path="/algorithms" element={<Algorithms />} />
               <Route path="/auditor" element={<Auditor />} />
@@ -121,11 +120,11 @@ const AnimatedRoutes = () => {
               <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/crm" element={<Admin />} />
-              <Route path="/crm" element={<Navigate to="/admin/crm" replace />} />
+              <Route path="/crm" element={<Admin />} />
 
               {/* Clean SEO Redirects for Retired Off-Business Paths */}
               <Route path="/markets" element={<Navigate to="/intelligence" replace />} />
-              <Route path="/accounts" element={<Navigate to="/brokers" replace />} />
+              <Route path="/accounts" element={<Navigate to="/pricing" replace />} />
               <Route path="/payments" element={<Navigate to="/pricing" replace />} />
               <Route path="/quantx" element={<Navigate to="/algorithms" replace />} />
               <Route path="/platforms" element={<Navigate to="/algorithms" replace />} />
@@ -134,12 +133,12 @@ const AnimatedRoutes = () => {
               <Route path="/courses" element={<Navigate to="/academy" replace />} />
               <Route path="/courses/:courseId" element={<Navigate to="/academy" replace />} />
               <Route path="/results" element={<Navigate to="/journal" replace />} />
-              <Route path="/b2b/liquidity" element={<Navigate to="/brokers" replace />} />
-              <Route path="/b2b/white-label" element={<Navigate to="/brokers" replace />} />
+              <Route path="/b2b/liquidity" element={<Navigate to="/partners" replace />} />
+              <Route path="/b2b/white-label" element={<Navigate to="/partners" replace />} />
               <Route path="/affiliate" element={<Navigate to="/partners" replace />} />
               <Route path="/hiring" element={<Navigate to="/about" replace />} />
               <Route path="/careers" element={<Navigate to="/about" replace />} />
-              <Route path="/broker-talent" element={<Navigate to="/brokers" replace />} />
+              <Route path="/broker-talent" element={<Navigate to="/partners" replace />} />
               <Route path="/agent" element={<Navigate to="/admin/crm" replace />} />
 
               {/* Legal Disclosures */}
@@ -157,7 +156,7 @@ const AnimatedRoutes = () => {
 function AppContent() {
   useReferral();
   const location = useLocation();
-  const isPlainLayout = ["/login", "/dashboard", "/admin", "/settings"].some((path) =>
+  const isPlainLayout = ["/login", "/dashboard", "/admin", "/crm", "/settings"].some((path) =>
     location.pathname.startsWith(path)
   );
 

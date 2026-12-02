@@ -57,6 +57,22 @@ export const SiteControlManager: React.FC = () => {
     alert_summary: "Direct WhatsApp & Telegram high-impact news alerts 15 minutes before CPI, FOMC & NFP.",
   });
 
+  const [emergencyBanner, setEmergencyBanner] = useState<{
+    enabled: boolean;
+    severity: "info" | "warning" | "emergency";
+    badge: string;
+    message: string;
+    cta_label: string;
+    cta_url: string;
+  }>({
+    enabled: false,
+    severity: "info",
+    badge: "DESK NOTICE",
+    message: "",
+    cta_label: "Open Calendar",
+    cta_url: "/calendar",
+  });
+
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
   const [subscribers, setSubscribers] = useState<ProAlertSubscriber[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -77,6 +93,7 @@ export const SiteControlManager: React.FC = () => {
         if (cfgJson.data.homepage) setHomepage(cfgJson.data.homepage);
         if (cfgJson.data.community) setCommunity(cfgJson.data.community);
         if (cfgJson.data.pro_alerts) setProAlerts(cfgJson.data.pro_alerts);
+        if (cfgJson.data.emergency_banner) setEmergencyBanner(cfgJson.data.emergency_banner);
       }
       const mediaJson = await mediaRes.json().catch(() => null);
       if (mediaRes.ok && Array.isArray(mediaJson?.data)) setMediaAssets(mediaJson.data);
@@ -100,7 +117,7 @@ export const SiteControlManager: React.FC = () => {
       const res = await fetch("/api/admin/site-config", {
         method: "PUT",
         headers: getAdminAuthHeaders(),
-        body: JSON.stringify({ homepage, community, pro_alerts: proAlerts }),
+        body: JSON.stringify({ homepage, community, pro_alerts: proAlerts, emergency_banner: emergencyBanner }),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success) {
@@ -316,6 +333,80 @@ export const SiteControlManager: React.FC = () => {
               onChange={(e) => setProAlerts((p) => ({ ...p, telegram_channel_url: e.target.value }))}
               className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
             />
+          </div>
+        </div>
+
+        {/* Emergency Windows & Live Global Alert Banner */}
+        <div className="space-y-4 border-t border-white/10 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-rose-300">
+                Emergency Window &amp; Live Global Banner
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Display high-priority market alerts, webinar live announcements, or maintenance notices across the live website immediately.
+              </p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 font-mono text-xs font-bold text-rose-200">
+              <input
+                type="checkbox"
+                checked={emergencyBanner.enabled}
+                onChange={(e) => setEmergencyBanner((p) => ({ ...p, enabled: e.target.checked }))}
+                className="accent-rose-400"
+              />
+              Enable Global Banner
+            </label>
+          </div>
+          <div className="grid gap-3 md:grid-cols-4">
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Severity</label>
+              <select
+                value={emergencyBanner.severity}
+                onChange={(e) =>
+                  setEmergencyBanner((p) => ({ ...p, severity: e.target.value as "info" | "warning" | "emergency" }))
+                }
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              >
+                <option value="info">Desk Info (Blue)</option>
+                <option value="warning">Market Alert (Amber)</option>
+                <option value="emergency">Emergency Window (Rose)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Badge Label</label>
+              <input
+                value={emergencyBanner.badge}
+                onChange={(e) => setEmergencyBanner((p) => ({ ...p, badge: e.target.value }))}
+                placeholder="LIVE BRIEFING"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Banner Message *</label>
+              <input
+                value={emergencyBanner.message}
+                onChange={(e) => setEmergencyBanner((p) => ({ ...p, message: e.target.value }))}
+                placeholder="FOMC Volatility Protocol Active — Spread spikes detected across XAUUSD..."
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">CTA Label</label>
+              <input
+                value={emergencyBanner.cta_label}
+                onChange={(e) => setEmergencyBanner((p) => ({ ...p, cta_label: e.target.value }))}
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">CTA Target URL</label>
+              <input
+                value={emergencyBanner.cta_url}
+                onChange={(e) => setEmergencyBanner((p) => ({ ...p, cta_url: e.target.value }))}
+                placeholder="/webinars or /calendar"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
           </div>
         </div>
       </form>

@@ -157,31 +157,31 @@ export const CompetitiveMatrix: React.FC = () => {
   const ifxStroke = circumference - (current.ifxScore / 100) * circumference;
 
   return (
-    <section className="border-b border-white/[0.10] bg-transparent px-4 py-14 sm:px-8 lg:px-10">
-      <div className="mx-auto max-w-[1440px] space-y-8">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <div className="max-w-2xl space-y-2">
-            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+    <section className="border-b border-white/[0.10] bg-transparent px-4 py-10 sm:px-8 lg:px-10">
+      <div className="mx-auto max-w-[1440px] space-y-5 sm:space-y-7">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+          <div className="max-w-2xl space-y-1.5">
+            <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
               <ShieldCheck className="h-3.5 w-3.5" /> Visual Performance Benchmark
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
+            <h2 className="text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
               Why Quantitative Traders Switch to IFXTrades
             </h2>
-            <p className="text-sm leading-relaxed text-[#CBD5E1]">
+            <p className="hidden sm:block text-sm leading-relaxed text-[#CBD5E1]">
               Interactive infrastructure comparison against legacy fragmented retail tools across cost, MT5 custody safety, newsroom depth, and code ownership.
             </p>
           </div>
 
           <Link
             to="/journal"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_22px_rgba(212,175,55,0.28)] transition hover:brightness-110 self-start lg:self-auto"
+            className="hidden sm:inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_22px_rgba(212,175,55,0.28)] transition hover:brightness-110 self-start lg:self-auto"
           >
             Explore Tradebook Pro $10 <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {/* Category Switcher Tabs */}
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        {/* Category Switcher Tabs — Single compact scrollable strip on phones */}
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
           {BENCHMARK_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = tab.id === current.id;
@@ -190,27 +190,71 @@ export const CompetitiveMatrix: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTabId(tab.id)}
-                className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-left transition cursor-pointer ${
+                className={`flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 sm:px-4 sm:py-3 text-left transition cursor-pointer ${
                   active
-                    ? "fi-terminal-card border-[#D4AF37] bg-[#14223D] text-white shadow-[0_10px_28px_rgba(212,175,55,0.2)]"
+                    ? "fi-terminal-card border-[#D4AF37] bg-[#14223D] text-white shadow-md"
                     : "border-white/[0.12] bg-[#0D121D] text-[#CBD5E1] hover:border-[#D4AF37]/50"
                 }`}
               >
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                  className={`flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg ${
                     active ? "bg-[#D4AF37]/20 text-[#D4AF37]" : "bg-white/[0.06] text-[#94A3B8]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
-                <span className="font-mono text-xs font-bold leading-tight">{tab.label}</span>
+                <span className="font-mono text-[11px] sm:text-xs font-bold whitespace-nowrap">{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Visual Arena Grid */}
-        <div className="grid gap-6 lg:grid-cols-[0.88fr_1.12fr] rounded-3xl border border-white/[0.12] bg-[#111C33]/92 p-6 sm:p-8 shadow-2xl">
+        {/* Compact Mobile Scorecard (< 1 Screen) + Desktop Rich Visual Arena */}
+        <div className="sm:hidden rounded-2xl border border-white/[0.12] bg-[#0D121D] p-4 space-y-3.5 shadow-md">
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                +{current.ifxScore - current.legacyScore} pt Edge vs Legacy
+              </div>
+              <h3 className="text-sm font-bold leading-snug text-white truncate">{current.headline}</h3>
+            </div>
+            <div className="shrink-0 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2.5 py-1.5 text-center font-mono">
+              <div className="text-sm font-black text-white tabular-nums leading-none">{current.ifxScore}/100</div>
+              <div className="text-[9px] text-[#D4AF37] uppercase mt-0.5">vs {current.legacyScore}</div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {current.metrics.map((metric) => (
+              <div key={`${current.id}-mob-${metric.title}`} className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-white truncate">{metric.title}</span>
+                  <span className="font-mono font-bold text-emerald-400 shrink-0">{metric.ifx}</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] to-[#10B981]"
+                    style={{ width: `${metric.ifxPct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between font-mono text-[10px] text-slate-400">
+                  <span>IFX: {metric.ifxPct}%</span>
+                  <span className="truncate pl-2">Legacy: {metric.legacy} ({metric.legacyPct}%)</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Link
+            to="/journal"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] font-mono text-xs font-bold uppercase tracking-wider text-[#06080D]"
+          >
+            Open Tradebook Pro <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {/* Desktop Rich Visual Arena Grid */}
+        <div className="hidden sm:grid gap-6 lg:grid-cols-[0.88fr_1.12fr] rounded-3xl border border-white/[0.12] bg-[#111C33]/92 p-6 sm:p-8 shadow-2xl">
           {/* Left Visual Score Gauge + Thesis */}
           <div className="flex flex-col justify-between gap-6 rounded-2xl border border-white/[0.10] bg-[#0B1325]/90 p-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-6">

@@ -45,9 +45,9 @@ const FOOTER_GROUPS: FooterGroup[] = [
     title: "Company",
     links: [
       { label: "About IFXTrades", to: "/about" },
-      { label: "Broker directory", to: "/brokers" },
       { label: "Partnerships", to: "/partners" },
       { label: "Contact", to: "/contact" },
+      { label: "Pricing & $10 Pass", to: "/pricing" },
     ],
   },
 ];
@@ -57,14 +57,13 @@ export const Footer: React.FC = () => (
     <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-8 lg:px-10">
       <div className="grid gap-10 border-b border-slate-300/60 pb-10 lg:grid-cols-[1.35fr_2fr]">
         <div className="max-w-md space-y-4">
-          <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden />
+          <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center">
             <span className="text-xl font-extrabold tracking-tight text-[#0F172A]">
               IFX<span className="text-[#B8860B]">Trades</span>
             </span>
           </Link>
           <p className="text-sm leading-7 text-[#334155]">
-            Independent digital financial software and market research publisher providing Crypto &amp; FX Tradebook analytics, custom MQL4/MQL5/Python engineering, quantitative risk calculators, and broker comparison infrastructure.
+            Independent digital financial software and market research publisher providing Crypto &amp; FX Tradebook analytics, custom MQL4/MQL5/Python engineering, quantitative risk calculators, and institutional macro research.
           </p>
           <div className="font-mono text-xs font-medium text-[#475569]">
             Independent Market Intelligence &amp; Quant Tools | Est. 2018

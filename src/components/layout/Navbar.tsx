@@ -9,7 +9,6 @@ const NAV_LINKS = [
   { name: "Calendar", path: "/calendar" },
   { name: "Tradebook", path: "/journal" },
   { name: "Calculators", path: "/calculators" },
-  { name: "Brokers", path: "/brokers" },
   { name: "Algos", path: "/algorithms" },
   { name: "Academy", path: "/academy" },
   { name: "Webinars", path: "/webinars" },
@@ -17,7 +16,8 @@ const NAV_LINKS = [
 ];
 
 export const Navbar: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, userProfile, logout } = useAuth();
+  const isProMember = Boolean(user && userProfile?.isPro);
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [theme, setTheme] = useState<"pearl" | "obsidian">(() => {
@@ -62,8 +62,7 @@ export const Navbar: React.FC = () => {
       }`}
     >
       <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
-        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.55)]" aria-hidden />
+        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center">
           <span className="text-lg font-extrabold tracking-[-0.03em] text-[#0F172A]">
             IFX<span className="text-[#B8860B]">Trades</span>
           </span>
@@ -118,12 +117,21 @@ export const Navbar: React.FC = () => {
           </Link>
           {user ? (
             <>
-              <Link
-                to="/journal?upgrade=pro"
-                className="fi-btn-gold inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-4 text-xs font-bold tracking-wide text-[#070B14] shadow-[0_6px_18px_rgba(212,175,55,0.28)] hover:brightness-105 active:scale-[0.97] transition"
-              >
-                Pro Pass $10
-              </Link>
+              {isProMember ? (
+                <Link
+                  to="/journal"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-emerald-600/35 bg-emerald-50 px-3.5 font-mono text-[11px] font-bold tracking-wide text-emerald-700"
+                >
+                  PRO DESK
+                </Link>
+              ) : (
+                <Link
+                  to="/journal?upgrade=pro"
+                  className="fi-btn-gold inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-4 text-xs font-bold tracking-wide text-[#070B14] shadow-[0_6px_18px_rgba(212,175,55,0.28)] hover:brightness-105 active:scale-[0.97] transition"
+                >
+                  Unlock Pro $10
+                </Link>
+              )}
               <Link
                 to="/journal"
                 className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-[#0F172A] hover:border-[#D4AF37]/50"
@@ -221,13 +229,23 @@ export const Navbar: React.FC = () => {
                 </Link>
               ))}
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-4">
-                <Link
-                  to="/journal?upgrade=pro"
-                  onClick={() => setIsOpen(false)}
-                  className="fi-btn-gold rounded-xl bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-3 py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-[#070B14]"
-                >
-                  Unlock Pro $10
-                </Link>
+                {isProMember ? (
+                  <Link
+                    to="/journal"
+                    onClick={() => setIsOpen(false)}
+                    className="rounded-xl border border-emerald-600/35 bg-emerald-50 px-3 py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-emerald-700"
+                  >
+                    PRO DESK ACTIVE
+                  </Link>
+                ) : (
+                  <Link
+                    to="/journal?upgrade=pro"
+                    onClick={() => setIsOpen(false)}
+                    className="fi-btn-gold rounded-xl bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-3 py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-[#070B14]"
+                  >
+                    Unlock Pro $10
+                  </Link>
+                )}
                 {user ? (
                   <button
                     type="button"

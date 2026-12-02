@@ -69,11 +69,12 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`,
   },
   "/brokers": {
-    title: "Verified Broker Audit Directory & Raw ECN Spread Benchmarks | IFXTrades",
-    h1: "Regulated Raw ECN Broker Directory & Execution Cost Benchmarks",
+    title: "Institutional Infrastructure & Pricing | IFXTrades",
+    h1: "IFXTrades Quantitative Software & Infrastructure",
     description:
-      "Compare ASIC, FCA, DFSA, and CySEC regulated brokers side-by-side on raw EURUSD spreads, XAUUSD pricing, round-turn commissions, and institutional execution terms.",
-    keywords: `${BASE_KEYWORDS}, regulated forex brokers, raw ECN spread comparison, IC Markets Vantage Pepperstone Exness`,
+      "Explore Tradebook Pro ($10/mo), Economic Calendar, Calculators, Academy, and Custom Algo Engineering.",
+    keywords: BASE_KEYWORDS,
+    robots: "noindex,follow",
   },
   "/calculators": {
     title: "10 Institutional Forex Calculators — Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
@@ -233,12 +234,12 @@ const DEFAULT_PRE_RENDER_NAV = `
   <nav aria-label="Primary sections">
     <ul>
       <li><a href="/journal">Tradebook Pro ($10/mo)</a></li>
-      <li><a href="/intelligence">Market Intelligence &amp; News</a></li>
+      <li><a href="/calculators">Trading Calculators</a></li>
       <li><a href="/calendar">Economic Calendar</a></li>
-      <li><a href="/calculators">10 Forex Calculators</a></li>
-      <li><a href="/auditor">Free Strategy Risk Auditor</a></li>
-      <li><a href="/brokers">Verified Broker Directory</a></li>
-      <li><a href="/academy">Academy &amp; Webinars</a></li>
+      <li><a href="/intelligence">Market Intelligence</a></li>
+      <li><a href="/academy">Trading Academy</a></li>
+      <li><a href="/webinars">Live Webinars</a></li>
+      <li><a href="/auditor">Strategy Risk Auditor</a></li>
       <li><a href="/algorithms">Custom Algo Engineering</a></li>
       <li><a href="/pricing">Pricing</a></li>
       <li><a href="/search">Search</a></li>
@@ -284,8 +285,10 @@ export function injectMetaTags(
 
   // Replace any static JSON-LD script blocks cleanly so Googlebot sees route-specific Sitelinks & schemas
   const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(jsonLdGraph)}</script>`;
+  // Inject crisp SSR shell styles into <head> so unhydrated crawler/slow-network HTML stays styled
+  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:112px 24px 64px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] p{color:#475569;max-width:720px;margin:0 0 24px;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
-  html = html.replace("</head>", `    ${jsonLdScript}\n  </head>`);
+  html = html.replace("</head>", `    ${jsonLdScript}\n    ${ssrCss}\n  </head>`);
 
   const safeTitle = escapeHtml(title);
   const safeAttrTitle = escapeAttr(title);

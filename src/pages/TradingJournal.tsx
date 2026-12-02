@@ -449,6 +449,8 @@ export const TradingJournal: React.FC = () => {
         fetch(`/api/payments/entitlement?email=${encodeURIComponent(user.email)}`).then((r) => (r.ok ? r.json() : null)),
       ]).then(([subRes, entRes]) => {
         if (!active) return;
+        const subOk = subRes.status === "fulfilled" && subRes.value?.success === true;
+        const entOk = entRes.status === "fulfilled" && entRes.value?.success === true;
         const unlocked =
           (subRes.status === "fulfilled" && subRes.value?.data?.unlocked) ||
           (entRes.status === "fulfilled" && entRes.value?.data?.unlocked);
@@ -456,6 +458,13 @@ export const TradingJournal: React.FC = () => {
           setProUnlocked(true);
           try {
             window.localStorage.setItem("ifx_tradebook_unlocked", "1");
+          } catch {
+            // Ignore
+          }
+        } else if (subOk && entOk && !userProfile?.isPro) {
+          setProUnlocked(false);
+          try {
+            window.localStorage.removeItem("ifx_tradebook_unlocked");
           } catch {
             // Ignore
           }
@@ -1135,6 +1144,9 @@ export const TradingJournal: React.FC = () => {
               </button>
             ) : (
               <>
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                  <ShieldCheck className="h-3.5 w-3.5" /> PRO DESK ACTIVE
+                </span>
                 <button
                   type="button"
                   disabled={reportSending}

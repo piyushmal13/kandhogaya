@@ -291,18 +291,3 @@ Open the **IFXTrades Tradebook** after every session: - Log every ticket immedia
     ]
   }
 ];
-
-export const ACADEMY_TRADER_REVIEWS: TraderReview[] = [
-  { name: "Rohan Mehta", focus: "XAUUSD Intraday", quote: "Track 1 alone fixed my position sizing before FOMC. Clean math without hype." },
-  { name: "Daniel K.", focus: "Prop Evaluation", quote: "Passed my 100k evaluation after adopting the 0.5% ATR risk cap and daily 2% lock." },
-  { name: "Arjun Nair", focus: "EURUSD / GBPUSD", quote: "The London-NY session handoff lesson stopped me from overtrading Asian chop." },
-  { name: "Marcus Vance", focus: "MQL5 Developer", quote: "White-box execution checklists are practical and easy to audit in code." },
-  { name: "Elena Petrova", focus: "Macro Swing", quote: "Connecting 2-year yield spreads to FX pairs gave my weekly bias real structure." },
-  { name: "Vikram Singh", focus: "Gold & Indices", quote: "No signal-selling nonsense. Just clear frameworks and repeatable risk rules." },
-  { name: "Tariq Al-Mansoor", focus: "ECN Execution", quote: "Spread + slippage breakdown saved me over 0.4 pips per round turn on scalps." },
-  { name: "Lucas Weber", focus: "Systematic FX", quote: "Monte Carlo drawdown testing humbled my backtest assumptions immediately." },
-  { name: "Priya Sharma", focus: "Prop Desk", quote: "The Tradebook integration with pre-news logging keeps my discipline consistent." },
-  { name: "Samir Patel", focus: "USDJPY / Macro", quote: "Real-yield correlation notes on XAUUSD and JPY are concise and actionable." },
-  { name: "Noah Lindqvist", focus: "Algorithmic", quote: "Named-pipe & webhook Tradebook sync works cleanly without sharing passwords." },
-  { name: "Karan Kapoor", focus: "Intraday FX", quote: "Simple, grounded lessons. The Q&A prompts test whether you actually understood it." }
-];

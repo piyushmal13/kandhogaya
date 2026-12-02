@@ -19,7 +19,7 @@
     />
     <meta name="author" content="IFXTrades" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-    <meta name="theme-color" content="#090F1E" />
+    <meta name="theme-color" content="#F8FAFC" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="IFX Tradebook" />
@@ -88,9 +88,6 @@
     <!-- Preconnect to critical origins -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-    <!-- Preload logo (above-fold LCP optimization) -->
-    <link rel="preload" href="/logo.png" as="image" type="image/png" fetchpriority="high" />
 
     <!-- Google Fonts — Inter + Outfit + DM Serif + IBM Plex Mono -->
     <link 
@@ -166,7 +163,25 @@
           "name": "IFXTrades",
           "publisher": {
             "@id": "https://www.ifxtrades.com/#organization"
+          },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://www.ifxtrades.com/search?q={search_term_string}",
+            "query-input": "required name=search_term_string"
           }
+        },
+        {
+          "@type": "ItemList",
+          "@id": "https://www.ifxtrades.com/#sitelinks",
+          "name": "IFXTrades Core Platform Sections",
+          "itemListElement": [
+            { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },
+            { "@type": "SiteNavigationElement", "position": 2, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },
+            { "@type": "SiteNavigationElement", "position": 3, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },
+            { "@type": "SiteNavigationElement", "position": 5, "name": "Trading Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },
+            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" }
+          ]
         }
       ]
     }
@@ -187,7 +202,7 @@
       });
     </script>
   </head>
-  <body>
+  <body style="background-color:#f8fafc;color:#0f172a;margin:0;">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

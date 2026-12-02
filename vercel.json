@@ -52,19 +52,19 @@
   "rewrites": [
     {
       "source": "/llms.txt",
-      "destination": "/api/seo/llms.txt"
+      "destination": "/api?__seo_special=llms.txt"
     },
     {
       "source": "/llms-full.txt",
-      "destination": "/api/seo/llms-full.txt"
+      "destination": "/api?__seo_special=llms-full.txt"
     },
     {
       "source": "/news-sitemap.xml",
-      "destination": "/api/seo/news-sitemap.xml"
+      "destination": "/api?__seo_special=news-sitemap.xml"
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/seo/sitemap.xml"
+      "destination": "/api?__seo_special=sitemap.xml"
     },
     {
       "source": "/api/(.*)",
@@ -79,8 +79,8 @@
       "destination": "https://fjvuzgkctuwmkhajmgeo.supabase.co/:path*"
     },
     {
-      "source": "/((?!api/|go/|assets/|generated/|supabase-proxy/|.*\\.[a-zA-Z0-9]{2,6}$).*)",
-      "destination": "/api/seo/render?path=/$1"
+      "source": "/((?!api|go/|assets/|generated/|supabase-proxy/|.*\\.[a-zA-Z0-9]{2,6}$).*)",
+      "destination": "/api?__seo_path=/$1"
     }
   ],
   "functions": {

@@ -462,7 +462,7 @@ export const Intelligence: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   {([
                     { id: "all", label: "All Saved News" },
                     { id: "latest", label: "Latest (12h)" },
@@ -474,17 +474,17 @@ export const Intelligence: React.FC = () => {
                         key={w.id}
                         type="button"
                         onClick={() => setWindowMode(w.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-semibold transition cursor-pointer ${
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 font-mono text-xs font-semibold transition cursor-pointer ${
                           activeWin
-                            ? "border border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#38BDF8]"
-                            : "border border-white/10 bg-[#121D34]/75 text-[#CBD5E1] hover:border-white/25 hover:text-white"
+                            ? "border border-[#D4AF37] bg-[#D4AF37] text-[#06080D] font-bold shadow-sm"
+                            : "border border-white/15 bg-[#0D121D] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                         }`}
                       >
-                        <Archive className="h-3 w-3" /> {w.label}
+                        <Archive className="h-3.5 w-3.5" /> {w.label}
                       </button>
                     );
                   })}
-                  <span className="ml-1 font-mono text-[10px] text-[#94A3B8]">
+                  <span className="ml-1 font-mono text-[11px] text-[#94A3B8]">
                     {archiveTotal} indexed brief{archiveTotal === 1 ? "" : "s"}
                   </span>
                 </div>
@@ -503,12 +503,12 @@ export const Intelligence: React.FC = () => {
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
                       placeholder="Search archive: XAUUSD, FOMC, CPI..."
-                      className="h-9 w-full rounded-lg border border-white/15 bg-[#121D34]/90 pr-3 pl-8 text-xs text-white placeholder:text-[#94A3B8] focus:border-[#D4AF37] focus:outline-none"
+                      className="h-9 w-full rounded-lg border border-white/15 bg-[#0D121D] pr-3 pl-8 text-xs text-white placeholder:text-[#94A3B8] focus:border-[#D4AF37] focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="h-9 shrink-0 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 font-mono text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+                    className="h-9 shrink-0 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-4 font-mono text-xs font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition cursor-pointer"
                   >
                     Filter
                   </button>

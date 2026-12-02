@@ -91,6 +91,16 @@ async function startServer() {
   apiRouter.use(["/admin", "/crm", "/v2/crm"], attachCrmPrincipal);
 
   // Image proxy — streams external news/webinar images through Vercel (with wsrv CDN fallback) to bypass hotlink/403 blocks
+  apiRouter.get("/", async (req, res) => {
+    const special = typeof req.query.__seo_special === "string" ? req.query.__seo_special.trim() : "";
+    if (special === "sitemap.xml") return SeoController.getSitemapXml(req, res);
+    if (special === "news-sitemap.xml") return SeoController.getNewsSitemapXml(req, res);
+    if (special === "llms.txt" || special === "llms-full.txt") return SeoController.getLlmsTxt(req, res);
+    if (typeof req.query.__seo_path === "string" || typeof req.query.path === "string") {
+      return SeoController.renderPageHtml(req, res);
+    }
+    return res.status(200).json({ success: true, status: "ok", gateway: "IFXTrades API" });
+  });
   apiRouter.get("/img-proxy", handleImageProxy);
 
   // System

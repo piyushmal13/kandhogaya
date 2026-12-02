@@ -321,30 +321,28 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
 
       {/* 1. Live Countdown Catalyst Hero */}
       {nextHighEvent && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#090D15] to-[#0D121D] border border-[#D4AF37]/30 p-6 shadow-2xl">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-[#D4AF37]/5 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
+        <div className="relative overflow-hidden rounded-2xl bg-[#0D121D] border border-[#D4AF37]/35 p-5 sm:p-6 shadow-md">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 relative z-10">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-xs font-bold uppercase tracking-wider">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-[11px] font-bold uppercase tracking-wider">
                 <Flame className="w-3.5 h-3.5 text-rose-400" />
                 Immediate High-Impact Catalyst
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                 {CURRENCY_FLAGS[nextHighEvent.currency] || "🌐"} {nextHighEvent.currency} - {nextHighEvent.title}
               </h2>
-              <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-white/60">
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-white/60">
                 <span>Release: {formatEventDate(nextHighEvent.scheduled_at)} | {formatEventTime(nextHighEvent.scheduled_at)}</span>
-                <span className="text-[#D4AF37]">Expected Volatility: {nextHighEvent.volatilityPips || "40-80 pips"}</span>
+                <span className="text-[#D4AF37] font-semibold">Expected Volatility: {nextHighEvent.volatilityPips || "40-80 pips"}</span>
                 {nextHighEvent.forecast && <span>Forecast: <strong className="text-white">{nextHighEvent.forecast}</strong></span>}
                 {nextHighEvent.previous && <span>Prior: <strong className="text-white">{nextHighEvent.previous}</strong></span>}
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
-              <div className="px-5 py-3 rounded-xl bg-[#06080D]/90 border border-white/10 text-center">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-white/40">Catalyst Timer</div>
-                <div className="text-xl sm:text-2xl font-mono font-black text-[#D4AF37] tracking-wider">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="px-4 py-2.5 rounded-xl bg-[#06080D]/80 border border-white/10 text-center">
+                <div className="text-[10px] font-mono uppercase tracking-widest text-white/50">Catalyst Timer</div>
+                <div className="text-lg sm:text-xl font-mono font-black text-[#D4AF37] tracking-wider tabular-nums">
                   {countdown}
                 </div>
               </div>
@@ -353,15 +351,15 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
                 href={buildGoogleCalendarUrl(nextHighEvent)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/15 text-white font-semibold text-xs uppercase tracking-wider transition-all flex items-center gap-2"
+                className="inline-flex h-10 items-center gap-2 px-4 rounded-xl bg-[#06080D]/80 hover:border-[#D4AF37]/50 border border-white/15 text-white font-semibold text-xs uppercase tracking-wider transition-all"
               >
                 <CalendarPlus className="w-4 h-4 text-[#D4AF37]" />
-                Add to Google Calendar
+                Add to Google Cal
               </a>
 
               <Link
-                to="/tradebook"
-                className="px-5 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg shadow-[#D4AF37]/20 cursor-pointer"
+                to="/journal"
+                className="inline-flex h-10 items-center gap-2 px-5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-wider transition-all shadow-sm cursor-pointer"
               >
                 Log Pre-News SL
                 <ArrowUpRight className="w-4 h-4" />
@@ -457,26 +455,35 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
 
           {/* Impact Selector */}
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-white/40">Volatility Impact:</span>
+            <span className="text-[11px] font-mono text-white/50">Volatility Impact:</span>
             <button
               onClick={() => setImpactFilter("ALL")}
-              className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold cursor-pointer ${impactFilter === "ALL" ? "bg-white/20 text-white" : "text-white/40 hover:text-white"
-                }`}
+              className={`px-3 py-1 rounded-md text-xs font-mono font-bold cursor-pointer border transition ${
+                impactFilter === "ALL"
+                  ? "bg-[#D4AF37] text-[#06080D] border-[#D4AF37]"
+                  : "bg-white/[0.03] border-white/10 text-white/60 hover:text-white"
+              }`}
             >
               All
             </button>
             <button
               onClick={() => setImpactFilter("high")}
-              className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold flex items-center gap-1 cursor-pointer ${impactFilter === "high" ? "bg-rose-500/20 text-rose-400 border border-rose-500/40" : "text-rose-400/60 hover:text-rose-400"
-                }`}
+              className={`px-3 py-1 rounded-md text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer border transition ${
+                impactFilter === "high"
+                  ? "bg-rose-500/15 text-rose-400 border-rose-500/45"
+                  : "bg-white/[0.03] border-white/10 text-rose-400/75 hover:border-rose-500/35"
+              }`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
               High
             </button>
             <button
               onClick={() => setImpactFilter("medium")}
-              className={`px-2.5 py-1 rounded-md text-xs font-mono font-bold flex items-center gap-1 cursor-pointer ${impactFilter === "medium" ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" : "text-amber-400/60 hover:text-amber-400"
-                }`}
+              className={`px-3 py-1 rounded-md text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer border transition ${
+                impactFilter === "medium"
+                  ? "bg-amber-500/15 text-amber-400 border-amber-500/45"
+                  : "bg-white/[0.03] border-white/10 text-amber-400/75 hover:border-amber-500/35"
+              }`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
               Medium
@@ -733,7 +740,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
         )}
 
         {/* Calendar Footer Funnel Action */}
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#D4AF37]/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl bg-[#0D121D] border border-[#D4AF37]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#D4AF37] flex items-center gap-2">
               <ShieldAlert className="w-4 h-4" />
@@ -746,15 +753,15 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/algorithms"
-              className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-mono text-xs uppercase tracking-wider font-bold transition-all"
+              className="inline-flex h-10 items-center px-4 rounded-xl bg-white/[0.04] hover:border-[#D4AF37]/50 border border-white/15 text-white font-mono text-xs uppercase tracking-wider font-bold transition-all"
             >
               Custom Algos
             </Link>
             <Link
               to="/webinars"
-              className="px-4 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-mono text-xs uppercase tracking-wider font-black hover:bg-[#e6c86e] transition-all shadow-md shadow-[#D4AF37]/20"
+              className="inline-flex h-10 items-center px-4 rounded-xl bg-[#D4AF37] text-[#06080D] font-mono text-xs uppercase tracking-wider font-black hover:bg-[#e6c86e] transition-all shadow-sm"
             >
-              Sunday Webinar
+              Live Webinars
             </Link>
           </div>
         </div>

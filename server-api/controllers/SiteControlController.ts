@@ -35,10 +35,20 @@ export interface ProAlertsSiteConfig {
   alert_summary: string;
 }
 
+export interface EmergencyBannerConfig {
+  enabled: boolean;
+  severity: "info" | "warning" | "emergency";
+  badge: string;
+  message: string;
+  cta_label: string;
+  cta_url: string;
+}
+
 export interface FullSiteConfig {
   homepage: HomepageSiteConfig;
   community: CommunitySiteConfig;
   pro_alerts: ProAlertsSiteConfig;
+  emergency_banner: EmergencyBannerConfig;
 }
 
 export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
@@ -68,6 +78,14 @@ export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
     whatsapp_channel_url: "https://chat.whatsapp.com/IFXTradesProAlerts",
     telegram_channel_url: "https://t.me/ifxtrades_pro_alerts",
     alert_summary: "Direct WhatsApp & Telegram high-impact news alerts 15 minutes before CPI, FOMC & NFP.",
+  },
+  emergency_banner: {
+    enabled: false,
+    severity: "info",
+    badge: "DESK NOTICE",
+    message: "",
+    cta_label: "Open Calendar",
+    cta_url: "/calendar",
   },
 };
 
@@ -145,12 +163,18 @@ function mergeSiteConfig(partial: Partial<FullSiteConfig>): FullSiteConfig {
     homepage: mergedHomepage,
     community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord(partial.community) },
     pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord(partial.pro_alerts) },
+    emergency_banner: { ...DEFAULT_SITE_CONFIG.emergency_banner, ...asRecord(partial.emergency_banner) },
   };
 }
 
 let inMemoryConfig: FullSiteConfig = mergeSiteConfig({});
+let inMemoryCachedAt = 0;
+const SITE_CONFIG_CACHE_TTL_MS = 15_000;
 
-async function readSiteConfigFromStorage(): Promise<FullSiteConfig> {
+async function readSiteConfigFromStorage(bypassCache = false): Promise<FullSiteConfig> {
+  if (!bypassCache && inMemoryCachedAt > 0 && Date.now() - inMemoryCachedAt < SITE_CONFIG_CACHE_TTL_MS) {
+    return inMemoryConfig;
+  }
   try {
     const client = await ensureSiteControlTables();
     if (client) {
@@ -166,6 +190,7 @@ async function readSiteConfigFromStorage(): Promise<FullSiteConfig> {
       }
       if (Object.keys(partial).length > 0) {
         inMemoryConfig = mergeSiteConfig(partial as Partial<FullSiteConfig>);
+        inMemoryCachedAt = Date.now();
         return inMemoryConfig;
       }
     }
@@ -182,6 +207,7 @@ async function readSiteConfigFromStorage(): Promise<FullSiteConfig> {
     if (data?.value) {
       const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
       inMemoryConfig = mergeSiteConfig(parsed as Partial<FullSiteConfig>);
+      inMemoryCachedAt = Date.now();
     }
   } catch {
     // use memory/default fallback
@@ -194,6 +220,7 @@ export class SiteControlController {
   static async getPublicSiteConfig(_req: Request, res: Response): Promise<void> {
     try {
       const config = await readSiteConfigFromStorage();
+      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=60");
       res.status(200).json({ success: true, data: config, error: null, meta: {} });
     } catch {
       res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });
@@ -204,7 +231,7 @@ export class SiteControlController {
     if (!(await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] }))) {
       return;
     }
-    const config = await readSiteConfigFromStorage();
+    const config = await readSiteConfigFromStorage(true);
     res.status(200).json({ success: true, data: config, error: null, meta: {} });
   }
 
@@ -213,14 +240,16 @@ export class SiteControlController {
       return;
     }
     try {
-      const current = await readSiteConfigFromStorage();
+      const current = await readSiteConfigFromStorage(true);
       const body = asRecord(req.body);
       const nextConfig = mergeSiteConfig({
         homepage: { ...current.homepage, ...asRecord(body.homepage) } as HomepageSiteConfig,
         community: { ...current.community, ...asRecord(body.community) } as CommunitySiteConfig,
         pro_alerts: { ...current.pro_alerts, ...asRecord(body.pro_alerts) } as ProAlertsSiteConfig,
+        emergency_banner: { ...current.emergency_banner, ...asRecord(body.emergency_banner) } as EmergencyBannerConfig,
       });
       inMemoryConfig = nextConfig;
+      inMemoryCachedAt = Date.now();
       const nowIso = new Date().toISOString();
 
       const client = await ensureSiteControlTables();
@@ -238,6 +267,10 @@ export class SiteControlController {
             {
               sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('pro_alerts', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
               args: [JSON.stringify(nextConfig.pro_alerts), nowIso],
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('emergency_banner', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.emergency_banner), nowIso],
             },
           ],
           "write"

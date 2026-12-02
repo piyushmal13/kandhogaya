@@ -8898,6 +8898,70 @@ async function validateImageUrl(url) {
     return false;
   }
 }
+async function searchOpenversePhotos(query, limit = 6) {
+  const cleanQuery = query.trim();
+  if (!cleanQuery)
+    return [];
+  const cacheKey = `openverse:${cleanQuery.toLowerCase()}:${limit}`;
+  const client = await getMediaCacheClient();
+  if (client) {
+    try {
+      const cached = await client.execute({
+        sql: `SELECT payload_json, updated_at FROM media_asset_cache WHERE cache_key = ? LIMIT 1`,
+        args: [cacheKey]
+      });
+      if (cached.rows.length > 0) {
+        const updatedAt = readRowString(cached.rows[0], "updated_at");
+        const payloadJson = readRowString(cached.rows[0], "payload_json");
+        if (updatedAt && payloadJson && Date.now() - Date.parse(updatedAt) < UNSPLASH_CACHE_TTL_MS) {
+          const parsed = parseCachedPhotos(payloadJson);
+          if (parsed)
+            return parsed;
+        }
+      }
+    } catch {
+    }
+  }
+  try {
+    const endpoint = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(cleanQuery)}&aspect_ratio=wide&page_size=${limit}`;
+    const res = await fetch(endpoint, {
+      method: "GET",
+      headers: { "User-Agent": "IFXTrades-NewsDesk/1.0", Accept: "application/json" },
+      signal: AbortSignal.timeout(5e3)
+    });
+    if (!res.ok)
+      return [];
+    const json = await res.json();
+    if (!isRecord(json) || !Array.isArray(json.results))
+      return [];
+    const photos = [];
+    for (const row of json.results) {
+      if (!isRecord(row))
+        continue;
+      const url = extractString(row, "url");
+      if (!url.startsWith("https://"))
+        continue;
+      photos.push({
+        id: extractString(row, "id") || `ov-${photos.length}`,
+        url,
+        thumbUrl: extractString(row, "thumbnail") || url,
+        alt: extractString(row, "title") || cleanQuery,
+        photographer: extractString(row, "creator") || "Openverse Contributor",
+        photographerUrl: extractString(row, "creator_url") || extractString(row, "foreign_landing_url") || "https://openverse.org"
+      });
+    }
+    if (client && photos.length > 0) {
+      client.execute({
+        sql: `INSERT INTO media_asset_cache (cache_key, payload_json, updated_at) VALUES (?, ?, ?) ON CONFLICT(cache_key) DO UPDATE SET payload_json = excluded.payload_json, updated_at = excluded.updated_at`,
+        args: [cacheKey, JSON.stringify(photos), (/* @__PURE__ */ new Date()).toISOString()]
+      }).catch(() => {
+      });
+    }
+    return photos;
+  } catch {
+    return [];
+  }
+}
 async function resolveTopicEditorialImage(category, headline, symbol, source) {
   const normalizedCategory = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
   const baseQuery = CATEGORY_UNSPLASH_QUERY_MAP.get(normalizedCategory) ?? DEFAULT_UNSPLASH_QUERY;
@@ -8907,6 +8971,12 @@ async function resolveTopicEditorialImage(category, headline, symbol, source) {
   if (photos.length === 0 && visualHint) {
     photos = await searchUnsplashPhotos(baseQuery, 10);
   }
+  let viaOpenverse = false;
+  if (photos.length === 0) {
+    const topicQuery = visualHint || baseQuery.split(" ").slice(0, 3).join(" ");
+    photos = await searchOpenversePhotos(topicQuery, 6);
+    viaOpenverse = photos.length > 0;
+  }
   if (photos.length === 0) {
     return {
       imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
@@ -8915,17 +8985,24 @@ async function resolveTopicEditorialImage(category, headline, symbol, source) {
   }
   const seed = (headline || "").trim().toLowerCase();
   const selectedIndex = seed ? fnv1aHash(seed) % photos.length : 0;
-  const selected = photos[selectedIndex] || photos[0];
-  if (!selected || !selected.url.startsWith("https://")) {
+  const candidateOrder = [photos[selectedIndex], ...photos.filter((_, idx) => idx !== selectedIndex)].filter(Boolean);
+  for (const selected of candidateOrder.slice(0, 3)) {
+    if (!selected || !selected.url.startsWith("https://"))
+      continue;
+    if (viaOpenverse) {
+      const ok3 = await validateImageUrl(selected.url).catch(() => false);
+      if (!ok3)
+        continue;
+    }
     return {
-      imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
-      attribution: "IFXTrades Desk Dynamic Visual"
+      imageUrl: selected.url,
+      attribution: viaOpenverse ? `Photo by ${selected.photographer} (CC Media)` : `Photo by ${selected.photographer} on Unsplash`,
+      attributionUrl: selected.photographerUrl
     };
   }
   return {
-    imageUrl: selected.url,
-    attribution: `Photo by ${selected.photographer} on Unsplash`,
-    attributionUrl: selected.photographerUrl
+    imageUrl: buildDynamicNewsCoverUrl({ headline, category: normalizedCategory, symbol, source }),
+    attribution: "IFXTrades Desk Dynamic Visual"
   };
 }
 
@@ -9190,7 +9267,7 @@ var CACHE_KEY = "live_news_wire_v2";
 var CACHE_TTL_MS3 = 12 * 60 * 1e3;
 var MAX_WIRE_ITEMS = 60;
 var MAX_ITEMS_PER_FEED = 8;
-var MAX_OG_ENRICHMENTS = 8;
+var MAX_OG_ENRICHMENTS = 18;
 var MAX_FULL_BODY_CHARS = 2400;
 var RSS_TIMEOUT_MS = 5e3;
 var FINNHUB_TIMEOUT_MS = 6e3;
@@ -12785,7 +12862,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     />\r
     <meta name="author" content="IFXTrades" />\r
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
-    <meta name="theme-color" content="#090F1E" />\r
+    <meta name="theme-color" content="#F8FAFC" />\r
     <meta name="apple-mobile-web-app-capable" content="yes" />\r
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\r
     <meta name="apple-mobile-web-app-title" content="IFX Tradebook" />\r
@@ -12854,9 +12931,6 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <!-- Preconnect to critical origins -->\r
     <link rel="preconnect" href="https://fonts.googleapis.com" />\r
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\r
-\r
-    <!-- Preload logo (above-fold LCP optimization) -->\r
-    <link rel="preload" href="/logo.png" as="image" type="image/png" fetchpriority="high" />\r
 \r
     <!-- Google Fonts \u2014 Inter + Outfit + DM Serif + IBM Plex Mono -->\r
     <link \r
@@ -12932,7 +13006,25 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "name": "IFXTrades",\r
           "publisher": {\r
             "@id": "https://www.ifxtrades.com/#organization"\r
+          },\r
+          "potentialAction": {\r
+            "@type": "SearchAction",\r
+            "target": "https://www.ifxtrades.com/search?q={search_term_string}",\r
+            "query-input": "required name=search_term_string"\r
           }\r
+        },\r
+        {\r
+          "@type": "ItemList",\r
+          "@id": "https://www.ifxtrades.com/#sitelinks",\r
+          "name": "IFXTrades Core Platform Sections",\r
+          "itemListElement": [\r
+            { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },\r
+            { "@type": "SiteNavigationElement", "position": 2, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
+            { "@type": "SiteNavigationElement", "position": 3, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
+            { "@type": "SiteNavigationElement", "position": 5, "name": "Trading Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
+            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" }\r
+          ]\r
         }\r
       ]\r
     }\r
@@ -12952,16 +13044,16 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         send_page_view: true\r
       });\r
     </script>\r
-    <script type="module" crossorigin src="/assets/index-BuiEo79t.js"></script>
+    <script type="module" crossorigin src="/assets/index-CtspKK_W.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CQX3XmfL.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-amkXa6GE.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-oqD3r11W.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CCjG-Zdg.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-Co6WisMI.css">
   </head>\r
-  <body>\r
+  <body style="background-color:#f8fafc;color:#0f172a;margin:0;">\r
     <div id="root"></div>\r\r
   </body>\r
 </html>\r
@@ -13022,51 +13114,62 @@ var websiteSchema = () => ({
 });
 var siteNavigationSchema = () => ({
   "@context": "https://schema.org",
-  "@graph": [
+  "@type": "ItemList",
+  "@id": `${SITE_URL}/#sitelinks`,
+  name: "IFXTrades Core Platforms & Tools",
+  itemListElement: [
     {
       "@type": "SiteNavigationElement",
-      name: "Tradebook Pro ($10/mo)",
-      description: "Automated MT5 execution journal, Mae/Mfe forensics, AI execution debriefs, and pre-news risk guardrails.",
+      position: 1,
+      name: "Tradebook Pro",
+      description: "Automated MT5 execution journal, MAE/MFE forensics, AI execution debriefs, and pre-news risk guardrails.",
       url: `${SITE_URL}/journal`
     },
     {
       "@type": "SiteNavigationElement",
-      name: "Market Intelligence & News",
-      description: "Live FX, Gold (XAUUSD), and central bank macro analysis with scenario levels and FAQ briefs.",
-      url: `${SITE_URL}/intelligence`
+      position: 2,
+      name: "Trading Calculators",
+      description: "Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.",
+      url: `${SITE_URL}/calculators`
     },
     {
       "@type": "SiteNavigationElement",
+      position: 3,
       name: "Economic Calendar",
       description: "Live CPI, FOMC, NFP, ECB, and BoJ high-impact release schedule with real-time countdowns.",
       url: `${SITE_URL}/calendar`
     },
     {
       "@type": "SiteNavigationElement",
-      name: "10 Forex Calculators",
-      description: "Position size, pip value, margin, prop-firm drawdown, Kelly edge, and swap calculators.",
-      url: `${SITE_URL}/calculators`
+      position: 4,
+      name: "Market Intelligence",
+      description: "Live FX, Gold (XAUUSD), Crypto & central bank macro analysis with scenario levels and FAQ briefs.",
+      url: `${SITE_URL}/intelligence`
     },
     {
       "@type": "SiteNavigationElement",
-      name: "Free Strategy Risk Auditor",
-      description: "Automated MQL4, MQL5, Python, and PineScript risk auditing for <4.5% prop-firm compliance.",
-      url: `${SITE_URL}/auditor`
-    },
-    {
-      "@type": "SiteNavigationElement",
-      name: "Verified Broker Directory",
-      description: "Compare regulated raw ECN broker spreads, commissions, and execution specifications side-by-side.",
-      url: `${SITE_URL}/brokers`
-    },
-    {
-      "@type": "SiteNavigationElement",
-      name: "Trading Academy & Webinars",
-      description: "100% free Track 01 trading manual, sponsored macro briefings, and quantitative workshops.",
+      position: 5,
+      name: "Trading Academy",
+      description: "Structured lesson-by-lesson quantitative FX & Gold curriculum free on Track 01.",
       url: `${SITE_URL}/academy`
     },
     {
       "@type": "SiteNavigationElement",
+      position: 6,
+      name: "Live Webinars",
+      description: "Sponsored institutional briefings covering central bank policy shifts and systematic execution workshops.",
+      url: `${SITE_URL}/webinars`
+    },
+    {
+      "@type": "SiteNavigationElement",
+      position: 7,
+      name: "Strategy Risk Auditor",
+      description: "Free MQL4, MQL5, Python, and PineScript risk auditing for prop-firm drawdown compliance.",
+      url: `${SITE_URL}/auditor`
+    },
+    {
+      "@type": "SiteNavigationElement",
+      position: 8,
       name: "Custom Algo Engineering",
       description: "Bespoke client-specified MQL4, MQL5, Python, PineScript, and cTrader software engineering.",
       url: `${SITE_URL}/algorithms`
@@ -13191,10 +13294,11 @@ var routeMetaMap = {
     keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`
   },
   "/brokers": {
-    title: "Verified Broker Audit Directory & Raw ECN Spread Benchmarks | IFXTrades",
-    h1: "Regulated Raw ECN Broker Directory & Execution Cost Benchmarks",
-    description: "Compare ASIC, FCA, DFSA, and CySEC regulated brokers side-by-side on raw EURUSD spreads, XAUUSD pricing, round-turn commissions, and institutional execution terms.",
-    keywords: `${BASE_KEYWORDS}, regulated forex brokers, raw ECN spread comparison, IC Markets Vantage Pepperstone Exness`
+    title: "Institutional Infrastructure & Pricing | IFXTrades",
+    h1: "IFXTrades Quantitative Software & Infrastructure",
+    description: "Explore Tradebook Pro ($10/mo), Economic Calendar, Calculators, Academy, and Custom Algo Engineering.",
+    keywords: BASE_KEYWORDS,
+    robots: "noindex,follow"
   },
   "/calculators": {
     title: "10 Institutional Forex Calculators \u2014 Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
@@ -13333,12 +13437,12 @@ var DEFAULT_PRE_RENDER_NAV = `
   <nav aria-label="Primary sections">
     <ul>
       <li><a href="/journal">Tradebook Pro ($10/mo)</a></li>
-      <li><a href="/intelligence">Market Intelligence &amp; News</a></li>
+      <li><a href="/calculators">Trading Calculators</a></li>
       <li><a href="/calendar">Economic Calendar</a></li>
-      <li><a href="/calculators">10 Forex Calculators</a></li>
-      <li><a href="/auditor">Free Strategy Risk Auditor</a></li>
-      <li><a href="/brokers">Verified Broker Directory</a></li>
-      <li><a href="/academy">Academy &amp; Webinars</a></li>
+      <li><a href="/intelligence">Market Intelligence</a></li>
+      <li><a href="/academy">Trading Academy</a></li>
+      <li><a href="/webinars">Live Webinars</a></li>
+      <li><a href="/auditor">Strategy Risk Auditor</a></li>
       <li><a href="/algorithms">Custom Algo Engineering</a></li>
       <li><a href="/pricing">Pricing</a></li>
       <li><a href="/search">Search</a></li>
@@ -13367,8 +13471,10 @@ function injectMetaTags(html, reqPath, override) {
     ...override?.extraSchemas || []
   ];
   const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(jsonLdGraph)}</script>`;
+  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:112px 24px 64px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] p{color:#475569;max-width:720px;margin:0 0 24px;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
   html = html.replace("</head>", `    ${jsonLdScript}
+    ${ssrCss}
   </head>`);
   const safeTitle = escapeHtml(title);
   const safeAttrTitle = escapeAttr(title);
@@ -13472,17 +13578,16 @@ function buildLlmsSummary(full) {
     `- [10 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, and ATR stop calculators.`,
     `- [Strategy Risk Auditor](${SITE_ORIGIN}/auditor): Automated MQL4/MQL5/Pine/Python risk audit for prop-firm <4.5% drawdown survival.`,
     `- [Custom Algorithm Engineering](${SITE_ORIGIN}/algorithms): Client-specified bespoke MQL4, MQL5, Python, TradingView PineScript & cTrader cBot development with transparent rule sign-off.`,
-    `- [Verified Broker Audit Directory](${SITE_ORIGIN}/brokers): Raw ECN spreads, round-turn commission comparisons & regulatory license lookups across ASIC, FCA, DFSA, and CySEC.`,
-    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual plus live sponsored webinars.`,
-    `- [Universal Search](${SITE_ORIGIN}/search): Instant search across intelligence briefings, tools, calculators, and brokers.`,
+    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual.`,
+    `- [Live Sponsored Webinars](${SITE_ORIGIN}/webinars): Scheduled institutional macro breakdowns and Q&A workshops.`,
+    `- [Universal Search](${SITE_ORIGIN}/search): Instant search across intelligence briefings, tools, calculators, and academy lessons.`,
     "",
     "## High-Intent Programmatic Tools",
+    `- [Crypto Perpetuals & Liquidation Calculator](${SITE_ORIGIN}/calculators/crypto)`,
     `- [XAUUSD Gold Position Size Calculator](${SITE_ORIGIN}/calculators/lot/xauusd)`,
     `- [EURUSD Lot Size Calculator](${SITE_ORIGIN}/calculators/lot/eurusd)`,
     `- [GBPUSD Position Size Calculator](${SITE_ORIGIN}/calculators/lot/gbpusd)`,
     `- [USDJPY Pip & Lot Calculator](${SITE_ORIGIN}/calculators/lot/usdjpy)`,
-    `- [Vantage Markets vs IC Markets Raw Spreads](${SITE_ORIGIN}/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing)`,
-    `- [Exness vs Pepperstone Execution Comparison](${SITE_ORIGIN}/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk)`,
     `- [USD High-Impact News Calendar](${SITE_ORIGIN}/calendar/usd)`,
     `- [XAUUSD Gold Catalyst Schedule](${SITE_ORIGIN}/calendar/xau)`
   ];
@@ -13536,7 +13641,7 @@ var SeoController = class {
   }
   static async renderPageHtml(req, res) {
     try {
-      const requestedRaw = typeof req.query.path === "string" && req.query.path.trim() ? req.query.path.trim() : req.originalUrl || "/";
+      const requestedRaw = typeof req.query.__seo_path === "string" && req.query.__seo_path.trim() ? req.query.__seo_path.trim() : typeof req.query.path === "string" && req.query.path.trim() ? req.query.path.trim() : req.originalUrl || "/";
       const cleanPath = (requestedRaw.startsWith("/") ? requestedRaw : `/${requestedRaw}`).split("?")[0].replace(/\/$/, "") || "/";
       const templateHtml = loadHtmlShellTemplate();
       if (cleanPath.startsWith("/intelligence/") && cleanPath.length > "/intelligence/".length) {
@@ -13654,7 +13759,7 @@ var SeoController = class {
       for (const [routePath, meta] of Object.entries(routeMetaMap)) {
         if (meta.robots?.includes("noindex"))
           continue;
-        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/brokers"].includes(routePath) ? "0.9" : "0.75";
+        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/academy", "/webinars"].includes(routePath) ? "0.9" : "0.75";
         const freq = routePath === "/intelligence" || routePath === "/calendar" ? "hourly" : "daily";
         pushUrl(routePath, todayIso, freq, priority);
       }
@@ -32264,6 +32369,14 @@ var DEFAULT_SITE_CONFIG = {
     whatsapp_channel_url: "https://chat.whatsapp.com/IFXTradesProAlerts",
     telegram_channel_url: "https://t.me/ifxtrades_pro_alerts",
     alert_summary: "Direct WhatsApp & Telegram high-impact news alerts 15 minutes before CPI, FOMC & NFP."
+  },
+  emergency_banner: {
+    enabled: false,
+    severity: "info",
+    badge: "DESK NOTICE",
+    message: "",
+    cta_label: "Open Calendar",
+    cta_url: "/calendar"
   }
 };
 async function enforceSiteControlAccess(req, res, options) {
@@ -32331,11 +32444,17 @@ function mergeSiteConfig(partial) {
   return {
     homepage: mergedHomepage,
     community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord4(partial.community) },
-    pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord4(partial.pro_alerts) }
+    pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord4(partial.pro_alerts) },
+    emergency_banner: { ...DEFAULT_SITE_CONFIG.emergency_banner, ...asRecord4(partial.emergency_banner) }
   };
 }
 var inMemoryConfig = mergeSiteConfig({});
-async function readSiteConfigFromStorage() {
+var inMemoryCachedAt = 0;
+var SITE_CONFIG_CACHE_TTL_MS = 15e3;
+async function readSiteConfigFromStorage(bypassCache = false) {
+  if (!bypassCache && inMemoryCachedAt > 0 && Date.now() - inMemoryCachedAt < SITE_CONFIG_CACHE_TTL_MS) {
+    return inMemoryConfig;
+  }
   try {
     const client = await ensureSiteControlTables();
     if (client) {
@@ -32350,6 +32469,7 @@ async function readSiteConfigFromStorage() {
       }
       if (Object.keys(partial).length > 0) {
         inMemoryConfig = mergeSiteConfig(partial);
+        inMemoryCachedAt = Date.now();
         return inMemoryConfig;
       }
     }
@@ -32361,6 +32481,7 @@ async function readSiteConfigFromStorage() {
     if (data?.value) {
       const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
       inMemoryConfig = mergeSiteConfig(parsed);
+      inMemoryCachedAt = Date.now();
     }
   } catch {
   }
@@ -32370,6 +32491,7 @@ var SiteControlController = class {
   static async getPublicSiteConfig(_req, res) {
     try {
       const config3 = await readSiteConfigFromStorage();
+      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=60");
       res.status(200).json({ success: true, data: config3, error: null, meta: {} });
     } catch {
       res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });
@@ -32379,7 +32501,7 @@ var SiteControlController = class {
     if (!await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] })) {
       return;
     }
-    const config3 = await readSiteConfigFromStorage();
+    const config3 = await readSiteConfigFromStorage(true);
     res.status(200).json({ success: true, data: config3, error: null, meta: {} });
   }
   static async saveAdminSiteConfig(req, res) {
@@ -32387,14 +32509,16 @@ var SiteControlController = class {
       return;
     }
     try {
-      const current = await readSiteConfigFromStorage();
+      const current = await readSiteConfigFromStorage(true);
       const body = asRecord4(req.body);
       const nextConfig = mergeSiteConfig({
         homepage: { ...current.homepage, ...asRecord4(body.homepage) },
         community: { ...current.community, ...asRecord4(body.community) },
-        pro_alerts: { ...current.pro_alerts, ...asRecord4(body.pro_alerts) }
+        pro_alerts: { ...current.pro_alerts, ...asRecord4(body.pro_alerts) },
+        emergency_banner: { ...current.emergency_banner, ...asRecord4(body.emergency_banner) }
       });
       inMemoryConfig = nextConfig;
+      inMemoryCachedAt = Date.now();
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureSiteControlTables();
       if (client) {
@@ -32411,6 +32535,10 @@ var SiteControlController = class {
             {
               sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('pro_alerts', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
               args: [JSON.stringify(nextConfig.pro_alerts), nowIso]
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('emergency_banner', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.emergency_banner), nowIso]
             }
           ],
           "write"
@@ -34279,6 +34407,19 @@ app.post("/api/cron/generate-seo-news", CronController.generateSeoNewsBriefs);
 app.get("/api/cron/health-status", CronController.getHealthStatus);
 app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);
+app.get("/api", async (req, res) => {
+  const special = typeof req.query.__seo_special === "string" ? req.query.__seo_special.trim() : "";
+  if (special === "sitemap.xml")
+    return SeoController.getSitemapXml(req, res);
+  if (special === "news-sitemap.xml")
+    return SeoController.getNewsSitemapXml(req, res);
+  if (special === "llms.txt" || special === "llms-full.txt")
+    return SeoController.getLlmsTxt(req, res);
+  if (typeof req.query.__seo_path === "string" || typeof req.query.path === "string") {
+    return SeoController.renderPageHtml(req, res);
+  }
+  return res.status(200).json({ success: true, status: "ok", gateway: "IFXTrades API" });
+});
 app.get("/api/seo/llms.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);

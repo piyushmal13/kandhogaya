@@ -101,17 +101,16 @@ function buildLlmsSummary(full: boolean): string {
     `- [10 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, and ATR stop calculators.`,
     `- [Strategy Risk Auditor](${SITE_ORIGIN}/auditor): Automated MQL4/MQL5/Pine/Python risk audit for prop-firm <4.5% drawdown survival.`,
     `- [Custom Algorithm Engineering](${SITE_ORIGIN}/algorithms): Client-specified bespoke MQL4, MQL5, Python, TradingView PineScript & cTrader cBot development with transparent rule sign-off.`,
-    `- [Verified Broker Audit Directory](${SITE_ORIGIN}/brokers): Raw ECN spreads, round-turn commission comparisons & regulatory license lookups across ASIC, FCA, DFSA, and CySEC.`,
-    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual plus live sponsored webinars.`,
-    `- [Universal Search](${SITE_ORIGIN}/search): Instant search across intelligence briefings, tools, calculators, and brokers.`,
+    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual.`,
+    `- [Live Sponsored Webinars](${SITE_ORIGIN}/webinars): Scheduled institutional macro breakdowns and Q&A workshops.`,
+    `- [Universal Search](${SITE_ORIGIN}/search): Instant search across intelligence briefings, tools, calculators, and academy lessons.`,
     "",
     "## High-Intent Programmatic Tools",
+    `- [Crypto Perpetuals & Liquidation Calculator](${SITE_ORIGIN}/calculators/crypto)`,
     `- [XAUUSD Gold Position Size Calculator](${SITE_ORIGIN}/calculators/lot/xauusd)`,
     `- [EURUSD Lot Size Calculator](${SITE_ORIGIN}/calculators/lot/eurusd)`,
     `- [GBPUSD Position Size Calculator](${SITE_ORIGIN}/calculators/lot/gbpusd)`,
     `- [USDJPY Pip & Lot Calculator](${SITE_ORIGIN}/calculators/lot/usdjpy)`,
-    `- [Vantage Markets vs IC Markets Raw Spreads](${SITE_ORIGIN}/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing)`,
-    `- [Exness vs Pepperstone Execution Comparison](${SITE_ORIGIN}/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk)`,
     `- [USD High-Impact News Calendar](${SITE_ORIGIN}/calendar/usd)`,
     `- [XAUUSD Gold Catalyst Schedule](${SITE_ORIGIN}/calendar/xau)`,
   ];
@@ -171,7 +170,9 @@ export class SeoController {
   static async renderPageHtml(req: Request, res: Response): Promise<void> {
     try {
       const requestedRaw =
-        typeof req.query.path === "string" && req.query.path.trim()
+        typeof req.query.__seo_path === "string" && req.query.__seo_path.trim()
+          ? req.query.__seo_path.trim()
+          : typeof req.query.path === "string" && req.query.path.trim()
           ? req.query.path.trim()
           : req.originalUrl || "/";
       const cleanPath = (requestedRaw.startsWith("/") ? requestedRaw : `/${requestedRaw}`).split("?")[0].replace(/\/$/, "") || "/";
@@ -301,7 +302,7 @@ export class SeoController {
       const todayIso = new Date().toISOString().slice(0, 10);
       for (const [routePath, meta] of Object.entries(routeMetaMap)) {
         if (meta.robots?.includes("noindex")) continue;
-        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/brokers"].includes(routePath) ? "0.9" : "0.75";
+        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/academy", "/webinars"].includes(routePath) ? "0.9" : "0.75";
         const freq = routePath === "/intelligence" || routePath === "/calendar" ? "hourly" : "daily";
         pushUrl(routePath, todayIso, freq, priority);
       }

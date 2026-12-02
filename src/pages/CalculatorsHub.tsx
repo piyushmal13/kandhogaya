@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Calculator,
   ArrowRight,
@@ -43,11 +43,13 @@ const CALCULATOR_TABS: Array<{ id: TabType; label: string }> = [
 ];
 
 export const CalculatorsHub: React.FC = () => {
+  const navigate = useNavigate();
   const { tool, pair: pairParam } = useParams<{ tool?: string; pair?: string }>();
   const normalizedUrlPair = pairParam ? pairParam.replace(/[^a-zA-Z0-9]/g, "").toUpperCase() : "";
   const [activeTab, setActiveTab] = useState<TabType>(() =>
     tool && VALID_TABS.includes(tool as TabType) ? (tool as TabType) : "lot"
   );
+  const [applyLivePriceToMargin, setApplyLivePriceToMargin] = useState(false);
 
   useEffect(() => {
     if (tool && VALID_TABS.includes(tool as TabType)) {
@@ -202,7 +204,18 @@ export const CalculatorsHub: React.FC = () => {
 
   const currentPipVal = getPipValue(pair, 1.0);
   const lotResult = calculateLotSize(balance, riskPercent, stopLossPips, currentPipVal);
-  const liveSymbolPrice = liveQuotes[activeSpec.symbol] || (activeSpec.symbol === "XAUUSD" ? 2660 : activeSpec.symbol === "BTCUSD" ? 91000 : activeSpec.symbol.includes("JPY") ? 154 : 1.085);
+  const defaultSymbolPrice =
+    activeSpec.symbol === "XAUUSD"
+      ? 2660
+      : activeSpec.symbol === "BTCUSD"
+      ? 91000
+      : activeSpec.symbol.includes("JPY")
+      ? 154
+      : 1.085;
+  const liveSymbolPrice =
+    applyLivePriceToMargin && liveQuotes[activeSpec.symbol]
+      ? liveQuotes[activeSpec.symbol]
+      : defaultSymbolPrice;
   const marginCalc = calculateInstrumentMargin({
     symbol: activeSpec.symbol,
     lots: marginLots,
@@ -298,18 +311,12 @@ export const CalculatorsHub: React.FC = () => {
           badge={
             <span
               className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                loadingQuotes
-                  ? "border-white/20 bg-white/5 text-[#CBD5E1]"
-                  : Object.keys(liveQuotes).length > 0
+                Object.keys(liveQuotes).length > 0
                   ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                  : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                  : "border-white/20 bg-white/5 text-[#CBD5E1]"
               }`}
             >
-              {loadingQuotes
-                ? "Syncing Quotes"
-                : Object.keys(liveQuotes).length > 0
-                ? "Live Reference Quotes"
-                : "Desk Reference Rates"}
+              {Object.keys(liveQuotes).length > 0 ? "Live Quotes Ready" : "Desk Reference Rates"}
             </span>
           }
           bottomSlot={
@@ -324,7 +331,7 @@ export const CalculatorsHub: React.FC = () => {
                       if (sym === "SOLUSD") applyCryptoPreset("SOLUSDT", 218, 206, 252);
                     }}
                     className={`rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition ${
-                      normalizedUrlPair === sym || pair === sym
+                      normalizedUrlPair === sym || (activeTab !== "crypto" && !normalizedUrlPair && pair === sym) || (activeTab === "crypto" && cryptoSymbol.startsWith(sym.replace("USD", "")))
                         ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
                         : "border-white/[0.14] bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
                     }`}
@@ -340,7 +347,10 @@ export const CalculatorsHub: React.FC = () => {
                     <button
                       key={t.id}
                       type="button"
-                      onClick={() => setActiveTab(t.id)}
+                      onClick={() => {
+                        setActiveTab(t.id);
+                        navigate(t.id === "lot" && normalizedUrlPair ? `/calculators/lot/${normalizedUrlPair.toLowerCase()}` : `/calculators/${t.id}`);
+                      }}
                       className={`shrink-0 rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition cursor-pointer ${
                         isActive
                           ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
@@ -783,7 +793,22 @@ export const CalculatorsHub: React.FC = () => {
           {/* Tab 3: Margin & Leverage Check */}
           {activeTab === 'margin' && (
             <div className="p-6 sm:p-8 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-6 shadow-2xl max-w-2xl">
-              <h2 className="text-base font-bold text-white uppercase tracking-wider">Required Margin Calculation</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-white uppercase tracking-wider">Required Margin Calculation</h2>
+                <button
+                  type="button"
+                  onClick={() => setApplyLivePriceToMargin((v) => !v)}
+                  disabled={loadingQuotes || !liveQuotes[activeSpec.symbol]}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold transition cursor-pointer disabled:opacity-45 ${
+                    applyLivePriceToMargin
+                      ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-300"
+                      : "border-[#D4AF37]/40 bg-[#06080D] text-[#D4AF37] hover:border-[#D4AF37]"
+                  }`}
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  {applyLivePriceToMargin ? "Using Live Spot" : "Sync Live Spot"}
+                </button>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-mono text-white/50 uppercase mb-2">Lots (Standard)</label>

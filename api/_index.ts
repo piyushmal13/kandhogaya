@@ -908,6 +908,16 @@ app.get("/api/n8n/bridge", CronController.n8nPullBridge);
 app.post("/api/n8n/bridge", CronController.n8nPushBridge);
 
 // Autonomous SEO, Google News XML Sitemap, SSR Route Injection & Site Search
+app.get("/api", async (req: Request, res: Response) => {
+  const special = typeof req.query.__seo_special === "string" ? req.query.__seo_special.trim() : "";
+  if (special === "sitemap.xml") return SeoController.getSitemapXml(req, res);
+  if (special === "news-sitemap.xml") return SeoController.getNewsSitemapXml(req, res);
+  if (special === "llms.txt" || special === "llms-full.txt") return SeoController.getLlmsTxt(req, res);
+  if (typeof req.query.__seo_path === "string" || typeof req.query.path === "string") {
+    return SeoController.renderPageHtml(req, res);
+  }
+  return res.status(200).json({ success: true, status: "ok", gateway: "IFXTrades API" });
+});
 app.get("/api/seo/llms.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/llms-full.txt", SeoController.getLlmsTxt);
 app.get("/api/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);

@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Search as SearchIcon, ArrowRight, FileText, Calculator, Building2, Radio, BookOpen } from "lucide-react";
+import { Search as SearchIcon, ArrowRight, FileText, Calculator, Radio, BookOpen } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 
 interface SearchHit {
   id: string;
-  type: "intelligence" | "blog" | "calculator" | "broker" | "academy";
+  type: "intelligence" | "blog" | "calculator" | "academy";
   title: string;
   summary: string;
   url: string;
@@ -15,14 +15,13 @@ interface SearchHit {
 
 const STATIC_TOOLS: SearchHit[] = [
   { id: "tool-journal", type: "academy", title: "IFX Tradebook Pro ($10/mo)", summary: "Automated MT5 execution journal, Mae/Mfe optimizer, Killzone leakage matrix, AI debriefs, and Risk Guard EA.", url: "/journal", badge: "Product" },
+  { id: "calc-crypto", type: "calculator", title: "Crypto Leverage & Liquidation Calculator", summary: "Calculate exact BTC, ETH & SOL futures liquidation buffer, position sizing, and fee-adjusted net ROE.", url: "/calculators/crypto", badge: "Crypto" },
   { id: "calc-lot", type: "calculator", title: "XAUUSD & Forex Position Size Calculator", summary: "Compute exact lot sizing from stop distance, account balance, and risk percentage.", url: "/calculators/lot/xauusd", badge: "Calculator" },
   { id: "calc-prop", type: "calculator", title: "Prop-Firm Drawdown Survival Calculator", summary: "Verify daily <4.5% and max trailing drawdown risk limits before trading.", url: "/calculators/drawdown", badge: "Calculator" },
   { id: "tool-auditor", type: "calculator", title: "Free AI Strategy Risk Auditor", summary: "Paste MQL4, MQL5, Python, or PineScript code to check martingale, SL, and slippage hazards.", url: "/auditor", badge: "Free Tool" },
   { id: "tool-calendar", type: "academy", title: "High-Impact Forex Economic Calendar", summary: "Track CPI, FOMC, NFP, ECB, and BoJ policy release times with countdowns.", url: "/calendar", badge: "Calendar" },
-  { id: "tool-academy", type: "academy", title: "Free Track 01 Trading Manual & Webinars", summary: "Six structured foundational lessons on market structure and risk management plus live sponsored sessions.", url: "/academy", badge: "Academy" },
-  { id: "broker-ic", type: "broker", title: "IC Markets Global — Raw Spreads Benchmark", summary: "Compare raw ECN pricing, ASIC/CySEC regulation, and execution terms.", url: "/brokers", badge: "Broker" },
-  { id: "broker-vantage", type: "broker", title: "Vantage Markets — Institutional ECN Desk", summary: "Compare regulated spread benchmarks, rebates, and account execution metrics.", url: "/brokers", badge: "Broker" },
-  { id: "broker-exness", type: "broker", title: "Exness & Pepperstone Comparison", summary: "Side-by-side raw spread, commission, and withdrawal comparison.", url: "/brokers/compare/exness-instant-settlement-vs-pepperstone-ecn-desk", badge: "Comparison" },
+  { id: "tool-academy", type: "academy", title: "Structured Quantitative Trading Academy", summary: "Sequential lesson-by-lesson curriculum on liquidity structure, macro yields, and strict prop drawdown rules.", url: "/academy", badge: "Academy" },
+  { id: "tool-webinars", type: "academy", title: "Live Institutional Webinars & Briefings", summary: "Join upcoming live macro briefings and technical algorithm risk sessions.", url: "/webinars", badge: "Webinars" },
 ];
 
 export const Search: React.FC = () => {
@@ -89,8 +88,6 @@ export const Search: React.FC = () => {
         return <Radio className="w-4 h-4 text-[#D4AF37]" />;
       case "calculator":
         return <Calculator className="w-4 h-4 text-[#38BDF8]" />;
-      case "broker":
-        return <Building2 className="w-4 h-4 text-emerald-400" />;
       case "academy":
         return <BookOpen className="w-4 h-4 text-[#D4AF37]" />;
       default:
@@ -101,16 +98,16 @@ export const Search: React.FC = () => {
   return (
     <>
       <PageMeta
-        title={query.trim() ? `Search: ${query.trim()} | IFXTrades` : "Search Intelligence, Calculators & Research | IFXTrades"}
-        description="Search across IFXTrades macro market intelligence briefings, quantitative research, 10 forex calculators, broker benchmarks, and Tradebook documentation."
+        title={query.trim() ? `Search: ${query.trim()} | IFXTrades` : "Search Intelligence, Calculators & Academy | IFXTrades"}
+        description="Search across IFXTrades macro market intelligence briefings, quantitative research, 10 forex & crypto calculators, structured academy lessons, and Tradebook tools."
         path="/search"
       />
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
         <PageHero
           eyebrow="Universal Desk Search"
           title="Search Market Briefings,"
-          accentTitle="Tools & Brokers"
-          description="Search across macro briefings, quantitative studies, 10 forex calculators, regulated broker benchmarks, and Tradebook tools."
+          accentTitle="Tools & Academy"
+          description="Search across macro briefings, quantitative studies, 10 forex & crypto calculators, structured lessons, and Tradebook tools."
           bottomSlot={
             <div className="space-y-4">
               <form onSubmit={handleSubmit} className="relative flex flex-col sm:flex-row gap-3">
@@ -120,7 +117,7 @@ export const Search: React.FC = () => {
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search XAUUSD, FOMC, CPI, Risk Auditor, IC Markets, Tradebook..."
+                    placeholder="Search XAUUSD, BTCUSD, FOMC, CPI, Risk Auditor, Tradebook..."
                     className="w-full rounded-xl border border-white/20 bg-[#0E1628] pl-11 pr-4 py-3 text-sm text-white placeholder:text-[#94A3B8] focus:border-[#D4AF37] focus:outline-none"
                   />
                 </div>
@@ -133,7 +130,7 @@ export const Search: React.FC = () => {
               </form>
 
               <div className="flex flex-wrap gap-2">
-                {(["all", "intelligence", "blog", "calculator", "broker", "academy"] as const).map((tab) => (
+                {(["all", "intelligence", "blog", "calculator", "academy"] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"

@@ -4,13 +4,11 @@ import {
   ArrowRight,
   ArrowUpRight,
   BookOpen,
-  Building2,
   CalendarDays,
   CheckCircle2,
   Clock,
   MessageSquare,
   Radio,
-  ShieldCheck,
   Video,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -18,11 +16,12 @@ import { proxyNewsImage } from "../utils/newsImageProxy";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
-import { OrbitalWorkspaceExplorer } from "../components/home/OrbitalWorkspaceExplorer";
+import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBento";
 import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
 import { HomeCoursesShowcase } from "../components/home/HomeCoursesShowcase";
 import { VerifiedTrustpilotReviews } from "../components/home/VerifiedTrustpilotReviews";
-import { getAllMdxBlogs, getAllMdxBrokers } from "../lib/content/mdxEngine";
+import { getAllMdxBlogs } from "../lib/content/mdxEngine";
+import { useAuth } from "../contexts/AuthContext";
 
 interface UpcomingRelease {
   id: string;
@@ -150,13 +149,6 @@ function buildHomeNewsCoverUrl(title: string, category = "macro", source = "IFXT
 
 const DEFAULT_FALLBACK_COVER = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
-const BROKER_LOGO_MAP: Record<string, string> = {
-  "exness-instant-settlement": "/exness.svg",
-  "ic-markets-raw-pricing": "/icmarkets.svg",
-  "pepperstone-ecn-desk": "/pepperstone.svg",
-  "vantage-markets-institutional": "/vantage.svg",
-};
-
 function formatCountdownParts(targetIso?: string) {
   if (!targetIso) return null;
   const targetMs = Date.parse(targetIso);
@@ -172,6 +164,8 @@ function formatCountdownParts(targetIso?: string) {
 }
 
 export const Home: React.FC = () => {
+  const { user, userProfile } = useAuth();
+  const isProMember = Boolean(user && userProfile?.isPro);
   const [cms, setCms] = useState<HomeCmsConfig>(DEFAULT_HOME_CMS);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
   const [newsPreview, setNewsPreview] = useState<LiveNewsCardItem[]>([]);
@@ -179,7 +173,6 @@ export const Home: React.FC = () => {
   const [, setTick] = useState(0);
 
   const blogs = getAllMdxBlogs().slice(0, 3);
-  const brokers = getAllMdxBrokers().slice(0, 4);
 
   useEffect(() => {
     let active = true;
@@ -261,7 +254,7 @@ export const Home: React.FC = () => {
     <>
       <PageMeta
         title="IFXTrades - Tradebook Pro, Macro Intelligence & Quant Infrastructure"
-        description="Log MT5 trades fast with Tradebook Pro ($10/mo), read institutional Market Intelligence with Desk Scenario Briefings, track CPI/FOMC catalysts, compare raw ECN brokers, or commission custom algos."
+        description="Log MT5 trades fast with Tradebook Pro ($10/mo), read institutional Market Intelligence with Desk Scenario Briefings, track CPI/FOMC catalysts, use pro calculators, or commission custom algos."
         path="/"
         keywords={[
           "IFXTrades",
@@ -298,10 +291,10 @@ export const Home: React.FC = () => {
                 </p>
                 <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <Link
-                    to={cms.primary_cta_url}
+                    to={isProMember ? "/journal" : cms.primary_cta_url}
                     className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.28)] transition hover:brightness-105"
                   >
-                    {cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
+                    {isProMember ? "Open Tradebook Pro" : cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                   <Link
                     to={cms.secondary_cta_url}
@@ -575,14 +568,16 @@ export const Home: React.FC = () => {
 
                     <div className="mt-7">
                       <Link
-                        to={plan.ctaTo}
+                        to={plan.highlight && isProMember ? "/journal" : plan.ctaTo}
                         className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-6 font-mono text-xs font-bold uppercase tracking-wider transition ${
                           plan.highlight
-                            ? "bg-[#D4AF37] text-[#06080D] hover:bg-[#e6c86e]"
+                            ? isProMember
+                              ? "border border-emerald-600/35 bg-emerald-50 text-emerald-700"
+                              : "bg-[#D4AF37] text-[#06080D] hover:bg-[#e6c86e]"
                             : "border border-white/15 bg-white/[0.04] text-white hover:border-[#D4AF37]/50"
                         }`}
                       >
-                        {plan.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                        {plan.highlight && isProMember ? "PRO DESK ACTIVE · Open Journal" : plan.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
                   </div>
@@ -722,9 +717,9 @@ export const Home: React.FC = () => {
         )}
 
         {/* =====================================================================
-            SECTION 4: INTERACTIVE ORBITAL WORKSPACE + CALCULATOR SHORTCUTS
+            SECTION 4: UNIFIED WORKSPACE BENTO SUITE + CALCULATOR SHORTCUTS
            ===================================================================== */}
-        <OrbitalWorkspaceExplorer />
+        <InstitutionalSuiteBento />
 
         <div className="border-b border-white/[0.10] bg-transparent px-4 py-4 sm:px-8 lg:px-10">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
@@ -752,129 +747,6 @@ export const Home: React.FC = () => {
             </div>
           </div>
         </div>
-
-        {/* =====================================================================
-            SECTION 5: PARTNER VENUE BENCHMARKS + HEAD-TO-HEAD COMPARISONS
-           ===================================================================== */}
-        <section className="border-b border-white/[0.10] bg-transparent px-4 py-10 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-[1440px] space-y-5">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <div>
-                <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  <Building2 className="h-3.5 w-3.5" /> Partner Execution Venues
-                </div>
-                <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
-                  Regulatory licensing &amp; raw ECN spread disclosures
-                </h2>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-                <Link
-                  to="/brokers/compare/vantage-markets-institutional-vs-ic-markets-raw-pricing"
-                  className="rounded-md border border-white/15 bg-[#0D121D] px-3 py-1.5 text-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
-                >
-                  Vantage vs IC Markets
-                </Link>
-                <Link
-                  to="/brokers"
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#D4AF37] hover:underline"
-                >
-                  Open Directory <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="divide-y divide-white/[0.08] md:hidden">
-              {brokers.map((b) => {
-                const logoSrc = BROKER_LOGO_MAP[b.slug];
-                return (
-                  <article key={b.slug} className="py-3.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-white/10 bg-[#06080D] p-1">
-                          {logoSrc ? (
-                            <img src={logoSrc} alt={`${b.name} logo`} className="h-full w-full object-contain" />
-                          ) : (
-                            <Building2 className="h-4 w-4 text-[#D4AF37]" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="truncate text-sm font-semibold text-[#F8FAFC]">{b.name}</h3>
-                          <p className="truncate font-mono text-[10px] text-[#CBD5E1]">{b.tier}</p>
-                        </div>
-                      </div>
-                      <Link
-                        to={`/brokers#${b.slug}`}
-                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/[0.08] px-3.5 font-mono text-[10px] font-semibold uppercase text-[#F8FAFC]"
-                      >
-                        Inspect
-                      </Link>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            <div className="hidden overflow-x-auto rounded-xl border border-white/[0.1] bg-[#0D121D] md:block">
-              <table className="w-full min-w-[760px] text-left text-xs">
-                <thead className="border-b border-white/10 bg-[#06080D] font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                  <tr>
-                    <th className="px-5 py-3">Execution Venue</th>
-                    <th className="px-4 py-3">Regulators</th>
-                    <th className="px-4 py-3">Score</th>
-                    <th className="px-4 py-3">EUR/USD Avg</th>
-                    <th className="px-4 py-3">XAU/USD Avg</th>
-                    <th className="px-4 py-3">Comm / Lot</th>
-                    <th className="px-5 py-3 text-right">Profile</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06] font-mono tabular-nums">
-                  {brokers.map((b) => {
-                    const logoSrc = BROKER_LOGO_MAP[b.slug];
-                    return (
-                      <tr key={b.slug} className="hover:bg-white/[0.02]">
-                        <td className="px-5 py-3.5 font-sans">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#06080D] p-1">
-                              {logoSrc ? (
-                                <img src={logoSrc} alt={`${b.name} logo`} className="h-full w-full object-contain" />
-                              ) : (
-                                <Building2 className="h-4 w-4 text-[#D4AF37]" />
-                              )}
-                            </div>
-                            <div>
-                              <div className="font-semibold text-white">{b.name}</div>
-                              <div className="text-[11px] text-slate-400">{b.tier}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 text-emerald-300">{b.regulators.slice(0, 2).map((r) => r.split(" ")[0]).join(" | ")}</td>
-                        <td className="px-4 py-3.5 font-bold text-[#D4AF37]">{b.trust_score.toFixed(1)} / 10</td>
-                        <td className="px-4 py-3.5 text-white">{b.raw_spread_eurusd.toFixed(2)} pip</td>
-                        <td className="px-4 py-3.5 text-white">{b.raw_spread_xauusd.toFixed(2)}</td>
-                        <td className="px-4 py-3.5 text-slate-300">${b.commission_per_lot_usd.toFixed(2)} RT</td>
-                        <td className="px-5 py-3.5 text-right">
-                          <Link
-                            to={`/brokers#${b.slug}`}
-                            className="inline-flex h-8 items-center gap-1 rounded-md border border-white/15 bg-white/[0.03] px-3 text-[11px] text-slate-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"
-                          >
-                            Inspect <ArrowUpRight className="h-3 w-3" />
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex items-start gap-2 text-[11px] text-slate-500">
-              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
-              <span>
-                IFXTrades does not hold client funds or execute retail orders. Listed venues are third-party partners.
-              </span>
-            </div>
-          </div>
-        </section>
 
         {/* Interactive Visual Benchmark Arena */}
         <CompetitiveMatrix />

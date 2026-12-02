@@ -12,8 +12,8 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   HelpCircle,
   Lock,
@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
-import { WebinarHub } from "../components/events/WebinarHub";
 import { PurchaseModal } from "../components/payments/PurchaseModal";
 import { CertificateModal } from "../components/academy/CertificateModal";
 import { withAttribution } from "../lib/attribution";
@@ -30,9 +29,9 @@ import { fetchPartnerTrackingUrl, getCachedPartnerTrackingUrl } from "../lib/par
 import { getBlogPosts } from "../services/apiHandlers";
 import { Blog as BlogPost } from "../types";
 import { resolveBlogImage } from "../utils/blogUtils";
+import { useAuth } from "../contexts/AuthContext";
 import {
   ACADEMY_TRACKS,
-  ACADEMY_TRADER_REVIEWS,
   type AcademyTrack,
 } from "../data/academyCurriculum";
 
@@ -40,6 +39,8 @@ const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
 const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
 
 export const Academy: React.FC = () => {
+  const { user, userProfile } = useAuth();
+  const isProMember = Boolean(user && userProfile?.isPro);
   const location = useLocation();
   const [hubSection, setHubSection] = useState<"manual" | "research">(() =>
     location.pathname === "/research" || location.hash === "#research-briefs" ? "research" : "manual"
@@ -233,7 +234,7 @@ export const Academy: React.FC = () => {
           accentTitle="& Quantitative Research"
           description="Track 01 is free in full — 6 one-hour lessons covering market mechanics, session liquidity, drawdown survival, macro catalysts, and systematic execution."
           actions={
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5">
               <a
                 href="#curriculum-tracks"
                 onClick={() => setHubSection("manual")}
@@ -522,148 +523,184 @@ export const Academy: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-3">
-                {activeTrack.lessons.map((lesson, idx) => {
-                  const isOpen = openLessonId === lesson.id;
-                  const isDone = completedLessons.includes(lesson.id);
-                  const showAnswer = Boolean(revealedQa[lesson.id]);
+            ) : (() => {
+              const activeIndex = Math.max(
+                0,
+                activeTrack.lessons.findIndex((l) => l.id === openLessonId)
+              );
+              const currentLesson = activeTrack.lessons[activeIndex] || activeTrack.lessons[0];
+              if (!currentLesson) return null;
+              const isDone = completedLessons.includes(currentLesson.id);
+              const showAnswer = Boolean(revealedQa[currentLesson.id]);
+              const prevLesson = activeIndex > 0 ? activeTrack.lessons[activeIndex - 1] : null;
+              const nextLesson =
+                activeIndex < activeTrack.lessons.length - 1 ? activeTrack.lessons[activeIndex + 1] : null;
 
-                  return (
-                    <div
-                      key={lesson.id}
-                      className="rounded-2xl bg-[#06080D] border border-white/10 overflow-hidden"
-                    >
-                      <div className="p-4 sm:p-5 flex items-center justify-between gap-4">
+              return (
+                <div className="space-y-4">
+                  {/* Mobile Horizontal Step Pill Switcher */}
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 lg:hidden">
+                    {activeTrack.lessons.map((lesson, idx) => {
+                      const active = lesson.id === currentLesson.id;
+                      const done = completedLessons.includes(lesson.id);
+                      return (
                         <button
+                          key={lesson.id}
                           type="button"
-                          onClick={() => setOpenLessonId(isOpen ? "" : lesson.id)}
-                          className="flex items-center gap-3 text-left flex-1 cursor-pointer"
+                          onClick={() => setOpenLessonId(lesson.id)}
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? "border-[#D4AF37] bg-[#D4AF37] text-[#06080D] font-bold"
+                              : "border-white/10 bg-[#06080D] text-slate-300 hover:border-[#D4AF37]/40"
+                          }`}
                         >
-                          <span className="text-xs font-mono font-bold text-[#D4AF37]">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                          <div>
-                            <div className="text-sm font-bold text-white">{lesson.title}</div>
-                            <div className="text-[11px] text-slate-400">{lesson.duration} | {lesson.summary}</div>
-                          </div>
+                          <span>{String(idx + 1).padStart(2, "0")}</span>
+                          <span className="max-w-[140px] truncate">{lesson.title}</span>
+                          {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />}
                         </button>
+                      );
+                    })}
+                  </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                  {/* Sequential Desktop + Mobile Reader Grid */}
+                  <div className="grid gap-5 lg:grid-cols-[290px_1fr] items-start">
+                    {/* Desktop Lesson Index Rail */}
+                    <aside className="hidden lg:flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-[#06080D] p-3">
+                      <div className="px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Sequential Modules ({activeTrack.lessons.length})
+                      </div>
+                      {activeTrack.lessons.map((lesson, idx) => {
+                        const active = lesson.id === currentLesson.id;
+                        const done = completedLessons.includes(lesson.id);
+                        return (
                           <button
+                            key={lesson.id}
                             type="button"
-                            onClick={() => toggleLessonComplete(lesson.id)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
-                              isDone
-                                ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
-                                : "bg-white/5 border-white/10 text-slate-300 hover:border-white/25"
+                            onClick={() => setOpenLessonId(lesson.id)}
+                            className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition cursor-pointer ${
+                              active
+                                ? "border-[#D4AF37] bg-[#0D121D] text-white shadow-sm"
+                                : "border-transparent hover:border-white/10 hover:bg-[#0D121D]/60 text-slate-300"
                             }`}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            {isDone ? "Completed" : "Mark Complete"}
+                            <span className="font-mono text-[11px] font-bold text-[#D4AF37] shrink-0 pt-0.5">
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-bold leading-snug line-clamp-2">
+                                {lesson.title}
+                              </div>
+                              <div className="mt-1 font-mono text-[10px] text-slate-400">
+                                {lesson.duration}
+                              </div>
+                            </div>
+                            {done && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setOpenLessonId(isOpen ? "" : lesson.id)}
-                            aria-label="Toggle lesson"
-                            className="p-1.5 text-slate-400 hover:text-white cursor-pointer"
-                          >
-                            {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                          </button>
+                        );
+                      })}
+                    </aside>
+
+                    {/* Active Sequential Lesson Reader */}
+                    <article className="rounded-2xl border border-white/10 bg-[#06080D] p-5 sm:p-7 space-y-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
+                        <div className="space-y-1">
+                          <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                            Lesson {String(activeIndex + 1).padStart(2, "0")} of {activeTrack.lessons.length} · {currentLesson.duration}
+                          </div>
+                          <h4 className="text-lg sm:text-xl font-bold text-white leading-snug">
+                            {currentLesson.title}
+                          </h4>
+                          <p className="text-xs text-slate-400">{currentLesson.summary}</p>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleLessonComplete(currentLesson.id)}
+                          className={`inline-flex h-9 items-center gap-1.5 px-3.5 rounded-lg text-xs font-mono font-bold border transition cursor-pointer shrink-0 ${
+                            isDone
+                              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+                              : "bg-[#0D121D] border-white/15 text-slate-200 hover:border-[#D4AF37]/50"
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          {isDone ? "Completed" : "Mark Complete"}
+                        </button>
                       </div>
 
-                      {isOpen && (
-                        <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-white/5 space-y-4">
-                          <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed">
-                            <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
-                              {lesson.content}
-                            </ReactMarkdown>
-                          </div>
+                      <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed">
+                        <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+                          {currentLesson.content}
+                        </ReactMarkdown>
+                      </div>
 
-                          <div className="rounded-xl bg-[#0D121D] border border-[#D4AF37]/25 p-4 space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
-                                <HelpCircle className="w-4 h-4" /> Checkpoint Q&amp;A
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setRevealedQa((prev) => ({ ...prev, [lesson.id]: !prev[lesson.id] }))
-                                }
-                                className="text-[11px] font-mono text-[#D4AF37] underline cursor-pointer"
-                              >
-                                {showAnswer ? "Hide Answer" : "Reveal Answer"}
-                              </button>
-                            </div>
-                            <p className="text-xs text-white font-medium">{lesson.qaPrompt}</p>
-                            {showAnswer && (
-                              <p className="text-xs text-emerald-300 pt-1 border-t border-white/5">
-                                {lesson.qaAnswer}
-                              </p>
-                            )}
-                          </div>
+                      <div className="rounded-xl bg-[#0D121D] border border-[#D4AF37]/25 p-4 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
+                            <HelpCircle className="w-4 h-4" /> Checkpoint Q&amp;A
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedQa((prev) => ({ ...prev, [currentLesson.id]: !prev[currentLesson.id] }))
+                            }
+                            className="text-[11px] font-mono text-[#D4AF37] underline cursor-pointer"
+                          >
+                            {showAnswer ? "Hide Answer" : "Reveal Answer"}
+                          </button>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </section>
+                        <p className="text-xs text-white font-medium">{currentLesson.qaPrompt}</p>
+                        {showAnswer && (
+                          <p className="text-xs text-emerald-300 pt-2 border-t border-white/10">
+                            {currentLesson.qaAnswer}
+                          </p>
+                        )}
+                      </div>
 
-        {/* Section 2: Trustpilot 3.6/5 & Verified Trader Feedback Marquee */}
-        <section className="py-12 border-y border-white/[0.10] bg-[#0B1427]/60 overflow-hidden">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37]">
-                  Desk &amp; Student Feedback ({ACADEMY_TRADER_REVIEWS.length} Verified)
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#00B67A]/40 bg-[#00B67A]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#00B67A]">
-                  Trustpilot 3.6 / 5.0
-                </span>
-              </div>
-              <h2 className="text-2xl font-black text-white mt-1">
-                What Traders Say After Completing Track 01
-              </h2>
-            </div>
-            <a
-              href="#curriculum-tracks"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] text-[#090F1E] text-xs font-black uppercase tracking-wider hover:brightness-110 transition-all self-start sm:self-auto"
-            >
-              Start Course &amp; Q&amp;A <ArrowRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
+                      {/* Sequential Previous / Next Controls */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                        <button
+                          type="button"
+                          disabled={!prevLesson}
+                          onClick={() => prevLesson && setOpenLessonId(prevLesson.id)}
+                          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D121D] px-4 font-mono text-xs font-semibold text-white transition hover:border-[#D4AF37]/50 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                          Previous Lesson
+                        </button>
 
-          <div className="relative flex overflow-hidden">
-            <div className="animate-ticker flex gap-4 px-4">
-              {[...ACADEMY_TRADER_REVIEWS, ...ACADEMY_TRADER_REVIEWS].map((rev, i) => (
-                <div
-                  key={`${rev.name}-${i}`}
-                  className="w-72 sm:w-80 shrink-0 rounded-2xl bg-[#0D121D] border border-white/10 p-5 space-y-3"
-                >
-                  <p className="text-xs text-slate-300 leading-relaxed">"{rev.quote}"</p>
-                  <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
-                    <span className="font-bold text-white">{rev.name}</span>
-                    <span className="font-mono text-[#D4AF37]">{rev.focus}</span>
+                        {nextLesson ? (
+                          <button
+                            type="button"
+                            onClick={() => setOpenLessonId(nextLesson.id)}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e] cursor-pointer"
+                          >
+                            Next Lesson <ChevronRight className="h-4 w-4" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setCertificateTrack(activeTrack)}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 font-mono text-xs font-bold uppercase tracking-wider text-emerald-400 transition hover:bg-emerald-500/25 cursor-pointer"
+                          >
+                            <Award className="h-4 w-4" /> Claim Track Certificate
+                          </button>
+                        )}
+                      </div>
+                    </article>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })()}
           </div>
         </section>
 
-        {/* Section 3: Broker-Sponsored Webinars Hub */}
-        <section id="webinar-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
-          <WebinarHub />
-
-          <div className="bg-gradient-to-br from-[#0D121D] via-[#090D15] to-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-3xl p-8 sm:p-12 relative overflow-hidden transition-all">
+        {/* Section 2: Sunday Live Institutional Desk Briefing CTA */}
+        <section id="webinar-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/40 rounded-3xl p-6 sm:p-10 relative overflow-hidden transition-all shadow-sm">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-black uppercase tracking-wider mb-4">
-                  <span className="w-2 h-2 rounded-full bg-rose-500" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[10px] font-mono font-bold uppercase tracking-wider mb-4">
+                  <Calendar className="w-3.5 h-3.5" />
                   LIVE EVERY SUNDAY AT 20:00 GMT
                 </div>
 
@@ -799,19 +836,28 @@ export const Academy: React.FC = () => {
                     Auto-expires after 30 days | Promo coupons accepted
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setModalPlan({
-                        plan: "Institutional Survival Manual & Tradebook Pass",
-                        amount: 10,
-                        productId: "tradebook_10_pass",
-                      })
-                    }
-                    className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-md shadow-[#D4AF37]/20 cursor-pointer"
-                  >
-                    Unlock Instant Access <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  {isProMember ? (
+                    <Link
+                      to="/journal"
+                      className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 font-black text-xs uppercase tracking-wider transition-all"
+                    >
+                      PRO DESK ACTIVE · Open Journal <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setModalPlan({
+                          plan: "Institutional Survival Manual & Tradebook Pass",
+                          amount: 10,
+                          productId: "tradebook_10_pass",
+                        })
+                      }
+                      className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-black text-xs uppercase tracking-wider transition-all shadow-sm cursor-pointer"
+                    >
+                      Unlock Instant Access <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
 
                   <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-slate-400">
                     <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> Instant Webhook &amp; Download Delivery
