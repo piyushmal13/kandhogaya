@@ -28053,7 +28053,7 @@ function hasComplianceViolation2(text2) {
 }
 function cleanSafeText(raw, maxLen) {
   const cleaned = sanitizeEditorialText(raw, maxLen);
-  return cleaned.replace(EXTRA_FORBIDDEN_PHRASE_REGEX, "Tier-1 ECN").trim();
+  return cleaned.replace(new RegExp(EXTRA_FORBIDDEN_PHRASE_REGEX.source, "gi"), "Tier-1 ECN").replace(/\bTier-1 ECN(?:\s+Tier-1 ECN)+\b/gi, "Tier-1 ECN").trim();
 }
 function isSafeLinkOrAssetUrl(url, allowRelative) {
   const trimmed = url.trim();
