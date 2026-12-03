@@ -22,6 +22,7 @@ import {
 } from "../lib/calculatorSpecs";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { marketService } from "../services/marketService";
+import { tracker } from "../core/tracker";
 
 type TabType = | "lot" | "crypto" | "pip" | "margin" | "prop" | "rr" | "compound" | "swap" | "atr" | "hedge" | "kelly";
 
@@ -339,7 +340,7 @@ export const CalculatorsHub: React.FC = () => {
                   </Link>
                 ))}
               </div>
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              <div className="flex flex-wrap items-center gap-2">
                 {CALCULATOR_TABS.map((t) => {
                   const isActive = activeTab === t.id;
                   return (
@@ -348,6 +349,11 @@ export const CalculatorsHub: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setActiveTab(t.id);
+                        void tracker.track("calculator_tab_switch", {
+                          tab: t.id,
+                          label: t.label,
+                          path: window.location.pathname,
+                        });
                         navigate(t.id === "lot" && normalizedUrlPair ? `/calculators/lot/${normalizedUrlPair.toLowerCase()}` : `/calculators/${t.id}`);
                       }}
                       className={`shrink-0 rounded-full px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition cursor-pointer ${
@@ -439,7 +445,7 @@ export const CalculatorsHub: React.FC = () => {
 
               {/* Results Bento */}
               <div className="space-y-4">
-                <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl relative overflow-hidden">
+                <div className="fi-terminal-card p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl relative overflow-hidden">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono text-[#D4AF37] uppercase tracking-widest">Recommended Execution</span>
                     <Calculator className="h-4 w-4 text-[#D4AF37]" />
@@ -538,8 +544,8 @@ export const CalculatorsHub: React.FC = () => {
                           className={`h-[42px] rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
                             cryptoSide === s
                               ? s === "LONG"
-                                ? "bg-emerald-500 text-white"
-                                : "bg-rose-500 text-white"
+                                ? "bg-emerald-700 text-white"
+                                : "bg-rose-700 text-white"
                               : "border border-white/15 bg-[#06080D] text-slate-300"
                           }`}
                         >
@@ -985,7 +991,7 @@ export const CalculatorsHub: React.FC = () => {
 
               {/* RR Results */}
               <div className="space-y-4">
-                <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl">
+                <div className="fi-terminal-card p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl">
                   <div>
                     <div className="text-xs text-white/50 font-mono uppercase">Risk-to-Reward Ratio</div>
                     <div className="text-4xl sm:text-5xl font-black text-[#D4AF37] font-mono tracking-tight mt-1">
@@ -1079,7 +1085,7 @@ export const CalculatorsHub: React.FC = () => {
 
               {/* Trajectory Output */}
               <div className="lg:col-span-7 space-y-6">
-                <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl">
+                <div className="fi-terminal-card p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono text-[#D4AF37] uppercase tracking-widest">Compounding Trajectory</span>
                     <span className="text-xs font-mono text-emerald-400 font-bold">+{compoundResult.totalReturnPct.toFixed(1)}% Projected</span>

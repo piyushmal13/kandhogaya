@@ -6,7 +6,7 @@ import {
   BarChart3,
   BellRing,
   CheckCircle2,
-  Cpu,
+  Database,
   Lock,
   ShieldAlert,
   TrendingUp,
@@ -238,7 +238,7 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
           {!compact && (
             <div className="grid grid-cols-1 gap-2 border-t border-white/10 pt-3 text-xs text-[#E2E8F0]">
               {[
-                { icon: Cpu, text: "MT5 Auto-Sync (Gateway v2.50 + Read-Only Investor Bridge)" },
+                { icon: Database, text: "MT5 Auto-Sync (Gateway v2.50 + Read-Only Investor Bridge)" },
                 { icon: ShieldAlert, text: "Automatic No-SL Detection, Tilt Circuit Breaker & Custom Symbols" },
                 { icon: BellRing, text: "15m Pre-CPI/FOMC WhatsApp Alerts & Monthly Tear Sheets" },
                 { icon: Activity, text: "MAE/MFE Stop Optimizer & SHA-256 Verified Track Records" },

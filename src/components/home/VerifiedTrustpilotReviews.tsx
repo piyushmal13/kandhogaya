@@ -290,7 +290,7 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/journal"
-              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-4 py-1.5 font-mono text-[11px] font-bold text-[#090F1E]"
+              className="fi-btn-gold inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-4 py-1.5 font-mono text-[11px] font-bold text-[#090F1E]"
             >
               Open Tradebook Pro
             </Link>

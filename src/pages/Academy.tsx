@@ -338,6 +338,12 @@ export const Academy: React.FC = () => {
                         <img
                           src={resolveBlogImage(post)}
                           alt={post.title}
+                          loading="lazy"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            img.onerror = null;
+                            img.src = "/generated/blogs/institutional-desk-briefing.webp";
+                          }}
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                         />
                       </div>

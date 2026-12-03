@@ -15,6 +15,7 @@ import { CommunityChatPanel } from "../components/community/CommunityChatPanel";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
+import { tracker } from "../core/tracker";
 
 interface ForumThread {
   id: string;
@@ -127,6 +128,7 @@ export const Community: React.FC = () => {
         return;
       }
       setThreads((curr) => [json.data, ...curr]);
+      void tracker.track("community_thread_created", { category: newCategory });
       setNewTitle("");
       setNewSnippet("");
       setIsPosting(false);
@@ -139,6 +141,7 @@ export const Community: React.FC = () => {
 
   const handleUpvote = async (id: string) => {
     setThreads((curr) => curr.map((t) => (t.id === id ? { ...t, upvotes: t.upvotes + 1 } : t)));
+    void tracker.track("community_upvote", { thread_id: id });
     await fetch(`/api/community/threads/${encodeURIComponent(id)}/upvote`, { method: "POST" }).catch(() => { });
   };
 

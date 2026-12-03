@@ -11,7 +11,7 @@ import { ScrollToTop } from "../ScrollToTop";
 import { GlobalAuthModal } from "../auth/GlobalAuthModal";
 import { tracker } from "../../core/tracker";
 
-const TelemetryBeacon: React.FC = () => {
+export const TelemetryBeacon: React.FC = () => {
   const location = useLocation();
   const enterAtRef = useRef<number>(Date.now());
   const prevPathRef = useRef<string>(location.pathname);
@@ -199,7 +199,6 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <ScrollToTop />
-      <TelemetryBeacon />
       <div className="site-shell relative min-h-screen overflow-x-hidden bg-transparent pb-16 text-[#0F172A] md:pb-0">
         <SiteBackdrop />
 

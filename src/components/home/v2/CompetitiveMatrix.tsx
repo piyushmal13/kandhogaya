@@ -55,7 +55,7 @@ export const CompetitiveMatrix: React.FC = () => {
 
           <Link
             to="/journal"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_22px_rgba(212,175,55,0.28)] transition hover:brightness-110 self-start lg:self-auto"
+            className="fi-btn-gold inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_22px_rgba(212,175,55,0.28)] transition hover:brightness-110 self-start lg:self-auto"
           >
             Open Tradebook Pro <ArrowRight className="h-3.5 w-3.5" />
           </Link>

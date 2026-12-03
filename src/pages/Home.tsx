@@ -292,7 +292,7 @@ export const Home: React.FC = () => {
                 <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <Link
                     to={isProMember ? "/journal" : cms.primary_cta_url}
-                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.28)] transition hover:brightness-105"
+                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.28)] transition hover:brightness-105"
                   >
                     {isProMember ? "Open Tradebook Pro" : cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>

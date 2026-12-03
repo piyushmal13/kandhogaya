@@ -122,7 +122,7 @@ const VALID_DEAL_STATUSES: ReadonlyArray<SponsorDealStatus> = [
 ];
 
 const EXTRA_FORBIDDEN_PHRASE_REGEX =
-  /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
+  /\bequinix\b|sub-?\s*\d+ms|ny4|ld4|non-broker\s+research\s+desk/i;
 
 const DEAL_SCHEMA_COLUMNS: ReadonlyArray<{ name: string; alterSql: string }> = [
   { name: "brand_name", alterSql: "TEXT NOT NULL DEFAULT ''" },
@@ -786,6 +786,7 @@ export class SponsorSlotController {
       }
 
       const nowMs = Date.now();
+      const seenFingerprints = new Set<string>();
       const activeDeals = Array.from(mergedMap.values())
         .filter((deal) => deal.status === "active")
         .filter((deal) => isWithinFlightWindow(deal, nowMs))
@@ -807,6 +808,13 @@ export class SponsorSlotController {
             return b.priority_weight - a.priority_weight;
           }
           return Date.parse(b.updated_at) - Date.parse(a.updated_at);
+        })
+        .filter((deal) => {
+          // Deduplicate repeated Supabase seed rows while preserving curated primary entries
+          const fp = `${deal.brand_name.toLowerCase()}::${deal.headline.toLowerCase()}::${deal.placements.join(",")}`;
+          if (seenFingerprints.has(fp)) return false;
+          seenFingerprints.add(fp);
+          return true;
         });
 
       const slots = activeDeals.map((deal) => dealToSlotPayload(deal, placement));

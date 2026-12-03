@@ -20,6 +20,41 @@ class Tracker {
     return getOrCreateVisitorId();
   }
 
+  private forwardToGtag(
+    eventType: string,
+    path: string,
+    attr: ReturnType<typeof getAttribution>,
+    metadata: Record<string, any>
+  ): void {
+    try {
+      const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+      if (typeof gtagFn !== "function") return;
+      if (eventType === "page_view") {
+        gtagFn("event", "page_view", {
+          page_path: path,
+          page_title: typeof document !== "undefined" ? document.title : undefined,
+          page_location: window.location.href,
+          campaign_source: attr.channel || undefined,
+          campaign_name: attr.campaign || undefined,
+          partner_ref: attr.ref || undefined,
+        });
+        return;
+      }
+      if (eventType === "page_dwell") return;
+      gtagFn("event", eventType, {
+        event_category: "ifx_telemetry",
+        page_path: path,
+        event_label: typeof metadata.cta_label === "string" ? metadata.cta_label : undefined,
+        priority: this.inferPriority(eventType),
+        partner_ref: attr.ref || undefined,
+        campaign: attr.campaign || undefined,
+        sponsor: attr.sponsor || undefined,
+      });
+    } catch {
+      // Never block user interaction on GA4 delivery
+    }
+  }
+
   /**
    * Captures a behavioral event asynchronously without blocking UI interactions.
    */
@@ -28,11 +63,13 @@ class Tracker {
     try {
       const attr = getAttribution();
       const sessionId = getOrCreateSessionId();
+      const eventPath = typeof metadata.path === "string" ? metadata.path : window.location.pathname;
+      this.forwardToGtag(eventType, eventPath, attr, metadata);
       const payload = {
         visitor_id: this.anonId,
         session_id: sessionId,
         event_type: eventType,
-        path: typeof metadata.path === "string" ? metadata.path : window.location.pathname,
+        path: eventPath,
         referrer: document.referrer || null,
         cta_label: typeof metadata.cta_label === "string" ? metadata.cta_label : undefined,
         dwell_ms: typeof metadata.dwell_ms === "number" ? metadata.dwell_ms : undefined,

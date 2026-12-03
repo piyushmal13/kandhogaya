@@ -180,7 +180,7 @@ export const TradebookHeroWidget: React.FC = () => {
           <>
             <Link
               to="/journal?upgrade=pro"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_18px_rgba(212,175,55,0.28)] transition hover:brightness-110"
+              className="fi-btn-gold inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_18px_rgba(212,175,55,0.28)] transition hover:brightness-110"
             >
               Unlock Pro $10/30d <ArrowRight className="h-3.5 w-3.5" />
             </Link>

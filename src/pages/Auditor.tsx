@@ -23,6 +23,7 @@ import { LightweightEquityChart } from "../components/charts/LightweightEquityCh
 import { StrategyAuditResponse } from "../../server-api/controllers/StrategyAuditorController";
 import { BacktestResult, SimulatedTrade } from "../utils/backtestEngine";
 import { executeStrategyBacktest } from "../services/strategyBacktestService";
+import { tracker } from "../core/tracker";
 
 const STRATEGY_PRESETS = [
   {
@@ -121,6 +122,10 @@ export const Auditor: React.FC = () => {
     if (!strategyPrompt.trim()) return;
     setIsSimulating(true);
     setSimulationError(null);
+    void tracker.track("auditor_backtest_run", {
+      symbol: selectedSymbol,
+      timeframe: selectedTimeframe,
+    });
 
     try {
       const res = await fetch("/api/auditor/backtest", {
@@ -158,6 +163,10 @@ export const Auditor: React.FC = () => {
   const handleAudit = async () => {
     if (!code.trim()) return;
     setIsAuditing(true);
+    void tracker.track("auditor_code_audit_run", {
+      strategy_type: strategyType,
+      target_account: targetAccount,
+    });
 
     try {
       const res = await fetch("/api/audit-strategy", {

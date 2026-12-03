@@ -245,25 +245,35 @@ function buildOutboundSponsoredUrl(
   }
 }
 
+function sanitizeComplianceCopy(input: string): string {
+  return input
+    .replace(/\b(?:equinix|sub-?\s*\d+ms|ny4\s*\/?\s*ld4|ny4|ld4)\b/gi, "Institutional")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function normalizeSlotPayload(raw: unknown, placement: SponsorPlacement): SponsorSlotData | null {
   if (!isRecord(raw)) return null;
 
   const sponsorSlug = readOptionalString(raw, ["sponsor_slug", "sponsorSlug", "slug"]);
   const brandName = readOptionalString(raw, ["brand_name", "brandName", "name"]);
-  const headline = readOptionalString(raw, ["headline", "title"]);
+  const rawHeadline = readOptionalString(raw, ["headline", "title"]);
   const ctaLabel = readOptionalString(raw, ["cta_label", "ctaLabel"]);
   const ctaUrl = readOptionalString(raw, ["cta_url", "ctaUrl", "url"]);
 
-  if (!sponsorSlug || !brandName || !headline || !ctaLabel || !ctaUrl) return null;
+  if (!sponsorSlug || !brandName || !rawHeadline || !ctaLabel || !ctaUrl) return null;
+
+  const headline = sanitizeComplianceCopy(rawHeadline);
+  const rawOffer = readOptionalString(raw, ["offer_copy", "offerCopy", "description"]) ?? "";
 
   return {
     id: readOptionalString(raw, ["id"]) ?? sponsorSlug,
     placement: readOptionalString(raw, ["placement"]) ?? placement,
     sponsor_slug: sponsorSlug,
-    brand_name: brandName,
+    brand_name: sanitizeComplianceCopy(brandName),
     badge_text: readOptionalString(raw, ["badge_text", "badgeText"]) ?? "SPONSORED",
     headline,
-    offer_copy: readOptionalString(raw, ["offer_copy", "offerCopy", "description"]) ?? "",
+    offer_copy: sanitizeComplianceCopy(rawOffer),
     cta_label: ctaLabel,
     cta_url: sanitizeCtaUrl(ctaUrl),
     regulator_tag: readOptionalString(raw, ["regulator_tag", "regulatorTag"]) ?? "",

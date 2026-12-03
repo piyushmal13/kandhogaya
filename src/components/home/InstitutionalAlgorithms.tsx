@@ -54,7 +54,7 @@ export const InstitutionalAlgorithms = () => {
             </h2>
             
             <p className="text-lg md:text-xl text-white/40 max-w-xl font-light leading-relaxed mx-auto lg:mx-0">
-              We develop proprietary execution engines using Python, C++, and advanced quantitative logic. Our systems are engineered for institutional-grade reliability and lightning-fast market response.
+              We engineer bespoke white-box trading workflows using Python, C++, and transparent quantitative rules built strictly to client specifications.
             </p>
 
             <div className="flex flex-wrap gap-4 justify-center lg:justify-start">

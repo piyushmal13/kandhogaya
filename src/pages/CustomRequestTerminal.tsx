@@ -2,7 +2,7 @@ import React from "react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
-import { Cpu, FileText, CheckCircle2, Code2, BookOpen, Layers } from "lucide-react";
+import { FileText, CheckCircle2, Code2, BookOpen } from "lucide-react";
 
 export const CustomRequestTerminal: React.FC = () => {
   return (

@@ -20,6 +20,7 @@ import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { withAttribution } from "../lib/attribution";
+import { tracker } from "../core/tracker";
 
 export const Partners: React.FC = () => {
   // Calculator state (Single IB + Master IB Sub-IB Network Modeling)
@@ -74,6 +75,12 @@ export const Partners: React.FC = () => {
       if (!response.ok || (json && json.success === false)) {
         throw new Error(json?.error || `Application submission failed (${response.status}).`);
       }
+      void tracker.identify(formData.email.trim(), formData.email.trim());
+      void tracker.track("lead_submit", {
+        lead_type: partnerMode === "master_ib" ? "master_ib_network" : "partner_ib",
+        email: formData.email.trim(),
+        projected_lots: totalLots,
+      });
       setSubmitted(true);
     } catch (err: any) {
       setSubmitError(err?.message || "Unable to submit application right now. Please try again.");
@@ -263,7 +270,7 @@ export const Partners: React.FC = () => {
               </div>
 
               {/* Output Card */}
-              <div className="lg:col-span-5 bg-gradient-to-br from-[#06080D] to-[#0A1628] border border-white/10 rounded-2xl p-6 sm:p-8 text-center">
+              <div className="fi-terminal-card lg:col-span-5 bg-gradient-to-br from-[#06080D] to-[#0A1628] border border-white/10 rounded-2xl p-6 sm:p-8 text-center">
                 <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Monthly Volume</div>
                 <div className="text-xl font-mono font-bold text-slate-200 mt-1">
                   {totalLots.toLocaleString()} Lots / Month
@@ -340,7 +347,7 @@ export const Partners: React.FC = () => {
               </div>
               <h3 className="text-base font-bold text-white">3.4x Higher Retention</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Because our execution engines incorporate a strict &lt;4.2% drawdown ceiling and news kill-switches, traders don't blow accounts in their first 30 days, generating lifetime lot commissions.
+                Because our systematic risk guardrails enforce a strict &lt;4.2% drawdown ceiling and news circuit breakers, traders avoid rapid account blowups, generating sustainable lot rebates.
               </p>
             </div>
 

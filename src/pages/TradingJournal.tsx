@@ -1177,7 +1177,7 @@ export const TradingJournal: React.FC = () => {
                 if (!proUnlocked) setProShowcaseOpen(true);
                 else setStatementImportOpen(true);
               }}
-              className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] hover:brightness-110 text-[#070B14] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              className="fi-btn-gold px-3.5 py-2.5 rounded-xl bg-[#D4AF37] bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] hover:brightness-110 text-[#070B14] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               Import MT4/5

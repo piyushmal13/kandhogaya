@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, ArrowRight, FileText, Calculator, Radio, BookOpen } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
+import { tracker } from "../core/tracker";
 
 interface SearchHit {
   id: string;
@@ -79,7 +80,11 @@ export const Search: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setParams(query.trim() ? { q: query.trim() } : {});
+    const cleaned = query.trim();
+    if (cleaned) {
+      void tracker.track("site_search", { query: cleaned, filter });
+    }
+    setParams(cleaned ? { q: cleaned } : {});
   };
 
   const iconFor = (type: SearchHit["type"]) => {
@@ -99,7 +104,7 @@ export const Search: React.FC = () => {
     <>
       <PageMeta
         title={query.trim() ? `Search: ${query.trim()} | IFXTrades` : "Search Intelligence, Calculators & Academy | IFXTrades"}
-        description="Search across IFXTrades macro market intelligence briefings, quantitative research, 10 forex & crypto calculators, structured academy lessons, and Tradebook tools."
+        description="Search across IFXTrades macro market intelligence briefings, quantitative research, 11 forex & crypto calculators, structured academy lessons, and Tradebook tools."
         path="/search"
       />
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
@@ -107,7 +112,7 @@ export const Search: React.FC = () => {
           eyebrow="Universal Desk Search"
           title="Search Market Briefings,"
           accentTitle="Tools & Academy"
-          description="Search across macro briefings, quantitative studies, 10 forex & crypto calculators, structured lessons, and Tradebook tools."
+          description="Search across macro briefings, quantitative studies, 11 forex & crypto calculators, structured lessons, and Tradebook tools."
           bottomSlot={
             <div className="space-y-4">
               <form onSubmit={handleSubmit} className="relative flex flex-col sm:flex-row gap-3">

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { CheckCircle2, Mail, MessageSquare } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Mail, MessageSquare, ShieldCheck } from "lucide-react";
 
-import { PageHero } from "../components/site/PageHero";
+import { PageHero } from "../components/institutional/PageHero";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageSection } from "../components/site/PageSection";
 import { Reveal } from "../components/site/Reveal";
@@ -16,6 +16,7 @@ import {
 } from "../components/ui/FormPrimitives";
 import { BRANDING } from "../constants/branding";
 import { sendContactMessage } from "../services/apiHandlers";
+import { tracker } from "../core/tracker";
 
 type ContactStatus = "idle" | "loading" | "success" | "error";
 
@@ -46,6 +47,12 @@ export const Contact = () => {
 
       if (!success) throw new Error(error);
 
+      void tracker.identify(formData.email.trim(), formData.email.trim());
+      void tracker.track("contact_submit", {
+        subject: formData.subject,
+        email: formData.email.trim(),
+      });
+
       setStatus("success");
       setFormData({
         name: "",
@@ -69,22 +76,44 @@ export const Contact = () => {
       />
 
       <PageHero
-        eyebrow="Institutional Support Desk"
-        title={
-          <>
-            Direct Connectivity to the <br />
-            <span className="text-[#D4AF37]">IFX Engineering Desk.</span>
-          </>
+        eyebrow="Institutional Support Desk | Est. 2018"
+        title="Direct Connectivity to the"
+        accentTitle="IFX Engineering Desk"
+        description="Structured communication for Tradebook Pro licensing, white-box MQL4/MQL5/Python engineering, and B2B broker partnerships."
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <a
+              href={BRANDING.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => void tracker.track("cta_click", { cta_label: "contact_whatsapp_secure" })}
+              className="fi-btn-gold inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:brightness-105 transition"
+            >
+              WhatsApp Desk <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={`mailto:${BRANDING.supportEmail}`}
+              onClick={() => void tracker.track("cta_click", { cta_label: "contact_direct_email" })}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#0E1628] px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/60 transition"
+            >
+              {BRANDING.supportEmail}
+            </a>
+          </div>
         }
-        description="Secure high-fidelity communication for institutional partners, algorithmic licensees, and professional research enclaves. Our desk operates with zero friction and absolute technical transparency."
-        actions={[
-          { label: "WhatsApp Secure", href: BRANDING.whatsappUrl },
-          { label: "Direct Email", href: `mailto:${BRANDING.supportEmail}`, variant: "secondary" as const },
-        ]}
-        metrics={[
-          { label: "Response SLA", value: "< 2 Hours", helper: "During active market cycles" },
-          { label: "Encryption", value: "End-to-End", helper: "Secure institutional data handling" },
-        ]}
+        bottomSlot={
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              ["SLA", "Same-Day Desk Review", "Active FX & NY/London coverage"],
+              ["SCOPE", "Written Engineering Spec", "MQL4, MQL5, Python, PineScript"],
+              ["COMPLIANCE", "Zero Funds Held", "Software, research & B2B infrastructure"],
+            ].map(([tag, title, sub]) => (
+              <div key={tag} className="rounded-xl border border-white/[0.1] bg-[#0E1628]/80 px-4 py-2.5">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">{tag} · {title}</div>
+                <div className="mt-0.5 text-xs text-[#CBD5E1]">{sub}</div>
+              </div>
+            ))}
+          </div>
+        }
       />
 
       <PageSection>
@@ -92,49 +121,55 @@ export const Contact = () => {
           <div className="space-y-8">
             <Reveal className="space-y-4">
               <div className="site-pill">
-                <CheckCircle2 size={14} />
-                <span>Why IFX Intelligence?</span>
+                <ShieldCheck size={14} />
+                <span>IFXTrades Support &amp; Scoping Desk</span>
               </div>
               <h2 className="text-2xl md:text-3xl font-bold text-[#F8FAFC] tracking-tight leading-tight">
-                Engineering{" "}
-                <span className="text-[#D4AF37]">Differentiation.</span>
+                Clear Scoping.{" "}
+                <span className="text-[#D4AF37]">Direct Engineering Access.</span>
               </h2>
               <p className="text-[#CBD5E1] text-base leading-relaxed">
-                Unlike retail signal providers, IFX operates as a sovereign engineering hub. Every interaction with our desk is backed by quantitative rigor and institutional heritage.
+                Every inquiry is routed directly to our technical operations team with written deliverables, platform constraints, and non-custodial compliance clarified upfront.
               </p>
             </Reveal>
 
             <div className="grid gap-4">
               {[
-                { 
-                  title: "Sovereign Infrastructure", 
-                  desc: "We own our C++ and Python stacks. No third-party dependencies in our core execution logic.",
-                  icon: MessageSquare 
+                {
+                  title: "White-Box Software Ownership",
+                  desc: "Custom algorithms are engineered to your specification and delivered with clean commented source code.",
+                  icon: MessageSquare,
                 },
-                { 
-                  title: "Quant Council Oversight", 
-                  desc: "Every partnership is reviewed by our internal risk governance team for long-term viability.",
-                  icon: Mail 
+                {
+                  title: "B2B Broker & Sponsor Integrations",
+                  desc: "Dedicated partner routing, educational webinar co-branding, and transparent UTM conversion attribution.",
+                  icon: Mail,
                 },
-                { 
-                  title: "Verified Performance", 
-                  desc: "Direct access to audited research and algorithmic backtest enclaves for verified licensees.",
-                  icon: CheckCircle2 
-                }
+                {
+                  title: "Tradebook Pro Desk Assistance",
+                  desc: "Priority onboarding for MT5 Investor Bridge read-only sync, EA risk guardrails, and institutional billing.",
+                  icon: CheckCircle2,
+                },
               ].map((item, idx) => (
                 <Reveal key={idx} delay={idx * 0.08} className="p-5 rounded-2xl bg-[#0D121D] border border-white/10 hover:border-[#D4AF37]/35 transition-all group">
-                   <h3 className="text-base font-bold text-[#F8FAFC] uppercase tracking-tight mb-1.5 group-hover:text-[#D4AF37] transition-colors">{item.title}</h3>
-                   <p className="text-[#CBD5E1] text-sm leading-relaxed">{item.desc}</p>
+                  <div className="flex items-start gap-3.5">
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 text-[#D4AF37]">
+                      <item.icon className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-[#F8FAFC] tracking-tight mb-1 group-hover:text-[#D4AF37] transition-colors">{item.title}</h3>
+                      <p className="text-[#CBD5E1] text-sm leading-relaxed">{item.desc}</p>
+                    </div>
+                  </div>
                 </Reveal>
               ))}
             </div>
 
             <div className="p-6 rounded-2xl bg-[#D4AF37]/[0.06] border border-[#D4AF37]/25 text-center">
-               <div className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-[0.35em] mb-3">Institutional Trust Compliance</div>
-               <div className="flex flex-wrap justify-center gap-6 text-[#CBD5E1]">
-                  <span className="text-xs font-semibold uppercase tracking-widest">Bank-Grade Security</span>
-                  <span className="text-xs font-semibold uppercase tracking-widest">End-to-End Encryption</span>
-               </div>
+               <div className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-[0.25em] mb-2">Non-Broker Technical Mandate</div>
+               <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                 IFXTrades is a financial technology and research publisher. We do not hold client funds, manage accounts, or execute retail orders.
+               </p>
             </div>
           </div>
 

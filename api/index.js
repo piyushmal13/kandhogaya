@@ -13366,14 +13366,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         send_page_view: true\r
       });\r
     </script>\r
-    <script type="module" crossorigin src="/assets/index-BG527z5V.js"></script>
+    <script type="module" crossorigin src="/assets/index-B79TZWTc.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-DXn2PRu0.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Dh8Ltvvf.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-B-Ng9wy8.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CmyLVMXG.css">
   </head>\r
   <body style="margin:0;">\r
     <script>\r
@@ -27858,7 +27858,7 @@ var VALID_DEAL_STATUSES = [
   "scheduled",
   "ended"
 ];
-var EXTRA_FORBIDDEN_PHRASE_REGEX = /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
+var EXTRA_FORBIDDEN_PHRASE_REGEX = /\bequinix\b|sub-?\s*\d+ms|ny4|ld4|non-broker\s+research\s+desk/i;
 var DEAL_SCHEMA_COLUMNS = [
   { name: "brand_name", alterSql: "TEXT NOT NULL DEFAULT ''" },
   { name: "deal_package", alterSql: "TEXT NOT NULL DEFAULT 'featured_slot'" },
@@ -28436,6 +28436,7 @@ var SponsorSlotController = class {
         }
       }
       const nowMs = Date.now();
+      const seenFingerprints = /* @__PURE__ */ new Set();
       const activeDeals = Array.from(mergedMap.values()).filter((deal) => deal.status === "active").filter((deal) => isWithinFlightWindow(deal, nowMs)).filter((deal) => {
         if (!placement)
           return true;
@@ -28449,6 +28450,12 @@ var SponsorSlotController = class {
           return b.priority_weight - a.priority_weight;
         }
         return Date.parse(b.updated_at) - Date.parse(a.updated_at);
+      }).filter((deal) => {
+        const fp = `${deal.brand_name.toLowerCase()}::${deal.headline.toLowerCase()}::${deal.placements.join(",")}`;
+        if (seenFingerprints.has(fp))
+          return false;
+        seenFingerprints.add(fp);
+        return true;
       });
       const slots = activeDeals.map((deal) => dealToSlotPayload(deal, placement));
       res.status(200).json({

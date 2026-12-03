@@ -6,7 +6,7 @@ import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { DataPulseProvider } from "./hooks/useDataPulse";
 import { ToastProvider } from "./contexts/ToastContext";
-import { StandardLayout } from "./components/site/StandardLayout";
+import { StandardLayout, TelemetryBeacon } from "./components/site/StandardLayout";
 import { SmoothScrollProvider } from "./components/institutional/SmoothScrollProvider";
 import { ProtectedRoute } from "./components/ui/ProtectedRoute";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -163,6 +163,7 @@ function AppContent() {
   if (isPlainLayout) {
     return (
       <div className="site-shell fi-backdrop min-h-screen">
+        <TelemetryBeacon />
         <LegacyRedirect />
         <AnimatedRoutes />
         <CartSlideover />
@@ -173,6 +174,7 @@ function AppContent() {
 
   return (
     <StandardLayout>
+      <TelemetryBeacon />
       <LegacyRedirect />
       <AnimatedRoutes />
       <NewsletterPopup />

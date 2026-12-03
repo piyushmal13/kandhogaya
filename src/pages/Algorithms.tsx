@@ -10,7 +10,6 @@ import {
   ArrowRight,
   Shield,
   Layers,
-  Terminal,
   Clock,
 } from "lucide-react";
 

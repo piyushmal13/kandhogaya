@@ -368,20 +368,25 @@ body {
     align-items: center;
     gap: 0.75rem;
     padding: 0.625rem 1.5rem;
-    border-radius: 4px; /* More structural, less pill */
-    background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
-    border: 1px solid rgba(255,255,255,0.1);
-    box-shadow: 0 10px 30px -5px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
-    color: var(--brand-primary);
-    backdrop-filter: blur(24px);
+    border-radius: 4px;
+    background: #fef9ec;
+    border: 1px solid rgba(124, 88, 6, 0.25);
+    box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.08);
+    color: #7c5806;
     font-family: var(--font-mono);
     font-size: 0.6rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.4em;
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    letter-spacing: 0.3em;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
+  }
+  html[data-theme="obsidian"] .site-pill {
+    background: #10192d;
+    border-color: rgba(212, 175, 55, 0.35);
+    color: #f3dc8e;
+    box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
   .site-pill::before {
     content: '';
@@ -830,7 +835,7 @@ html:not([data-theme="obsidian"]) .fi-ticker-strip {
   border-bottom: 1px solid rgba(15, 23, 42, 0.10);
 }
 html:not([data-theme="obsidian"]) .fi-ticker-sym { color: #0f172a; }
-html:not([data-theme="obsidian"]) .fi-ticker-price { color: #9e7312; }
+html:not([data-theme="obsidian"]) .fi-ticker-price { color: #7c5806; }
 html:not([data-theme="obsidian"]) .fi-ticker-up { background: rgba(16, 185, 129, 0.14); color: #047857; }
 html:not([data-theme="obsidian"]) .fi-ticker-down { background: rgba(244, 63, 94, 0.14); color: #be123c; }
 html:not([data-theme="obsidian"]) .fi-ticker-flat { background: rgba(15, 23, 42, 0.08); color: #334155; }
@@ -1047,15 +1052,23 @@ html:not([data-theme="obsidian"]) .site-shell .text-white\/60 {
 
 /* Crisp readable brand/semantic accents in Pearl Mode */
 html:not([data-theme="obsidian"]) .site-shell .text-\[\#D4AF37\],
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#D4AF37\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#D4AF37\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#D4AF37\]\/60,
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#B48216\],
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#B8860B\],
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#9E7312\],
 html:not([data-theme="obsidian"]) .site-shell .text-\[\#E6C86E\],
 html:not([data-theme="obsidian"]) .site-shell .text-\[\#F4DF9B\],
 html:not([data-theme="obsidian"]) .site-shell .text-\[\#F3DC8E\] {
-  color: #9e7312;
+  color: #7c5806;
 }
 html:not([data-theme="obsidian"]) .site-shell .text-\[\#38BDF8\],
+html:not([data-theme="obsidian"]) .site-shell .text-\[\#E0F2FE\],
 html:not([data-theme="obsidian"]) .site-shell .text-sky-400 {
   color: #0369a1;
 }
+html:not([data-theme="obsidian"]) .site-shell .text-emerald-200,
 html:not([data-theme="obsidian"]) .site-shell .text-emerald-300,
 html:not([data-theme="obsidian"]) .site-shell .text-emerald-400,
 html:not([data-theme="obsidian"]) .site-shell .text-\[\#10B981\] {
@@ -1069,9 +1082,28 @@ html:not([data-theme="obsidian"]) .site-shell .text-amber-300 {
   color: #b45309;
 }
 
+html:not([data-theme="obsidian"]) .site-shell .from-\[\#06080D\]:not(.fi-terminal-card):not(.absolute),
+html:not([data-theme="obsidian"]) .site-shell .from-\[\#080D18\]:not(.fi-terminal-card):not(.absolute),
+html:not([data-theme="obsidian"]) .site-shell .from-\[\#08101C\]:not(.fi-terminal-card):not(.absolute),
+html:not([data-theme="obsidian"]) .site-shell .from-\[\#0D121D\]:not(.fi-terminal-card):not(.absolute),
+html:not([data-theme="obsidian"]) .site-shell .from-\[\#0E1628\]:not(.fi-terminal-card):not(.absolute),
+html:not([data-theme="obsidian"]) .site-shell .from-\[\#101725\]:not(.fi-terminal-card):not(.absolute) {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
 /* Preserve bright contrast inside solid gold/sky/dark terminal buttons & explicit dark cards */
+.fi-btn-gold,
+.from-\[\#F4DF9B\],
+.from-\[\#F3DC8E\] {
+  background-color: #d4af37 !important;
+  color: #090f1e !important;
+}
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#D4AF37\],
 html:not([data-theme="obsidian"]) .site-shell .fi-btn-gold {
+  background-color: #d4af37 !important;
   color: #090f1e !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .bg-red-500,
@@ -1100,16 +1132,20 @@ html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#E2E8F0
   color: #cbd5e1 !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#D4AF37\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#D4AF37\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#E6C86E\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#F4DF9B\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#F3DC8E\] {
   color: #f3dc8e !important;
 }
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-200,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-300,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-400,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#10B981\] {
   color: #34d399 !important;
 }
-html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-rose-300 {
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-rose-300,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-rose-400 {
   color: #fda4af !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#38BDF8\] {
@@ -1119,8 +1155,13 @@ html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#06080D\]
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#06080D\]\/90,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#070C17\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#080F1E\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#090F1E\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0A1120\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0B1221\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0B1325\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0D121D\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0E1628\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#121D34\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#14223D\] {
   background-color: #080f1e !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
@@ -1169,6 +1210,25 @@ html[data-theme="obsidian"] .fi-footer {
   background-color: #080f1d !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
   color: #cbd5e1 !important;
+}
+html[data-theme="obsidian"] .fi-footer .text-\[\#0F172A\] {
+  color: #f8fafc !important;
+}
+html[data-theme="obsidian"] .fi-footer .text-\[\#475569\],
+html[data-theme="obsidian"] .fi-footer .text-\[\#334155\] {
+  color: #cbd5e1 !important;
+}
+html[data-theme="obsidian"] .fi-footer .text-\[\#B48216\],
+html[data-theme="obsidian"] .fi-footer .text-\[\#B8860B\] {
+  color: #e6c86e !important;
+}
+html[data-theme="obsidian"] .fi-footer details {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #cbd5e1 !important;
+}
+html[data-theme="obsidian"] .fi-footer details summary {
+  color: #f8fafc !important;
 }
 html[data-theme="obsidian"] .fi-page-hero {
   background: linear-gradient(180deg, #131e36 0%, #0a1120 100%) !important;
@@ -1332,4 +1392,31 @@ html[data-theme="obsidian"] .ifx-prose a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@keyframes ifx-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.05) 25%,
+    rgba(212, 175, 55, 0.14) 50%,
+    rgba(15, 23, 42, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: ifx-skeleton-shimmer 1.6s ease-in-out infinite;
+  border-radius: 0.5rem;
+}
+
+html[data-theme="obsidian"] .skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(212, 175, 55, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
 }
