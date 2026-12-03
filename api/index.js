@@ -6200,7 +6200,41 @@ async function recordServerTelemetry(req, events) {
         await supabaseAdmin.from("crm_intake").update({ ...patch, session_id: latest.session_id }).eq("email_normalized", latest.email);
       } else if (latest.visitor_id) {
         await supabaseAdmin.from("crm_persons").update(patch).eq("visitor_id", latest.visitor_id);
-        await supabaseAdmin.from("crm_intake").update({ ...patch, session_id: latest.session_id }).eq("visitor_id", latest.visitor_id);
+        const { data: existingIntake } = await supabaseAdmin.from("crm_intake").select("id, intent_score").eq("visitor_id", latest.visitor_id).limit(1).maybeSingle();
+        const isClickIntent = latest.event_type === "cta_click" || latest.event_type === "outbound_click";
+        if (existingIntake?.id) {
+          const boost = latest.event_type === "outbound_click" ? 15 : latest.event_type === "cta_click" ? 10 : 2;
+          await supabaseAdmin.from("crm_intake").update({
+            ...patch,
+            session_id: latest.session_id,
+            intent_score: Math.min(100, Number(existingIntake.intent_score || 30) + boost),
+            notes: latest.cta_label ? `Clicked: ${latest.cta_label} on ${latest.path}` : void 0
+          }).eq("id", existingIntake.id);
+        } else if (isClickIntent) {
+          const initialScore = latest.event_type === "outbound_click" ? 70 : 55;
+          await supabaseAdmin.from("crm_intake").insert({
+            id: `vis_${crypto11.randomUUID()}`,
+            visitor_id: latest.visitor_id,
+            session_id: latest.session_id,
+            lead_type: "visitor_click_intent",
+            segment: "trader",
+            status: "new",
+            intent_score: initialScore,
+            intent_tier: initialScore >= 70 ? "hot" : "warm",
+            source_channel: typeof latest.utm_json?.channel === "string" ? latest.utm_json.channel : "organic_click",
+            campaign_slug: typeof latest.utm_json?.campaign === "string" ? latest.utm_json.campaign : null,
+            notes: `Auto-captured click: ${latest.cta_label || latest.path}`,
+            metadata: {
+              first_cta: latest.cta_label,
+              device_type: ctx.deviceType,
+              browser: ctx.browser,
+              os: ctx.os,
+              utm: latest.utm_json
+            },
+            ...patch,
+            created_at: createdAt
+          });
+        }
       }
     } catch {
     }
@@ -13629,7 +13663,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DVzxb3mD.js"></script>
+    <script type="module" crossorigin src="/assets/index-Co7CBBYk.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-dZ20fXFv.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -34542,9 +34576,6 @@ function mergeSiteConfig(partial) {
   if (/micro\s*news/i.test(mergedHomepage.secondary_cta_label)) {
     mergedHomepage.secondary_cta_label = DEFAULT_SITE_CONFIG.homepage.secondary_cta_label;
   }
-  if (/^open(\s+free)?\s+tradebook$/i.test(mergedHomepage.primary_cta_label.trim())) {
-    mergedHomepage.primary_cta_label = DEFAULT_SITE_CONFIG.homepage.primary_cta_label;
-  }
   return {
     homepage: mergedHomepage,
     community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord4(partial.community) },
@@ -34554,10 +34585,20 @@ function mergeSiteConfig(partial) {
 }
 var inMemoryConfig = mergeSiteConfig({});
 var inMemoryCachedAt = 0;
-var SITE_CONFIG_CACHE_TTL_MS = 15e3;
+var SITE_CONFIG_CACHE_TTL_MS = 5e3;
 async function readSiteConfigFromStorage(bypassCache = false) {
   if (!bypassCache && inMemoryCachedAt > 0 && Date.now() - inMemoryCachedAt < SITE_CONFIG_CACHE_TTL_MS) {
     return inMemoryConfig;
+  }
+  try {
+    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_site_config_v1").maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      inMemoryConfig = mergeSiteConfig(parsed);
+      inMemoryCachedAt = Date.now();
+      return inMemoryConfig;
+    }
+  } catch {
   }
   try {
     const client = await ensureSiteControlTables();
@@ -34580,22 +34621,13 @@ async function readSiteConfigFromStorage(bypassCache = false) {
   } catch (err) {
     logger2.warn({ err }, "Turso site config read fallback");
   }
-  try {
-    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_site_config_v1").maybeSingle();
-    if (data?.value) {
-      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-      inMemoryConfig = mergeSiteConfig(parsed);
-      inMemoryCachedAt = Date.now();
-    }
-  } catch {
-  }
   return inMemoryConfig;
 }
 var SiteControlController = class {
   static async getPublicSiteConfig(_req, res) {
     try {
       const config3 = await readSiteConfigFromStorage();
-      res.setHeader("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=60");
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=5, stale-while-revalidate=10");
       res.status(200).json({ success: true, data: config3, error: null, meta: {} });
     } catch {
       res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });
@@ -34687,26 +34719,39 @@ var SiteControlController = class {
     }
     try {
       const client = await ensureSiteControlTables();
-      if (!client) {
-        res.status(200).json({ success: true, data: [], error: null, meta: { cloudinary: isCloudinaryConfigured() } });
+      if (client) {
+        const result = await client.execute(
+          `SELECT id, label, folder, url, mime_type, created_at FROM crm_media_assets ORDER BY created_at DESC LIMIT 80`
+        );
+        const assets = (result.rows || []).map((r) => ({
+          id: String(r.id),
+          label: String(r.label),
+          folder: String(r.folder || "general"),
+          url: String(r.url),
+          mime_type: String(r.mime_type || "image/webp"),
+          created_at: String(r.created_at)
+        }));
+        res.status(200).json({
+          success: true,
+          data: assets,
+          error: null,
+          meta: { cloudinary: isCloudinaryConfigured(), store: "turso" }
+        });
         return;
       }
-      const result = await client.execute(
-        `SELECT id, label, folder, url, mime_type, created_at FROM crm_media_assets ORDER BY created_at DESC LIMIT 80`
-      );
-      const assets = (result.rows || []).map((r) => ({
-        id: String(r.id),
-        label: String(r.label),
-        folder: String(r.folder || "general"),
-        url: String(r.url),
-        mime_type: String(r.mime_type || "image/webp"),
-        created_at: String(r.created_at)
-      }));
+      const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_media_vault_v1").maybeSingle();
+      let pgAssets = [];
+      try {
+        if (data?.value)
+          pgAssets = JSON.parse(String(data.value));
+      } catch {
+        pgAssets = [];
+      }
       res.status(200).json({
         success: true,
-        data: assets,
+        data: Array.isArray(pgAssets) ? pgAssets : [],
         error: null,
-        meta: { cloudinary: isCloudinaryConfigured() }
+        meta: { cloudinary: isCloudinaryConfigured(), store: "postgres" }
       });
     } catch (err) {
       res.status(500).json({
@@ -34760,22 +34805,36 @@ var SiteControlController = class {
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
       const client = await ensureSiteControlTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso media vault storage is not configured.",
-          meta: {}
+      const record = {
+        id,
+        label: label.slice(0, 100),
+        folder: folder.slice(0, 80),
+        url: finalUrl,
+        mime_type: mimeType,
+        created_at: nowIso
+      };
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+          args: [record.id, record.label, record.folder, record.url, record.mime_type, record.created_at]
         });
-        return;
       }
-      await client.execute({
-        sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-        args: [id, label.slice(0, 100), folder.slice(0, 80), finalUrl, mimeType, nowIso]
-      });
+      try {
+        const { data: existingRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_media_vault_v1").maybeSingle();
+        let list = [];
+        try {
+          if (existingRow?.value)
+            list = JSON.parse(String(existingRow.value));
+        } catch {
+          list = [];
+        }
+        const nextList = [record, ...Array.isArray(list) ? list : []].slice(0, 80);
+        await supabaseAdmin.from("site_settings").upsert({ key: "ifx_media_vault_v1", value: JSON.stringify(nextList) }, { onConflict: "key" });
+      } catch {
+      }
       res.status(201).json({
         success: true,
-        data: { id, label, folder, url: finalUrl, mime_type: mimeType, created_at: nowIso, provider: storageProvider },
+        data: { ...record, provider: storageProvider },
         error: null,
         meta: {}
       });
@@ -34794,17 +34853,21 @@ var SiteControlController = class {
     }
     try {
       const client = await ensureSiteControlTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso media vault storage is not configured.",
-          meta: {}
-        });
-        return;
-      }
       if (req.params.id) {
-        await client.execute({ sql: `DELETE FROM crm_media_assets WHERE id = ?`, args: [req.params.id] });
+        if (client) {
+          await client.execute({ sql: `DELETE FROM crm_media_assets WHERE id = ?`, args: [req.params.id] });
+        }
+        try {
+          const { data: existingRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_media_vault_v1").maybeSingle();
+          if (existingRow?.value) {
+            const parsed = JSON.parse(String(existingRow.value));
+            if (Array.isArray(parsed)) {
+              const filtered = parsed.filter((item) => item?.id !== req.params.id);
+              await supabaseAdmin.from("site_settings").upsert({ key: "ifx_media_vault_v1", value: JSON.stringify(filtered) }, { onConflict: "key" });
+            }
+          }
+        } catch {
+        }
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
     } catch (err) {

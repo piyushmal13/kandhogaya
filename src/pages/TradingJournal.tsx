@@ -1174,9 +1174,41 @@ export const TradingJournal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                if (!proUnlocked) setProShowcaseOpen(true);
-                else setStatementImportOpen(true);
+                if (!trades.length) return;
+                const headers = ["Ticket", "Symbol", "Side", "Lots", "OpenTime", "CloseTime", "OpenPrice", "ClosePrice", "StopLoss", "TakeProfit", "PnL", "Commission", "Swap", "Tag"];
+                const rows = trades.map((t) => [
+                  t.ticket || t.id || "",
+                  t.symbol,
+                  t.direction,
+                  t.lots,
+                  t.openTime,
+                  t.closeTime,
+                  t.openPrice,
+                  t.closePrice,
+                  t.stopLoss ?? "",
+                  t.takeProfit ?? "",
+                  t.pnl,
+                  t.commission ?? 0,
+                  t.swap ?? 0,
+                  (t.tag || "").replaceAll(",", ";"),
+                ]);
+                const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `ifx-tradebook-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
               }}
+              className="px-3.5 py-2.5 rounded-xl border border-white/20 bg-[#0E1628] text-slate-100 font-bold text-[11px] uppercase tracking-wider hover:border-[#D4AF37]/50 cursor-pointer flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatementImportOpen(true)}
               className="fi-btn-gold px-3.5 py-2.5 rounded-xl bg-[#D4AF37] bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] hover:brightness-110 text-[#070B14] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
@@ -1319,6 +1351,36 @@ export const TradingJournal: React.FC = () => {
             >
               Exit Demo &amp; Clear
             </button>
+          </div>
+        )}
+
+        {/* Prop-Firm Challenge Readiness Scorecard */}
+        {trades.length > 0 && (
+          <div className="fi-terminal-card rounded-2xl border border-white/[0.10] bg-[#0D121D] px-4 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Prop 10% Max DD Check</div>
+              <div className={`mt-1 font-bold ${metrics.maxDrawdownPercent < 10 ? "text-emerald-400" : "text-rose-400"}`}>
+                {metrics.maxDrawdownPercent.toFixed(2)}% · {metrics.maxDrawdownPercent < 10 ? "PASS" : "BREACH"}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Expectancy / Trade</div>
+              <div className={`mt-1 font-bold ${metrics.expectancy >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                {metrics.expectancy >= 0 ? `+$${metrics.expectancy.toFixed(2)}` : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">Profit Factor</div>
+              <div className="mt-1 font-bold text-[#F3DC8E]">
+                {Number.isFinite(metrics.profitFactor) ? metrics.profitFactor.toFixed(2) : "∞"}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-400">No-SL Compliance</div>
+              <div className={`mt-1 font-bold ${noSlTradesCount === 0 ? "text-emerald-400" : "text-amber-300"}`}>
+                {noSlTradesCount === 0 ? "100% Protected" : `${noSlTradesCount} Unprotected`}
+              </div>
+            </div>
           </div>
         )}
 

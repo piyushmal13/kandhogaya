@@ -170,7 +170,50 @@ export async function recordServerTelemetry(
         await supabaseAdmin.from("crm_intake").update({ ...patch, session_id: latest.session_id }).eq("email_normalized", latest.email);
       } else if (latest.visitor_id) {
         await supabaseAdmin.from("crm_persons").update(patch).eq("visitor_id", latest.visitor_id);
-        await supabaseAdmin.from("crm_intake").update({ ...patch, session_id: latest.session_id }).eq("visitor_id", latest.visitor_id);
+        const { data: existingIntake } = await supabaseAdmin
+          .from("crm_intake")
+          .select("id, intent_score")
+          .eq("visitor_id", latest.visitor_id)
+          .limit(1)
+          .maybeSingle();
+
+        const isClickIntent = latest.event_type === "cta_click" || latest.event_type === "outbound_click";
+        if (existingIntake?.id) {
+          const boost = latest.event_type === "outbound_click" ? 15 : latest.event_type === "cta_click" ? 10 : 2;
+          await supabaseAdmin
+            .from("crm_intake")
+            .update({
+              ...patch,
+              session_id: latest.session_id,
+              intent_score: Math.min(100, Number(existingIntake.intent_score || 30) + boost),
+              notes: latest.cta_label ? `Clicked: ${latest.cta_label} on ${latest.path}` : undefined,
+            })
+            .eq("id", existingIntake.id);
+        } else if (isClickIntent) {
+          const initialScore = latest.event_type === "outbound_click" ? 70 : 55;
+          await supabaseAdmin.from("crm_intake").insert({
+            id: `vis_${crypto.randomUUID()}`,
+            visitor_id: latest.visitor_id,
+            session_id: latest.session_id,
+            lead_type: "visitor_click_intent",
+            segment: "trader",
+            status: "new",
+            intent_score: initialScore,
+            intent_tier: initialScore >= 70 ? "hot" : "warm",
+            source_channel: typeof latest.utm_json?.channel === "string" ? latest.utm_json.channel : "organic_click",
+            campaign_slug: typeof latest.utm_json?.campaign === "string" ? latest.utm_json.campaign : null,
+            notes: `Auto-captured click: ${latest.cta_label || latest.path}`,
+            metadata: {
+              first_cta: latest.cta_label,
+              device_type: ctx.deviceType,
+              browser: ctx.browser,
+              os: ctx.os,
+              utm: latest.utm_json,
+            },
+            ...patch,
+            created_at: createdAt,
+          });
+        }
       }
     } catch {
       // Non-fatal: columns may still be migrating on fresh setups

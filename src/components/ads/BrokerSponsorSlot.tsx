@@ -334,6 +334,10 @@ function sendTelemetry(
   }
 }
 
+const slotResponseCache = new Map<string, { data: SponsorSlotData | null; expiresAt: number }>();
+const slotInFlight = new Map<string, Promise<SponsorSlotData | null>>();
+const SLOT_CACHE_TTL_MS = 15_000;
+
 export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
   placement,
   category,
@@ -351,35 +355,47 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
   const activeVariant = variant ?? resolveDefaultVariant(placement);
 
   useEffect(() => {
-    setSlot(null);
     setBannerError(false);
     setLogoError(false);
 
     if (typeof window === "undefined" || !window.location?.protocol?.startsWith("http")) return;
-    const controller = new AbortController();
     let active = true;
 
     const params = new URLSearchParams({ placement });
     if (category && category.trim().length > 0) params.set("category", category.trim());
+    const cacheKey = params.toString();
 
-    fetch(`/api/ads/slots?${params.toString()}`, { signal: controller.signal })
-      .then((res) => (res && res.ok ? res.json() : null))
-      .then((json: unknown) => {
-        if (!active) return;
-        if (!isRecord(json) || json.success !== true || !Array.isArray(json.data) || json.data.length === 0) {
-          setSlot(null);
-          return;
-        }
-        const normalized = normalizeSlotPayload(json.data[0], placement);
-        setSlot(normalized);
-      })
-      .catch(() => {
-        if (active) setSlot(null);
-      });
+    const cached = slotResponseCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      setSlot(cached.data);
+      return;
+    }
+
+    let reqPromise = slotInFlight.get(cacheKey);
+    if (!reqPromise) {
+      reqPromise = fetch(`/api/ads/slots?${cacheKey}`)
+        .then((res) => (res && res.ok ? res.json() : null))
+        .then((json: unknown) => {
+          const normalized =
+            isRecord(json) && json.success === true && Array.isArray(json.data) && json.data.length > 0
+              ? normalizeSlotPayload(json.data[0], placement)
+              : null;
+          slotResponseCache.set(cacheKey, { data: normalized, expiresAt: Date.now() + SLOT_CACHE_TTL_MS });
+          return normalized;
+        })
+        .catch(() => null)
+        .finally(() => {
+          slotInFlight.delete(cacheKey);
+        });
+      slotInFlight.set(cacheKey, reqPromise);
+    }
+
+    reqPromise.then((normalized) => {
+      if (active) setSlot(normalized);
+    });
 
     return () => {
       active = false;
-      controller.abort();
     };
   }, [placement, category]);
 
