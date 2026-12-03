@@ -55,6 +55,7 @@ import { CronController } from "../server-api/controllers/CronController";
 import { SiteControlController } from "../server-api/controllers/SiteControlController";
 import { SeoController } from "../server-api/controllers/SeoController";
 import { LeadController } from "../server-api/controllers/LeadController";
+import { NewsletterController } from "../server-api/controllers/NewsletterController";
 import { IntakeController } from "../server-api/controllers/IntakeController";
 import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
 import { CrmGrowthController } from "../server-api/controllers/CrmGrowthController";
@@ -139,30 +140,7 @@ app.use("/api", globalLimiter);
 app.use("/api", maintenanceGuard);
 
 // ── Authentication Middleware ────────────────────────────────────────────────
-const authenticate = async (req: any, res: Response, next: NextFunction) => {
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) return res.status(401).json({ success: false, error: "Unauthorized: Missing Token" });
-  try {
-    const authClient = createAuthedSupabaseClient(token);
-    let user: any = null;
-    let error: any = null;
-    const svc = await getSupabase().auth.getUser(token).catch(() => null);
-    if (svc?.data?.user) {
-      user = svc.data.user;
-    } else {
-      const fb = await authClient.auth.getUser(token);
-      user = fb.data?.user;
-      error = fb.error;
-    }
-    if (error || !user) throw error || new Error("User not found");
-
-    req.supabase = authClient;
-    req.user = user;
-    next();
-  } catch (err) {
-    res.status(401).json({ success: false, error: "Invalid or expired token" });
-  }
-};
+const authenticate = authenticateServerUser;
 
 /** Admin Clearance Guard (Owner email, Active CRM Team Seat, or x-admin-key) */
 const requireAdminKey = requireCrmAccess;
@@ -875,8 +853,10 @@ app.get("/api/community/threads", CommunityController.getThreads);
 app.post("/api/community/threads", authenticateServerUser, CommunityController.createThread);
 app.post("/api/community/threads/:id/upvote", CommunityController.upvoteThread);
 
-// Broker-Sponsored Webinars (Public with CRM Attribution)
+// Broker-Sponsored Webinars & Newsletter Capture (Public with CRM Attribution)
 app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
+app.post("/api/webinars/:id/questions", WebinarController.submitQuestion);
+app.post("/api/newsletter/subscribe", NewsletterController.subscribe);
 
 // CRM Identity Capture & Promotions — authenticated seats only.
 app.post("/api/crm/identify", requireCrmPermission("leads"), CrmController.identifyContact);

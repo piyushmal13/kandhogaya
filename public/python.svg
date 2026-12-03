@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="40" height="40" fill="none">
+  <defs>
+    <linearGradient id="pyBlue" x1="8" y1="6" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="pyGold" x1="26" y1="26" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F3DC8E" />
+      <stop offset="100%" stop-color="#D4AF37" />
+    </linearGradient>
+  </defs>
+  <path d="M31.6 8C19.8 8 20.5 13.1 20.5 13.1V18.4H31.9V20.1H15.9C15.9 20.1 8 19.2 8 31.3C8 43.4 14.9 43 14.9 43H19V37.3C19 37.3 18.8 30.4 25.8 30.4H37.1C37.1 30.4 43.5 30.5 43.5 24.2V13.9C43.5 13.9 44.5 8 31.6 8ZM25.4 11.4C26.5 11.4 27.4 12.3 27.4 13.4C27.4 14.5 26.5 15.4 25.4 15.4C24.3 15.4 23.4 14.5 23.4 13.4C23.4 12.3 24.3 11.4 25.4 11.4Z" fill="url(#pyBlue)"/>
+  <path d="M32.4 56C44.2 56 43.5 50.9 43.5 50.9V45.6H32.1V43.9H48.1C48.1 43.9 56 44.8 56 32.7C56 20.6 49.1 21 49.1 21H45V26.7C45 26.7 45.2 33.6 38.2 33.6H26.9C26.9 33.6 20.5 33.5 20.5 39.8V50.1C20.5 50.1 19.5 56 32.4 56ZM38.6 52.6C37.5 52.6 36.6 51.7 36.6 50.6C36.6 49.5 37.5 48.6 38.6 48.6C39.7 48.6 40.6 49.5 40.6 50.6C40.6 51.7 39.7 52.6 38.6 52.6Z" fill="url(#pyGold)"/>
+</svg>

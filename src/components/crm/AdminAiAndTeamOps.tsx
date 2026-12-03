@@ -1184,13 +1184,17 @@ jobs:
                 onChange={(e) => setNewSeat({ ...newSeat, role: e.target.value })}
                 className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
               >
+                <option value="SALES">Sales Team (Leads &amp; Algo Pipeline)</option>
+                <option value="MARKETING">Marketing Team (Campaigns, Sponsors &amp; Webinars)</option>
+                <option value="DESIGNER">Designer (Media Vault, Creatives &amp; Branding)</option>
                 <option value="WEBINAR_MANAGER">Webinar Manager</option>
                 <option value="SPONSOR_MANAGER">Sponsor &amp; Partner Manager</option>
                 <option value="BDM_BROKER">BDM (Broker Sponsors)</option>
                 <option value="ACCOUNT_MANAGER">Account Manager (Leads &amp; Coupons)</option>
                 <option value="CONTENT_EDITOR">Content &amp; Research Editor</option>
                 <option value="QUANT_ANALYST">Quant / MQL5 Engineer</option>
-                <option value="OWNER">Co-Owner / Admin</option>
+                <option value="ADMIN">Admin</option>
+                <option value="OWNER">Co-Owner</option>
               </select>
             <div className="flex gap-2">
               <input

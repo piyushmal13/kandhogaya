@@ -19,6 +19,7 @@ import {
   newsArticleSchema,
   faqSchema,
   articleSchema,
+  eventSchema,
 } from "../../src/utils/structuredData";
 
 const SITE_ORIGIN = "https://www.ifxtrades.com";
@@ -223,11 +224,15 @@ export class SeoController {
         const wire = await getWireItemById(idOrSlug).catch(() => null);
         if (wire) {
           const canonical = `/intelligence/${encodeURIComponent(wire.id)}`;
+          const wireImage = wire.image_url?.startsWith("http")
+            ? wire.image_url
+            : `${SITE_ORIGIN}${wire.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"}`;
           const rendered = injectMetaTags(templateHtml, canonical, {
             title: `${wire.headline} | IFXTrades Market Intelligence`,
             description: wire.summary.slice(0, 160),
             canonicalPath: canonical,
             ogType: "article",
+            imageUrl: wireImage,
             h1: wire.headline,
             extraSchemas: [
               newsArticleSchema({
@@ -235,15 +240,15 @@ export class SeoController {
                 headline: wire.headline,
                 summary: wire.summary,
                 url: `${SITE_ORIGIN}${canonical}`,
-                imageUrl: wire.image_url,
+                imageUrl: wireImage,
                 publishedAt: wire.published_at,
                 section: wire.category,
               }),
             ],
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(wire.headline)}</h1><p>${escapeHtml(wire.summary)}</p></article></main>`,
+            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(wire.headline)}</h1><p>${escapeHtml(wire.summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
           res.status(200).send(rendered);
           return;
         }
@@ -268,18 +273,146 @@ export class SeoController {
                 published_at: localMatch.publishedAt,
               }),
             ],
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(localMatch.title)}</h1><p>${escapeHtml(localMatch.summary)}</p></article></main>`,
+            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(localMatch.title)}</h1><p>${escapeHtml(localMatch.summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600");
+          res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
           res.status(200).send(rendered);
           return;
+        }
+
+        try {
+          if (supabaseAdmin) {
+            const { data: post } = await supabaseAdmin
+              .from("content_posts")
+              .select("slug, title, category, content, seo_description, featured_image, image_url, published_at, created_at")
+              .eq("slug", slug)
+              .eq("status", "published")
+              .maybeSingle();
+            if (post) {
+              const canonical = `/blog/${encodeURIComponent(post.slug)}`;
+              const rawImg = post.featured_image || post.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+              const postImg = rawImg.startsWith("http") ? rawImg : `${SITE_ORIGIN}${rawImg}`;
+              const summary = (post.seo_description || post.content || post.title).replace(/[#*`>_]/g, " ").trim().slice(0, 160);
+              const rendered = injectMetaTags(templateHtml, canonical, {
+                title: `${post.title} | IFXTrades Research`,
+                description: summary,
+                canonicalPath: canonical,
+                ogType: "article",
+                imageUrl: postImg,
+                h1: post.title,
+                extraSchemas: [
+                  articleSchema({
+                    title: post.title,
+                    content: post.content || summary,
+                    slug: post.slug,
+                    image_url: postImg,
+                    published_at: post.published_at || post.created_at,
+                  }),
+                ],
+                semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
+              });
+              res.setHeader("Content-Type", "text/html; charset=utf-8");
+              res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
+              res.status(200).send(rendered);
+              return;
+            }
+          }
+        } catch {
+          // non-fatal fallback
+        }
+
+        try {
+          const client = getOffloadClient();
+          if (client) {
+            const rs = await client.execute({
+              sql: `SELECT slug, title, summary, markdown_body, image_url, created_at FROM generated_blog_drafts WHERE slug = ? AND status = 'published' LIMIT 1`,
+              args: [slug],
+            });
+            const row = rs.rows[0] as Record<string, unknown> | undefined;
+            if (row && typeof row.slug === "string") {
+              const rowTitle = String(row.title || slug);
+              const rowSummary = String(row.summary || row.markdown_body || rowTitle).replace(/[#*`>_]/g, " ").trim().slice(0, 160);
+              const rawImg = String(row.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp");
+              const rowImg = rawImg.startsWith("http") ? rawImg : `${SITE_ORIGIN}${rawImg}`;
+              const canonical = `/blog/${encodeURIComponent(row.slug)}`;
+              const rendered = injectMetaTags(templateHtml, canonical, {
+                title: `${rowTitle} | IFXTrades Research`,
+                description: rowSummary,
+                canonicalPath: canonical,
+                ogType: "article",
+                imageUrl: rowImg,
+                h1: rowTitle,
+                extraSchemas: [
+                  articleSchema({
+                    title: rowTitle,
+                    content: String(row.markdown_body || rowSummary),
+                    slug: row.slug,
+                    image_url: rowImg,
+                    created_at: typeof row.created_at === "string" ? row.created_at : undefined,
+                  }),
+                ],
+                semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(rowTitle)}</h1><p>${escapeHtml(rowSummary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
+              });
+              res.setHeader("Content-Type", "text/html; charset=utf-8");
+              res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
+              res.status(200).send(rendered);
+              return;
+            }
+          }
+        } catch {
+          // non-fatal fallback
+        }
+      }
+
+      if (cleanPath.startsWith("/webinars/") && cleanPath.length > "/webinars/".length) {
+        const id = decodeURIComponent(cleanPath.slice("/webinars/".length));
+        try {
+          if (supabaseAdmin) {
+            const { data: webinar } = await supabaseAdmin
+              .from("webinars")
+              .select("id, title, description, date_time, speaker_name, cover_image_url, banner_url, is_paid, price, status")
+              .eq("id", id)
+              .maybeSingle();
+            if (webinar && (!webinar.status || webinar.status === "published")) {
+              const canonical = `/webinars/${encodeURIComponent(String(webinar.id))}`;
+              const rawImg = webinar.banner_url || webinar.cover_image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+              const wImg = String(rawImg).startsWith("http") ? String(rawImg) : `${SITE_ORIGIN}${rawImg}`;
+              const wDesc = String(webinar.description || webinar.title || "").slice(0, 160);
+              const rendered = injectMetaTags(templateHtml, canonical, {
+                title: `${webinar.title} | IFXTrades Live Webinars`,
+                description: wDesc,
+                canonicalPath: canonical,
+                ogType: "website",
+                imageUrl: wImg,
+                h1: String(webinar.title || "Live Institutional Webinar"),
+                extraSchemas: [
+                  eventSchema({
+                    id: String(webinar.id),
+                    title: String(webinar.title || "Live Institutional Webinar"),
+                    description: wDesc,
+                    date_time: String(webinar.date_time || new Date().toISOString()),
+                    speaker_name: webinar.speaker_name ? String(webinar.speaker_name) : undefined,
+                    is_paid: Boolean(webinar.is_paid),
+                    price: Number(webinar.price || 0),
+                  }),
+                ],
+                semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(String(webinar.title || "Live Institutional Webinar"))}</h1><p>${escapeHtml(wDesc)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
+              });
+              res.setHeader("Content-Type", "text/html; charset=utf-8");
+              res.setHeader("Cache-Control", "public, max-age=180, s-maxage=300, stale-while-revalidate=3600");
+              res.status(200).send(rendered);
+              return;
+            }
+          }
+        } catch {
+          // non-fatal fallback
         }
       }
 
       const rendered = injectMetaTags(templateHtml, cleanPath);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+      res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
       res.status(200).send(rendered);
     } catch {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -300,11 +433,36 @@ export class SeoController {
       };
 
       const todayIso = new Date().toISOString().slice(0, 10);
+      const staticLegalSet = new Set(["/privacy", "/terms", "/risk", "/cookies"]);
+      const staticInfoSet = new Set(["/about", "/contact", "/pricing", "/partners"]);
+
       for (const [routePath, meta] of Object.entries(routeMetaMap)) {
         if (meta.robots?.includes("noindex")) continue;
-        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/academy", "/webinars"].includes(routePath) ? "0.9" : "0.75";
+        if (staticLegalSet.has(routePath)) {
+          pushUrl(routePath, "2026-02-01", "yearly", "0.4");
+          continue;
+        }
+        if (staticInfoSet.has(routePath)) {
+          pushUrl(routePath, "2026-03-01", "monthly", "0.7");
+          continue;
+        }
+        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/auditor", "/algorithms", "/webinars"].includes(routePath) ? "0.9" : "0.75";
         const freq = routePath === "/intelligence" || routePath === "/calendar" ? "hourly" : "daily";
         pushUrl(routePath, todayIso, freq, priority);
+      }
+
+      const subToolRoutes = [
+        "/calculators/crypto",
+        "/calculators/lot/xauusd",
+        "/calculators/lot/eurusd",
+        "/calculators/lot/gbpusd",
+        "/calculators/lot/usdjpy",
+        "/calculators/lot/btcusd",
+        "/calendar/usd",
+        "/calendar/xau",
+      ];
+      for (const toolPath of subToolRoutes) {
+        pushUrl(toolPath, "2026-03-15", "weekly", "0.85");
       }
 
       for (const blog of readLocalBlogs()) {
@@ -312,8 +470,44 @@ export class SeoController {
       }
 
       try {
+        if (supabaseAdmin) {
+          const [{ data: dbPosts }, { data: dbWebinars }] = await Promise.all([
+            supabaseAdmin
+              .from("content_posts")
+              .select("slug, published_at, created_at")
+              .eq("status", "published")
+              .order("created_at", { ascending: false })
+              .limit(60),
+            supabaseAdmin
+              .from("webinars")
+              .select("id, date_time")
+              .eq("status", "published")
+              .order("date_time", { ascending: false })
+              .limit(40),
+          ]);
+          for (const p of dbPosts || []) {
+            const slug = typeof p.slug === "string" ? p.slug.trim() : "";
+            if (!slug || /-\d{12,}$/.test(slug)) continue;
+            const dRaw = p.published_at || p.created_at || todayIso;
+            const d = Number.isNaN(Date.parse(dRaw)) ? todayIso : new Date(dRaw).toISOString().slice(0, 10);
+            pushUrl(`/blog/${encodeURIComponent(slug)}`, d, "weekly", "0.8");
+          }
+          for (const w of dbWebinars || []) {
+            const id = w.id ? String(w.id).trim() : "";
+            if (!id) continue;
+            const dRaw = w.date_time || todayIso;
+            const d = Number.isNaN(Date.parse(dRaw)) ? todayIso : new Date(dRaw).toISOString().slice(0, 10);
+            pushUrl(`/webinars/${encodeURIComponent(id)}`, d, "weekly", "0.82");
+          }
+        }
+      } catch {
+        // non-fatal
+      }
+
+      try {
         const seoNews = await listPublishedSeoNewsArticles(100);
         for (const item of seoNews) {
+          if (/-\d{12,}$/.test(item.slug)) continue;
           const iso = Number.isNaN(Date.parse(item.published_at)) ? todayIso : new Date(item.published_at).toISOString().slice(0, 10);
           pushUrl(`/intelligence/${encodeURIComponent(item.slug)}`, iso, "daily", "0.85");
         }
@@ -330,7 +524,7 @@ export class SeoController {
           });
           for (const row of rs.rows) {
             const slug = typeof row.slug === "string" ? row.slug : "";
-            if (!slug) continue;
+            if (!slug || /-\d{12,}$/.test(slug)) continue;
             const date = typeof row.created_at === "string" ? row.created_at.slice(0, 10) : todayIso;
             pushUrl(`/blog/${encodeURIComponent(slug)}`, date, "weekly", "0.75");
           }

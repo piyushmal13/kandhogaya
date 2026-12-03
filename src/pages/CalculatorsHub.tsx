@@ -389,7 +389,7 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Account Balance (USD)</label>
+                    <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Account Balance (USD)</label>
                     <input
                       type="number"
                       value={balance}
@@ -400,7 +400,7 @@ export const CalculatorsHub: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-mono text-white/50 uppercase mb-2">Risk Percentage (%)</label>
+                      <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Risk Percentage (%)</label>
                       <input
                         type="number"
                         step="0.25"
@@ -410,7 +410,7 @@ export const CalculatorsHub: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-mono text-white/50 uppercase mb-2">Stop Loss (Pips)</label>
+                      <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Stop Loss (Pips)</label>
                       <input
                         type="number"
                         value={stopLossPips}
@@ -421,7 +421,7 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Instrument</label>
+                    <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Instrument</label>
                     <select
                       value={pair}
                       onChange={(e) => setPair(e.target.value)}
@@ -452,24 +452,24 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <div className="text-xs text-white/50 font-mono uppercase">Calculated Lot Size</div>
+                    <div className="text-xs text-slate-300 font-mono uppercase">Calculated Lot Size</div>
                     <div className="text-4xl sm:text-5xl font-black text-white font-mono tracking-tight mt-1">
                       {lotResult.lotSize} <span className="text-lg text-[#D4AF37]">Lots</span>
                     </div>
-                    <div className="text-xs text-white/40 font-mono mt-1">
+                    <div className="text-xs text-slate-400 font-mono mt-1">
                       Units: {(lotResult.lotSize * 100000).toLocaleString()} base currency
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/[0.08] font-mono">
                     <div>
-                      <div className="text-[11px] text-white/40 uppercase">Max Capital at Risk</div>
+                      <div className="text-[11px] text-slate-400 uppercase">Max Capital at Risk</div>
                       <div className="text-xl font-bold text-rose-400 mt-0.5">
                         -${lotResult.riskAmount.toFixed(2)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-white/40 uppercase">Pip Value @ {lotResult.lotSize}L</div>
+                      <div className="text-[11px] text-slate-400 uppercase">Pip Value @ {lotResult.lotSize}L</div>
                       <div className="text-xl font-bold text-white mt-0.5">
                         ${(currentPipVal * lotResult.lotSize).toFixed(2)}
                       </div>
@@ -525,7 +525,7 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Custom Token</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Custom Token</label>
                     <input
                       type="text"
                       value={cryptoSymbol}
@@ -534,7 +534,7 @@ export const CalculatorsHub: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Side</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Side</label>
                     <div className="grid grid-cols-2 gap-1.5">
                       {(["LONG", "SHORT"] as const).map((s) => (
                         <button
@@ -555,7 +555,7 @@ export const CalculatorsHub: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Leverage ({cryptoLeverage}x)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Leverage ({cryptoLeverage}x)</label>
                     <input
                       type="range"
                       min={1}
@@ -569,7 +569,7 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Portfolio Equity ($)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Portfolio Equity ($)</label>
                     <input
                       type="number"
                       value={cryptoBalance}
@@ -578,7 +578,7 @@ export const CalculatorsHub: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Risk Per Setup (%)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Risk Per Setup (%)</label>
                     <input
                       type="number"
                       step="0.25"
@@ -591,7 +591,7 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Entry ($)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Entry ($)</label>
                     <input
                       type="number"
                       step="any"
@@ -601,7 +601,7 @@ export const CalculatorsHub: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Stop Loss ($)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Stop Loss ($)</label>
                     <input
                       type="number"
                       step="any"
@@ -611,7 +611,7 @@ export const CalculatorsHub: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Target ($)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Target ($)</label>
                     <input
                       type="number"
                       step="any"
@@ -624,7 +624,7 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Fee (bps / side)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Fee (bps / side)</label>
                     <input
                       type="number"
                       step="0.5"
@@ -634,7 +634,7 @@ export const CalculatorsHub: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Funding / 8h (%)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Funding / 8h (%)</label>
                     <input
                       type="number"
                       step="0.005"
@@ -644,7 +644,7 @@ export const CalculatorsHub: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-white/50 uppercase mb-1">Hold (Days)</label>
+                    <label className="block text-[11px] font-mono text-slate-300 uppercase mb-1">Hold (Days)</label>
                     <input
                       type="number"
                       step="1"
@@ -743,7 +743,7 @@ export const CalculatorsHub: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-white/50 uppercase mb-2">Instrument</label>
+                  <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Instrument</label>
                   <select
                     value={pipPair}
                     onChange={(e) => setPipPair(e.target.value)}
@@ -761,7 +761,7 @@ export const CalculatorsHub: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-white/50 uppercase mb-2">Lot Size</label>
+                  <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Lot Size</label>
                   <input
                     type="number"
                     step="0.01"
@@ -774,19 +774,19 @@ export const CalculatorsHub: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/[0.08] font-mono text-center">
                 <div className="p-4 rounded-xl bg-[#06080D] border border-white/10">
-                  <div className="text-[10px] text-white/40 uppercase">Standard (1.0 Lot)</div>
+                  <div className="text-[10px] text-slate-400 uppercase">Standard (1.0 Lot)</div>
                   <div className="text-xl font-bold text-[#D4AF37] mt-1">
                     ${getPipValue(pipPair, 1.0).toFixed(2)} / pip
                   </div>
                 </div>
                 <div className="p-4 rounded-xl bg-[#06080D] border border-white/10">
-                  <div className="text-[10px] text-white/40 uppercase">Custom ({pipLots} Lot)</div>
+                  <div className="text-[10px] text-slate-400 uppercase">Custom ({pipLots} Lot)</div>
                   <div className="text-xl font-bold text-white mt-1">
                     ${getPipValue(pipPair, pipLots).toFixed(2)} / pip
                   </div>
                 </div>
                 <div className="p-4 rounded-xl bg-[#06080D] border border-white/10">
-                  <div className="text-[10px] text-white/40 uppercase">Micro (0.01 Lot)</div>
+                  <div className="text-[10px] text-slate-400 uppercase">Micro (0.01 Lot)</div>
                   <div className="text-xl font-bold text-white/70 mt-1">
                     ${getPipValue(pipPair, 0.01).toFixed(2)} / pip
                   </div>
@@ -816,7 +816,7 @@ export const CalculatorsHub: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-white/50 uppercase mb-2">Lots (Standard)</label>
+                  <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Lots (Standard)</label>
                   <input
                     type="number"
                     value={marginLots}
@@ -825,7 +825,7 @@ export const CalculatorsHub: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-white/50 uppercase mb-2">Broker Leverage (1:X)</label>
+                  <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Broker Leverage (1:X)</label>
                   <select
                     value={leverage}
                     onChange={(e) => setLeverage(Number(e.target.value))}
@@ -841,11 +841,11 @@ export const CalculatorsHub: React.FC = () => {
               </div>
 
               <div className="p-5 rounded-xl bg-[#06080D] border border-white/[0.08]">
-                <div className="text-[11px] font-mono text-white/50 uppercase">Required Margin Withheld</div>
+                <div className="text-[11px] font-mono text-slate-300 uppercase">Required Margin Withheld</div>
                 <div className="text-3xl font-black text-[#D4AF37] font-mono mt-1">
                   ${requiredMargin.toFixed(2)} USD
                 </div>
-                <div className="text-[10px] text-white/40 font-mono mt-1">Margin required to maintain position without margin call</div>
+                <div className="text-[10px] text-slate-400 font-mono mt-1">Margin required to maintain position without margin call</div>
               </div>
             </div>
           )}
@@ -856,7 +856,7 @@ export const CalculatorsHub: React.FC = () => {
               <h2 className="text-base font-bold text-white uppercase tracking-wider">Prop Firm Challenge Capital Thresholds</h2>
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-white/50 uppercase mb-2">Challenge Size ($)</label>
+                  <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Challenge Size ($)</label>
                   <select
                     value={accountSize}
                     onChange={(e) => setAccountSize(Number(e.target.value))}
@@ -869,7 +869,7 @@ export const CalculatorsHub: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-white/50 uppercase mb-2">Daily DD Limit (%)</label>
+                  <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Daily DD Limit (%)</label>
                   <input
                     type="number"
                     value={maxDailyDDPct}
@@ -878,7 +878,7 @@ export const CalculatorsHub: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-white/50 uppercase mb-2">Max DD Limit (%)</label>
+                  <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Max DD Limit (%)</label>
                   <input
                     type="number"
                     value={maxOverallDDPct}
@@ -894,7 +894,7 @@ export const CalculatorsHub: React.FC = () => {
                   <div className="text-2xl font-black text-rose-400 font-mono mt-1">
                     -${(accountSize * (maxDailyDDPct / 100)).toFixed(2)}
                   </div>
-                  <div className="text-[10px] text-white/40 font-mono mt-1">Breaching this in a single day fails the evaluation</div>
+                  <div className="text-[10px] text-slate-400 font-mono mt-1">Breaching this in a single day fails the evaluation</div>
                 </div>
 
                 <div className="p-5 rounded-xl bg-[#06080D] border border-rose-500/20">
@@ -902,7 +902,7 @@ export const CalculatorsHub: React.FC = () => {
                   <div className="text-2xl font-black text-rose-400 font-mono mt-1">
                     -${(accountSize * (maxOverallDDPct / 100)).toFixed(2)}
                   </div>
-                  <div className="text-[10px] text-white/40 font-mono mt-1">Absolute maximum cumulative drawdown allowance</div>
+                  <div className="text-[10px] text-slate-400 font-mono mt-1">Absolute maximum cumulative drawdown allowance</div>
                 </div>
               </div>
             </div>
@@ -926,7 +926,7 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Entry Price</label>
+                    <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Entry Price</label>
                     <input
                       type="number"
                       step="any"
@@ -959,7 +959,7 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Lots Traded</label>
+                    <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Lots Traded</label>
                     <input
                       type="number"
                       step="0.01"
@@ -970,7 +970,7 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Pair Model</label>
+                    <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Pair Model</label>
                     <select
                       value={pair}
                       onChange={(e) => {
@@ -993,7 +993,7 @@ export const CalculatorsHub: React.FC = () => {
               <div className="space-y-4">
                 <div className="fi-terminal-card p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 space-y-6 shadow-2xl">
                   <div>
-                    <div className="text-xs text-white/50 font-mono uppercase">Risk-to-Reward Ratio</div>
+                    <div className="text-xs text-slate-300 font-mono uppercase">Risk-to-Reward Ratio</div>
                     <div className="text-4xl sm:text-5xl font-black text-[#D4AF37] font-mono tracking-tight mt-1">
                       1 : {rrRatio.toFixed(2)}
                     </div>
@@ -1016,10 +1016,10 @@ export const CalculatorsHub: React.FC = () => {
 
                   <div className="pt-4 border-t border-white/[0.08] font-mono">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-white/50 uppercase">Required Breakeven Win Rate:</span>
+                      <span className="text-[11px] text-slate-300 uppercase">Required Breakeven Win Rate:</span>
                       <span className="text-base font-bold text-white">{breakevenWinRate.toFixed(1)}%</span>
                     </div>
-                    <div className="text-[10px] text-white/40 mt-1">
+                    <div className="text-[10px] text-slate-400 mt-1">
                       At a 1:{rrRatio.toFixed(2)} RR, winning at least {breakevenWinRate.toFixed(1)}% of your trades guarantees long-term profitability.
                     </div>
                   </div>
@@ -1040,7 +1040,7 @@ export const CalculatorsHub: React.FC = () => {
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Initial Starting Capital ($)</label>
+                    <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Initial Starting Capital ($)</label>
                     <input
                       type="number"
                       value={compStartingBalance}
@@ -1051,7 +1051,7 @@ export const CalculatorsHub: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-mono text-white/50 uppercase mb-2">Monthly Target (%)</label>
+                      <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Monthly Target (%)</label>
                       <input
                         type="number"
                         step="0.5"
@@ -1061,7 +1061,7 @@ export const CalculatorsHub: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-mono text-white/50 uppercase mb-2">Horizon (Months)</label>
+                      <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Horizon (Months)</label>
                       <input
                         type="number"
                         value={compMonths}
@@ -1072,7 +1072,7 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Monthly Addition ($ optional)</label>
+                    <label className="block text-xs font-mono text-slate-300 uppercase mb-2">Monthly Addition ($ optional)</label>
                     <input
                       type="number"
                       value={compMonthlyAddition}
@@ -1093,21 +1093,21 @@ export const CalculatorsHub: React.FC = () => {
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 font-mono">
-                      <div className="text-[10px] text-white/40 uppercase">Projected Balance</div>
+                      <div className="text-[10px] text-slate-400 uppercase">Projected Balance</div>
                       <div className="text-2xl font-black text-white mt-1">
                         ${compoundResult.finalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </div>
 
                     <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 font-mono">
-                      <div className="text-[10px] text-white/40 uppercase">Total Profit Earned</div>
+                      <div className="text-[10px] text-slate-400 uppercase">Total Profit Earned</div>
                       <div className="text-2xl font-black text-emerald-400 mt-1">
                         +${compoundResult.totalProfit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     </div>
 
                     <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 font-mono col-span-2 sm:col-span-1">
-                      <div className="text-[10px] text-white/40 uppercase">Duration</div>
+                      <div className="text-[10px] text-slate-400 uppercase">Duration</div>
                       <div className="text-2xl font-black text-[#D4AF37] mt-1">
                         {compMonths} Months
                       </div>
@@ -1168,7 +1168,7 @@ export const CalculatorsHub: React.FC = () => {
                 </div>
               </div>
               <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono flex flex-col justify-center">
-                <div className="text-[10px] uppercase text-slate-500">Estimated Total Overnight Swap (incl. Wednesday 3x rollover)</div>
+                <div className="text-[10px] uppercase text-slate-400">Estimated Total Overnight Swap (incl. Wednesday 3x rollover)</div>
                 <div className={`mt-2 text-3xl font-bold ${totalSwapCost >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                   {totalSwapCost >= 0 ? "+" : "-"}${Math.abs(totalSwapCost).toFixed(2)}
                 </div>
@@ -1193,11 +1193,11 @@ export const CalculatorsHub: React.FC = () => {
               </div>
               <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono grid grid-cols-2 gap-4 items-center">
                 <div>
-                  <div className="text-[10px] uppercase text-slate-500">Volatility Stop Distance</div>
+                  <div className="text-[10px] uppercase text-slate-400">Volatility Stop Distance</div>
                   <div className="mt-1 text-2xl font-bold text-[#38BDF8]">{atrStopPips} pips</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-slate-500">Adjusted Safe Size</div>
+                  <div className="text-[10px] uppercase text-slate-400">Adjusted Safe Size</div>
                   <div className="mt-1 text-2xl font-bold text-[#D4AF37]">{atrLotResult.lotSize.toFixed(2)} lots</div>
                 </div>
               </div>
@@ -1222,7 +1222,7 @@ export const CalculatorsHub: React.FC = () => {
                 </div>
               </div>
               <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono flex flex-col justify-center">
-                <div className="text-[10px] uppercase text-slate-500">Volatility-Adjusted Offset Volume</div>
+                <div className="text-[10px] uppercase text-slate-400">Volatility-Adjusted Offset Volume</div>
                 <div className="mt-2 text-3xl font-bold text-[#D4AF37]">{hedgeSecondaryLots} lots</div>
                 <div className="mt-1 text-xs text-slate-400">
                   Direction bias: {hedgeCorrelation >= 0 ? "Opposite direction offset required" : "Same direction offset required"}
@@ -1250,17 +1250,17 @@ export const CalculatorsHub: React.FC = () => {
               </div>
               <div className="rounded-xl border border-white/10 bg-[#06080D] p-5 font-mono grid grid-cols-3 gap-3 items-center">
                 <div>
-                  <div className="text-[10px] uppercase text-slate-500">Expectancy</div>
+                  <div className="text-[10px] uppercase text-slate-400">Expectancy</div>
                   <div className={`mt-1 text-xl font-bold ${kellyResult.expectancyR >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                     {kellyResult.expectancyR}R
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-slate-500">Full Kelly</div>
+                  <div className="text-[10px] uppercase text-slate-400">Full Kelly</div>
                   <div className="mt-1 text-xl font-bold text-white">{kellyResult.fullKellyPct}%</div>
                 </div>
                 <div>
-                  <div className="text-[10px] uppercase text-slate-500">Desk Half-Kelly</div>
+                  <div className="text-[10px] uppercase text-slate-400">Desk Half-Kelly</div>
                   <div className="mt-1 text-xl font-bold text-[#D4AF37]">{kellyResult.halfKellyPct}%</div>
                 </div>
               </div>

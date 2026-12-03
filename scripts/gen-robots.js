@@ -3,6 +3,8 @@ import path from 'path';
 
 const ROBOTS_TXT = `User-agent: *
 Allow: /
+Allow: /api/og/
+Allow: /api/img-proxy
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /agent

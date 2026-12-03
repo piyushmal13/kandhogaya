@@ -180,18 +180,20 @@ export const Algorithms: React.FC = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
-              { name: "MetaTrader 5", lang: "MQL5", icon: "MT5" },
-              { name: "MetaTrader 4", lang: "MQL4", icon: "MT4" },
-              { name: "TradingView", lang: "PineScript", icon: "TV" },
-              { name: "Python", lang: "AsyncIO / WS", icon: "PY" },
-              { name: "cTrader", lang: "cBot / C#", icon: "CT" },
-              { name: "FIX Protocol", lang: "FIX 4.4 / 5.0", icon: "FIX" }
+              { name: "MetaTrader 5", lang: "MQL5", logo: "/metatrader5.svg" },
+              { name: "MetaTrader 4", lang: "MQL4", logo: "/metatrader4.svg" },
+              { name: "TradingView", lang: "PineScript", logo: "/tradingview.svg" },
+              { name: "Python", lang: "AsyncIO / WS", logo: "/python.svg" },
+              { name: "cTrader", lang: "cBot / C#", logo: "/ctrader.png" },
+              { name: "FIX Protocol", lang: "FIX 4.4 / 5.0", logo: "/fix.svg" }
             ].map((p) => (
               <div
                 key={p.name}
-                className="bg-[#0E1628] border border-white/[0.12] rounded-xl p-4 text-center hover:border-[#D4AF37]/40 transition-colors"
+                className="bg-[#0E1628] border border-white/[0.12] rounded-xl p-4 text-center hover:border-[#D4AF37]/45 transition-colors"
               >
-                <div className="text-xs font-mono font-bold text-[#D4AF37] mb-1">{p.icon}</div>
+                <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200/80 bg-white/95 p-2 shadow-sm">
+                  <img src={p.logo} alt={`${p.name} logo`} className="h-7 w-7 object-contain" loading="lazy" />
+                </div>
                 <div className="text-sm font-bold text-white">{p.name}</div>
                 <div className="text-xs text-[#CBD5E1]">{p.lang}</div>
               </div>

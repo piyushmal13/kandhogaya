@@ -1011,8 +1011,9 @@ export class JournalSyncController {
 
       const id = `mt5_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
-      const providerMode = metaApiConnected ? 'metaapi_cloud_readonly' : 'encrypted_investor_bridge';
+      const providerMode = metaApiConnected ? 'metaapi_cloud_readonly' : 'free_local_bridge_recommended';
       const status = metaApiConnected ? 'connected' : 'encrypted_ready';
+      const requiresFreeBridge = !metaApiConnected;
 
       await ensureOffloadSchema();
       const client = getOffloadClient();
@@ -1048,6 +1049,12 @@ export class JournalSyncController {
           status,
           providerMode,
           metaApiConnected,
+          requiresFreeBridge,
+          freeBridgeDownloads: {
+            mt5Ea: '/downloads/IFXTradesGateway.mq5',
+            mt4Ea: '/downloads/IFXTradesGateway.mq4',
+            pythonScript: '/downloads/ifx-mt5-sync.py',
+          },
           lastSyncAt: nowIso,
         },
         error: null,

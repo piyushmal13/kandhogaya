@@ -192,11 +192,13 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
       ];
 
   const sponsorLogos = readStringArray(raw, ["sponsor_logos"]);
-  if (sponsorLogos.length === 0 && sponsorBrokerName) {
-    const lower = sponsorBrokerName.toLowerCase();
-    if (lower.includes("vt")) sponsorLogos.push("/vtmarkets.svg");
-    else if (lower.includes("markets4you")) sponsorLogos.push("/markets4you.svg");
-    else sponsorLogos.push("/vantage.svg");
+  if (sponsorLogos.length === 0 && Array.isArray(raw.sponsor_logos_json)) {
+    for (const entry of raw.sponsor_logos_json) {
+      if (isRecord(entry)) {
+        const lu = readString(entry, ["logoUrl", "logo_url"]);
+        if (lu) sponsorLogos.push(lu);
+      }
+    }
   }
 
   const rawQa = Array.isArray(raw.q_and_a) ? raw.q_and_a : [];
@@ -248,7 +250,7 @@ function normalizeDetailWebinar(raw: unknown, fallbackId: string): NormalizedDet
     ctaLabel,
     ctaUrl,
     durationMins,
-    registrationCount: readNumber(raw, ["registration_count"], 142),
+    registrationCount: readNumber(raw, ["registration_count"], 0),
     maxAttendees: readNumber(raw, ["max_attendees"], 500),
     streamingUrl: readString(raw, ["streaming_url", "stream_or_join_url"]) || undefined,
     recordingUrl: readString(raw, ["recording_url"]) || undefined,
@@ -335,7 +337,7 @@ export const WebinarDetail: React.FC = () => {
   const [apiLoading, setApiLoading] = useState<boolean>(() => !state?.webinar);
 
   const [sponsors, setSponsors] = useState<DetailSponsor[]>([]);
-  const [realRegCount, setRealRegCount] = useState<number>(142);
+  const [realRegCount, setRealRegCount] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<"overview" | "speaker" | "qa">("overview");
   const [questionText, setQuestionText] = useState<string>("");
   const [submittingQuestion, setSubmittingQuestion] = useState<boolean>(false);
@@ -465,16 +467,32 @@ export const WebinarDetail: React.FC = () => {
     if (!questionText.trim() || !user || !id || !webinar) return;
     setSubmittingQuestion(true);
     try {
-      const newQA = [
-        ...webinar.qAndA,
-        {
+      const targetId = webinar.id || id;
+      const res = await fetch(`/api/webinars/${encodeURIComponent(targetId)}/questions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
           question: questionText.trim(),
-          answer: "Received by the IFXTrades Market Desk for live session Q&A.",
           asked_by: user.email || "Registered Attendee",
-        },
-      ];
-      const { error } = await supabase.from("webinars").update({ q_and_a: newQA }).eq("id", id);
-      if (error) throw error;
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error || "Could not submit question.");
+      }
+      if (apiWebinar) {
+        const nextQa = Array.isArray(json?.data?.q_and_a)
+          ? json.data.q_and_a
+          : [
+              ...webinar.qAndA,
+              {
+                question: questionText.trim(),
+                answer: "Received by the IFXTrades Market Desk for live session Q&A.",
+                asked_by: user.email || "Registered Attendee",
+              },
+            ];
+        setApiWebinar({ ...apiWebinar, q_and_a: nextQa });
+      }
       void queryClient.invalidateQueries({ queryKey: ["webinar", id] });
       success("Question queued for the live desk Q&A.");
       setQuestionText("");

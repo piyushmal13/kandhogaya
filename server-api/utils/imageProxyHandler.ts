@@ -1,65 +1,298 @@
+import dns from "node:dns/promises";
+import net from "node:net";
 import type { Request, Response } from "express";
 
-const ALLOWED_IMAGE_HOSTS: ReadonlyArray<string> = [
-  "content-media.investing.com",
-  "trkd-images.reuters.com",
-  "images.mktw.net",
-  "static2.finnhub.io",
-  "i.imgur.com",
-  "res.cloudinary.com",
-  "images.unsplash.com",
-  "plus.unsplash.com",
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB safety cap
+const MAX_REDIRECT_HOPS = 3;
+const FETCH_TIMEOUT_MS = 7000;
+
+const BROWSER_USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+const ALLOWED_RASTER_CONTENT_TYPES: ReadonlyArray<string> = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
 ];
 
-function isAllowedImageHost(rawUrl: string): boolean {
-  try {
-    const hostname = new URL(rawUrl).hostname.toLowerCase();
-    return ALLOWED_IMAGE_HOSTS.some((h) => hostname === h || hostname.endsWith(`.${h}`));
-  } catch {
-    return false;
+const BLOCKED_HOSTNAMES: ReadonlySet<string> = new Set([
+  "localhost",
+  "localhost.localdomain",
+  "ip6-localhost",
+  "ip6-loopback",
+  "metadata",
+  "metadata.google.internal",
+  "metadata.goog",
+  "0.0.0.0",
+  "::",
+  "::1",
+]);
+
+function normalizeHostLiteral(rawHost: string): string {
+  const lower = rawHost.trim().toLowerCase();
+  if (lower.startsWith("[") && lower.endsWith("]")) {
+    return lower.slice(1, -1);
   }
+  return lower;
 }
 
-async function fetchImagePayload(url: string, headers: Record<string, string>) {
-  const upstream = await fetch(url, {
-    headers,
-    signal: AbortSignal.timeout(6500),
-  });
-  const contentType = upstream.headers.get("content-type") || "";
-  if (!upstream.ok || !contentType.toLowerCase().startsWith("image/")) {
+function ipv4ToUint32(ip: string): number | null {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  let num = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const octet = Number.parseInt(part, 10);
+    if (!Number.isFinite(octet) || octet < 0 || octet > 255) return null;
+    num = (num << 8) | octet;
+  }
+  return num >>> 0;
+}
+
+function isPrivateOrReservedIpv4(ip: string): boolean {
+  const val = ipv4ToUint32(ip);
+  if (val === null) return true;
+  const first = (val >>> 24) & 0xff;
+  const second = (val >>> 16) & 0xff;
+
+  // 0.0.0.0/8 ("this network")
+  if (first === 0) return true;
+  // 10.0.0.0/8 (RFC1918 private)
+  if (first === 10) return true;
+  // 100.64.0.0/10 (Carrier-grade NAT)
+  if (first === 100 && second >= 64 && second <= 127) return true;
+  // 127.0.0.0/8 (Loopback)
+  if (first === 127) return true;
+  // 169.254.0.0/16 (Link-local & cloud instance metadata 169.254.169.254)
+  if (first === 169 && second === 254) return true;
+  // 172.16.0.0/12 (RFC1918 private)
+  if (first === 172 && second >= 16 && second <= 31) return true;
+  // 192.0.0.0/24 & 192.0.2.0/24
+  if (first === 192 && second === 0) return true;
+  // 192.168.0.0/16 (RFC1918 private)
+  if (first === 192 && second === 168) return true;
+  // 198.18.0.0/15 (Benchmarking)
+  if (first === 198 && (second === 18 || second === 19)) return true;
+  // 224.0.0.0/4 (Multicast) & 240.0.0.0/4 (Reserved / Broadcast)
+  if (first >= 224) return true;
+
+  return false;
+}
+
+function isPrivateOrReservedIpv6(rawIp: string): boolean {
+  const ip = normalizeHostLiteral(rawIp).split("%")[0];
+  if (!ip) return true;
+
+  // Unspecified or loopback (::, ::1, 0:0:0:0:0:0:0:1)
+  if (ip === "::" || ip === "::1") return true;
+  if (/^(?:0+:)+0*1?$/.test(ip)) return true;
+
+  // IPv4-mapped IPv6 (::ffff:127.0.0.1 or ::ffff:7f00:1)
+  if (ip.startsWith("::ffff:")) {
+    const tail = ip.slice(7);
+    if (net.isIPv4(tail)) {
+      return isPrivateOrReservedIpv4(tail);
+    }
+    const hexParts = tail.split(":");
+    if (hexParts.length === 2 && /^[0-9a-f]{1,4}$/i.test(hexParts[0]) && /^[0-9a-f]{1,4}$/i.test(hexParts[1])) {
+      const hi = Number.parseInt(hexParts[0], 16);
+      const lo = Number.parseInt(hexParts[1], 16);
+      const mappedIpv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+      return isPrivateOrReservedIpv4(mappedIpv4);
+    }
+    return true;
+  }
+
+  // Unique local addresses (fc00::/7 => fc00..fdff)
+  if (/^f[cd][0-9a-f]{0,2}:/i.test(ip)) return true;
+  // Link-local (fe80::/10)
+  if (/^fe[89ab][0-9a-f]?:/i.test(ip)) return true;
+  // Multicast (ff00::/8)
+  if (/^ff[0-9a-f]{0,2}:/i.test(ip)) return true;
+
+  return false;
+}
+
+export function isPrivateOrBlockedHost(rawHostname: string): boolean {
+  const host = normalizeHostLiteral(rawHostname);
+  if (!host) return true;
+  if (BLOCKED_HOSTNAMES.has(host)) return true;
+  if (
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".arpa")
+  ) {
+    return true;
+  }
+
+  // Reject single-label non-public hostnames (e.g., "redis", "postgres", "intranet")
+  if (!host.includes(".") && net.isIP(host) === 0) {
+    return true;
+  }
+
+  // Reject decimal/octal/hex obfuscated IPv4 literals (e.g. 2130706433, 0x7f000001)
+  if (/^(?:\d+|0x[0-9a-f]+)$/i.test(host)) {
+    return true;
+  }
+
+  const ipVersion = net.isIP(host);
+  if (ipVersion === 4) {
+    return isPrivateOrReservedIpv4(host);
+  }
+  if (ipVersion === 6) {
+    return isPrivateOrReservedIpv6(host);
+  }
+
+  return false;
+}
+
+async function validatePublicHttpsUrl(rawUrl: string): Promise<URL | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
     return null;
   }
-  const ab = await upstream.arrayBuffer();
-  return { contentType, body: Buffer.from(ab) };
+
+  if (parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password) return null;
+
+  const hostname = normalizeHostLiteral(parsed.hostname);
+  if (isPrivateOrBlockedHost(hostname)) return null;
+
+  // Prevent DNS rebinding into private/metadata IP spaces
+  if (net.isIP(hostname) === 0) {
+    try {
+      const records = await dns.lookup(hostname, { all: true, verbatim: true });
+      for (const rec of records) {
+        if (rec.family === 4 && isPrivateOrReservedIpv4(rec.address)) return null;
+        if (rec.family === 6 && isPrivateOrReservedIpv6(rec.address)) return null;
+      }
+    } catch {
+      // Allow fetch layer / tests to handle unresolvable hosts cleanly without exposing private IPs
+    }
+  }
+
+  return parsed;
+}
+
+function isAllowedRasterImageMime(rawContentType: string): boolean {
+  const mime = rawContentType.split(";")[0].trim().toLowerCase();
+  if (!mime) return false;
+  return ALLOWED_RASTER_CONTENT_TYPES.includes(mime);
+}
+
+async function fetchImageFollowingSafeRedirects(
+  startUrl: URL,
+  headers: Record<string, string>
+): Promise<{ contentType: string; body: Buffer } | null> {
+  let currentUrl = startUrl;
+
+  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
+    const upstream = await fetch(currentUrl.toString(), {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+
+    if (upstream.status >= 300 && upstream.status < 400) {
+      if (upstream.body) upstream.body.cancel().catch(() => {});
+      const location = upstream.headers.get("location");
+      if (!location || hop === MAX_REDIRECT_HOPS) return null;
+
+      let nextRaw: string;
+      try {
+        nextRaw = new URL(location, currentUrl.toString()).toString();
+      } catch {
+        return null;
+      }
+      const nextSafe = await validatePublicHttpsUrl(nextRaw);
+      if (!nextSafe) return null;
+      currentUrl = nextSafe;
+      continue;
+    }
+
+    const contentType = upstream.headers.get("content-type") || "";
+    if (!upstream.ok || !isAllowedRasterImageMime(contentType)) {
+      if (upstream.body) upstream.body.cancel().catch(() => {});
+      return null;
+    }
+
+    const contentLength = Number.parseInt(upstream.headers.get("content-length") || "", 10);
+    if (Number.isFinite(contentLength) && contentLength > MAX_IMAGE_BYTES) {
+      if (upstream.body) upstream.body.cancel().catch(() => {});
+      return null;
+    }
+
+    const ab = await upstream.arrayBuffer();
+    if (ab.byteLength === 0 || ab.byteLength > MAX_IMAGE_BYTES) {
+      return null;
+    }
+
+    return {
+      contentType: contentType.split(";")[0].trim(),
+      body: Buffer.from(ab),
+    };
+  }
+
+  return null;
 }
 
 /**
- * Proxies allowlisted external financial publisher photos through first-party `/api/img-proxy`,
- * retrying via Cloudflare-backed `wsrv.nl` CDN if the origin returns 403/hotlink blocks from datacenter IPs.
+ * Proxies ANY valid public `https://` publisher article image through first-party `/api/img-proxy`
+ * with strict SSRF protection, browser-compatible headers, and `wsrv.nl` CDN fallback for
+ * datacenter hotlink blocks (CNBC, Yahoo, CoinDesk, CoinTelegraph, Kitco, OilPrice, ForexLive, etc.).
  */
 export async function handleImageProxy(req: Request, res: Response): Promise<void> {
   try {
     const rawUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
     if (!rawUrl || !/^https:\/\//i.test(rawUrl)) {
-      res.status(400).json({ error: "Invalid or missing url parameter" });
+      res.status(400).json({ error: "Invalid or missing https:// url parameter" });
       return;
     }
 
-    if (!isAllowedImageHost(rawUrl)) {
-      res.status(403).json({ error: "Host not in allowlist" });
+    const safeUrl = await validatePublicHttpsUrl(rawUrl);
+    if (!safeUrl) {
+      res.status(403).json({ error: "Target host or IP is blocked by SSRF policy" });
       return;
     }
 
-    let payload = await fetchImagePayload(rawUrl, {
-      "User-Agent": "Mozilla/5.0 (compatible; IFXTradesBot/1.0; +https://www.ifxtrades.com)",
-      Accept: "image/*",
+    // Attempt 1: Direct fetch with realistic browser headers + origin referer
+    let payload = await fetchImageFollowingSafeRedirects(safeUrl, {
+      "User-Agent": BROWSER_USER_AGENT,
+      Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+      Referer: `${safeUrl.origin}/`,
+      "Sec-Fetch-Dest": "image",
+      "Sec-Fetch-Mode": "no-cors",
+      "Sec-Fetch-Site": "same-origin",
     }).catch(() => null);
 
+    // Attempt 2: Retry without Referer for CDNs that block cross-site referers differently
     if (!payload) {
-      const wsrvUrl = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp&q=85`;
-      payload = await fetchImagePayload(wsrvUrl, {
-        Accept: "image/webp,image/*,*/*;q=0.8",
+      payload = await fetchImageFollowingSafeRedirects(safeUrl, {
+        "User-Agent": BROWSER_USER_AGENT,
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
       }).catch(() => null);
+    }
+
+    // Attempt 3: Edge CDN fallback via wsrv.nl when publisher WAF blocks datacenter IPs
+    if (!payload) {
+      const wsrvSafe = await validatePublicHttpsUrl(
+        `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&output=webp&q=85`
+      );
+      if (wsrvSafe) {
+        payload = await fetchImageFollowingSafeRedirects(wsrvSafe, {
+          "User-Agent": BROWSER_USER_AGENT,
+          Accept: "image/webp,image/avif,image/*,*/*;q=0.8",
+        }).catch(() => null);
+      }
     }
 
     if (!payload) {
@@ -68,7 +301,8 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
     }
 
     res.setHeader("Content-Type", payload.contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600");
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+    res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);
   } catch {

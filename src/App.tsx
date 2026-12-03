@@ -20,6 +20,7 @@ import { CartSlideover } from "./components/payments/CartSlideover";
 import { captureAttribution } from "./lib/attribution";
 import { GlobalAuthModal } from "./components/auth/GlobalAuthModal";
 import { LegacyRedirect } from "./components/ui/LegacyRedirect";
+import { InstitutionalSkeleton } from "./components/institutional/InstitutionalSkeleton";
 
 import Home from "./pages/Home";
 import { NewsletterPopup } from "./components/ui/NewsletterPopup";
@@ -54,7 +55,6 @@ const Dashboard = lazy(() => import("./pages/Dashboard").then(m => ({ default: m
 const Admin = lazy(() => import("./pages/Admin").then(m => ({ default: m.Admin })));
 const Settings = lazy(() => import("./pages/Settings").then(m => ({ default: m.Settings })));
 const InstitutionalError = lazy(() => import("./pages/Error").then(m => ({ default: m.InstitutionalError })));
-const InstitutionalSkeleton = lazy(() => import("./components/institutional/InstitutionalSkeleton").then(m => ({ default: m.InstitutionalSkeleton })));
 
 // Legal Disclosures
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy").then(m => ({ default: m.PrivacyPolicy })));

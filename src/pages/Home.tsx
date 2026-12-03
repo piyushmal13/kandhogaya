@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -17,11 +17,18 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
 import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBento";
-import { CompetitiveMatrix } from "../components/home/v2/CompetitiveMatrix";
-import { HomeCoursesShowcase } from "../components/home/HomeCoursesShowcase";
-import { VerifiedTrustpilotReviews } from "../components/home/VerifiedTrustpilotReviews";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 import { useAuth } from "../contexts/AuthContext";
+
+const CompetitiveMatrix = lazy(() =>
+  import("../components/home/v2/CompetitiveMatrix").then((m) => ({ default: m.CompetitiveMatrix }))
+);
+const HomeCoursesShowcase = lazy(() =>
+  import("../components/home/HomeCoursesShowcase").then((m) => ({ default: m.HomeCoursesShowcase }))
+);
+const VerifiedTrustpilotReviews = lazy(() =>
+  import("../components/home/VerifiedTrustpilotReviews").then((m) => ({ default: m.VerifiedTrustpilotReviews }))
+);
 
 interface UpcomingRelease {
   id: string;
@@ -748,14 +755,16 @@ export const Home: React.FC = () => {
           </div>
         </div>
 
-        {/* Interactive Visual Benchmark Arena */}
-        <CompetitiveMatrix />
+        <Suspense fallback={<div className="min-h-[280px]" />}>
+          {/* Interactive Visual Benchmark Arena */}
+          <CompetitiveMatrix />
 
-        {/* Structured 5-Track Academy Curriculum Showcase */}
-        <HomeCoursesShowcase />
+          {/* Structured 5-Track Academy Curriculum Showcase */}
+          <HomeCoursesShowcase />
 
-        {/* Transparent Trustpilot (3.6 / 5) & Verified Trader Reviews */}
-        <VerifiedTrustpilotReviews />
+          {/* Transparent Trustpilot (3.6 / 5) & Verified Trader Reviews */}
+          <VerifiedTrustpilotReviews />
+        </Suspense>
 
         {/* =====================================================================
             SECTION 6: RESEARCH & ACADEMY PLAYBOOKS

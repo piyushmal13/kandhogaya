@@ -6,19 +6,19 @@ export interface Mt5ParseResult {
 }
 
 const aliases: Record<string, string[]> = {
-  ticket: ["position id","position","ticket","deal","order","id","ticketnummer","position nummer","numero de ticket","номер","тикет","идентификатор позиции","позиция"],
-  symbol: ["symbol","item","instrument","symbole","símbolo","simbolo","instrumento","инструмент","символ"],
-  direction: ["type","direction","side","typ","art","tipo","type d ordre","тип","направление"],
-  lots: ["volume","lots","size","volumen","объем","объём","лот"],
-  openTime: ["open time","entry time","open","eröffnungszeit","eroeffnungszeit","hora de apertura","heure d'ouverture","время открытия"],
-  closeTime: ["close time","time","exit time","close","schlusszeit","schließzeit","schliesszeit","hora de cierre","heure de clôture","heure de cloture","время закрытия","время"],
-  openPrice: ["open price","entry price","price open","eröffnungskurs","eroeffnungskurs","precio de apertura","prix d'ouverture","цена открытия"],
-  closePrice: ["close price","exit price","price close","price","precio","prix","schlusskurs","schlußkurs","precio de cierre","prix de clôture","prix de cloture","цена закрытия","цена"],
+  ticket: ["position id","position","ticket","deal","order","id","trade id","ticketnummer","position nummer","numero de ticket","номер","тикет","идентификатор позиции","позиция"],
+  symbol: ["symbol","item","instrument","ticker","stock","symbole","símbolo","simbolo","instrumento","инструмент","символ"],
+  direction: ["type","direction","side","action","typ","art","tipo","type d ordre","тип","направление"],
+  lots: ["volume","lots","size","qty","quantity","shares","units","volumen","объем","объём","лот"],
+  openTime: ["open time","entry time","open","date","eröffnungszeit","eroeffnungszeit","hora de apertura","heure d'ouverture","время открытия"],
+  closeTime: ["close time","time","exit time","close","execution time","schlusszeit","schließzeit","schliesszeit","hora de cierre","heure de clôture","heure de cloture","время закрытия","время"],
+  openPrice: ["open price","entry price","price open","entry","avg buy price","eröffnungskurs","eroeffnungskurs","precio de apertura","prix d'ouverture","цена открытия"],
+  closePrice: ["close price","exit price","price close","exit","price","avg sell price","precio","prix","schlusskurs","schlußkurs","precio de cierre","prix de clôture","prix de cloture","цена закрытия","цена"],
   stopLoss: ["s/l","sl","s l","stop loss","стоп лосс"],
   takeProfit: ["t/p","tp","t p","take profit","тейк профит"],
-  commission: ["commission","kommission","comisión","comision","commissions","комиссия"],
-  swap: ["swap","swaps","своп"],
-  profit: ["profit","p/l","pnl","net profit","gewinn","beneficio","bénéfice","benefice","прибыль","результат"]
+  commission: ["commission","commissions","fee","fees","brokerage","kommission","comisión","comision","комиссия"],
+  swap: ["swap","swaps","overnight","своп"],
+  profit: ["profit","p/l","pnl","net profit","net pnl","realized pnl","realized p l","gross pnl","gewinn","beneficio","bénéfice","benefice","прибыль","результат"]
 };
 
 const clean = (value: string) => value.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
@@ -105,10 +105,18 @@ function findHeader(rows: string[][]): { index: number; columns: Record<string, 
     for (const [field, candidates] of Object.entries(aliases)) {
       columns[field] = headers.findIndex(header => candidates.includes(header));
     }
+    // MT4 HTML statements often emit two columns literally named "Price" (Open Price first, Close Price second)
+    const priceIndices = headers
+      .map((h, i) => (h === "price" ? i : -1))
+      .filter((i) => i >= 0);
+    if (priceIndices.length >= 2 && columns.openPrice < 0) {
+      columns.openPrice = priceIndices[0];
+      columns.closePrice = priceIndices[1];
+    }
     if (columns.symbol >= 0 && columns.direction >= 0 && columns.lots >= 0 &&
         columns.closeTime >= 0 && columns.profit >= 0) return { index, columns };
   }
-  throw new Error("Could not identify MT5 trade-history columns. Expected Symbol, Type, Volume, Close Time and Profit.");
+  throw new Error("Could not identify MT4/MT5/CSV trade-history columns. Expected Symbol, Type, Volume/Shares, Close Time and Profit.");
 }
 
 interface Leg {

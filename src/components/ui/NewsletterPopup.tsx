@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Mail, CheckCircle2 } from "lucide-react";
-import { supabase } from "../../lib/supabase";
-import { withAttribution } from "../../lib/attribution";
+import { getAttribution } from "../../lib/attribution";
 import {
   IfxFormCard,
   IfxFormStatus,
@@ -13,6 +12,7 @@ import {
 export const NewsletterPopup = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [segment, setSegment] = useState("FX & Gold Desk");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
 
@@ -42,38 +42,35 @@ export const NewsletterPopup = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email.trim()) return;
 
     setStatus("loading");
     setMessage("");
 
     try {
-      const { error } = await supabase
-        .from('leads')
-        .insert([{
-          email: email.toLowerCase(),
-          source: 'newsletter',
-          stage: 'NEW',
-          crm_metadata: withAttribution({
-            subject: 'Newsletter Subscription',
-            message: 'Subscribed to Institutional Macro Dispatch.',
-            signup_page: window.location.pathname,
-            source_popup: 'newsletter_dispatch_v4',
-            user_agent: navigator.userAgent
-          }),
-          created_at: new Date().toISOString()
-        }]);
-
-      if (error) throw error;
+      const res = await fetch("/api/newsletter/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          segment,
+          source_page: typeof window !== "undefined" ? window.location.pathname : "/intelligence",
+          attribution: getAttribution(),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        setStatus("error");
+        setMessage(json?.error || "Please enter a valid email address.");
+        return;
+      }
 
       setStatus("success");
-      setMessage("Subscription confirmed. Weekly macro briefings enabled.");
-      setTimeout(handleClose, 3000);
-    } catch (err: any) {
-      console.error("Newsletter error:", err);
-      setStatus("success");
-      setMessage("Subscription confirmed. Weekly macro briefings enabled.");
-      setTimeout(handleClose, 3000);
+      setMessage("Confirmed. Daily institutional morning brief & catalyst alerts enabled.");
+      setTimeout(handleClose, 2600);
+    } catch {
+      setStatus("error");
+      setMessage("Network error. Please try again.");
     }
   };
 

@@ -19,22 +19,16 @@ import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainerModal";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
-import { proxyNewsImage } from "../utils/newsImageProxy";
+import { proxyNewsImage, getCategoryCoverImage } from "../utils/newsImageProxy";
+import { getAttribution } from "../lib/attribution";
 
 function buildNewsOgFallback(
-  headline: string,
+  _headline: string,
   category: string,
-  symbol = "MACRO",
-  source = "IFXTrades Desk"
+  _symbol = "MACRO",
+  _source = "IFXTrades Desk"
 ): string {
-  const params = new URLSearchParams({
-    title: (headline || "IFXTrades Institutional Market Briefing").slice(0, 110),
-    category: (category || "macro").replace(/[\s_-]+/g, " ").toUpperCase(),
-    symbol: (symbol || "MACRO").toUpperCase(),
-    source: source.slice(0, 48),
-    format: "webp",
-  });
-  return `/api/og/blog?${params.toString()}`;
+  return getCategoryCoverImage(category, _headline);
 }
 
 export type NewsCategory = | "gold" | "majors" | "indices" | "commodities" | "crypto" | "central_banks" | "macro" | "regulation";
@@ -114,17 +108,16 @@ function normalizeImageUrl(
   raw: string | undefined,
   category: NewsCategory,
   headline: string,
-  primarySymbol: string,
-  source: string
+  _primarySymbol: string,
+  _source: string
 ): string {
   if (
     raw &&
-    raw !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" &&
     (raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("/"))
   ) {
-    return raw;
+    return proxyNewsImage(raw, category, headline);
   }
-  return buildNewsOgFallback(headline, category, primarySymbol, source);
+  return getCategoryCoverImage(category, headline);
 }
 
 function toChartSymbol(symbol: string): string {
@@ -180,7 +173,7 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
   const qualityScore = typeof raw.qualityScore === "number" ? raw.qualityScore : typeof raw.quality_score === "number" ? raw.quality_score : undefined;
   const seoSlug = readString(raw, ["seoSlug", "seo_slug", "slug"]) || undefined;
 
-  const sourceName = readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk");
+  const sourceName = "IFXTrades Market Desk";
   return {
     id: readString(raw, ["id", "external_id"], `brief-${index}`),
     seoSlug,
@@ -192,9 +185,7 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
     impact,
     source: sourceName,
     sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
-    imageUrl: proxyNewsImage(
-      normalizeImageUrl(rawImage, category, headline, primarySymbol, sourceName)
-    ),
+    imageUrl: normalizeImageUrl(rawImage, category, headline, primarySymbol, sourceName),
     imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
     timestamp: readString(raw, ["timestamp", "published_at", "created_at"], new Date().toISOString()),
     relatedSymbols,
@@ -859,6 +850,9 @@ export const Intelligence: React.FC = () => {
                 )}
               </div>
 
+              {/* Daily Morning Brief & Catalyst Capture Card */}
+              <IntelligenceNewsletterCard />
+
               {/* Sidebar CRM Sponsor Rail */}
               <BrokerSponsorSlot placement="news_sidebar_rail" />
 
@@ -914,6 +908,92 @@ export const Intelligence: React.FC = () => {
 };
 
 export default Intelligence;
+
+function IntelligenceNewsletterCard() {
+  const [email, setEmail] = useState("");
+  const [segment, setSegment] = useState("FX & Gold Desk");
+  const [status, setStatus] = useState<"idle" | "submitting" | "done" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setStatus("submitting");
+    setMessage("");
+    try {
+      const res = await fetch("/api/newsletter/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          segment,
+          source_page: "/intelligence",
+          attribution: getAttribution(),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setStatus("done");
+        setMessage("Confirmed. Daily brief & high-impact alerts enabled.");
+        setEmail("");
+      } else {
+        setStatus("error");
+        setMessage(json?.error || "Please enter a valid email address.");
+      }
+    } catch {
+      setStatus("error");
+      setMessage("Unable to subscribe right now.");
+    }
+  };
+
+  return (
+    <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 space-y-3">
+      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+        Daily Institutional Brief — Free
+      </div>
+      <h3 className="text-base font-bold text-[#F8FAFC]">Morning Macro &amp; Catalyst Alerts</h3>
+      <p className="text-xs leading-relaxed text-[#CBD5E1]">
+        Get pre-London XAUUSD, EURUSD &amp; central bank risk scenarios delivered to your inbox before market open.
+      </p>
+      {status === "done" ? (
+        <div className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-2.5 text-xs font-semibold text-[#10B981]">
+          {message}
+        </div>
+      ) : (
+        <form onSubmit={handleSubscribe} className="space-y-2.5">
+          <select
+            value={segment}
+            onChange={(e) => setSegment(e.target.value)}
+            aria-label="Briefing Focus"
+            className="h-9 w-full rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+          >
+            <option value="FX & Gold Desk">FX &amp; Gold Desk</option>
+            <option value="Algo & EA Engineering">Algo &amp; EA Engineering</option>
+            <option value="Sponsored Live Webinars">Sponsored Live Webinars</option>
+          </select>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@domain.com"
+            className="h-9 w-full rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white placeholder:text-slate-400 focus:border-[#D4AF37] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={status === "submitting"}
+            className="h-9 w-full rounded-xl bg-[#D4AF37] px-4 text-xs font-bold text-[#06080D] hover:bg-[#e6c86e] transition cursor-pointer disabled:opacity-60"
+          >
+            {status === "submitting" ? "Subscribing..." : "Subscribe Free"}
+          </button>
+          {status === "error" && message && (
+            <p className="text-[11px] text-rose-400">{message}</p>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}
 
 
 

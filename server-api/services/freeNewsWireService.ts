@@ -18,7 +18,7 @@ import {
   ensureOffloadSchema,
   marketPulseCache,
 } from "../../src/lib/db/client";
-import { buildDynamicNewsCoverUrl, resolveTopicEditorialImage, validateImageUrl } from "./mediaAssetService";
+import { resolveTopicEditorialImage, validateImageUrl } from "./mediaAssetService";
 import {
   sanitizeEditorialText,
   stripForbiddenTerms,
@@ -90,15 +90,58 @@ interface DraftWireItem {
 
 const CACHE_KEY = "live_news_wire_v3";
 const CACHE_TTL_MS = 12 * 60 * 1000;
-const MAX_WIRE_ITEMS = 60;
+const MAX_WIRE_ITEMS = 72;
 const MAX_ITEMS_PER_FEED = 8;
 const MAX_OG_ENRICHMENTS = 36;
-const MAX_FULL_BODY_CHARS = 2400;
+const MAX_FULL_BODY_CHARS = 16000;
 const RSS_TIMEOUT_MS = 5000;
 const FINNHUB_TIMEOUT_MS = 6000;
-const OG_FETCH_TIMEOUT_MS = 3500;
+const OG_FETCH_TIMEOUT_MS = 4000;
 const REALISTIC_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+const CATEGORY_WEBP_COVERS: Readonly<Record<string, string>> = {
+  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
+  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
+  macro: "/generated/blogs/institutional-desk-briefing.webp",
+  economy: "/generated/blogs/institutional-desk-briefing.webp",
+  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+};
+
+const WEBP_COVER_POOL: ReadonlyArray<string> = [
+  "/generated/blogs/institutional-desk-briefing.webp",
+  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+];
+
+function getDeterministicCategoryCover(category: string, headline: string, usedUrls?: Set<string>): string {
+  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const primary = CATEGORY_WEBP_COVERS[norm] || WEBP_COVER_POOL[0];
+  if (!usedUrls || !usedUrls.has(primary)) {
+    usedUrls?.add(primary);
+    return primary;
+  }
+  let hash = 0;
+  for (let i = 0; i < headline.length; i += 1) {
+    hash = (hash * 31 + headline.charCodeAt(i)) >>> 0;
+  }
+  for (let offset = 0; offset < WEBP_COVER_POOL.length; offset += 1) {
+    const candidate = WEBP_COVER_POOL[(hash + offset) % WEBP_COVER_POOL.length];
+    if (!usedUrls.has(candidate)) {
+      usedUrls.add(candidate);
+      return candidate;
+    }
+  }
+  return primary;
+}
 
 const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
   {
@@ -111,6 +154,20 @@ const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
   {
     url: "https://www.fxstreet.com/rss/news",
     source: "FXStreet",
+    category: "forex",
+    currencies: ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://www.actionforex.com/feed/",
+    source: "ActionForex",
+    category: "forex",
+    currencies: ["EURUSD", "GBPUSD", "USDJPY", "EURGBP"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://www.dailyfx.com/feeds/market-news",
+    source: "DailyFX",
     category: "forex",
     currencies: ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"],
     impact: "MEDIUM",
@@ -130,6 +187,27 @@ const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
     impact: "MEDIUM",
   },
   {
+    url: "https://www.investing.com/rss/news_25.rss",
+    source: "Investing.com Indices",
+    category: "indices",
+    currencies: ["SPX", "USD"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://www.investing.com/rss/news_95.rss",
+    source: "Investing.com Economic Indicators",
+    category: "macro",
+    currencies: ["USD", "EURUSD", "XAUUSD"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.investing.com/rss/news_14.rss",
+    source: "Investing.com Economy",
+    category: "macro",
+    currencies: ["USD", "EUR", "GBP"],
+    impact: "MEDIUM",
+  },
+  {
     url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
     source: "CNBC Finance",
     category: "macro",
@@ -137,10 +215,24 @@ const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
     impact: "MEDIUM",
   },
   {
+    url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+    source: "CNBC Economy",
+    category: "macro",
+    currencies: ["USD", "SPX", "XAUUSD"],
+    impact: "HIGH",
+  },
+  {
     url: "https://feeds.content.dowjones.io/public/rss/mw_topstories",
     source: "MarketWatch",
     category: "indices",
     currencies: ["SPX", "USD"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines",
+    source: "MarketWatch Realtime",
+    category: "indices",
+    currencies: ["SPX", "USD", "WTI"],
     impact: "MEDIUM",
   },
   {
@@ -221,8 +313,22 @@ const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
     impact: "HIGH",
   },
   {
+    url: "https://www.federalreserve.gov/feeds/press_all.xml",
+    source: "Federal Reserve Board",
+    category: "central_banks",
+    currencies: ["USD", "XAUUSD", "EURUSD"],
+    impact: "HIGH",
+  },
+  {
     url: "https://www.ecb.europa.eu/rss/press.html",
     source: "European Central Bank",
+    category: "central_banks",
+    currencies: ["EUR", "EURUSD"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.ecb.europa.eu/rss/monetary.html",
+    source: "ECB Monetary Policy",
     category: "central_banks",
     currencies: ["EUR", "EURUSD"],
     impact: "HIGH",
@@ -233,6 +339,62 @@ const RSS_FEEDS: ReadonlyArray<FeedSeed> = [
     category: "central_banks",
     currencies: ["GBP", "GBPUSD"],
     impact: "HIGH",
+  },
+  {
+    url: "https://www.boj.or.jp/en/rss/whatsnew.xml",
+    source: "Bank of Japan",
+    category: "central_banks",
+    currencies: ["JPY", "USDJPY"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.rba.gov.au/rss/rss-cb-media-releases.xml",
+    source: "Reserve Bank of Australia",
+    category: "central_banks",
+    currencies: ["AUD", "AUDUSD"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.bankofcanada.ca/content_type/press-releases/feed/",
+    source: "Bank of Canada",
+    category: "central_banks",
+    currencies: ["CAD", "USDCAD"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.snb.ch/en/service/rss/press",
+    source: "Swiss National Bank",
+    category: "central_banks",
+    currencies: ["CHF", "USDCHF"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.bls.gov/feed/cpi.rss",
+    source: "US BLS CPI",
+    category: "macro",
+    currencies: ["USD", "XAUUSD", "SPX"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.bea.gov/rss/gdp.xml",
+    source: "US BEA GDP",
+    category: "macro",
+    currencies: ["USD", "SPX"],
+    impact: "HIGH",
+  },
+  {
+    url: "https://www.imf.org/en/News/rss",
+    source: "IMF Macro Wire",
+    category: "macro",
+    currencies: ["USD", "EUR", "JPY"],
+    impact: "MEDIUM",
+  },
+  {
+    url: "https://www.cftc.gov/PressRoom/PressReleases/rss.xml",
+    source: "CFTC",
+    category: "regulation",
+    currencies: ["USD", "BTCUSD", "XAUUSD"],
+    impact: "MEDIUM",
   },
 ];
 
@@ -275,19 +437,30 @@ function normalizeApostrophes(text: string): string {
   return text.replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'");
 }
 
-const OFF_TOPIC_NEWS_REGEX =
-  /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating app|relationship advice|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
+export const OFF_TOPIC_NEWS_REGEX =
+  /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|dear abby|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating|dating app|tinder|bumble|hinge|relationship advice|love life|murdered|homicide|shooting at|shot at|stabbed|serial killer|true crime|violent crime|robbery at|carjacking|kidnapped|celebrity|celebrities|tabloid|paparazzi|gossip|red carpet|kardashian|real housewives|bachelor|bachelorette|love island|reality tv|reality show|american idol|survivor|big brother|dancing with the stars|horoscope|astrology|zodiac|recipe|recipes|cooking|air fryer|cocktail|restaurant review|food trend|premier league|champions league|championship league|bundesliga|serie a|la liga|ligue 1|world cup|uefa|fifa|nfl|nba|wnba|mlb|nhl|ncaa|ipl|cricket|formula 1|f1 race|ufc|boxing match|wimbledon|pga tour|olympics|playoffs|touchdown|quarterback|bollywood|hollywood|oscars|academy awards|golden globes|grammy|emmy|bafta|met gala|cannes|movie trailer|official trailer|teaser trailer|box office|top \d+ movies|top \d+ shows|netflix|disney\+|hulu|prime video|apple tv\+|streaming show|season finale|episode recap|album review|concert tour|fashion week|runway|beauty|skincare|makeup|hairstyle|weight loss|diet plan|workout routine|video game|gaming deal|real estate listing|dream home|home decor|interior design|travel destination|beach resort|vacation deal|hotel deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
 
-const MARKET_RELEVANCE_REGEX =
-  /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|solana|sol|crypto|binance|coinbase|stablecoin|etf|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
+export const MARKET_RELEVANCE_REGEX =
+  /\b(fx|forex|currency|currencies|exchange rate|dollar|dxy|usd|eur|euro|eurozone|gbp|pound|sterling|yen|jpy|aud|aussie|cad|loonie|chf|franc|nzd|cnh|cny|yuan|gold|xau|xauusd|silver|xag|bullion|copper|platinum|oil|crude|brent|wti|opec|natural gas|lng|commodity|commodities|fed|fomc|powell|ecb|lagarde|boe|bailey|boj|ueda|rba|bullock|boc|macklem|snb|pboc|bis|imf|central bank|monetary policy|policy rate|interest rate|rate hike|rate cut|rate decision|basis points|bps|hawkish|dovish|quantitative tightening|quantitative easing|balance sheet|inflation|deflation|stagflation|cpi|ppi|pce|gdp|payroll|payrolls|nfp|unemployment|jobless|jobs report|pmi|ism|retail sales|yield|yields|treasury|treasuries|bond|bonds|bund|gilt|jgb|credit spread|sovereign debt|fiscal|deficit|stocks|equities|s&p|spx|nasdaq|ndx|dow|russell|dax|ftse|nikkei|hang seng|stoxx|vix|earnings|guidance|semiconductor|bitcoin|btc|ethereum|eth|solana|sol|ripple|xrp|crypto|cryptocurrency|blockchain|defi|binance|coinbase|stablecoin|tether|usdt|usdc|etf|sec|cftc|fca|esma|mica|regulation|regulatory|tariff|tariffs|sanctions|trade balance|liquidity|volatility|market|markets|economy|economic|financial|bank|banking)\b/i;
 
-function isMarketRelevantStory(headline: string, summary: string, sourceName: string): boolean {
+export function isMarketRelevantStory(
+  headline: string,
+  summary: string,
+  _sourceName = ""
+): boolean {
   const combined = normalizeApostrophes(`${headline} ${summary}`);
   if (OFF_TOPIC_NEWS_REGEX.test(combined)) return false;
-  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|decrypt|bitcoin magazine|blockworks|cryptocompare|federal reserve|european central bank|bank of england|bis central bank)/i.test(sourceName)) {
-    return true;
-  }
   return MARKET_RELEVANCE_REGEX.test(combined);
+}
+
+function stripSourceAttributionText(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/(?:^|\s)\(?Source:\s*[^)\n]{1,100}\)?\.?/gi, "")
+    .replace(/(?:^|\s)\[Source:\s*[^\]\n]{1,100}\]/gi, "")
+    .replace(/\battribution_url\b\s*[:=]?\s*\S*/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
 }
 
 const BOILERPLATE_PARAGRAPH_PATTERN =
@@ -498,17 +671,17 @@ function extractHtmlSnippetContent(
 
   const rawParagraphs: string[] = [];
   $("p").each((_, el) => {
-    const text = sanitizeEditorialText($(el).text(), 750);
+    const text = stripSourceAttributionText(sanitizeEditorialText($(el).text(), 2000));
     if (text.length >= 30 && !BOILERPLATE_PARAGRAPH_PATTERN.test(text)) {
       rawParagraphs.push(text);
     }
   });
 
   if (rawParagraphs.length === 0) {
-    const plain = sanitizeEditorialText($.root().text(), MAX_FULL_BODY_CHARS);
+    const plain = stripSourceAttributionText(sanitizeEditorialText($.root().text(), MAX_FULL_BODY_CHARS));
     if (plain) {
       for (const chunk of plain.split(/\n{2,}/)) {
-        const cleaned = sanitizeEditorialText(chunk, 750);
+        const cleaned = stripSourceAttributionText(sanitizeEditorialText(chunk, 2000));
         if (cleaned.length >= 20 && !BOILERPLATE_PARAGRAPH_PATTERN.test(cleaned)) {
           rawParagraphs.push(cleaned);
         }
@@ -526,7 +699,7 @@ function deduplicateParagraphs(paragraphs: string[]): string[] {
   const seen = new Set<string>();
   const clean: string[] = [];
   for (const p of paragraphs) {
-    const trimmed = stripForbiddenTerms(sanitizeEditorialText(p, 800));
+    const trimmed = stripSourceAttributionText(stripForbiddenTerms(sanitizeEditorialText(p, 2000)));
     if (trimmed.length < 20) continue;
     if (BOILERPLATE_PARAGRAPH_PATTERN.test(trimmed)) continue;
     const key = trimmed.toLowerCase().slice(0, 80);
@@ -697,7 +870,7 @@ function buildWireId(url: string): string {
   return `wire_${crypto.createHash("sha256").update(url).digest("hex").slice(0, 12)}`;
 }
 
-function parseRssOrAtomItems(
+export function parseRssOrAtomItems(
   xml: string,
   meta: RssFeedConfig
 ): { items: DraftWireItem[]; rejected: number } {
@@ -758,7 +931,7 @@ function parseRssOrAtomItems(
       continue;
     }
 
-    const headline = stripForbiddenTerms(sanitizeEditorialText(rawTitle, 220));
+    const headline = stripSourceAttributionText(stripForbiddenTerms(sanitizeEditorialText(rawTitle, 240)));
     if (headline.length < 8) {
       rejected += 1;
       continue;
@@ -766,10 +939,17 @@ function parseRssOrAtomItems(
 
     const htmlCandidate = rawEncoded || rawContent || rawDesc;
     const htmlParsed = extractHtmlSnippetContent(htmlCandidate, sourceUrl);
-    const summaryText = stripForbiddenTerms(
-      sanitizeEditorialText(rawDesc || rawContent || rawEncoded || headline, 300)
+    const summaryText = stripSourceAttributionText(
+      stripForbiddenTerms(
+        sanitizeEditorialText(rawDesc || rawContent || rawEncoded || headline, 650)
+      )
     );
     const summary = summaryText || headline;
+
+    if (!isMarketRelevantStory(headline, summary)) {
+      rejected += 1;
+      continue;
+    }
 
     const xmlImage = extractImageFromXmlItem(node, sourceUrl);
     const candidateImageUrl = xmlImage || htmlParsed.imageUrl;
@@ -892,24 +1072,23 @@ async function fetchFinnhubLiveNews(): Promise<{ items: DraftWireItem[]; rejecte
         continue;
       }
 
-      if (!isMarketRelevantStory(rawHeadline, rawSummary, rawSource)) {
-        rejected += 1;
-        continue;
-      }
-
-      if (containsForbiddenBranding(rawHeadline) || containsForbiddenBranding(rawSummary)) {
-        rejected += 1;
-        continue;
-      }
-
-      const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 220));
+      const headline = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240))
+      );
       if (headline.length < 8) {
         rejected += 1;
         continue;
       }
 
       const summary =
-        stripForbiddenTerms(sanitizeEditorialText(rawSummary, 300)) || headline;
+        stripSourceAttributionText(
+          stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650))
+        ) || headline;
+
+      if (!isMarketRelevantStory(headline, summary, rawSource)) {
+        rejected += 1;
+        continue;
+      }
 
       let published_at = new Date().toISOString();
       if (typeof row.datetime === "number" && Number.isFinite(row.datetime) && row.datetime > 0) {
@@ -983,6 +1162,31 @@ async function fetchFinnhubLiveNews(): Promise<{ items: DraftWireItem[]; rejecte
   return { items, rejected };
 }
 
+async function verifyPublisherImageUrl(url: string): Promise<boolean> {
+  if (!isAcceptableCandidateImage(url)) return false;
+  // Fast browser-UA HEAD check; accept 200 image/* AND 403/405/429 hotlink-guarded CDNs (handled by /api/img-proxy)
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      redirect: "follow",
+      headers: {
+        "User-Agent": REALISTIC_USER_AGENT,
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+      },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.body) res.body.cancel().catch(() => {});
+    if (res.status === 403 || res.status === 405 || res.status === 429) {
+      return true;
+    }
+    if (!res.ok) return false;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    return ct.startsWith("image/") && !ct.includes("svg");
+  } catch {
+    return validateImageUrl(url).catch(() => false);
+  }
+}
+
 async function enrichMissingImageAndParagraphs(item: DraftWireItem): Promise<boolean> {
   try {
     const res = await fetch(item.source_url, {
@@ -990,7 +1194,7 @@ async function enrichMissingImageAndParagraphs(item: DraftWireItem): Promise<boo
       redirect: "follow",
       headers: {
         "User-Agent": REALISTIC_USER_AGENT,
-        Accept: "text/html,application/xhtml+xml",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
       },
       signal: AbortSignal.timeout(OG_FETCH_TIMEOUT_MS),
@@ -1003,7 +1207,7 @@ async function enrichMissingImageAndParagraphs(item: DraftWireItem): Promise<boo
       return false;
     }
 
-    const rawHtml = (await res.text()).slice(0, 260_000);
+    const rawHtml = (await res.text()).slice(0, 500_000);
     if (!rawHtml) return false;
 
     const $ = loadHtml(rawHtml);
@@ -1026,26 +1230,49 @@ async function enrichMissingImageAndParagraphs(item: DraftWireItem): Promise<boo
       }
     }
 
+    if (!foundImage && !item.candidate_image_url) {
+      $("article img, main img, [itemprop='articleBody'] img").each((_, el) => {
+        if (foundImage) return false;
+        const src =
+          $(el).attr("src") ||
+          $(el).attr("data-src") ||
+          $(el).attr("data-lazy-src") ||
+          "";
+        const resolved = resolveCandidateImageUrl(src, res.url || item.source_url);
+        if (resolved) {
+          item.candidate_image_url = resolved;
+          foundImage = true;
+          return false;
+        }
+      });
+    }
+
     $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
-    const articleNodes = $("article p, main p, [role='main'] p");
-    const targetParagraphNodes = articleNodes.length >= 2 ? articleNodes : $("p");
+    const articleNodes = $(
+      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
+    );
+    const targetParagraphNodes = articleNodes.length >= 3 ? articleNodes : $("p");
 
     const extractedParagraphs: string[] = [];
     targetParagraphNodes.each((_, el) => {
-      if (extractedParagraphs.length >= 3) return false;
-      const text = stripForbiddenTerms(sanitizeEditorialText($(el).text(), 750));
-      if (text.length < 45) return;
+      if (extractedParagraphs.length >= 12) return false;
+      const text = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2000))
+      );
+      if (text.length < 40) return;
       if (BOILERPLATE_PARAGRAPH_PATTERN.test(text)) return;
       if (containsForbiddenBranding(text)) return;
       extractedParagraphs.push(text);
     });
 
     if (extractedParagraphs.length > 0) {
-      const merged = deduplicateParagraphs([...extractedParagraphs, ...item.paragraphs]);
+      const merged = deduplicateParagraphs([...extractedParagraphs, ...item.paragraphs]).slice(0, 12);
       const built = buildStructuredBody(merged, item.summary);
       item.paragraphs = built.paragraphs;
-      if (item.summary === item.headline || item.summary.length < 80) {
-        item.summary = sanitizeEditorialText(extractedParagraphs[0], 300) || item.summary;
+      if (item.summary === item.headline || item.summary.length < 140) {
+        item.summary =
+          stripSourceAttributionText(sanitizeEditorialText(extractedParagraphs[0], 650)) ||
+          item.summary;
       }
     }
 
@@ -1064,7 +1291,7 @@ async function resolveValidatedWireItems(
   const imageValidationResults = await Promise.allSettled(
     drafts.map(async (draft) => {
       if (!draft.candidate_image_url) return false;
-      return validateImageUrl(draft.candidate_image_url);
+      return verifyPublisherImageUrl(draft.candidate_image_url);
     })
   );
 
@@ -1093,8 +1320,7 @@ async function resolveValidatedWireItems(
         source_name: draft.source_name,
         source_url: draft.source_url,
         image_url: draft.candidate_image_url,
-        image_attribution: `Source: ${draft.source_name}`,
-        attribution_url: draft.source_url,
+        image_attribution: "",
         published_at: draft.published_at,
       };
     } else {
@@ -1102,72 +1328,71 @@ async function resolveValidatedWireItems(
     }
   }
 
-  // Resolve editorial photography sequentially in small batches while enforcing strict batch-wide URL uniqueness
   let resolvedFallbackCount = 0;
-  const BATCH_SIZE = 3;
-  for (let start = 0; start < needsFallbackIndices.length; start += BATCH_SIZE) {
-    const batch = needsFallbackIndices.slice(start, start + BATCH_SIZE);
-    const resolvedBatch: Array<{
-      idx: number;
-      photo: { imageUrl: string; attribution: string; attributionUrl?: string };
-    }> = [];
+  const hasUnsplash = Boolean((process.env.UNSPLASH_ACCESS_KEY || "").trim());
 
-    for (const idx of batch) {
-      const draft = drafts[idx];
-      if (!draft.candidate_image_url) {
-        await enrichMissingImageAndParagraphs(draft).catch(() => false);
-      }
-      if (
-        draft.candidate_image_url &&
-        !usedImageUrls.has(draft.candidate_image_url) &&
-        isAcceptableCandidateImage(draft.candidate_image_url)
-      ) {
-        const ok = await validateImageUrl(draft.candidate_image_url).catch(() => false);
-        if (ok) {
-          usedImageUrls.add(draft.candidate_image_url);
-          resolvedBatch.push({
-            idx,
-            photo: {
-              imageUrl: draft.candidate_image_url,
-              attribution: `Source: ${draft.source_name}`,
-              attributionUrl: draft.source_url,
-            },
-          });
-          continue;
+  if (needsFallbackIndices.length > 0) {
+    await Promise.allSettled(
+      needsFallbackIndices.map(async (idx) => {
+        const draft = drafts[idx];
+        let finalImageUrl = "";
+
+        if (
+          draft.candidate_image_url &&
+          !usedImageUrls.has(draft.candidate_image_url) &&
+          isAcceptableCandidateImage(draft.candidate_image_url)
+        ) {
+          const ok = await verifyPublisherImageUrl(draft.candidate_image_url).catch(() => false);
+          if (ok) {
+            usedImageUrls.add(draft.candidate_image_url);
+            finalImageUrl = draft.candidate_image_url;
+          }
         }
-      }
-      const photo = await resolveTopicEditorialImage(
-        draft.category,
-        draft.headline,
-        draft.primary_symbol,
-        draft.source_name,
-        usedImageUrls
-      );
-      resolvedBatch.push({ idx, photo });
-    }
 
-    for (const { idx, photo } of resolvedBatch) {
-      const draft = drafts[idx];
-      const { paragraphs, fullBody } = buildStructuredBody(draft.paragraphs, draft.summary);
-      resolvedFallbackCount += 1;
-      items[idx] = {
-        id: draft.id,
-        headline: draft.headline,
-        summary: draft.summary,
-        full_body: fullBody,
-        paragraphs,
-        category: draft.category,
-        currency_exposure: draft.currency_exposure,
-        primary_symbol: draft.primary_symbol,
-        impact: draft.impact,
-        source_name: draft.source_name,
-        source_url: draft.source_url,
-        image_url: photo.imageUrl,
-        image_attribution: photo.attribution || `${draft.source_name} / Editorial Desk`,
-        attribution_url: photo.attributionUrl || draft.source_url,
-        published_at: draft.published_at,
-      };
-    }
+        if (!finalImageUrl && hasUnsplash) {
+          const photo = await Promise.race([
+            resolveTopicEditorialImage(
+              draft.category,
+              draft.headline,
+              draft.primary_symbol,
+              "IFXTrades Market Desk",
+              usedImageUrls
+            ).catch(() => null),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+          ]);
+          if (photo?.imageUrl && !photo.imageUrl.startsWith("/api/og/blog")) {
+            finalImageUrl = photo.imageUrl;
+          }
+        }
+
+        if (!finalImageUrl) {
+          finalImageUrl = getDeterministicCategoryCover(
+            draft.category,
+            draft.headline,
+            usedImageUrls
+          );
+        }
+
+        const { paragraphs, fullBody } = buildStructuredBody(draft.paragraphs, draft.summary);
+        resolvedFallbackCount += 1;
+        items[idx] = {
+          id: draft.id,
+          headline: draft.headline,
+          summary: draft.summary,
+          full_body: fullBody,
+          paragraphs,
+          category: draft.category,
+          currency_exposure: draft.currency_exposure,
+          primary_symbol: draft.primary_symbol,
+          impact: draft.impact,
+          source_name: draft.source_name,
+          source_url: draft.source_url,
+          image_url: finalImageUrl,
+          image_attribution: "",
+          published_at: draft.published_at,
+        };
+      })
+    );
   }
 
   return {
@@ -1200,11 +1425,36 @@ function isValidWireItem(value: unknown): value is WireItem {
   );
 }
 
+function sanitizeCachedWireItem(item: WireItem): WireItem {
+  const headline = stripSourceAttributionText(item.headline);
+  const summary = stripSourceAttributionText(item.summary) || headline;
+  const full_body = stripSourceAttributionText(item.full_body);
+  const paragraphs = (item.paragraphs || []).map((p) => stripSourceAttributionText(p)).filter(Boolean);
+  const image_url =
+    item.image_url && !item.image_url.startsWith("/api/og/blog")
+      ? item.image_url
+      : getDeterministicCategoryCover(item.category, headline);
+
+  const { attribution_url: _droppedAttrUrl, ...rest } = item;
+  return {
+    ...rest,
+    headline,
+    summary,
+    full_body,
+    paragraphs,
+    image_url,
+    image_attribution: "",
+  };
+}
+
 function parseWireItemsFromJson(rawJson: string): WireItem[] | null {
   try {
     const parsed: unknown = JSON.parse(rawJson);
     if (!Array.isArray(parsed)) return null;
-    const valid = parsed.filter(isValidWireItem);
+    const valid = parsed
+      .filter(isValidWireItem)
+      .filter((item) => isMarketRelevantStory(item.headline, item.summary))
+      .map(sanitizeCachedWireItem);
     return valid.length > 0 ? valid : null;
   } catch {
     return null;
@@ -1346,16 +1596,8 @@ export async function readWireArchiveItems(options?: {
     for (const row of rowsRes.rows) {
       try {
         const parsed = JSON.parse(String(row.payload_json || "{}"));
-        if (isValidWireItem(parsed)) {
-          if (parsed.image_url === "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp") {
-            parsed.image_url = buildDynamicNewsCoverUrl({
-              headline: parsed.headline,
-              category: parsed.category,
-              symbol: parsed.primary_symbol,
-              source: parsed.source_name,
-            });
-          }
-          items.push(parsed);
+        if (isValidWireItem(parsed) && isMarketRelevantStory(parsed.headline, parsed.summary)) {
+          items.push(sanitizeCachedWireItem(parsed));
         }
       } catch {
         // skip corrupt row
@@ -1459,10 +1701,14 @@ async function fetchCryptoCompareNews(): Promise<{ items: DraftWireItem[]; rejec
     let rejected = 0;
     for (const row of json.Data.slice(0, 14)) {
       if (!isRecord(row)) continue;
-      const headline = sanitizeEditorialText(typeof row.title === "string" ? row.title : "", 180);
+      const headline = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText(typeof row.title === "string" ? row.title : "", 220))
+      );
       const sourceUrl = typeof row.url === "string" ? row.url.trim() : "";
       const rawBody = typeof row.body === "string" ? row.body : "";
-      const summary = sanitizeEditorialText(rawBody || headline, 320);
+      const summary = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText(rawBody || headline, 650))
+      );
       if (!headline || !sourceUrl.startsWith("https://")) {
         rejected += 1;
         continue;
@@ -1601,15 +1847,15 @@ export async function refreshFreeNewsWire(force = false): Promise<WireItem[]> {
 
   const topDrafts = deduplicated.slice(0, MAX_WIRE_ITEMS);
 
-  // Enrich top 8 items missing images with og:image + top 3 clean <p> paragraphs (non-blocking 3.5s timeout)
-  const itemsMissingImage = topDrafts
-    .filter((item) => !item.candidate_image_url)
+  // Enrich items missing images OR lacking full paragraphs with og:image + 6-12 clean <p> paragraphs
+  const itemsToEnrich = topDrafts
+    .filter((item) => !item.candidate_image_url || item.paragraphs.length < 4)
     .slice(0, MAX_OG_ENRICHMENTS);
 
   let ogEnrichedCount = 0;
-  if (itemsMissingImage.length > 0) {
+  if (itemsToEnrich.length > 0) {
     const enrichOutcomes = await Promise.allSettled(
-      itemsMissingImage.map((item) => enrichMissingImageAndParagraphs(item))
+      itemsToEnrich.map((item) => enrichMissingImageAndParagraphs(item))
     );
     for (const outcome of enrichOutcomes) {
       if (outcome.status === "fulfilled" && outcome.value) {
@@ -1726,7 +1972,9 @@ export async function getWireItemById(id: string): Promise<WireItem | null> {
       });
       if (rs.rows.length > 0) {
         const parsed = JSON.parse(String(rs.rows[0].payload_json || "{}"));
-        if (isValidWireItem(parsed)) return parsed;
+        if (isValidWireItem(parsed) && isMarketRelevantStory(parsed.headline, parsed.summary)) {
+          return sanitizeCachedWireItem(parsed);
+        }
       }
     }
   } catch {

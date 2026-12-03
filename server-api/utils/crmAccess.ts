@@ -40,6 +40,9 @@ export interface CrmPrincipal {
 export const ROLE_DEFAULT_PERMISSIONS: Record<string, CrmModulePermission[]> = {
   OWNER: ["all"],
   ADMIN: ["all"],
+  SALES: ["dashboard", "leads", "algos"],
+  MARKETING: ["dashboard", "sponsors", "leads", "webinars", "broadcast"],
+  DESIGNER: ["dashboard", "sponsors", "webinars", "blogs"],
   BDM_BROKER: ["dashboard", "sponsors", "leads"],
   SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
   WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],

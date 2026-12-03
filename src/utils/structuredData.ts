@@ -21,7 +21,7 @@ export const organizationSchema = () => ({
     contactType: "customer support",
     availableLanguage: "English",
   },
-  sameAs: [BRANDING.whatsappUrl],
+  sameAs: [BRANDING.linkedInCompanyUrl, BRANDING.telegramChannelUrl].filter((u) => /^https?:\/\//i.test(u)),
 });
 
 export const educationalOrganizationSchema = () => ({
@@ -32,7 +32,7 @@ export const educationalOrganizationSchema = () => ({
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
   description: "Institutional trading intelligence, Tradebook Pro analytics, macro research briefings, and white-box algorithmic engineering platform.",
-  sameAs: [BRANDING.whatsappUrl],
+  sameAs: [BRANDING.linkedInCompanyUrl, BRANDING.telegramChannelUrl].filter((u) => /^https?:\/\//i.test(u)),
 });
 
 export const websiteSchema = () => ({
@@ -135,7 +135,7 @@ export const newsArticleSchema = (article: {
     article.url ||
     (article.id ? `${SITE_URL}/intelligence/${encodeURIComponent(article.id)}` : `${SITE_URL}/intelligence`);
   const desc = (article.description || article.summary || article.headline).slice(0, 200);
-  const rawImg = article.imageUrl || `${SITE_URL}/logo.png`;
+  const rawImg = article.imageUrl || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
   const img = rawImg.startsWith("http") ? rawImg : `${SITE_URL}${rawImg}`;
 
   return {
@@ -210,8 +210,8 @@ export const goldAlgoCourseSchema = () => ({
   description: "Master institutional algorithmic trading for Gold. Advanced quantitative analysis, risk management, and Python-based execution infrastructure.",
   provider: {
     "@type": "EducationalOrganization",
-    name: "IFX Trades",
-    url: "https://ifxtrades.com"
+    name: "IFXTrades",
+    url: SITE_URL
   },
   educationalLevel: "Advanced",
   hasCourseInstance: {
@@ -243,7 +243,7 @@ export const articleSchema = (article: {
     headline: article.title,
     description: meta.bold_headline || article.content?.substring(0, 160),
     url: `${SITE_URL}/blog/${article.slug}`,
-    image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/logo.png`,
+    image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`,
     datePublished: article.published_at || article.created_at,
     dateModified: article.published_at || article.created_at,
     author: {
@@ -336,8 +336,8 @@ export const eventSchema = (webinar: {
     url: SITE_URL,
   },
   performer: webinar.speaker_name
-    ? { "@type": "Person", name: webinar.speaker_name }
-    : undefined,
+    ? { "@type": "Organization", name: webinar.speaker_name }
+    : { "@type": "Organization", name: "IFXTrades Quantitative Research Desk" },
   offers: {
     "@type": "Offer",
     price: webinar.is_paid ? webinar.price : 0,

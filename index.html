@@ -70,12 +70,9 @@
     <meta name="twitter:image:alt" content="IFXTrades Tradebook Pro & Macro Intelligence Terminal" />
 
     <!-- ═══════════════════════════════════════════════════════════
-         HREFLANG — Multi-Region Targeting (India + UAE + Global)
+         HREFLANG — Normalized Canonical Targeting (Rewritten per route SSR)
     ═══════════════════════════════════════════════════════════ -->
     <link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />
-    <link rel="alternate" hreflang="en-IN" href="https://www.ifxtrades.com" />
-    <link rel="alternate" hreflang="en-AE" href="https://www.ifxtrades.com" />
-    <link rel="alternate" hreflang="en-SG" href="https://www.ifxtrades.com" />
     <link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />
 
     <!-- ═══════════════════════════════════════════════════════════
@@ -90,11 +87,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-    <!-- Google Fonts — Inter + Outfit + DM Serif + IBM Plex Mono -->
-    <link 
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&display=swap" 
+    <!-- Google Fonts — Inter + Outfit + DM Serif + IBM Plex Mono + Plus Jakarta Sans (Non-Blocking) -->
+    <link
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <!-- ═══════════════════════════════════════════════════════════
          ICONS & PWA
@@ -202,8 +207,6 @@
         send_page_view: true
       });
     </script>
-  </head>
-  <body style="margin:0;">
     <script>
       (function () {
         try {
@@ -215,6 +218,14 @@
         }
       })();
     </script>
+    <style id="ifx-critical-paint">
+      html, body { margin: 0; font-family: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #06080d; color: #f8fafc; }
+      html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
+      main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+    </style>
+  </head>
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

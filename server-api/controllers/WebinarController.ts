@@ -170,20 +170,14 @@ const DEFAULT_WEBINARS: UnifiedWebinarRecord[] = [
     speaker_photo_url: null,
     cover_image_url: DEFAULT_COVER_A,
     banner_image_url: DEFAULT_BANNER_A,
-    sponsor_brand_name: "Vantage Markets (Institutional ECN Desk)",
-    sponsor_broker_name: "Vantage Markets (Institutional ECN Desk)",
-    sponsor_logos_json: [
-      {
-        name: "Vantage Markets",
-        logoUrl: "/vantage.svg",
-        ctaUrl: "/partners",
-      },
-    ],
+    sponsor_brand_name: "IFXTrades Institutional Desk",
+    sponsor_broker_name: "",
+    sponsor_logos_json: [],
     stream_url: "https://www.ifxtrades.com/webinars",
     stream_or_join_url: "https://www.ifxtrades.com/webinars",
     recording_url: null,
     max_attendees: 500,
-    registration_count: 148,
+    registration_count: 0,
     is_published: true,
     source: "baseline_catalog",
   },
@@ -2280,6 +2274,101 @@ export class WebinarController {
         success: false,
         data: null,
         error: getErrorMessage(err, "Failed notifying webinar registrants"),
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * Public attendee live Q&A question submission (`POST /api/webinars/:id/questions`).
+   * Appends sanitized attendee question into webinar `q_and_a` list across Turso + Supabase.
+   */
+  static async submitQuestion(req: Request, res: Response): Promise<void> {
+    try {
+      const webinarId = String(req.params.id || "").trim();
+      const body = asRecord(req.body);
+      const question = cleanText(readStr(body, "question"), 500);
+      const askedBy = cleanText(readStr(body, "asked_by", "askedBy") || "Verified Attendee", 120);
+
+      if (!webinarId || !question || question.length < 4) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Question must be at least 4 characters.",
+          meta: {},
+        });
+        return;
+      }
+
+      if (containsForbiddenBranding(question)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Question contains disallowed promotional content.",
+          meta: {},
+        });
+        return;
+      }
+
+      const nextEntry = {
+        question,
+        answer: "Queued for live desk response.",
+        asked_by: askedBy,
+      };
+      let updatedQa: Array<WebinarQaItem & { asked_by?: string }> = [nextEntry];
+
+      if (supabaseAdmin) {
+        try {
+          const { data: existing } = await supabaseAdmin
+            .from("webinars")
+            .select("id, q_and_a")
+            .eq("id", webinarId)
+            .maybeSingle();
+          if (existing) {
+            const currentQa = Array.isArray(existing.q_and_a) ? existing.q_and_a : [];
+            updatedQa = [...currentQa, nextEntry];
+            await supabaseAdmin.from("webinars").update({ q_and_a: updatedQa }).eq("id", webinarId);
+          }
+        } catch {
+          // non-fatal
+        }
+      }
+
+      try {
+        await ensureOffloadSchema();
+        const client = getOffloadClient();
+        if (client) {
+          const rs = await client.execute({
+            sql: `SELECT id, metadata_json FROM cms_webinars WHERE id = ? OR slug = ? LIMIT 1`,
+            args: [webinarId, webinarId],
+          });
+          const row = rs.rows[0] as Record<string, unknown> | undefined;
+          if (row && typeof row.id === "string") {
+            const meta = parseJsonRecord(row.metadata_json);
+            const currentQa = Array.isArray(meta.q_and_a) ? meta.q_and_a : [];
+            updatedQa = [...currentQa, nextEntry];
+            meta.q_and_a = updatedQa;
+            await client.execute({
+              sql: `UPDATE cms_webinars SET metadata_json = ?, updated_at = ? WHERE id = ?`,
+              args: [JSON.stringify(meta), new Date().toISOString(), row.id],
+            });
+          }
+        }
+      } catch {
+        // non-fatal
+      }
+
+      res.status(200).json({
+        success: true,
+        data: { q_and_a: updatedQa },
+        error: null,
+        meta: {},
+      });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: getErrorMessage(err, "Failed saving webinar question."),
         meta: {},
       });
     }

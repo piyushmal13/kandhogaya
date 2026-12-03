@@ -108,7 +108,9 @@ async function fetchDynamicRoutes() {
       .order('created_at', { ascending: false });
 
     (posts ?? []).forEach((p) => {
-      const loc = `/blog/${p.slug}`;
+      const slug = typeof p.slug === 'string' ? p.slug.trim() : '';
+      if (!slug || /-\d{12,}$/.test(slug)) return;
+      const loc = `/blog/${slug}`;
       if (!routes.some((r) => r.loc === loc)) {
         routes.push({ loc, changefreq: 'weekly', priority: '0.75' });
       }
@@ -149,20 +151,20 @@ const staticLlmsTxt = `# IFXTrades - Institutional Forex Intelligence, Tradebook
 > IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
 
 ## Primary Platforms & Products
-- [IFX Tradebook Pro (MT5 Execution Diary)](${BASE_URL}/journal): Cloud MT5 journal ($10/month Starter Pass, 10 free live tickets), pre-execution risk firewall, and behavioral bias analytics.
-- [Live Micro News & Desk Scenario Briefs](${BASE_URL}/intelligence): Automated RSS macro wire across XAU/USD, G10 FX, central banks, and Crypto with AI scenario context.
+- [IFX Tradebook Pro (MT5 Execution Diary)](${BASE_URL}/journal): Automated MT5 tradebook (10 free executions, $10/30-day Pro Pass), pre-execution risk firewall, and behavioral bias analytics.
+- [Market Intelligence & Desk Scenario Briefs](${BASE_URL}/intelligence): Automated macro wire across XAU/USD, G10 FX, central banks, and Crypto with structured scenario context.
 - [Economic Calendar](${BASE_URL}/calendar): Real-time central bank rate decisions and macro release tracker (USD, EUR, GBP, JPY, XAU).
 - [Institutional Forex Calculators](${BASE_URL}/calculators): 10 deterministic risk calculators including lot size, pip value, margin, prop firm drawdown, Kelly edge, and swap estimator.
-- [Broker Audit Directory](${BASE_URL}/brokers): Multi-regulated ECN spread benchmarks, latency telemetry, and licensing verification.
-- [Free Strategy Risk Auditor](${BASE_URL}/auditor): MQL5 & Pine Script audit for prop firm drawdown (<4.5%) and execution hygiene.
-- [Custom Algorithm Engineering](${BASE_URL}/algorithms): White-box bespoke MQL5/MT5, MT4, and Python execution architecture.
-- [Quantitative Research & Academy](${BASE_URL}/research): Structured multi-lesson trading manuals and systematic research briefs.
+- [Free Strategy Risk Auditor](${BASE_URL}/auditor): MQL4, MQL5, Python & PineScript audit for prop firm drawdown (<4.5%) and execution hygiene.
+- [Custom Algorithm Engineering](${BASE_URL}/algorithms): White-box bespoke MQL5/MT5, MT4, TradingView PineScript, cTrader & Python execution architecture.
+- [Live Sponsored Webinars](${BASE_URL}/webinars): Scheduled institutional macro briefings and systematic execution workshops.
+- [Quantitative Research & Academy](${BASE_URL}/academy): Structured multi-lesson trading manuals and systematic research briefs.
 
 ## Machine-Readable Feeds & Endpoints
 - Sitemap: ${BASE_URL}/sitemap.xml
 - Google News Sitemap: ${BASE_URL}/news-sitemap.xml
-- Full AI Index: ${BASE_URL}/llms-full.txt
-- Live Micro News API: ${BASE_URL}/api/news
+- Full LLM Index: ${BASE_URL}/llms-full.txt
+- Live Market Intelligence API: ${BASE_URL}/api/news
 - Live Calendar API: ${BASE_URL}/api/intelligence/calendar
 
 ## Canonical Research Briefs

@@ -59,4 +59,15 @@ describe("parseMt5Report", () => {
     <tr><td>401</td><td>XAUUSD</td><td>Verkauf</td><td>0.1</td><td>2026.03.02 12:00:00</td><td>2900</td><td>15</td></tr></table>`;
     expect(parseMt5Report(html).trades[0]).toMatchObject({ticket:"401",symbol:"XAUUSD",direction:"SELL",pnl:15});
   });
+
+  it("supports MT4 duplicate Price columns and global equity CSV exports", () => {
+    const mt4Html = `<table><tr><th>Ticket</th><th>Open Time</th><th>Type</th><th>Size</th><th>Item</th><th>Price</th><th>S / L</th><th>T / P</th><th>Close Time</th><th>Price</th><th>Commission</th><th>Swap</th><th>Profit</th></tr>
+    <tr><td>501</td><td>2026.04.01 08:00:00</td><td>buy</td><td>0.50</td><td>EURUSD</td><td>1.0800</td><td>1.0760</td><td>1.0880</td><td>2026.04.01 11:00:00</td><td>1.0840</td><td>-3.50</td><td>0.00</td><td>200.00</td></tr></table>`;
+    const mt4Parsed = parseMt5Report(mt4Html);
+    expect(mt4Parsed.trades[0]).toMatchObject({ ticket: "501", symbol: "EURUSD", openPrice: 1.08, closePrice: 1.084, pnl: 200 });
+
+    const stockCsv = `Trade ID,Ticker,Side,Shares,Entry,Exit,Close Time,Realized PnL\nEQ1,NVDA,BUY,25,130.00,136.00,2026-04-02 15:30:00,150.00`;
+    const stockParsed = parseMt5Report(stockCsv);
+    expect(stockParsed.trades[0]).toMatchObject({ ticket: "EQ1", symbol: "NVDA", lots: 25, openPrice: 130, closePrice: 136, pnl: 150 });
+  });
 });

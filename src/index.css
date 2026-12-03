@@ -1,6 +1,3 @@
-/* ── Google Fonts (subset for speed) ── */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
-
 @import "tailwindcss";
 
 /* ── IFX Trades: Input Snap (mechanical switch feel) ── */
@@ -1109,8 +1106,17 @@ html:not([data-theme="obsidian"]) .site-shell .fi-btn-gold {
 html:not([data-theme="obsidian"]) .site-shell .bg-red-500,
 html:not([data-theme="obsidian"]) .site-shell .bg-rose-600,
 html:not([data-theme="obsidian"]) .site-shell .bg-emerald-600,
+html:not([data-theme="obsidian"]) .site-shell .bg-amber-600,
 html:not([data-theme="obsidian"]) .site-shell .bg-blue-500,
 html:not([data-theme="obsidian"]) .site-shell .bg-blue-600 {
+  color: #ffffff !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .bg-emerald-700 {
+  background-color: #047857 !important;
+  color: #ffffff !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .bg-rose-700 {
+  background-color: #be123c !important;
   color: #ffffff !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card {
@@ -1128,8 +1134,18 @@ html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-200,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-300,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#CBD5E1\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-400,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-white\/70,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-white\/60,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#E2E8F0\] {
   color: #cbd5e1 !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-white\/50,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-white\/40,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-500 {
+  color: #94a3b8 !important;
+}
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-amber-300 {
+  color: #fcd34d !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#D4AF37\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#D4AF37\]\/90,
@@ -1180,9 +1196,23 @@ html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-white\/10 {
   background-color: rgba(255, 255, 255, 0.08) !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/10,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/\[0\.06\],
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/\[0\.08\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/\[0\.10\],
-html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/15 {
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/15,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .border-white\/20 {
   border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Ensure Obsidian muted helper labels meet WCAG AA contrast */
+html[data-theme="obsidian"] .site-shell .text-white\/40,
+html[data-theme="obsidian"] .site-shell .text-white\/50,
+html[data-theme="obsidian"] .site-shell .text-slate-500 {
+  color: #94a3b8;
+}
+html[data-theme="obsidian"] .site-shell .text-white\/60,
+html[data-theme="obsidian"] .site-shell .text-white\/70 {
+  color: #cbd5e1;
 }
 
 /* Obsidian Desk overrides when toggled */
@@ -1409,6 +1439,16 @@ html[data-theme="obsidian"] .ifx-prose a {
   background-size: 200% 100%;
   animation: ifx-skeleton-shimmer 1.6s ease-in-out infinite;
   border-radius: 0.5rem;
+}
+
+.fi-skeleton-shell {
+  background-color: #f5f8fc;
+  color: #0f172a;
+}
+
+html[data-theme="obsidian"] .fi-skeleton-shell {
+  background-color: #06080d;
+  color: #f8fafc;
 }
 
 html[data-theme="obsidian"] .skeleton {

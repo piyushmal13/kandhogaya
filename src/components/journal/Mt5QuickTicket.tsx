@@ -3,58 +3,104 @@ import { ChevronDown, ChevronUp, Minus, Plus, Search } from "lucide-react";
 
 const KNOWN_SYMBOLS = [
   "XAUUSD",
+  "XAGUSD",
   "EURUSD",
   "GBPUSD",
   "USDJPY",
   "GBPJPY",
   "EURJPY",
+  "EURGBP",
   "AUDUSD",
   "USDCAD",
-  "BTCUSDT",
-  "ETHUSDT",
-  "SOLUSDT",
-  "XRPUSDT",
-  "BNBUSDT",
-  "DOGEUSDT",
-  "AVAXUSDT",
-  "BTCUSD",
-  "ETHUSD",
-  "SOLUSD",
-  "XRPUSD",
-  "XAGUSD",
+  "USDCHF",
+  "NZDUSD",
   "US30",
   "NAS100",
   "SPX500",
   "GER40",
-  "WTI",
-  "DXY",
+  "UK100",
+  "NIFTY50",
+  "BANKNIFTY",
+  "JP225",
+  "USOIL",
+  "UKOIL",
+  "XTIUSD",
+  "NATGAS",
+  "BTCUSDT",
+  "ETHUSDT",
+  "SOLUSDT",
+  "XRPUSDT",
+  "BTCUSD",
+  "ETHUSD",
+  "SOLUSD",
+  "XRPUSD",
   "AAPL",
   "NVDA",
+  "MSFT",
   "TSLA",
+  "AMZN",
+  "META",
+  "GOOGL",
+  "AMD",
   "SPY",
+  "QQQ",
+  "TSM",
+  "RELIANCE.NS",
+  "TCS.NS",
+  "HDFCBANK.NS",
+  "INFY.NS",
+  "ASML.AS",
+  "SAP.DE",
 ];
 
 const SYMBOL_DEFAULTS: Record<string, { open: number; step: number }> = {
   XAUUSD: { open: 2650.0, step: 5.0 },
+  XAGUSD: { open: 31.2, step: 0.35 },
   EURUSD: { open: 1.085, step: 0.0025 },
   GBPUSD: { open: 1.268, step: 0.003 },
   USDJPY: { open: 154.2, step: 0.45 },
+  GBPJPY: { open: 195.4, step: 0.65 },
+  AUDUSD: { open: 0.652, step: 0.0025 },
+  USDCAD: { open: 1.392, step: 0.003 },
   BTCUSDT: { open: 92500, step: 850 },
   ETHUSDT: { open: 3280, step: 55 },
   SOLUSDT: { open: 218, step: 4.5 },
   XRPUSDT: { open: 2.35, step: 0.08 },
-  BNBUSDT: { open: 645, step: 14 },
-  DOGEUSDT: { open: 0.41, step: 0.02 },
-  AVAXUSDT: { open: 44.5, step: 1.6 },
   BTCUSD: { open: 92500, step: 850 },
   ETHUSD: { open: 3280, step: 55 },
   SOLUSD: { open: 218, step: 4.5 },
   NVDA: { open: 138.5, step: 2.5 },
   AAPL: { open: 234.0, step: 2.0 },
+  MSFT: { open: 428.0, step: 4.0 },
   TSLA: { open: 332.0, step: 5.0 },
+  AMZN: { open: 212.0, step: 3.0 },
+  META: { open: 590.0, step: 7.0 },
+  GOOGL: { open: 182.0, step: 2.5 },
+  SPY: { open: 598.0, step: 3.0 },
+  QQQ: { open: 510.0, step: 3.5 },
+  "RELIANCE.NS": { open: 1295.0, step: 14.0 },
+  "TCS.NS": { open: 4180.0, step: 35.0 },
+  "HDFCBANK.NS": { open: 1740.0, step: 18.0 },
   NAS100: { open: 20850, step: 75 },
   SPX500: { open: 5980, step: 20 },
+  US30: { open: 43800, step: 140 },
+  GER40: { open: 19450, step: 65 },
+  NIFTY50: { open: 24250, step: 95 },
+  USOIL: { open: 70.5, step: 0.85 },
 };
+
+function estimateAssetPnl(symbol: string, size: number, directionalDiff: number): number {
+  const s = symbol.toUpperCase();
+  if (/XAU/.test(s)) return directionalDiff * size * 100;
+  if (/XAG/.test(s)) return directionalDiff * size * 5000;
+  if (/(JPY)$/.test(s) && s.length === 6) return directionalDiff * size * 1000;
+  if (/^(EUR|GBP|AUD|NZD|USD|CAD|CHF){2}$/.test(s)) return directionalDiff * size * 100000;
+  if (/(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|USDT|US30|NAS100|SPX500|GER40|UK100|NIFTY|BANKNIFTY|JP225|USOIL|UKOIL|XTIUSD|NATGAS)/.test(s)) {
+    return directionalDiff * size;
+  }
+  // Global Equities / Stocks (shares * price change)
+  return directionalDiff * size;
+}
 
 export interface QuickTicketSubmit {
   symbol: string;
@@ -135,7 +181,8 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
       setClosePrice(String(parsedClose));
     }
     const directionalDiff = direction === "BUY" ? parsedClose - parsedOpen : parsedOpen - parsedClose;
-    const parsedPnl = pnlTouched ? (Number(pnl) || 0) : Number((directionalDiff * parsedLots * 10 || 50).toFixed(2));
+    const rawEst = estimateAssetPnl(cleanSymbol, parsedLots, directionalDiff);
+    const parsedPnl = pnlTouched ? (Number(pnl) || 0) : Number((Number.isFinite(rawEst) && rawEst !== 0 ? rawEst : 50).toFixed(2));
     const parsedSl = stopLoss.trim() ? Number(stopLoss) : undefined;
     if (!cleanSymbol || !Number.isFinite(parsedLots) || parsedLots <= 0) return;
 
@@ -160,10 +207,10 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#E6C86E]">
-            MT5 &amp; Crypto Perps Quick Execution Ticket
+            Global Multi-Asset Quick Execution Ticket
           </span>
           <p className="text-[11px] sm:text-xs text-[#CBD5E1]">
-            Search FX, Gold, Crypto Perps (BTCUSDT, ETHUSDT, SOLUSDT) or custom tickers, set size, and tap SELL or BUY.
+            Search FX, Gold, Indices, Crypto Perps, or Global Stocks (NVDA, AAPL, RELIANCE.NS), set size, and tap SELL or BUY.
           </p>
         </div>
         {freeLimitReached && (
@@ -183,9 +230,9 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
           { sym: "XAUUSD", label: "XAU/USD" },
           { sym: "EURUSD", label: "EUR/USD" },
           { sym: "BTCUSDT", label: "BTC/USDT" },
-          { sym: "ETHUSDT", label: "ETH/USDT" },
-          { sym: "SOLUSDT", label: "SOL/USDT" },
+          { sym: "NVDA", label: "NVDA" },
           { sym: "NAS100", label: "NAS 100" },
+          { sym: "RELIANCE.NS", label: "RELIANCE.NS" },
         ].map((preset) => (
           <button
             key={preset.sym}

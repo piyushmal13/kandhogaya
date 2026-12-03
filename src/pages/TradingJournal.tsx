@@ -193,7 +193,7 @@ export const TradingJournal: React.FC = () => {
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
   const [startingBalance, setStartingBalance] = useState<number>(10000.00);
-  const [assetFilter, setAssetFilter] = useState<"ALL" | "CRYPTO" | "FX_GOLD" | "INDICES">("ALL");
+  const [assetFilter, setAssetFilter] = useState<"ALL" | "CRYPTO" | "FX_GOLD" | "INDICES" | "STOCKS">("ALL");
   const [demoMode, setDemoMode] = useState(false);
   const [activeTab, setActiveTab] = useState<'log' | 'diagnostics' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
     if (typeof window !== "undefined") {
@@ -1570,13 +1570,18 @@ export const TradingJournal: React.FC = () => {
         {/* Tab Content: Execution Log */}
         {activeTab === 'log' && (() => {
           const isCryptoSymbol = (s: string) => /(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|ADA|USDT|CRYPTO)/i.test(s);
-          const isIndexSymbol = (s: string) => /(US30|NAS100|SPX|NDX|GER40|UK100|NIFTY|BANKNIFTY)/i.test(s);
+          const isIndexSymbol = (s: string) => /(US30|NAS100|SPX|NDX|GER40|UK100|NIFTY|BANKNIFTY|JP225)/i.test(s);
+          const isFxOrCommodity = (s: string) =>
+            /^(EUR|GBP|AUD|NZD|USD|CAD|CHF){2}$/i.test(s) || /(XAU|XAG|OIL|WTI|XTI|NATGAS)/i.test(s);
+          const isStockSymbol = (s: string) => !isCryptoSymbol(s) && !isIndexSymbol(s) && !isFxOrCommodity(s);
           const cryptoTrades = trades.filter((t) => isCryptoSymbol(t.symbol));
+          const stockTrades = trades.filter((t) => isStockSymbol(t.symbol));
           const cryptoPnl = cryptoTrades.reduce((acc, t) => acc + t.pnl, 0);
           const filteredTrades = trades.filter((t) => {
             if (assetFilter === "CRYPTO") return isCryptoSymbol(t.symbol);
             if (assetFilter === "INDICES") return isIndexSymbol(t.symbol);
-            if (assetFilter === "FX_GOLD") return !isCryptoSymbol(t.symbol) && !isIndexSymbol(t.symbol);
+            if (assetFilter === "STOCKS") return isStockSymbol(t.symbol);
+            if (assetFilter === "FX_GOLD") return isFxOrCommodity(t.symbol);
             return true;
           });
           return (
@@ -1585,9 +1590,10 @@ export const TradingJournal: React.FC = () => {
               <div className="flex flex-wrap items-center gap-1.5">
                 {([
                   { id: "ALL", label: `All Executions (${trades.length})` },
-                  { id: "CRYPTO", label: `Crypto Spot & Perps (${cryptoTrades.length})` },
-                  { id: "FX_GOLD", label: "FX & Gold" },
+                  { id: "FX_GOLD", label: "FX & Commodities" },
                   { id: "INDICES", label: "Indices" },
+                  { id: "STOCKS", label: `Global Stocks (${stockTrades.length})` },
+                  { id: "CRYPTO", label: `Crypto Spot & Perps (${cryptoTrades.length})` },
                 ] as const).map((tab) => (
                   <button
                     key={tab.id}
@@ -1950,14 +1956,8 @@ export const TradingJournal: React.FC = () => {
           )
         )}
 
-        {/* Tab Content: MT5 Investor Direct Sync & Audit */}
+        {/* Tab Content: Free MT4/MT5 Sync & Statement Import */}
         {activeTab === 'import' && (
-          !proUnlocked ? (
-            <TradebookProPreview
-              title="Pro Auto-Sync: Read-Only MT5 Investor Bridge + Gateway v2.50 EA + Statement Importer"
-              onUnlockClick={() => setProShowcaseOpen(true)}
-            />
-          ) : (
           <div className="space-y-8">
             <Mt5BridgePanel
               proUnlocked={proUnlocked}
@@ -2165,7 +2165,6 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
               )}
             </div>
           </div>
-          )
         )}
 
 

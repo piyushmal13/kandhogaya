@@ -149,6 +149,30 @@ export class AdminAiOpsController {
         }
       }
 
+      if (seats.length === 0) {
+        try {
+          const { data: pgSeats } = await supabaseAdmin
+            .from("crm_staff_seats")
+            .select("id, full_name, email, role, desk_region, permissions_json, active, created_at")
+            .order("created_at", { ascending: false })
+            .limit(50);
+          if (Array.isArray(pgSeats) && pgSeats.length > 0) {
+            seats = pgSeats.map((r: any) => ({
+              id: String(r.id || r.email),
+              full_name: String(r.full_name || ""),
+              email: String(r.email || ""),
+              role: String(r.role || "SALES"),
+              desk_region: String(r.desk_region || "Global"),
+              permissions: Array.isArray(r.permissions_json) ? r.permissions_json.map(String) : [],
+              active: Boolean(r.active ?? true),
+              created_at: String(r.created_at || new Date().toISOString()),
+            }));
+          }
+        } catch {
+          // non-fatal
+        }
+      }
+
       const feeds = await getAllRssFeeds();
       const n8nDir = path.join(process.cwd(), "n8n");
       const n8nFiles = fs.existsSync(n8nDir)
@@ -190,23 +214,29 @@ export class AdminAiOpsController {
 
       setRuntimeCustomAiEndpoint(endpointUrl || undefined, apiKey || undefined);
 
+      const nowIso = new Date().toISOString();
       const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database required to save AI routing configuration.",
-          meta: {},
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
+                VALUES ('default', ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
+          args: [endpointUrl, apiKey, nowIso],
         });
-        return;
       }
-
-      await client.execute({
-        sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
-              VALUES ('default', ?, ?, ?)
-              ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
-        args: [endpointUrl, apiKey, new Date().toISOString()],
-      });
+      try {
+        await supabaseAdmin
+          .from("site_settings")
+          .upsert(
+            {
+              key: "admin_ai_config",
+              value: JSON.stringify({ custom_endpoint_url: endpointUrl, custom_api_key: apiKey, updated_at: nowIso }),
+            },
+            { onConflict: "key" }
+          );
+      } catch {
+        // non-fatal postgres mirror
+      }
 
       let testResult: any = null;
       if (testPing) {
@@ -247,17 +277,31 @@ export class AdminAiOpsController {
         return;
       }
 
-      const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({ success: false, data: null, error: "Configure TURSO_DATABASE_URL (or USE_LOCAL_SQLITE=true) to store custom feeds.", meta: {} });
-        return;
-      }
-
       const id = `rss_${crypto.randomUUID()}`;
-      await client.execute({
-        sql: `INSERT INTO admin_rss_sources (id, url, source, category, currencies_json, impact, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: [id, url, source, category, JSON.stringify(currencies), impact, new Date().toISOString()],
-      });
+      const nowIso = new Date().toISOString();
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO admin_rss_sources (id, url, source, category, currencies_json, impact, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          args: [id, url, source, category, JSON.stringify(currencies), impact, nowIso],
+        });
+      } else {
+        const { data: existingRow } = await supabaseAdmin
+          .from("site_settings")
+          .select("value")
+          .eq("key", "admin_rss_sources")
+          .maybeSingle();
+        let list: any[] = [];
+        try {
+          if (existingRow?.value) list = JSON.parse(String(existingRow.value));
+        } catch {
+          list = [];
+        }
+        list.unshift({ id, url, source, category, currencies, impact, created_at: nowIso });
+        await supabaseAdmin
+          .from("site_settings")
+          .upsert({ key: "admin_rss_sources", value: JSON.stringify(list.slice(0, 100)) }, { onConflict: "key" });
+      }
 
       res.status(201).json({ success: true, data: { id, url, source, category, impact, currencies }, error: null, meta: {} });
     } catch (err: any) {
@@ -269,17 +313,26 @@ export class AdminAiOpsController {
     if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
     try {
       const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database required to delete RSS sources.",
-          meta: {},
-        });
-        return;
-      }
       if (req.params.id) {
-        await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
+        if (client) {
+          await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
+        } else {
+          const { data: existingRow } = await supabaseAdmin
+            .from("site_settings")
+            .select("value")
+            .eq("key", "admin_rss_sources")
+            .maybeSingle();
+          if (existingRow?.value) {
+            try {
+              const list = JSON.parse(String(existingRow.value)).filter((item: any) => item?.id !== req.params.id);
+              await supabaseAdmin
+                .from("site_settings")
+                .upsert({ key: "admin_rss_sources", value: JSON.stringify(list) }, { onConflict: "key" });
+            } catch {
+              // ignore
+            }
+          }
+        }
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
     } catch (err: any) {
@@ -316,49 +369,54 @@ export class AdminAiOpsController {
         return;
       }
 
-      const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({ success: false, data: null, error: "Turso offload database required for persistent staff seats.", meta: {} });
-        return;
-      }
-
-      const existing = await client.execute({
-        sql: `SELECT id FROM crm_staff_seats WHERE lower(email) = ? LIMIT 1`,
-        args: [email],
-      });
-      const existingId = existing.rows?.[0]?.id ? String(existing.rows[0].id) : "";
-      const id = existingId || `seat_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
+      let id = `seat_${crypto.randomUUID()}`;
+      let existingId = "";
+      const client = await ensureOpsTables();
+      if (client) {
+        const existing = await client.execute({
+          sql: `SELECT id FROM crm_staff_seats WHERE lower(email) = ? LIMIT 1`,
+          args: [email],
+        });
+        existingId = existing.rows?.[0]?.id ? String(existing.rows[0].id) : "";
+        if (existingId) id = existingId;
 
-      if (existingId) {
-        await client.execute({
-          sql: `UPDATE crm_staff_seats SET full_name = ?, role = ?, desk_region = ?, permissions_json = ?, active = 1 WHERE id = ?`,
-          args: [fullName, role, deskRegion, permissionsJson, id],
-        });
-      } else {
-        await client.execute({
-          sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, permissions_json, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-          args: [id, fullName, email, role, deskRegion, permissionsJson, nowIso],
-        });
+        if (existingId) {
+          await client.execute({
+            sql: `UPDATE crm_staff_seats SET full_name = ?, role = ?, desk_region = ?, permissions_json = ?, active = 1 WHERE id = ?`,
+            args: [fullName, role, deskRegion, permissionsJson, id],
+          });
+        } else {
+          await client.execute({
+            sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, permissions_json, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+            args: [id, fullName, email, role, deskRegion, permissionsJson, nowIso],
+          });
+        }
       }
 
-      // Durable mirror: authorization reads Postgres first so an invited seat
-      // keeps access even when Turso is unavailable.
+      // Durable canonical seat in Postgres (works with or without Turso)
       try {
-        await supabaseAdmin.from("crm_staff_seats").upsert(
-          {
-            full_name: fullName,
-            email,
-            role,
-            desk_region: deskRegion,
-            permissions_json: rawPerms,
-            active: true,
-            updated_at: nowIso,
-          },
-          { onConflict: "email_normalized" }
-        );
+        const { data: upserted } = await supabaseAdmin
+          .from("crm_staff_seats")
+          .upsert(
+            {
+              full_name: fullName,
+              email,
+              role,
+              desk_region: deskRegion,
+              permissions_json: rawPerms,
+              active: true,
+              updated_at: nowIso,
+            },
+            { onConflict: "email_normalized" }
+          )
+          .select("id")
+          .maybeSingle();
+        if (upserted?.id && !existingId) {
+          id = String(upserted.id);
+        }
       } catch (mirrorErr: any) {
-        console.warn("[AdminAiOps] staff seat postgres mirror skipped:", mirrorErr?.message);
+        console.warn("[AdminAiOps] staff seat postgres upsert skipped:", mirrorErr?.message);
       }
 
       res.status(existingId ? 200 : 201).json({
@@ -376,28 +434,24 @@ export class AdminAiOpsController {
     if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
     try {
       const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database required to manage staff seats.",
-          meta: {},
-        });
-        return;
-      }
       if (req.params.id) {
-        const seat = await client.execute({
-          sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
-          args: [req.params.id],
-        });
-        const email = seat.rows?.[0]?.email ? String(seat.rows[0].email).toLowerCase() : "";
-        await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
-        if (email) {
-          try {
+        let email = "";
+        if (client) {
+          const seat = await client.execute({
+            sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
+            args: [req.params.id],
+          });
+          email = seat.rows?.[0]?.email ? String(seat.rows[0].email).toLowerCase() : "";
+          await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
+        }
+        try {
+          if (email) {
             await supabaseAdmin.from("crm_staff_seats").delete().eq("email_normalized", email);
-          } catch (mirrorErr: any) {
-            console.warn("[AdminAiOps] staff seat postgres delete skipped:", mirrorErr?.message);
+          } else {
+            await supabaseAdmin.from("crm_staff_seats").delete().eq("id", req.params.id);
           }
+        } catch (mirrorErr: any) {
+          console.warn("[AdminAiOps] staff seat postgres delete skipped:", mirrorErr?.message);
         }
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });

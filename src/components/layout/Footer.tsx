@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { BRANDING } from "../../constants/branding";
+import { getAttribution } from "../../lib/attribution";
 
 interface FooterLink {
   label: string;
@@ -52,7 +53,38 @@ const FOOTER_GROUPS: FooterGroup[] = [
   },
 ];
 
-export const Footer: React.FC = () => (
+export const Footer: React.FC = () => {
+  const [subEmail, setSubEmail] = useState("");
+  const [subState, setSubState] = useState<"idle" | "loading" | "done" | "error">("idle");
+
+  const handleFooterSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!subEmail.trim()) return;
+    setSubState("loading");
+    try {
+      const res = await fetch("/api/newsletter/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: subEmail.trim(),
+          segment: "FX & Gold Desk",
+          source_page: typeof window !== "undefined" ? window.location.pathname : "/",
+          attribution: getAttribution(),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setSubState("done");
+        setSubEmail("");
+      } else {
+        setSubState("error");
+      }
+    } catch {
+      setSubState("error");
+    }
+  };
+
+  return (
   <footer className="fi-footer border-t border-slate-200/80 bg-[#EBF0F7] text-[#334155]">
     <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-8 lg:px-10">
       <div className="grid gap-10 border-b border-slate-300/60 pb-10 lg:grid-cols-[1.35fr_2fr]">
@@ -75,6 +107,38 @@ export const Footer: React.FC = () => (
             {BRANDING.supportEmail}
             <ArrowUpRight className="h-4 w-4" />
           </a>
+          <div className="pt-2">
+            <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F172A] mb-2">
+              Daily Morning Brief &amp; Catalyst Alerts — Free
+            </div>
+            {subState === "done" ? (
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-600/10 px-3 py-2 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" /> Subscribed. Check your inbox before London open.
+              </div>
+            ) : (
+              <form onSubmit={handleFooterSubscribe} className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="email"
+                  required
+                  value={subEmail}
+                  onChange={(e) => setSubEmail(e.target.value)}
+                  placeholder="trader@desk.com"
+                  aria-label="Email for daily market brief"
+                  className="h-9 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-500 focus:border-[#D4AF37] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={subState === "loading"}
+                  className="fi-btn-gold h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-bold text-[#090F1E] hover:brightness-110 transition cursor-pointer disabled:opacity-60"
+                >
+                  {subState === "loading" ? "Joining..." : "Subscribe"}
+                </button>
+              </form>
+            )}
+            {subState === "error" && (
+              <p className="mt-1.5 text-[11px] text-rose-600">Please enter a valid email address.</p>
+            )}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           {FOOTER_GROUPS.map((group) => (
@@ -143,5 +207,6 @@ export const Footer: React.FC = () => (
       </div>
     </div>
   </footer>
-);
+  );
+};
 

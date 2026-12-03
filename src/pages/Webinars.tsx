@@ -117,21 +117,16 @@ function computeCadenceBadge(status: "upcoming" | "live" | "past", isoDate: stri
   return "Upcoming Briefing";
 }
 
-function inferSponsorLogos(raw: Record<string, unknown>, sponsorName: string): string[] {
-  const logosField = raw.sponsor_logos;
+function inferSponsorLogos(raw: Record<string, unknown>, _sponsorName: string): string[] {
+  const logosField = raw.sponsor_logos ?? raw.sponsor_logos_json ?? raw.sponsors;
   if (Array.isArray(logosField)) {
-    const valid = logosField.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+    const valid = logosField
+      .map((item) => (typeof item === "string" ? item : isRecord(item) ? readString(item, ["logoUrl", "logo_url"]) : ""))
+      .filter((u) => u.trim().length > 0);
     if (valid.length > 0) return valid;
   }
-  const lower = sponsorName.toLowerCase();
-  const logos: string[] = [];
-  if (lower.includes("vantage")) logos.push("/vantage.svg");
-  if (lower.includes("vt")) logos.push("/vtmarkets.svg");
-  if (lower.includes("markets4you")) logos.push("/markets4you.svg");
-  if (logos.length === 0 && sponsorName) {
-    logos.push("/vantage.svg");
-  }
-  return logos;
+  const banner = readString(raw, ["sponsor_banner_url", "brand_logo_url"]);
+  return banner ? [banner] : [];
 }
 
 function normalizeWebinarRecord(raw: unknown, index: number): NormalizedWebinar | null {

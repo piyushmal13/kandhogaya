@@ -25,6 +25,7 @@ import { OperationsController } from "./server-api/controllers/OperationsControl
 import { MacroNewsController } from "./server-api/controllers/MacroNewsController";
 import { StrategyAuditorController } from "./server-api/controllers/StrategyAuditorController";
 import { LeadController } from "./server-api/controllers/LeadController";
+import { NewsletterController } from "./server-api/controllers/NewsletterController";
 import { IntakeController } from "./server-api/controllers/IntakeController";
 import { CrmOpsController } from "./server-api/controllers/CrmOpsController";
 import { CrmGrowthController } from "./server-api/controllers/CrmGrowthController";
@@ -416,8 +417,10 @@ async function startServer() {
   apiRouter.patch("/crm/kanban/deals/:id", requireCrmPermission("sponsors"), CrmOffloadController.updateSponsorDealStage);
   apiRouter.patch("/crm/kanban/leads/:id", requireCrmPermission("leads"), CrmOffloadController.updateRetailLeadStage);
 
-  // Broker-Sponsored Webinars (Public with CRM Attribution)
+  // Broker-Sponsored Webinars & Newsletter Capture (Public with CRM Attribution)
   apiRouter.post("/webinars/:id/register", WebinarController.registerWebinar);
+  apiRouter.post("/webinars/:id/questions", WebinarController.submitQuestion);
+  apiRouter.post("/newsletter/subscribe", NewsletterController.subscribe);
 
   // CRM Public Identity Capture & Promotions
   // Identify is a CRM write, not public capture. Anonymous visitors use /api/v2/intake.
@@ -567,14 +570,7 @@ async function startServer() {
       }
     }));
     app.get("*", (req, res) => {
-      const indexPath = path.join(distPath, "index.html");
-      if (fs.existsSync(indexPath)) {
-        let html = fs.readFileSync(indexPath, 'utf8');
-        html = injectMetaTags(html, req.originalUrl);
-        res.send(html);
-      } else {
-        res.status(404).send("Protocol Error: Index Manifest Missing");
-      }
+      void SeoController.renderPageHtml(req, res);
     });
   } else {
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });

@@ -9,6 +9,7 @@ import {
   websiteSchema,
   siteNavigationSchema,
   breadcrumbSchema,
+  softwareApplicationSchema,
 } from "./structuredData";
 
 export interface RouteMeta {
@@ -232,23 +233,33 @@ function resolveDynamicMeta(cleanPath: string): RouteMeta | null {
 
 const DEFAULT_PRE_RENDER_NAV = `
   <nav aria-label="Primary sections">
-    <ul>
-      <li><a href="/journal">Tradebook Pro ($10/mo)</a></li>
-      <li><a href="/calculators">Trading Calculators</a></li>
-      <li><a href="/calendar">Economic Calendar</a></li>
-      <li><a href="/intelligence">Market Intelligence</a></li>
-      <li><a href="/academy">Trading Academy</a></li>
-      <li><a href="/webinars">Live Webinars</a></li>
-      <li><a href="/auditor">Strategy Risk Auditor</a></li>
-      <li><a href="/algorithms">Custom Algo Engineering</a></li>
-      <li><a href="/pricing">Pricing</a></li>
-      <li><a href="/search">Search</a></li>
-    </ul>
+    <a href="/journal">Tradebook Pro ($10/mo)</a>
+    <a href="/calculators">Trading Calculators</a>
+    <a href="/calendar">Economic Calendar</a>
+    <a href="/intelligence">Market Intelligence</a>
+    <a href="/webinars">Live Webinars</a>
+    <a href="/auditor">Strategy Risk Auditor</a>
+    <a href="/algorithms">Custom Algo Engineering</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/partners">Master-IB Partners</a>
+    <a href="/search">Search</a>
   </nav>`;
+
+const ROUTE_SSR_BLOCKS: Record<string, string> = {
+  "/": `<section><h2>Core Quantitative Tools & Market Desk</h2><p>Compare regulated execution conditions, analyze live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
+  "/journal": `<section><h2>IFX Tradebook Pro — Global Asset Diary & MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free starter tier plus optional zero-cost MT4/MT5 statement and EA bridge sync alongside $10/mo Pro analytics.</p></section>`,
+  "/calculators": `<section><h2>10 Precision Forex, Gold, Indices & Crypto Risk Calculators</h2><p>Live position sizing, pip values, leverage margin requirements, Kelly expectancy, ATR volatility stops, swap carry cost, and funded prop-firm drawdown buffers calibrated to live quotes.</p></section>`,
+  "/calendar": `<section><h2>High-Impact Macro Catalyst Schedule</h2><p>Real-time USD, EUR, GBP, JPY, AUD, and XAUUSD central bank rate decisions, inflation prints, and payroll surprises with countdown timers and historical bias.</p></section>`,
+  "/intelligence": `<section><h2>Pure Institutional FX, Gold & Central Bank Briefings</h2><p>Full-length macroeconomic desk notes covering yields, bullion flows, G10 central banks, equity indices, and energy liquidity without noise or fluff.</p></section>`,
+  "/auditor": `<section><h2>Free MQL4, MQL5, Python & PineScript Strategy Risk Auditor</h2><p>Deterministic inspection of source algorithms for grid/martingale leverage escalation, spread expansion vulnerability, macro event blindness, and prop-firm daily loss violations.</p></section>`,
+  "/algorithms": `<section><h2>White-Box Algorithmic Software Engineering</h2><p>Bespoke client-specified MetaTrader 5, MetaTrader 4, TradingView PineScript, Python, cTrader cBot, and FIX execution architecture with full source ownership.</p></section>`,
+  "/webinars": `<section><h2>Sponsored Institutional Briefings & Live Workshops</h2><p>Reserve free seats for live central bank policy teardowns, risk engineering walkthroughs, and interactive Q&A sessions hosted with vetted execution sponsors.</p></section>`,
+  "/pricing": `<section><h2>Simple Transparent Commercial Plans</h2><p>Free Tradebook Starter, free 10-tool Calculator Suite, free Strategy Risk Auditor, $10/30-day Tradebook Pro Pass, and fixed-milestone bespoke engineering.</p></section>`,
+};
 
 /**
  * Injects per-route metadata, clean JSON-LD Sitelinks graph, canonical tags,
- * and semantic pre-render fallback HTML into the HTML document.
+ * dynamic hreflang tags, and styled semantic pre-render HTML into the HTML document.
  */
 export function injectMetaTags(
   html: string,
@@ -257,6 +268,7 @@ export function injectMetaTags(
 ): string {
   const cleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
   const baseMeta = resolveDynamicMeta(cleanPath);
+  const defaultHeroImage = `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
 
   const title = override?.title || baseMeta?.title || "IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software";
   const description =
@@ -264,9 +276,9 @@ export function injectMetaTags(
     baseMeta?.description ||
     "Quantitative forex intelligence, Tradebook Pro analytics ($10/mo), economic calendar, free risk auditor, and bespoke algorithmic software.";
   const keywords = override?.keywords || baseMeta?.keywords || BASE_KEYWORDS;
-  const robots = override?.robots || baseMeta?.robots;
+  const robots = override?.robots || baseMeta?.robots || (!override && !baseMeta ? "noindex,follow" : "index,follow");
   const ogType = override?.ogType || baseMeta?.ogType || "website";
-  const imageUrl = override?.imageUrl || baseMeta?.imageUrl || `${SITE_URL}/logo.png`;
+  const imageUrl = override?.imageUrl || baseMeta?.imageUrl || defaultHeroImage;
   const canonicalUrl = `${SITE_URL}${cleanPath === "/" ? "" : cleanPath}`;
 
   const crumbs = [{ name: "Home", path: "/" }];
@@ -275,20 +287,44 @@ export function injectMetaTags(
     crumbs.push({ name: label, path: cleanPath });
   }
 
-  const jsonLdGraph: Record<string, unknown>[] = [
+  const appSchemas: Record<string, unknown>[] = [];
+  if (cleanPath === "/journal") {
+    appSchemas.push(softwareApplicationSchema({ name: "IFX Tradebook Pro", description, path: "/journal", price: 10 }));
+  } else if (cleanPath === "/calculators" || cleanPath.startsWith("/calculators/")) {
+    appSchemas.push(softwareApplicationSchema({ name: "IFXTrades Institutional Forex Calculators", description, path: cleanPath, price: 0 }));
+  } else if (cleanPath === "/auditor") {
+    appSchemas.push(softwareApplicationSchema({ name: "IFXTrades Free Strategy Risk Auditor", description, path: "/auditor", price: 0 }));
+  }
+
+  const rawGraph: Record<string, unknown>[] = [
     organizationSchema(),
     websiteSchema(),
     siteNavigationSchema(),
     breadcrumbSchema(crumbs),
+    ...appSchemas,
     ...(override?.extraSchemas || []),
   ];
 
-  // Replace any static JSON-LD script blocks cleanly so Googlebot sees route-specific Sitelinks & schemas
-  const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(jsonLdGraph)}</script>`;
-  // Inject crisp SSR shell styles into <head> so unhydrated crawler/slow-network HTML stays styled
-  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:112px 24px 64px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] p{color:#475569;max-width:720px;margin:0 0 24px;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;}</style>`;
+  const unifiedGraph = {
+    "@context": "https://schema.org",
+    "@graph": rawGraph.map((node) => {
+      const copy = { ...(node as Record<string, unknown>) };
+      delete copy["@context"];
+      return copy;
+    }),
+  };
+
+  // Replace any static JSON-LD script blocks cleanly so Googlebot sees route-specific unified Sitelinks & schemas
+  const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(unifiedGraph)}</script>`;
+  // Inject theme-aware SSR shell styles into <head> so unhydrated crawler/slow-network HTML stays styled cleanly
+  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:0 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:760px;margin:0 0 20px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
-  html = html.replace("</head>", `    ${jsonLdScript}\n    ${ssrCss}\n  </head>`);
+  html = html.replace(/<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*\/?>\s*/gi, "");
+  const hreflangTags = [
+    `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`,
+  ].join("\n    ");
+  html = html.replace("</head>", `    ${hreflangTags}\n    ${jsonLdScript}\n    ${ssrCss}\n  </head>`);
 
   const safeTitle = escapeHtml(title);
   const safeAttrTitle = escapeAttr(title);
@@ -331,9 +367,10 @@ export function injectMetaTags(
 
   // Inject semantic HTML inside #root for Googlebot / AI crawlers before React hydration replaces #root
   const h1Text = override?.h1 || baseMeta?.h1 || title.split("|")[0].trim();
+  const extraTopicBlock = ROUTE_SSR_BLOCKS[cleanPath] || "";
   const semanticShell =
     override?.semanticHtml ||
-    `<main data-ssr-shell="1"><h1>${escapeHtml(h1Text)}</h1><p>${escapeHtml(description)}</p>${DEFAULT_PRE_RENDER_NAV}<footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`;
+    `<main data-ssr-shell="1"><h1>${escapeHtml(h1Text)}</h1><p>${escapeHtml(description)}</p>${extraTopicBlock}${DEFAULT_PRE_RENDER_NAV}<footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`;
 
   html = html.replace(/<div id="root"><\/div>/i, `<div id="root">${semanticShell}</div>`);
 

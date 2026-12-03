@@ -12,17 +12,96 @@
  */
 
 import crypto from "node:crypto";
+import { load as loadHtml } from "cheerio";
 import { logger } from "../config";
 import { getOffloadClient } from "../../src/lib/db/client";
 import { supabaseAdmin } from "../utils/supabase";
 import { runFreeAiWaterfall } from "./freeAiWaterfall";
 import { refreshFreeNewsWire, type WireItem } from "./freeNewsWireService";
 import { getLiveEconomicCalendar, type LiveCalendarEvent } from "./liveCalendarService";
-import { containsForbiddenBranding, stripForbiddenTerms } from "./validationPipeline";
+import { containsForbiddenBranding, sanitizeEditorialText, stripForbiddenTerms } from "./validationPipeline";
 import { applyHumanizerPass } from "../utils/humanizerPass";
-import { buildDynamicNewsCoverUrl, resolveTopicEditorialImage } from "./mediaAssetService";
+import { resolveTopicEditorialImage } from "./mediaAssetService";
 import { pingIndexNowUrls } from "../controllers/SeoController";
 import { extractJournalismFromUrl } from "../../src/lib/tinyfish";
+
+const FAST_REALISTIC_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+const CATEGORY_WEBP_MAP: Readonly<Record<string, string>> = {
+  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
+  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
+  macro: "/generated/blogs/institutional-desk-briefing.webp",
+  economy: "/generated/blogs/institutional-desk-briefing.webp",
+  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+};
+
+function getDeterministicCategoryWebp(category: string, headline: string): string {
+  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (CATEGORY_WEBP_MAP[norm]) return CATEGORY_WEBP_MAP[norm];
+  const pool = [
+    "/generated/blogs/institutional-desk-briefing.webp",
+    "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+    "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+    "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+  ];
+  let hash = 0;
+  for (let i = 0; i < headline.length; i += 1) {
+    hash = (hash * 31 + headline.charCodeAt(i)) >>> 0;
+  }
+  return pool[hash % pool.length];
+}
+
+function stripPublicAttribution(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/(?:^|\s)\(?Source:\s*[^)\n]{1,100}\)?\.?/gi, "")
+    .replace(/(?:^|\s)\[Source:\s*[^\]\n]{1,100}\]/gi, "")
+    .replace(/\battribution_url\b\s*[:=]?\s*\S*/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+function stripMarkdownFaqHeading(markdown: string): string {
+  if (!markdown) return "";
+  return markdown
+    .replace(/(?:^|\n)##\s+(?:Frequently Asked Questions|FAQs?)\b[\s\S]*?(?=\n##\s+|\n---\s*(?:\n|$)|$)/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function hasGenericBoilerplateFaqs(faqs: SeoFaqItem[]): boolean {
+  if (!Array.isArray(faqs) || faqs.length === 0) return false;
+  return faqs.some((f) =>
+    /manage slippage and drawdown on this release|session liquidity windows affect|How should traders size position exposure around|core verified takeaways from/i.test(
+      `${f?.question || ""} ${f?.answer || ""}`
+    )
+  );
+}
+
+function hasConfiguredFreeAiKey(): boolean {
+  const keys = [
+    "GEMINI_API_KEY",
+    "GOOGLE_AI_KEY",
+    "VITE_GEMINI_API_KEY",
+    "GROQ_API_KEY",
+    "CEREBRAS_API_KEY",
+    "MISTRAL_API_KEY",
+    "OPENROUTER_API_KEY",
+    "HF_API_TOKEN",
+    "HUGGINGFACE_TOKEN",
+    "CUSTOM_LLM_ENDPOINT_URL",
+  ];
+  if (keys.some((k) => Boolean((process.env[k] || "").trim()))) return true;
+  return Boolean((process.env.CF_ACCOUNT_ID || "").trim() && (process.env.CF_API_TOKEN || "").trim());
+}
 
 export interface EditorialAgentRole {
   id: string;
@@ -197,6 +276,178 @@ export function evaluateSeoQualityGate(input: {
   };
 }
 
+interface DetectedArticleTheme {
+  subjectLabel: string;
+  centralBank: string | null;
+  companyOrIndex: string | null;
+  macroMetric: string | null;
+  transmissionChannel: string | null;
+}
+
+function detectArticleTheme(wire: WireItem): DetectedArticleTheme {
+  const combined = `${wire.headline} ${wire.summary} ${(wire.paragraphs || []).slice(0, 4).join(" ")}`;
+
+  let centralBank: string | null = null;
+  if (/\b(Federal Reserve|FOMC|Jerome Powell|Fed rate)\b/i.test(combined)) centralBank = "Federal Reserve";
+  else if (/\b(European Central Bank|ECB|Christine Lagarde)\b/i.test(combined)) centralBank = "European Central Bank";
+  else if (/\b(Bank of England|BoE|Andrew Bailey|MPC)\b/i.test(combined)) centralBank = "Bank of England";
+  else if (/\b(Bank of Japan|BoJ|Kazuo Ueda)\b/i.test(combined)) centralBank = "Bank of Japan";
+  else if (/\b(Reserve Bank of Australia|RBA)\b/i.test(combined)) centralBank = "Reserve Bank of Australia";
+  else if (/\b(Bank of Canada|BoC)\b/i.test(combined)) centralBank = "Bank of Canada";
+  else if (/\b(Swiss National Bank|SNB)\b/i.test(combined)) centralBank = "Swiss National Bank";
+
+  let companyOrIndex: string | null = null;
+  const companyMatch = combined.match(
+    /\b(Nvidia|NVDA|Apple|AAPL|Microsoft|MSFT|Tesla|TSLA|Amazon|AMZN|Alphabet|GOOGL|Meta|META|AMD|Intel|JPMorgan|Goldman Sachs|S&P 500|Nasdaq|Dow Jones|FTSE 100|DAX|Nikkei 225)\b/i
+  );
+  if (companyMatch) companyOrIndex = companyMatch[1];
+
+  let macroMetric: string | null = null;
+  const metricMatch = combined.match(
+    /\b(CPI|consumer price index|PCE|core inflation|inflation|nonfarm payrolls|non-farm payrolls|NFP|unemployment|GDP|PMI|ISM|retail sales|Treasury yields|bond yields|interest rates?|tariffs?)\b/i
+  );
+  if (metricMatch) macroMetric = metricMatch[1];
+
+  let transmissionChannel: string | null = null;
+  if (/\b(yield|treasury|bond|rate path|rate cut|rate hike)\b/i.test(combined)) {
+    transmissionChannel = "sovereign yields and policy rate pricing";
+  } else if (/\b(ETF|inflow|outflow|spot volume|funding|liquidation)\b/i.test(combined)) {
+    transmissionChannel = "spot ETF flows and derivatives positioning";
+  } else if (/\b(supply|OPEC|inventory|sanction|demand)\b/i.test(combined)) {
+    transmissionChannel = "supply-demand balances and energy pass-through";
+  } else if (/\b(earnings|guidance|margin|capex|revenue)\b/i.test(combined)) {
+    transmissionChannel = "corporate earnings guidance and valuation multiples";
+  } else if (/\b(dollar|DXY|currency|FX|exchange rate)\b/i.test(combined)) {
+    transmissionChannel = "currency cross-rates and US Dollar liquidity";
+  }
+
+  let subjectLabel = wire.primary_symbol || "Macro Markets";
+  if (companyOrIndex) subjectLabel = companyOrIndex;
+  else if (centralBank) subjectLabel = centralBank;
+  else if (/\b(gold|bullion|xau)\b/i.test(combined)) subjectLabel = "Gold (XAU/USD)";
+  else if (/\b(bitcoin|btc)\b/i.test(combined)) subjectLabel = "Bitcoin (BTC)";
+  else if (/\b(ethereum|eth)\b/i.test(combined)) subjectLabel = "Ethereum (ETH)";
+  else if (/\b(wti|brent|crude oil|oil price)\b/i.test(combined)) subjectLabel = "Crude Oil";
+  else if (/\b(eur\/usd|eurusd|euro)\b/i.test(combined)) subjectLabel = "EUR/USD";
+  else if (/\b(gbp\/usd|gbpusd|sterling|pound)\b/i.test(combined)) subjectLabel = "GBP/USD";
+  else if (/\b(usd\/jpy|usdjpy|yen)\b/i.test(combined)) subjectLabel = "USD/JPY";
+
+  return { subjectLabel, centralBank, companyOrIndex, macroMetric, transmissionChannel };
+}
+
+function extractSentencesFromWire(wire: WireItem): string[] {
+  const sourceBlocks =
+    wire.paragraphs && wire.paragraphs.length > 0
+      ? wire.paragraphs
+      : wire.full_body
+        ? wire.full_body.split(/\n{2,}/)
+        : [wire.summary];
+
+  const sentences: string[] = [];
+  const seen = new Set<string>();
+  for (const block of sourceBlocks) {
+    const cleanBlock = stripPublicAttribution(stripForbiddenTerms(block));
+    const split = cleanBlock.split(/(?<=[.!?])\s+(?=[A-Z0-9"'])/);
+    for (const raw of split) {
+      const s = raw.trim();
+      if (s.length < 35) continue;
+      const key = s.toLowerCase().slice(0, 64);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sentences.push(s);
+    }
+  }
+  return sentences;
+}
+
+function buildTopicGroundedFaqs(opts: {
+  wire: WireItem;
+  relevantCal: LiveCalendarEvent[];
+  theme: DetectedArticleTheme;
+  sentences: string[];
+}): SeoFaqItem[] {
+  const { wire, relevantCal, theme, sentences } = opts;
+  const faqs: SeoFaqItem[] = [];
+  const numericSentences = sentences.filter((s) =>
+    /\d+(?:\.\d+)?%|\$\d[\d,.]*|\b\d+(?:\.\d+)?\s*(?:bps|basis points|billion|million|trillion|barrels?|oz|yen|euros)\b/i.test(
+      s
+    )
+  );
+
+  // Only emit FAQs when the article provides genuine substantive factual sentences or matched catalysts
+  if (sentences.length < 2 && numericSentences.length === 0 && relevantCal.length === 0) {
+    return [];
+  }
+
+  if (sentences.length >= 2) {
+    const coreAnswer = sentences.slice(0, 2).join(" ");
+    const q1 = theme.centralBank
+      ? `What did the ${theme.centralBank} signal in this ${theme.macroMetric || "policy"} update?`
+      : theme.companyOrIndex
+        ? `What drove ${theme.companyOrIndex} in this market report?`
+        : theme.macroMetric
+          ? `What are the main findings from the latest ${theme.macroMetric} report for ${theme.subjectLabel}?`
+          : `What is driving ${theme.subjectLabel} in the current briefing?`;
+    faqs.push({ question: q1, answer: coreAnswer });
+  }
+
+  if (numericSentences.length > 0) {
+    const figureAnswer = numericSentences.slice(0, 2).join(" ");
+    if (!faqs.some((f) => f.answer === figureAnswer)) {
+      faqs.push({
+        question: `What specific figures or market levels were cited for ${theme.subjectLabel}?`,
+        answer: figureAnswer,
+      });
+    }
+  }
+
+  if (theme.transmissionChannel && sentences.length >= 3) {
+    const matchingParagraph =
+      wire.paragraphs.find(
+        (p) =>
+          p.length >= 60 &&
+          /\b(yield|dollar|inflation|supply|demand|ETF|rate|margin|guidance|tariff|currency|spread|liquidity)\b/i.test(
+            p
+          ) &&
+          !faqs.some((f) => f.answer.includes(p.slice(0, 48)))
+      ) || sentences[2];
+
+    if (matchingParagraph && !faqs.some((f) => f.answer === matchingParagraph)) {
+      faqs.push({
+        question: `How are ${theme.transmissionChannel} linked to ${theme.subjectLabel} here?`,
+        answer: stripPublicAttribution(stripForbiddenTerms(matchingParagraph)),
+      });
+    }
+  }
+
+  const matchedCal = relevantCal.filter((ev) => {
+    const ccy = ev.currency.toUpperCase();
+    return (
+      wire.currency_exposure.some((c) => c.toUpperCase().includes(ccy)) ||
+      (theme.centralBank === "Federal Reserve" && ccy === "USD") ||
+      (theme.centralBank === "European Central Bank" && ccy === "EUR") ||
+      (theme.centralBank === "Bank of England" && ccy === "GBP") ||
+      (theme.centralBank === "Bank of Japan" && ccy === "JPY")
+    );
+  });
+
+  if (matchedCal.length > 0) {
+    const calSummary = matchedCal
+      .slice(0, 3)
+      .map(
+        (ev) =>
+          `${ev.title} (${ev.currency}, forecast: ${ev.forecast || "pending"}, prior: ${ev.previous || "N/A"})`
+      )
+      .join("; ");
+    faqs.push({
+      question: `Which upcoming ${matchedCal[0].currency} economic releases could affect ${theme.subjectLabel} next?`,
+      answer: `Scheduled macro releases tied to this theme include: ${calSummary}.`,
+    });
+  }
+
+  return faqs.slice(0, 4);
+}
+
 function buildDeterministicLongFormBrief(opts: {
   wire: WireItem;
   calendar: LiveCalendarEvent[];
@@ -204,12 +455,15 @@ function buildDeterministicLongFormBrief(opts: {
 }): { markdown: string; faqs: SeoFaqItem[] } {
   const sym = opts.wire.primary_symbol || "EURUSD";
   const cat = (opts.wire.category || "macro").toLowerCase();
+  const theme = detectArticleTheme(opts.wire);
+  const sentences = extractSentencesFromWire(opts.wire);
+
   const isCrypto =
     cat === "crypto" ||
     /\b(BTC|ETH|SOL|CRYPTO|BITCOIN|ETHEREUM|TOKEN)\b/i.test(`${opts.wire.headline} ${sym}`);
   const isEquities =
     cat === "indices" ||
-    /\b(SPX|NDX|NASDAQ|NVIDIA|STOCK|AI|EQUIT)\b/i.test(`${opts.wire.headline} ${sym}`);
+    /\b(SPX|NDX|NASDAQ|NVIDIA|AAPL|MSFT|STOCK|AI|EQUIT)\b/i.test(`${opts.wire.headline} ${sym}`);
   const isEnergy = /\b(WTI|OIL|BRENT|OPEC|CRUDE|ENERGY)\b/i.test(`${opts.wire.headline} ${sym}`);
   const isGold = cat === "gold" || /\b(XAU|GOLD|BULLION|METALS)\b/i.test(`${opts.wire.headline} ${sym}`);
 
@@ -218,15 +472,24 @@ function buildDeterministicLongFormBrief(opts: {
     : isCrypto
       ? "BTCUSD, ETHUSD, SOLUSD"
       : isEquities
-        ? "SPX, NAS100, DXY"
+        ? "SPX, NAS100, USD"
         : isEnergy
           ? "WTI, BRENT, USDCAD"
-          : `${sym}, DXY, EURUSD`;
+          : `${sym}, USD`;
 
-  const extractedParagraphBlock =
+  const extractedParagraphs =
     opts.wire.paragraphs && opts.wire.paragraphs.length > 0
-      ? opts.wire.paragraphs.slice(0, 5).map((p) => stripForbiddenTerms(p)).join("\n\n")
-      : stripForbiddenTerms(`${opts.wire.headline}. ${opts.wire.summary} ${opts.wire.full_body || ""}`.trim());
+      ? opts.wire.paragraphs
+          .slice(0, 12)
+          .map((p) => stripPublicAttribution(stripForbiddenTerms(p)))
+          .filter(Boolean)
+      : [
+          stripPublicAttribution(
+            stripForbiddenTerms(`${opts.wire.headline}. ${opts.wire.summary} ${opts.wire.full_body || ""}`.trim())
+          ),
+        ];
+
+  const extractedParagraphBlock = extractedParagraphs.join("\n\n");
 
   const relevantCal = opts.calendar
     .filter((ev) => {
@@ -247,55 +510,50 @@ function buildDeterministicLongFormBrief(opts: {
           )
           .join("\n")
       : isCrypto
-        ? `| US Spot ETF Institutional Net Inflows | BTC/ETH | HIGH | Flow Tracking | Exchange Reserve Shift |
-| Perpetual Futures 8h Funding & Basis | BTC/SOL | MEDIUM | Positive/Negative Skew | Open Interest Delta |`
+        ? `| Spot ETF Net Flows & Institutional Custody | ${related} | HIGH | Flow Tracking | Exchange Balance Shift |
+| Perpetual Futures 8h Funding & Basis | ${sym} | MEDIUM | Skew Monitoring | Open Interest Delta |`
         : isEquities
-          ? `| Corporate Earnings & AI Capex Guidance | SPX/NDX | HIGH | Margin Trajectory | Forward Multiple Check |
-| US 10Y Treasury Auction & Term Premium | USD/SPX | HIGH | Bid-to-Cover Watch | Equity Duration Sensitivity |`
-          : `| Sovereign Policy & Growth Release (${opts.seoHeadline.slice(0, 42)}) | ${sym} | HIGH | Data-Dependent | Prior Consensus Baseline |
-| Cross-Currency Yield Spread Differential | ${related.split(",")[0] || sym} | MEDIUM | Bond Market Pricing | Curve Steepening Watch |`;
+          ? `| Corporate Earnings & Guidance Sensitivity | ${theme.companyOrIndex || sym} | HIGH | Margin Trajectory | Forward Multiple Check |
+| US 10Y Treasury Yield & Term Premium | USD / ${sym} | HIGH | Auction Demand | Equity Duration Pricing |`
+          : `| ${theme.macroMetric || theme.centralBank || "Macro Policy"} Catalyst Watch | ${sym} | HIGH | Data-Dependent | Prior Release Baseline |
+| Sovereign Yield Spread Pricing | ${related.split(",")[0] || sym} | MEDIUM | Rate Path Expectations | Curve Steepening Check |`;
+
+  const keyFactBullets = sentences
+    .slice(0, 5)
+    .map((s) => `- ${s}`)
+    .join("\n");
 
   const scenarioMatrix = isCrypto
-    ? `| **BTCUSDT / Spot** | Sustained spot ETF net inflows & reclaiming prior intraday value area high | Funding over-crowding >0.05%/8h paired with US yield spike | Long/short liquidation cascade near clustered exchange leverage stops |
-| **ETHUSDT** | ETH/BTC ratio stabilizing with staking yield demand intact | Breakdown below weekly VWAP on broad risk-off dollar bid | Thin altcoin order-book depth outside US cash equity hours |
-| **SOLUSDT & Alts** | BTC holding range equilibrium while DEX/perp volumes expand | Sudden BTC drawdown flushing high-beta open interest | High slippage (>25 bps) on market orders during liquidation wicks |`
+    ? `| **${sym} / Spot** | Sustained spot demand and stable ETF inflows holding intraday structure | Reversal in risk appetite paired with rising US real yields | Leverage funding spikes creating sharp liquidation wicks |
+| **ETHUSD** | Constructive ETH/BTC relative stability with steady on-chain demand | Break below weekly VWAP on broad risk-off dollar strength | Thinner altcoin order-book depth outside US equity hours |`
     : isEquities
-      ? `| **NAS100 / Tech** | Mega-cap guidance beats paired with easing front-end real yields | Treasury yields breaking higher above monthly highs | Gap open volatility around US 09:30 EST equity bell |
-| **SPX (S&P 500)** | Advancing breadth & falling credit spreads confirming headline tone | Defensive sector rotation offsetting growth rallies | Late-day gamma rebalancing into 16:00 EST cash close |
-| **DXY (Dollar Index)** | Safe-haven liquidity bid if equity volatility spikes | Risk-on capital outflows into European & APAC benchmarks | Headline whiplash around Fed speaker schedules |`
+      ? `| **${theme.companyOrIndex || "SPX / NDX"}** | Constructive earnings breadth and easing front-end Treasury yields | Treasury yields breaking above recent resistance capping multiples | Cash-open gap volatility around 09:30 EST equity bell |
+| **USD / Treasury Curve** | Safe-haven liquidity bid if equity volatility expands | Risk-on rotation supporting global equity benchmarks | Macro speaker headlines shifting terminal rate pricing |`
       : isEnergy
-        ? `| **WTI Crude Oil** | Inventory drawdowns or supply constraint reinforcing backwardation | Demand revision or quota expansion easing front-month tightness | Sudden geopolitical headline gaps exceeding tight intraday stops |
-| **USDCAD** | Softer crude pricing tightening Canadian terms of trade | Strong WTI impulse driving CAD inflows against US dollar | Correlated double risk when stacking oil + CAD crosses |`
+        ? `| **WTI / Brent Crude** | Tight physical inventories or supply restraint supporting prompt backwardation | Demand downgrades or higher output easing front-month tightness | Geopolitical headline gaps across illiquid session transitions |
+| **USDCAD** | Softer crude pricing weighing on Canadian terms of trade | Strong energy impulse supporting CAD cross inflows | Overlapping crude and CAD exposure amplifying net risk |`
         : isGold
-          ? `| **XAUUSD (Gold)** | Falling 10Y real yields & steady sovereign demand holding structure | Rebound in real Treasury yields lifting opportunity cost | Opening spread expansion around Tier-1 data drops |
-| **DXY (US Dollar)** | Strong growth / sticky services data repricing rate path higher | Weakening labor or manufacturing data weighing on front-end yields | Two-way liquidity sweeps around daily pivot clusters |`
-          : `| **${sym}** | Data beat or constructive policy guidance aligned with ${opts.wire.headline.slice(0, 38)} | Reversal in sovereign yield spreads negating initial impulse | Spread expansion during initial 90 seconds of headline digest |
-| **Related Crosses (${related})** | Broad regional growth confirmation across bond and FX curves | Divergent central bank rhetoric pinning pair in rangebound chop | Correlated USD exposure doubling net portfolio drawdown |`;
+          ? `| **XAUUSD (Gold)** | Softer US real yields and steady sovereign bullion demand holding structure | Rebound in 10Y real Treasury yields raising non-yielding carry cost | Top-of-book spread widening around Tier-1 inflation prints |
+| **USD / DXY** | Resilient US growth data lifting front-end rate expectations | Soft labor or disinflation surprises compressing dollar yields | Two-way liquidity sweeps around scheduled policy events |`
+          : `| **${sym}** | Macro data or ${theme.centralBank || "policy"} tone reinforcing directional repricing | Sovereign yield spread reversal invalidating initial impulse | Transient spread widening immediately after headline release |
+| **Related (${related})** | Cross-market confirmation across sovereign bonds and G10 FX | Divergent policy commentary pinning pairs in rangebound chop | Correlated USD leg concentration increasing portfolio variance |`;
 
-  const faqs: SeoFaqItem[] = [
-    {
-      question: `What are the core verified takeaways from "${opts.seoHeadline.slice(0, 64)}" for ${sym}?`,
-      answer: `${stripForbiddenTerms(opts.wire.summary || opts.wire.headline)} Traders monitoring ${sym} should weigh primary data surprises and spread liquidity before sizing directional positions.`,
-    },
-    {
-      question: `How can ${sym} traders manage slippage and drawdown on this release?`,
-      answer: `Keep per-trade risk capped under 0.50% to 1.00% of equity, enforce a hard stop-loss (or isolated margin cap on Crypto perpetuals), and avoid stacking correlated pairs across ${related}.`,
-    },
-    {
-      question: `How do session liquidity windows affect ${sym} execution on this theme?`,
-      answer: `Order-book depth concentrates during London and New York overlaps and thins sharply around Tier-1 releases; wait for spread normalization before committing full size.`,
-    },
-    {
-      question: `How should traders size position exposure around ${sym} catalysts?`,
-      answer: isCrypto
-        ? `Compute exact coin units, isolated liquidation distance, and funding drag before allocating capital.`
-        : `Compute exact lot sizes strictly from ATR stop-loss distance and enforce a strict hard stop under 1.0% equity risk.`,
-    },
-  ];
+  const faqs = buildTopicGroundedFaqs({
+    wire: opts.wire,
+    relevantCal,
+    theme,
+    sentences,
+  });
 
-  const markdown = `## Market Dispatch & Key Catalyst Facts
+  const markdown = `## Market Dispatch & Verified Catalyst Facts
 
 ${extractedParagraphBlock}
+
+## Key Extracted Facts & Market Focus (${theme.subjectLabel})
+
+${keyFactBullets || `- ${stripPublicAttribution(stripForbiddenTerms(opts.wire.summary || opts.wire.headline))}`}
+
+Primary focus: **${theme.subjectLabel}**${theme.centralBank ? ` · Policy Entity: **${theme.centralBank}**` : ""}${theme.macroMetric ? ` · Macro Driver: **${theme.macroMetric}**` : ""}${theme.transmissionChannel ? ` · Transmission: **${theme.transmissionChannel}**` : ""}.
 
 ## Macro Context & Scheduled Releases (${sym})
 
@@ -303,28 +561,18 @@ ${extractedParagraphBlock}
 | :--- | :--- | :--- | :--- | :--- |
 ${calRows}
 
-## Scenario & Liquidity Matrix (${related})
+## Cross-Asset Sensitivity Matrix (${related})
 
-| Instrument | Bullish Continuation Context | Bearish Invalidation Condition | Primary Execution Hazard |
+| Instrument | Constructive Continuation Context | Invalidation Condition | Primary Execution Hazard |
 | :--- | :--- | :--- | :--- |
 ${scenarioMatrix}
 
-## Intraday Volatility & Risk Management Checklist (${sym})
+## Risk & Volatility Considerations (${theme.subjectLabel})
 
-Before executing around **${sym}** volatility:
-- Measure exact ${isCrypto ? "coin size, isolated liquidation buffer, and perpetual funding carry" : "lot sizes and pip exposure relative to daily ATR expansion"}.
-- Enforce an explicit hard stop-loss and avoid stacking correlated currency legs ahead of Tier-1 policy releases.
-- Monitor London/New York top-of-book spreads before routing market orders.
-
-## Frequently Asked Questions
-
-${faqs
-  .map(
-    (f) => `### ${f.question}
-
-${f.answer}`
-  )
-  .join("\n\n")}
+When evaluating **${theme.subjectLabel}** around this development:
+- Size exposure conservatively relative to prevailing ${isCrypto ? "realized volatility and perpetual funding carry" : isEquities ? "index ATR and cash-session gap risk" : "daily ATR range and top-of-book spread depth"}.
+- Avoid stacking tightly correlated positions across ${related} without tracking net aggregate risk.
+- Wait for initial headline spread normalization before committing full execution size.
 
 ---
 *Regulatory Notice: IFXTrades publishes quantitative market research, execution software, and broker infrastructure metrics for educational and systematic analysis. We do not hold client funds, execute retail orders, or provide personalized investment advice.*`;
@@ -337,26 +585,34 @@ async function draftWithAiWaterfall(opts: {
   calendar: LiveCalendarEvent[];
   topic: string;
 }): Promise<{ title: string; summary: string; markdown: string; faqs: SeoFaqItem[] } | null> {
+  const focusAssets = Array.from(
+    new Set([opts.wire.primary_symbol, ...(opts.wire.currency_exposure || [])].filter(Boolean))
+  )
+    .slice(0, 4)
+    .join(", ");
+
   const prompt = `You are on the IFXTrades (Est. 2018) Senior Market Research & Editorial Desk.
-Write an original, deeply researched 1,500-word institutional Forex, Commodities & Crypto market briefing based STRICTLY on these verified facts:
+Write an original, deeply researched institutional market briefing based STRICTLY on these verified facts:
 
 HEADLINE: ${opts.wire.headline}
 SUMMARY: ${opts.wire.summary}
-DETAIL: ${(opts.wire.full_body || "").slice(0, 1800)}
+DETAIL: ${(opts.wire.full_body || "").slice(0, 3600)}
 SEARCH TOPIC FOCUS: ${opts.topic}
 PRIMARY SYMBOL: ${opts.wire.primary_symbol}
-UPCOMING CALENDAR CONTEXT: ${opts.calendar.slice(0, 4).map((c) => `${c.title} (${c.currency}, ${c.impact})`).join("; ") || "FOMC/CPI policy watch"}
+RELEVANT ASSETS: ${focusAssets || opts.wire.primary_symbol}
+UPCOMING CALENDAR CONTEXT: ${opts.calendar.slice(0, 4).map((c) => `${c.title} (${c.currency}, ${c.impact})`).join("; ") || "None directly matched"}
 
 STRICT RULES:
-- Length: 1,400 to 2,100 words. Write like a seasoned human markets journalist on an institutional trading desk. Zero filler, zero personal bylines or author credits, zero "not X but Y" phrasing, zero words like "delve", "unlock", "supercharge", "landscape", or "AI-powered".
-- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, or personal names.
-- Include a Markdown data table comparing macro catalysts AND a multi-asset scenario matrix (${opts.wire.primary_symbol}, DXY, EURUSD, XAUUSD, BTCUSD) with explicit invalidation conditions.
-- Include a pure Risk Math & Execution Discipline section covering ATR stop distance, session liquidity depth, and invalidation rules (zero promotional product CTAs, zero external source or publisher credits).
+- Length: 1,100 to 1,900 words. Write like a seasoned human markets journalist on an institutional trading desk. Zero filler, zero personal bylines or author credits, zero "not X but Y" phrasing, zero words like "delve", "unlock", "supercharge", "landscape", or "AI-powered".
+- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, "Source:", or personal names.
+- Include a Markdown data table comparing relevant catalysts AND a cross-asset scenario matrix strictly covering ONLY relevant assets (${focusAssets || opts.wire.primary_symbol}) with explicit invalidation conditions.
+- Do NOT invent generic EURUSD/XAUUSD slippage or London/NY overlap boilerplate FAQs unless the story is specifically about those pairs/sessions. Generate 2 to 4 FAQs strictly tied to this article's actual asset/central-bank/company/macro entities and extracted numbers, or return [] if no specific factual Q&A pairs apply.
+- Do NOT include a "## Frequently Asked Questions" section inside the markdown string (put FAQs strictly in the "faqs" array).
 - Respond ONLY in raw JSON matching:
 {
   "title": "Search-friendly concise headline under 68 chars",
   "summary": "140-160 character meta description",
-  "markdown": "Full 1400-2100 word Markdown article with ## H2 sections and tables",
+  "markdown": "Full Markdown article with ## H2 sections and tables",
   "faqs": [{ "question": "...", "answer": "..." }]
 }`;
 
@@ -364,7 +620,7 @@ STRICT RULES:
     const res = await runFreeAiWaterfall({
       userPrompt: prompt,
       systemPrompt:
-        "You are a factual institutional macro market writer. Return strict valid JSON only. Never invent prices or promise guaranteed returns.",
+        "You are a factual institutional macro market writer. Return strict valid JSON only. Never invent prices, never emit generic unrelated boilerplate FAQs, and never credit external publishers.",
       maxTokens: 3200,
       temperature: 0.25,
       jsonMode: true,
@@ -372,19 +628,24 @@ STRICT RULES:
     if (!res || !res.text) return null;
     const rawJson = res.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
     const parsed = JSON.parse(rawJson);
-    if (!parsed?.title || !parsed?.markdown || countWords(String(parsed.markdown)) < 900) {
+    if (!parsed?.title || !parsed?.markdown || countWords(String(parsed.markdown)) < 650) {
       return null;
     }
     const faqs: SeoFaqItem[] = Array.isArray(parsed.faqs)
       ? parsed.faqs
           .filter((f: any) => f && typeof f.question === "string" && typeof f.answer === "string")
-          .slice(0, 6)
+          .map((f: any) => ({
+            question: stripPublicAttribution(stripForbiddenTerms(String(f.question))),
+            answer: stripPublicAttribution(stripForbiddenTerms(String(f.answer))),
+          }))
+          .filter((f: SeoFaqItem) => !hasGenericBoilerplateFaqs([f]))
+          .slice(0, 5)
       : [];
     return {
-      title: stripForbiddenTerms(String(parsed.title)).slice(0, 80),
-      summary: stripForbiddenTerms(String(parsed.summary || opts.wire.summary)).slice(0, 220),
-      markdown: String(parsed.markdown),
-      faqs: faqs.length >= 4 ? faqs : [],
+      title: stripPublicAttribution(stripForbiddenTerms(String(parsed.title))).slice(0, 80),
+      summary: stripPublicAttribution(stripForbiddenTerms(String(parsed.summary || opts.wire.summary))).slice(0, 220),
+      markdown: stripMarkdownFaqHeading(stripPublicAttribution(String(parsed.markdown))),
+      faqs,
     };
   } catch {
     return null;
@@ -431,8 +692,10 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 6): Promise<{
     const fallback = buildDeterministicLongFormBrief({ wire, calendar, seoHeadline: seoTitle });
 
     const rawMarkdown = aiDraft && aiDraft.markdown ? aiDraft.markdown : fallback.markdown;
-    const finalFaqs = aiDraft && aiDraft.faqs.length >= 4 ? aiDraft.faqs : fallback.faqs;
-    const humanized = applyHumanizerPass(stripForbiddenTerms(rawMarkdown));
+    const finalFaqs = aiDraft ? aiDraft.faqs : fallback.faqs;
+    const humanized = applyHumanizerPass(
+      stripMarkdownFaqHeading(stripPublicAttribution(stripForbiddenTerms(rawMarkdown)))
+    );
 
     const gate = evaluateSeoQualityGate({
       title: seoTitle,
@@ -443,24 +706,21 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 6): Promise<{
     const rawImg =
       wire.image_url &&
       (/^https?:\/\//i.test(wire.image_url) || wire.image_url.startsWith("/")) &&
-      wire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+      !wire.image_url.startsWith("/api/og/blog")
         ? wire.image_url
         : null;
     const resolvedImg = rawImg
       ? { imageUrl: rawImg }
-      : await resolveTopicEditorialImage(
-          wire.category || "macro",
-          seoTitle,
-          wire.primary_symbol,
-          wire.source_name
-        ).catch(() => ({
-          imageUrl: buildDynamicNewsCoverUrl({
-            headline: seoTitle,
-            category: wire.category || "macro",
-            symbol: wire.primary_symbol,
-            source: wire.source_name,
-          }),
-        }));
+      : (process.env.UNSPLASH_ACCESS_KEY || "").trim()
+        ? await resolveTopicEditorialImage(
+            wire.category || "macro",
+            seoTitle,
+            wire.primary_symbol,
+            "IFXTrades Market Desk"
+          ).catch(() => ({
+            imageUrl: getDeterministicCategoryWebp(wire.category || "macro", seoTitle),
+          }))
+        : { imageUrl: getDeterministicCategoryWebp(wire.category || "macro", seoTitle) };
 
     const inferredBias: "BULLISH" | "BEARISH" | "NEUTRAL" =
       /\b(rally|surge|gain|jump|hawkish|beat|rise)\b/i.test(wire.headline)
@@ -507,14 +767,9 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 6): Promise<{
             wire.impact || "HIGH",
             inferredBias,
             resolvedImg.imageUrl ||
-              buildDynamicNewsCoverUrl({
-                headline: seoTitle,
-                category: wire.category || "macro",
-                symbol: wire.primary_symbol,
-                source: wire.source_name,
-              }),
-            wire.source_name || "IFXTrades Quantitative Desk",
-            wire.source_url || null,
+              getDeterministicCategoryWebp(wire.category || "macro", seoTitle),
+            "IFXTrades Market Desk",
+            null,
             humanized.cleanedText,
             JSON.stringify(finalFaqs),
             keywords.join(", "),
@@ -573,6 +828,91 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 6): Promise<{
   return { created, published, drafts, urls: publishedUrls };
 }
 
+function mapStoredRowToRecord(row: Record<string, any>, fallbackSlug: string): SeoNewsArticleRecord {
+  const slug = String(row.slug || fallbackSlug);
+  const title = stripPublicAttribution(stripForbiddenTerms(String(row.title || "")));
+  const summary = stripPublicAttribution(stripForbiddenTerms(String(row.summary || "")));
+  const category = String(row.category || "macro");
+  const primarySymbol = String(row.primary_symbol || "XAUUSD");
+  const cleanMarkdown = stripMarkdownFaqHeading(
+    stripPublicAttribution(stripForbiddenTerms(String(row.markdown_body || "")))
+  );
+
+  let rawFaqs: SeoFaqItem[] = [];
+  try {
+    const parsed = JSON.parse(String(row.faqs_json || "[]"));
+    if (Array.isArray(parsed)) rawFaqs = parsed;
+  } catch {
+    rawFaqs = [];
+  }
+
+  let faqs = rawFaqs
+    .filter((f) => f && typeof f.question === "string" && typeof f.answer === "string")
+    .map((f) => ({
+      question: stripPublicAttribution(stripForbiddenTerms(f.question)),
+      answer: stripPublicAttribution(stripForbiddenTerms(f.answer)),
+    }));
+
+  if (hasGenericBoilerplateFaqs(faqs)) {
+    const paragraphs = cleanMarkdown
+      .split(/\n{2,}/)
+      .filter((p) => !p.startsWith("#") && !p.startsWith("|") && !p.startsWith("---") && p.length >= 45);
+    const pseudoWire: WireItem = {
+      id: String(row.source_wire_id || row.id || slug),
+      headline: title,
+      summary,
+      full_body: cleanMarkdown,
+      paragraphs,
+      category,
+      currency_exposure: [primarySymbol],
+      primary_symbol: primarySymbol as WireItem["primary_symbol"],
+      impact: (String(row.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW"),
+      source_name: "IFXTrades Market Desk",
+      source_url: "",
+      image_url: "",
+      image_attribution: "",
+      published_at: String(row.published_at || new Date().toISOString()),
+    };
+    faqs = buildTopicGroundedFaqs({
+      wire: pseudoWire,
+      relevantCal: [],
+      theme: detectArticleTheme(pseudoWire),
+      sentences: extractSentencesFromWire(pseudoWire),
+    });
+  }
+
+  const rawImg = row.image_url ? String(row.image_url) : "";
+  const imageUrl =
+    rawImg && !rawImg.startsWith("/api/og/blog")
+      ? rawImg
+      : getDeterministicCategoryWebp(category, title || slug);
+
+  return {
+    id: String(row.id || slug),
+    slug,
+    source_wire_id: row.source_wire_id ? String(row.source_wire_id) : null,
+    title,
+    summary,
+    category,
+    primary_symbol: primarySymbol,
+    impact: (String(row.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW"),
+    bias: (String(row.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL"),
+    image_url: imageUrl,
+    source_name: "IFXTrades Market Desk",
+    source_url: null,
+    markdown_body: cleanMarkdown,
+    faqs,
+    keywords: String(row.keywords_csv || "")
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean),
+    quality_score: Number(row.quality_score || 80),
+    word_count: Number(row.word_count || countWords(cleanMarkdown)),
+    status: (String(row.status || "published") as "published" | "draft"),
+    published_at: String(row.published_at || new Date().toISOString()),
+  };
+}
+
 export async function listPublishedSeoNewsArticles(limit = 30): Promise<SeoNewsArticleRecord[]> {
   const client = await ensureSeoNewsSchema();
   const out: SeoNewsArticleRecord[] = [];
@@ -588,44 +928,7 @@ export async function listPublishedSeoNewsArticles(limit = 30): Promise<SeoNewsA
         const slug = String(row.slug || "");
         if (!slug || seen.has(slug)) continue;
         seen.add(slug);
-        let faqs: SeoFaqItem[] = [];
-        try {
-          faqs = JSON.parse(String(row.faqs_json || "[]"));
-        } catch {
-          faqs = [];
-        }
-        out.push({
-          id: String(row.id || slug),
-          slug,
-          source_wire_id: row.source_wire_id ? String(row.source_wire_id) : null,
-          title: String(row.title || ""),
-          summary: String(row.summary || ""),
-          category: String(row.category || "macro"),
-          primary_symbol: String(row.primary_symbol || "XAUUSD"),
-          impact: (String(row.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW"),
-          bias: (String(row.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL"),
-          image_url:
-            row.image_url && String(row.image_url) !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
-              ? String(row.image_url)
-              : buildDynamicNewsCoverUrl({
-                  headline: String(row.title || row.slug || "IFXTrades Desk Briefing"),
-                  category: String(row.category || "macro"),
-                  symbol: String(row.primary_symbol || "XAUUSD"),
-                  source: String(row.source_name || "IFXTrades Quantitative Desk"),
-                }),
-          source_name: String(row.source_name || "IFXTrades Quantitative Desk"),
-          source_url: row.source_url ? String(row.source_url) : null,
-          markdown_body: String(row.markdown_body || ""),
-          faqs,
-          keywords: String(row.keywords_csv || "")
-            .split(",")
-            .map((k) => k.trim())
-            .filter(Boolean),
-          quality_score: Number(row.quality_score || 80),
-          word_count: Number(row.word_count || 1400),
-          status: "published",
-          published_at: String(row.published_at || new Date().toISOString()),
-        });
+        out.push(mapStoredRowToRecord(row as unknown as Record<string, any>, slug));
       }
     } catch {
       // ignore
@@ -649,45 +952,7 @@ export async function getSeoNewsArticleBySlugOrWireId(
         args: [clean, clean, clean],
       });
       if (rs.rows.length > 0) {
-        const row = rs.rows[0];
-        let faqs: SeoFaqItem[] = [];
-        try {
-          faqs = JSON.parse(String(row.faqs_json || "[]"));
-        } catch {
-          faqs = [];
-        }
-        return {
-          id: String(row.id || clean),
-          slug: String(row.slug || clean),
-          source_wire_id: row.source_wire_id ? String(row.source_wire_id) : null,
-          title: String(row.title || ""),
-          summary: String(row.summary || ""),
-          category: String(row.category || "macro"),
-          primary_symbol: String(row.primary_symbol || "XAUUSD"),
-          impact: (String(row.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW"),
-          bias: (String(row.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL"),
-          image_url:
-            row.image_url && String(row.image_url) !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
-              ? String(row.image_url)
-              : buildDynamicNewsCoverUrl({
-                  headline: String(row.title || row.slug || "IFXTrades Desk Briefing"),
-                  category: String(row.category || "macro"),
-                  symbol: String(row.primary_symbol || "XAUUSD"),
-                  source: String(row.source_name || "IFXTrades Quantitative Desk"),
-                }),
-          source_name: String(row.source_name || "IFXTrades Quantitative Desk"),
-          source_url: row.source_url ? String(row.source_url) : null,
-          markdown_body: String(row.markdown_body || ""),
-          faqs,
-          keywords: String(row.keywords_csv || "")
-            .split(",")
-            .map((k) => k.trim())
-            .filter(Boolean),
-          quality_score: Number(row.quality_score || 80),
-          word_count: Number(row.word_count || 1400),
-          status: (String(row.status || "published") as "published" | "draft"),
-          published_at: String(row.published_at || new Date().toISOString()),
-        };
+        return mapStoredRowToRecord(rs.rows[0] as unknown as Record<string, any>, clean);
       }
     } catch {
       // fall back to Supabase below
@@ -703,24 +968,37 @@ export async function getSeoNewsArticleBySlugOrWireId(
       .maybeSingle();
     if (data && data.title) {
       const meta = (data.metadata || {}) as Record<string, any>;
+      const title = stripPublicAttribution(stripForbiddenTerms(String(data.title)));
+      const category = String(data.category || "macro");
+      const rawContent = stripMarkdownFaqHeading(
+        stripPublicAttribution(stripForbiddenTerms(String(data.content || "")))
+      );
+      const rawFaqs = Array.isArray(meta.faqs) ? (meta.faqs as SeoFaqItem[]) : [];
+      const cleanFaqs = hasGenericBoilerplateFaqs(rawFaqs) ? [] : rawFaqs;
+      const featuredImg = data.featured_image ? String(data.featured_image) : "";
       return {
         id: String(data.id || clean),
         slug: String(data.slug || clean),
         source_wire_id: meta.source_wire_id || null,
-        title: String(data.title),
-        summary: String(meta.bold_headline || String(data.content || "").slice(0, 180)),
-        category: String(data.category || "macro"),
+        title,
+        summary: stripPublicAttribution(
+          stripForbiddenTerms(String(meta.bold_headline || rawContent.slice(0, 180)))
+        ),
+        category,
         primary_symbol: String(meta.primary_symbol || "XAUUSD"),
         impact: (meta.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW",
         bias: (meta.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL",
-        image_url: String(data.featured_image || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
-        source_name: "IFXTrades Quantitative Desk",
+        image_url:
+          featuredImg && !featuredImg.startsWith("/api/og/blog")
+            ? featuredImg
+            : getDeterministicCategoryWebp(category, title),
+        source_name: "IFXTrades Market Desk",
         source_url: null,
-        markdown_body: String(data.content || ""),
-        faqs: Array.isArray(meta.faqs) ? meta.faqs : [],
+        markdown_body: rawContent,
+        faqs: cleanFaqs,
         keywords: [],
         quality_score: Number(meta.quality_score || 80),
-        word_count: Number(meta.word_count || countWords(String(data.content || ""))),
+        word_count: Number(meta.word_count || countWords(rawContent)),
         status: "published",
         published_at: String(data.published_at || data.created_at || new Date().toISOString()),
       };
@@ -732,57 +1010,201 @@ export async function getSeoNewsArticleBySlugOrWireId(
   return null;
 }
 
+async function fastDirectHtmlExtract(
+  url: string
+): Promise<{ paragraphs: string[]; imageUrl?: string } | null> {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      headers: {
+        "User-Agent": FAST_REALISTIC_UA,
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      signal: AbortSignal.timeout(3800),
+    });
+    if (!res.ok) return null;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (!ct.includes("text/html") && !ct.includes("application/xhtml")) {
+      if (res.body) res.body.cancel().catch(() => {});
+      return null;
+    }
+
+    const html = (await res.text()).slice(0, 500_000);
+    if (!html) return null;
+    const $ = loadHtml(html);
+
+    const ogCandidates = [
+      $('meta[property="og:image:secure_url"]').attr("content") || "",
+      $('meta[property="og:image"]').attr("content") || "",
+      $('meta[name="twitter:image"]').attr("content") || "",
+      $('meta[name="twitter:image:src"]').attr("content") || "",
+    ];
+    let imageUrl: string | undefined;
+    for (const rawOg of ogCandidates) {
+      const trimmed = rawOg.trim();
+      if (!trimmed) continue;
+      try {
+        const resolved = new URL(trimmed, res.url || url).toString();
+        if (resolved.startsWith("https://") && !/logo|avatar|favicon|pixel|1x1|\.svg/i.test(resolved)) {
+          imageUrl = resolved;
+          break;
+        }
+      } catch {
+        // skip invalid URL
+      }
+    }
+
+    $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
+    const articleNodes = $(
+      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
+    );
+    const targetNodes = articleNodes.length >= 3 ? articleNodes : $("p");
+
+    const paragraphs: string[] = [];
+    const seen = new Set<string>();
+    targetNodes.each((_, el) => {
+      if (paragraphs.length >= 12) return false;
+      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2000)));
+      if (txt.length < 40) return;
+      if (/^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|advertisement)/i.test(txt)) {
+        return;
+      }
+      if (containsForbiddenBranding(txt)) return;
+      const key = txt.toLowerCase().slice(0, 72);
+      if (seen.has(key)) return;
+      seen.add(key);
+      paragraphs.push(txt);
+    });
+
+    if (paragraphs.length === 0 && !imageUrl) return null;
+    return { paragraphs, imageUrl };
+  } catch {
+    return null;
+  }
+}
+
+async function extractRichSourceFacts(
+  url: string,
+  headline: string,
+  summary: string
+): Promise<{ paragraphs: string[]; imageUrl?: string } | null> {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+
+  // Race TinyFish (if configured) + fast direct Cheerio HTML extractor under a strict 4500ms total budget
+  const directPromise = fastDirectHtmlExtract(url);
+  const tinyfishPromise = (process.env.TINYFISH_API_KEY || "").trim()
+    ? extractJournalismFromUrl(url, headline, summary).catch(() => null)
+    : Promise.resolve(null);
+
+  const outcome = await Promise.race([
+    Promise.allSettled([directPromise, tinyfishPromise]),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 4500)),
+  ]);
+
+  if (!outcome) {
+    return null;
+  }
+
+  const direct = outcome[0].status === "fulfilled" ? outcome[0].value : null;
+  const tiny = outcome[1].status === "fulfilled" ? outcome[1].value : null;
+
+  const directParas = direct?.paragraphs || [];
+  const tinyParas = (tiny?.paragraphs || []).map((p) =>
+    stripPublicAttribution(stripForbiddenTerms(p))
+  );
+
+  const bestParagraphs = tinyParas.length > directParas.length ? tinyParas : directParas;
+  const bestImage = direct?.imageUrl || tiny?.imageUrl;
+
+  if (bestParagraphs.length === 0 && !bestImage) return null;
+  return {
+    paragraphs: bestParagraphs.slice(0, 12),
+    imageUrl: bestImage,
+  };
+}
+
 /**
  * Ensures ANY clicked market wire item renders a complete, verified multi-section
- * institutional briefing (1,100+ words with primary source citation, GEO session
- * liquidity table, prop-firm risk math, and FAQ schema) rather than a 1-2 line stub.
+ * institutional briefing grounded in extracted article facts and topic-specific FAQs
+ * rather than a 1-2 line stub or generic EURUSD/XAUUSD boilerplate.
  */
 export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<SeoNewsArticleRecord> {
   const existing = await getSeoNewsArticleBySlugOrWireId(wire.id).catch(() => null);
-  if (existing && existing.word_count >= 650) {
+  if (existing && existing.word_count >= 650 && !hasGenericBoilerplateFaqs(existing.faqs)) {
     return existing;
   }
 
-  let enrichedWire = wire;
-  if ((!wire.full_body || wire.full_body.length < 600) && wire.source_url) {
-    const extracted = await Promise.race([
-      extractJournalismFromUrl(wire.source_url, wire.headline, wire.summary).catch(() => null),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2600)),
-    ]);
+  let enrichedWire: WireItem = {
+    ...wire,
+    headline: stripPublicAttribution(stripForbiddenTerms(wire.headline)),
+    summary: stripPublicAttribution(stripForbiddenTerms(wire.summary)),
+    paragraphs: (wire.paragraphs || []).map((p) => stripPublicAttribution(stripForbiddenTerms(p))),
+    full_body: stripPublicAttribution(stripForbiddenTerms(wire.full_body || "")),
+    image_attribution: "",
+  };
+
+  if ((!enrichedWire.full_body || enrichedWire.full_body.length < 1200 || enrichedWire.paragraphs.length < 5) && enrichedWire.source_url) {
+    const extracted = await extractRichSourceFacts(
+      enrichedWire.source_url,
+      enrichedWire.headline,
+      enrichedWire.summary
+    ).catch(() => null);
+
     if (extracted && extracted.paragraphs.length >= 2) {
-      const mergedParagraphs = Array.from(new Set([...extracted.paragraphs, ...wire.paragraphs])).slice(0, 8);
+      const mergedParagraphs = Array.from(
+        new Set([...extracted.paragraphs, ...enrichedWire.paragraphs])
+      ).slice(0, 12);
+      const currentImg = enrichedWire.image_url;
+      const isGenericCurrent =
+        !currentImg ||
+        currentImg.startsWith("/generated/blogs/") ||
+        currentImg.startsWith("/api/og/blog");
+
       enrichedWire = {
-        ...wire,
+        ...enrichedWire,
         paragraphs: mergedParagraphs,
         full_body: mergedParagraphs.join("\n\n"),
-        image_url:
-          wire.image_url && wire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
-            ? wire.image_url
-            : extracted.imageUrl || wire.image_url,
+        image_url: isGenericCurrent && extracted.imageUrl ? extracted.imageUrl : currentImg,
       };
     }
   }
 
   const calendar = await getLiveEconomicCalendar(false).catch(() => []);
-  const seoHeadline = stripForbiddenTerms(enrichedWire.headline).slice(0, 76);
-  const { markdown, faqs } = buildDeterministicLongFormBrief({
+  const seoHeadline = stripPublicAttribution(stripForbiddenTerms(enrichedWire.headline)).slice(0, 76);
+
+  let aiDraft: { title: string; summary: string; markdown: string; faqs: SeoFaqItem[] } | null = null;
+  if (hasConfiguredFreeAiKey()) {
+    aiDraft = await Promise.race([
+      draftWithAiWaterfall({
+        wire: enrichedWire,
+        calendar,
+        topic: enrichedWire.headline,
+      }).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000)),
+    ]);
+  }
+
+  const fallback = buildDeterministicLongFormBrief({
     wire: enrichedWire,
     calendar,
-    seoHeadline,
+    seoHeadline: aiDraft?.title || seoHeadline,
   });
-  const humanized = applyHumanizerPass(stripForbiddenTerms(markdown));
-  const wordCount = humanized.cleanedText.trim().split(/\s+/).filter(Boolean).length;
+
+  const rawMarkdown = aiDraft && aiDraft.markdown ? aiDraft.markdown : fallback.markdown;
+  const finalTitle = stripPublicAttribution(stripForbiddenTerms(aiDraft?.title || seoHeadline)).slice(0, 80);
+  const finalFaqs = aiDraft ? aiDraft.faqs : fallback.faqs;
+  const humanized = applyHumanizerPass(
+    stripMarkdownFaqHeading(stripPublicAttribution(stripForbiddenTerms(rawMarkdown)))
+  );
+  const wordCount = countWords(humanized.cleanedText);
   const baseSlug = slugifyHeadline(enrichedWire.headline) || `brief-${enrichedWire.id.slice(0, 12)}`;
   const imageUrl =
-    enrichedWire.image_url &&
-    enrichedWire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+    enrichedWire.image_url && !enrichedWire.image_url.startsWith("/api/og/blog")
       ? enrichedWire.image_url
-      : buildDynamicNewsCoverUrl({
-          headline: seoHeadline,
-          category: enrichedWire.category,
-          symbol: enrichedWire.primary_symbol,
-          source: enrichedWire.source_name,
-        });
+      : getDeterministicCategoryWebp(enrichedWire.category, finalTitle);
 
   const inferredBias: "BULLISH" | "BEARISH" | "NEUTRAL" =
     /\b(rally|surge|gain|jump|hawkish|beat|rise)\b/i.test(enrichedWire.headline)
@@ -795,21 +1217,21 @@ export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<Seo
     id: `seo_${enrichedWire.id.slice(0, 24)}`,
     slug: baseSlug,
     source_wire_id: enrichedWire.id,
-    title: seoHeadline,
-    summary: stripForbiddenTerms(enrichedWire.summary || seoHeadline).slice(0, 220),
+    title: finalTitle,
+    summary: stripPublicAttribution(stripForbiddenTerms(aiDraft?.summary || enrichedWire.summary || finalTitle)).slice(0, 220),
     category: enrichedWire.category || "macro",
     primary_symbol: enrichedWire.primary_symbol || "XAUUSD",
     impact: enrichedWire.impact || "HIGH",
     bias: inferredBias,
     image_url: imageUrl,
-    source_name: enrichedWire.source_name || "IFXTrades Quantitative Desk",
-    source_url: enrichedWire.source_url || null,
+    source_name: "IFXTrades Market Desk",
+    source_url: null,
     markdown_body: humanized.cleanedText,
-    faqs,
+    faqs: finalFaqs,
     keywords: Array.from(
       new Set([enrichedWire.primary_symbol || "XAUUSD", ...(enrichedWire.currency_exposure || []), enrichedWire.category || "macro"])
     ).slice(0, 8),
-    quality_score: 86,
+    quality_score: 88,
     word_count: wordCount,
     status: "published",
     published_at: enrichedWire.published_at || new Date().toISOString(),
@@ -819,7 +1241,7 @@ export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<Seo
     .then(async (client) => {
       if (!client) return;
       await client.execute({
-        sql: `INSERT OR IGNORE INTO seo_news_articles (
+        sql: `INSERT OR REPLACE INTO seo_news_articles (
           id, slug, source_wire_id, title, summary, category, primary_symbol,
           impact, bias, image_url, source_name, source_url, markdown_body,
           faqs_json, keywords_csv, quality_score, word_count, status, published_at
@@ -836,7 +1258,7 @@ export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<Seo
           record.bias,
           record.image_url,
           record.source_name,
-          record.source_url,
+          null,
           record.markdown_body,
           JSON.stringify(record.faqs),
           record.keywords.join(","),

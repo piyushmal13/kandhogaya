@@ -21,6 +21,21 @@ const resolveUserRole = async (authUser: any, _authedClient: any): Promise<strin
   const appMetadataRole = normalizeRole(authUser.app_metadata?.role);
   
   try {
+    if (email) {
+      const { data: seat } = await supabaseAdmin
+        .from("crm_staff_seats")
+        .select("role, active")
+        .eq("email_normalized", email)
+        .eq("active", true)
+        .maybeSingle();
+      if (seat?.role) {
+        const staffRole = String(seat.role).toUpperCase();
+        if (staffRole === "OWNER" || staffRole === "ADMIN") return "admin";
+        if (staffRole === "QUANT_ANALYST") return "analyst";
+        if (staffRole === "SALES" || staffRole === "BDM_BROKER") return "sales_agent";
+        return "agent";
+      }
+    }
     const data = await safeQuery<any>(
       () => supabaseAdmin.from("users").select("role").eq("id", authUser.id).maybeSingle(),
       "resolveUserRole"

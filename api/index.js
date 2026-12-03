@@ -5508,6 +5508,19 @@ var init_auth = __esm({
       }
       const appMetadataRole = normalizeRole(authUser.app_metadata?.role);
       try {
+        if (email) {
+          const { data: seat } = await supabaseAdmin.from("crm_staff_seats").select("role, active").eq("email_normalized", email).eq("active", true).maybeSingle();
+          if (seat?.role) {
+            const staffRole = String(seat.role).toUpperCase();
+            if (staffRole === "OWNER" || staffRole === "ADMIN")
+              return "admin";
+            if (staffRole === "QUANT_ANALYST")
+              return "analyst";
+            if (staffRole === "SALES" || staffRole === "BDM_BROKER")
+              return "sales_agent";
+            return "agent";
+          }
+        }
         const data = await safeQuery(
           () => supabaseAdmin.from("users").select("role").eq("id", authUser.id).maybeSingle(),
           "resolveUserRole"
@@ -5822,6 +5835,9 @@ var init_crmAccess = __esm({
     ROLE_DEFAULT_PERMISSIONS = {
       OWNER: ["all"],
       ADMIN: ["all"],
+      SALES: ["dashboard", "leads", "algos"],
+      MARKETING: ["dashboard", "sponsors", "leads", "webinars", "broadcast"],
+      DESIGNER: ["dashboard", "sponsors", "webinars", "blogs"],
       BDM_BROKER: ["dashboard", "sponsors", "leads"],
       SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
       WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
@@ -9447,14 +9463,54 @@ async function getRecentCronHealth(limit = 30) {
 // server-api/services/freeNewsWireService.ts
 var CACHE_KEY = "live_news_wire_v3";
 var CACHE_TTL_MS3 = 12 * 60 * 1e3;
-var MAX_WIRE_ITEMS = 60;
+var MAX_WIRE_ITEMS = 72;
 var MAX_ITEMS_PER_FEED = 8;
 var MAX_OG_ENRICHMENTS = 36;
-var MAX_FULL_BODY_CHARS = 2400;
+var MAX_FULL_BODY_CHARS = 16e3;
 var RSS_TIMEOUT_MS = 5e3;
 var FINNHUB_TIMEOUT_MS = 6e3;
-var OG_FETCH_TIMEOUT_MS = 3500;
+var OG_FETCH_TIMEOUT_MS = 4e3;
 var REALISTIC_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+var CATEGORY_WEBP_COVERS = {
+  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
+  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
+  macro: "/generated/blogs/institutional-desk-briefing.webp",
+  economy: "/generated/blogs/institutional-desk-briefing.webp",
+  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
+};
+var WEBP_COVER_POOL = [
+  "/generated/blogs/institutional-desk-briefing.webp",
+  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
+];
+function getDeterministicCategoryCover(category, headline, usedUrls) {
+  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const primary = CATEGORY_WEBP_COVERS[norm] || WEBP_COVER_POOL[0];
+  if (!usedUrls || !usedUrls.has(primary)) {
+    usedUrls?.add(primary);
+    return primary;
+  }
+  let hash = 0;
+  for (let i = 0; i < headline.length; i += 1) {
+    hash = hash * 31 + headline.charCodeAt(i) >>> 0;
+  }
+  for (let offset = 0; offset < WEBP_COVER_POOL.length; offset += 1) {
+    const candidate = WEBP_COVER_POOL[(hash + offset) % WEBP_COVER_POOL.length];
+    if (!usedUrls.has(candidate)) {
+      usedUrls.add(candidate);
+      return candidate;
+    }
+  }
+  return primary;
+}
 var RSS_FEEDS = [
   {
     url: "https://www.forexlive.com/feed/news",
@@ -9466,6 +9522,20 @@ var RSS_FEEDS = [
   {
     url: "https://www.fxstreet.com/rss/news",
     source: "FXStreet",
+    category: "forex",
+    currencies: ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://www.actionforex.com/feed/",
+    source: "ActionForex",
+    category: "forex",
+    currencies: ["EURUSD", "GBPUSD", "USDJPY", "EURGBP"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://www.dailyfx.com/feeds/market-news",
+    source: "DailyFX",
     category: "forex",
     currencies: ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"],
     impact: "MEDIUM"
@@ -9485,6 +9555,27 @@ var RSS_FEEDS = [
     impact: "MEDIUM"
   },
   {
+    url: "https://www.investing.com/rss/news_25.rss",
+    source: "Investing.com Indices",
+    category: "indices",
+    currencies: ["SPX", "USD"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://www.investing.com/rss/news_95.rss",
+    source: "Investing.com Economic Indicators",
+    category: "macro",
+    currencies: ["USD", "EURUSD", "XAUUSD"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.investing.com/rss/news_14.rss",
+    source: "Investing.com Economy",
+    category: "macro",
+    currencies: ["USD", "EUR", "GBP"],
+    impact: "MEDIUM"
+  },
+  {
     url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
     source: "CNBC Finance",
     category: "macro",
@@ -9492,10 +9583,24 @@ var RSS_FEEDS = [
     impact: "MEDIUM"
   },
   {
+    url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+    source: "CNBC Economy",
+    category: "macro",
+    currencies: ["USD", "SPX", "XAUUSD"],
+    impact: "HIGH"
+  },
+  {
     url: "https://feeds.content.dowjones.io/public/rss/mw_topstories",
     source: "MarketWatch",
     category: "indices",
     currencies: ["SPX", "USD"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines",
+    source: "MarketWatch Realtime",
+    category: "indices",
+    currencies: ["SPX", "USD", "WTI"],
     impact: "MEDIUM"
   },
   {
@@ -9576,8 +9681,22 @@ var RSS_FEEDS = [
     impact: "HIGH"
   },
   {
+    url: "https://www.federalreserve.gov/feeds/press_all.xml",
+    source: "Federal Reserve Board",
+    category: "central_banks",
+    currencies: ["USD", "XAUUSD", "EURUSD"],
+    impact: "HIGH"
+  },
+  {
     url: "https://www.ecb.europa.eu/rss/press.html",
     source: "European Central Bank",
+    category: "central_banks",
+    currencies: ["EUR", "EURUSD"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.ecb.europa.eu/rss/monetary.html",
+    source: "ECB Monetary Policy",
     category: "central_banks",
     currencies: ["EUR", "EURUSD"],
     impact: "HIGH"
@@ -9588,6 +9707,62 @@ var RSS_FEEDS = [
     category: "central_banks",
     currencies: ["GBP", "GBPUSD"],
     impact: "HIGH"
+  },
+  {
+    url: "https://www.boj.or.jp/en/rss/whatsnew.xml",
+    source: "Bank of Japan",
+    category: "central_banks",
+    currencies: ["JPY", "USDJPY"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.rba.gov.au/rss/rss-cb-media-releases.xml",
+    source: "Reserve Bank of Australia",
+    category: "central_banks",
+    currencies: ["AUD", "AUDUSD"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.bankofcanada.ca/content_type/press-releases/feed/",
+    source: "Bank of Canada",
+    category: "central_banks",
+    currencies: ["CAD", "USDCAD"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.snb.ch/en/service/rss/press",
+    source: "Swiss National Bank",
+    category: "central_banks",
+    currencies: ["CHF", "USDCHF"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.bls.gov/feed/cpi.rss",
+    source: "US BLS CPI",
+    category: "macro",
+    currencies: ["USD", "XAUUSD", "SPX"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.bea.gov/rss/gdp.xml",
+    source: "US BEA GDP",
+    category: "macro",
+    currencies: ["USD", "SPX"],
+    impact: "HIGH"
+  },
+  {
+    url: "https://www.imf.org/en/News/rss",
+    source: "IMF Macro Wire",
+    category: "macro",
+    currencies: ["USD", "EUR", "JPY"],
+    impact: "MEDIUM"
+  },
+  {
+    url: "https://www.cftc.gov/PressRoom/PressReleases/rss.xml",
+    source: "CFTC",
+    category: "regulation",
+    currencies: ["USD", "BTCUSD", "XAUUSD"],
+    impact: "MEDIUM"
   }
 ];
 var xmlParser = new XMLParser({
@@ -9625,16 +9800,18 @@ var IGNORED_IMAGE_SUBSTRINGS = [
 function normalizeApostrophes(text2) {
   return text2.replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'");
 }
-var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating app|relationship advice|murdered|shooting at|shot at|stabbed|celebrity|celebrities|dating|horoscope|astrology|recipe|recipes|cooking|food trend|premier league|championship league|bundesliga|serie a|la liga|ligue 1|nfl|nba|mlb|nhl|ncaa|ipl cricket|bollywood|hollywood|oscars|grammy|emmy|fashion week|runway|beauty|skincare|weight loss|diet plan|workout routine|top \d+ movies|top \d+ shows|netflix|streaming show|video game|gaming deal|real estate listing|home decor|interior design|travel destination|beach resort|vacation deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
-var MARKET_RELEVANCE_REGEX = /\b(fx|forex|currency|dollar|usd|eur|euro|gbp|pound|yen|jpy|gold|xau|silver|oil|crude|brent|wti|opec|fed|fomc|ecb|boe|boj|rba|rate|inflation|cpi|ppi|gdp|payroll|nfp|yield|treasury|bond|stocks|equities|s&p|nasdaq|dow|dax|ftse|bitcoin|btc|ethereum|eth|solana|sol|crypto|binance|coinbase|stablecoin|etf|sec|cftc|fca|tariff|trade|market|economy|central bank)\b/i;
-function isMarketRelevantStory(headline, summary, sourceName) {
+var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|dear abby|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating|dating app|tinder|bumble|hinge|relationship advice|love life|murdered|homicide|shooting at|shot at|stabbed|serial killer|true crime|violent crime|robbery at|carjacking|kidnapped|celebrity|celebrities|tabloid|paparazzi|gossip|red carpet|kardashian|real housewives|bachelor|bachelorette|love island|reality tv|reality show|american idol|survivor|big brother|dancing with the stars|horoscope|astrology|zodiac|recipe|recipes|cooking|air fryer|cocktail|restaurant review|food trend|premier league|champions league|championship league|bundesliga|serie a|la liga|ligue 1|world cup|uefa|fifa|nfl|nba|wnba|mlb|nhl|ncaa|ipl|cricket|formula 1|f1 race|ufc|boxing match|wimbledon|pga tour|olympics|playoffs|touchdown|quarterback|bollywood|hollywood|oscars|academy awards|golden globes|grammy|emmy|bafta|met gala|cannes|movie trailer|official trailer|teaser trailer|box office|top \d+ movies|top \d+ shows|netflix|disney\+|hulu|prime video|apple tv\+|streaming show|season finale|episode recap|album review|concert tour|fashion week|runway|beauty|skincare|makeup|hairstyle|weight loss|diet plan|workout routine|video game|gaming deal|real estate listing|dream home|home decor|interior design|travel destination|beach resort|vacation deal|hotel deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
+var MARKET_RELEVANCE_REGEX = /\b(fx|forex|currency|currencies|exchange rate|dollar|dxy|usd|eur|euro|eurozone|gbp|pound|sterling|yen|jpy|aud|aussie|cad|loonie|chf|franc|nzd|cnh|cny|yuan|gold|xau|xauusd|silver|xag|bullion|copper|platinum|oil|crude|brent|wti|opec|natural gas|lng|commodity|commodities|fed|fomc|powell|ecb|lagarde|boe|bailey|boj|ueda|rba|bullock|boc|macklem|snb|pboc|bis|imf|central bank|monetary policy|policy rate|interest rate|rate hike|rate cut|rate decision|basis points|bps|hawkish|dovish|quantitative tightening|quantitative easing|balance sheet|inflation|deflation|stagflation|cpi|ppi|pce|gdp|payroll|payrolls|nfp|unemployment|jobless|jobs report|pmi|ism|retail sales|yield|yields|treasury|treasuries|bond|bonds|bund|gilt|jgb|credit spread|sovereign debt|fiscal|deficit|stocks|equities|s&p|spx|nasdaq|ndx|dow|russell|dax|ftse|nikkei|hang seng|stoxx|vix|earnings|guidance|semiconductor|bitcoin|btc|ethereum|eth|solana|sol|ripple|xrp|crypto|cryptocurrency|blockchain|defi|binance|coinbase|stablecoin|tether|usdt|usdc|etf|sec|cftc|fca|esma|mica|regulation|regulatory|tariff|tariffs|sanctions|trade balance|liquidity|volatility|market|markets|economy|economic|financial|bank|banking)\b/i;
+function isMarketRelevantStory(headline, summary, _sourceName = "") {
   const combined = normalizeApostrophes(`${headline} ${summary}`);
   if (OFF_TOPIC_NEWS_REGEX.test(combined))
     return false;
-  if (/(forexlive|fxstreet|kitco|oilprice|coindesk|cointelegraph|decrypt|bitcoin magazine|blockworks|cryptocompare|federal reserve|european central bank|bank of england|bis central bank)/i.test(sourceName)) {
-    return true;
-  }
   return MARKET_RELEVANCE_REGEX.test(combined);
+}
+function stripSourceAttributionText(text2) {
+  if (!text2)
+    return "";
+  return text2.replace(/(?:^|\s)\(?Source:\s*[^)\n]{1,100}\)?\.?/gi, "").replace(/(?:^|\s)\[Source:\s*[^\]\n]{1,100}\]/gi, "").replace(/\battribution_url\b\s*[:=]?\s*\S*/gi, "").replace(/[ \t]{2,}/g, " ").trim();
 }
 var BOILERPLATE_PARAGRAPH_PATTERN = /^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|accept cookies|follow us|advertisement|sponsored|click here|share this|terms of service|privacy policy)\b/i;
 var VALID_PRIMARY_SYMBOLS = /* @__PURE__ */ new Set([
@@ -9833,16 +10010,16 @@ function extractHtmlSnippetContent(rawHtml, baseUrl) {
   });
   const rawParagraphs = [];
   $("p").each((_, el) => {
-    const text2 = sanitizeEditorialText($(el).text(), 750);
+    const text2 = stripSourceAttributionText(sanitizeEditorialText($(el).text(), 2e3));
     if (text2.length >= 30 && !BOILERPLATE_PARAGRAPH_PATTERN.test(text2)) {
       rawParagraphs.push(text2);
     }
   });
   if (rawParagraphs.length === 0) {
-    const plain = sanitizeEditorialText($.root().text(), MAX_FULL_BODY_CHARS);
+    const plain = stripSourceAttributionText(sanitizeEditorialText($.root().text(), MAX_FULL_BODY_CHARS));
     if (plain) {
       for (const chunk of plain.split(/\n{2,}/)) {
-        const cleaned = sanitizeEditorialText(chunk, 750);
+        const cleaned = stripSourceAttributionText(sanitizeEditorialText(chunk, 2e3));
         if (cleaned.length >= 20 && !BOILERPLATE_PARAGRAPH_PATTERN.test(cleaned)) {
           rawParagraphs.push(cleaned);
         }
@@ -9858,7 +10035,7 @@ function deduplicateParagraphs(paragraphs) {
   const seen = /* @__PURE__ */ new Set();
   const clean = [];
   for (const p of paragraphs) {
-    const trimmed = stripForbiddenTerms(sanitizeEditorialText(p, 800));
+    const trimmed = stripSourceAttributionText(stripForbiddenTerms(sanitizeEditorialText(p, 2e3)));
     if (trimmed.length < 20)
       continue;
     if (BOILERPLATE_PARAGRAPH_PATTERN.test(trimmed))
@@ -10059,17 +10236,23 @@ function parseRssOrAtomItems(xml, meta) {
       rejected += 1;
       continue;
     }
-    const headline = stripForbiddenTerms(sanitizeEditorialText(rawTitle, 220));
+    const headline = stripSourceAttributionText(stripForbiddenTerms(sanitizeEditorialText(rawTitle, 240)));
     if (headline.length < 8) {
       rejected += 1;
       continue;
     }
     const htmlCandidate = rawEncoded || rawContent || rawDesc;
     const htmlParsed = extractHtmlSnippetContent(htmlCandidate, sourceUrl);
-    const summaryText = stripForbiddenTerms(
-      sanitizeEditorialText(rawDesc || rawContent || rawEncoded || headline, 300)
+    const summaryText = stripSourceAttributionText(
+      stripForbiddenTerms(
+        sanitizeEditorialText(rawDesc || rawContent || rawEncoded || headline, 650)
+      )
     );
     const summary = summaryText || headline;
+    if (!isMarketRelevantStory(headline, summary)) {
+      rejected += 1;
+      continue;
+    }
     const xmlImage = extractImageFromXmlItem(node, sourceUrl);
     const candidateImageUrl = xmlImage || htmlParsed.imageUrl;
     const rawDate = extractXmlText(node.pubDate) || extractXmlText(node.published) || extractXmlText(node.updated) || extractXmlText(node["dc:date"]) || extractXmlText(node.date);
@@ -10169,20 +10352,20 @@ async function fetchFinnhubLiveNews() {
         rejected += 1;
         continue;
       }
-      if (!isMarketRelevantStory(rawHeadline, rawSummary, rawSource)) {
-        rejected += 1;
-        continue;
-      }
-      if (containsForbiddenBranding(rawHeadline) || containsForbiddenBranding(rawSummary)) {
-        rejected += 1;
-        continue;
-      }
-      const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 220));
+      const headline = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240))
+      );
       if (headline.length < 8) {
         rejected += 1;
         continue;
       }
-      const summary = stripForbiddenTerms(sanitizeEditorialText(rawSummary, 300)) || headline;
+      const summary = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650))
+      ) || headline;
+      if (!isMarketRelevantStory(headline, summary, rawSource)) {
+        rejected += 1;
+        continue;
+      }
       let published_at = (/* @__PURE__ */ new Date()).toISOString();
       if (typeof row.datetime === "number" && Number.isFinite(row.datetime) && row.datetime > 0) {
         const ms = row.datetime < 1e12 ? row.datetime * 1e3 : row.datetime;
@@ -10241,6 +10424,33 @@ async function fetchFinnhubLiveNews() {
   }
   return { items, rejected };
 }
+async function verifyPublisherImageUrl(url) {
+  if (!isAcceptableCandidateImage(url))
+    return false;
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      redirect: "follow",
+      headers: {
+        "User-Agent": REALISTIC_USER_AGENT,
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"
+      },
+      signal: AbortSignal.timeout(2500)
+    });
+    if (res.body)
+      res.body.cancel().catch(() => {
+      });
+    if (res.status === 403 || res.status === 405 || res.status === 429) {
+      return true;
+    }
+    if (!res.ok)
+      return false;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    return ct.startsWith("image/") && !ct.includes("svg");
+  } catch {
+    return validateImageUrl(url).catch(() => false);
+  }
+}
 async function enrichMissingImageAndParagraphs(item) {
   try {
     const res = await fetch(item.source_url, {
@@ -10248,7 +10458,7 @@ async function enrichMissingImageAndParagraphs(item) {
       redirect: "follow",
       headers: {
         "User-Agent": REALISTIC_USER_AGENT,
-        Accept: "text/html,application/xhtml+xml",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9"
       },
       signal: AbortSignal.timeout(OG_FETCH_TIMEOUT_MS)
@@ -10262,7 +10472,7 @@ async function enrichMissingImageAndParagraphs(item) {
         });
       return false;
     }
-    const rawHtml = (await res.text()).slice(0, 26e4);
+    const rawHtml = (await res.text()).slice(0, 5e5);
     if (!rawHtml)
       return false;
     const $ = loadHtml(rawHtml);
@@ -10282,15 +10492,32 @@ async function enrichMissingImageAndParagraphs(item) {
         break;
       }
     }
+    if (!foundImage && !item.candidate_image_url) {
+      $("article img, main img, [itemprop='articleBody'] img").each((_, el) => {
+        if (foundImage)
+          return false;
+        const src = $(el).attr("src") || $(el).attr("data-src") || $(el).attr("data-lazy-src") || "";
+        const resolved = resolveCandidateImageUrl(src, res.url || item.source_url);
+        if (resolved) {
+          item.candidate_image_url = resolved;
+          foundImage = true;
+          return false;
+        }
+      });
+    }
     $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
-    const articleNodes = $("article p, main p, [role='main'] p");
-    const targetParagraphNodes = articleNodes.length >= 2 ? articleNodes : $("p");
+    const articleNodes = $(
+      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
+    );
+    const targetParagraphNodes = articleNodes.length >= 3 ? articleNodes : $("p");
     const extractedParagraphs = [];
     targetParagraphNodes.each((_, el) => {
-      if (extractedParagraphs.length >= 3)
+      if (extractedParagraphs.length >= 12)
         return false;
-      const text2 = stripForbiddenTerms(sanitizeEditorialText($(el).text(), 750));
-      if (text2.length < 45)
+      const text2 = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2e3))
+      );
+      if (text2.length < 40)
         return;
       if (BOILERPLATE_PARAGRAPH_PATTERN.test(text2))
         return;
@@ -10299,11 +10526,11 @@ async function enrichMissingImageAndParagraphs(item) {
       extractedParagraphs.push(text2);
     });
     if (extractedParagraphs.length > 0) {
-      const merged = deduplicateParagraphs([...extractedParagraphs, ...item.paragraphs]);
+      const merged = deduplicateParagraphs([...extractedParagraphs, ...item.paragraphs]).slice(0, 12);
       const built = buildStructuredBody(merged, item.summary);
       item.paragraphs = built.paragraphs;
-      if (item.summary === item.headline || item.summary.length < 80) {
-        item.summary = sanitizeEditorialText(extractedParagraphs[0], 300) || item.summary;
+      if (item.summary === item.headline || item.summary.length < 140) {
+        item.summary = stripSourceAttributionText(sanitizeEditorialText(extractedParagraphs[0], 650)) || item.summary;
       }
     }
     return foundImage || extractedParagraphs.length > 0;
@@ -10316,7 +10543,7 @@ async function resolveValidatedWireItems(drafts) {
     drafts.map(async (draft) => {
       if (!draft.candidate_image_url)
         return false;
-      return validateImageUrl(draft.candidate_image_url);
+      return verifyPublisherImageUrl(draft.candidate_image_url);
     })
   );
   const items = new Array(drafts.length).fill(null);
@@ -10342,8 +10569,7 @@ async function resolveValidatedWireItems(drafts) {
         source_name: draft.source_name,
         source_url: draft.source_url,
         image_url: draft.candidate_image_url,
-        image_attribution: `Source: ${draft.source_name}`,
-        attribution_url: draft.source_url,
+        image_attribution: "",
         published_at: draft.published_at
       };
     } else {
@@ -10351,61 +10577,61 @@ async function resolveValidatedWireItems(drafts) {
     }
   }
   let resolvedFallbackCount = 0;
-  const BATCH_SIZE = 3;
-  for (let start = 0; start < needsFallbackIndices.length; start += BATCH_SIZE) {
-    const batch = needsFallbackIndices.slice(start, start + BATCH_SIZE);
-    const resolvedBatch = [];
-    for (const idx of batch) {
-      const draft = drafts[idx];
-      if (!draft.candidate_image_url) {
-        await enrichMissingImageAndParagraphs(draft).catch(() => false);
-      }
-      if (draft.candidate_image_url && !usedImageUrls.has(draft.candidate_image_url) && isAcceptableCandidateImage(draft.candidate_image_url)) {
-        const ok3 = await validateImageUrl(draft.candidate_image_url).catch(() => false);
-        if (ok3) {
-          usedImageUrls.add(draft.candidate_image_url);
-          resolvedBatch.push({
-            idx,
-            photo: {
-              imageUrl: draft.candidate_image_url,
-              attribution: `Source: ${draft.source_name}`,
-              attributionUrl: draft.source_url
-            }
-          });
-          continue;
+  const hasUnsplash = Boolean((process.env.UNSPLASH_ACCESS_KEY || "").trim());
+  if (needsFallbackIndices.length > 0) {
+    await Promise.allSettled(
+      needsFallbackIndices.map(async (idx) => {
+        const draft = drafts[idx];
+        let finalImageUrl = "";
+        if (draft.candidate_image_url && !usedImageUrls.has(draft.candidate_image_url) && isAcceptableCandidateImage(draft.candidate_image_url)) {
+          const ok3 = await verifyPublisherImageUrl(draft.candidate_image_url).catch(() => false);
+          if (ok3) {
+            usedImageUrls.add(draft.candidate_image_url);
+            finalImageUrl = draft.candidate_image_url;
+          }
         }
-      }
-      const photo = await resolveTopicEditorialImage(
-        draft.category,
-        draft.headline,
-        draft.primary_symbol,
-        draft.source_name,
-        usedImageUrls
-      );
-      resolvedBatch.push({ idx, photo });
-    }
-    for (const { idx, photo } of resolvedBatch) {
-      const draft = drafts[idx];
-      const { paragraphs, fullBody } = buildStructuredBody(draft.paragraphs, draft.summary);
-      resolvedFallbackCount += 1;
-      items[idx] = {
-        id: draft.id,
-        headline: draft.headline,
-        summary: draft.summary,
-        full_body: fullBody,
-        paragraphs,
-        category: draft.category,
-        currency_exposure: draft.currency_exposure,
-        primary_symbol: draft.primary_symbol,
-        impact: draft.impact,
-        source_name: draft.source_name,
-        source_url: draft.source_url,
-        image_url: photo.imageUrl,
-        image_attribution: photo.attribution || `${draft.source_name} / Editorial Desk`,
-        attribution_url: photo.attributionUrl || draft.source_url,
-        published_at: draft.published_at
-      };
-    }
+        if (!finalImageUrl && hasUnsplash) {
+          const photo = await Promise.race([
+            resolveTopicEditorialImage(
+              draft.category,
+              draft.headline,
+              draft.primary_symbol,
+              "IFXTrades Market Desk",
+              usedImageUrls
+            ).catch(() => null),
+            new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+          ]);
+          if (photo?.imageUrl && !photo.imageUrl.startsWith("/api/og/blog")) {
+            finalImageUrl = photo.imageUrl;
+          }
+        }
+        if (!finalImageUrl) {
+          finalImageUrl = getDeterministicCategoryCover(
+            draft.category,
+            draft.headline,
+            usedImageUrls
+          );
+        }
+        const { paragraphs, fullBody } = buildStructuredBody(draft.paragraphs, draft.summary);
+        resolvedFallbackCount += 1;
+        items[idx] = {
+          id: draft.id,
+          headline: draft.headline,
+          summary: draft.summary,
+          full_body: fullBody,
+          paragraphs,
+          category: draft.category,
+          currency_exposure: draft.currency_exposure,
+          primary_symbol: draft.primary_symbol,
+          impact: draft.impact,
+          source_name: draft.source_name,
+          source_url: draft.source_url,
+          image_url: finalImageUrl,
+          image_attribution: "",
+          published_at: draft.published_at
+        };
+      })
+    );
   }
   return {
     items: items.filter((item) => item !== null),
@@ -10417,12 +10643,29 @@ function isValidWireItem(value) {
     return false;
   return typeof value.id === "string" && value.id.length > 0 && typeof value.headline === "string" && value.headline.length > 0 && typeof value.summary === "string" && typeof value.full_body === "string" && Array.isArray(value.paragraphs) && typeof value.category === "string" && Array.isArray(value.currency_exposure) && typeof value.primary_symbol === "string" && (value.impact === "HIGH" || value.impact === "MEDIUM" || value.impact === "LOW") && typeof value.source_name === "string" && typeof value.source_url === "string" && typeof value.image_url === "string" && value.image_url.length > 0 && !value.image_url.toLowerCase().endsWith(".svg") && typeof value.image_attribution === "string" && typeof value.published_at === "string";
 }
+function sanitizeCachedWireItem(item) {
+  const headline = stripSourceAttributionText(item.headline);
+  const summary = stripSourceAttributionText(item.summary) || headline;
+  const full_body = stripSourceAttributionText(item.full_body);
+  const paragraphs = (item.paragraphs || []).map((p) => stripSourceAttributionText(p)).filter(Boolean);
+  const image_url = item.image_url && !item.image_url.startsWith("/api/og/blog") ? item.image_url : getDeterministicCategoryCover(item.category, headline);
+  const { attribution_url: _droppedAttrUrl, ...rest } = item;
+  return {
+    ...rest,
+    headline,
+    summary,
+    full_body,
+    paragraphs,
+    image_url,
+    image_attribution: ""
+  };
+}
 function parseWireItemsFromJson(rawJson) {
   try {
     const parsed = JSON.parse(rawJson);
     if (!Array.isArray(parsed))
       return null;
-    const valid = parsed.filter(isValidWireItem);
+    const valid = parsed.filter(isValidWireItem).filter((item) => isMarketRelevantStory(item.headline, item.summary)).map(sanitizeCachedWireItem);
     return valid.length > 0 ? valid : null;
   } catch {
     return null;
@@ -10544,16 +10787,8 @@ async function readWireArchiveItems(options) {
     for (const row of rowsRes.rows) {
       try {
         const parsed = JSON.parse(String(row.payload_json || "{}"));
-        if (isValidWireItem(parsed)) {
-          if (parsed.image_url === "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp") {
-            parsed.image_url = buildDynamicNewsCoverUrl({
-              headline: parsed.headline,
-              category: parsed.category,
-              symbol: parsed.primary_symbol,
-              source: parsed.source_name
-            });
-          }
-          items.push(parsed);
+        if (isValidWireItem(parsed) && isMarketRelevantStory(parsed.headline, parsed.summary)) {
+          items.push(sanitizeCachedWireItem(parsed));
         }
       } catch {
       }
@@ -10648,10 +10883,14 @@ async function fetchCryptoCompareNews() {
     for (const row of json.Data.slice(0, 14)) {
       if (!isRecord2(row))
         continue;
-      const headline = sanitizeEditorialText(typeof row.title === "string" ? row.title : "", 180);
+      const headline = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText(typeof row.title === "string" ? row.title : "", 220))
+      );
       const sourceUrl = typeof row.url === "string" ? row.url.trim() : "";
       const rawBody = typeof row.body === "string" ? row.body : "";
-      const summary = sanitizeEditorialText(rawBody || headline, 320);
+      const summary = stripSourceAttributionText(
+        stripForbiddenTerms(sanitizeEditorialText(rawBody || headline, 650))
+      );
       if (!headline || !sourceUrl.startsWith("https://")) {
         rejected += 1;
         continue;
@@ -10754,11 +10993,11 @@ async function refreshFreeNewsWire(force = false) {
     deduplicated.push(item);
   }
   const topDrafts = deduplicated.slice(0, MAX_WIRE_ITEMS);
-  const itemsMissingImage = topDrafts.filter((item) => !item.candidate_image_url).slice(0, MAX_OG_ENRICHMENTS);
+  const itemsToEnrich = topDrafts.filter((item) => !item.candidate_image_url || item.paragraphs.length < 4).slice(0, MAX_OG_ENRICHMENTS);
   let ogEnrichedCount = 0;
-  if (itemsMissingImage.length > 0) {
+  if (itemsToEnrich.length > 0) {
     const enrichOutcomes = await Promise.allSettled(
-      itemsMissingImage.map((item) => enrichMissingImageAndParagraphs(item))
+      itemsToEnrich.map((item) => enrichMissingImageAndParagraphs(item))
     );
     for (const outcome of enrichOutcomes) {
       if (outcome.status === "fulfilled" && outcome.value) {
@@ -10851,8 +11090,9 @@ async function getWireItemById(id) {
       });
       if (rs.rows.length > 0) {
         const parsed = JSON.parse(String(rs.rows[0].payload_json || "{}"));
-        if (isValidWireItem(parsed))
-          return parsed;
+        if (isValidWireItem(parsed) && isMarketRelevantStory(parsed.headline, parsed.summary)) {
+          return sanitizeCachedWireItem(parsed);
+        }
       }
     }
   } catch {
@@ -13070,6 +13310,7 @@ init_config();
 init_client();
 init_supabase();
 import crypto6 from "node:crypto";
+import { load as loadHtml2 } from "cheerio";
 
 // server-api/utils/humanizerPass.ts
 var EXACT_PHRASE_REPLACEMENTS = [
@@ -13234,12 +13475,9 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <meta name="twitter:image:alt" content="IFXTrades Tradebook Pro & Macro Intelligence Terminal" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
-         HREFLANG \u2014 Multi-Region Targeting (India + UAE + Global)\r
+         HREFLANG \u2014 Normalized Canonical Targeting (Rewritten per route SSR)\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
     <link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />\r
-    <link rel="alternate" hreflang="en-IN" href="https://www.ifxtrades.com" />\r
-    <link rel="alternate" hreflang="en-AE" href="https://www.ifxtrades.com" />\r
-    <link rel="alternate" hreflang="en-SG" href="https://www.ifxtrades.com" />\r
     <link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
@@ -13254,11 +13492,19 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <link rel="preconnect" href="https://fonts.googleapis.com" />\r
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\r
 \r
-    <!-- Google Fonts \u2014 Inter + Outfit + DM Serif + IBM Plex Mono -->\r
-    <link \r
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&display=swap" \r
+    <!-- Google Fonts \u2014 Inter + Outfit + DM Serif + IBM Plex Mono + Plus Jakarta Sans (Non-Blocking) -->\r
+    <link\r
       rel="stylesheet"\r
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"\r
+      media="print"\r
+      onload="this.media='all'"\r
     />\r
+    <noscript>\r
+      <link\r
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;700;800;900&family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"\r
+        rel="stylesheet"\r
+      />\r
+    </noscript>\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          ICONS & PWA\r
@@ -13366,16 +13612,6 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         send_page_view: true\r
       });\r
     </script>\r
-    <script type="module" crossorigin src="/assets/index-B79TZWTc.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-Dh8Ltvvf.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CmyLVMXG.css">
-  </head>\r
-  <body style="margin:0;">\r
     <script>\r
       (function () {\r
         try {\r
@@ -13387,6 +13623,22 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         }\r
       })();\r
     </script>\r
+    <style id="ifx-critical-paint">
+      html, body { margin: 0; font-family: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #06080d; color: #f8fafc; }
+      html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
+      main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+    </style>\r
+    <script type="module" crossorigin src="/assets/index-DVzxb3mD.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-dZ20fXFv.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-CGEBtEA9.css">
+  </head>\r
+  <body>\r
     <div id="root"></div>\r\r
   </body>\r
 </html>\r
@@ -13425,7 +13677,7 @@ var organizationSchema = () => ({
     contactType: "customer support",
     availableLanguage: "English"
   },
-  sameAs: [BRANDING.whatsappUrl]
+  sameAs: [BRANDING.linkedInCompanyUrl, BRANDING.telegramChannelUrl].filter((u) => /^https?:\/\//i.test(u))
 });
 var websiteSchema = () => ({
   "@context": "https://schema.org",
@@ -13512,7 +13764,7 @@ var siteNavigationSchema = () => ({
 var newsArticleSchema = (article) => {
   const canonicalUrl = article.url || (article.id ? `${SITE_URL}/intelligence/${encodeURIComponent(article.id)}` : `${SITE_URL}/intelligence`);
   const desc4 = (article.description || article.summary || article.headline).slice(0, 200);
-  const rawImg = article.imageUrl || `${SITE_URL}/logo.png`;
+  const rawImg = article.imageUrl || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
   const img = rawImg.startsWith("http") ? rawImg : `${SITE_URL}${rawImg}`;
   return {
     "@context": "https://schema.org",
@@ -13562,7 +13814,7 @@ var articleSchema = (article) => {
     headline: article.title,
     description: meta.bold_headline || article.content?.substring(0, 160),
     url: `${SITE_URL}/blog/${article.slug}`,
-    image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/logo.png`,
+    image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`,
     datePublished: article.published_at || article.created_at,
     dateModified: article.published_at || article.created_at,
     author: {
@@ -13596,6 +13848,46 @@ var faqSchema = (faqs) => ({
       text: faq.answer
     }
   }))
+});
+var eventSchema = (webinar) => ({
+  "@context": "https://schema.org",
+  "@type": "EducationEvent",
+  name: webinar.title,
+  description: webinar.description || "",
+  url: `${SITE_URL}/webinars/${webinar.id}`,
+  startDate: webinar.date_time,
+  eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+  eventStatus: "https://schema.org/EventScheduled",
+  location: {
+    "@type": "VirtualLocation",
+    url: `${SITE_URL}/webinars/${webinar.id}`
+  },
+  organizer: {
+    "@type": "Organization",
+    name: BRANDING.name,
+    url: SITE_URL
+  },
+  performer: webinar.speaker_name ? { "@type": "Organization", name: webinar.speaker_name } : { "@type": "Organization", name: "IFXTrades Quantitative Research Desk" },
+  offers: {
+    "@type": "Offer",
+    price: webinar.is_paid ? webinar.price : 0,
+    priceCurrency: "USD",
+    availability: "https://schema.org/InStock"
+  }
+});
+var softwareApplicationSchema = (app2) => ({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: app2.name,
+  description: app2.description,
+  url: `${SITE_URL}${app2.path}`,
+  applicationCategory: "FinanceApplication",
+  operatingSystem: "Web, iOS, Android, MetaTrader 5",
+  offers: {
+    "@type": "Offer",
+    price: app2.price ?? 0,
+    priceCurrency: "USD"
+  }
 });
 
 // src/utils/seoRoutes.ts
@@ -13768,45 +14060,78 @@ function resolveDynamicMeta(cleanPath) {
 }
 var DEFAULT_PRE_RENDER_NAV = `
   <nav aria-label="Primary sections">
-    <ul>
-      <li><a href="/journal">Tradebook Pro ($10/mo)</a></li>
-      <li><a href="/calculators">Trading Calculators</a></li>
-      <li><a href="/calendar">Economic Calendar</a></li>
-      <li><a href="/intelligence">Market Intelligence</a></li>
-      <li><a href="/academy">Trading Academy</a></li>
-      <li><a href="/webinars">Live Webinars</a></li>
-      <li><a href="/auditor">Strategy Risk Auditor</a></li>
-      <li><a href="/algorithms">Custom Algo Engineering</a></li>
-      <li><a href="/pricing">Pricing</a></li>
-      <li><a href="/search">Search</a></li>
-    </ul>
+    <a href="/journal">Tradebook Pro ($10/mo)</a>
+    <a href="/calculators">Trading Calculators</a>
+    <a href="/calendar">Economic Calendar</a>
+    <a href="/intelligence">Market Intelligence</a>
+    <a href="/webinars">Live Webinars</a>
+    <a href="/auditor">Strategy Risk Auditor</a>
+    <a href="/algorithms">Custom Algo Engineering</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/partners">Master-IB Partners</a>
+    <a href="/search">Search</a>
   </nav>`;
+var ROUTE_SSR_BLOCKS = {
+  "/": `<section><h2>Core Quantitative Tools & Market Desk</h2><p>Compare regulated execution conditions, analyze live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
+  "/journal": `<section><h2>IFX Tradebook Pro \u2014 Global Asset Diary & MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free starter tier plus optional zero-cost MT4/MT5 statement and EA bridge sync alongside $10/mo Pro analytics.</p></section>`,
+  "/calculators": `<section><h2>10 Precision Forex, Gold, Indices & Crypto Risk Calculators</h2><p>Live position sizing, pip values, leverage margin requirements, Kelly expectancy, ATR volatility stops, swap carry cost, and funded prop-firm drawdown buffers calibrated to live quotes.</p></section>`,
+  "/calendar": `<section><h2>High-Impact Macro Catalyst Schedule</h2><p>Real-time USD, EUR, GBP, JPY, AUD, and XAUUSD central bank rate decisions, inflation prints, and payroll surprises with countdown timers and historical bias.</p></section>`,
+  "/intelligence": `<section><h2>Pure Institutional FX, Gold & Central Bank Briefings</h2><p>Full-length macroeconomic desk notes covering yields, bullion flows, G10 central banks, equity indices, and energy liquidity without noise or fluff.</p></section>`,
+  "/auditor": `<section><h2>Free MQL4, MQL5, Python & PineScript Strategy Risk Auditor</h2><p>Deterministic inspection of source algorithms for grid/martingale leverage escalation, spread expansion vulnerability, macro event blindness, and prop-firm daily loss violations.</p></section>`,
+  "/algorithms": `<section><h2>White-Box Algorithmic Software Engineering</h2><p>Bespoke client-specified MetaTrader 5, MetaTrader 4, TradingView PineScript, Python, cTrader cBot, and FIX execution architecture with full source ownership.</p></section>`,
+  "/webinars": `<section><h2>Sponsored Institutional Briefings & Live Workshops</h2><p>Reserve free seats for live central bank policy teardowns, risk engineering walkthroughs, and interactive Q&A sessions hosted with vetted execution sponsors.</p></section>`,
+  "/pricing": `<section><h2>Simple Transparent Commercial Plans</h2><p>Free Tradebook Starter, free 10-tool Calculator Suite, free Strategy Risk Auditor, $10/30-day Tradebook Pro Pass, and fixed-milestone bespoke engineering.</p></section>`
+};
 function injectMetaTags(html, reqPath, override) {
   const cleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
   const baseMeta = resolveDynamicMeta(cleanPath);
+  const defaultHeroImage = `${SITE_URL2}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
   const title = override?.title || baseMeta?.title || "IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software";
   const description = override?.description || baseMeta?.description || "Quantitative forex intelligence, Tradebook Pro analytics ($10/mo), economic calendar, free risk auditor, and bespoke algorithmic software.";
   const keywords = override?.keywords || baseMeta?.keywords || BASE_KEYWORDS;
-  const robots = override?.robots || baseMeta?.robots;
+  const robots = override?.robots || baseMeta?.robots || (!override && !baseMeta ? "noindex,follow" : "index,follow");
   const ogType = override?.ogType || baseMeta?.ogType || "website";
-  const imageUrl = override?.imageUrl || baseMeta?.imageUrl || `${SITE_URL2}/logo.png`;
+  const imageUrl = override?.imageUrl || baseMeta?.imageUrl || defaultHeroImage;
   const canonicalUrl = `${SITE_URL2}${cleanPath === "/" ? "" : cleanPath}`;
   const crumbs = [{ name: "Home", path: "/" }];
   if (cleanPath !== "/") {
     const label = (override?.h1 || baseMeta?.h1 || title.split("|")[0]).trim().slice(0, 72);
     crumbs.push({ name: label, path: cleanPath });
   }
-  const jsonLdGraph = [
+  const appSchemas = [];
+  if (cleanPath === "/journal") {
+    appSchemas.push(softwareApplicationSchema({ name: "IFX Tradebook Pro", description, path: "/journal", price: 10 }));
+  } else if (cleanPath === "/calculators" || cleanPath.startsWith("/calculators/")) {
+    appSchemas.push(softwareApplicationSchema({ name: "IFXTrades Institutional Forex Calculators", description, path: cleanPath, price: 0 }));
+  } else if (cleanPath === "/auditor") {
+    appSchemas.push(softwareApplicationSchema({ name: "IFXTrades Free Strategy Risk Auditor", description, path: "/auditor", price: 0 }));
+  }
+  const rawGraph = [
     organizationSchema(),
     websiteSchema(),
     siteNavigationSchema(),
     breadcrumbSchema(crumbs),
+    ...appSchemas,
     ...override?.extraSchemas || []
   ];
-  const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(jsonLdGraph)}</script>`;
-  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:112px 24px 64px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] p{color:#475569;max-width:720px;margin:0 0 24px;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;}</style>`;
+  const unifiedGraph = {
+    "@context": "https://schema.org",
+    "@graph": rawGraph.map((node) => {
+      const copy = { ...node };
+      delete copy["@context"];
+      return copy;
+    })
+  };
+  const jsonLdScript = `<script type="application/ld+json">${JSON.stringify(unifiedGraph)}</script>`;
+  const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:0 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:760px;margin:0 0 20px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
-  html = html.replace("</head>", `    ${jsonLdScript}
+  html = html.replace(/<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*\/?>\s*/gi, "");
+  const hreflangTags = [
+    `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`
+  ].join("\n    ");
+  html = html.replace("</head>", `    ${hreflangTags}
+    ${jsonLdScript}
     ${ssrCss}
   </head>`);
   const safeTitle = escapeHtml(title);
@@ -13845,7 +14170,8 @@ function injectMetaTags(html, reqPath, override) {
   </head>`);
   }
   const h1Text = override?.h1 || baseMeta?.h1 || title.split("|")[0].trim();
-  const semanticShell = override?.semanticHtml || `<main data-ssr-shell="1"><h1>${escapeHtml(h1Text)}</h1><p>${escapeHtml(description)}</p>${DEFAULT_PRE_RENDER_NAV}<footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`;
+  const extraTopicBlock = ROUTE_SSR_BLOCKS[cleanPath] || "";
+  const semanticShell = override?.semanticHtml || `<main data-ssr-shell="1"><h1>${escapeHtml(h1Text)}</h1><p>${escapeHtml(description)}</p>${extraTopicBlock}${DEFAULT_PRE_RENDER_NAV}<footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`;
   html = html.replace(/<div id="root"><\/div>/i, `<div id="root">${semanticShell}</div>`);
   return html;
 }
@@ -14016,11 +14342,13 @@ var SeoController = class {
         const wire = await getWireItemById(idOrSlug).catch(() => null);
         if (wire) {
           const canonical = `/intelligence/${encodeURIComponent(wire.id)}`;
+          const wireImage = wire.image_url?.startsWith("http") ? wire.image_url : `${SITE_ORIGIN}${wire.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"}`;
           const rendered2 = injectMetaTags(templateHtml, canonical, {
             title: `${wire.headline} | IFXTrades Market Intelligence`,
             description: wire.summary.slice(0, 160),
             canonicalPath: canonical,
             ogType: "article",
+            imageUrl: wireImage,
             h1: wire.headline,
             extraSchemas: [
               newsArticleSchema({
@@ -14028,15 +14356,15 @@ var SeoController = class {
                 headline: wire.headline,
                 summary: wire.summary,
                 url: `${SITE_ORIGIN}${canonical}`,
-                imageUrl: wire.image_url,
+                imageUrl: wireImage,
                 publishedAt: wire.published_at,
                 section: wire.category
               })
             ],
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(wire.headline)}</h1><p>${escapeHtml2(wire.summary)}</p></article></main>`
+            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(wire.headline)}</h1><p>${escapeHtml2(wire.summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
           res.status(200).send(rendered2);
           return;
         }
@@ -14060,17 +14388,130 @@ var SeoController = class {
                 published_at: localMatch.publishedAt
               })
             ],
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(localMatch.title)}</h1><p>${escapeHtml2(localMatch.summary)}</p></article></main>`
+            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(localMatch.title)}</h1><p>${escapeHtml2(localMatch.summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600");
+          res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
           res.status(200).send(rendered2);
           return;
+        }
+        try {
+          if (supabaseAdmin) {
+            const { data: post } = await supabaseAdmin.from("content_posts").select("slug, title, category, content, seo_description, featured_image, image_url, published_at, created_at").eq("slug", slug).eq("status", "published").maybeSingle();
+            if (post) {
+              const canonical = `/blog/${encodeURIComponent(post.slug)}`;
+              const rawImg = post.featured_image || post.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+              const postImg = rawImg.startsWith("http") ? rawImg : `${SITE_ORIGIN}${rawImg}`;
+              const summary = (post.seo_description || post.content || post.title).replace(/[#*`>_]/g, " ").trim().slice(0, 160);
+              const rendered2 = injectMetaTags(templateHtml, canonical, {
+                title: `${post.title} | IFXTrades Research`,
+                description: summary,
+                canonicalPath: canonical,
+                ogType: "article",
+                imageUrl: postImg,
+                h1: post.title,
+                extraSchemas: [
+                  articleSchema({
+                    title: post.title,
+                    content: post.content || summary,
+                    slug: post.slug,
+                    image_url: postImg,
+                    published_at: post.published_at || post.created_at
+                  })
+                ],
+                semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(post.title)}</h1><p>${escapeHtml2(summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
+              });
+              res.setHeader("Content-Type", "text/html; charset=utf-8");
+              res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
+              res.status(200).send(rendered2);
+              return;
+            }
+          }
+        } catch {
+        }
+        try {
+          const client = getOffloadClient();
+          if (client) {
+            const rs = await client.execute({
+              sql: `SELECT slug, title, summary, markdown_body, image_url, created_at FROM generated_blog_drafts WHERE slug = ? AND status = 'published' LIMIT 1`,
+              args: [slug]
+            });
+            const row = rs.rows[0];
+            if (row && typeof row.slug === "string") {
+              const rowTitle = String(row.title || slug);
+              const rowSummary = String(row.summary || row.markdown_body || rowTitle).replace(/[#*`>_]/g, " ").trim().slice(0, 160);
+              const rawImg = String(row.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp");
+              const rowImg = rawImg.startsWith("http") ? rawImg : `${SITE_ORIGIN}${rawImg}`;
+              const canonical = `/blog/${encodeURIComponent(row.slug)}`;
+              const rendered2 = injectMetaTags(templateHtml, canonical, {
+                title: `${rowTitle} | IFXTrades Research`,
+                description: rowSummary,
+                canonicalPath: canonical,
+                ogType: "article",
+                imageUrl: rowImg,
+                h1: rowTitle,
+                extraSchemas: [
+                  articleSchema({
+                    title: rowTitle,
+                    content: String(row.markdown_body || rowSummary),
+                    slug: row.slug,
+                    image_url: rowImg,
+                    created_at: typeof row.created_at === "string" ? row.created_at : void 0
+                  })
+                ],
+                semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(rowTitle)}</h1><p>${escapeHtml2(rowSummary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
+              });
+              res.setHeader("Content-Type", "text/html; charset=utf-8");
+              res.setHeader("Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
+              res.status(200).send(rendered2);
+              return;
+            }
+          }
+        } catch {
+        }
+      }
+      if (cleanPath.startsWith("/webinars/") && cleanPath.length > "/webinars/".length) {
+        const id = decodeURIComponent(cleanPath.slice("/webinars/".length));
+        try {
+          if (supabaseAdmin) {
+            const { data: webinar } = await supabaseAdmin.from("webinars").select("id, title, description, date_time, speaker_name, cover_image_url, banner_url, is_paid, price, status").eq("id", id).maybeSingle();
+            if (webinar && (!webinar.status || webinar.status === "published")) {
+              const canonical = `/webinars/${encodeURIComponent(String(webinar.id))}`;
+              const rawImg = webinar.banner_url || webinar.cover_image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
+              const wImg = String(rawImg).startsWith("http") ? String(rawImg) : `${SITE_ORIGIN}${rawImg}`;
+              const wDesc = String(webinar.description || webinar.title || "").slice(0, 160);
+              const rendered2 = injectMetaTags(templateHtml, canonical, {
+                title: `${webinar.title} | IFXTrades Live Webinars`,
+                description: wDesc,
+                canonicalPath: canonical,
+                ogType: "website",
+                imageUrl: wImg,
+                h1: String(webinar.title || "Live Institutional Webinar"),
+                extraSchemas: [
+                  eventSchema({
+                    id: String(webinar.id),
+                    title: String(webinar.title || "Live Institutional Webinar"),
+                    description: wDesc,
+                    date_time: String(webinar.date_time || (/* @__PURE__ */ new Date()).toISOString()),
+                    speaker_name: webinar.speaker_name ? String(webinar.speaker_name) : void 0,
+                    is_paid: Boolean(webinar.is_paid),
+                    price: Number(webinar.price || 0)
+                  })
+                ],
+                semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(String(webinar.title || "Live Institutional Webinar"))}</h1><p>${escapeHtml2(wDesc)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
+              });
+              res.setHeader("Content-Type", "text/html; charset=utf-8");
+              res.setHeader("Cache-Control", "public, max-age=180, s-maxage=300, stale-while-revalidate=3600");
+              res.status(200).send(rendered2);
+              return;
+            }
+          }
+        } catch {
         }
       }
       const rendered = injectMetaTags(templateHtml, cleanPath);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
-      res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+      res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
       res.status(200).send(rendered);
     } catch {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -14089,19 +14530,69 @@ var SeoController = class {
         }
       };
       const todayIso = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const staticLegalSet = /* @__PURE__ */ new Set(["/privacy", "/terms", "/risk", "/cookies"]);
+      const staticInfoSet = /* @__PURE__ */ new Set(["/about", "/contact", "/pricing", "/partners"]);
       for (const [routePath, meta] of Object.entries(routeMetaMap)) {
         if (meta.robots?.includes("noindex"))
           continue;
-        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/academy", "/webinars"].includes(routePath) ? "0.9" : "0.75";
+        if (staticLegalSet.has(routePath)) {
+          pushUrl(routePath, "2026-02-01", "yearly", "0.4");
+          continue;
+        }
+        if (staticInfoSet.has(routePath)) {
+          pushUrl(routePath, "2026-03-01", "monthly", "0.7");
+          continue;
+        }
+        const priority = routePath === "/" ? "1.0" : ["/journal", "/intelligence", "/calendar", "/calculators", "/auditor", "/algorithms", "/webinars"].includes(routePath) ? "0.9" : "0.75";
         const freq = routePath === "/intelligence" || routePath === "/calendar" ? "hourly" : "daily";
         pushUrl(routePath, todayIso, freq, priority);
+      }
+      const subToolRoutes = [
+        "/calculators/crypto",
+        "/calculators/lot/xauusd",
+        "/calculators/lot/eurusd",
+        "/calculators/lot/gbpusd",
+        "/calculators/lot/usdjpy",
+        "/calculators/lot/btcusd",
+        "/calendar/usd",
+        "/calendar/xau"
+      ];
+      for (const toolPath of subToolRoutes) {
+        pushUrl(toolPath, "2026-03-15", "weekly", "0.85");
       }
       for (const blog of readLocalBlogs()) {
         pushUrl(`/blog/${encodeURIComponent(blog.slug)}`, blog.publishedAt.slice(0, 10), "weekly", "0.8");
       }
       try {
+        if (supabaseAdmin) {
+          const [{ data: dbPosts }, { data: dbWebinars }] = await Promise.all([
+            supabaseAdmin.from("content_posts").select("slug, published_at, created_at").eq("status", "published").order("created_at", { ascending: false }).limit(60),
+            supabaseAdmin.from("webinars").select("id, date_time").eq("status", "published").order("date_time", { ascending: false }).limit(40)
+          ]);
+          for (const p of dbPosts || []) {
+            const slug = typeof p.slug === "string" ? p.slug.trim() : "";
+            if (!slug || /-\d{12,}$/.test(slug))
+              continue;
+            const dRaw = p.published_at || p.created_at || todayIso;
+            const d = Number.isNaN(Date.parse(dRaw)) ? todayIso : new Date(dRaw).toISOString().slice(0, 10);
+            pushUrl(`/blog/${encodeURIComponent(slug)}`, d, "weekly", "0.8");
+          }
+          for (const w of dbWebinars || []) {
+            const id = w.id ? String(w.id).trim() : "";
+            if (!id)
+              continue;
+            const dRaw = w.date_time || todayIso;
+            const d = Number.isNaN(Date.parse(dRaw)) ? todayIso : new Date(dRaw).toISOString().slice(0, 10);
+            pushUrl(`/webinars/${encodeURIComponent(id)}`, d, "weekly", "0.82");
+          }
+        }
+      } catch {
+      }
+      try {
         const seoNews = await listPublishedSeoNewsArticles(100);
         for (const item of seoNews) {
+          if (/-\d{12,}$/.test(item.slug))
+            continue;
           const iso = Number.isNaN(Date.parse(item.published_at)) ? todayIso : new Date(item.published_at).toISOString().slice(0, 10);
           pushUrl(`/intelligence/${encodeURIComponent(item.slug)}`, iso, "daily", "0.85");
         }
@@ -14116,7 +14607,7 @@ var SeoController = class {
           });
           for (const row of rs.rows) {
             const slug = typeof row.slug === "string" ? row.slug : "";
-            if (!slug)
+            if (!slug || /-\d{12,}$/.test(slug))
               continue;
             const date = typeof row.created_at === "string" ? row.created_at.slice(0, 10) : todayIso;
             pushUrl(`/blog/${encodeURIComponent(slug)}`, date, "weekly", "0.75");
@@ -14315,6 +14806,73 @@ ${xmlNodes}
 
 // server-api/services/seoEditorialService.ts
 init_tinyfish();
+var FAST_REALISTIC_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+var CATEGORY_WEBP_MAP = {
+  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
+  central_bank: "/generated/blogs/institutional-desk-briefing.webp",
+  macro: "/generated/blogs/institutional-desk-briefing.webp",
+  economy: "/generated/blogs/institutional-desk-briefing.webp",
+  forex: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
+};
+function getDeterministicCategoryWebp(category, headline) {
+  const norm = (category || "macro").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (CATEGORY_WEBP_MAP[norm])
+    return CATEGORY_WEBP_MAP[norm];
+  const pool = [
+    "/generated/blogs/institutional-desk-briefing.webp",
+    "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+    "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+    "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
+  ];
+  let hash = 0;
+  for (let i = 0; i < headline.length; i += 1) {
+    hash = hash * 31 + headline.charCodeAt(i) >>> 0;
+  }
+  return pool[hash % pool.length];
+}
+function stripPublicAttribution(text2) {
+  if (!text2)
+    return "";
+  return text2.replace(/(?:^|\s)\(?Source:\s*[^)\n]{1,100}\)?\.?/gi, "").replace(/(?:^|\s)\[Source:\s*[^\]\n]{1,100}\]/gi, "").replace(/\battribution_url\b\s*[:=]?\s*\S*/gi, "").replace(/[ \t]{2,}/g, " ").trim();
+}
+function stripMarkdownFaqHeading(markdown) {
+  if (!markdown)
+    return "";
+  return markdown.replace(/(?:^|\n)##\s+(?:Frequently Asked Questions|FAQs?)\b[\s\S]*?(?=\n##\s+|\n---\s*(?:\n|$)|$)/gi, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+function hasGenericBoilerplateFaqs(faqs) {
+  if (!Array.isArray(faqs) || faqs.length === 0)
+    return false;
+  return faqs.some(
+    (f) => /manage slippage and drawdown on this release|session liquidity windows affect|How should traders size position exposure around|core verified takeaways from/i.test(
+      `${f?.question || ""} ${f?.answer || ""}`
+    )
+  );
+}
+function hasConfiguredFreeAiKey() {
+  const keys = [
+    "GEMINI_API_KEY",
+    "GOOGLE_AI_KEY",
+    "VITE_GEMINI_API_KEY",
+    "GROQ_API_KEY",
+    "CEREBRAS_API_KEY",
+    "MISTRAL_API_KEY",
+    "OPENROUTER_API_KEY",
+    "HF_API_TOKEN",
+    "HUGGINGFACE_TOKEN",
+    "CUSTOM_LLM_ENDPOINT_URL"
+  ];
+  if (keys.some((k) => Boolean((process.env[k] || "").trim())))
+    return true;
+  return Boolean((process.env.CF_ACCOUNT_ID || "").trim() && (process.env.CF_API_TOKEN || "").trim());
+}
 var EDITORIAL_16_AGENT_ROSTER = [
   // 10 Market Research & Sector Analysts (Zero public credits)
   { id: "agent_01", code: "RES-01", name: "Wire & Media Aggregator", desk: "Research \xB7 Ingestion", responsibility: "Ingests 14+ global RSS/Atom feeds, Finnhub wire, and verified news imagery", status: "ACTIVE" },
@@ -14438,54 +14996,189 @@ ${input.markdown}`);
     reasons
   };
 }
+function detectArticleTheme(wire) {
+  const combined = `${wire.headline} ${wire.summary} ${(wire.paragraphs || []).slice(0, 4).join(" ")}`;
+  let centralBank = null;
+  if (/\b(Federal Reserve|FOMC|Jerome Powell|Fed rate)\b/i.test(combined))
+    centralBank = "Federal Reserve";
+  else if (/\b(European Central Bank|ECB|Christine Lagarde)\b/i.test(combined))
+    centralBank = "European Central Bank";
+  else if (/\b(Bank of England|BoE|Andrew Bailey|MPC)\b/i.test(combined))
+    centralBank = "Bank of England";
+  else if (/\b(Bank of Japan|BoJ|Kazuo Ueda)\b/i.test(combined))
+    centralBank = "Bank of Japan";
+  else if (/\b(Reserve Bank of Australia|RBA)\b/i.test(combined))
+    centralBank = "Reserve Bank of Australia";
+  else if (/\b(Bank of Canada|BoC)\b/i.test(combined))
+    centralBank = "Bank of Canada";
+  else if (/\b(Swiss National Bank|SNB)\b/i.test(combined))
+    centralBank = "Swiss National Bank";
+  let companyOrIndex = null;
+  const companyMatch = combined.match(
+    /\b(Nvidia|NVDA|Apple|AAPL|Microsoft|MSFT|Tesla|TSLA|Amazon|AMZN|Alphabet|GOOGL|Meta|META|AMD|Intel|JPMorgan|Goldman Sachs|S&P 500|Nasdaq|Dow Jones|FTSE 100|DAX|Nikkei 225)\b/i
+  );
+  if (companyMatch)
+    companyOrIndex = companyMatch[1];
+  let macroMetric = null;
+  const metricMatch = combined.match(
+    /\b(CPI|consumer price index|PCE|core inflation|inflation|nonfarm payrolls|non-farm payrolls|NFP|unemployment|GDP|PMI|ISM|retail sales|Treasury yields|bond yields|interest rates?|tariffs?)\b/i
+  );
+  if (metricMatch)
+    macroMetric = metricMatch[1];
+  let transmissionChannel = null;
+  if (/\b(yield|treasury|bond|rate path|rate cut|rate hike)\b/i.test(combined)) {
+    transmissionChannel = "sovereign yields and policy rate pricing";
+  } else if (/\b(ETF|inflow|outflow|spot volume|funding|liquidation)\b/i.test(combined)) {
+    transmissionChannel = "spot ETF flows and derivatives positioning";
+  } else if (/\b(supply|OPEC|inventory|sanction|demand)\b/i.test(combined)) {
+    transmissionChannel = "supply-demand balances and energy pass-through";
+  } else if (/\b(earnings|guidance|margin|capex|revenue)\b/i.test(combined)) {
+    transmissionChannel = "corporate earnings guidance and valuation multiples";
+  } else if (/\b(dollar|DXY|currency|FX|exchange rate)\b/i.test(combined)) {
+    transmissionChannel = "currency cross-rates and US Dollar liquidity";
+  }
+  let subjectLabel = wire.primary_symbol || "Macro Markets";
+  if (companyOrIndex)
+    subjectLabel = companyOrIndex;
+  else if (centralBank)
+    subjectLabel = centralBank;
+  else if (/\b(gold|bullion|xau)\b/i.test(combined))
+    subjectLabel = "Gold (XAU/USD)";
+  else if (/\b(bitcoin|btc)\b/i.test(combined))
+    subjectLabel = "Bitcoin (BTC)";
+  else if (/\b(ethereum|eth)\b/i.test(combined))
+    subjectLabel = "Ethereum (ETH)";
+  else if (/\b(wti|brent|crude oil|oil price)\b/i.test(combined))
+    subjectLabel = "Crude Oil";
+  else if (/\b(eur\/usd|eurusd|euro)\b/i.test(combined))
+    subjectLabel = "EUR/USD";
+  else if (/\b(gbp\/usd|gbpusd|sterling|pound)\b/i.test(combined))
+    subjectLabel = "GBP/USD";
+  else if (/\b(usd\/jpy|usdjpy|yen)\b/i.test(combined))
+    subjectLabel = "USD/JPY";
+  return { subjectLabel, centralBank, companyOrIndex, macroMetric, transmissionChannel };
+}
+function extractSentencesFromWire(wire) {
+  const sourceBlocks = wire.paragraphs && wire.paragraphs.length > 0 ? wire.paragraphs : wire.full_body ? wire.full_body.split(/\n{2,}/) : [wire.summary];
+  const sentences = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const block of sourceBlocks) {
+    const cleanBlock = stripPublicAttribution(stripForbiddenTerms(block));
+    const split = cleanBlock.split(/(?<=[.!?])\s+(?=[A-Z0-9"'])/);
+    for (const raw of split) {
+      const s = raw.trim();
+      if (s.length < 35)
+        continue;
+      const key = s.toLowerCase().slice(0, 64);
+      if (seen.has(key))
+        continue;
+      seen.add(key);
+      sentences.push(s);
+    }
+  }
+  return sentences;
+}
+function buildTopicGroundedFaqs(opts) {
+  const { wire, relevantCal, theme, sentences } = opts;
+  const faqs = [];
+  const numericSentences = sentences.filter(
+    (s) => /\d+(?:\.\d+)?%|\$\d[\d,.]*|\b\d+(?:\.\d+)?\s*(?:bps|basis points|billion|million|trillion|barrels?|oz|yen|euros)\b/i.test(
+      s
+    )
+  );
+  if (sentences.length < 2 && numericSentences.length === 0 && relevantCal.length === 0) {
+    return [];
+  }
+  if (sentences.length >= 2) {
+    const coreAnswer = sentences.slice(0, 2).join(" ");
+    const q1 = theme.centralBank ? `What did the ${theme.centralBank} signal in this ${theme.macroMetric || "policy"} update?` : theme.companyOrIndex ? `What drove ${theme.companyOrIndex} in this market report?` : theme.macroMetric ? `What are the main findings from the latest ${theme.macroMetric} report for ${theme.subjectLabel}?` : `What is driving ${theme.subjectLabel} in the current briefing?`;
+    faqs.push({ question: q1, answer: coreAnswer });
+  }
+  if (numericSentences.length > 0) {
+    const figureAnswer = numericSentences.slice(0, 2).join(" ");
+    if (!faqs.some((f) => f.answer === figureAnswer)) {
+      faqs.push({
+        question: `What specific figures or market levels were cited for ${theme.subjectLabel}?`,
+        answer: figureAnswer
+      });
+    }
+  }
+  if (theme.transmissionChannel && sentences.length >= 3) {
+    const matchingParagraph = wire.paragraphs.find(
+      (p) => p.length >= 60 && /\b(yield|dollar|inflation|supply|demand|ETF|rate|margin|guidance|tariff|currency|spread|liquidity)\b/i.test(
+        p
+      ) && !faqs.some((f) => f.answer.includes(p.slice(0, 48)))
+    ) || sentences[2];
+    if (matchingParagraph && !faqs.some((f) => f.answer === matchingParagraph)) {
+      faqs.push({
+        question: `How are ${theme.transmissionChannel} linked to ${theme.subjectLabel} here?`,
+        answer: stripPublicAttribution(stripForbiddenTerms(matchingParagraph))
+      });
+    }
+  }
+  const matchedCal = relevantCal.filter((ev) => {
+    const ccy = ev.currency.toUpperCase();
+    return wire.currency_exposure.some((c) => c.toUpperCase().includes(ccy)) || theme.centralBank === "Federal Reserve" && ccy === "USD" || theme.centralBank === "European Central Bank" && ccy === "EUR" || theme.centralBank === "Bank of England" && ccy === "GBP" || theme.centralBank === "Bank of Japan" && ccy === "JPY";
+  });
+  if (matchedCal.length > 0) {
+    const calSummary = matchedCal.slice(0, 3).map(
+      (ev) => `${ev.title} (${ev.currency}, forecast: ${ev.forecast || "pending"}, prior: ${ev.previous || "N/A"})`
+    ).join("; ");
+    faqs.push({
+      question: `Which upcoming ${matchedCal[0].currency} economic releases could affect ${theme.subjectLabel} next?`,
+      answer: `Scheduled macro releases tied to this theme include: ${calSummary}.`
+    });
+  }
+  return faqs.slice(0, 4);
+}
 function buildDeterministicLongFormBrief(opts) {
   const sym = opts.wire.primary_symbol || "EURUSD";
   const cat = (opts.wire.category || "macro").toLowerCase();
+  const theme = detectArticleTheme(opts.wire);
+  const sentences = extractSentencesFromWire(opts.wire);
   const isCrypto = cat === "crypto" || /\b(BTC|ETH|SOL|CRYPTO|BITCOIN|ETHEREUM|TOKEN)\b/i.test(`${opts.wire.headline} ${sym}`);
-  const isEquities = cat === "indices" || /\b(SPX|NDX|NASDAQ|NVIDIA|STOCK|AI|EQUIT)\b/i.test(`${opts.wire.headline} ${sym}`);
+  const isEquities = cat === "indices" || /\b(SPX|NDX|NASDAQ|NVIDIA|AAPL|MSFT|STOCK|AI|EQUIT)\b/i.test(`${opts.wire.headline} ${sym}`);
   const isEnergy = /\b(WTI|OIL|BRENT|OPEC|CRUDE|ENERGY)\b/i.test(`${opts.wire.headline} ${sym}`);
   const isGold = cat === "gold" || /\b(XAU|GOLD|BULLION|METALS)\b/i.test(`${opts.wire.headline} ${sym}`);
-  const related = opts.wire.currency_exposure?.length ? opts.wire.currency_exposure.join(", ") : isCrypto ? "BTCUSD, ETHUSD, SOLUSD" : isEquities ? "SPX, NAS100, DXY" : isEnergy ? "WTI, BRENT, USDCAD" : `${sym}, DXY, EURUSD`;
-  const extractedParagraphBlock = opts.wire.paragraphs && opts.wire.paragraphs.length > 0 ? opts.wire.paragraphs.slice(0, 5).map((p) => stripForbiddenTerms(p)).join("\n\n") : stripForbiddenTerms(`${opts.wire.headline}. ${opts.wire.summary} ${opts.wire.full_body || ""}`.trim());
+  const related = opts.wire.currency_exposure?.length ? opts.wire.currency_exposure.join(", ") : isCrypto ? "BTCUSD, ETHUSD, SOLUSD" : isEquities ? "SPX, NAS100, USD" : isEnergy ? "WTI, BRENT, USDCAD" : `${sym}, USD`;
+  const extractedParagraphs = opts.wire.paragraphs && opts.wire.paragraphs.length > 0 ? opts.wire.paragraphs.slice(0, 12).map((p) => stripPublicAttribution(stripForbiddenTerms(p))).filter(Boolean) : [
+    stripPublicAttribution(
+      stripForbiddenTerms(`${opts.wire.headline}. ${opts.wire.summary} ${opts.wire.full_body || ""}`.trim())
+    )
+  ];
+  const extractedParagraphBlock = extractedParagraphs.join("\n\n");
   const relevantCal = opts.calendar.filter((ev) => {
     const text2 = `${ev.currency} ${ev.title}`.toUpperCase();
     return opts.wire.currency_exposure.some((c) => text2.includes(c.slice(0, 3).toUpperCase())) || ev.impact === "high";
   }).slice(0, 4);
   const calRows = relevantCal.length > 0 ? relevantCal.map(
     (ev) => `| ${ev.title} | ${ev.currency} | ${String(ev.impact).toUpperCase()} | ${ev.forecast || "Consensus Pending"} | ${ev.previous || "Prior Print"} |`
-  ).join("\n") : isCrypto ? `| US Spot ETF Institutional Net Inflows | BTC/ETH | HIGH | Flow Tracking | Exchange Reserve Shift |
-| Perpetual Futures 8h Funding & Basis | BTC/SOL | MEDIUM | Positive/Negative Skew | Open Interest Delta |` : isEquities ? `| Corporate Earnings & AI Capex Guidance | SPX/NDX | HIGH | Margin Trajectory | Forward Multiple Check |
-| US 10Y Treasury Auction & Term Premium | USD/SPX | HIGH | Bid-to-Cover Watch | Equity Duration Sensitivity |` : `| Sovereign Policy & Growth Release (${opts.seoHeadline.slice(0, 42)}) | ${sym} | HIGH | Data-Dependent | Prior Consensus Baseline |
-| Cross-Currency Yield Spread Differential | ${related.split(",")[0] || sym} | MEDIUM | Bond Market Pricing | Curve Steepening Watch |`;
-  const scenarioMatrix = isCrypto ? `| **BTCUSDT / Spot** | Sustained spot ETF net inflows & reclaiming prior intraday value area high | Funding over-crowding >0.05%/8h paired with US yield spike | Long/short liquidation cascade near clustered exchange leverage stops |
-| **ETHUSDT** | ETH/BTC ratio stabilizing with staking yield demand intact | Breakdown below weekly VWAP on broad risk-off dollar bid | Thin altcoin order-book depth outside US cash equity hours |
-| **SOLUSDT & Alts** | BTC holding range equilibrium while DEX/perp volumes expand | Sudden BTC drawdown flushing high-beta open interest | High slippage (>25 bps) on market orders during liquidation wicks |` : isEquities ? `| **NAS100 / Tech** | Mega-cap guidance beats paired with easing front-end real yields | Treasury yields breaking higher above monthly highs | Gap open volatility around US 09:30 EST equity bell |
-| **SPX (S&P 500)** | Advancing breadth & falling credit spreads confirming headline tone | Defensive sector rotation offsetting growth rallies | Late-day gamma rebalancing into 16:00 EST cash close |
-| **DXY (Dollar Index)** | Safe-haven liquidity bid if equity volatility spikes | Risk-on capital outflows into European & APAC benchmarks | Headline whiplash around Fed speaker schedules |` : isEnergy ? `| **WTI Crude Oil** | Inventory drawdowns or supply constraint reinforcing backwardation | Demand revision or quota expansion easing front-month tightness | Sudden geopolitical headline gaps exceeding tight intraday stops |
-| **USDCAD** | Softer crude pricing tightening Canadian terms of trade | Strong WTI impulse driving CAD inflows against US dollar | Correlated double risk when stacking oil + CAD crosses |` : isGold ? `| **XAUUSD (Gold)** | Falling 10Y real yields & steady sovereign demand holding structure | Rebound in real Treasury yields lifting opportunity cost | Opening spread expansion around Tier-1 data drops |
-| **DXY (US Dollar)** | Strong growth / sticky services data repricing rate path higher | Weakening labor or manufacturing data weighing on front-end yields | Two-way liquidity sweeps around daily pivot clusters |` : `| **${sym}** | Data beat or constructive policy guidance aligned with ${opts.wire.headline.slice(0, 38)} | Reversal in sovereign yield spreads negating initial impulse | Spread expansion during initial 90 seconds of headline digest |
-| **Related Crosses (${related})** | Broad regional growth confirmation across bond and FX curves | Divergent central bank rhetoric pinning pair in rangebound chop | Correlated USD exposure doubling net portfolio drawdown |`;
-  const faqs = [
-    {
-      question: `What are the core verified takeaways from "${opts.seoHeadline.slice(0, 64)}" for ${sym}?`,
-      answer: `${stripForbiddenTerms(opts.wire.summary || opts.wire.headline)} Traders monitoring ${sym} should weigh primary data surprises and spread liquidity before sizing directional positions.`
-    },
-    {
-      question: `How can ${sym} traders manage slippage and drawdown on this release?`,
-      answer: `Keep per-trade risk capped under 0.50% to 1.00% of equity, enforce a hard stop-loss (or isolated margin cap on Crypto perpetuals), and avoid stacking correlated pairs across ${related}.`
-    },
-    {
-      question: `How do session liquidity windows affect ${sym} execution on this theme?`,
-      answer: `Order-book depth concentrates during London and New York overlaps and thins sharply around Tier-1 releases; wait for spread normalization before committing full size.`
-    },
-    {
-      question: `How should traders size position exposure around ${sym} catalysts?`,
-      answer: isCrypto ? `Compute exact coin units, isolated liquidation distance, and funding drag before allocating capital.` : `Compute exact lot sizes strictly from ATR stop-loss distance and enforce a strict hard stop under 1.0% equity risk.`
-    }
-  ];
-  const markdown = `## Market Dispatch & Key Catalyst Facts
+  ).join("\n") : isCrypto ? `| Spot ETF Net Flows & Institutional Custody | ${related} | HIGH | Flow Tracking | Exchange Balance Shift |
+| Perpetual Futures 8h Funding & Basis | ${sym} | MEDIUM | Skew Monitoring | Open Interest Delta |` : isEquities ? `| Corporate Earnings & Guidance Sensitivity | ${theme.companyOrIndex || sym} | HIGH | Margin Trajectory | Forward Multiple Check |
+| US 10Y Treasury Yield & Term Premium | USD / ${sym} | HIGH | Auction Demand | Equity Duration Pricing |` : `| ${theme.macroMetric || theme.centralBank || "Macro Policy"} Catalyst Watch | ${sym} | HIGH | Data-Dependent | Prior Release Baseline |
+| Sovereign Yield Spread Pricing | ${related.split(",")[0] || sym} | MEDIUM | Rate Path Expectations | Curve Steepening Check |`;
+  const keyFactBullets = sentences.slice(0, 5).map((s) => `- ${s}`).join("\n");
+  const scenarioMatrix = isCrypto ? `| **${sym} / Spot** | Sustained spot demand and stable ETF inflows holding intraday structure | Reversal in risk appetite paired with rising US real yields | Leverage funding spikes creating sharp liquidation wicks |
+| **ETHUSD** | Constructive ETH/BTC relative stability with steady on-chain demand | Break below weekly VWAP on broad risk-off dollar strength | Thinner altcoin order-book depth outside US equity hours |` : isEquities ? `| **${theme.companyOrIndex || "SPX / NDX"}** | Constructive earnings breadth and easing front-end Treasury yields | Treasury yields breaking above recent resistance capping multiples | Cash-open gap volatility around 09:30 EST equity bell |
+| **USD / Treasury Curve** | Safe-haven liquidity bid if equity volatility expands | Risk-on rotation supporting global equity benchmarks | Macro speaker headlines shifting terminal rate pricing |` : isEnergy ? `| **WTI / Brent Crude** | Tight physical inventories or supply restraint supporting prompt backwardation | Demand downgrades or higher output easing front-month tightness | Geopolitical headline gaps across illiquid session transitions |
+| **USDCAD** | Softer crude pricing weighing on Canadian terms of trade | Strong energy impulse supporting CAD cross inflows | Overlapping crude and CAD exposure amplifying net risk |` : isGold ? `| **XAUUSD (Gold)** | Softer US real yields and steady sovereign bullion demand holding structure | Rebound in 10Y real Treasury yields raising non-yielding carry cost | Top-of-book spread widening around Tier-1 inflation prints |
+| **USD / DXY** | Resilient US growth data lifting front-end rate expectations | Soft labor or disinflation surprises compressing dollar yields | Two-way liquidity sweeps around scheduled policy events |` : `| **${sym}** | Macro data or ${theme.centralBank || "policy"} tone reinforcing directional repricing | Sovereign yield spread reversal invalidating initial impulse | Transient spread widening immediately after headline release |
+| **Related (${related})** | Cross-market confirmation across sovereign bonds and G10 FX | Divergent policy commentary pinning pairs in rangebound chop | Correlated USD leg concentration increasing portfolio variance |`;
+  const faqs = buildTopicGroundedFaqs({
+    wire: opts.wire,
+    relevantCal,
+    theme,
+    sentences
+  });
+  const markdown = `## Market Dispatch & Verified Catalyst Facts
 
 ${extractedParagraphBlock}
+
+## Key Extracted Facts & Market Focus (${theme.subjectLabel})
+
+${keyFactBullets || `- ${stripPublicAttribution(stripForbiddenTerms(opts.wire.summary || opts.wire.headline))}`}
+
+Primary focus: **${theme.subjectLabel}**${theme.centralBank ? ` \xB7 Policy Entity: **${theme.centralBank}**` : ""}${theme.macroMetric ? ` \xB7 Macro Driver: **${theme.macroMetric}**` : ""}${theme.transmissionChannel ? ` \xB7 Transmission: **${theme.transmissionChannel}**` : ""}.
 
 ## Macro Context & Scheduled Releases (${sym})
 
@@ -14493,58 +15186,55 @@ ${extractedParagraphBlock}
 | :--- | :--- | :--- | :--- | :--- |
 ${calRows}
 
-## Scenario & Liquidity Matrix (${related})
+## Cross-Asset Sensitivity Matrix (${related})
 
-| Instrument | Bullish Continuation Context | Bearish Invalidation Condition | Primary Execution Hazard |
+| Instrument | Constructive Continuation Context | Invalidation Condition | Primary Execution Hazard |
 | :--- | :--- | :--- | :--- |
 ${scenarioMatrix}
 
-## Intraday Volatility & Risk Management Checklist (${sym})
+## Risk & Volatility Considerations (${theme.subjectLabel})
 
-Before executing around **${sym}** volatility:
-- Measure exact ${isCrypto ? "coin size, isolated liquidation buffer, and perpetual funding carry" : "lot sizes and pip exposure relative to daily ATR expansion"}.
-- Enforce an explicit hard stop-loss and avoid stacking correlated currency legs ahead of Tier-1 policy releases.
-- Monitor London/New York top-of-book spreads before routing market orders.
-
-## Frequently Asked Questions
-
-${faqs.map(
-    (f) => `### ${f.question}
-
-${f.answer}`
-  ).join("\n\n")}
+When evaluating **${theme.subjectLabel}** around this development:
+- Size exposure conservatively relative to prevailing ${isCrypto ? "realized volatility and perpetual funding carry" : isEquities ? "index ATR and cash-session gap risk" : "daily ATR range and top-of-book spread depth"}.
+- Avoid stacking tightly correlated positions across ${related} without tracking net aggregate risk.
+- Wait for initial headline spread normalization before committing full execution size.
 
 ---
 *Regulatory Notice: IFXTrades publishes quantitative market research, execution software, and broker infrastructure metrics for educational and systematic analysis. We do not hold client funds, execute retail orders, or provide personalized investment advice.*`;
   return { markdown, faqs };
 }
 async function draftWithAiWaterfall(opts) {
+  const focusAssets = Array.from(
+    new Set([opts.wire.primary_symbol, ...opts.wire.currency_exposure || []].filter(Boolean))
+  ).slice(0, 4).join(", ");
   const prompt = `You are on the IFXTrades (Est. 2018) Senior Market Research & Editorial Desk.
-Write an original, deeply researched 1,500-word institutional Forex, Commodities & Crypto market briefing based STRICTLY on these verified facts:
+Write an original, deeply researched institutional market briefing based STRICTLY on these verified facts:
 
 HEADLINE: ${opts.wire.headline}
 SUMMARY: ${opts.wire.summary}
-DETAIL: ${(opts.wire.full_body || "").slice(0, 1800)}
+DETAIL: ${(opts.wire.full_body || "").slice(0, 3600)}
 SEARCH TOPIC FOCUS: ${opts.topic}
 PRIMARY SYMBOL: ${opts.wire.primary_symbol}
-UPCOMING CALENDAR CONTEXT: ${opts.calendar.slice(0, 4).map((c) => `${c.title} (${c.currency}, ${c.impact})`).join("; ") || "FOMC/CPI policy watch"}
+RELEVANT ASSETS: ${focusAssets || opts.wire.primary_symbol}
+UPCOMING CALENDAR CONTEXT: ${opts.calendar.slice(0, 4).map((c) => `${c.title} (${c.currency}, ${c.impact})`).join("; ") || "None directly matched"}
 
 STRICT RULES:
-- Length: 1,400 to 2,100 words. Write like a seasoned human markets journalist on an institutional trading desk. Zero filler, zero personal bylines or author credits, zero "not X but Y" phrasing, zero words like "delve", "unlock", "supercharge", "landscape", or "AI-powered".
-- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, or personal names.
-- Include a Markdown data table comparing macro catalysts AND a multi-asset scenario matrix (${opts.wire.primary_symbol}, DXY, EURUSD, XAUUSD, BTCUSD) with explicit invalidation conditions.
-- Include a pure Risk Math & Execution Discipline section covering ATR stop distance, session liquidity depth, and invalidation rules (zero promotional product CTAs, zero external source or publisher credits).
+- Length: 1,100 to 1,900 words. Write like a seasoned human markets journalist on an institutional trading desk. Zero filler, zero personal bylines or author credits, zero "not X but Y" phrasing, zero words like "delve", "unlock", "supercharge", "landscape", or "AI-powered".
+- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, "Source:", or personal names.
+- Include a Markdown data table comparing relevant catalysts AND a cross-asset scenario matrix strictly covering ONLY relevant assets (${focusAssets || opts.wire.primary_symbol}) with explicit invalidation conditions.
+- Do NOT invent generic EURUSD/XAUUSD slippage or London/NY overlap boilerplate FAQs unless the story is specifically about those pairs/sessions. Generate 2 to 4 FAQs strictly tied to this article's actual asset/central-bank/company/macro entities and extracted numbers, or return [] if no specific factual Q&A pairs apply.
+- Do NOT include a "## Frequently Asked Questions" section inside the markdown string (put FAQs strictly in the "faqs" array).
 - Respond ONLY in raw JSON matching:
 {
   "title": "Search-friendly concise headline under 68 chars",
   "summary": "140-160 character meta description",
-  "markdown": "Full 1400-2100 word Markdown article with ## H2 sections and tables",
+  "markdown": "Full Markdown article with ## H2 sections and tables",
   "faqs": [{ "question": "...", "answer": "..." }]
 }`;
   try {
     const res = await runFreeAiWaterfall({
       userPrompt: prompt,
-      systemPrompt: "You are a factual institutional macro market writer. Return strict valid JSON only. Never invent prices or promise guaranteed returns.",
+      systemPrompt: "You are a factual institutional macro market writer. Return strict valid JSON only. Never invent prices, never emit generic unrelated boilerplate FAQs, and never credit external publishers.",
       maxTokens: 3200,
       temperature: 0.25,
       jsonMode: true
@@ -14553,15 +15243,18 @@ STRICT RULES:
       return null;
     const rawJson = res.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
     const parsed = JSON.parse(rawJson);
-    if (!parsed?.title || !parsed?.markdown || countWords(String(parsed.markdown)) < 900) {
+    if (!parsed?.title || !parsed?.markdown || countWords(String(parsed.markdown)) < 650) {
       return null;
     }
-    const faqs = Array.isArray(parsed.faqs) ? parsed.faqs.filter((f) => f && typeof f.question === "string" && typeof f.answer === "string").slice(0, 6) : [];
+    const faqs = Array.isArray(parsed.faqs) ? parsed.faqs.filter((f) => f && typeof f.question === "string" && typeof f.answer === "string").map((f) => ({
+      question: stripPublicAttribution(stripForbiddenTerms(String(f.question))),
+      answer: stripPublicAttribution(stripForbiddenTerms(String(f.answer)))
+    })).filter((f) => !hasGenericBoilerplateFaqs([f])).slice(0, 5) : [];
     return {
-      title: stripForbiddenTerms(String(parsed.title)).slice(0, 80),
-      summary: stripForbiddenTerms(String(parsed.summary || opts.wire.summary)).slice(0, 220),
-      markdown: String(parsed.markdown),
-      faqs: faqs.length >= 4 ? faqs : []
+      title: stripPublicAttribution(stripForbiddenTerms(String(parsed.title))).slice(0, 80),
+      summary: stripPublicAttribution(stripForbiddenTerms(String(parsed.summary || opts.wire.summary))).slice(0, 220),
+      markdown: stripMarkdownFaqHeading(stripPublicAttribution(String(parsed.markdown))),
+      faqs
     };
   } catch {
     return null;
@@ -14597,27 +15290,24 @@ async function generateAndPublishSeoNewsBatch(maxArticles = 6) {
     const seoTitle = aiDraft?.title || stripForbiddenTerms(wire.headline).slice(0, 72);
     const fallback = buildDeterministicLongFormBrief({ wire, calendar, seoHeadline: seoTitle });
     const rawMarkdown = aiDraft && aiDraft.markdown ? aiDraft.markdown : fallback.markdown;
-    const finalFaqs = aiDraft && aiDraft.faqs.length >= 4 ? aiDraft.faqs : fallback.faqs;
-    const humanized = applyHumanizerPass(stripForbiddenTerms(rawMarkdown));
+    const finalFaqs = aiDraft ? aiDraft.faqs : fallback.faqs;
+    const humanized = applyHumanizerPass(
+      stripMarkdownFaqHeading(stripPublicAttribution(stripForbiddenTerms(rawMarkdown)))
+    );
     const gate = evaluateSeoQualityGate({
       title: seoTitle,
       markdown: humanized.cleanedText,
       faqs: finalFaqs
     });
-    const rawImg = wire.image_url && (/^https?:\/\//i.test(wire.image_url) || wire.image_url.startsWith("/")) && wire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" ? wire.image_url : null;
-    const resolvedImg = rawImg ? { imageUrl: rawImg } : await resolveTopicEditorialImage(
+    const rawImg = wire.image_url && (/^https?:\/\//i.test(wire.image_url) || wire.image_url.startsWith("/")) && !wire.image_url.startsWith("/api/og/blog") ? wire.image_url : null;
+    const resolvedImg = rawImg ? { imageUrl: rawImg } : (process.env.UNSPLASH_ACCESS_KEY || "").trim() ? await resolveTopicEditorialImage(
       wire.category || "macro",
       seoTitle,
       wire.primary_symbol,
-      wire.source_name
+      "IFXTrades Market Desk"
     ).catch(() => ({
-      imageUrl: buildDynamicNewsCoverUrl({
-        headline: seoTitle,
-        category: wire.category || "macro",
-        symbol: wire.primary_symbol,
-        source: wire.source_name
-      })
-    }));
+      imageUrl: getDeterministicCategoryWebp(wire.category || "macro", seoTitle)
+    })) : { imageUrl: getDeterministicCategoryWebp(wire.category || "macro", seoTitle) };
     const inferredBias = /\b(rally|surge|gain|jump|hawkish|beat|rise)\b/i.test(wire.headline) ? "BULLISH" : /\b(drop|plunge|slide|dovish|miss|fall|cut)\b/i.test(wire.headline) ? "BEARISH" : "NEUTRAL";
     const id = `seo_${crypto6.randomUUID()}`;
     const publishedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -14655,14 +15345,9 @@ async function generateAndPublishSeoNewsBatch(maxArticles = 6) {
             wire.primary_symbol || "XAUUSD",
             wire.impact || "HIGH",
             inferredBias,
-            resolvedImg.imageUrl || buildDynamicNewsCoverUrl({
-              headline: seoTitle,
-              category: wire.category || "macro",
-              symbol: wire.primary_symbol,
-              source: wire.source_name
-            }),
-            wire.source_name || "IFXTrades Quantitative Desk",
-            wire.source_url || null,
+            resolvedImg.imageUrl || getDeterministicCategoryWebp(wire.category || "macro", seoTitle),
+            "IFXTrades Market Desk",
+            null,
             humanized.cleanedText,
             JSON.stringify(finalFaqs),
             keywords.join(", "),
@@ -14716,6 +15401,76 @@ async function generateAndPublishSeoNewsBatch(maxArticles = 6) {
   }
   return { created, published, drafts, urls: publishedUrls };
 }
+function mapStoredRowToRecord(row, fallbackSlug) {
+  const slug = String(row.slug || fallbackSlug);
+  const title = stripPublicAttribution(stripForbiddenTerms(String(row.title || "")));
+  const summary = stripPublicAttribution(stripForbiddenTerms(String(row.summary || "")));
+  const category = String(row.category || "macro");
+  const primarySymbol = String(row.primary_symbol || "XAUUSD");
+  const cleanMarkdown = stripMarkdownFaqHeading(
+    stripPublicAttribution(stripForbiddenTerms(String(row.markdown_body || "")))
+  );
+  let rawFaqs = [];
+  try {
+    const parsed = JSON.parse(String(row.faqs_json || "[]"));
+    if (Array.isArray(parsed))
+      rawFaqs = parsed;
+  } catch {
+    rawFaqs = [];
+  }
+  let faqs = rawFaqs.filter((f) => f && typeof f.question === "string" && typeof f.answer === "string").map((f) => ({
+    question: stripPublicAttribution(stripForbiddenTerms(f.question)),
+    answer: stripPublicAttribution(stripForbiddenTerms(f.answer))
+  }));
+  if (hasGenericBoilerplateFaqs(faqs)) {
+    const paragraphs = cleanMarkdown.split(/\n{2,}/).filter((p) => !p.startsWith("#") && !p.startsWith("|") && !p.startsWith("---") && p.length >= 45);
+    const pseudoWire = {
+      id: String(row.source_wire_id || row.id || slug),
+      headline: title,
+      summary,
+      full_body: cleanMarkdown,
+      paragraphs,
+      category,
+      currency_exposure: [primarySymbol],
+      primary_symbol: primarySymbol,
+      impact: String(row.impact || "HIGH"),
+      source_name: "IFXTrades Market Desk",
+      source_url: "",
+      image_url: "",
+      image_attribution: "",
+      published_at: String(row.published_at || (/* @__PURE__ */ new Date()).toISOString())
+    };
+    faqs = buildTopicGroundedFaqs({
+      wire: pseudoWire,
+      relevantCal: [],
+      theme: detectArticleTheme(pseudoWire),
+      sentences: extractSentencesFromWire(pseudoWire)
+    });
+  }
+  const rawImg = row.image_url ? String(row.image_url) : "";
+  const imageUrl = rawImg && !rawImg.startsWith("/api/og/blog") ? rawImg : getDeterministicCategoryWebp(category, title || slug);
+  return {
+    id: String(row.id || slug),
+    slug,
+    source_wire_id: row.source_wire_id ? String(row.source_wire_id) : null,
+    title,
+    summary,
+    category,
+    primary_symbol: primarySymbol,
+    impact: String(row.impact || "HIGH"),
+    bias: String(row.bias || "NEUTRAL"),
+    image_url: imageUrl,
+    source_name: "IFXTrades Market Desk",
+    source_url: null,
+    markdown_body: cleanMarkdown,
+    faqs,
+    keywords: String(row.keywords_csv || "").split(",").map((k) => k.trim()).filter(Boolean),
+    quality_score: Number(row.quality_score || 80),
+    word_count: Number(row.word_count || countWords(cleanMarkdown)),
+    status: String(row.status || "published"),
+    published_at: String(row.published_at || (/* @__PURE__ */ new Date()).toISOString())
+  };
+}
 async function listPublishedSeoNewsArticles(limit = 30) {
   const client = await ensureSeoNewsSchema();
   const out = [];
@@ -14731,38 +15486,7 @@ async function listPublishedSeoNewsArticles(limit = 30) {
         if (!slug || seen.has(slug))
           continue;
         seen.add(slug);
-        let faqs = [];
-        try {
-          faqs = JSON.parse(String(row.faqs_json || "[]"));
-        } catch {
-          faqs = [];
-        }
-        out.push({
-          id: String(row.id || slug),
-          slug,
-          source_wire_id: row.source_wire_id ? String(row.source_wire_id) : null,
-          title: String(row.title || ""),
-          summary: String(row.summary || ""),
-          category: String(row.category || "macro"),
-          primary_symbol: String(row.primary_symbol || "XAUUSD"),
-          impact: String(row.impact || "HIGH"),
-          bias: String(row.bias || "NEUTRAL"),
-          image_url: row.image_url && String(row.image_url) !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" ? String(row.image_url) : buildDynamicNewsCoverUrl({
-            headline: String(row.title || row.slug || "IFXTrades Desk Briefing"),
-            category: String(row.category || "macro"),
-            symbol: String(row.primary_symbol || "XAUUSD"),
-            source: String(row.source_name || "IFXTrades Quantitative Desk")
-          }),
-          source_name: String(row.source_name || "IFXTrades Quantitative Desk"),
-          source_url: row.source_url ? String(row.source_url) : null,
-          markdown_body: String(row.markdown_body || ""),
-          faqs,
-          keywords: String(row.keywords_csv || "").split(",").map((k) => k.trim()).filter(Boolean),
-          quality_score: Number(row.quality_score || 80),
-          word_count: Number(row.word_count || 1400),
-          status: "published",
-          published_at: String(row.published_at || (/* @__PURE__ */ new Date()).toISOString())
-        });
+        out.push(mapStoredRowToRecord(row, slug));
       }
     } catch {
     }
@@ -14781,39 +15505,7 @@ async function getSeoNewsArticleBySlugOrWireId(idOrSlug) {
         args: [clean, clean, clean]
       });
       if (rs.rows.length > 0) {
-        const row = rs.rows[0];
-        let faqs = [];
-        try {
-          faqs = JSON.parse(String(row.faqs_json || "[]"));
-        } catch {
-          faqs = [];
-        }
-        return {
-          id: String(row.id || clean),
-          slug: String(row.slug || clean),
-          source_wire_id: row.source_wire_id ? String(row.source_wire_id) : null,
-          title: String(row.title || ""),
-          summary: String(row.summary || ""),
-          category: String(row.category || "macro"),
-          primary_symbol: String(row.primary_symbol || "XAUUSD"),
-          impact: String(row.impact || "HIGH"),
-          bias: String(row.bias || "NEUTRAL"),
-          image_url: row.image_url && String(row.image_url) !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" ? String(row.image_url) : buildDynamicNewsCoverUrl({
-            headline: String(row.title || row.slug || "IFXTrades Desk Briefing"),
-            category: String(row.category || "macro"),
-            symbol: String(row.primary_symbol || "XAUUSD"),
-            source: String(row.source_name || "IFXTrades Quantitative Desk")
-          }),
-          source_name: String(row.source_name || "IFXTrades Quantitative Desk"),
-          source_url: row.source_url ? String(row.source_url) : null,
-          markdown_body: String(row.markdown_body || ""),
-          faqs,
-          keywords: String(row.keywords_csv || "").split(",").map((k) => k.trim()).filter(Boolean),
-          quality_score: Number(row.quality_score || 80),
-          word_count: Number(row.word_count || 1400),
-          status: String(row.status || "published"),
-          published_at: String(row.published_at || (/* @__PURE__ */ new Date()).toISOString())
-        };
+        return mapStoredRowToRecord(rs.rows[0], clean);
       }
     } catch {
     }
@@ -14822,24 +15514,34 @@ async function getSeoNewsArticleBySlugOrWireId(idOrSlug) {
     const { data } = await supabaseAdmin.from("content_posts").select("*").eq("slug", clean).eq("status", "published").maybeSingle();
     if (data && data.title) {
       const meta = data.metadata || {};
+      const title = stripPublicAttribution(stripForbiddenTerms(String(data.title)));
+      const category = String(data.category || "macro");
+      const rawContent = stripMarkdownFaqHeading(
+        stripPublicAttribution(stripForbiddenTerms(String(data.content || "")))
+      );
+      const rawFaqs = Array.isArray(meta.faqs) ? meta.faqs : [];
+      const cleanFaqs = hasGenericBoilerplateFaqs(rawFaqs) ? [] : rawFaqs;
+      const featuredImg = data.featured_image ? String(data.featured_image) : "";
       return {
         id: String(data.id || clean),
         slug: String(data.slug || clean),
         source_wire_id: meta.source_wire_id || null,
-        title: String(data.title),
-        summary: String(meta.bold_headline || String(data.content || "").slice(0, 180)),
-        category: String(data.category || "macro"),
+        title,
+        summary: stripPublicAttribution(
+          stripForbiddenTerms(String(meta.bold_headline || rawContent.slice(0, 180)))
+        ),
+        category,
         primary_symbol: String(meta.primary_symbol || "XAUUSD"),
         impact: meta.impact || "HIGH",
         bias: meta.bias || "NEUTRAL",
-        image_url: String(data.featured_image || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"),
-        source_name: "IFXTrades Quantitative Desk",
+        image_url: featuredImg && !featuredImg.startsWith("/api/og/blog") ? featuredImg : getDeterministicCategoryWebp(category, title),
+        source_name: "IFXTrades Market Desk",
         source_url: null,
-        markdown_body: String(data.content || ""),
-        faqs: Array.isArray(meta.faqs) ? meta.faqs : [],
+        markdown_body: rawContent,
+        faqs: cleanFaqs,
         keywords: [],
         quality_score: Number(meta.quality_score || 80),
-        word_count: Number(meta.word_count || countWords(String(data.content || ""))),
+        word_count: Number(meta.word_count || countWords(rawContent)),
         status: "published",
         published_at: String(data.published_at || data.created_at || (/* @__PURE__ */ new Date()).toISOString())
       };
@@ -14848,63 +15550,191 @@ async function getSeoNewsArticleBySlugOrWireId(idOrSlug) {
   }
   return null;
 }
+async function fastDirectHtmlExtract(url) {
+  if (!url || !/^https?:\/\//i.test(url))
+    return null;
+  try {
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      headers: {
+        "User-Agent": FAST_REALISTIC_UA,
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9"
+      },
+      signal: AbortSignal.timeout(3800)
+    });
+    if (!res.ok)
+      return null;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (!ct.includes("text/html") && !ct.includes("application/xhtml")) {
+      if (res.body)
+        res.body.cancel().catch(() => {
+        });
+      return null;
+    }
+    const html = (await res.text()).slice(0, 5e5);
+    if (!html)
+      return null;
+    const $ = loadHtml2(html);
+    const ogCandidates = [
+      $('meta[property="og:image:secure_url"]').attr("content") || "",
+      $('meta[property="og:image"]').attr("content") || "",
+      $('meta[name="twitter:image"]').attr("content") || "",
+      $('meta[name="twitter:image:src"]').attr("content") || ""
+    ];
+    let imageUrl;
+    for (const rawOg of ogCandidates) {
+      const trimmed = rawOg.trim();
+      if (!trimmed)
+        continue;
+      try {
+        const resolved = new URL(trimmed, res.url || url).toString();
+        if (resolved.startsWith("https://") && !/logo|avatar|favicon|pixel|1x1|\.svg/i.test(resolved)) {
+          imageUrl = resolved;
+          break;
+        }
+      } catch {
+      }
+    }
+    $("script, style, noscript, nav, footer, header, aside, form, figure, figcaption").remove();
+    const articleNodes = $(
+      "article p, [itemprop='articleBody'] p, .article-body p, .article__body p, .post-content p, .entry-content p, main p, [role='main'] p"
+    );
+    const targetNodes = articleNodes.length >= 3 ? articleNodes : $("p");
+    const paragraphs = [];
+    const seen = /* @__PURE__ */ new Set();
+    targetNodes.each((_, el) => {
+      if (paragraphs.length >= 12)
+        return false;
+      const txt = stripPublicAttribution(stripForbiddenTerms(sanitizeEditorialText($(el).text(), 2e3)));
+      if (txt.length < 40)
+        return;
+      if (/^(?:read more|continue reading|sign up|subscribe|copyright|all rights reserved|cookie|advertisement)/i.test(txt)) {
+        return;
+      }
+      if (containsForbiddenBranding(txt))
+        return;
+      const key = txt.toLowerCase().slice(0, 72);
+      if (seen.has(key))
+        return;
+      seen.add(key);
+      paragraphs.push(txt);
+    });
+    if (paragraphs.length === 0 && !imageUrl)
+      return null;
+    return { paragraphs, imageUrl };
+  } catch {
+    return null;
+  }
+}
+async function extractRichSourceFacts(url, headline, summary) {
+  if (!url || !/^https?:\/\//i.test(url))
+    return null;
+  const directPromise = fastDirectHtmlExtract(url);
+  const tinyfishPromise = (process.env.TINYFISH_API_KEY || "").trim() ? extractJournalismFromUrl(url, headline, summary).catch(() => null) : Promise.resolve(null);
+  const outcome = await Promise.race([
+    Promise.allSettled([directPromise, tinyfishPromise]),
+    new Promise((resolve) => setTimeout(() => resolve(null), 4500))
+  ]);
+  if (!outcome) {
+    return null;
+  }
+  const direct = outcome[0].status === "fulfilled" ? outcome[0].value : null;
+  const tiny = outcome[1].status === "fulfilled" ? outcome[1].value : null;
+  const directParas = direct?.paragraphs || [];
+  const tinyParas = (tiny?.paragraphs || []).map(
+    (p) => stripPublicAttribution(stripForbiddenTerms(p))
+  );
+  const bestParagraphs = tinyParas.length > directParas.length ? tinyParas : directParas;
+  const bestImage = direct?.imageUrl || tiny?.imageUrl;
+  if (bestParagraphs.length === 0 && !bestImage)
+    return null;
+  return {
+    paragraphs: bestParagraphs.slice(0, 12),
+    imageUrl: bestImage
+  };
+}
 async function ensureRichBriefingForWireItem(wire) {
   const existing = await getSeoNewsArticleBySlugOrWireId(wire.id).catch(() => null);
-  if (existing && existing.word_count >= 650) {
+  if (existing && existing.word_count >= 650 && !hasGenericBoilerplateFaqs(existing.faqs)) {
     return existing;
   }
-  let enrichedWire = wire;
-  if ((!wire.full_body || wire.full_body.length < 600) && wire.source_url) {
-    const extracted = await Promise.race([
-      extractJournalismFromUrl(wire.source_url, wire.headline, wire.summary).catch(() => null),
-      new Promise((resolve) => setTimeout(() => resolve(null), 2600))
-    ]);
+  let enrichedWire = {
+    ...wire,
+    headline: stripPublicAttribution(stripForbiddenTerms(wire.headline)),
+    summary: stripPublicAttribution(stripForbiddenTerms(wire.summary)),
+    paragraphs: (wire.paragraphs || []).map((p) => stripPublicAttribution(stripForbiddenTerms(p))),
+    full_body: stripPublicAttribution(stripForbiddenTerms(wire.full_body || "")),
+    image_attribution: ""
+  };
+  if ((!enrichedWire.full_body || enrichedWire.full_body.length < 1200 || enrichedWire.paragraphs.length < 5) && enrichedWire.source_url) {
+    const extracted = await extractRichSourceFacts(
+      enrichedWire.source_url,
+      enrichedWire.headline,
+      enrichedWire.summary
+    ).catch(() => null);
     if (extracted && extracted.paragraphs.length >= 2) {
-      const mergedParagraphs = Array.from(/* @__PURE__ */ new Set([...extracted.paragraphs, ...wire.paragraphs])).slice(0, 8);
+      const mergedParagraphs = Array.from(
+        /* @__PURE__ */ new Set([...extracted.paragraphs, ...enrichedWire.paragraphs])
+      ).slice(0, 12);
+      const currentImg = enrichedWire.image_url;
+      const isGenericCurrent = !currentImg || currentImg.startsWith("/generated/blogs/") || currentImg.startsWith("/api/og/blog");
       enrichedWire = {
-        ...wire,
+        ...enrichedWire,
         paragraphs: mergedParagraphs,
         full_body: mergedParagraphs.join("\n\n"),
-        image_url: wire.image_url && wire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" ? wire.image_url : extracted.imageUrl || wire.image_url
+        image_url: isGenericCurrent && extracted.imageUrl ? extracted.imageUrl : currentImg
       };
     }
   }
   const calendar = await getLiveEconomicCalendar(false).catch(() => []);
-  const seoHeadline = stripForbiddenTerms(enrichedWire.headline).slice(0, 76);
-  const { markdown, faqs } = buildDeterministicLongFormBrief({
+  const seoHeadline = stripPublicAttribution(stripForbiddenTerms(enrichedWire.headline)).slice(0, 76);
+  let aiDraft = null;
+  if (hasConfiguredFreeAiKey()) {
+    aiDraft = await Promise.race([
+      draftWithAiWaterfall({
+        wire: enrichedWire,
+        calendar,
+        topic: enrichedWire.headline
+      }).catch(() => null),
+      new Promise((resolve) => setTimeout(() => resolve(null), 5e3))
+    ]);
+  }
+  const fallback = buildDeterministicLongFormBrief({
     wire: enrichedWire,
     calendar,
-    seoHeadline
+    seoHeadline: aiDraft?.title || seoHeadline
   });
-  const humanized = applyHumanizerPass(stripForbiddenTerms(markdown));
-  const wordCount = humanized.cleanedText.trim().split(/\s+/).filter(Boolean).length;
+  const rawMarkdown = aiDraft && aiDraft.markdown ? aiDraft.markdown : fallback.markdown;
+  const finalTitle = stripPublicAttribution(stripForbiddenTerms(aiDraft?.title || seoHeadline)).slice(0, 80);
+  const finalFaqs = aiDraft ? aiDraft.faqs : fallback.faqs;
+  const humanized = applyHumanizerPass(
+    stripMarkdownFaqHeading(stripPublicAttribution(stripForbiddenTerms(rawMarkdown)))
+  );
+  const wordCount = countWords(humanized.cleanedText);
   const baseSlug = slugifyHeadline(enrichedWire.headline) || `brief-${enrichedWire.id.slice(0, 12)}`;
-  const imageUrl = enrichedWire.image_url && enrichedWire.image_url !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" ? enrichedWire.image_url : buildDynamicNewsCoverUrl({
-    headline: seoHeadline,
-    category: enrichedWire.category,
-    symbol: enrichedWire.primary_symbol,
-    source: enrichedWire.source_name
-  });
+  const imageUrl = enrichedWire.image_url && !enrichedWire.image_url.startsWith("/api/og/blog") ? enrichedWire.image_url : getDeterministicCategoryWebp(enrichedWire.category, finalTitle);
   const inferredBias = /\b(rally|surge|gain|jump|hawkish|beat|rise)\b/i.test(enrichedWire.headline) ? "BULLISH" : /\b(drop|plunge|slide|dovish|miss|fall|cut)\b/i.test(enrichedWire.headline) ? "BEARISH" : "NEUTRAL";
   const record = {
     id: `seo_${enrichedWire.id.slice(0, 24)}`,
     slug: baseSlug,
     source_wire_id: enrichedWire.id,
-    title: seoHeadline,
-    summary: stripForbiddenTerms(enrichedWire.summary || seoHeadline).slice(0, 220),
+    title: finalTitle,
+    summary: stripPublicAttribution(stripForbiddenTerms(aiDraft?.summary || enrichedWire.summary || finalTitle)).slice(0, 220),
     category: enrichedWire.category || "macro",
     primary_symbol: enrichedWire.primary_symbol || "XAUUSD",
     impact: enrichedWire.impact || "HIGH",
     bias: inferredBias,
     image_url: imageUrl,
-    source_name: enrichedWire.source_name || "IFXTrades Quantitative Desk",
-    source_url: enrichedWire.source_url || null,
+    source_name: "IFXTrades Market Desk",
+    source_url: null,
     markdown_body: humanized.cleanedText,
-    faqs,
+    faqs: finalFaqs,
     keywords: Array.from(
       /* @__PURE__ */ new Set([enrichedWire.primary_symbol || "XAUUSD", ...enrichedWire.currency_exposure || [], enrichedWire.category || "macro"])
     ).slice(0, 8),
-    quality_score: 86,
+    quality_score: 88,
     word_count: wordCount,
     status: "published",
     published_at: enrichedWire.published_at || (/* @__PURE__ */ new Date()).toISOString()
@@ -14913,7 +15743,7 @@ async function ensureRichBriefingForWireItem(wire) {
     if (!client)
       return;
     await client.execute({
-      sql: `INSERT OR IGNORE INTO seo_news_articles (
+      sql: `INSERT OR REPLACE INTO seo_news_articles (
           id, slug, source_wire_id, title, summary, category, primary_symbol,
           impact, bias, image_url, source_name, source_url, markdown_body,
           faqs_json, keywords_csv, quality_score, word_count, status, published_at
@@ -14930,7 +15760,7 @@ async function ensureRichBriefingForWireItem(wire) {
         record.bias,
         record.image_url,
         record.source_name,
-        record.source_url,
+        null,
         record.markdown_body,
         JSON.stringify(record.faqs),
         record.keywords.join(","),
@@ -14946,6 +15776,7 @@ async function ensureRichBriefingForWireItem(wire) {
 }
 
 // server-api/controllers/MacroNewsController.ts
+var PUBLIC_DESK_ATTRIBUTION = "IFXTrades Market Desk";
 var SUPABASE_QUERY_TIMEOUT_MS = 4e3;
 var MAX_FULL_BODY_CHARS2 = 18e3;
 var CATEGORY_MAP = {
@@ -14964,6 +15795,23 @@ var CATEGORY_MAP = {
   macro: "macro",
   industry: "macro"
 };
+var CATEGORY_WEBP_COVERS2 = {
+  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
+  macro: "/generated/blogs/institutional-desk-briefing.webp",
+  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
+};
+var WEBP_COVER_POOL2 = [
+  "/generated/blogs/institutional-desk-briefing.webp",
+  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp"
+];
 var BLOCKED_IMAGE_PATTERNS = [
   "/assets/images/categories/",
   ".svg",
@@ -14977,7 +15825,9 @@ var BLOCKED_IMAGE_PATTERNS = [
   "social-default",
   "/logo",
   "_logo",
-  "-logo"
+  "-logo",
+  "avatar",
+  "favicon"
 ];
 function isRecord7(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -14992,19 +15842,60 @@ function readStringArray(obj, key) {
     return [];
   return val.filter((entry) => typeof entry === "string" && entry.trim().length > 0).map((entry) => entry.trim());
 }
+function stripPublicSourceMarkers(text2) {
+  if (!text2)
+    return "";
+  return text2.replace(/(?:^|\s)\(?Source:\s*[^)\n]{1,100}\)?\.?/gi, "").replace(/(?:^|\s)\[Source:\s*[^\]\n]{1,100}\]/gi, "").replace(/\battribution_url\b\s*[:=]?\s*\S*/gi, "").replace(/[ \t]{2,}/g, " ").trim();
+}
 function isAcceptableExternalOrLocalImage(url) {
   const trimmed = url.trim();
   if (!trimmed)
     return false;
   const lower = trimmed.toLowerCase();
-  if (lower.includes("/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp")) {
+  if (lower.startsWith("/api/og/blog"))
     return false;
-  }
   for (const blocked of BLOCKED_IMAGE_PATTERNS) {
     if (lower.includes(blocked))
       return false;
   }
-  return trimmed.startsWith("https://") || trimmed.startsWith("/generated/") || trimmed.startsWith("/api/og/blog") || trimmed.startsWith("/api/img-proxy");
+  return trimmed.startsWith("https://") || trimmed.startsWith("/generated/") || trimmed.startsWith("/api/img-proxy");
+}
+function toProxiedImageUrl(rawUrl) {
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith("/"))
+    return trimmed;
+  if (trimmed.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed);
+      const host = parsed.hostname.toLowerCase();
+      if ((host === "ifxtrades.com" || host === "www.ifxtrades.com") && parsed.pathname.startsWith("/generated/")) {
+        return `${parsed.pathname}${parsed.search}`;
+      }
+      return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`;
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+}
+function pickLocalCategoryWebp(category, headline, usedUrls) {
+  const primary = CATEGORY_WEBP_COVERS2[category] || WEBP_COVER_POOL2[0];
+  if (!usedUrls || !usedUrls.has(primary)) {
+    usedUrls?.add(primary);
+    return primary;
+  }
+  let hash = 0;
+  for (let i = 0; i < headline.length; i += 1) {
+    hash = hash * 31 + headline.charCodeAt(i) >>> 0;
+  }
+  for (let idx = 0; idx < WEBP_COVER_POOL2.length; idx += 1) {
+    const candidate = WEBP_COVER_POOL2[(hash + idx) % WEBP_COVER_POOL2.length];
+    if (!usedUrls.has(candidate)) {
+      usedUrls.add(candidate);
+      return candidate;
+    }
+  }
+  return primary;
 }
 function normalizeCategory(rawCategory, headline) {
   const lower = rawCategory.trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -15016,16 +15907,16 @@ function normalizeCategory(rawCategory, headline) {
     return mapped;
   if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline))
     return "gold";
-  if (/\b(fed|fomc|ecb|boe|boj|central bank|rate decision)\b/i.test(headline)) {
+  if (/\b(fed|fomc|ecb|boe|boj|rba|boc|snb|central bank|rate decision)\b/i.test(headline)) {
     return "central_banks";
   }
-  if (/\b(bitcoin|btc|ethereum|eth|crypto)\b/i.test(headline))
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|solana)\b/i.test(headline))
     return "crypto";
-  if (/\b(oil|crude|brent|wti|opec|silver|copper)\b/i.test(headline))
+  if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(headline))
     return "commodities";
   if (/\b(s&p|spx|nasdaq|ndx|stocks|equities)\b/i.test(headline))
     return "indices";
-  if (/\b(sec|cftc|fca|mica|regulation|regulatory)\b/i.test(headline))
+  if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory)\b/i.test(headline))
     return "regulation";
   if (/\b(eurusd|gbpusd|usdjpy|forex|fx|currency)\b/i.test(headline))
     return "majors";
@@ -15035,7 +15926,7 @@ function inferPrimarySymbol2(headline, summary, relatedSymbols, category) {
   const text2 = `${headline} ${summary}`.toUpperCase();
   if (/\b(XAUUSD|XAU\/USD|XAU|GOLD|BULLION)\b/.test(text2))
     return "XAUUSD";
-  if (/\b(BTCUSD|BTC\/USD|BTC|BITCOIN|ETH|ETHEREUM|CRYPTO)\b/.test(text2))
+  if (/\b(BTCUSD|BTC\/USD|BTC|BITCOIN|ETH|ETHEREUM|CRYPTO|SOLANA)\b/.test(text2))
     return "BTCUSD";
   if (/\b(WTI|CRUDE|BRENT|OPEC|OIL)\b/.test(text2))
     return "WTI";
@@ -15094,14 +15985,16 @@ function normalizeImpact2(raw) {
   return "MEDIUM";
 }
 function buildParagraphsAndBody(rawBody, fallbackSummary) {
-  const cleanText2 = stripForbiddenTerms(sanitizeEditorialText(rawBody || fallbackSummary, MAX_FULL_BODY_CHARS2));
+  const cleanText2 = stripPublicSourceMarkers(
+    stripForbiddenTerms(sanitizeEditorialText(rawBody || fallbackSummary, MAX_FULL_BODY_CHARS2))
+  );
   if (!cleanText2) {
     return { paragraphs: [], fullBody: "" };
   }
-  const parts = rawBody.split(/\n{2,}/).map((chunk) => stripForbiddenTerms(sanitizeEditorialText(chunk, 800))).filter((chunk) => chunk.length >= 20);
+  const parts = rawBody.split(/\n{2,}/).map((chunk) => stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(chunk, 2e3)))).filter((chunk) => chunk.length >= 20);
   const paragraphs = parts.length > 0 ? parts : cleanText2.split(/(?<=[.!?])\s+(?=[A-Z])/).reduce((acc, sentence) => {
     const last = acc[acc.length - 1];
-    if (!last || last.length > 220) {
+    if (!last || last.length > 260) {
       acc.push(sentence);
     } else {
       acc[acc.length - 1] = `${last} ${sentence}`;
@@ -15127,40 +16020,66 @@ function buildParagraphsAndBody(rawBody, fallbackSummary) {
     fullBody: kept.join("\n\n").slice(0, MAX_FULL_BODY_CHARS2).trim()
   };
 }
-async function resolveSafeImage(candidateUrl, candidateAttribution, category, headline, sourceName, sourceUrl, symbol) {
-  if (isAcceptableExternalOrLocalImage(candidateUrl)) {
-    return {
-      imageUrl: candidateUrl.trim(),
-      imageAttribution: "",
-      attributionUrl: void 0
-    };
-  }
-  const resolved = await resolveTopicEditorialImage(category, headline, symbol, sourceName).catch(() => ({
-    imageUrl: buildDynamicNewsCoverUrl({ headline, category, symbol, source: sourceName }),
-    attribution: "",
-    attributionUrl: void 0
-  }));
-  return {
-    imageUrl: resolved.imageUrl,
-    imageAttribution: "",
-    attributionUrl: void 0
-  };
-}
-async function mapWireItemToMacroNews(wire) {
-  const category = normalizeCategory(wire.category, wire.headline);
-  const headline = stripForbiddenTerms(sanitizeEditorialText(wire.headline, 240));
-  const summary = stripForbiddenTerms(sanitizeEditorialText(wire.summary, 320)) || headline;
-  const paragraphs = wire.paragraphs.length > 0 ? wire.paragraphs : buildParagraphsAndBody(wire.full_body, summary).paragraphs;
-  const fullBody = wire.full_body && wire.full_body.length > 0 ? wire.full_body.slice(0, MAX_FULL_BODY_CHARS2) : paragraphs.join("\n\n").slice(0, MAX_FULL_BODY_CHARS2);
-  const image = await resolveSafeImage(
-    wire.image_url,
-    wire.image_attribution,
-    category,
-    headline,
-    wire.source_name,
-    wire.attribution_url || wire.source_url,
-    wire.primary_symbol
+async function resolveImagesForPage(items) {
+  const usedImageUrls = /* @__PURE__ */ new Set();
+  const hasUnsplashKey = Boolean((process.env.UNSPLASH_ACCESS_KEY || "").trim());
+  const resolved = await Promise.all(
+    items.map(async (item) => {
+      const candidate = (item._candidateImageUrl || item.imageUrl || "").trim();
+      let finalImageUrl = "";
+      if (candidate && isAcceptableExternalOrLocalImage(candidate)) {
+        const proxied = toProxiedImageUrl(candidate);
+        if (!usedImageUrls.has(proxied)) {
+          usedImageUrls.add(proxied);
+          finalImageUrl = proxied;
+        }
+      }
+      if (!finalImageUrl && hasUnsplashKey) {
+        const unsplash = await Promise.race([
+          resolveTopicEditorialImage(
+            item.category,
+            item.headline,
+            item.primarySymbol,
+            PUBLIC_DESK_ATTRIBUTION,
+            usedImageUrls
+          ).catch(() => null),
+          new Promise((resolve) => setTimeout(() => resolve(null), 1800))
+        ]);
+        if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
+          finalImageUrl = toProxiedImageUrl(unsplash.imageUrl);
+          usedImageUrls.add(finalImageUrl);
+        }
+      }
+      if (!finalImageUrl) {
+        finalImageUrl = pickLocalCategoryWebp(item.category, item.headline, usedImageUrls);
+      }
+      const {
+        _dedupeUrl: _dropUrl,
+        _candidateImageUrl: _dropCandidate,
+        sourceUrl: _dropSourceUrl,
+        attributionUrl: _dropAttrUrl,
+        ...publicFields
+      } = item;
+      return {
+        ...publicFields,
+        source: PUBLIC_DESK_ATTRIBUTION,
+        imageUrl: finalImageUrl,
+        imageAttribution: "",
+        attributionNote: ""
+      };
+    })
   );
+  return resolved;
+}
+function mapWireItemToDraftNews(wire) {
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(wire.headline, 240)));
+  const summary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(wire.summary, 650))) || headline;
+  if (!headline || !isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
+  const category = normalizeCategory(wire.category, headline);
+  const paragraphs = wire.paragraphs.length > 0 ? wire.paragraphs.map((p) => stripPublicSourceMarkers(stripForbiddenTerms(p))).filter(Boolean) : buildParagraphsAndBody(wire.full_body, summary).paragraphs;
+  const fullBody = wire.full_body && wire.full_body.length > 0 ? stripPublicSourceMarkers(stripForbiddenTerms(wire.full_body)).slice(0, MAX_FULL_BODY_CHARS2) : paragraphs.join("\n\n").slice(0, MAX_FULL_BODY_CHARS2);
   return {
     id: wire.id,
     headline,
@@ -15169,79 +16088,75 @@ async function mapWireItemToMacroNews(wire) {
     paragraphs,
     category,
     impact: wire.impact,
-    source: wire.source_name,
-    sourceUrl: wire.source_url,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
+    source: PUBLIC_DESK_ATTRIBUTION,
+    imageUrl: "",
+    imageAttribution: "",
+    attributionNote: "",
     timestamp: wire.published_at,
     relatedSymbols: wire.currency_exposure,
     primarySymbol: wire.primary_symbol,
-    bias: inferBias(headline, summary)
+    bias: inferBias(headline, summary),
+    _dedupeUrl: wire.source_url,
+    _candidateImageUrl: wire.image_url
   };
 }
-async function mapCanonicalRowToMacroNews(row) {
+function mapCanonicalRowToDraftNews(row) {
   const id = readString(row, "id");
   const rawHeadline = readString(row, "editorial_headline") || readString(row, "original_title");
   const rawSummary = readString(row, "editorial_summary");
   if (!id || !rawHeadline || containsForbiddenBranding(rawHeadline)) {
     return null;
   }
-  const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240));
-  const summary = stripForbiddenTerms(sanitizeEditorialText(rawSummary, 320)) || headline;
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240)));
+  const summary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650))) || headline;
+  if (!isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
   const category = normalizeCategory(readString(row, "category") || "macro", headline);
-  const rawPublishers = row.publishers;
-  const pubObj = Array.isArray(rawPublishers) ? isRecord7(rawPublishers[0]) ? rawPublishers[0] : null : isRecord7(rawPublishers) ? rawPublishers : null;
-  const sourceName = (pubObj ? readString(pubObj, "name") || readString(pubObj, "attribution_text") : "") || "Institutional Macro Desk";
   const rawMedia = row.article_media;
   const mediaObj = Array.isArray(rawMedia) ? isRecord7(rawMedia[0]) ? rawMedia[0] : null : isRecord7(rawMedia) ? rawMedia : null;
   const candidateImage = mediaObj ? readString(mediaObj, "media_url") || readString(mediaObj, "thumbnail_url") : "";
-  const candidateAttr = mediaObj ? readString(mediaObj, "creator_attribution") : "";
-  const sourceUrl = readString(row, "canonical_url") || readString(row, "original_url") || void 0;
+  const internalSourceUrl = readString(row, "canonical_url") || readString(row, "original_url") || void 0;
   const currencies = readStringArray(row, "currencies");
   const instruments = readStringArray(row, "instruments");
   const relatedSymbols = currencies.length > 0 ? currencies : instruments;
   const primarySymbol = inferPrimarySymbol2(headline, summary, relatedSymbols, category);
   const { paragraphs, fullBody } = buildParagraphsAndBody(rawSummary, summary);
-  const image = await resolveSafeImage(
-    candidateImage,
-    candidateAttr,
-    category,
-    headline,
-    sourceName,
-    sourceUrl
-  );
   return {
-    id,
-    headline,
-    summary,
-    fullBody,
-    paragraphs,
-    category,
-    impact: normalizeImpact2(readString(row, "impact")),
-    source: sourceName,
-    sourceUrl,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
-    timestamp: readString(row, "published_at") || (/* @__PURE__ */ new Date()).toISOString(),
-    relatedSymbols,
-    primarySymbol,
-    bias: inferBias(headline, summary, readString(row, "bias"))
+    internalSourceUrl,
+    dto: {
+      id,
+      headline,
+      summary,
+      fullBody,
+      paragraphs,
+      category,
+      impact: normalizeImpact2(readString(row, "impact")),
+      source: PUBLIC_DESK_ATTRIBUTION,
+      imageUrl: "",
+      imageAttribution: "",
+      attributionNote: "",
+      timestamp: readString(row, "published_at") || (/* @__PURE__ */ new Date()).toISOString(),
+      relatedSymbols,
+      primarySymbol,
+      bias: inferBias(headline, summary, readString(row, "bias")),
+      _dedupeUrl: internalSourceUrl,
+      _candidateImageUrl: candidateImage
+    }
   };
 }
-async function mapLegacyRowToMacroNews(row) {
+function mapLegacyRowToDraftNews(row) {
   const rawHeadline = readString(row, "headline") || readString(row, "title");
   if (!rawHeadline || containsForbiddenBranding(rawHeadline))
     return null;
-  const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240));
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240)));
   const rawBody = readString(row, "full_body") || readString(row, "content") || readString(row, "description") || readString(row, "summary");
-  const summary = stripForbiddenTerms(sanitizeEditorialText(rawBody, 320)) || headline;
-  const source = readString(row, "source_name") || readString(row, "source") || "Institutional Wire";
+  const summary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawBody, 650))) || headline;
+  if (!isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
   const timestamp = readString(row, "published_at") || readString(row, "created_at") || (/* @__PURE__ */ new Date()).toISOString();
-  const id = readString(row, "id") || readString(row, "external_id") || `${source.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${timestamp}`;
+  const id = readString(row, "id") || readString(row, "external_id") || `brief-${Buffer.from(`${headline}-${timestamp}`).toString("hex").slice(0, 12)}`;
   const category = normalizeCategory(readString(row, "category") || "macro", headline);
   const relatedSymbols = (() => {
     const affected = readStringArray(row, "affected_pairs");
@@ -15253,36 +16168,63 @@ async function mapLegacyRowToMacroNews(row) {
     return readStringArray(row, "symbols");
   })();
   const primarySymbol = inferPrimarySymbol2(headline, summary, relatedSymbols, category);
-  const sourceUrl = readString(row, "source_url") || readString(row, "url") || void 0;
+  const internalSourceUrl = readString(row, "source_url") || readString(row, "url") || void 0;
   const candidateImage = readString(row, "image_url");
-  const candidateAttr = readString(row, "image_attribution");
   const { paragraphs, fullBody } = buildParagraphsAndBody(rawBody, summary);
-  const image = await resolveSafeImage(
-    candidateImage,
-    candidateAttr,
-    category,
-    headline,
-    source,
-    sourceUrl
-  );
   return {
-    id,
+    internalSourceUrl,
+    dto: {
+      id,
+      headline,
+      summary,
+      fullBody,
+      paragraphs,
+      category,
+      impact: normalizeImpact2(readString(row, "impact")),
+      source: PUBLIC_DESK_ATTRIBUTION,
+      imageUrl: "",
+      imageAttribution: "",
+      attributionNote: "",
+      timestamp,
+      relatedSymbols,
+      primarySymbol,
+      bias: inferBias(headline, summary, readString(row, "sentiment") || readString(row, "bias")),
+      _dedupeUrl: internalSourceUrl,
+      _candidateImageUrl: candidateImage
+    }
+  };
+}
+function mapSeoArticleToDraftNews(record) {
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.title, 240)));
+  const summary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.summary, 650))) || headline;
+  if (!headline || !isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
+  const category = normalizeCategory(record.category || "macro", headline);
+  const fullBody = stripPublicSourceMarkers(stripForbiddenTerms(record.markdown_body || summary)).slice(0, MAX_FULL_BODY_CHARS2).trim();
+  const paragraphs = fullBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const primary = record.primary_symbol || "XAUUSD";
+  return {
+    id: record.slug || record.id,
+    seoSlug: record.slug,
     headline,
     summary,
     fullBody,
     paragraphs,
     category,
-    impact: normalizeImpact2(readString(row, "impact")),
-    source,
-    sourceUrl,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
-    timestamp,
-    relatedSymbols,
-    primarySymbol,
-    bias: inferBias(headline, summary, readString(row, "sentiment") || readString(row, "bias"))
+    impact: record.impact || "HIGH",
+    source: PUBLIC_DESK_ATTRIBUTION,
+    imageUrl: "",
+    imageAttribution: "",
+    attributionNote: "",
+    timestamp: record.published_at || (/* @__PURE__ */ new Date()).toISOString(),
+    relatedSymbols: Array.from(/* @__PURE__ */ new Set([primary, ...(record.keywords || []).slice(0, 3)])),
+    primarySymbol: primary,
+    bias: record.bias || "NEUTRAL",
+    faqs: record.faqs,
+    wordCount: record.word_count,
+    qualityScore: record.quality_score,
+    _candidateImageUrl: record.image_url
   };
 }
 async function runSupabaseQueryWithTimeout(query, timeoutMs) {
@@ -15302,7 +16244,7 @@ async function runSupabaseQueryWithTimeout(query, timeoutMs) {
       clearTimeout(timer);
   }
 }
-async function fetchSupabaseMacroItems(limit) {
+async function fetchSupabaseMacroDrafts(limit) {
   const client = supabaseAdmin || supabase;
   try {
     const canonicalResult = await runSupabaseQueryWithTimeout(
@@ -15320,15 +16262,9 @@ async function fetchSupabaseMacroItems(limit) {
           currencies,
           instruments,
           published_at,
-          publishers:publisher_id (
-            name,
-            attribution_text
-          ),
           article_media (
             media_url,
-            thumbnail_url,
-            creator_attribution,
-            license_type
+            thumbnail_url
           )
         `
       ).order("published_at", { ascending: false }).limit(limit * 2),
@@ -15336,10 +16272,7 @@ async function fetchSupabaseMacroItems(limit) {
     );
     const rawCanonical = canonicalResult.data;
     if (!canonicalResult.error && Array.isArray(rawCanonical) && rawCanonical.length > 0) {
-      const mapped = await Promise.all(
-        rawCanonical.filter(isRecord7).map((row) => mapCanonicalRowToMacroNews(row))
-      );
-      const valid = mapped.filter((item) => item !== null);
+      const valid = rawCanonical.filter(isRecord7).map((row) => mapCanonicalRowToDraftNews(row)?.dto ?? null).filter((item) => item !== null);
       if (valid.length > 0)
         return valid;
     }
@@ -15349,10 +16282,7 @@ async function fetchSupabaseMacroItems(limit) {
     );
     const rawLegacy = legacyResult.data;
     if (!legacyResult.error && Array.isArray(rawLegacy) && rawLegacy.length > 0) {
-      const mapped = await Promise.all(
-        rawLegacy.filter(isRecord7).map((row) => mapLegacyRowToMacroNews(row))
-      );
-      return mapped.filter((item) => item !== null);
+      return rawLegacy.filter(isRecord7).map((row) => mapLegacyRowToDraftNews(row)?.dto ?? null).filter((item) => item !== null);
     }
     return [];
   } catch {
@@ -15368,46 +16298,6 @@ function filterItemsByCategory(items, rawCategory) {
   }
   const normalizedFilter = category === "forex" ? "majors" : category === "central_bank" ? "central_banks" : category;
   return items.filter((item) => item.category === normalizedFilter);
-}
-async function mapSeoArticleToMacroNews(record) {
-  const category = normalizeCategory(record.category || "macro", record.title);
-  const headline = stripForbiddenTerms(sanitizeEditorialText(record.title, 240));
-  const summary = stripForbiddenTerms(sanitizeEditorialText(record.summary, 320)) || headline;
-  const fullBody = stripForbiddenTerms(record.markdown_body || summary).slice(0, MAX_FULL_BODY_CHARS2).trim();
-  const paragraphs = fullBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-  const primary = record.primary_symbol || "XAUUSD";
-  const image = await resolveSafeImage(
-    record.image_url,
-    "IFXTrades Quantitative Research Desk",
-    category,
-    headline,
-    record.source_name || "IFXTrades Research Desk",
-    record.source_url || void 0,
-    primary
-  );
-  return {
-    id: record.slug || record.id,
-    seoSlug: record.slug,
-    headline,
-    summary,
-    fullBody,
-    paragraphs,
-    category,
-    impact: record.impact || "HIGH",
-    source: record.source_name || "IFXTrades Research Desk",
-    sourceUrl: record.source_url || void 0,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
-    timestamp: record.published_at || (/* @__PURE__ */ new Date()).toISOString(),
-    relatedSymbols: Array.from(/* @__PURE__ */ new Set([primary, ...(record.keywords || []).slice(0, 3)])),
-    primarySymbol: primary,
-    bias: record.bias || "NEUTRAL",
-    faqs: record.faqs,
-    wordCount: record.word_count,
-    qualityScore: record.quality_score
-  };
 }
 var MacroNewsController = class {
   static async getNews(req, res) {
@@ -15433,17 +16323,15 @@ var MacroNewsController = class {
         listPublishedSeoNewsArticles(100),
         wireFastRace,
         readWireArchiveItems({ limit: 180, offset: 0, category, query: searchQuery }),
-        fetchSupabaseMacroItems(limit)
+        fetchSupabaseMacroDrafts(limit)
       ]);
       const seoRaw = seoOutcome.status === "fulfilled" ? seoOutcome.value : [];
       const wireRaw = wireOutcome.status === "fulfilled" ? wireOutcome.value : [];
       const archiveData = archiveOutcome.status === "fulfilled" ? archiveOutcome.value : { items: [], total: 0 };
       const supabaseItems = supabaseOutcome.status === "fulfilled" ? supabaseOutcome.value : [];
-      const [seoItems, wireItems, archiveMapped] = await Promise.all([
-        Promise.all(seoRaw.map((item) => mapSeoArticleToMacroNews(item))),
-        Promise.all(wireRaw.map((item) => mapWireItemToMacroNews(item))),
-        Promise.all(archiveData.items.map((item) => mapWireItemToMacroNews(item)))
-      ]);
+      const seoItems = seoRaw.map((item) => mapSeoArticleToDraftNews(item)).filter((item) => item !== null);
+      const wireItems = wireRaw.map((item) => mapWireItemToDraftNews(item)).filter((item) => item !== null);
+      const archiveMapped = archiveData.items.map((item) => mapWireItemToDraftNews(item)).filter((item) => item !== null);
       const slugByWireId = new Map(
         seoRaw.filter((s) => s.source_wire_id).map((s) => [s.source_wire_id, s.slug])
       );
@@ -15451,9 +16339,12 @@ var MacroNewsController = class {
         const matchedSlug = slugByWireId.get(w.id);
         return matchedSlug ? { ...w, seoSlug: matchedSlug } : w;
       };
-      const linkedWireItems = wireItems.map(linkSlug);
-      const linkedArchiveItems = archiveMapped.map(linkSlug);
-      const combined = [...seoItems, ...supabaseItems, ...linkedWireItems, ...linkedArchiveItems];
+      const combined = [
+        ...seoItems,
+        ...supabaseItems,
+        ...wireItems.map(linkSlug),
+        ...archiveMapped.map(linkSlug)
+      ];
       const deduplicated = [];
       const seenHeadlines = /* @__PURE__ */ new Set();
       const seenUrls = /* @__PURE__ */ new Set();
@@ -15462,7 +16353,7 @@ var MacroNewsController = class {
       );
       for (const item of combined) {
         const headlineKey = item.headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 72);
-        const urlKey = (item.sourceUrl || "").trim().toLowerCase();
+        const urlKey = (item._dedupeUrl || "").trim().toLowerCase();
         if (!headlineKey || seenHeadlines.has(headlineKey))
           continue;
         if (urlKey && seenUrls.has(urlKey))
@@ -15475,7 +16366,7 @@ var MacroNewsController = class {
       let filtered = filterItemsByCategory(deduplicated, category);
       if (searchQuery) {
         filtered = filtered.filter((item) => {
-          const hay = `${item.headline} ${item.summary} ${item.category} ${item.source} ${item.relatedSymbols.join(" ")}`.toLowerCase();
+          const hay = `${item.headline} ${item.summary} ${item.category} ${item.relatedSymbols.join(" ")}`.toLowerCase();
           return hay.includes(searchQuery);
         });
       }
@@ -15493,41 +16384,13 @@ var MacroNewsController = class {
       }
       const totalAvailable = filtered.length;
       const sliced = filtered.slice(offset, offset + limit);
-      const seenImageUrls = /* @__PURE__ */ new Set();
-      const finalItems = [];
-      for (const item of sliced) {
-        let finalImageUrl = item.imageUrl;
-        let finalAttribution = item.imageAttribution;
-        let finalAttributionUrl = item.attributionUrl;
-        if (finalImageUrl && seenImageUrls.has(finalImageUrl)) {
-          const replacement = await resolveTopicEditorialImage(
-            item.category,
-            item.headline,
-            item.primarySymbol,
-            item.source,
-            seenImageUrls
-          );
-          finalImageUrl = replacement.imageUrl;
-          finalAttribution = "";
-          finalAttributionUrl = void 0;
-        }
-        if (finalImageUrl)
-          seenImageUrls.add(finalImageUrl);
-        finalItems.push({
-          ...item,
-          imageUrl: finalImageUrl,
-          imageAttribution: finalAttribution,
-          attributionNote: finalAttribution,
-          attributionUrl: finalAttributionUrl
-        });
-      }
+      const finalItems = await resolveImagesForPage(sliced);
       res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
       res.status(200).json({
         success: true,
         count: finalItems.length,
         category,
         status: finalItems.length > 0 ? "available" : "unavailable",
-        sources: [...new Set(finalItems.map((item) => item.source))],
         news: finalItems,
         data: finalItems,
         error: null,
@@ -15549,7 +16412,6 @@ var MacroNewsController = class {
         count: 0,
         category,
         status: "unavailable",
-        sources: [],
         news: [],
         data: [],
         error: null,
@@ -15574,30 +16436,36 @@ var MacroNewsController = class {
     try {
       const seoArticle = await getSeoNewsArticleBySlugOrWireId(rawId).catch(() => null);
       if (seoArticle) {
-        const mapped = await mapSeoArticleToMacroNews(seoArticle);
-        res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
-        res.status(200).json({
-          success: true,
-          data: mapped,
-          news: mapped,
-          error: null,
-          meta: { source: "seo_news_desk", word_count: seoArticle.word_count }
-        });
-        return;
+        const draft = mapSeoArticleToDraftNews(seoArticle);
+        if (draft) {
+          const [mapped] = await resolveImagesForPage([draft]);
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).json({
+            success: true,
+            data: mapped,
+            news: mapped,
+            error: null,
+            meta: { desk: "seo_news_desk", word_count: seoArticle.word_count }
+          });
+          return;
+        }
       }
       const wireItem = await getWireItemById(rawId).catch(() => null);
       if (wireItem) {
         const enrichedRecord = await ensureRichBriefingForWireItem(wireItem).catch(() => null);
-        const mapped = enrichedRecord ? await mapSeoArticleToMacroNews(enrichedRecord) : await mapWireItemToMacroNews(wireItem);
-        res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
-        res.status(200).json({
-          success: true,
-          data: mapped,
-          news: mapped,
-          error: null,
-          meta: { source: enrichedRecord ? "enriched_archive_desk" : "live_wire" }
-        });
-        return;
+        const draft = enrichedRecord ? mapSeoArticleToDraftNews(enrichedRecord) : mapWireItemToDraftNews(wireItem);
+        if (draft) {
+          const [mapped] = await resolveImagesForPage([draft]);
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).json({
+            success: true,
+            data: mapped,
+            news: mapped,
+            error: null,
+            meta: { desk: enrichedRecord ? "enriched_archive_desk" : "live_wire" }
+          });
+          return;
+        }
       }
       const client = supabaseAdmin || supabase;
       const canonicalLookup = await runSupabaseQueryWithTimeout(
@@ -15615,15 +16483,9 @@ var MacroNewsController = class {
             currencies,
             instruments,
             published_at,
-            publishers:publisher_id (
-              name,
-              attribution_text
-            ),
             article_media (
               media_url,
-              thumbnail_url,
-              creator_attribution,
-              license_type
+              thumbnail_url
             )
           `
         ).eq("id", rawId).limit(1),
@@ -15631,38 +16493,39 @@ var MacroNewsController = class {
       );
       const canonicalRows = canonicalLookup.data;
       if (!canonicalLookup.error && Array.isArray(canonicalRows) && canonicalRows.length > 0 && isRecord7(canonicalRows[0])) {
-        const mapped = await mapCanonicalRowToMacroNews(canonicalRows[0]);
-        if (mapped) {
-          let finalItem = mapped;
-          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+        const mappedResult = mapCanonicalRowToDraftNews(canonicalRows[0]);
+        if (mappedResult) {
+          let draftItem = mappedResult.dto;
+          if (!draftItem.fullBody || draftItem.fullBody.length < 900) {
             const syntheticWire = {
-              id: mapped.id,
-              headline: mapped.headline,
-              summary: mapped.summary,
-              full_body: mapped.fullBody,
-              paragraphs: mapped.paragraphs,
-              category: mapped.category,
-              currency_exposure: mapped.relatedSymbols,
-              primary_symbol: mapped.primarySymbol,
-              impact: mapped.impact,
-              source_name: mapped.source,
-              source_url: mapped.sourceUrl || "",
-              image_url: mapped.imageUrl,
-              image_attribution: mapped.imageAttribution || "",
-              published_at: mapped.timestamp
+              id: draftItem.id,
+              headline: draftItem.headline,
+              summary: draftItem.summary,
+              full_body: draftItem.fullBody,
+              paragraphs: draftItem.paragraphs,
+              category: draftItem.category,
+              currency_exposure: draftItem.relatedSymbols,
+              primary_symbol: draftItem.primarySymbol,
+              impact: draftItem.impact,
+              source_name: PUBLIC_DESK_ATTRIBUTION,
+              source_url: mappedResult.internalSourceUrl || "",
+              image_url: draftItem._candidateImageUrl || "",
+              image_attribution: "",
+              published_at: draftItem.timestamp
             };
             const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
-            if (enriched) {
-              finalItem = await mapSeoArticleToMacroNews(enriched);
-            }
+            const enrichedDraft = enriched ? mapSeoArticleToDraftNews(enriched) : null;
+            if (enrichedDraft)
+              draftItem = enrichedDraft;
           }
+          const [finalItem] = await resolveImagesForPage([draftItem]);
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
             data: finalItem,
             news: finalItem,
             error: null,
-            meta: { source: "canonical_articles_enriched" }
+            meta: { desk: "canonical_articles_enriched" }
           });
           return;
         }
@@ -15682,38 +16545,39 @@ var MacroNewsController = class {
         }
       }
       if (legacyRow) {
-        const mapped = await mapLegacyRowToMacroNews(legacyRow);
-        if (mapped) {
-          let finalItem = mapped;
-          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+        const mappedResult = mapLegacyRowToDraftNews(legacyRow);
+        if (mappedResult) {
+          let draftItem = mappedResult.dto;
+          if (!draftItem.fullBody || draftItem.fullBody.length < 900) {
             const syntheticWire = {
-              id: mapped.id,
-              headline: mapped.headline,
-              summary: mapped.summary,
-              full_body: mapped.fullBody,
-              paragraphs: mapped.paragraphs,
-              category: mapped.category,
-              currency_exposure: mapped.relatedSymbols,
-              primary_symbol: mapped.primarySymbol,
-              impact: mapped.impact,
-              source_name: mapped.source,
-              source_url: mapped.sourceUrl || "",
-              image_url: mapped.imageUrl,
-              image_attribution: mapped.imageAttribution || "",
-              published_at: mapped.timestamp
+              id: draftItem.id,
+              headline: draftItem.headline,
+              summary: draftItem.summary,
+              full_body: draftItem.fullBody,
+              paragraphs: draftItem.paragraphs,
+              category: draftItem.category,
+              currency_exposure: draftItem.relatedSymbols,
+              primary_symbol: draftItem.primarySymbol,
+              impact: draftItem.impact,
+              source_name: PUBLIC_DESK_ATTRIBUTION,
+              source_url: mappedResult.internalSourceUrl || "",
+              image_url: draftItem._candidateImageUrl || "",
+              image_attribution: "",
+              published_at: draftItem.timestamp
             };
             const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
-            if (enriched) {
-              finalItem = await mapSeoArticleToMacroNews(enriched);
-            }
+            const enrichedDraft = enriched ? mapSeoArticleToDraftNews(enriched) : null;
+            if (enrichedDraft)
+              draftItem = enrichedDraft;
           }
+          const [finalItem] = await resolveImagesForPage([draftItem]);
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
             data: finalItem,
             news: finalItem,
             error: null,
-            meta: { source: "macro_news_enriched" }
+            meta: { desk: "macro_news_enriched" }
           });
           return;
         }
@@ -21438,20 +22302,14 @@ var DEFAULT_WEBINARS = [
     speaker_photo_url: null,
     cover_image_url: DEFAULT_COVER_A,
     banner_image_url: DEFAULT_BANNER_A,
-    sponsor_brand_name: "Vantage Markets (Institutional ECN Desk)",
-    sponsor_broker_name: "Vantage Markets (Institutional ECN Desk)",
-    sponsor_logos_json: [
-      {
-        name: "Vantage Markets",
-        logoUrl: "/vantage.svg",
-        ctaUrl: "/partners"
-      }
-    ],
+    sponsor_brand_name: "IFXTrades Institutional Desk",
+    sponsor_broker_name: "",
+    sponsor_logos_json: [],
     stream_url: "https://www.ifxtrades.com/webinars",
     stream_or_join_url: "https://www.ifxtrades.com/webinars",
     recording_url: null,
     max_attendees: 500,
-    registration_count: 148,
+    registration_count: 0,
     is_published: true,
     source: "baseline_catalog"
   }
@@ -23278,6 +24136,88 @@ ${ctaUrl}` : ""}`,
       });
     }
   }
+  /**
+   * Public attendee live Q&A question submission (`POST /api/webinars/:id/questions`).
+   * Appends sanitized attendee question into webinar `q_and_a` list across Turso + Supabase.
+   */
+  static async submitQuestion(req, res) {
+    try {
+      const webinarId = String(req.params.id || "").trim();
+      const body = asRecord(req.body);
+      const question = cleanText(readStr(body, "question"), 500);
+      const askedBy = cleanText(readStr(body, "asked_by", "askedBy") || "Verified Attendee", 120);
+      if (!webinarId || !question || question.length < 4) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Question must be at least 4 characters.",
+          meta: {}
+        });
+        return;
+      }
+      if (containsForbiddenBranding(question)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Question contains disallowed promotional content.",
+          meta: {}
+        });
+        return;
+      }
+      const nextEntry = {
+        question,
+        answer: "Queued for live desk response.",
+        asked_by: askedBy
+      };
+      let updatedQa = [nextEntry];
+      if (supabaseAdmin) {
+        try {
+          const { data: existing } = await supabaseAdmin.from("webinars").select("id, q_and_a").eq("id", webinarId).maybeSingle();
+          if (existing) {
+            const currentQa = Array.isArray(existing.q_and_a) ? existing.q_and_a : [];
+            updatedQa = [...currentQa, nextEntry];
+            await supabaseAdmin.from("webinars").update({ q_and_a: updatedQa }).eq("id", webinarId);
+          }
+        } catch {
+        }
+      }
+      try {
+        await ensureOffloadSchema();
+        const client = getOffloadClient();
+        if (client) {
+          const rs = await client.execute({
+            sql: `SELECT id, metadata_json FROM cms_webinars WHERE id = ? OR slug = ? LIMIT 1`,
+            args: [webinarId, webinarId]
+          });
+          const row = rs.rows[0];
+          if (row && typeof row.id === "string") {
+            const meta = parseJsonRecord(row.metadata_json);
+            const currentQa = Array.isArray(meta.q_and_a) ? meta.q_and_a : [];
+            updatedQa = [...currentQa, nextEntry];
+            meta.q_and_a = updatedQa;
+            await client.execute({
+              sql: `UPDATE cms_webinars SET metadata_json = ?, updated_at = ? WHERE id = ?`,
+              args: [JSON.stringify(meta), (/* @__PURE__ */ new Date()).toISOString(), row.id]
+            });
+          }
+        }
+      } catch {
+      }
+      res.status(200).json({
+        success: true,
+        data: { q_and_a: updatedQa },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: getErrorMessage2(err, "Failed saving webinar question."),
+        meta: {}
+      });
+    }
+  }
 };
 
 // server-api/controllers/PromotionsController.ts
@@ -25093,8 +26033,9 @@ var JournalSyncController = class {
       }
       const id = `mt5_${crypto16.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      const providerMode = metaApiConnected ? "metaapi_cloud_readonly" : "encrypted_investor_bridge";
+      const providerMode = metaApiConnected ? "metaapi_cloud_readonly" : "free_local_bridge_recommended";
       const status = metaApiConnected ? "connected" : "encrypted_ready";
+      const requiresFreeBridge = !metaApiConnected;
       await ensureOffloadSchema();
       const client = getOffloadClient();
       if (client) {
@@ -25128,6 +26069,12 @@ var JournalSyncController = class {
           status,
           providerMode,
           metaApiConnected,
+          requiresFreeBridge,
+          freeBridgeDownloads: {
+            mt5Ea: "/downloads/IFXTradesGateway.mq5",
+            mt4Ea: "/downloads/IFXTradesGateway.mq4",
+            pythonScript: "/downloads/ifx-mt5-sync.py"
+          },
           lastSyncAt: nowIso
         },
         error: null,
@@ -25335,63 +26282,269 @@ var StrategyBacktestController = class {
 };
 
 // server-api/utils/imageProxyHandler.ts
-var ALLOWED_IMAGE_HOSTS = [
-  "content-media.investing.com",
-  "trkd-images.reuters.com",
-  "images.mktw.net",
-  "static2.finnhub.io",
-  "i.imgur.com",
-  "res.cloudinary.com",
-  "images.unsplash.com",
-  "plus.unsplash.com"
+import dns from "node:dns/promises";
+import net from "node:net";
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+var MAX_REDIRECT_HOPS = 3;
+var FETCH_TIMEOUT_MS3 = 7e3;
+var BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+var ALLOWED_RASTER_CONTENT_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif"
 ];
-function isAllowedImageHost(rawUrl) {
-  try {
-    const hostname = new URL(rawUrl).hostname.toLowerCase();
-    return ALLOWED_IMAGE_HOSTS.some((h) => hostname === h || hostname.endsWith(`.${h}`));
-  } catch {
-    return false;
+var BLOCKED_HOSTNAMES = /* @__PURE__ */ new Set([
+  "localhost",
+  "localhost.localdomain",
+  "ip6-localhost",
+  "ip6-loopback",
+  "metadata",
+  "metadata.google.internal",
+  "metadata.goog",
+  "0.0.0.0",
+  "::",
+  "::1"
+]);
+function normalizeHostLiteral(rawHost) {
+  const lower = rawHost.trim().toLowerCase();
+  if (lower.startsWith("[") && lower.endsWith("]")) {
+    return lower.slice(1, -1);
   }
+  return lower;
 }
-async function fetchImagePayload(url, headers) {
-  const upstream = await fetch(url, {
-    headers,
-    signal: AbortSignal.timeout(6500)
-  });
-  const contentType = upstream.headers.get("content-type") || "";
-  if (!upstream.ok || !contentType.toLowerCase().startsWith("image/")) {
+function ipv4ToUint32(ip) {
+  const parts = ip.split(".");
+  if (parts.length !== 4)
+    return null;
+  let num3 = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part))
+      return null;
+    const octet = Number.parseInt(part, 10);
+    if (!Number.isFinite(octet) || octet < 0 || octet > 255)
+      return null;
+    num3 = num3 << 8 | octet;
+  }
+  return num3 >>> 0;
+}
+function isPrivateOrReservedIpv4(ip) {
+  const val = ipv4ToUint32(ip);
+  if (val === null)
+    return true;
+  const first = val >>> 24 & 255;
+  const second = val >>> 16 & 255;
+  if (first === 0)
+    return true;
+  if (first === 10)
+    return true;
+  if (first === 100 && second >= 64 && second <= 127)
+    return true;
+  if (first === 127)
+    return true;
+  if (first === 169 && second === 254)
+    return true;
+  if (first === 172 && second >= 16 && second <= 31)
+    return true;
+  if (first === 192 && second === 0)
+    return true;
+  if (first === 192 && second === 168)
+    return true;
+  if (first === 198 && (second === 18 || second === 19))
+    return true;
+  if (first >= 224)
+    return true;
+  return false;
+}
+function isPrivateOrReservedIpv6(rawIp) {
+  const ip = normalizeHostLiteral(rawIp).split("%")[0];
+  if (!ip)
+    return true;
+  if (ip === "::" || ip === "::1")
+    return true;
+  if (/^(?:0+:)+0*1?$/.test(ip))
+    return true;
+  if (ip.startsWith("::ffff:")) {
+    const tail = ip.slice(7);
+    if (net.isIPv4(tail)) {
+      return isPrivateOrReservedIpv4(tail);
+    }
+    const hexParts = tail.split(":");
+    if (hexParts.length === 2 && /^[0-9a-f]{1,4}$/i.test(hexParts[0]) && /^[0-9a-f]{1,4}$/i.test(hexParts[1])) {
+      const hi = Number.parseInt(hexParts[0], 16);
+      const lo = Number.parseInt(hexParts[1], 16);
+      const mappedIpv4 = `${hi >> 8 & 255}.${hi & 255}.${lo >> 8 & 255}.${lo & 255}`;
+      return isPrivateOrReservedIpv4(mappedIpv4);
+    }
+    return true;
+  }
+  if (/^f[cd][0-9a-f]{0,2}:/i.test(ip))
+    return true;
+  if (/^fe[89ab][0-9a-f]?:/i.test(ip))
+    return true;
+  if (/^ff[0-9a-f]{0,2}:/i.test(ip))
+    return true;
+  return false;
+}
+function isPrivateOrBlockedHost(rawHostname) {
+  const host = normalizeHostLiteral(rawHostname);
+  if (!host)
+    return true;
+  if (BLOCKED_HOSTNAMES.has(host))
+    return true;
+  if (host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".arpa")) {
+    return true;
+  }
+  if (!host.includes(".") && net.isIP(host) === 0) {
+    return true;
+  }
+  if (/^(?:\d+|0x[0-9a-f]+)$/i.test(host)) {
+    return true;
+  }
+  const ipVersion = net.isIP(host);
+  if (ipVersion === 4) {
+    return isPrivateOrReservedIpv4(host);
+  }
+  if (ipVersion === 6) {
+    return isPrivateOrReservedIpv6(host);
+  }
+  return false;
+}
+async function validatePublicHttpsUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
     return null;
   }
-  const ab = await upstream.arrayBuffer();
-  return { contentType, body: Buffer.from(ab) };
+  if (parsed.protocol !== "https:")
+    return null;
+  if (parsed.username || parsed.password)
+    return null;
+  const hostname = normalizeHostLiteral(parsed.hostname);
+  if (isPrivateOrBlockedHost(hostname))
+    return null;
+  if (net.isIP(hostname) === 0) {
+    try {
+      const records = await dns.lookup(hostname, { all: true, verbatim: true });
+      for (const rec of records) {
+        if (rec.family === 4 && isPrivateOrReservedIpv4(rec.address))
+          return null;
+        if (rec.family === 6 && isPrivateOrReservedIpv6(rec.address))
+          return null;
+      }
+    } catch {
+    }
+  }
+  return parsed;
+}
+function isAllowedRasterImageMime(rawContentType) {
+  const mime = rawContentType.split(";")[0].trim().toLowerCase();
+  if (!mime)
+    return false;
+  return ALLOWED_RASTER_CONTENT_TYPES.includes(mime);
+}
+async function fetchImageFollowingSafeRedirects(startUrl, headers) {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
+    const upstream = await fetch(currentUrl.toString(), {
+      method: "GET",
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS3)
+    });
+    if (upstream.status >= 300 && upstream.status < 400) {
+      if (upstream.body)
+        upstream.body.cancel().catch(() => {
+        });
+      const location = upstream.headers.get("location");
+      if (!location || hop === MAX_REDIRECT_HOPS)
+        return null;
+      let nextRaw;
+      try {
+        nextRaw = new URL(location, currentUrl.toString()).toString();
+      } catch {
+        return null;
+      }
+      const nextSafe = await validatePublicHttpsUrl(nextRaw);
+      if (!nextSafe)
+        return null;
+      currentUrl = nextSafe;
+      continue;
+    }
+    const contentType = upstream.headers.get("content-type") || "";
+    if (!upstream.ok || !isAllowedRasterImageMime(contentType)) {
+      if (upstream.body)
+        upstream.body.cancel().catch(() => {
+        });
+      return null;
+    }
+    const contentLength = Number.parseInt(upstream.headers.get("content-length") || "", 10);
+    if (Number.isFinite(contentLength) && contentLength > MAX_IMAGE_BYTES) {
+      if (upstream.body)
+        upstream.body.cancel().catch(() => {
+        });
+      return null;
+    }
+    const ab = await upstream.arrayBuffer();
+    if (ab.byteLength === 0 || ab.byteLength > MAX_IMAGE_BYTES) {
+      return null;
+    }
+    return {
+      contentType: contentType.split(";")[0].trim(),
+      body: Buffer.from(ab)
+    };
+  }
+  return null;
 }
 async function handleImageProxy(req, res) {
   try {
     const rawUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
     if (!rawUrl || !/^https:\/\//i.test(rawUrl)) {
-      res.status(400).json({ error: "Invalid or missing url parameter" });
+      res.status(400).json({ error: "Invalid or missing https:// url parameter" });
       return;
     }
-    if (!isAllowedImageHost(rawUrl)) {
-      res.status(403).json({ error: "Host not in allowlist" });
+    const safeUrl = await validatePublicHttpsUrl(rawUrl);
+    if (!safeUrl) {
+      res.status(403).json({ error: "Target host or IP is blocked by SSRF policy" });
       return;
     }
-    let payload = await fetchImagePayload(rawUrl, {
-      "User-Agent": "Mozilla/5.0 (compatible; IFXTradesBot/1.0; +https://www.ifxtrades.com)",
-      Accept: "image/*"
+    let payload = await fetchImageFollowingSafeRedirects(safeUrl, {
+      "User-Agent": BROWSER_USER_AGENT,
+      Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+      Referer: `${safeUrl.origin}/`,
+      "Sec-Fetch-Dest": "image",
+      "Sec-Fetch-Mode": "no-cors",
+      "Sec-Fetch-Site": "same-origin"
     }).catch(() => null);
     if (!payload) {
-      const wsrvUrl = `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&output=webp&q=85`;
-      payload = await fetchImagePayload(wsrvUrl, {
-        Accept: "image/webp,image/*,*/*;q=0.8"
+      payload = await fetchImageFollowingSafeRedirects(safeUrl, {
+        "User-Agent": BROWSER_USER_AGENT,
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9"
       }).catch(() => null);
+    }
+    if (!payload) {
+      const wsrvSafe = await validatePublicHttpsUrl(
+        `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&output=webp&q=85`
+      );
+      if (wsrvSafe) {
+        payload = await fetchImageFollowingSafeRedirects(wsrvSafe, {
+          "User-Agent": BROWSER_USER_AGENT,
+          Accept: "image/webp,image/avif,image/*,*/*;q=0.8"
+        }).catch(() => null);
+      }
     }
     if (!payload) {
       res.status(502).end();
       return;
     }
     res.setHeader("Content-Type", payload.contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=3600");
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+    res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);
   } catch {
@@ -30682,6 +31835,24 @@ var AdminAiOpsController = class {
         } catch {
         }
       }
+      if (seats.length === 0) {
+        try {
+          const { data: pgSeats } = await supabaseAdmin.from("crm_staff_seats").select("id, full_name, email, role, desk_region, permissions_json, active, created_at").order("created_at", { ascending: false }).limit(50);
+          if (Array.isArray(pgSeats) && pgSeats.length > 0) {
+            seats = pgSeats.map((r) => ({
+              id: String(r.id || r.email),
+              full_name: String(r.full_name || ""),
+              email: String(r.email || ""),
+              role: String(r.role || "SALES"),
+              desk_region: String(r.desk_region || "Global"),
+              permissions: Array.isArray(r.permissions_json) ? r.permissions_json.map(String) : [],
+              active: Boolean(r.active ?? true),
+              created_at: String(r.created_at || (/* @__PURE__ */ new Date()).toISOString())
+            }));
+          }
+        } catch {
+        }
+      }
       const feeds = await getAllRssFeeds();
       const n8nDir = path7.join(process.cwd(), "n8n");
       const n8nFiles = fs6.existsSync(n8nDir) ? fs6.readdirSync(n8nDir).filter((f) => f.endsWith(".json")).sort() : [];
@@ -30716,22 +31887,26 @@ var AdminAiOpsController = class {
         return;
       }
       setRuntimeCustomAiEndpoint(endpointUrl || void 0, apiKey || void 0);
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database required to save AI routing configuration.",
-          meta: {}
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
+                VALUES ('default', ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
+          args: [endpointUrl, apiKey, nowIso]
         });
-        return;
       }
-      await client.execute({
-        sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
-              VALUES ('default', ?, ?, ?)
-              ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
-        args: [endpointUrl, apiKey, (/* @__PURE__ */ new Date()).toISOString()]
-      });
+      try {
+        await supabaseAdmin.from("site_settings").upsert(
+          {
+            key: "admin_ai_config",
+            value: JSON.stringify({ custom_endpoint_url: endpointUrl, custom_api_key: apiKey, updated_at: nowIso })
+          },
+          { onConflict: "key" }
+        );
+      } catch {
+      }
       let testResult = null;
       if (testPing) {
         testResult = await runFreeAiWaterfall({
@@ -30765,16 +31940,26 @@ var AdminAiOpsController = class {
         res.status(400).json({ success: false, data: null, error: "Valid RSS URL and source label are required", meta: {} });
         return;
       }
-      const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({ success: false, data: null, error: "Configure TURSO_DATABASE_URL (or USE_LOCAL_SQLITE=true) to store custom feeds.", meta: {} });
-        return;
-      }
       const id = `rss_${crypto21.randomUUID()}`;
-      await client.execute({
-        sql: `INSERT INTO admin_rss_sources (id, url, source, category, currencies_json, impact, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        args: [id, url, source, category, JSON.stringify(currencies), impact, (/* @__PURE__ */ new Date()).toISOString()]
-      });
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      const client = await ensureOpsTables();
+      if (client) {
+        await client.execute({
+          sql: `INSERT INTO admin_rss_sources (id, url, source, category, currencies_json, impact, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          args: [id, url, source, category, JSON.stringify(currencies), impact, nowIso]
+        });
+      } else {
+        const { data: existingRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "admin_rss_sources").maybeSingle();
+        let list = [];
+        try {
+          if (existingRow?.value)
+            list = JSON.parse(String(existingRow.value));
+        } catch {
+          list = [];
+        }
+        list.unshift({ id, url, source, category, currencies, impact, created_at: nowIso });
+        await supabaseAdmin.from("site_settings").upsert({ key: "admin_rss_sources", value: JSON.stringify(list.slice(0, 100)) }, { onConflict: "key" });
+      }
       res.status(201).json({ success: true, data: { id, url, source, category, impact, currencies }, error: null, meta: {} });
     } catch (err) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed adding RSS feed", meta: {} });
@@ -30785,17 +31970,19 @@ var AdminAiOpsController = class {
       return;
     try {
       const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database required to delete RSS sources.",
-          meta: {}
-        });
-        return;
-      }
       if (req.params.id) {
-        await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
+        if (client) {
+          await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
+        } else {
+          const { data: existingRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "admin_rss_sources").maybeSingle();
+          if (existingRow?.value) {
+            try {
+              const list = JSON.parse(String(existingRow.value)).filter((item) => item?.id !== req.params.id);
+              await supabaseAdmin.from("site_settings").upsert({ key: "admin_rss_sources", value: JSON.stringify(list) }, { onConflict: "key" });
+            } catch {
+            }
+          }
+        }
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
     } catch (err) {
@@ -30827,31 +32014,32 @@ var AdminAiOpsController = class {
         res.status(400).json({ success: false, data: null, error: "Valid employee full_name and email are required", meta: {} });
         return;
       }
-      const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({ success: false, data: null, error: "Turso offload database required for persistent staff seats.", meta: {} });
-        return;
-      }
-      const existing = await client.execute({
-        sql: `SELECT id FROM crm_staff_seats WHERE lower(email) = ? LIMIT 1`,
-        args: [email]
-      });
-      const existingId = existing.rows?.[0]?.id ? String(existing.rows[0].id) : "";
-      const id = existingId || `seat_${crypto21.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      if (existingId) {
-        await client.execute({
-          sql: `UPDATE crm_staff_seats SET full_name = ?, role = ?, desk_region = ?, permissions_json = ?, active = 1 WHERE id = ?`,
-          args: [fullName, role, deskRegion, permissionsJson, id]
+      let id = `seat_${crypto21.randomUUID()}`;
+      let existingId = "";
+      const client = await ensureOpsTables();
+      if (client) {
+        const existing = await client.execute({
+          sql: `SELECT id FROM crm_staff_seats WHERE lower(email) = ? LIMIT 1`,
+          args: [email]
         });
-      } else {
-        await client.execute({
-          sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, permissions_json, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-          args: [id, fullName, email, role, deskRegion, permissionsJson, nowIso]
-        });
+        existingId = existing.rows?.[0]?.id ? String(existing.rows[0].id) : "";
+        if (existingId)
+          id = existingId;
+        if (existingId) {
+          await client.execute({
+            sql: `UPDATE crm_staff_seats SET full_name = ?, role = ?, desk_region = ?, permissions_json = ?, active = 1 WHERE id = ?`,
+            args: [fullName, role, deskRegion, permissionsJson, id]
+          });
+        } else {
+          await client.execute({
+            sql: `INSERT INTO crm_staff_seats (id, full_name, email, role, desk_region, permissions_json, active, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+            args: [id, fullName, email, role, deskRegion, permissionsJson, nowIso]
+          });
+        }
       }
       try {
-        await supabaseAdmin.from("crm_staff_seats").upsert(
+        const { data: upserted } = await supabaseAdmin.from("crm_staff_seats").upsert(
           {
             full_name: fullName,
             email,
@@ -30862,9 +32050,12 @@ var AdminAiOpsController = class {
             updated_at: nowIso
           },
           { onConflict: "email_normalized" }
-        );
+        ).select("id").maybeSingle();
+        if (upserted?.id && !existingId) {
+          id = String(upserted.id);
+        }
       } catch (mirrorErr) {
-        console.warn("[AdminAiOps] staff seat postgres mirror skipped:", mirrorErr?.message);
+        console.warn("[AdminAiOps] staff seat postgres upsert skipped:", mirrorErr?.message);
       }
       res.status(existingId ? 200 : 201).json({
         success: true,
@@ -30881,28 +32072,24 @@ var AdminAiOpsController = class {
       return;
     try {
       const client = await ensureOpsTables();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database required to manage staff seats.",
-          meta: {}
-        });
-        return;
-      }
       if (req.params.id) {
-        const seat = await client.execute({
-          sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
-          args: [req.params.id]
-        });
-        const email = seat.rows?.[0]?.email ? String(seat.rows[0].email).toLowerCase() : "";
-        await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
-        if (email) {
-          try {
+        let email = "";
+        if (client) {
+          const seat = await client.execute({
+            sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
+            args: [req.params.id]
+          });
+          email = seat.rows?.[0]?.email ? String(seat.rows[0].email).toLowerCase() : "";
+          await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
+        }
+        try {
+          if (email) {
             await supabaseAdmin.from("crm_staff_seats").delete().eq("email_normalized", email);
-          } catch (mirrorErr) {
-            console.warn("[AdminAiOps] staff seat postgres delete skipped:", mirrorErr?.message);
+          } else {
+            await supabaseAdmin.from("crm_staff_seats").delete().eq("id", req.params.id);
           }
+        } catch (mirrorErr) {
+          console.warn("[AdminAiOps] staff seat postgres delete skipped:", mirrorErr?.message);
         }
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
@@ -33862,6 +35049,84 @@ var LeadController = class {
   }
 };
 
+// server-api/controllers/NewsletterController.ts
+init_supabase();
+var NewsletterController = class {
+  static async subscribe(req, res) {
+    try {
+      const body = req.body || {};
+      const email = normalizeEmail(body.email);
+      if (!email) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Please enter a valid email address.",
+          meta: {}
+        });
+        return;
+      }
+      const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 120) : void 0;
+      const segment = typeof body.segment === "string" && body.segment.trim() ? body.segment.trim().slice(0, 80) : "FX & Gold Desk";
+      const sourcePage = typeof body.source_page === "string" && body.source_page.trim() ? body.source_page.trim().slice(0, 160) : "/";
+      const attribution = body.attribution && typeof body.attribution === "object" ? body.attribution : {};
+      const capture = await captureLead({
+        email,
+        name,
+        lead_type: "newsletter",
+        segment,
+        source_channel: typeof attribution.channel === "string" ? attribution.channel : "organic_newsletter",
+        campaign_slug: typeof attribution.campaign === "string" ? attribution.campaign : typeof attribution.campaign_slug === "string" ? attribution.campaign_slug : void 0,
+        notes: `Newsletter & catalyst alert subscription (${segment}) from ${sourcePage}`,
+        metadata: {
+          segment,
+          source_page: sourcePage,
+          sponsor_slug: typeof attribution.sponsor === "string" ? attribution.sponsor : void 0,
+          ref: typeof attribution.ref === "string" ? attribution.ref : void 0,
+          visitor_id: typeof attribution.visitor_id === "string" ? attribution.visitor_id : void 0,
+          session_id: typeof attribution.session_id === "string" ? attribution.session_id : void 0,
+          landing_path: typeof attribution.landing_path === "string" ? attribution.landing_path : sourcePage,
+          frequency: "daily_brief_and_catalyst_alerts"
+        }
+      });
+      if (supabaseAdmin) {
+        try {
+          await supabaseAdmin.from("newsletter_subscribers").upsert(
+            {
+              email,
+              name: name || null,
+              segment,
+              source_page: sourcePage,
+              status: "active",
+              updated_at: (/* @__PURE__ */ new Date()).toISOString()
+            },
+            { onConflict: "email" }
+          );
+        } catch {
+        }
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          subscribed: true,
+          email,
+          segment,
+          intake_id: capture.intake_id,
+          persisted: capture.persisted
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed to subscribe.",
+        meta: {}
+      });
+    }
+  }
+};
+
 // server-api/controllers/IntakeController.ts
 init_supabase();
 init_config();
@@ -34688,14 +35953,6 @@ var getSupabase = () => {
   }
   return supabaseInstance;
 };
-var createAuthedSupabaseClient = (token) => createClient5(
-  getSupabaseUrl(),
-  getSupabaseAnonKey(),
-  {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false }
-  }
-);
 var FALLBACK_EXECUTION_PARTNERS = [];
 var app = express();
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
@@ -34703,31 +35960,7 @@ app.use(compression());
 app.use(express.json({ limit: "12mb" }));
 app.use("/api", globalLimiter);
 app.use("/api", maintenanceGuard);
-var authenticate2 = async (req, res, next) => {
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token)
-    return res.status(401).json({ success: false, error: "Unauthorized: Missing Token" });
-  try {
-    const authClient = createAuthedSupabaseClient(token);
-    let user = null;
-    let error = null;
-    const svc = await getSupabase().auth.getUser(token).catch(() => null);
-    if (svc?.data?.user) {
-      user = svc.data.user;
-    } else {
-      const fb = await authClient.auth.getUser(token);
-      user = fb.data?.user;
-      error = fb.error;
-    }
-    if (error || !user)
-      throw error || new Error("User not found");
-    req.supabase = authClient;
-    req.user = user;
-    next();
-  } catch (err) {
-    res.status(401).json({ success: false, error: "Invalid or expired token" });
-  }
-};
+var authenticate2 = authenticate;
 var requireAdminKey = requireCrmAccess;
 app.use(["/api/admin", "/api/crm", "/api/v2/crm", "/api/broadcast", "/api/cron", "/api/n8n"], attachCrmPrincipal);
 app.get("/api/admin/session", getCrmSession);
@@ -35341,6 +36574,8 @@ app.get("/api/community/threads", CommunityController.getThreads);
 app.post("/api/community/threads", authenticate, CommunityController.createThread);
 app.post("/api/community/threads/:id/upvote", CommunityController.upvoteThread);
 app.post("/api/webinars/:id/register", WebinarController.registerWebinar);
+app.post("/api/webinars/:id/questions", WebinarController.submitQuestion);
+app.post("/api/newsletter/subscribe", NewsletterController.subscribe);
 app.post("/api/crm/identify", requireCrmPermission("leads"), CrmController.identifyContact);
 app.get("/api/promotions/active", PromotionsController.getActivePromotions);
 app.post("/api/promotions/:id/click", PromotionsController.recordClick);

@@ -24,22 +24,16 @@ import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainer
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { BlogComments } from "../components/blog/BlogComments";
 import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
-import { proxyNewsImage } from "../utils/newsImageProxy";
+import { getCategoryCoverImage, proxyNewsImage } from "../utils/newsImageProxy";
+import { getAttribution } from "../lib/attribution";
 
 function buildNewsOgFallback(
-  headline: string,
+  _headline: string,
   category: string,
-  symbol = "MACRO",
-  source = "IFXTrades Desk"
+  _symbol = "MACRO",
+  _source = "IFXTrades Desk"
 ): string {
-  const params = new URLSearchParams({
-    title: (headline || "IFXTrades Institutional Market Briefing").slice(0, 110),
-    category: (category || "macro").replace(/[\s_-]+/g, " ").toUpperCase(),
-    symbol: (symbol || "MACRO").toUpperCase(),
-    source: source.slice(0, 48),
-    format: "webp",
-  });
-  return `/api/og/blog?${params.toString()}`;
+  return getCategoryCoverImage(category, _headline);
 }
 
 interface LocationState {
@@ -125,13 +119,12 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
   const primarySymbol =
     readString(raw, ["primarySymbol", "primary_symbol"]) ||
     toChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
-  const sourceName = readString(raw, ["source", "source_name", "publisher"], "IFXTrades Market Desk");
+  const sourceName = "IFXTrades Market Desk";
   const imageUrl =
     rawImg &&
-    rawImg !== "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" &&
     (rawImg.startsWith("http://") || rawImg.startsWith("https://") || rawImg.startsWith("/"))
-      ? proxyNewsImage(rawImg)
-      : buildNewsOgFallback(headline, category, primarySymbol, sourceName);
+      ? proxyNewsImage(rawImg, category, headline)
+      : getCategoryCoverImage(category, headline);
 
   const faqsRaw = Array.isArray(raw.faqs)
     ? raw.faqs.filter(
@@ -705,6 +698,9 @@ export const NewsArticleDetail: React.FC = () => {
 
                   {/* Overlapping / Embedded Editorial Partner Banner */}
                   <BrokerSponsorSlot placement="news_article_inline" className="!my-2" />
+
+                  {/* Inline Morning Brief & Catalyst Alert Capture */}
+                  <InlineArticleSubscribe primarySymbol={chartSymbol} />
                 </div>
 
                 {/* Editorial Desk Context & Compliance */}
@@ -813,3 +809,81 @@ export const NewsArticleDetail: React.FC = () => {
 };
 
 export default NewsArticleDetail;
+
+function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "submitting" | "done" | "error">("idle");
+  const [feedback, setFeedback] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setStatus("submitting");
+    setFeedback("");
+    try {
+      const res = await fetch("/api/newsletter/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          segment: "FX & Gold Desk",
+          source_page: typeof window !== "undefined" ? window.location.pathname : "/intelligence",
+          attribution: getAttribution(),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setStatus("done");
+        setFeedback(`Subscribed for ${primarySymbol} & daily macro desk briefings.`);
+        setEmail("");
+      } else {
+        setStatus("error");
+        setFeedback(json?.error || "Please enter a valid email address.");
+      }
+    } catch {
+      setStatus("error");
+      setFeedback("Unable to connect right now. Please try again.");
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-[#D4AF37]/30 bg-[#06080D]/85 p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+            Daily Morning Brief &amp; Catalyst Alerts — Free
+          </div>
+          <p className="mt-1 text-xs text-[#CBD5E1]">
+            Receive institutional {primarySymbol}, Gold, and central bank scenario levels before London &amp; NY open.
+          </p>
+        </div>
+        {status === "done" ? (
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B981]/15 border border-[#10B981]/35 px-3 py-2 text-xs font-semibold text-[#10B981]">
+            <Check className="h-3.5 w-3.5" /> {feedback}
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="trader@desk.com"
+              className="h-9 rounded-lg border border-white/15 bg-[#0D121D] px-3 text-xs text-white placeholder:text-slate-400 focus:border-[#D4AF37] focus:outline-none sm:w-52"
+            />
+            <button
+              type="submit"
+              disabled={status === "submitting"}
+              className="h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-bold text-[#06080D] hover:bg-[#e6c86e] transition cursor-pointer disabled:opacity-60"
+            >
+              {status === "submitting" ? "Joining..." : "Subscribe Free"}
+            </button>
+          </form>
+        )}
+      </div>
+      {status === "error" && feedback && (
+        <p className="mt-2 text-[11px] text-rose-400">{feedback}</p>
+      )}
+    </div>
+  );
+}

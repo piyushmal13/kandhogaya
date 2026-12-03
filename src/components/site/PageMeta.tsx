@@ -14,17 +14,16 @@ export interface PageMetaProps {
 }
 
 const DEFAULT_KEYWORDS = PAGE_META_KEYWORDS;
+const CANONICAL_ORIGIN = "https://www.ifxtrades.com";
 
 const getAbsoluteUrl = (path: string) => {
   if (path.startsWith("http://") || path.startsWith("https://")) {
     return path;
   }
 
-  if (typeof window === "undefined") {
-    return path;
-  }
-
-  return new URL(path, window.location.origin).toString();
+  const normalized = path === "/" ? "/" : path.replace(/\/+$/, "");
+  const origin = typeof window === "undefined" ? CANONICAL_ORIGIN : window.location.origin;
+  return new URL(normalized, origin).toString();
 };
 
 export const PageMeta = ({
@@ -40,8 +39,12 @@ export const PageMeta = ({
   const keywordContent = Array.from(new Set([...DEFAULT_KEYWORDS, ...(keywords ?? [])])).join(", ");
   const fullTitle = title.includes(BRANDING.name) ? title : `${title} | ${BRANDING.name}`;
   const currentPath = typeof window === "undefined" ? "/" : window.location.pathname;
-  const url = getAbsoluteUrl(path || currentPath);
-  const imageUrl = getAbsoluteUrl(image || BRANDING.fallbackLogoUrl || BRANDING.logoUrl);
+  const rawTarget = path || currentPath;
+  const cleanTarget = rawTarget.startsWith("http") ? rawTarget : rawTarget.split("?")[0].replace(/\/+$/, "") || "/";
+  const url = getAbsoluteUrl(cleanTarget);
+  const imageUrl = getAbsoluteUrl(
+    image || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"
+  );
   const schema = structuredData ? JSON.stringify(structuredData) : "";
 
   return (

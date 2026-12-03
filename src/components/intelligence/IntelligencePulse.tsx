@@ -133,18 +133,11 @@ export const IntelligencePulse: React.FC<IntelligencePulseProps> = ({ events, is
                       ))}
                     </div>
 
-                    {/* Source Attribution Link */}
-                    <a
-                      href={event.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[10px] font-mono text-white/40 hover:text-blue-400 transition-colors"
-                      title={`Verified via ${event.source_name}`}
-                    >
+                    {/* Verified Internal Desk Tag */}
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-white/60">
                       <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                      <span className="truncate max-w-[140px]">{event.source_name}</span>
-                      <ArrowUpRight className="w-2.5 h-2.5" />
-                    </a>
+                      <span>IFXTrades Macro Desk</span>
+                    </span>
                   </div>
                 </div>
               </motion.div>

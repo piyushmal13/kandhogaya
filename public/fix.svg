@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="40" height="40" fill="none">
+  <rect x="6" y="10" width="52" height="44" rx="12" fill="#0B1325" stroke="#D4AF37" stroke-width="2.5"/>
+  <path d="M16 20H48" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.45"/>
+  <text x="32" y="38" text-anchor="middle" fill="#F3DC8E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="800" letter-spacing="1.5">FIX</text>
+  <text x="32" y="49" text-anchor="middle" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" font-weight="700" letter-spacing="1">4.4 / 5.0</text>
+</svg>

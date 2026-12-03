@@ -3,9 +3,15 @@
  * Location: /server-api/controllers/MacroNewsController.ts
  *
  * Merges live multi-source wire intelligence (`refreshFreeNewsWire`) with verified
- * Supabase canonical/macro articles, guarantees validated editorial photography
- * (zero SVG category placeholders), rich `fullBody` / `paragraphs`, `primarySymbol`,
- * and single-article lookup via `GET /api/news/:id`.
+ * SEO briefings and Supabase canonical/macro articles.
+ *
+ * Performance & Brand Guardrails:
+ * - Filters all records through `isMarketRelevantStory` (zero celebrity/lifestyle fluff)
+ * - Deduplicates, filters, and slices (`offset`/`limit`) BEFORE parallel image resolution
+ * - Eliminates blocking per-request Openverse multi-probe stalls (routes verified `https://`
+ *   publisher photos via `/api/img-proxy?url=...` and falls back deterministically to
+ *   high-res local `/generated/blogs/*.webp` category covers)
+ * - Strips external `source` / `sourceUrl` / `sources` from public DTOs (`"IFXTrades Market Desk"`)
  */
 
 import { Request, Response } from "express";
@@ -15,10 +21,11 @@ import {
   refreshFreeNewsWire,
   getWireItemById,
   readWireArchiveItems,
+  isMarketRelevantStory,
   type WireItem,
   type PrimaryMarketSymbol,
 } from "../services/freeNewsWireService";
-import { buildDynamicNewsCoverUrl, resolveTopicEditorialImage } from "../services/mediaAssetService";
+import { resolveTopicEditorialImage } from "../services/mediaAssetService";
 import {
   listPublishedSeoNewsArticles,
   getSeoNewsArticleBySlugOrWireId,
@@ -66,6 +73,12 @@ export interface MacroNewsItem {
   qualityScore?: number;
 }
 
+interface InternalDraftMacroNews extends MacroNewsItem {
+  _dedupeUrl?: string;
+  _candidateImageUrl?: string;
+}
+
+const PUBLIC_DESK_ATTRIBUTION = "IFXTrades Market Desk";
 const SUPABASE_QUERY_TIMEOUT_MS = 4000;
 const MAX_FULL_BODY_CHARS = 18000;
 
@@ -86,6 +99,25 @@ const CATEGORY_MAP: Readonly<Record<string, MacroNewsCategory>> = {
   industry: "macro",
 };
 
+const CATEGORY_WEBP_COVERS: Readonly<Record<MacroNewsCategory, string>> = {
+  gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "/generated/blogs/institutional-desk-briefing.webp",
+  macro: "/generated/blogs/institutional-desk-briefing.webp",
+  majors: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  regulation: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  crypto: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+};
+
+const WEBP_COVER_POOL: ReadonlyArray<string> = [
+  "/generated/blogs/institutional-desk-briefing.webp",
+  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+];
+
 const BLOCKED_IMAGE_PATTERNS: ReadonlyArray<string> = [
   "/assets/images/categories/",
   ".svg",
@@ -100,6 +132,8 @@ const BLOCKED_IMAGE_PATTERNS: ReadonlyArray<string> = [
   "/logo",
   "_logo",
   "-logo",
+  "avatar",
+  "favicon",
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -119,22 +153,74 @@ function readStringArray(obj: Record<string, unknown>, key: string): string[] {
     .map((entry) => entry.trim());
 }
 
+function stripPublicSourceMarkers(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/(?:^|\s)\(?Source:\s*[^)\n]{1,100}\)?\.?/gi, "")
+    .replace(/(?:^|\s)\[Source:\s*[^\]\n]{1,100}\]/gi, "")
+    .replace(/\battribution_url\b\s*[:=]?\s*\S*/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 function isAcceptableExternalOrLocalImage(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
   const lower = trimmed.toLowerCase();
-  if (lower.includes("/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp")) {
-    return false;
-  }
+  if (lower.startsWith("/api/og/blog")) return false;
   for (const blocked of BLOCKED_IMAGE_PATTERNS) {
     if (lower.includes(blocked)) return false;
   }
   return (
     trimmed.startsWith("https://") ||
     trimmed.startsWith("/generated/") ||
-    trimmed.startsWith("/api/og/blog") ||
     trimmed.startsWith("/api/img-proxy")
   );
+}
+
+function toProxiedImageUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith("/")) return trimmed;
+  if (trimmed.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed);
+      const host = parsed.hostname.toLowerCase();
+      if (
+        (host === "ifxtrades.com" || host === "www.ifxtrades.com") &&
+        parsed.pathname.startsWith("/generated/")
+      ) {
+        return `${parsed.pathname}${parsed.search}`;
+      }
+      return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`;
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+}
+
+function pickLocalCategoryWebp(
+  category: MacroNewsCategory,
+  headline: string,
+  usedUrls?: Set<string>
+): string {
+  const primary = CATEGORY_WEBP_COVERS[category] || WEBP_COVER_POOL[0];
+  if (!usedUrls || !usedUrls.has(primary)) {
+    usedUrls?.add(primary);
+    return primary;
+  }
+  let hash = 0;
+  for (let i = 0; i < headline.length; i += 1) {
+    hash = (hash * 31 + headline.charCodeAt(i)) >>> 0;
+  }
+  for (let idx = 0; idx < WEBP_COVER_POOL.length; idx += 1) {
+    const candidate = WEBP_COVER_POOL[(hash + idx) % WEBP_COVER_POOL.length];
+    if (!usedUrls.has(candidate)) {
+      usedUrls.add(candidate);
+      return candidate;
+    }
+  }
+  return primary;
 }
 
 function normalizeCategory(rawCategory: string, headline: string): MacroNewsCategory {
@@ -146,13 +232,13 @@ function normalizeCategory(rawCategory: string, headline: string): MacroNewsCate
   if (mapped) return mapped;
 
   if (/\b(gold|bullion|xau|xauusd)\b/i.test(headline)) return "gold";
-  if (/\b(fed|fomc|ecb|boe|boj|central bank|rate decision)\b/i.test(headline)) {
+  if (/\b(fed|fomc|ecb|boe|boj|rba|boc|snb|central bank|rate decision)\b/i.test(headline)) {
     return "central_banks";
   }
-  if (/\b(bitcoin|btc|ethereum|eth|crypto)\b/i.test(headline)) return "crypto";
-  if (/\b(oil|crude|brent|wti|opec|silver|copper)\b/i.test(headline)) return "commodities";
+  if (/\b(bitcoin|btc|ethereum|eth|crypto|solana)\b/i.test(headline)) return "crypto";
+  if (/\b(oil|crude|brent|wti|opec|silver|copper|natural gas)\b/i.test(headline)) return "commodities";
   if (/\b(s&p|spx|nasdaq|ndx|stocks|equities)\b/i.test(headline)) return "indices";
-  if (/\b(sec|cftc|fca|mica|regulation|regulatory)\b/i.test(headline)) return "regulation";
+  if (/\b(sec|cftc|fca|esma|mica|regulation|regulatory)\b/i.test(headline)) return "regulation";
   if (/\b(eurusd|gbpusd|usdjpy|forex|fx|currency)\b/i.test(headline)) return "majors";
 
   return "macro";
@@ -167,7 +253,7 @@ function inferPrimarySymbol(
   const text = `${headline} ${summary}`.toUpperCase();
 
   if (/\b(XAUUSD|XAU\/USD|XAU|GOLD|BULLION)\b/.test(text)) return "XAUUSD";
-  if (/\b(BTCUSD|BTC\/USD|BTC|BITCOIN|ETH|ETHEREUM|CRYPTO)\b/.test(text)) return "BTCUSD";
+  if (/\b(BTCUSD|BTC\/USD|BTC|BITCOIN|ETH|ETHEREUM|CRYPTO|SOLANA)\b/.test(text)) return "BTCUSD";
   if (/\b(WTI|CRUDE|BRENT|OPEC|OIL)\b/.test(text)) return "WTI";
   if (/\b(S&P|SPX|NASDAQ|NDX|EQUITIES|STOCKS)\b/.test(text)) return "SPX";
   if (/\b(GBPUSD|GBP\/USD|GBP|STERLING|POUND|BOE)\b/.test(text)) return "GBPUSD";
@@ -230,14 +316,16 @@ function buildParagraphsAndBody(rawBody: string, fallbackSummary: string): {
   paragraphs: string[];
   fullBody: string;
 } {
-  const cleanText = stripForbiddenTerms(sanitizeEditorialText(rawBody || fallbackSummary, MAX_FULL_BODY_CHARS));
+  const cleanText = stripPublicSourceMarkers(
+    stripForbiddenTerms(sanitizeEditorialText(rawBody || fallbackSummary, MAX_FULL_BODY_CHARS))
+  );
   if (!cleanText) {
     return { paragraphs: [], fullBody: "" };
   }
 
   const parts = rawBody
     .split(/\n{2,}/)
-    .map((chunk) => stripForbiddenTerms(sanitizeEditorialText(chunk, 800)))
+    .map((chunk) => stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(chunk, 2000))))
     .filter((chunk) => chunk.length >= 20);
 
   const paragraphs =
@@ -247,7 +335,7 @@ function buildParagraphsAndBody(rawBody: string, fallbackSummary: string): {
           .split(/(?<=[.!?])\s+(?=[A-Z])/)
           .reduce<string[]>((acc, sentence) => {
             const last = acc[acc.length - 1];
-            if (!last || last.length > 220) {
+            if (!last || last.length > 260) {
               acc.push(sentence);
             } else {
               acc[acc.length - 1] = `${last} ${sentence}`;
@@ -276,61 +364,87 @@ function buildParagraphsAndBody(rawBody: string, fallbackSummary: string): {
   };
 }
 
-async function resolveSafeImage(
-  candidateUrl: string,
-  candidateAttribution: string,
-  category: MacroNewsCategory,
-  headline: string,
-  sourceName: string,
-  sourceUrl?: string,
-  symbol?: string
-): Promise<{
-  imageUrl: string;
-  imageAttribution: string;
-  attributionUrl?: string;
-}> {
-  if (isAcceptableExternalOrLocalImage(candidateUrl)) {
-    return {
-      imageUrl: candidateUrl.trim(),
-      imageAttribution: "",
-      attributionUrl: undefined,
-    };
-  }
+/**
+ * Resolves images in parallel ONLY for the sliced response page.
+ * Prefers verified RSS/OG image proxied via `/api/img-proxy`, optional fast Unsplash when key is set,
+ * and deterministic local category `.webp` covers (zero blocking Openverse multi-probe stalls).
+ */
+async function resolveImagesForPage(items: InternalDraftMacroNews[]): Promise<MacroNewsItem[]> {
+  const usedImageUrls = new Set<string>();
+  const hasUnsplashKey = Boolean((process.env.UNSPLASH_ACCESS_KEY || "").trim());
 
-  const resolved = await resolveTopicEditorialImage(category, headline, symbol, sourceName).catch(() => ({
-    imageUrl: buildDynamicNewsCoverUrl({ headline, category, symbol, source: sourceName }),
-    attribution: "",
-    attributionUrl: undefined,
-  }));
-  return {
-    imageUrl: resolved.imageUrl,
-    imageAttribution: "",
-    attributionUrl: undefined,
-  };
+  const resolved = await Promise.all(
+    items.map(async (item) => {
+      const candidate = (item._candidateImageUrl || item.imageUrl || "").trim();
+      let finalImageUrl = "";
+
+      if (candidate && isAcceptableExternalOrLocalImage(candidate)) {
+        const proxied = toProxiedImageUrl(candidate);
+        if (!usedImageUrls.has(proxied)) {
+          usedImageUrls.add(proxied);
+          finalImageUrl = proxied;
+        }
+      }
+
+      if (!finalImageUrl && hasUnsplashKey) {
+        const unsplash = await Promise.race([
+          resolveTopicEditorialImage(
+            item.category,
+            item.headline,
+            item.primarySymbol,
+            PUBLIC_DESK_ATTRIBUTION,
+            usedImageUrls
+          ).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1800)),
+        ]);
+        if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
+          finalImageUrl = toProxiedImageUrl(unsplash.imageUrl);
+          usedImageUrls.add(finalImageUrl);
+        }
+      }
+
+      if (!finalImageUrl) {
+        finalImageUrl = pickLocalCategoryWebp(item.category, item.headline, usedImageUrls);
+      }
+
+      const {
+        _dedupeUrl: _dropUrl,
+        _candidateImageUrl: _dropCandidate,
+        sourceUrl: _dropSourceUrl,
+        attributionUrl: _dropAttrUrl,
+        ...publicFields
+      } = item;
+
+      return {
+        ...publicFields,
+        source: PUBLIC_DESK_ATTRIBUTION,
+        imageUrl: finalImageUrl,
+        imageAttribution: "",
+        attributionNote: "",
+      } satisfies MacroNewsItem;
+    })
+  );
+
+  return resolved;
 }
 
-async function mapWireItemToMacroNews(wire: WireItem): Promise<MacroNewsItem> {
-  const category = normalizeCategory(wire.category, wire.headline);
-  const headline = stripForbiddenTerms(sanitizeEditorialText(wire.headline, 240));
-  const summary = stripForbiddenTerms(sanitizeEditorialText(wire.summary, 320)) || headline;
+function mapWireItemToDraftNews(wire: WireItem): InternalDraftMacroNews | null {
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(wire.headline, 240)));
+  const summary =
+    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(wire.summary, 650))) || headline;
+  if (!headline || !isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
+
+  const category = normalizeCategory(wire.category, headline);
   const paragraphs =
     wire.paragraphs.length > 0
-      ? wire.paragraphs
+      ? wire.paragraphs.map((p) => stripPublicSourceMarkers(stripForbiddenTerms(p))).filter(Boolean)
       : buildParagraphsAndBody(wire.full_body, summary).paragraphs;
   const fullBody =
     wire.full_body && wire.full_body.length > 0
-      ? wire.full_body.slice(0, MAX_FULL_BODY_CHARS)
+      ? stripPublicSourceMarkers(stripForbiddenTerms(wire.full_body)).slice(0, MAX_FULL_BODY_CHARS)
       : paragraphs.join("\n\n").slice(0, MAX_FULL_BODY_CHARS);
-
-  const image = await resolveSafeImage(
-    wire.image_url,
-    wire.image_attribution,
-    category,
-    headline,
-    wire.source_name,
-    wire.attribution_url || wire.source_url,
-    wire.primary_symbol
-  );
 
   return {
     id: wire.id,
@@ -340,20 +454,22 @@ async function mapWireItemToMacroNews(wire: WireItem): Promise<MacroNewsItem> {
     paragraphs,
     category,
     impact: wire.impact,
-    source: wire.source_name,
-    sourceUrl: wire.source_url,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
+    source: PUBLIC_DESK_ATTRIBUTION,
+    imageUrl: "",
+    imageAttribution: "",
+    attributionNote: "",
     timestamp: wire.published_at,
     relatedSymbols: wire.currency_exposure,
     primarySymbol: wire.primary_symbol,
     bias: inferBias(headline, summary),
+    _dedupeUrl: wire.source_url,
+    _candidateImageUrl: wire.image_url,
   };
 }
 
-async function mapCanonicalRowToMacroNews(row: Record<string, unknown>): Promise<MacroNewsItem | null> {
+function mapCanonicalRowToDraftNews(
+  row: Record<string, unknown>
+): { dto: InternalDraftMacroNews; internalSourceUrl?: string } | null {
   const id = readString(row, "id");
   const rawHeadline = readString(row, "editorial_headline") || readString(row, "original_title");
   const rawSummary = readString(row, "editorial_summary");
@@ -361,23 +477,14 @@ async function mapCanonicalRowToMacroNews(row: Record<string, unknown>): Promise
     return null;
   }
 
-  const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240));
-  const summary = stripForbiddenTerms(sanitizeEditorialText(rawSummary, 320)) || headline;
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240)));
+  const summary =
+    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650))) || headline;
+  if (!isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
+
   const category = normalizeCategory(readString(row, "category") || "macro", headline);
-
-  const rawPublishers = row.publishers;
-  const pubObj = Array.isArray(rawPublishers)
-    ? isRecord(rawPublishers[0])
-      ? rawPublishers[0]
-      : null
-    : isRecord(rawPublishers)
-      ? rawPublishers
-      : null;
-
-  const sourceName =
-    (pubObj ? readString(pubObj, "name") || readString(pubObj, "attribution_text") : "") ||
-    "Institutional Macro Desk";
-
   const rawMedia = row.article_media;
   const mediaObj = Array.isArray(rawMedia)
     ? isRecord(rawMedia[0])
@@ -390,63 +497,62 @@ async function mapCanonicalRowToMacroNews(row: Record<string, unknown>): Promise
   const candidateImage = mediaObj
     ? readString(mediaObj, "media_url") || readString(mediaObj, "thumbnail_url")
     : "";
-  const candidateAttr = mediaObj ? readString(mediaObj, "creator_attribution") : "";
-  const sourceUrl = readString(row, "canonical_url") || readString(row, "original_url") || undefined;
+  const internalSourceUrl = readString(row, "canonical_url") || readString(row, "original_url") || undefined;
 
   const currencies = readStringArray(row, "currencies");
   const instruments = readStringArray(row, "instruments");
   const relatedSymbols = currencies.length > 0 ? currencies : instruments;
   const primarySymbol = inferPrimarySymbol(headline, summary, relatedSymbols, category);
-
   const { paragraphs, fullBody } = buildParagraphsAndBody(rawSummary, summary);
-  const image = await resolveSafeImage(
-    candidateImage,
-    candidateAttr,
-    category,
-    headline,
-    sourceName,
-    sourceUrl
-  );
 
   return {
-    id,
-    headline,
-    summary,
-    fullBody,
-    paragraphs,
-    category,
-    impact: normalizeImpact(readString(row, "impact")),
-    source: sourceName,
-    sourceUrl,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
-    timestamp: readString(row, "published_at") || new Date().toISOString(),
-    relatedSymbols,
-    primarySymbol,
-    bias: inferBias(headline, summary, readString(row, "bias")),
+    internalSourceUrl,
+    dto: {
+      id,
+      headline,
+      summary,
+      fullBody,
+      paragraphs,
+      category,
+      impact: normalizeImpact(readString(row, "impact")),
+      source: PUBLIC_DESK_ATTRIBUTION,
+      imageUrl: "",
+      imageAttribution: "",
+      attributionNote: "",
+      timestamp: readString(row, "published_at") || new Date().toISOString(),
+      relatedSymbols,
+      primarySymbol,
+      bias: inferBias(headline, summary, readString(row, "bias")),
+      _dedupeUrl: internalSourceUrl,
+      _candidateImageUrl: candidateImage,
+    },
   };
 }
 
-async function mapLegacyRowToMacroNews(row: Record<string, unknown>): Promise<MacroNewsItem | null> {
+function mapLegacyRowToDraftNews(
+  row: Record<string, unknown>
+): { dto: InternalDraftMacroNews; internalSourceUrl?: string } | null {
   const rawHeadline = readString(row, "headline") || readString(row, "title");
   if (!rawHeadline || containsForbiddenBranding(rawHeadline)) return null;
 
-  const headline = stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240));
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawHeadline, 240)));
   const rawBody =
     readString(row, "full_body") ||
     readString(row, "content") ||
     readString(row, "description") ||
     readString(row, "summary");
-  const summary = stripForbiddenTerms(sanitizeEditorialText(rawBody, 320)) || headline;
-  const source = readString(row, "source_name") || readString(row, "source") || "Institutional Wire";
+  const summary =
+    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawBody, 650))) || headline;
+  if (!isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
+
   const timestamp =
     readString(row, "published_at") || readString(row, "created_at") || new Date().toISOString();
   const id =
     readString(row, "id") ||
     readString(row, "external_id") ||
-    `${source.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${timestamp}`;
+    `brief-${Buffer.from(`${headline}-${timestamp}`).toString("hex").slice(0, 12)}`;
 
   const category = normalizeCategory(readString(row, "category") || "macro", headline);
   const relatedSymbols = (() => {
@@ -458,37 +564,73 @@ async function mapLegacyRowToMacroNews(row: Record<string, unknown>): Promise<Ma
   })();
 
   const primarySymbol = inferPrimarySymbol(headline, summary, relatedSymbols, category);
-  const sourceUrl = readString(row, "source_url") || readString(row, "url") || undefined;
+  const internalSourceUrl = readString(row, "source_url") || readString(row, "url") || undefined;
   const candidateImage = readString(row, "image_url");
-  const candidateAttr = readString(row, "image_attribution");
   const { paragraphs, fullBody } = buildParagraphsAndBody(rawBody, summary);
-  const image = await resolveSafeImage(
-    candidateImage,
-    candidateAttr,
-    category,
-    headline,
-    source,
-    sourceUrl
-  );
 
   return {
-    id,
+    internalSourceUrl,
+    dto: {
+      id,
+      headline,
+      summary,
+      fullBody,
+      paragraphs,
+      category,
+      impact: normalizeImpact(readString(row, "impact")),
+      source: PUBLIC_DESK_ATTRIBUTION,
+      imageUrl: "",
+      imageAttribution: "",
+      attributionNote: "",
+      timestamp,
+      relatedSymbols,
+      primarySymbol,
+      bias: inferBias(headline, summary, readString(row, "sentiment") || readString(row, "bias")),
+      _dedupeUrl: internalSourceUrl,
+      _candidateImageUrl: candidateImage,
+    },
+  };
+}
+
+function mapSeoArticleToDraftNews(record: SeoNewsArticleRecord): InternalDraftMacroNews | null {
+  const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.title, 240)));
+  const summary =
+    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.summary, 650))) || headline;
+  if (!headline || !isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
+
+  const category = normalizeCategory(record.category || "macro", headline);
+  const fullBody = stripPublicSourceMarkers(stripForbiddenTerms(record.markdown_body || summary))
+    .slice(0, MAX_FULL_BODY_CHARS)
+    .trim();
+  const paragraphs = fullBody
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const primary = (record.primary_symbol || "XAUUSD") as PrimaryMarketSymbol;
+
+  return {
+    id: record.slug || record.id,
+    seoSlug: record.slug,
     headline,
     summary,
     fullBody,
     paragraphs,
     category,
-    impact: normalizeImpact(readString(row, "impact")),
-    source,
-    sourceUrl,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
-    timestamp,
-    relatedSymbols,
-    primarySymbol,
-    bias: inferBias(headline, summary, readString(row, "sentiment") || readString(row, "bias")),
+    impact: record.impact || "HIGH",
+    source: PUBLIC_DESK_ATTRIBUTION,
+    imageUrl: "",
+    imageAttribution: "",
+    attributionNote: "",
+    timestamp: record.published_at || new Date().toISOString(),
+    relatedSymbols: Array.from(new Set([primary, ...(record.keywords || []).slice(0, 3)])),
+    primarySymbol: primary,
+    bias: record.bias || "NEUTRAL",
+    faqs: record.faqs,
+    wordCount: record.word_count,
+    qualityScore: record.quality_score,
+    _candidateImageUrl: record.image_url,
   };
 }
 
@@ -517,7 +659,7 @@ async function runSupabaseQueryWithTimeout(
   }
 }
 
-async function fetchSupabaseMacroItems(limit: number): Promise<MacroNewsItem[]> {
+async function fetchSupabaseMacroDrafts(limit: number): Promise<InternalDraftMacroNews[]> {
   const client = supabaseAdmin || supabase;
   try {
     const canonicalResult = await runSupabaseQueryWithTimeout(
@@ -537,15 +679,9 @@ async function fetchSupabaseMacroItems(limit: number): Promise<MacroNewsItem[]> 
           currencies,
           instruments,
           published_at,
-          publishers:publisher_id (
-            name,
-            attribution_text
-          ),
           article_media (
             media_url,
-            thumbnail_url,
-            creator_attribution,
-            license_type
+            thumbnail_url
           )
         `
         )
@@ -556,12 +692,10 @@ async function fetchSupabaseMacroItems(limit: number): Promise<MacroNewsItem[]> 
 
     const rawCanonical: unknown = canonicalResult.data;
     if (!canonicalResult.error && Array.isArray(rawCanonical) && rawCanonical.length > 0) {
-      const mapped = await Promise.all(
-        rawCanonical
-          .filter(isRecord)
-          .map((row) => mapCanonicalRowToMacroNews(row))
-      );
-      const valid = mapped.filter((item): item is MacroNewsItem => item !== null);
+      const valid = rawCanonical
+        .filter(isRecord)
+        .map((row) => mapCanonicalRowToDraftNews(row)?.dto ?? null)
+        .filter((item): item is InternalDraftMacroNews => item !== null);
       if (valid.length > 0) return valid;
     }
 
@@ -576,12 +710,10 @@ async function fetchSupabaseMacroItems(limit: number): Promise<MacroNewsItem[]> 
 
     const rawLegacy: unknown = legacyResult.data;
     if (!legacyResult.error && Array.isArray(rawLegacy) && rawLegacy.length > 0) {
-      const mapped = await Promise.all(
-        rawLegacy
-          .filter(isRecord)
-          .map((row) => mapLegacyRowToMacroNews(row))
-      );
-      return mapped.filter((item): item is MacroNewsItem => item !== null);
+      return rawLegacy
+        .filter(isRecord)
+        .map((row) => mapLegacyRowToDraftNews(row)?.dto ?? null)
+        .filter((item): item is InternalDraftMacroNews => item !== null);
     }
 
     return [];
@@ -590,7 +722,10 @@ async function fetchSupabaseMacroItems(limit: number): Promise<MacroNewsItem[]> 
   }
 }
 
-function filterItemsByCategory(items: MacroNewsItem[], rawCategory: string): MacroNewsItem[] {
+function filterItemsByCategory(
+  items: InternalDraftMacroNews[],
+  rawCategory: string
+): InternalDraftMacroNews[] {
   const category = rawCategory.trim().toLowerCase();
   if (!category || category === "all") return items;
 
@@ -606,51 +741,6 @@ function filterItemsByCategory(items: MacroNewsItem[], rawCategory: string): Mac
         : category;
 
   return items.filter((item) => item.category === normalizedFilter);
-}
-
-async function mapSeoArticleToMacroNews(record: SeoNewsArticleRecord): Promise<MacroNewsItem> {
-  const category = normalizeCategory(record.category || "macro", record.title);
-  const headline = stripForbiddenTerms(sanitizeEditorialText(record.title, 240));
-  const summary = stripForbiddenTerms(sanitizeEditorialText(record.summary, 320)) || headline;
-  const fullBody = stripForbiddenTerms(record.markdown_body || summary).slice(0, MAX_FULL_BODY_CHARS).trim();
-  const paragraphs = fullBody
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const primary = (record.primary_symbol || "XAUUSD") as PrimaryMarketSymbol;
-  const image = await resolveSafeImage(
-    record.image_url,
-    "IFXTrades Quantitative Research Desk",
-    category,
-    headline,
-    record.source_name || "IFXTrades Research Desk",
-    record.source_url || undefined,
-    primary
-  );
-
-  return {
-    id: record.slug || record.id,
-    seoSlug: record.slug,
-    headline,
-    summary,
-    fullBody,
-    paragraphs,
-    category,
-    impact: record.impact || "HIGH",
-    source: record.source_name || "IFXTrades Research Desk",
-    sourceUrl: record.source_url || undefined,
-    imageUrl: image.imageUrl,
-    imageAttribution: image.imageAttribution,
-    attributionNote: image.imageAttribution,
-    attributionUrl: image.attributionUrl,
-    timestamp: record.published_at || new Date().toISOString(),
-    relatedSymbols: Array.from(new Set([primary, ...(record.keywords || []).slice(0, 3)])),
-    primarySymbol: primary,
-    bias: record.bias || "NEUTRAL",
-    faqs: record.faqs,
-    wordCount: record.word_count,
-    qualityScore: record.quality_score,
-  };
 }
 
 export class MacroNewsController {
@@ -682,7 +772,7 @@ export class MacroNewsController {
         listPublishedSeoNewsArticles(100),
         wireFastRace,
         readWireArchiveItems({ limit: 180, offset: 0, category, query: searchQuery }),
-        fetchSupabaseMacroItems(limit),
+        fetchSupabaseMacroDrafts(limit),
       ]);
 
       const seoRaw = seoOutcome.status === "fulfilled" ? seoOutcome.value : [];
@@ -691,27 +781,32 @@ export class MacroNewsController {
         archiveOutcome.status === "fulfilled" ? archiveOutcome.value : { items: [], total: 0 };
       const supabaseItems = supabaseOutcome.status === "fulfilled" ? supabaseOutcome.value : [];
 
-      const [seoItems, wireItems, archiveMapped] = await Promise.all([
-        Promise.all(seoRaw.map((item) => mapSeoArticleToMacroNews(item))),
-        Promise.all(wireRaw.map((item) => mapWireItemToMacroNews(item))),
-        Promise.all(archiveData.items.map((item) => mapWireItemToMacroNews(item))),
-      ]);
+      const seoItems = seoRaw
+        .map((item) => mapSeoArticleToDraftNews(item))
+        .filter((item): item is InternalDraftMacroNews => item !== null);
+      const wireItems = wireRaw
+        .map((item) => mapWireItemToDraftNews(item))
+        .filter((item): item is InternalDraftMacroNews => item !== null);
+      const archiveMapped = archiveData.items
+        .map((item) => mapWireItemToDraftNews(item))
+        .filter((item): item is InternalDraftMacroNews => item !== null);
 
-      // Attach SEO slug onto matching live/archived wire item if an expanded 1,400-2,200w brief exists
+      // Attach SEO slug onto matching live/archived wire item if an expanded brief exists
       const slugByWireId = new Map(
         seoRaw.filter((s) => s.source_wire_id).map((s) => [s.source_wire_id!, s.slug])
       );
-      const linkSlug = (w: MacroNewsItem) => {
+      const linkSlug = (w: InternalDraftMacroNews): InternalDraftMacroNews => {
         const matchedSlug = slugByWireId.get(w.id);
         return matchedSlug ? { ...w, seoSlug: matchedSlug } : w;
       };
 
-      const linkedWireItems = wireItems.map(linkSlug);
-      const linkedArchiveItems = archiveMapped.map(linkSlug);
-
-      // Merge SEO Desk Briefings, Supabase canonical articles, live wire, and multi-week Turso archive
-      const combined = [...seoItems, ...supabaseItems, ...linkedWireItems, ...linkedArchiveItems];
-      const deduplicated: MacroNewsItem[] = [];
+      const combined = [
+        ...seoItems,
+        ...supabaseItems,
+        ...wireItems.map(linkSlug),
+        ...archiveMapped.map(linkSlug),
+      ];
+      const deduplicated: InternalDraftMacroNews[] = [];
       const seenHeadlines = new Set<string>();
       const seenUrls = new Set<string>();
 
@@ -725,7 +820,7 @@ export class MacroNewsController {
           .replace(/[^a-z0-9]+/g, " ")
           .trim()
           .slice(0, 72);
-        const urlKey = (item.sourceUrl || "").trim().toLowerCase();
+        const urlKey = (item._dedupeUrl || "").trim().toLowerCase();
 
         if (!headlineKey || seenHeadlines.has(headlineKey)) continue;
         if (urlKey && seenUrls.has(urlKey)) continue;
@@ -738,7 +833,7 @@ export class MacroNewsController {
       let filtered = filterItemsByCategory(deduplicated, category);
       if (searchQuery) {
         filtered = filtered.filter((item) => {
-          const hay = `${item.headline} ${item.summary} ${item.category} ${item.source} ${item.relatedSymbols.join(" ")}`.toLowerCase();
+          const hay = `${item.headline} ${item.summary} ${item.category} ${item.relatedSymbols.join(" ")}`.toLowerCase();
           return hay.includes(searchQuery);
         });
       }
@@ -758,34 +853,9 @@ export class MacroNewsController {
 
       const totalAvailable = filtered.length;
       const sliced = filtered.slice(offset, offset + limit);
-      const seenImageUrls = new Set<string>();
-      const finalItems: MacroNewsItem[] = [];
-      for (const item of sliced) {
-        let finalImageUrl = item.imageUrl;
-        let finalAttribution = item.imageAttribution;
-        let finalAttributionUrl = item.attributionUrl;
 
-        if (finalImageUrl && seenImageUrls.has(finalImageUrl)) {
-          const replacement = await resolveTopicEditorialImage(
-            item.category,
-            item.headline,
-            item.primarySymbol,
-            item.source,
-            seenImageUrls
-          );
-          finalImageUrl = replacement.imageUrl;
-          finalAttribution = "";
-          finalAttributionUrl = undefined;
-        }
-        if (finalImageUrl) seenImageUrls.add(finalImageUrl);
-        finalItems.push({
-          ...item,
-          imageUrl: finalImageUrl,
-          imageAttribution: finalAttribution,
-          attributionNote: finalAttribution,
-          attributionUrl: finalAttributionUrl,
-        });
-      }
+      // Parallel image resolution ONLY for the paginated slice
+      const finalItems = await resolveImagesForPage(sliced);
 
       res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
       res.status(200).json({
@@ -793,7 +863,6 @@ export class MacroNewsController {
         count: finalItems.length,
         category,
         status: finalItems.length > 0 ? "available" : "unavailable",
-        sources: [...new Set(finalItems.map((item) => item.source))],
         news: finalItems,
         data: finalItems,
         error: null,
@@ -815,7 +884,6 @@ export class MacroNewsController {
         count: 0,
         category,
         status: "unavailable",
-        sources: [],
         news: [],
         data: [],
         error: null,
@@ -840,37 +908,43 @@ export class MacroNewsController {
     }
 
     try {
-      // 0. Check expanded 1,400–2,200w SEO News Desk Briefing first (slug, id, or source_wire_id)
+      // 0. Check expanded SEO News Desk Briefing first (slug, id, or source_wire_id)
       const seoArticle = await getSeoNewsArticleBySlugOrWireId(rawId).catch(() => null);
       if (seoArticle) {
-        const mapped = await mapSeoArticleToMacroNews(seoArticle);
-        res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
-        res.status(200).json({
-          success: true,
-          data: mapped,
-          news: mapped,
-          error: null,
-          meta: { source: "seo_news_desk", word_count: seoArticle.word_count },
-        });
-        return;
+        const draft = mapSeoArticleToDraftNews(seoArticle);
+        if (draft) {
+          const [mapped] = await resolveImagesForPage([draft]);
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).json({
+            success: true,
+            data: mapped,
+            news: mapped,
+            error: null,
+            meta: { desk: "seo_news_desk", word_count: seoArticle.word_count },
+          });
+          return;
+        }
       }
 
       // 1. Check live news wire cache / persistent archive next & expand thin stubs automatically
       const wireItem = await getWireItemById(rawId).catch(() => null);
       if (wireItem) {
         const enrichedRecord = await ensureRichBriefingForWireItem(wireItem).catch(() => null);
-        const mapped = enrichedRecord
-          ? await mapSeoArticleToMacroNews(enrichedRecord)
-          : await mapWireItemToMacroNews(wireItem);
-        res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
-        res.status(200).json({
-          success: true,
-          data: mapped,
-          news: mapped,
-          error: null,
-          meta: { source: enrichedRecord ? "enriched_archive_desk" : "live_wire" },
-        });
-        return;
+        const draft = enrichedRecord
+          ? mapSeoArticleToDraftNews(enrichedRecord)
+          : mapWireItemToDraftNews(wireItem);
+        if (draft) {
+          const [mapped] = await resolveImagesForPage([draft]);
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.status(200).json({
+            success: true,
+            data: mapped,
+            news: mapped,
+            error: null,
+            meta: { desk: enrichedRecord ? "enriched_archive_desk" : "live_wire" },
+          });
+          return;
+        }
       }
 
       const client = supabaseAdmin || supabase;
@@ -893,15 +967,9 @@ export class MacroNewsController {
             currencies,
             instruments,
             published_at,
-            publishers:publisher_id (
-              name,
-              attribution_text
-            ),
             article_media (
               media_url,
-              thumbnail_url,
-              creator_attribution,
-              license_type
+              thumbnail_url
             )
           `
           )
@@ -917,38 +985,38 @@ export class MacroNewsController {
         canonicalRows.length > 0 &&
         isRecord(canonicalRows[0])
       ) {
-        const mapped = await mapCanonicalRowToMacroNews(canonicalRows[0]);
-        if (mapped) {
-          let finalItem = mapped;
-          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+        const mappedResult = mapCanonicalRowToDraftNews(canonicalRows[0]);
+        if (mappedResult) {
+          let draftItem = mappedResult.dto;
+          if (!draftItem.fullBody || draftItem.fullBody.length < 900) {
             const syntheticWire: WireItem = {
-              id: mapped.id,
-              headline: mapped.headline,
-              summary: mapped.summary,
-              full_body: mapped.fullBody,
-              paragraphs: mapped.paragraphs,
-              category: mapped.category,
-              currency_exposure: mapped.relatedSymbols,
-              primary_symbol: mapped.primarySymbol,
-              impact: mapped.impact,
-              source_name: mapped.source,
-              source_url: mapped.sourceUrl || "",
-              image_url: mapped.imageUrl,
-              image_attribution: mapped.imageAttribution || "",
-              published_at: mapped.timestamp,
+              id: draftItem.id,
+              headline: draftItem.headline,
+              summary: draftItem.summary,
+              full_body: draftItem.fullBody,
+              paragraphs: draftItem.paragraphs,
+              category: draftItem.category,
+              currency_exposure: draftItem.relatedSymbols,
+              primary_symbol: draftItem.primarySymbol,
+              impact: draftItem.impact,
+              source_name: PUBLIC_DESK_ATTRIBUTION,
+              source_url: mappedResult.internalSourceUrl || "",
+              image_url: draftItem._candidateImageUrl || "",
+              image_attribution: "",
+              published_at: draftItem.timestamp,
             };
             const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
-            if (enriched) {
-              finalItem = await mapSeoArticleToMacroNews(enriched);
-            }
+            const enrichedDraft = enriched ? mapSeoArticleToDraftNews(enriched) : null;
+            if (enrichedDraft) draftItem = enrichedDraft;
           }
+          const [finalItem] = await resolveImagesForPage([draftItem]);
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
             data: finalItem,
             news: finalItem,
             error: null,
-            meta: { source: "canonical_articles_enriched" },
+            meta: { desk: "canonical_articles_enriched" },
           });
           return;
         }
@@ -980,38 +1048,38 @@ export class MacroNewsController {
       }
 
       if (legacyRow) {
-        const mapped = await mapLegacyRowToMacroNews(legacyRow);
-        if (mapped) {
-          let finalItem = mapped;
-          if (!mapped.fullBody || mapped.fullBody.length < 650) {
+        const mappedResult = mapLegacyRowToDraftNews(legacyRow);
+        if (mappedResult) {
+          let draftItem = mappedResult.dto;
+          if (!draftItem.fullBody || draftItem.fullBody.length < 900) {
             const syntheticWire: WireItem = {
-              id: mapped.id,
-              headline: mapped.headline,
-              summary: mapped.summary,
-              full_body: mapped.fullBody,
-              paragraphs: mapped.paragraphs,
-              category: mapped.category,
-              currency_exposure: mapped.relatedSymbols,
-              primary_symbol: mapped.primarySymbol,
-              impact: mapped.impact,
-              source_name: mapped.source,
-              source_url: mapped.sourceUrl || "",
-              image_url: mapped.imageUrl,
-              image_attribution: mapped.imageAttribution || "",
-              published_at: mapped.timestamp,
+              id: draftItem.id,
+              headline: draftItem.headline,
+              summary: draftItem.summary,
+              full_body: draftItem.fullBody,
+              paragraphs: draftItem.paragraphs,
+              category: draftItem.category,
+              currency_exposure: draftItem.relatedSymbols,
+              primary_symbol: draftItem.primarySymbol,
+              impact: draftItem.impact,
+              source_name: PUBLIC_DESK_ATTRIBUTION,
+              source_url: mappedResult.internalSourceUrl || "",
+              image_url: draftItem._candidateImageUrl || "",
+              image_attribution: "",
+              published_at: draftItem.timestamp,
             };
             const enriched = await ensureRichBriefingForWireItem(syntheticWire).catch(() => null);
-            if (enriched) {
-              finalItem = await mapSeoArticleToMacroNews(enriched);
-            }
+            const enrichedDraft = enriched ? mapSeoArticleToDraftNews(enriched) : null;
+            if (enrichedDraft) draftItem = enrichedDraft;
           }
+          const [finalItem] = await resolveImagesForPage([draftItem]);
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
           res.status(200).json({
             success: true,
             data: finalItem,
             news: finalItem,
             error: null,
-            meta: { source: "macro_news_enriched" },
+            meta: { desk: "macro_news_enriched" },
           });
           return;
         }
