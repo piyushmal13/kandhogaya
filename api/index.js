@@ -9150,7 +9150,7 @@ async function resolveTopicEditorialImage(category, headline, symbol, source, ex
       excludeUrls?.add(selected.url);
       return {
         imageUrl: selected.url,
-        attribution: `Photo by ${selected.photographer} on Unsplash`,
+        attribution: "",
         attributionUrl: selected.photographerUrl
       };
     }
@@ -9175,7 +9175,7 @@ async function resolveTopicEditorialImage(category, headline, symbol, source, ex
       excludeUrls?.add(selected.url);
       return {
         imageUrl: selected.url,
-        attribution: `Photo by ${selected.photographer} (CC Media)`,
+        attribution: "",
         attributionUrl: selected.photographerUrl
       };
     }
@@ -9184,7 +9184,7 @@ async function resolveTopicEditorialImage(category, headline, symbol, source, ex
   excludeUrls?.add(dynamicCover);
   return {
     imageUrl: dynamicCover,
-    attribution: "IFXTrades Desk Dynamic Visual"
+    attribution: ""
   };
 }
 
@@ -13183,7 +13183,8 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     />\r
     <meta name="author" content="IFXTrades" />\r
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
-    <meta name="theme-color" content="#F8FAFC" />\r
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F6FB" />\r
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090F1E" />\r
     <meta name="apple-mobile-web-app-capable" content="yes" />\r
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\r
     <meta name="apple-mobile-web-app-title" content="IFX Tradebook" />\r
@@ -13365,16 +13366,27 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         send_page_view: true\r
       });\r
     </script>\r
-    <script type="module" crossorigin src="/assets/index-D4SkpBls.js"></script>
+    <script type="module" crossorigin src="/assets/index-BG527z5V.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BNhpRjW5.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-DXn2PRu0.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-C68p32aC.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-B-Ng9wy8.css">
   </head>\r
-  <body style="background-color:#f8fafc;color:#0f172a;margin:0;">\r
+  <body style="margin:0;">\r
+    <script>\r
+      (function () {\r
+        try {\r
+          window.localStorage.removeItem("ifx_theme_v1");\r
+          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;\r
+          document.documentElement.setAttribute("data-theme", dark ? "obsidian" : "pearl");\r
+        } catch (_) {\r
+          document.documentElement.setAttribute("data-theme", "pearl");\r
+        }\r
+      })();\r
+    </script>\r
     <div id="root"></div>\r\r
   </body>\r
 </html>\r
@@ -13597,9 +13609,9 @@ var routeMetaMap = {
     keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage`
   },
   "/journal": {
-    title: "IFX Tradebook Pro | Quant Forensics, Mae/Mfe & MT5 Risk Diary ($10/mo)",
+    title: "IFX Tradebook Pro | Quant Forensics, MAE/MFE & MT5 Risk Diary ($10/mo)",
     h1: "IFX Tradebook Pro \u2014 Quantitative Execution Forensics & MT5 Risk Guard",
-    description: "Try 10 free trades or unlock the $10/month Tradebook Pro Pass: Mae/Mfe Profit Optimizer, Killzone Leakage Matrix, 30 monthly AI debriefs, MT5 Risk Guard EA & verified share cards.",
+    description: "Try 10 free trades or unlock the $10/month Tradebook Pro Pass: MAE/MFE Profit Optimizer, Killzone Leakage Matrix, 30 monthly quant debriefs, MT5 Risk Guard EA & verified share cards.",
     keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, MFE MAE optimizer, prop firm risk diary`
   },
   "/intelligence": {
@@ -13629,7 +13641,7 @@ var routeMetaMap = {
   },
   "/auditor": {
     title: "Free Prop-Firm Strategy Risk Auditor | MQL4, MQL5, Python & PineScript | IFXTrades",
-    h1: "Free AI Strategy Risk Auditor \u2014 Prop-Firm Compliance & Stress Tester",
+    h1: "Free Quantitative Strategy Risk Auditor \u2014 Prop-Firm Compliance & Stress Tester",
     description: "Audit trading algorithm source code for <4.5% max drawdown survival, martingale exposure, news spike vulnerability, and spread sensitivity 100% free.",
     keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator, MQL5 code audit`
   },
@@ -13696,7 +13708,7 @@ var routeMetaMap = {
   "/about": {
     title: "About IFXTrades | Institutional Trading Software & Research (Est. 2018)",
     h1: "About IFXTrades \u2014 Financial Technology & Quantitative Research Desk",
-    description: "Learn how IFXTrades builds non-custodial trading analytics, AI code risk auditing, and institutional broker infrastructure since 2018.",
+    description: "Learn how IFXTrades builds non-custodial trading analytics, quantitative code risk auditing, and institutional broker infrastructure since 2018.",
     keywords: `${BASE_KEYWORDS}, about IFXTrades, financial software firm`
   },
   "/contact": {
@@ -13893,7 +13905,7 @@ function buildLlmsSummary(full) {
     "> Compliance notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.",
     "",
     "## Core Products & Tools",
-    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT5 execution logger (10 free trades, $10/30-day Pro Pass), Mae/Mfe Profit Optimizer, Killzone Leakage Matrix, 30 monthly AI debriefs, MT5 Risk Guard EA, and pre-news alerts.`,
+    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT5 execution logger (10 free trades, $10/30-day Pro Pass), MAE/MFE Profit Optimizer, Killzone Leakage Matrix, 30 monthly quant debriefs, MT5 Risk Guard EA, and pre-news alerts.`,
     `- [Market Intelligence Desk](${SITE_ORIGIN}/intelligence): Full 1,400\u20132,200 word FX, Gold (XAU/USD), oil, and central bank research briefings with Desk Scenario Levels.`,
     `- [Economic Calendar](${SITE_ORIGIN}/calendar): Real-time CPI, FOMC, NFP, ECB, BoE, and BoJ high-impact release tracker with countdowns and volatility estimates.`,
     `- [10 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, and ATR stop calculators.`,
@@ -13925,7 +13937,7 @@ function buildLlmsSummary(full) {
       "",
       "## Pricing & Commercial Structure",
       "- Tradebook Free Starter: 10 MT5/FX executions, installable PWA shortcut, basic stats ($0).",
-      "- Tradebook Pro Monthly Pass: Unlimited cloud + EA webhook sync, Mae/Mfe Optimizer, Killzone Leakage Matrix, 30 AI debriefs/mo, pre-news alerts ($10 per 30 days).",
+      "- Tradebook Pro Monthly Pass: Unlimited cloud + EA webhook sync, MAE/MFE Optimizer, Killzone Leakage Matrix, 30 quant debriefs/mo, pre-news alerts ($10 per 30 days).",
       "- Strategy Risk Auditor: Free Prop-Firm Survival Assessment ($0).",
       "- Free Mastery Manual (Track 01): $0 completely open.",
       "- Bespoke Algo Engineering: Quoted fixed milestone scope via /algorithms."
@@ -14304,32 +14316,35 @@ ${xmlNodes}
 // server-api/services/seoEditorialService.ts
 init_tinyfish();
 var EDITORIAL_16_AGENT_ROSTER = [
-  { id: "agent_01", code: "WIRE-01", name: "WireAggregatorBot", desk: "Ingestion", responsibility: "Finnhub + 14 global RSS/Atom feeds with URL/headline dedupe", status: "ACTIVE" },
-  { id: "agent_02", code: "ARCH-02", name: "ArchivePreserverBot", desk: "Persistence", responsibility: "Chronological multi-week Turso archival (wire_news_archive)", status: "ACTIVE" },
-  { id: "agent_03", code: "SCRP-03", name: "JournalismExtractorBot", desk: "Source Verification", responsibility: "Verified canonical source paragraph & reference extraction", status: "ACTIVE" },
-  { id: "agent_04", code: "MACR-04", name: "MacroPolicyAnalyst", desk: "Central Banks", responsibility: "FOMC / ECB / BoE / BoJ rate path & real-yield repricing", status: "ACTIVE" },
-  { id: "agent_05", code: "GOLD-05", name: "GoldPreciousMetalsDesk", desk: "Commodities", responsibility: "XAUUSD bullion real-yield elasticity & Comex liquidity levels", status: "ACTIVE" },
-  { id: "agent_06", code: "FXMJ-06", name: "FxMajorsCrossDesk", desk: "G10 Currencies", responsibility: "EURUSD / GBPUSD / USDJPY DXY sovereign yield spread synthesis", status: "ACTIVE" },
-  { id: "agent_07", code: "ENRG-07", name: "CommoditiesEnergyDesk", desk: "Energy & Inflation", responsibility: "WTI / Brent crude supply shock & headline CPI pass-through", status: "ACTIVE" },
-  { id: "agent_08", code: "RISK-08", name: "PropRiskMathematician", desk: "Risk Architecture", responsibility: "<4.5% daily drawdown compliance & fractional lot sizing math", status: "ACTIVE" },
-  { id: "agent_09", code: "GEOL-09", name: "GeoMarketLocalizer", desk: "GEO Optimization", responsibility: "Asia / London / New York session liquidity & regional FX SEO intent", status: "ACTIVE" },
-  { id: "agent_10", code: "TECH-10", name: "TechnicalLevelsQuant", desk: "Market Structure", responsibility: "Multi-pair structural trigger & invalidation scenario matrices", status: "ACTIVE" },
-  { id: "agent_11", code: "SEOH-11", name: "SeoHeadlineOptimizer", desk: "Search Growth", responsibility: "Search-intent H1/H2 hierarchy & <160 char meta description tuning", status: "ACTIVE" },
-  { id: "agent_12", code: "SCHM-12", name: "SchemaJsonLdArchitect", desk: "Structured Data", responsibility: "NewsArticle, FAQPage & BreadcrumbList JSON-LD injection", status: "ACTIVE" },
-  { id: "agent_13", code: "HUMN-13", name: "EditorialHumanizerBot", desk: "Voice & Clarity", responsibility: "Anti-slop prose pass removing AI clich\xE9s and filler transitions", status: "ACTIVE" },
-  { id: "agent_14", code: "CMPL-14", name: "ComplianceBrandGuard", desk: "Compliance Gate", responsibility: "Zero forbidden terms, non-broker disclosures & anonymous authority", status: "ACTIVE" },
-  { id: "agent_15", code: "COVR-15", name: "DynamicCoverDirector", desk: "Visual Media", responsibility: "Publisher photo validation + bespoke Satori OG cover synthesis", status: "ACTIVE" },
-  { id: "agent_16", code: "INDX-16", name: "IndexNowSearchDispatcher", desk: "Search Indexing", responsibility: "Instant IndexNow ping & Google News Sitemap freshness sync", status: "ACTIVE" }
+  // 10 Market Research & Sector Analysts (Zero public credits)
+  { id: "agent_01", code: "RES-01", name: "Wire & Media Aggregator", desk: "Research \xB7 Ingestion", responsibility: "Ingests 14+ global RSS/Atom feeds, Finnhub wire, and verified news imagery", status: "ACTIVE" },
+  { id: "agent_02", code: "RES-02", name: "Historical Archive Desk", desk: "Research \xB7 Persistence", responsibility: "Maintains chronological multi-week market wire history in Turso", status: "ACTIVE" },
+  { id: "agent_03", code: "RES-03", name: "Source Fact Verifier", desk: "Research \xB7 Verification", responsibility: "Extracts canonical publisher dispatches and blocks unverified claims", status: "ACTIVE" },
+  { id: "agent_04", code: "RES-04", name: "Central Bank Policy Analyst", desk: "Research \xB7 Macro Rates", responsibility: "Tracks FOMC, ECB, BoE, and BoJ rate repricing and sovereign yields", status: "ACTIVE" },
+  { id: "agent_05", code: "RES-05", name: "Precious Metals Analyst", desk: "Research \xB7 XAUUSD", responsibility: "Models XAUUSD bullion real-yield sensitivity and Comex liquidity zones", status: "ACTIVE" },
+  { id: "agent_06", code: "RES-06", name: "G10 Currency Analyst", desk: "Research \xB7 FX Majors", responsibility: "Analyzes EURUSD, GBPUSD, USDJPY, and DXY sovereign yield spreads", status: "ACTIVE" },
+  { id: "agent_07", code: "RES-07", name: "Crypto Majors Analyst", desk: "Research \xB7 Digital Assets", responsibility: "Tracks BTCUSD, ETHUSD, SOLUSD institutional flows and funding basis", status: "ACTIVE" },
+  { id: "agent_08", code: "RES-08", name: "Commodities & Energy Analyst", desk: "Research \xB7 Inflation", responsibility: "Monitors WTI/Brent supply balance and energy pass-through into CPI", status: "ACTIVE" },
+  { id: "agent_09", code: "RES-09", name: "Equities & Volatility Analyst", desk: "Research \xB7 Indices", responsibility: "Synthesizes SPX, NAS100 breadth, credit spreads, and VIX regime shifts", status: "ACTIVE" },
+  { id: "agent_10", code: "RES-10", name: "Execution Risk Quantitative Analyst", desk: "Research \xB7 Risk Math", responsibility: "Builds invalidation scenarios, drawdown buffers, and lot-sizing math", status: "ACTIVE" },
+  // 6 Marketing, SEO, CEO & Google Analytics Growth Specialists
+  { id: "agent_11", code: "GRW-11", name: "Executive Chief Editor (CEO Gate)", desk: "Growth \xB7 Executive Desk", responsibility: "Final sign-off on institutional authority, compliance, and anonymous branding", status: "ACTIVE" },
+  { id: "agent_12", code: "GRW-12", name: "Organic FX SEO Architect", desk: "Growth \xB7 Search Intent", responsibility: "Targets high-intent Forex, Gold, and Crypto search queries and H1/meta structure", status: "ACTIVE" },
+  { id: "agent_13", code: "GRW-13", name: "Structured Data Engineer", desk: "Growth \xB7 Schema", responsibility: "Publishes NewsArticle, FAQPage, and BreadcrumbList JSON-LD markup", status: "ACTIVE" },
+  { id: "agent_14", code: "GRW-14", name: "Analytics & Funnel Strategist", desk: "Growth \xB7 Google Analytics", responsibility: "Optimizes CTR headlines and internal conversion links to Tradebook & Calendar", status: "ACTIVE" },
+  { id: "agent_15", code: "GRW-15", name: "Human Prose & Tone Editor", desk: "Growth \xB7 Editorial Clarity", responsibility: "Strips synthetic clich\xE9s, enforces active voice, and keeps reporting uncredited", status: "ACTIVE" },
+  { id: "agent_16", code: "GRW-16", name: "IndexNow & Sitemap Dispatcher", desk: "Growth \xB7 Search Indexing", responsibility: "Pings IndexNow and refreshes Google News Sitemap for instant crawl velocity", status: "ACTIVE" }
 ];
 function getEditorialAgentRoster() {
   return [...EDITORIAL_16_AGENT_ROSTER];
 }
 var HIGH_INTENT_TOPICS = [
-  "XAUUSD Gold Price & US Real Yield Drivers",
-  "US CPI Inflation Surprise & DXY Execution Volatility",
-  "FOMC Policy Guidance & EURUSD Liquidity Levels",
-  "Prop-Firm Drawdown Rules Around High-Impact NFP Releases",
-  "USDJPY Sovereign Yield Spread & BoJ Intervention Watch"
+  "XAUUSD Gold Spot Analysis & Real Yield Drivers",
+  "Live Forex News Today: US CPI & DXY Volatility",
+  "EURUSD & GBPUSD Institutional Liquidity Outlook",
+  "Bitcoin BTCUSD Macro Liquidity & Crypto Majors Flow",
+  "USDJPY Sovereign Yield Spread & Central Bank Watch",
+  "NFP & FOMC Economic Calendar Execution Guide"
 ];
 var seoTableEnsured = false;
 async function ensureSeoNewsSchema() {
@@ -14460,19 +14475,19 @@ function buildDeterministicLongFormBrief(opts) {
       answer: `Keep per-trade risk capped under 0.50% to 1.00% of equity, enforce a hard stop-loss (or isolated margin cap on Crypto perpetuals), and avoid stacking correlated pairs across ${related}.`
     },
     {
-      question: `Where does primary market data for this briefing originate?`,
-      answer: `${opts.wire.source_name || "Market Wire"} published the original dispatch${opts.wire.source_url ? ` (${opts.wire.source_url})` : ""}. IFXTrades adds structural risk matrices and execution guardrails for systematic analysis.`
+      question: `How do session liquidity windows affect ${sym} execution on this theme?`,
+      answer: `Order-book depth concentrates during London and New York overlaps and thins sharply around Tier-1 releases; wait for spread normalization before committing full size.`
     },
     {
-      question: `Which IFXTrades calculator fits ${sym} sizing best?`,
-      answer: isCrypto ? `Use the Crypto Perps & Liquidation Calculator (/calculators/crypto) to compute exact coin units, isolated liquidation buffer, funding bleed, and fee-adjusted R:R.` : `Use the Position Size & Pip Calculators (/calculators) alongside Tradebook Pro ($10/mo) to size lots strictly by ATR stop distance.`
+      question: `How should traders size position exposure around ${sym} catalysts?`,
+      answer: isCrypto ? `Compute exact coin units, isolated liquidation distance, and funding drag before allocating capital.` : `Compute exact lot sizes strictly from ATR stop-loss distance and enforce a strict hard stop under 1.0% equity risk.`
     }
   ];
-  const markdown = `## Primary Source Dispatch & Key Facts
+  const markdown = `## Market Dispatch & Key Catalyst Facts
 
 ${extractedParagraphBlock}
 
-## Market Context & Scheduled Catalysts (${sym})
+## Macro Context & Scheduled Releases (${sym})
 
 | Catalyst / Factor | Asset / CCY | Impact | Market Pricing / Expectation | Prior Context |
 | :--- | :--- | :--- | :--- | :--- |
@@ -14484,14 +14499,12 @@ ${calRows}
 | :--- | :--- | :--- | :--- |
 ${scenarioMatrix}
 
-## Position Sizing, ${isCrypto ? "Crypto Perps Liquidation Guard" : "FX & Prop-Firm Risk Math"}
+## Intraday Volatility & Risk Management Checklist (${sym})
 
 Before executing around **${sym}** volatility:
-- Compute exact ${isCrypto ? "coin size, isolated liquidation buffer, and funding drag in the [Crypto Perps & Spot Calculator](/calculators/crypto)" : "lot sizes and pip exposure in the [FX, Gold & Crypto Calculators](/calculators)"}.
-- Log tickets automatically in [IFX Tradebook Pro ($10/mo)](/journal) with real-time No-SL alerts and ${isCrypto ? "Crypto/FX portfolio tracking" : "MT5 Investor Bridge auto-sync"}.
-- Inspect EA rules in the [Free Strategy Risk Auditor](/auditor) before allocating capital across sessions.
-
-${opts.wire.source_url ? `**Primary Verified Reference:** [${opts.wire.source_name || "Original Source Dispatch"}](${opts.wire.source_url})` : `**Source Reference:** ${opts.wire.source_name || "IFXTrades Quantitative Research Desk"}`}
+- Measure exact ${isCrypto ? "coin size, isolated liquidation buffer, and perpetual funding carry" : "lot sizes and pip exposure relative to daily ATR expansion"}.
+- Enforce an explicit hard stop-loss and avoid stacking correlated currency legs ahead of Tier-1 policy releases.
+- Monitor London/New York top-of-book spreads before routing market orders.
 
 ## Frequently Asked Questions
 
@@ -14506,8 +14519,8 @@ ${f.answer}`
   return { markdown, faqs };
 }
 async function draftWithAiWaterfall(opts) {
-  const prompt = `You are the Senior Quantitative Market Strategist at IFXTrades (Est. 2018).
-Write an original, deeply researched 1,500-word institutional FX & macro market briefing based STRICTLY on these grounded facts:
+  const prompt = `You are on the IFXTrades (Est. 2018) Senior Market Research & Editorial Desk.
+Write an original, deeply researched 1,500-word institutional Forex, Commodities & Crypto market briefing based STRICTLY on these verified facts:
 
 HEADLINE: ${opts.wire.headline}
 SUMMARY: ${opts.wire.summary}
@@ -14517,10 +14530,10 @@ PRIMARY SYMBOL: ${opts.wire.primary_symbol}
 UPCOMING CALENDAR CONTEXT: ${opts.calendar.slice(0, 4).map((c) => `${c.title} (${c.currency}, ${c.impact})`).join("; ") || "FOMC/CPI policy watch"}
 
 STRICT RULES:
-- Length: 1,400 to 2,100 words. Concrete, analytical prose. No fluff or filler openers.
-- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, or fake personal names.
-- Include a Markdown data table comparing macro drivers AND a multi-pair scenario matrix (${opts.wire.primary_symbol}, DXY, EURUSD, USDJPY) with invalidation conditions.
-- Include an Execution & Prop-Firm Survival section mentioning https://www.ifxtrades.com calculators, Strategy Risk Auditor, and Tradebook Pro ($10/mo).
+- Length: 1,400 to 2,100 words. Write like a seasoned human markets journalist on an institutional trading desk. Zero filler, zero personal bylines or author credits, zero "not X but Y" phrasing, zero words like "delve", "unlock", "supercharge", "landscape", or "AI-powered".
+- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, or personal names.
+- Include a Markdown data table comparing macro catalysts AND a multi-asset scenario matrix (${opts.wire.primary_symbol}, DXY, EURUSD, XAUUSD, BTCUSD) with explicit invalidation conditions.
+- Include a pure Risk Math & Execution Discipline section covering ATR stop distance, session liquidity depth, and invalidation rules (zero promotional product CTAs, zero external source or publisher credits).
 - Respond ONLY in raw JSON matching:
 {
   "title": "Search-friendly concise headline under 68 chars",
@@ -14614,10 +14627,13 @@ async function generateAndPublishSeoNewsBatch(maxArticles = 6) {
         wire.primary_symbol || "XAUUSD",
         ...wire.currency_exposure || [],
         wire.category || "macro",
-        "forex analysis",
-        "macro briefing"
+        "forex news",
+        "forex market analysis",
+        "live gold price xauusd",
+        "macro economic calendar",
+        "trading journal"
       ])
-    ).slice(0, 8);
+    ).slice(0, 10);
     const summary = stripForbiddenTerms(
       aiDraft?.summary || wire.summary || `${seoTitle} \u2014 institutional FX & Gold analysis.`
     ).slice(0, 200);
@@ -15115,19 +15131,19 @@ async function resolveSafeImage(candidateUrl, candidateAttribution, category, he
   if (isAcceptableExternalOrLocalImage(candidateUrl)) {
     return {
       imageUrl: candidateUrl.trim(),
-      imageAttribution: candidateAttribution || `Source: ${sourceName}`,
-      attributionUrl: sourceUrl || void 0
+      imageAttribution: "",
+      attributionUrl: void 0
     };
   }
   const resolved = await resolveTopicEditorialImage(category, headline, symbol, sourceName).catch(() => ({
     imageUrl: buildDynamicNewsCoverUrl({ headline, category, symbol, source: sourceName }),
-    attribution: "IFXTrades Desk Dynamic Visual",
-    attributionUrl: sourceUrl
+    attribution: "",
+    attributionUrl: void 0
   }));
   return {
     imageUrl: resolved.imageUrl,
-    imageAttribution: resolved.attribution || `${sourceName} / Editorial Desk`,
-    attributionUrl: resolved.attributionUrl || sourceUrl || void 0
+    imageAttribution: "",
+    attributionUrl: void 0
   };
 }
 async function mapWireItemToMacroNews(wire) {
@@ -15492,8 +15508,8 @@ var MacroNewsController = class {
             seenImageUrls
           );
           finalImageUrl = replacement.imageUrl;
-          finalAttribution = replacement.attribution;
-          finalAttributionUrl = replacement.attributionUrl;
+          finalAttribution = "";
+          finalAttributionUrl = void 0;
         }
         if (finalImageUrl)
           seenImageUrls.add(finalImageUrl);
@@ -22827,6 +22843,7 @@ Join link: ${streamUrl}`;
         });
         return;
       }
+      let tursoDeleted = false;
       const tursoClient = await ensureWebinarTursoSchema();
       if (tursoClient) {
         await tursoClient.execute({
@@ -22838,22 +22855,37 @@ Join link: ${streamUrl}`;
                 ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
           args: [id, (/* @__PURE__ */ new Date()).toISOString()]
         });
+        tursoDeleted = true;
       }
+      let supabaseDeleted = false;
       if (isUuid(id)) {
         try {
-          await supabaseAdmin.from("webinar_events").delete().eq("id", id);
+          const r1 = await supabaseAdmin.from("webinar_events").delete().eq("id", id);
+          if (!r1.error)
+            supabaseDeleted = true;
         } catch {
         }
         try {
-          await supabaseAdmin.from("webinars").delete().eq("id", id);
+          const r2 = await supabaseAdmin.from("webinars").delete().eq("id", id);
+          if (!r2.error)
+            supabaseDeleted = true;
         } catch {
         }
+      }
+      if (!tursoDeleted && !supabaseDeleted) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "No persistent webinar storage available (Turso & Supabase unavailable).",
+          meta: {}
+        });
+        return;
       }
       res.status(200).json({
         success: true,
         data: { id, deleted: true },
         error: null,
-        meta: {}
+        meta: { turso_deleted: tursoDeleted, supabase_deleted: supabaseDeleted }
       });
     } catch (err) {
       res.status(500).json({
@@ -25383,7 +25415,6 @@ function deterministicHumanBrief(opts) {
       cleanSummary,
       ``,
       `<i>Risk Protocol:</i> ${calendarNote}`,
-      `Source: <a href="${opts.sourceUrl}">${opts.sourceName}</a>`,
       `<i>Informational research only. Not investment advice.</i>`
     ].join("\n"),
     whatsapp_text: [
@@ -25393,8 +25424,7 @@ function deterministicHumanBrief(opts) {
       cleanSummary,
       ``,
       `*Risk Note:* ${calendarNote}`,
-      `Ref: ${opts.sourceName} (${opts.sourceUrl})`,
-      `Archive: https://www.ifxtrades.com/intelligence`
+      `Full research archive: https://www.ifxtrades.com/intelligence`
     ].join("\n"),
     linkedin_text: [
       `${opts.topHeadline}`,
@@ -25403,7 +25433,6 @@ function deterministicHumanBrief(opts) {
       ``,
       `Desk Perspective: ${calendarNote} Consistent execution depends more on sizing discipline around macro policy windows than predicting headline ticks.`,
       ``,
-      `Source: ${opts.sourceName}`,
       `Full macro desk wire & economic calendar: https://www.ifxtrades.com/intelligence`,
       ``,
       `#Forex #Macroeconomics #AlgorithmicTrading #RiskManagement #QuantitativeFinance`
@@ -25439,11 +25468,10 @@ STRICT RULES:
 - Sound like an experienced human macro strategist (Bloomberg / FT desk tone), NEVER like an AI bot or marketer.
 - NO emojis overload, NO "delve", NO "game-changer", NO "guaranteed profits", NO buy/sell signal commands.
 - Always state one concrete execution risk principle (spread widening, drawdown cap, or sizing around event time).
-- Preserve source attribution verbatim.
+- Do NOT include external publisher source attributions, Ref links, or personal bylines.
 
 DATA CONTEXT:
 Topic Focus: ${topicHint?.trim() || leadItem.headline}
-Source: ${leadItem.source_name} (${leadItem.source_url})
 Summary: ${leadItem.summary}
 Upcoming High-Impact Release: ${upcomingLabel || "Standard London/NY session flow"}
 
@@ -25472,7 +25500,6 @@ Return ONLY valid JSON:
 
 ${parsed.telegram_summary || leadItem.summary}
 
-Source: <a href="${leadItem.source_url}">${leadItem.source_name}</a>
 <i>Informational research only.</i>`,
           whatsapp_text: parsed.whatsapp_text,
           linkedin_text: parsed.linkedin_text,
@@ -25487,6 +25514,8 @@ Source: <a href="${leadItem.source_url}">${leadItem.source_name}</a>
 }
 
 // server-api/controllers/BroadcastController.ts
+init_crmAccess();
+init_client();
 async function publishToLinkedIn(commentary) {
   const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
   if (!token) {
@@ -25540,18 +25569,42 @@ async function publishToLinkedIn(commentary) {
     return { sent: false, error: err?.message || "LinkedIn request failed" };
   }
 }
-function authorizeAdmin2(req, res) {
-  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
-  if (!adminKey) {
-    res.status(503).json({ success: false, error: "Admin facility is not configured.", data: null });
-    return false;
-  }
-  const provided = req.headers["x-admin-key"]?.trim();
-  if (!provided || provided !== adminKey) {
-    res.status(401).json({ success: false, error: "Unauthorized \u2014 invalid admin key.", data: null });
+async function authorizeAdmin2(req, res) {
+  const verdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" });
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      error: verdict.error || "Unauthorized",
+      data: null
+    });
     return false;
   }
   return true;
+}
+function escapeTgHtml(raw) {
+  return raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+async function ensureTelegramTeamTable() {
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client)
+      return null;
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS crm_telegram_team_logs (
+        dedup_key TEXT PRIMARY KEY,
+        role TEXT NOT NULL,
+        asset_scope TEXT NOT NULL DEFAULT 'ALL',
+        headline TEXT NOT NULL,
+        message_id TEXT,
+        status TEXT NOT NULL DEFAULT 'sent',
+        sent_at TEXT NOT NULL
+      )
+    `);
+    return client;
+  } catch {
+    return null;
+  }
 }
 async function resolveTelegramChatId(token, requestedTarget) {
   const cleanTarget = (requestedTarget || "").trim();
@@ -25883,7 +25936,7 @@ ${cta}`
    * Fetches recent dispatch log from notification_queue.
    */
   static async getHistory(req, res) {
-    if (!authorizeAdmin2(req, res))
+    if (!await authorizeAdmin2(req, res))
       return;
     try {
       const { data, error } = await supabaseAdmin.from("notification_queue").select("*").order("created_at", { ascending: false }).limit(30);
@@ -25915,7 +25968,7 @@ ${cta}`
    * Dispatches the update to Telegram Bot, WhatsApp API/Webhook, and logs audit record.
    */
   static async dispatch(req, res) {
-    if (!authorizeAdmin2(req, res))
+    if (!await authorizeAdmin2(req, res))
       return;
     try {
       const payload = req.body || {};
@@ -26217,7 +26270,7 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
    * Synthesizes a fresh human-voice briefing from live RSS wire & economic calendar via free LLM.
    */
   static async generateAiBrief(req, res) {
-    if (!authorizeAdmin2(req, res))
+    if (!await authorizeAdmin2(req, res))
       return;
     try {
       const topicHint = typeof req.body?.topic === "string" ? req.body.topic : void 0;
@@ -26228,55 +26281,469 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
     }
   }
   /**
-   * GET /api/cron/live-broadcaster
-   * Automated broadcaster cron with global kill-switch / BROADCAST_AUTO_LIVE guard.
+   * GET /api/broadcast/telegram-team
+   * Lists recent dispatches from the autonomous Telegram Management Team.
    */
-  static async cronAutoBroadcast(req, res) {
-    const cronSecret = (process.env.CRON_SECRET || "").trim();
-    if (cronSecret) {
-      const auth = (req.headers["authorization"] || "").trim();
-      const querySecret = String(req.query.secret || "").trim();
-      if (auth !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
-        res.status(401).json({ success: false, data: null, error: "Unauthorized cron secret", meta: {} });
+  static async getTeamHistory(req, res) {
+    if (!await authorizeAdmin2(req, res))
+      return;
+    try {
+      const client = await ensureTelegramTeamTable();
+      if (!client) {
+        res.status(200).json({ success: true, data: { logs: [], turso_connected: false }, error: null, meta: {} });
         return;
+      }
+      const rows = await client.execute(
+        `SELECT dedup_key, role, asset_scope, headline, message_id, status, sent_at
+         FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 30`
+      );
+      res.status(200).json({
+        success: true,
+        data: {
+          logs: (rows.rows || []).map((r) => ({
+            dedup_key: String(r.dedup_key),
+            role: String(r.role),
+            asset_scope: String(r.asset_scope || "ALL"),
+            headline: String(r.headline),
+            message_id: r.message_id ? String(r.message_id) : null,
+            status: String(r.status || "sent"),
+            sent_at: String(r.sent_at)
+          })),
+          turso_connected: true
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading Telegram team history", meta: {} });
+    }
+  }
+  /**
+   * Executes one scheduled or manual Autonomous Telegram Management Team cycle
+   * across Forex, Gold, Crypto Majors, Tier-1 Economic Calendar alerts, and
+   * Tradebook Pro / Custom Algo desk spotlights.
+   */
+  static async executeTelegramTeamCycle(options = {}) {
+    const requestedRole = options.role || "auto";
+    const force = Boolean(options.force);
+    const dryRun = Boolean(options.dryRun);
+    const client = await ensureTelegramTeamTable();
+    const recentKeys = /* @__PURE__ */ new Set();
+    let lastRole = null;
+    if (client) {
+      try {
+        const prev = await client.execute(
+          `SELECT dedup_key, role FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 60`
+        );
+        for (const r of prev.rows || []) {
+          if (r.dedup_key)
+            recentKeys.add(String(r.dedup_key));
+          if (!lastRole && r.role)
+            lastRole = String(r.role);
+        }
+      } catch {
+      }
+    }
+    const nowMs = Date.now();
+    const todayKey = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    let urgentCalendarEvent = null;
+    try {
+      const calEvents = await getLiveEconomicCalendar(false);
+      const candidates = calEvents.filter((ev) => ev.impact === "high" || ev.impact === "medium").map((ev) => {
+        const ts = Date.parse(ev.scheduled_at);
+        const minsAway = Number.isFinite(ts) ? Math.round((ts - nowMs) / 6e4) : 9999;
+        return { ...ev, minsAway };
+      }).filter((ev) => ev.minsAway >= -15 && ev.minsAway <= 180).sort((a, b) => a.minsAway - b.minsAway);
+      const urgent = candidates.find((c) => c.impact === "high" && !recentKeys.has(`cal:${c.id}:${todayKey}`));
+      if (urgent) {
+        urgentCalendarEvent = urgent;
+      } else if (requestedRole === "calendar_risk_officer") {
+        const anyHigh = calEvents.filter((ev) => ev.impact === "high").map((ev) => ({
+          ...ev,
+          minsAway: Number.isFinite(Date.parse(ev.scheduled_at)) ? Math.round((Date.parse(ev.scheduled_at) - nowMs) / 6e4) : 0
+        }))[0];
+        if (anyHigh)
+          urgentCalendarEvent = anyHigh;
+      }
+    } catch {
+    }
+    const wireCandidates = await (async () => {
+      try {
+        const fresh = await refreshFreeNewsWire(false);
+        if (fresh.length > 0)
+          return fresh;
+      } catch {
+      }
+      return readWireArchiveItems({ limit: 20 }).then((res) => res.items).catch(() => []);
+    })();
+    const cleanWire = wireCandidates.filter(
+      (item) => item.headline && !containsForbiddenBranding(`${item.headline} ${item.summary}`) && (force || !recentKeys.has(`wire:${item.id}`))
+    );
+    let selectedRole = "news_wire_editor";
+    if (requestedRole !== "auto") {
+      selectedRole = requestedRole;
+    } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
+      selectedRole = "calendar_risk_officer";
+    } else if (lastRole === "news_wire_editor") {
+      selectedRole = "multi_market_pulse";
+    } else if (lastRole === "multi_market_pulse") {
+      selectedRole = "commercial_desk_director";
+    } else if (lastRole === "commercial_desk_director") {
+      selectedRole = "news_wire_editor";
+    } else {
+      selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "multi_market_pulse";
+    }
+    const promoPool = [
+      {
+        id: "tradebook_pro",
+        line: `Journal live FX, Gold & Crypto execution automatically with IFX Tradebook Pro ($10/mo): https://www.ifxtrades.com/journal`
+      },
+      {
+        id: "bespoke_algo",
+        line: `Need custom MQL4, MQL5, Python, or PineScript execution logic built cleanly to your rules? Request an engineering scope: https://www.ifxtrades.com/algorithms`
+      },
+      {
+        id: "risk_auditor",
+        line: `Audit strategy drawdown, news exposure, and slippage stress before funding live capital: https://www.ifxtrades.com/auditor`
+      }
+    ];
+    const promo = promoPool[Math.floor(Date.now() / (1e3 * 60 * 30)) % promoPool.length];
+    let dedupKey = `${selectedRole}:${todayKey}:${Math.floor(Date.now() / (1e3 * 60 * 60))}`;
+    let assetScope = "FX_CRYPTO_MACRO";
+    let headline = "Global Macro & Cross-Asset Desk Update";
+    let htmlBody = "";
+    let linkedinText = "";
+    let whatsappText = "";
+    if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
+      dedupKey = `cal:${urgentCalendarEvent.id}:${todayKey}`;
+      assetScope = urgentCalendarEvent.currency || "USD";
+      headline = `${urgentCalendarEvent.currency} Volatility Alert: ${urgentCalendarEvent.title}`;
+      const timeLabel = urgentCalendarEvent.minsAway <= 0 ? "RELEASING NOW" : `T-${urgentCalendarEvent.minsAway}m`;
+      htmlBody = [
+        `<b>MACRO CALENDAR ALERT \xB7 ${escapeTgHtml(urgentCalendarEvent.currency)} (${escapeTgHtml(timeLabel)})</b>`,
+        ``,
+        `<b>Event:</b> ${escapeTgHtml(urgentCalendarEvent.title)} (${escapeTgHtml(urgentCalendarEvent.country)})`,
+        `<b>Consensus:</b> ${escapeTgHtml(urgentCalendarEvent.forecast || "Pending")} | <b>Prior:</b> ${escapeTgHtml(urgentCalendarEvent.previous || "N/A")}`,
+        ``,
+        `Spread widening and stop-sweep risk elevated across USD crosses, XAUUSD, and BTCUSD during the release window. Audit open lot sizing and hard drawdown buffers before execution.`,
+        ``,
+        `Live Event Monitor: https://www.ifxtrades.com/calendar`,
+        `Tradebook Risk Guardrails ($10/mo): https://www.ifxtrades.com/journal`
+      ].join("\n");
+      linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: https://www.ifxtrades.com/calendar`;
+      whatsappText = `*${headline} (${timeLabel})*
+Forecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}
+Calendar: https://www.ifxtrades.com/calendar`;
+    } else if (selectedRole === "multi_market_pulse") {
+      const board = await getLiveMultiAssetBoard().catch(() => []);
+      const hourBucket = (/* @__PURE__ */ new Date()).toISOString().slice(0, 13);
+      dedupKey = `pulse:${hourBucket}`;
+      assetScope = "FX_XAU_CRYPTO";
+      headline = "Forex, Gold & Crypto Majors Session Tape";
+      const rows = board.slice(0, 6).map((s) => {
+        const sign = s.changePct >= 0 ? "+" : "";
+        const formattedPrice = s.price >= 100 ? s.price.toFixed(2) : s.price.toFixed(4);
+        return `\u2022 <b>${escapeTgHtml(s.symbol)}</b>: ${formattedPrice} (${sign}${s.changePct.toFixed(2)}%)`;
+      });
+      const tapeLines = rows.length > 0 ? rows : [
+        "\u2022 <b>EURUSD / GBPUSD / USDJPY</b>: Live London-NY liquidity tracking DXY & Treasury yields.",
+        "\u2022 <b>XAUUSD (Gold)</b>: Tracking real-yield momentum and central bank demand.",
+        "\u2022 <b>BTCUSD / ETHUSD</b>: Watching institutional spot inflows and macro dollar sensitivity."
+      ];
+      htmlBody = [
+        `<b>CROSS-ASSET DESK TAPE \xB7 FOREX, GOLD &amp; CRYPTO</b>`,
+        ``,
+        ...tapeLines,
+        ``,
+        `Review full macro headlines &amp; live charts: https://www.ifxtrades.com/intelligence`,
+        `Mid-Session Tooling: ${escapeTgHtml(promo.line)}`
+      ].join("\n");
+      linkedinText = `IFXTrades Cross-Asset Desk Tape: Tracking Forex Majors, XAUUSD, and BTCUSD/ETHUSD session flows at https://www.ifxtrades.com/intelligence`;
+      whatsappText = `*Cross-Asset Desk Tape*
+${board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | ")}
+https://www.ifxtrades.com/intelligence`;
+    } else if (selectedRole === "commercial_desk_director") {
+      const halfDayBucket = `${todayKey}:${(/* @__PURE__ */ new Date()).getUTCHours() < 12 ? "AM" : "PM"}:${promo.id}`;
+      dedupKey = `promo:${halfDayBucket}`;
+      assetScope = "TRADEBOOK_AND_ALGO";
+      if (promo.id === "tradebook_pro") {
+        headline = "Desk Discipline: Automated MT5 Tradebook Pro ($10/mo)";
+        htmlBody = [
+          `<b>DESK INFRASTRUCTURE \xB7 IFX TRADEBOOK PRO ($10/mo)</b>`,
+          ``,
+          `Connect your MT5 account via encrypted Read-Only Investor Bridge and eliminate emotional sizing errors across Forex, Gold, and Crypto accounts:`,
+          `\u2022 Live expectancy, Sharpe &amp; drawdown diagnostics`,
+          `\u2022 Session heatmaps &amp; macro event correlation filters`,
+          `\u2022 Downloadable MT5 risk guardrail tools`,
+          ``,
+          `Activate your Tradebook workspace: https://www.ifxtrades.com/journal`
+        ].join("\n");
+      } else if (promo.id === "bespoke_algo") {
+        headline = "Custom Execution Engineering: MQL4, MQL5, Python & PineScript";
+        htmlBody = [
+          `<b>CUSTOM ALGO &amp; EA ENGINEERING \xB7 WHITE-BOX DELIVERY</b>`,
+          ``,
+          `Turn your verified discretionary or systematic playbook into clean, inspectable production code with full source ownership:`,
+          `\u2022 MQL4 / MQL5 Expert Advisors with strict spread &amp; news filters`,
+          `\u2022 Python &amp; FIX execution bridges + TradingView PineScript alerts`,
+          `\u2022 Zero locked black boxes \u2014 full mathematical transparency`,
+          ``,
+          `Submit your technical specification: https://www.ifxtrades.com/algorithms`
+        ].join("\n");
+      } else {
+        headline = "Pre-Deployment Stress Check: Strategy Risk Auditor";
+        htmlBody = [
+          `<b>STRATEGY RISK AUDITOR \xB7 PRE-FUNDING CHECKLIST</b>`,
+          ``,
+          `Before deploying any Expert Advisor or automated script onto live capital, audit slippage sensitivity, hidden grid/martingale exposure, and event-window drawdown thresholds.`,
+          ``,
+          `Run a diagnostic audit free: https://www.ifxtrades.com/auditor`
+        ].join("\n");
+      }
+      linkedinText = `${headline} \u2014 Explore IFXTrades institutional trader infrastructure at https://www.ifxtrades.com`;
+      whatsappText = `*${headline}*
+${promo.line}`;
+    } else {
+      const topWire = cleanWire[0];
+      if (topWire) {
+        dedupKey = `wire:${topWire.id}`;
+        assetScope = topWire.primary_symbol || "MACRO";
+        headline = sanitizeEditorialText(topWire.headline, 180);
+        const summary = sanitizeEditorialText(topWire.summary || headline, 360);
+        const articleUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
+        htmlBody = [
+          `<b>MARKET DESK BRIEF \xB7 ${escapeTgHtml(topWire.primary_symbol || "MACRO")} (${escapeTgHtml(topWire.impact.toUpperCase())})</b>`,
+          ``,
+          `<b>${escapeTgHtml(headline)}</b>`,
+          ``,
+          `${escapeTgHtml(summary)}`,
+          ``,
+          `<b>Source:</b> ${escapeTgHtml(topWire.source_name || "Market Wire")} \xB7 Full Analysis: ${articleUrl}`,
+          `${escapeTgHtml(promo.line)}`
+        ].join("\n");
+        linkedinText = `${headline}
+
+${summary}
+
+Read briefing: ${articleUrl}`;
+        whatsappText = `*${headline}*
+${summary}
+Read more: ${articleUrl}`;
+      } else {
+        const brief = await generateHumanDeskBrief("Forex Majors, XAUUSD Gold & Crypto BTC/ETH Market Briefing");
+        dedupKey = `brief:${todayKey}:${Math.floor(Date.now() / (1e3 * 60 * 90))}`;
+        headline = sanitizeEditorialText(brief.headline, 180);
+        htmlBody = `${brief.telegram_html}
+
+${escapeTgHtml(promo.line)}`;
+        linkedinText = brief.linkedin_text;
+        whatsappText = brief.whatsapp_text;
+      }
+    }
+    if (containsForbiddenBranding(htmlBody)) {
+      htmlBody = "<b>IFXTRADES MARKET DESK</b>\n\nLive macroeconomic headlines, economic calendar alerts, and Tradebook diagnostics: https://www.ifxtrades.com/intelligence";
+    }
+    const alreadyPosted = !force && recentKeys.has(dedupKey);
+    if (alreadyPosted || dryRun) {
+      return {
+        role: selectedRole,
+        dedup_key: dedupKey,
+        asset_scope: assetScope,
+        headline,
+        telegram_html: htmlBody,
+        dispatched: false,
+        skipped_duplicate: alreadyPosted,
+        telegram: { skipped: alreadyPosted ? "already_dispatched" : "dry_run" }
+      };
+    }
+    const tgResult = await sendDirectTelegramHtml(htmlBody);
+    const n8nWebhook = (process.env.N8N_WEBHOOK_URL || "").trim();
+    let n8nRelay;
+    if (n8nWebhook) {
+      try {
+        const relayRes = await fetch(n8nWebhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event: "telegram.team.dispatch",
+            role: selectedRole,
+            asset_scope: assetScope,
+            headline,
+            telegram_html: htmlBody,
+            whatsapp_text: whatsappText,
+            linkedin_text: linkedinText,
+            timestamp: (/* @__PURE__ */ new Date()).toISOString()
+          }),
+          signal: AbortSignal.timeout(5e3)
+        });
+        n8nRelay = { sent: relayRes.ok, status: relayRes.status };
+      } catch (err) {
+        n8nRelay = { sent: false, error: err?.message };
+      }
+    }
+    let linkedinResult;
+    if (process.env.LINKEDIN_ACCESS_TOKEN && selectedRole !== "commercial_desk_director") {
+      linkedinResult = await publishToLinkedIn(linkedinText);
+    }
+    let whatsappBridgeResult;
+    if (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) {
+      try {
+        const bRes = await fetch(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event: "whatsapp.group.broadcast", text: whatsappText, headline }),
+          signal: AbortSignal.timeout(5e3)
+        });
+        whatsappBridgeResult = { sent: bRes.ok };
+      } catch (e) {
+        whatsappBridgeResult = { sent: false, error: e?.message };
+      }
+    }
+    const sentAt = (/* @__PURE__ */ new Date()).toISOString();
+    if (client) {
+      try {
+        await client.execute({
+          sql: `INSERT INTO crm_telegram_team_logs (dedup_key, role, asset_scope, headline, message_id, status, sent_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(dedup_key) DO UPDATE SET
+                  message_id = excluded.message_id,
+                  status = excluded.status,
+                  sent_at = excluded.sent_at`,
+          args: [
+            dedupKey,
+            selectedRole,
+            assetScope,
+            headline.slice(0, 220),
+            tgResult.message_id ? String(tgResult.message_id) : null,
+            tgResult.sent ? "sent" : "failed",
+            sentAt
+          ]
+        });
+      } catch {
       }
     }
     try {
-      const brief = await generateHumanDeskBrief();
-      const autoLive = process.env.BROADCAST_AUTO_LIVE === "true";
-      if (!autoLive) {
+      await supabaseAdmin.from("notification_queue").insert([{
+        channel: "TELEGRAM",
+        recipient_id: tgResult.target || process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot",
+        payload: {
+          type: `team_${selectedRole}`,
+          headline,
+          asset_scope: assetScope,
+          message: htmlBody.slice(0, 500),
+          dispatched_channels: ["TELEGRAM", ...linkedinResult?.sent ? ["LINKEDIN"] : []],
+          results: { telegram: tgResult, n8n_relay: n8nRelay, linkedin: linkedinResult }
+        },
+        status: tgResult.sent ? "sent" : "failed",
+        sent_at: tgResult.sent ? sentAt : null
+      }]);
+    } catch {
+    }
+    return {
+      role: selectedRole,
+      dedup_key: dedupKey,
+      asset_scope: assetScope,
+      headline,
+      telegram_html: htmlBody,
+      dispatched: Boolean(tgResult.sent),
+      skipped_duplicate: false,
+      telegram: tgResult,
+      n8n_relay: n8nRelay,
+      linkedin: linkedinResult,
+      whatsapp_bridge: whatsappBridgeResult
+    };
+  }
+  /**
+   * POST /api/broadcast/telegram-team
+   * Triggers a specific role or autonomous rotation of the Telegram Management Team from the CRM.
+   */
+  static async dispatchTeamUpdate(req, res) {
+    if (!await authorizeAdmin2(req, res))
+      return;
+    try {
+      const rawRole = String(req.body?.role || req.query?.role || "auto").trim();
+      const allowedRoles = [
+        "auto",
+        "news_wire_editor",
+        "calendar_risk_officer",
+        "multi_market_pulse",
+        "commercial_desk_director"
+      ];
+      const role = allowedRoles.includes(rawRole) ? rawRole : "auto";
+      const force = req.body?.force !== false;
+      const dryRun = Boolean(req.body?.dry_run);
+      const outcome = await _BroadcastController.executeTelegramTeamCycle({ role, force, dryRun });
+      res.status(200).json({
+        success: true,
+        data: outcome,
+        error: null,
+        meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Telegram management team dispatch failed",
+        meta: {}
+      });
+    }
+  }
+  /**
+   * GET /api/cron/live-broadcaster
+   * Automated broadcaster cron deploying the multi-role Telegram Management Team + Social bridges.
+   */
+  static async cronAutoBroadcast(req, res) {
+    const cronSecret = (process.env.CRON_SECRET || "").trim();
+    const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+    const rawAuth = req.headers["authorization"];
+    const headerAuth = (Array.isArray(rawAuth) ? rawAuth[0] : rawAuth || "").trim();
+    const rawAdmin = req.headers["x-admin-key"];
+    const adminHeader = (Array.isArray(rawAdmin) ? rawAdmin[0] : rawAdmin || "").trim();
+    const querySecret = String(req.query.secret || "").trim();
+    const crmVerdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" }).catch(() => ({ ok: false }));
+    const isCronMatch = Boolean(cronSecret && (headerAuth === `Bearer ${cronSecret}` || querySecret === cronSecret));
+    const isAdminMatch = Boolean(adminSecret && adminHeader === adminSecret);
+    if (!isCronMatch && !isAdminMatch && !crmVerdict.ok && (cronSecret || adminSecret)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized cron secret", meta: {} });
+      return;
+    }
+    try {
+      const explicitDisabled = process.env.BROADCAST_AUTO_LIVE === "false";
+      const hasTelegramToken = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
+      const forceLive = process.env.BROADCAST_AUTO_LIVE === "true" || req.query.live === "true";
+      if (explicitDisabled || !hasTelegramToken && !forceLive) {
+        const brief = await generateHumanDeskBrief();
         res.status(200).json({
           success: true,
           data: {
             mode: "APPROVAL_QUEUE_SHADOW",
             brief,
-            note: "Set BROADCAST_AUTO_LIVE=true in environment to dispatch automatically to configured channels."
+            note: explicitDisabled ? "BROADCAST_AUTO_LIVE is paused (false)." : "Configure TELEGRAM_BOT_TOKEN (or set BROADCAST_AUTO_LIVE=true) to dispatch automatically."
           },
           error: null,
           meta: {}
         });
         return;
       }
-      const dispatchResults = {};
-      if (process.env.LINKEDIN_ACCESS_TOKEN) {
-        dispatchResults.linkedin = await publishToLinkedIn(brief.linkedin_text);
-      }
-      if (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) {
-        try {
-          const bRes = await fetch(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ event: "whatsapp.group.broadcast", text: brief.whatsapp_text, headline: brief.headline }),
-            signal: AbortSignal.timeout(5e3)
-          });
-          dispatchResults.whatsapp_bridge = { sent: bRes.ok };
-        } catch (e) {
-          dispatchResults.whatsapp_bridge = { sent: false, error: e?.message };
-        }
-      }
+      const rawRole = String(req.query?.role || req.body?.role || "auto").trim();
+      const role = [
+        "auto",
+        "news_wire_editor",
+        "calendar_risk_officer",
+        "multi_market_pulse",
+        "commercial_desk_director"
+      ].includes(rawRole) ? rawRole : "auto";
+      const teamOutcome = await _BroadcastController.executeTelegramTeamCycle({
+        role,
+        force: req.query.force === "true",
+        dryRun: req.query.dry_run === "true"
+      });
       res.status(200).json({
         success: true,
-        data: { mode: "AUTO_LIVE", brief, dispatchResults },
+        data: {
+          mode: "AUTO_LIVE_TELEGRAM_TEAM",
+          ...teamOutcome
+        },
         error: null,
         meta: {}
       });
@@ -26285,6 +26752,54 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
     }
   }
 };
+async function sendDirectTelegramHtml(html) {
+  const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  const tgChannel = (process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot").trim();
+  if (!tgToken) {
+    return { sent: false, error: "TELEGRAM_BOT_TOKEN is not configured" };
+  }
+  const resolved = await resolveTelegramChatId(tgToken, tgChannel);
+  const finalChatId = resolved.chatId;
+  if (!finalChatId || finalChatId.startsWith("http")) {
+    return {
+      sent: false,
+      target: finalChatId,
+      error: "TELEGRAM_CHANNEL_ID invalid or invite link cannot accept bot API sends directly."
+    };
+  }
+  try {
+    const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: finalChatId,
+        text: html,
+        parse_mode: "HTML",
+        disable_web_page_preview: false
+      }),
+      signal: AbortSignal.timeout(7e3)
+    });
+    const tgJson = await tgRes.json();
+    if (tgJson.ok) {
+      return {
+        sent: true,
+        message_id: String(tgJson.result?.message_id || ""),
+        target: finalChatId
+      };
+    }
+    return {
+      sent: false,
+      target: finalChatId,
+      error: `${tgJson.description || "Telegram API rejected message"} (Target: ${finalChatId})`
+    };
+  } catch (err) {
+    return {
+      sent: false,
+      target: finalChatId,
+      error: err?.message || "Telegram network dispatch failed"
+    };
+  }
+}
 
 // server-api/controllers/CustomAlgoProjectController.ts
 init_supabase();
@@ -27289,7 +27804,7 @@ var OgImageController = class {
       const subtitle = mdxPost?.subtitle || (typeof req.query.subtitle === "string" ? req.query.subtitle.trim() : "") || "Quantitative Market Research, Economic Calendar & Execution Architecture";
       const category = mdxPost?.category || typeof req.query.category === "string" && req.query.category.trim() || "Institutional Desk";
       const symbol = typeof req.query.symbol === "string" && req.query.symbol.trim() || "MULTI-ASSET";
-      const source = mdxPost?.author || typeof req.query.source === "string" && req.query.source.trim() || "IFXTrades Desk";
+      const source = mdxPost?.author || "IFXTrades Desk";
       try {
         const rendered = await renderInstitutionalCard({
           title,
@@ -30195,14 +30710,21 @@ var AdminAiOpsController = class {
       }
       setRuntimeCustomAiEndpoint(endpointUrl || void 0, apiKey || void 0);
       const client = await ensureOpsTables();
-      if (client) {
-        await client.execute({
-          sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
-                VALUES ('default', ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
-          args: [endpointUrl, apiKey, (/* @__PURE__ */ new Date()).toISOString()]
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso offload database required to save AI routing configuration.",
+          meta: {}
         });
+        return;
       }
+      await client.execute({
+        sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
+              VALUES ('default', ?, ?, ?)
+              ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
+        args: [endpointUrl, apiKey, (/* @__PURE__ */ new Date()).toISOString()]
+      });
       let testResult = null;
       if (testPing) {
         testResult = await runFreeAiWaterfall({
@@ -30256,7 +30778,16 @@ var AdminAiOpsController = class {
       return;
     try {
       const client = await ensureOpsTables();
-      if (client && req.params.id) {
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso offload database required to delete RSS sources.",
+          meta: {}
+        });
+        return;
+      }
+      if (req.params.id) {
         await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
@@ -30343,7 +30874,16 @@ var AdminAiOpsController = class {
       return;
     try {
       const client = await ensureOpsTables();
-      if (client && req.params.id) {
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso offload database required to manage staff seats.",
+          meta: {}
+        });
+        return;
+      }
+      if (req.params.id) {
         const seat = await client.execute({
           sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
           args: [req.params.id]
@@ -30709,6 +31249,7 @@ ${markdown}`)) {
       const keyInsights = Array.isArray(body.key_insights) ? body.key_insights.map((s) => sanitizeEditorialText(String(s), 220)).filter(Boolean).slice(0, 6) : [];
       const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto21.randomUUID().slice(0, 12)}`;
       const now = (/* @__PURE__ */ new Date()).toISOString();
+      let tursoSaved = false;
       const client = await ensureOpsTables();
       if (client) {
         await client.execute({
@@ -30727,6 +31268,7 @@ ${markdown}`)) {
             now
           ]
         });
+        tursoSaved = true;
       }
       let supabaseSynced = false;
       try {
@@ -30753,9 +31295,18 @@ ${markdown}`)) {
           supabaseSynced = true;
       } catch {
       }
+      if (!tursoSaved && !supabaseSynced) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "No persistent blog storage available (Turso & Supabase unavailable).",
+          meta: {}
+        });
+        return;
+      }
       res.status(200).json({
         success: true,
-        data: { id, slug, title, category, image_url: imageUrl, status, symbol, supabase_synced: supabaseSynced },
+        data: { id, slug, title, category, image_url: imageUrl, status, symbol, turso_saved: tursoSaved, supabase_synced: supabaseSynced },
         error: null,
         meta: {}
       });
@@ -30772,13 +31323,22 @@ ${markdown}`)) {
       return;
     }
     try {
+      let tursoDeleted = false;
       const client = await ensureOpsTables();
       if (client) {
         await client.execute({ sql: `DELETE FROM generated_blog_drafts WHERE id = ? OR slug = ?`, args: [idOrSlug, idOrSlug] });
+        tursoDeleted = true;
       }
+      let supabaseDeleted = false;
       try {
-        await supabaseAdmin.from("content_posts").delete().or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`);
+        const op = await supabaseAdmin.from("content_posts").delete().or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`);
+        if (!op.error)
+          supabaseDeleted = true;
       } catch {
+      }
+      if (!tursoDeleted && !supabaseDeleted) {
+        res.status(503).json({ success: false, data: null, error: "No persistent blog storage available to delete article.", meta: {} });
+        return;
       }
       res.status(200).json({ success: true, data: { deleted: true, id: idOrSlug }, error: null, meta: {} });
     } catch (err) {
@@ -31416,6 +31976,12 @@ function isCronOrAdminAuthorized(req) {
   }
   return false;
 }
+async function verifyCronOrCrmAdmin(req, permission = "ai_ops") {
+  if (isCronOrAdminAuthorized(req))
+    return true;
+  const verdict = await verifyCrmEndpointAccess(req, { permission }).catch(() => ({ ok: false }));
+  return verdict.ok;
+}
 function isAdminAuthorizedForStatus(req) {
   if (isCronOrAdminAuthorized(req))
     return true;
@@ -31541,7 +32107,7 @@ var CronController = class {
    * Refreshes RSS wire, validates compliance + non-zero count, and records health telemetry.
    */
   static async syncNewsMedia(req, res) {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!await verifyCronOrCrmAdmin(req, "ai_ops")) {
       res.status(401).json({
         success: false,
         data: null,
@@ -31639,7 +32205,7 @@ var CronController = class {
    * Syncs and verifies current-week economic calendar with Turso readback telemetry.
    */
   static async syncCalendar(req, res) {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!await verifyCronOrCrmAdmin(req, "ai_ops")) {
       res.status(401).json({
         success: false,
         data: null,
@@ -31704,7 +32270,7 @@ var CronController = class {
    * and persists health telemetry safely.
    */
   static async liveBroadcaster(req, res) {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!await verifyCronOrCrmAdmin(req, "broadcast")) {
       res.status(401).json({
         success: false,
         data: null,
@@ -31814,7 +32380,7 @@ var CronController = class {
    * Scans Turso `crm_leads` for overdue leads (>24h in stage 'NEW') and logs SLA telemetry.
    */
   static async crmSlaDigest(req, res) {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!await verifyCronOrCrmAdmin(req, "leads")) {
       res.status(401).json({
         success: false,
         data: null,
@@ -31928,7 +32494,7 @@ var CronController = class {
    * so repeated runs never double-escalate or open a duplicate task.
    */
   static async crmEscalation(req, res) {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!await verifyCronOrCrmAdmin(req, "leads")) {
       res.status(401).json({
         success: false,
         data: null,
@@ -32011,7 +32577,7 @@ var CronController = class {
    * 4 automated quality gates, Turso+Supabase persistence, IndexNow ping).
    */
   static async generateSeoNewsBriefs(req, res) {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!await verifyCronOrCrmAdmin(req, "ai_ops")) {
       res.status(401).json({
         success: false,
         data: null,
@@ -32066,7 +32632,7 @@ var CronController = class {
    * Admin-protected cron dashboard endpoint returning recent cron logs and automation setup URLs.
    */
   static async getHealthStatus(req, res) {
-    if (!isAdminAuthorizedForStatus(req)) {
+    if (!(isAdminAuthorizedForStatus(req) || await verifyCronOrCrmAdmin(req, "ai_ops"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -32143,7 +32709,7 @@ var CronController = class {
    * Signed pull endpoint for local Docker n8n workflows.
    */
   static async n8nPullBridge(req, res) {
-    if (!isN8nBridgeAuthorized(req)) {
+    if (!(isN8nBridgeAuthorized(req) || await verifyCronOrCrmAdmin(req, "ai_ops"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -32306,7 +32872,7 @@ var CronController = class {
    * validated strictly with `sanitizeEditorialText` + `containsForbiddenBranding`.
    */
   static async n8nPushBridge(req, res) {
-    if (!isN8nBridgeAuthorized(req)) {
+    if (!(isN8nBridgeAuthorized(req) || await verifyCronOrCrmAdmin(req, "ai_ops"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -32861,8 +33427,7 @@ var SiteControlController = class {
         pro_alerts: { ...current.pro_alerts, ...asRecord4(body.pro_alerts) },
         emergency_banner: { ...current.emergency_banner, ...asRecord4(body.emergency_banner) }
       });
-      inMemoryConfig = nextConfig;
-      inMemoryCachedAt = Date.now();
+      let tursoSaved = false;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureSiteControlTables();
       if (client) {
@@ -32887,12 +33452,32 @@ var SiteControlController = class {
           ],
           "write"
         );
+        tursoSaved = true;
       }
+      let supabaseSaved = false;
       try {
-        await supabaseAdmin.from("site_settings").upsert({ key: "ifx_site_config_v1", value: JSON.stringify(nextConfig) }, { onConflict: "key" });
+        const sbRes = await supabaseAdmin.from("site_settings").upsert({ key: "ifx_site_config_v1", value: JSON.stringify(nextConfig) }, { onConflict: "key" });
+        if (!sbRes.error)
+          supabaseSaved = true;
       } catch {
       }
-      res.status(200).json({ success: true, data: nextConfig, error: null, meta: {} });
+      if (!tursoSaved && !supabaseSaved) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "No persistent storage available (Turso & Supabase unavailable).",
+          meta: {}
+        });
+        return;
+      }
+      inMemoryConfig = nextConfig;
+      inMemoryCachedAt = Date.now();
+      res.status(200).json({
+        success: true,
+        data: nextConfig,
+        error: null,
+        meta: { turso_saved: tursoSaved, supabase_saved: supabaseSaved }
+      });
     } catch (err) {
       res.status(500).json({
         success: false,
@@ -32981,12 +33566,19 @@ var SiteControlController = class {
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
       const client = await ensureSiteControlTables();
-      if (client) {
-        await client.execute({
-          sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [id, label.slice(0, 100), folder.slice(0, 80), finalUrl, mimeType, nowIso]
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso media vault storage is not configured.",
+          meta: {}
         });
+        return;
       }
+      await client.execute({
+        sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+        args: [id, label.slice(0, 100), folder.slice(0, 80), finalUrl, mimeType, nowIso]
+      });
       res.status(201).json({
         success: true,
         data: { id, label, folder, url: finalUrl, mime_type: mimeType, created_at: nowIso, provider: storageProvider },
@@ -33008,7 +33600,16 @@ var SiteControlController = class {
     }
     try {
       const client = await ensureSiteControlTables();
-      if (client && req.params.id) {
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso media vault storage is not configured.",
+          meta: {}
+        });
+        return;
+      }
+      if (req.params.id) {
         await client.execute({ sql: `DELETE FROM crm_media_assets WHERE id = ?`, args: [req.params.id] });
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
@@ -33090,29 +33691,36 @@ var SiteControlController = class {
       const id = `alert_${crypto23.randomUUID()}`;
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const client = await ensureSiteControlTables();
-      if (client) {
-        await client.execute({
-          sql: `INSERT INTO crm_pro_alert_subscribers (id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(email) DO UPDATE SET
-                  whatsapp_number = excluded.whatsapp_number,
-                  telegram_handle = excluded.telegram_handle,
-                  high_impact_only = excluded.high_impact_only,
-                  currencies_json = excluded.currencies_json,
-                  active = excluded.active,
-                  updated_at = excluded.updated_at`,
-          args: [
-            id,
-            email,
-            whatsapp,
-            telegram,
-            highImpactOnly ? 1 : 0,
-            JSON.stringify(currencies),
-            active ? 1 : 0,
-            nowIso
-          ]
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Alert preferences database storage is unavailable.",
+          meta: {}
         });
+        return;
       }
+      await client.execute({
+        sql: `INSERT INTO crm_pro_alert_subscribers (id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(email) DO UPDATE SET
+                whatsapp_number = excluded.whatsapp_number,
+                telegram_handle = excluded.telegram_handle,
+                high_impact_only = excluded.high_impact_only,
+                currencies_json = excluded.currencies_json,
+                active = excluded.active,
+                updated_at = excluded.updated_at`,
+        args: [
+          id,
+          email,
+          whatsapp,
+          telegram,
+          highImpactOnly ? 1 : 0,
+          JSON.stringify(currencies),
+          active ? 1 : 0,
+          nowIso
+        ]
+      });
       res.status(200).json({
         success: true,
         data: {
@@ -34114,7 +34722,7 @@ var authenticate2 = async (req, res, next) => {
   }
 };
 var requireAdminKey = requireCrmAccess;
-app.use(["/api/admin", "/api/crm", "/api/v2/crm"], attachCrmPrincipal);
+app.use(["/api/admin", "/api/crm", "/api/v2/crm", "/api/broadcast", "/api/cron", "/api/n8n"], attachCrmPrincipal);
 app.get("/api/admin/session", getCrmSession);
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -34737,6 +35345,8 @@ app.get("/api/broadcast/preview", BroadcastController.getPreview);
 app.get("/api/broadcast/history", BroadcastController.getHistory);
 app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
+app.get("/api/broadcast/telegram-team", BroadcastController.getTeamHistory);
+app.post("/api/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
 app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);

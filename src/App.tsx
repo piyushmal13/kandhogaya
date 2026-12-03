@@ -162,12 +162,12 @@ function AppContent() {
 
   if (isPlainLayout) {
     return (
-      <>
+      <div className="site-shell fi-backdrop min-h-screen">
         <LegacyRedirect />
         <AnimatedRoutes />
         <CartSlideover />
         <GlobalAuthModal />
-      </>
+      </div>
     );
   }
 
@@ -186,6 +186,21 @@ export default function App() {
     loadSystem();
     captureAttribution();
     void import("./lib/webMcp").then(({ registerWebMcpTools }) => registerWebMcpTools());
+
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    try {
+      window.localStorage.removeItem("ifx_theme_v1");
+    } catch {
+      // ignore storage errors
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncTheme = (matches: boolean) => {
+      document.documentElement.setAttribute("data-theme", matches ? "obsidian" : "pearl");
+    };
+    syncTheme(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => syncTheme(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   return (

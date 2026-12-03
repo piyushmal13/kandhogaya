@@ -48,10 +48,10 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage`,
   },
   "/journal": {
-    title: "IFX Tradebook Pro | Quant Forensics, Mae/Mfe & MT5 Risk Diary ($10/mo)",
+    title: "IFX Tradebook Pro | Quant Forensics, MAE/MFE & MT5 Risk Diary ($10/mo)",
     h1: "IFX Tradebook Pro — Quantitative Execution Forensics & MT5 Risk Guard",
     description:
-      "Try 10 free trades or unlock the $10/month Tradebook Pro Pass: Mae/Mfe Profit Optimizer, Killzone Leakage Matrix, 30 monthly AI debriefs, MT5 Risk Guard EA & verified share cards.",
+      "Try 10 free trades or unlock the $10/month Tradebook Pro Pass: MAE/MFE Profit Optimizer, Killzone Leakage Matrix, 30 monthly quant debriefs, MT5 Risk Guard EA & verified share cards.",
     keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, MFE MAE optimizer, prop firm risk diary`,
   },
   "/intelligence": {
@@ -85,7 +85,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
   },
   "/auditor": {
     title: "Free Prop-Firm Strategy Risk Auditor | MQL4, MQL5, Python & PineScript | IFXTrades",
-    h1: "Free AI Strategy Risk Auditor — Prop-Firm Compliance & Stress Tester",
+    h1: "Free Quantitative Strategy Risk Auditor — Prop-Firm Compliance & Stress Tester",
     description:
       "Audit trading algorithm source code for <4.5% max drawdown survival, martingale exposure, news spike vulnerability, and spread sensitivity 100% free.",
     keywords: `${BASE_KEYWORDS}, strategy risk auditor, prop firm EA validator, MQL5 code audit`,
@@ -164,7 +164,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     title: "About IFXTrades | Institutional Trading Software & Research (Est. 2018)",
     h1: "About IFXTrades — Financial Technology & Quantitative Research Desk",
     description:
-      "Learn how IFXTrades builds non-custodial trading analytics, AI code risk auditing, and institutional broker infrastructure since 2018.",
+      "Learn how IFXTrades builds non-custodial trading analytics, quantitative code risk auditing, and institutional broker infrastructure since 2018.",
     keywords: `${BASE_KEYWORDS}, about IFXTrades, financial software firm`,
   },
   "/contact": {

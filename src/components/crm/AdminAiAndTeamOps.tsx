@@ -406,7 +406,7 @@ export const AdminAiAndTeamOps: React.FC = () => {
     setTestingBridge(true);
     setBridgeTestStatus(null);
     try {
-      const res = await fetch("/api/n8n/bridge", { headers: opsHeaders() });
+      const res = await fetch("/api/n8n/bridge?type=blog", { headers: opsHeaders() });
       const json: unknown = await res.json().catch(() => ({}));
       if (res.ok) {
         const dataObj = isRecord(json) && isRecord(json.data) ? json.data : isRecord(json) ? json : {};
@@ -627,14 +627,21 @@ export const AdminAiAndTeamOps: React.FC = () => {
   const bridgeUrl = `${siteOrigin}/api/n8n/bridge`;
   const githubWorkflowYaml = `name: IFXTrades 24x7 Cloud Cron
 on:
-  schedule: - cron: "*/15 * * * *"
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 jobs:
   trigger-ingest:
     runs-on: ubuntu-latest
-    steps: - name: Sync Macro News & Media
-        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-news-media" - name: Sync Economic Calendar
-        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-calendar"`;
+    steps:
+      - name: Sync Macro News & Media
+        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-news-media"
+      - name: Sync Economic Calendar
+        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/sync-calendar"
+      - name: Run Autonomous Telegram Team
+        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/live-broadcaster"
+      - name: Generate SEO News Briefs
+        run: curl -fsS -H "Authorization: Bearer \${{ secrets.CRON_SECRET }}" "${siteOrigin}/api/cron/generate-seo-news"`;
 
   return (
     <div className="space-y-8">

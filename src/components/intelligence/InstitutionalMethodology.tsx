@@ -28,7 +28,7 @@ export const InstitutionalMethodology: React.FC = () => {
       step: '03',
       icon: FileCheck2,
       title: 'Factual Grounding & Evidence Gates',
-      desc: 'AI-assisted research is constrained by rigorous factual validation. Every macroeconomic assertion, numeric metric, and scenario condition must resolve to verified canonical evidence. Ungrounded speculations fail closed and are discarded.'
+      desc: 'Automated research synthesis is constrained by rigorous factual validation. Every macroeconomic assertion, numeric metric, and scenario condition must resolve to verified canonical evidence. Ungrounded speculations fail closed and are discarded.'
     },
     {
       step: '04',

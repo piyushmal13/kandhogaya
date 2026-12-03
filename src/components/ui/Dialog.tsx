@@ -41,14 +41,17 @@ export const Dialog = ({
           />
           
           <motion.div
+            role="dialog"
+            aria-modal="true"
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-md overflow-hidden rounded-[24px] border border-white/10 bg-zinc-900 p-8 shadow-2xl"
+            className="relative w-full max-w-md overflow-hidden rounded-[24px] border border-white/15 bg-[#0D121D] p-8 shadow-2xl"
           >
             <button
               onClick={onClose}
-              className="absolute right-4 top-4 p-2 text-gray-500 hover:text-white transition-colors"
+              aria-label="Close dialog"
+              className="absolute right-4 top-4 p-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -63,8 +66,8 @@ export const Dialog = ({
                 <AlertTriangle className="h-8 w-8" />
               </div>
 
-              <h3 className="mb-2 text-2xl font-bold text-white tracking-tight">{title}</h3>
-              {description && <p className="mb-8 text-sm leading-6 text-gray-400">{description}</p>}
+              <h3 className="mb-2 text-2xl font-bold text-[#F8FAFC] tracking-tight">{title}</h3>
+              {description && <p className="mb-8 text-sm leading-6 text-slate-300">{description}</p>}
 
               {/* Custom Acquisition Layer */}
               {children && <div className="w-full mb-8">{children}</div>}

@@ -27,6 +27,7 @@ export interface SponsorSlotData {
   spread_benchmark: string;
   logo_url?: string | null;
   banner_desktop_url?: string | null;
+  banner_mobile_url?: string | null;
   utm_campaign?: string | null;
   category?: string | null;
 }
@@ -53,7 +54,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     brand_name: "IFX Tradebook Pro",
     badge_text: "FEATURED INFRASTRUCTURE",
     headline: "Automated MT5 Read-Only Execution Diary & Prop Drawdown Guard",
-    offer_copy: "Track killzone leakage, MAE/MFE optimization, and AI trade debriefs at $10/mo.",
+    offer_copy: "Track killzone leakage, MAE/MFE optimization, and structured session debriefs at $10/mo.",
     cta_label: "Open Tradebook Pro",
     cta_url: "/journal",
     regulator_tag: "ZERO CUSTODY",
@@ -140,7 +141,7 @@ export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = 
     offer_copy: "Detect missing stop-losses, martingale sizing traps, and CPI slippage exposure.",
     cta_label: "Audit Strategy Code",
     cta_url: "/auditor",
-    regulator_tag: "STATIC + AI CHECK",
+    regulator_tag: "STATIC + RULE CHECK",
     spread_benchmark: "Instant Risk Score",
     logo_url: "/pepperstone.svg",
   },
@@ -269,6 +270,7 @@ function normalizeSlotPayload(raw: unknown, placement: SponsorPlacement): Sponso
     spread_benchmark: readOptionalString(raw, ["spread_benchmark", "spreadBenchmark"]) ?? "",
     logo_url: readOptionalString(raw, ["logo_url", "logoUrl"]),
     banner_desktop_url: readOptionalString(raw, ["banner_desktop_url", "bannerDesktopUrl", "banner_url"]),
+    banner_mobile_url: readOptionalString(raw, ["banner_mobile_url", "bannerMobileUrl", "mobile_banner_url"]),
     utm_campaign: readOptionalString(raw, ["utm_campaign", "utmCampaign"]),
     category: readOptionalString(raw, ["category"]),
   };
@@ -422,7 +424,15 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
   const useAnchorTag = isExternal || isServerRedirect || !inRouter;
 
   const showLogo = !logoError && isSafeMediaUrl(activeSlot.logo_url);
-  const showBanner = !bannerError && isSafeMediaUrl(activeSlot.banner_desktop_url);
+  const desktopBannerUrl = isSafeMediaUrl(activeSlot.banner_desktop_url)
+    ? activeSlot.banner_desktop_url
+    : isSafeMediaUrl(activeSlot.banner_mobile_url)
+    ? activeSlot.banner_mobile_url
+    : null;
+  const mobileBannerUrl = isSafeMediaUrl(activeSlot.banner_mobile_url)
+    ? activeSlot.banner_mobile_url
+    : desktopBannerUrl;
+  const showBanner = !bannerError && Boolean(desktopBannerUrl || mobileBannerUrl);
   const showSecondaryBadge =
     Boolean(activeSlot.badge_text) &&
     activeSlot.badge_text.trim().toUpperCase() !== "SPONSORED";
@@ -518,14 +528,24 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
         aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
         className={`my-5 overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D121D]/90 backdrop-blur-md transition hover:border-[#D4AF37]/40 ${className}`}
       >
-        {showBanner && activeSlot.banner_desktop_url && (
+        {showBanner && (
           <div className="relative flex w-full items-center justify-center border-b border-white/[0.08] bg-[#06080D]">
-            <img
-              src={activeSlot.banner_desktop_url}
-              alt={`${activeSlot.brand_name} sponsored banner`}
-              onError={() => setBannerError(true)}
-              className="max-h-48 w-full object-contain object-center"
-            />
+            {mobileBannerUrl && (
+              <img
+                src={mobileBannerUrl}
+                alt={`${activeSlot.brand_name} mobile sponsored banner`}
+                onError={() => setBannerError(true)}
+                className="sm:hidden max-h-40 w-full object-contain object-center"
+              />
+            )}
+            {desktopBannerUrl && (
+              <img
+                src={desktopBannerUrl}
+                alt={`${activeSlot.brand_name} sponsored banner`}
+                onError={() => setBannerError(true)}
+                className="hidden sm:block max-h-48 w-full object-contain object-center"
+              />
+            )}
             <span className="absolute left-3 top-2.5 rounded border border-white/15 bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
               Sponsored
             </span>
@@ -565,7 +585,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
                     src={activeSlot.logo_url}
                     alt={`${activeSlot.brand_name} partner logo`}
                     onError={() => setLogoError(true)}
-                    className="h-8 w-auto max-w-[140px] rounded bg-[#06080D]/60 object-contain px-2 py-1 shrink-0"
+                    className="h-8 w-auto max-w-[140px] rounded border border-[#D4AF37]/25 bg-[#0A1118] object-contain px-2 py-1 shrink-0"
                   />
                 )}
                 <h3 className="text-sm sm:text-base font-semibold text-[#F8FAFC] tracking-tight">{activeSlot.brand_name}</h3>
@@ -590,14 +610,24 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
       aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
       className={`overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D121D]/90 backdrop-blur-md transition hover:border-[#D4AF37]/40 ${className}`}
     >
-      {showBanner && activeSlot.banner_desktop_url && (
+      {showBanner && (
         <div className="relative w-full border-b border-white/[0.08] bg-[#06080D]">
-          <img
-            src={activeSlot.banner_desktop_url}
-            alt={`${activeSlot.brand_name} sponsored partner banner`}
-            onError={() => setBannerError(true)}
-            className="max-h-32 w-full object-cover object-center"
-          />
+          {mobileBannerUrl && (
+            <img
+              src={mobileBannerUrl}
+              alt={`${activeSlot.brand_name} mobile sponsored partner banner`}
+              onError={() => setBannerError(true)}
+              className="sm:hidden max-h-32 w-full object-cover object-center"
+            />
+          )}
+          {desktopBannerUrl && (
+            <img
+              src={desktopBannerUrl}
+              alt={`${activeSlot.brand_name} sponsored partner banner`}
+              onError={() => setBannerError(true)}
+              className="hidden sm:block max-h-32 w-full object-cover object-center"
+            />
+          )}
           <span className="absolute left-3 top-2.5 rounded border border-white/15 bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
             Sponsored
           </span>
@@ -627,7 +657,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
                 src={activeSlot.logo_url}
                 alt={`${activeSlot.brand_name} partner logo`}
                 onError={() => setLogoError(true)}
-                className="h-6 w-6 rounded-md border border-white/10 bg-[#06080D] object-contain p-0.5 shrink-0"
+                className="h-6 w-6 rounded-md border border-[#D4AF37]/30 bg-[#0A1118] object-contain p-0.5 shrink-0"
               />
             )}
             <div>

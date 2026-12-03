@@ -1271,10 +1271,10 @@ export const CalculatorsHub: React.FC = () => {
               <div className="space-y-2 max-w-2xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 text-[#D4AF37] text-[10px] font-mono uppercase tracking-widest font-bold">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Zero-Emotion Execution Engine
+                  Disciplined Execution Framework
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
-                  Turn Deterministic Calculations into Institutional Profit.
+                  Convert Position Math Into Repeatable Risk Control.
                 </h3>
                 <p className="text-xs sm:text-sm text-white/60 leading-relaxed font-normal">
                   Never trade manual guesswork again. Log your position sizes directly into the IFX Tradebook, audit your prop-firm survival odds, or commission bespoke MQL5 algorithms.

@@ -8,7 +8,7 @@ import {
   Check,
   ShieldAlert,
   ArrowRight,
-  Terminal,
+  Layers,
 } from "lucide-react";
 import { withAttribution } from "../../lib/attribution";
 import { tracker } from "../../core/tracker";
@@ -226,7 +226,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
         {/* Handover Notice */}
         <div className="mt-8 rounded-xl border border-white/10 bg-[#06080D]/60 p-5 text-left text-xs text-slate-300 space-y-2 max-w-xl mx-auto">
           <div className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-2">
-            <Terminal className="h-3.5 w-3.5 text-[#D4AF37]" />
+            <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
             What happens next:
           </div>
           <ol className="list-decimal pl-4 space-y-1.5 text-slate-400">

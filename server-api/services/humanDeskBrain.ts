@@ -38,7 +38,6 @@ function deterministicHumanBrief(opts: {
       cleanSummary,
       ``,
       `<i>Risk Protocol:</i> ${calendarNote}`,
-      `Source: <a href="${opts.sourceUrl}">${opts.sourceName}</a>`,
       `<i>Informational research only. Not investment advice.</i>`,
     ].join("\n"),
     whatsapp_text: [
@@ -48,8 +47,7 @@ function deterministicHumanBrief(opts: {
       cleanSummary,
       ``,
       `*Risk Note:* ${calendarNote}`,
-      `Ref: ${opts.sourceName} (${opts.sourceUrl})`,
-      `Archive: https://www.ifxtrades.com/intelligence`,
+      `Full research archive: https://www.ifxtrades.com/intelligence`,
     ].join("\n"),
     linkedin_text: [
       `${opts.topHeadline}`,
@@ -58,7 +56,6 @@ function deterministicHumanBrief(opts: {
       ``,
       `Desk Perspective: ${calendarNote} Consistent execution depends more on sizing discipline around macro policy windows than predicting headline ticks.`,
       ``,
-      `Source: ${opts.sourceName}`,
       `Full macro desk wire & economic calendar: https://www.ifxtrades.com/intelligence`,
       ``,
       `#Forex #Macroeconomics #AlgorithmicTrading #RiskManagement #QuantitativeFinance`,
@@ -101,11 +98,10 @@ STRICT RULES:
 - Sound like an experienced human macro strategist (Bloomberg / FT desk tone), NEVER like an AI bot or marketer.
 - NO emojis overload, NO "delve", NO "game-changer", NO "guaranteed profits", NO buy/sell signal commands.
 - Always state one concrete execution risk principle (spread widening, drawdown cap, or sizing around event time).
-- Preserve source attribution verbatim.
+- Do NOT include external publisher source attributions, Ref links, or personal bylines.
 
 DATA CONTEXT:
 Topic Focus: ${topicHint?.trim() || leadItem.headline}
-Source: ${leadItem.source_name} (${leadItem.source_url})
 Summary: ${leadItem.summary}
 Upcoming High-Impact Release: ${upcomingLabel || "Standard London/NY session flow"}
 
@@ -132,7 +128,7 @@ Return ONLY valid JSON:
       if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
         return {
           headline: parsed.headline,
-          telegram_html: `<b>${parsed.headline}</b>\n\n${parsed.telegram_summary || leadItem.summary}\n\nSource: <a href="${leadItem.source_url}">${leadItem.source_name}</a>\n<i>Informational research only.</i>`,
+          telegram_html: `<b>${parsed.headline}</b>\n\n${parsed.telegram_summary || leadItem.summary}\n\n<i>Informational research only.</i>`,
           whatsapp_text: parsed.whatsapp_text,
           linkedin_text: parsed.linkedin_text,
           model_used: waterfallResult.provider,

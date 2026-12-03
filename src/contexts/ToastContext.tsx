@@ -51,7 +51,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -20, scale: 0.95 }}
               transition={{ duration: 0.2 }}
-              className="pointer-events-auto flex items-center gap-3 bg-zinc-900 border border-white/10 text-white px-4 py-3 rounded-2xl shadow-2xl min-w-[300px] max-w-sm backdrop-blur-xl"
+              role="status"
+              className="pointer-events-auto flex items-center gap-3 border px-4 py-3 rounded-2xl shadow-2xl min-w-[300px] max-w-sm backdrop-blur-xl bg-[var(--fi-surface)] border-[var(--fi-border)] text-[var(--fi-ink)]"
             >
               {t.type === "success" && <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />}
               {t.type === "error" && <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />}

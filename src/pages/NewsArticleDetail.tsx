@@ -9,7 +9,6 @@ import {
   Check,
   ChevronDown,
   Clock,
-  ExternalLink,
   Flame,
   HelpCircle,
   Minus,
@@ -617,7 +616,7 @@ export const NewsArticleDetail: React.FC = () => {
                   )}
                 </div>
 
-                {/* Hero Photography with Quiet Corner Credit */}
+                {/* Editorial Hero Cover */}
                 <figure className="fi-terminal-card group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
                   <img
                     src={proxyNewsImage(article.imageUrl)}
@@ -634,12 +633,6 @@ export const NewsArticleDetail: React.FC = () => {
                       );
                     }}
                   />
-                  <figcaption
-                    title={article.imageAttribution || `IFXTrades Market Desk | ${article.source}`}
-                    className="absolute right-3 bottom-2.5 rounded-md bg-[#06080D]/80 px-2.5 py-1 text-[10px] text-slate-500 backdrop-blur-sm transition-opacity group-hover:text-slate-300"
-                  >
-                    {article.imageAttribution ? `Media: ${article.imageAttribution}` : "IFXTrades Market Desk"}
-                  </figcaption>
                 </figure>
 
                 {/* Structured Market Desk Briefing + Integrated Sponsor Banner */}
@@ -699,12 +692,12 @@ export const NewsArticleDetail: React.FC = () => {
                       {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${article.category} ${article.headline} ${chartSymbol}`) ? (
                         <>
                           <li>Track perpetual funding rates and {primaryCurrency} open-interest liquidation bands before entering leveraged trades.</li>
-                          <li>Size isolated leverage conservatively via Crypto Perps Calculator and record fill slippage inside Tradebook Pro.</li>
+                          <li>Verify isolated margin buffer and fee impact around volatile funding intervals.</li>
                         </>
                       ) : (
                         <>
                           <li>Watch {primaryCurrency} liquidity around London/NY session overlaps for headline follow-through.</li>
-                          <li>Verify stop-loss placement ahead of secondary data releases; log slippage in Tradebook Pro.</li>
+                          <li>Size lots strictly against ATR stop distance and cap per-trade equity exposure ahead of scheduled data releases.</li>
                         </>
                       )}
                     </ul>
@@ -714,22 +707,12 @@ export const NewsArticleDetail: React.FC = () => {
                   <BrokerSponsorSlot placement="news_article_inline" className="!my-2" />
                 </div>
 
-                {/* External Reference Attribution & Compliance */}
+                {/* Editorial Desk Context & Compliance */}
                 <footer className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-[10px] text-slate-500">
-                      Editorial Desk: IFXTrades Market Desk | Source reference: {article.source}
+                    <span className="text-[10px] text-slate-400">
+                      Editorial Desk: IFXTrades Market Research
                     </span>
-                    {isValidHttpUrl(article.sourceUrl) && (
-                      <a
-                        href={article.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37] hover:underline"
-                      >
-                        Read Original Reference <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
                   </div>
                   <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
                     {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${article.category} ${article.headline} ${chartSymbol}`) ? (

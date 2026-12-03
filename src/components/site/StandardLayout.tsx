@@ -122,13 +122,18 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("ifx_theme_v1");
-      const mode = saved === "obsidian" ? "obsidian" : "pearl";
-      document.documentElement.setAttribute("data-theme", mode);
-    } catch {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
       document.documentElement.setAttribute("data-theme", "pearl");
+      return;
     }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = (matches: boolean) => {
+      document.documentElement.setAttribute("data-theme", matches ? "obsidian" : "pearl");
+    };
+    sync(mq.matches);
+    const listener = (event: MediaQueryListEvent) => sync(event.matches);
+    mq.addEventListener("change", listener);
+    return () => mq.removeEventListener("change", listener);
   }, []);
 
   useEffect(() => {

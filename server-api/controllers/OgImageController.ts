@@ -41,10 +41,7 @@ export class OgImageController {
         "Institutional Desk";
       const symbol =
         (typeof req.query.symbol === "string" && req.query.symbol.trim()) || "MULTI-ASSET";
-      const source =
-        mdxPost?.author ||
-        (typeof req.query.source === "string" && req.query.source.trim()) ||
-        "IFXTrades Desk";
+      const source = mdxPost?.author || "IFXTrades Desk";
 
       try {
         const rendered = await renderInstitutionalCard({

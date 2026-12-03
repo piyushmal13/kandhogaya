@@ -6,8 +6,8 @@ import {
   Calculator,
   CalendarDays,
   Coins,
-  Cpu,
   GraduationCap,
+  Layers,
   Newspaper,
   ShieldAlert,
   Video,
@@ -65,7 +65,7 @@ const SUITE_ITEMS: SuiteCardItem[] = [
   {
     id: "intelligence",
     tag: "MACRO WIRE",
-    title: "AI Market Intelligence",
+    title: "Institutional Market Intelligence",
     description:
       "Curated publisher stories paired with full IFX Desk scenario tables, asset bias matrices, and execution playbooks.",
     metricLabel: "COVERAGE",
@@ -113,7 +113,7 @@ const SUITE_ITEMS: SuiteCardItem[] = [
   {
     id: "auditor",
     tag: "CODE AUDIT",
-    title: "AI Strategy Risk Auditor",
+    title: "Strategy Risk Auditor",
     description:
       "Inspect MQL4, MQL5, Python, or Pine scripts for martingale exposure, missing stop-losses, and macro slippage traps.",
     metricLabel: "SCANNER",
@@ -134,7 +134,7 @@ export const InstitutionalSuiteBento: React.FC = () => {
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-              <Cpu className="h-3.5 w-3.5" /> Unified Desk Architecture
+              <Layers className="h-3.5 w-3.5" /> Unified Desk Architecture
             </div>
             <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
               Every tool engineered for one disciplined workflow

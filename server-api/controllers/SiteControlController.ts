@@ -248,10 +248,8 @@ export class SiteControlController {
         pro_alerts: { ...current.pro_alerts, ...asRecord(body.pro_alerts) } as ProAlertsSiteConfig,
         emergency_banner: { ...current.emergency_banner, ...asRecord(body.emergency_banner) } as EmergencyBannerConfig,
       });
-      inMemoryConfig = nextConfig;
-      inMemoryCachedAt = Date.now();
+      let tursoSaved = false;
       const nowIso = new Date().toISOString();
-
       const client = await ensureSiteControlTables();
       if (client) {
         await client.batch(
@@ -275,17 +273,38 @@ export class SiteControlController {
           ],
           "write"
         );
+        tursoSaved = true;
       }
 
+      let supabaseSaved = false;
       try {
-        await supabaseAdmin
+        const sbRes = await supabaseAdmin
           .from("site_settings")
           .upsert({ key: "ifx_site_config_v1", value: JSON.stringify(nextConfig) }, { onConflict: "key" });
+        if (!sbRes.error) supabaseSaved = true;
       } catch {
-        // non-blocking
+        // non-blocking when Turso succeeded
       }
 
-      res.status(200).json({ success: true, data: nextConfig, error: null, meta: {} });
+      if (!tursoSaved && !supabaseSaved) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "No persistent storage available (Turso & Supabase unavailable).",
+          meta: {},
+        });
+        return;
+      }
+
+      inMemoryConfig = nextConfig;
+      inMemoryCachedAt = Date.now();
+
+      res.status(200).json({
+        success: true,
+        data: nextConfig,
+        error: null,
+        meta: { turso_saved: tursoSaved, supabase_saved: supabaseSaved },
+      });
     } catch (err: unknown) {
       res.status(500).json({
         success: false,
@@ -380,12 +399,20 @@ export class SiteControlController {
       const mimeType = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);/)?.[1] || "image/webp";
 
       const client = await ensureSiteControlTables();
-      if (client) {
-        await client.execute({
-          sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [id, label.slice(0, 100), folder.slice(0, 80), finalUrl, mimeType, nowIso],
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso media vault storage is not configured.",
+          meta: {},
         });
+        return;
       }
+
+      await client.execute({
+        sql: `INSERT INTO crm_media_assets (id, label, folder, url, mime_type, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+        args: [id, label.slice(0, 100), folder.slice(0, 80), finalUrl, mimeType, nowIso],
+      });
 
       res.status(201).json({
         success: true,
@@ -409,7 +436,16 @@ export class SiteControlController {
     }
     try {
       const client = await ensureSiteControlTables();
-      if (client && req.params.id) {
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso media vault storage is not configured.",
+          meta: {},
+        });
+        return;
+      }
+      if (req.params.id) {
         await client.execute({ sql: `DELETE FROM crm_media_assets WHERE id = ?`, args: [req.params.id] });
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
@@ -498,29 +534,37 @@ export class SiteControlController {
       const id = `alert_${crypto.randomUUID()}`;
       const nowIso = new Date().toISOString();
       const client = await ensureSiteControlTables();
-      if (client) {
-        await client.execute({
-          sql: `INSERT INTO crm_pro_alert_subscribers (id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(email) DO UPDATE SET
-                  whatsapp_number = excluded.whatsapp_number,
-                  telegram_handle = excluded.telegram_handle,
-                  high_impact_only = excluded.high_impact_only,
-                  currencies_json = excluded.currencies_json,
-                  active = excluded.active,
-                  updated_at = excluded.updated_at`,
-          args: [
-            id,
-            email,
-            whatsapp,
-            telegram,
-            highImpactOnly ? 1 : 0,
-            JSON.stringify(currencies),
-            active ? 1 : 0,
-            nowIso,
-          ],
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Alert preferences database storage is unavailable.",
+          meta: {},
         });
+        return;
       }
+
+      await client.execute({
+        sql: `INSERT INTO crm_pro_alert_subscribers (id, email, whatsapp_number, telegram_handle, high_impact_only, currencies_json, active, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(email) DO UPDATE SET
+                whatsapp_number = excluded.whatsapp_number,
+                telegram_handle = excluded.telegram_handle,
+                high_impact_only = excluded.high_impact_only,
+                currencies_json = excluded.currencies_json,
+                active = excluded.active,
+                updated_at = excluded.updated_at`,
+        args: [
+          id,
+          email,
+          whatsapp,
+          telegram,
+          highImpactOnly ? 1 : 0,
+          JSON.stringify(currencies),
+          active ? 1 : 0,
+          nowIso,
+        ],
+      });
 
       res.status(200).json({
         success: true,

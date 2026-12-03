@@ -1784,6 +1784,7 @@ export class WebinarController {
         return;
       }
 
+      let tursoDeleted = false;
       const tursoClient = await ensureWebinarTursoSchema();
       if (tursoClient) {
         await tursoClient.execute({
@@ -1795,26 +1796,40 @@ export class WebinarController {
                 ON CONFLICT(id) DO UPDATE SET deleted_at = excluded.deleted_at`,
           args: [id, new Date().toISOString()],
         });
+        tursoDeleted = true;
       }
 
+      let supabaseDeleted = false;
       if (isUuid(id)) {
         try {
-          await supabaseAdmin.from("webinar_events").delete().eq("id", id);
+          const r1 = await supabaseAdmin.from("webinar_events").delete().eq("id", id);
+          if (!r1.error) supabaseDeleted = true;
         } catch {
           // Non-blocking
         }
         try {
-          await supabaseAdmin.from("webinars").delete().eq("id", id);
+          const r2 = await supabaseAdmin.from("webinars").delete().eq("id", id);
+          if (!r2.error) supabaseDeleted = true;
         } catch {
           // Non-blocking
         }
+      }
+
+      if (!tursoDeleted && !supabaseDeleted) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "No persistent webinar storage available (Turso & Supabase unavailable).",
+          meta: {},
+        });
+        return;
       }
 
       res.status(200).json({
         success: true,
         data: { id, deleted: true },
         error: null,
-        meta: {},
+        meta: { turso_deleted: tursoDeleted, supabase_deleted: supabaseDeleted },
       });
     } catch (err: unknown) {
       res.status(500).json({

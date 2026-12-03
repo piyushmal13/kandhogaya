@@ -563,11 +563,6 @@ export const Intelligence: React.FC = () => {
                         </span>
                         {renderImpactBadge(leadStory.impact)}
                       </div>
-                      {leadStory.imageAttribution && (
-                        <span className="absolute right-3 bottom-2 rounded bg-black/60 px-2 py-0.5 text-[10px] text-slate-500 opacity-80 backdrop-blur-sm">
-                          {leadStory.imageAttribution}
-                        </span>
-                      )}
                     </div>
                   </Link>
 
@@ -633,7 +628,6 @@ export const Intelligence: React.FC = () => {
                             {sym}
                           </span>
                         ))}
-                      <span className="text-[11px] text-[#94A3B8]">Source: {leadStory.source}</span>
                       </div>
                     </div>
                   </div>
@@ -727,10 +721,6 @@ export const Intelligence: React.FC = () => {
 
                               <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
                                 <span>IFXTrades Market Desk</span>
-                                {item.source && item.source !== "IFXTrades Market Desk" && (
-                                  <span> | Ref: {item.source}</span>
-                                )}
-                                {item.imageAttribution && <span> | Photo: {item.imageAttribution}</span>}
                               </div>
                             </div>
                           </div>

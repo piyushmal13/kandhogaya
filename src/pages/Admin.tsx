@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   ShieldCheck, Users, Link2, BarChart3, LogOut, Plus,
   Trash2, Copy, Check, Download, RefreshCw, Loader2,
-  Building2, Globe2, Radio, Cpu, Video, FileText, Megaphone, Tag
+  Building2, Globe2, Radio, Video, FileText, Megaphone, Tag, TrendingUp
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -26,22 +26,13 @@ import { PaymentManager } from "../modules/admin/PaymentManager";
 import { SiteControlManager } from "../components/crm/SiteControlManager";
 
 type Tab =
-  | "dashboard"
-  | "site_cms"
   | "command_center"
-  | "kanban_crm"
-  | "sponsor_deals"
-  | "webinars_cms"
-  | "coupons"
-  | "blogs_cms"
-  | "ai_ops"
-  | "algo_projects"
-  | "broadcast"
+  | "pipeline"
+  | "pro_licenses"
   | "sponsors"
-  | "partners"
-  | "campaigns"
-  | "leads"
-  | "intake";
+  | "webinars"
+  | "editorial"
+  | "automation";
 
 interface AdminSessionState {
   checked: boolean;
@@ -373,9 +364,13 @@ export const Admin: React.FC = () => {
     role: "guest",
     permissions: [],
   });
-  const [tab, setTab] = useState<Tab>(() =>
-    location.pathname.endsWith("/crm") ? "command_center" : "dashboard"
+  const [tab, setTab] = useState<Tab>("command_center");
+  const [commandSubTab, setCommandSubTab] = useState<"overview" | "visitors" | "site">(() =>
+    location.pathname.endsWith("/crm") ? "visitors" : "overview"
   );
+  const [pipelineSubTab, setPipelineSubTab] = useState<"kanban" | "intake" | "leads" | "algos">("kanban");
+  const [sponsorSubTab, setSponsorSubTab] = useState<"deals" | "legacy" | "partners" | "campaigns">("deals");
+  const [automationSubTab, setAutomationSubTab] = useState<"broadcast" | "ops">("broadcast");
   const [stats, setStats] = useState<DashStats | null>(null);
   const [sponsors, setSponsors] = useState<Record<string, unknown>[]>([]);
   const [partners, setPartners] = useState<Record<string, unknown>[]>([]);
@@ -420,19 +415,19 @@ export const Admin: React.FC = () => {
   const load = async (t: Tab) => {
     setLoading(true);
     try {
-      if (t === "dashboard") {
+      if (t === "command_center") {
         const r = await adminFetch("/api/admin/manage/dashboard");
         if (r.ok) setStats((await r.json()).stats);
       } else if (t === "sponsors") {
-        const r = await adminFetch("/api/admin/manage/sponsors");
-        if (r.ok) setSponsors((await r.json()).data);
-      } else if (t === "partners") {
-        const r = await adminFetch("/api/admin/manage/partners");
-        if (r.ok) setPartners((await r.json()).data);
-      } else if (t === "campaigns") {
-        const r = await adminFetch("/api/admin/manage/campaigns");
-        if (r.ok) setCampaigns((await r.json()).data);
-      } else if (t === "leads") {
+        const [sRes, pRes, cRes] = await Promise.all([
+          adminFetch("/api/admin/manage/sponsors"),
+          adminFetch("/api/admin/manage/partners"),
+          adminFetch("/api/admin/manage/campaigns"),
+        ]);
+        if (sRes.ok) setSponsors((await sRes.json()).data);
+        if (pRes.ok) setPartners((await pRes.json()).data);
+        if (cRes.ok) setCampaigns((await cRes.json()).data);
+      } else if (t === "pipeline") {
         const [leadResponse, partnerResponse] = await Promise.all([
           adminFetch("/api/admin/manage/leads"),
           adminFetch("/api/admin/manage/partners")
@@ -446,27 +441,50 @@ export const Admin: React.FC = () => {
 
   useEffect(() => { if (sessionInfo.authorized) void load(tab); }, [sessionInfo.authorized, tab]);
 
-  const ALL_TABS: { id: Tab; label: string; permission: CrmPermission; icon: React.ReactNode }[] = [
-    { id: "dashboard", label: "Dashboard", permission: "dashboard", icon: <BarChart3 className="w-4 h-4" /> },
-    { id: "site_cms", label: "Site, Media & Alerts", permission: "dashboard", icon: <Globe2 className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "command_center", label: "CRM Command Center", permission: "leads", icon: <BarChart3 className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "intake", label: "Intake Queue", permission: "leads", icon: <Users className="w-4 h-4 text-rose-300" /> },
-    { id: "kanban_crm", label: "Ad ROI & Legacy Kanban", permission: "leads", icon: <Building2 className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "sponsor_deals", label: "Ad Deals & Inventory", permission: "sponsors", icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "webinars_cms", label: "Webinars & Emailer", permission: "webinars", icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
-    { id: "coupons", label: "Coupons & 30d Pro", permission: "coupons", icon: <Tag className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "blogs_cms", label: "Research & Editorial", permission: "blogs", icon: <FileText className="w-4 h-4 text-emerald-400" /> },
-    { id: "ai_ops", label: "Team, AI & Crons", permission: "ai_ops", icon: <Cpu className="w-4 h-4 text-[#38BDF8]" /> },
-    { id: "algo_projects", label: "Algo Projects", permission: "algos", icon: <Cpu className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "broadcast", label: "Broadcaster", permission: "broadcast", icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
-    { id: "partners", label: "Partners", permission: "sponsors", icon: <Globe2 className="w-4 h-4" /> },
-    { id: "campaigns", label: "Campaigns", permission: "sponsors", icon: <Link2 className="w-4 h-4" /> },
-    { id: "leads", label: "Leads Register", permission: "leads", icon: <Users className="w-4 h-4" /> },
+  const ALL_TABS: { id: Tab; label: string; anyPermission: CrmPermission[]; icon: React.ReactNode }[] = [
+    { id: "command_center", label: "Command Center & 360°", anyPermission: ["dashboard", "leads"], icon: <BarChart3 className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "pipeline", label: "Pipeline & Forecast", anyPermission: ["leads", "algos"], icon: <TrendingUp className="w-4 h-4 text-[#38BDF8]" /> },
+    { id: "pro_licenses", label: "Pro & Licenses", anyPermission: ["coupons"], icon: <Tag className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "sponsors", label: "Sponsors & Ad Media", anyPermission: ["sponsors"], icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "webinars", label: "Webinars & Registrations", anyPermission: ["webinars"], icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
+    { id: "editorial", label: "News & Editorial Desk", anyPermission: ["blogs"], icon: <FileText className="w-4 h-4 text-emerald-400" /> },
+    { id: "automation", label: "Automation & Telegram", anyPermission: ["broadcast", "ai_ops"], icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
   ];
 
   const TABS = ALL_TABS.filter((t) =>
-    hasCrmPermission(sessionInfo.permissions, t.permission)
+    t.anyPermission.some((perm) => hasCrmPermission(sessionInfo.permissions, perm))
   );
+
+  const canOverview = hasCrmPermission(sessionInfo.permissions, "dashboard");
+  const canLeads = hasCrmPermission(sessionInfo.permissions, "leads");
+  const canAlgos = hasCrmPermission(sessionInfo.permissions, "algos");
+  const canBroadcast = hasCrmPermission(sessionInfo.permissions, "broadcast");
+  const canAiOps = hasCrmPermission(sessionInfo.permissions, "ai_ops");
+
+  const effectiveCommandSubTab =
+    commandSubTab === "visitors" && canLeads
+      ? "visitors"
+      : commandSubTab === "site" && canOverview
+      ? "site"
+      : canOverview
+      ? "overview"
+      : "visitors";
+
+  const effectivePipelineSubTab =
+    pipelineSubTab === "algos" && canAlgos
+      ? "algos"
+      : canLeads
+      ? pipelineSubTab === "algos"
+        ? "kanban"
+        : pipelineSubTab
+      : "algos";
+
+  const effectiveAutomationSubTab =
+    automationSubTab === "ops" && canAiOps
+      ? "ops"
+      : canBroadcast
+      ? "broadcast"
+      : "ops";
 
   useEffect(() => {
     if (sessionInfo.authorized && TABS.length > 0 && !TABS.some((t) => t.id === tab)) {
@@ -548,243 +566,335 @@ export const Admin: React.FC = () => {
             </button>
           </div>
 
-          {/* DASHBOARD */}
-          {tab === "dashboard" && (
+          {/* 1. COMMAND CENTER & LIVE VISITORS 360 */}
+          {tab === "command_center" && (
             <div className="space-y-6">
-              {/* MRR Revenue Row */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="flex flex-wrap gap-2">
                 {[
-                  {
-                    label: "Monthly Recurring Revenue",
-                    value: stats?.monthlyRecurringRevenue != null
-                      ? `$${Number(stats.monthlyRecurringRevenue).toLocaleString()}`
-                      : " - ",
-                    sub: "Tradebook Pro + Sponsor Contracts",
-                    color: "text-[#D4AF37]",
-                    border: "border-[#D4AF37]/30",
-                  },
-                  {
-                    label: "Active Pro Passes",
-                    value: stats?.activeProPasses ?? " - ",
-                    sub: `$${Number(stats?.proPassMrr ?? 0).toLocaleString()} / mo`,
-                    color: "text-[#10B981]",
-                    border: "border-[#10B981]/20",
-                  },
-                  {
-                    label: "Algo Pipeline",
-                    value: stats?.algoPipelineValue != null
-                      ? `$${Number(stats.algoPipelineValue).toLocaleString()}`
-                      : " - ",
-                    sub: `${Array.isArray(stats?.algoProjects) ? stats.algoProjects.length : 0} open projects`,
-                    color: "text-[#38BDF8]",
-                    border: "border-[#38BDF8]/20",
-                  },
-                  {
-                    label: "Total Leads",
-                    value: stats?.totalLeads ?? " - ",
-                    sub: `+${stats?.newLeads30d ?? 0} in last 30d`,
-                    color: "text-[#F8FAFC]",
-                    border: "border-white/10",
-                  },
-                ].map((s) => (
-                  <div key={s.label} className={`p-5 rounded-2xl bg-[#0D121D] border ${s.border}`}>
-                    <div className={`text-3xl font-black ${s.color}`}>{String(s.value)}</div>
-                    <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider mt-1">{s.label}</div>
-                    {s.sub && <div className="text-[11px] text-white/30 mt-0.5">{s.sub}</div>}
-                  </div>
-                ))}
+                  { id: "overview" as const, label: "Overview & MRR", allowed: hasCrmPermission(sessionInfo.permissions, "dashboard") },
+                  { id: "visitors" as const, label: "Live Visitors 360°", allowed: hasCrmPermission(sessionInfo.permissions, "leads") },
+                  { id: "site" as const, label: "Site, Media & Alerts", allowed: hasCrmPermission(sessionInfo.permissions, "dashboard") },
+                ]
+                  .filter((sub) => sub.allowed)
+                  .map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setCommandSubTab(sub.id)}
+                      className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-bold transition cursor-pointer ${
+                        effectiveCommandSubTab === sub.id
+                          ? "bg-[#D4AF37] text-[#06080D]"
+                          : "border border-white/10 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
               </div>
 
-              {/* Action Queue */}
-              {stats?.actionQueue && (
-                <div className="rounded-2xl border border-rose-500/20 bg-[#0D121D] p-5 space-y-3">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                    Action Queue
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    {stats.actionQueue.expiringDealsCount > 0 && (
-                      <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3">
-                        <div className="font-semibold text-rose-300">
-                          {stats.actionQueue.expiringDealsCount} Sponsor Deal{stats.actionQueue.expiringDealsCount > 1 ? "s" : ""} Expiring Soon
-                        </div>
-                        <div className="text-white/50 mt-1 space-y-0.5">
-                          {Array.isArray(stats.actionQueue.expiringDeals) &&
-                            stats.actionQueue.expiringDeals.map((d: Record<string, unknown>) => (
-                              <div key={String(d.id)}>
-                                {String(d.company_name)} | {new Date(String(d.contract_end_date)).toLocaleDateString()}
-                              </div>
-                            ))}
-                        </div>
+              {effectiveCommandSubTab === "overview" && (
+                <div className="space-y-6">
+                  {/* MRR Revenue Row */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {[
+                      {
+                        label: "Monthly Recurring Revenue",
+                        value: stats?.monthlyRecurringRevenue != null
+                          ? `$${Number(stats.monthlyRecurringRevenue).toLocaleString()}`
+                          : " - ",
+                        sub: "Tradebook Pro + Sponsor Contracts",
+                        color: "text-[#D4AF37]",
+                        border: "border-[#D4AF37]/30",
+                      },
+                      {
+                        label: "Active Pro Passes",
+                        value: stats?.activeProPasses ?? " - ",
+                        sub: `$${Number(stats?.proPassMrr ?? 0).toLocaleString()} / mo`,
+                        color: "text-[#10B981]",
+                        border: "border-[#10B981]/20",
+                      },
+                      {
+                        label: "Algo Pipeline",
+                        value: stats?.algoPipelineValue != null
+                          ? `$${Number(stats.algoPipelineValue).toLocaleString()}`
+                          : " - ",
+                        sub: `${Array.isArray(stats?.algoProjects) ? stats.algoProjects.length : 0} open projects`,
+                        color: "text-[#38BDF8]",
+                        border: "border-[#38BDF8]/20",
+                      },
+                      {
+                        label: "Total Leads",
+                        value: stats?.totalLeads ?? " - ",
+                        sub: `+${stats?.newLeads30d ?? 0} in last 30d`,
+                        color: "text-[#F8FAFC]",
+                        border: "border-white/10",
+                      },
+                    ].map((s) => (
+                      <div key={s.label} className={`p-5 rounded-2xl bg-[#0D121D] border ${s.border}`}>
+                        <div className={`text-3xl font-black ${s.color}`}>{String(s.value)}</div>
+                        <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider mt-1">{s.label}</div>
+                        {s.sub && <div className="text-[11px] text-white/30 mt-0.5">{s.sub}</div>}
                       </div>
-                    )}
-                    {stats.actionQueue.pendingAlgoStages > 0 && (
-                      <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
-                        <div className="font-semibold text-amber-300">
-                          {stats.actionQueue.pendingAlgoStages} Algo Project{stats.actionQueue.pendingAlgoStages > 1 ? "s" : ""} Awaiting Action
-                        </div>
-                        <div className="text-white/50 mt-1">Proposal sent or awaiting deposit - follow up.</div>
-                      </div>
-                    )}
-                    {stats.actionQueue.expiringDealsCount === 0 && stats.actionQueue.pendingAlgoStages === 0 && (
-                      <div className="text-white/40 font-mono text-[11px]">No urgent items in queue.</div>
-                    )}
+                    ))}
                   </div>
-                </div>
-              )}
 
-              {/* Active Sponsor Deals */}
-              {Array.isArray(stats?.activeSponsorDeals) && stats.activeSponsorDeals.length > 0 && (
-                <div className="rounded-2xl border border-[#D4AF37]/15 bg-[#0D121D] p-5 space-y-3">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-                    Active Sponsor Contracts
-                  </div>
-                  <div className="divide-y divide-white/5">
-                    {stats.activeSponsorDeals.map((d: Record<string, unknown>) => (
-                      <div key={String(d.id)} className="flex items-center justify-between py-2.5 text-xs">
-                        <span className="font-semibold text-[#F8FAFC]">{String(d.company_name)}</span>
-                        <div className="flex items-center gap-3 font-mono text-white/50">
-                          <span className="text-[#10B981] font-bold">${Number(d.monthly_value).toLocaleString()}/mo</span>
-                          {d.contract_end_date && (
-                            <span>Expires {new Date(String(d.contract_end_date)).toLocaleDateString()}</span>
-                          )}
-                        </div>
+                  {/* Action Queue */}
+                  {stats?.actionQueue && (
+                    <div className="rounded-2xl border border-rose-500/20 bg-[#0D121D] p-5 space-y-3">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-400">
+                        Action Queue
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        {stats.actionQueue.expiringDealsCount > 0 && (
+                          <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3">
+                            <div className="font-semibold text-rose-300">
+                              {stats.actionQueue.expiringDealsCount} Sponsor Deal{stats.actionQueue.expiringDealsCount > 1 ? "s" : ""} Expiring Soon
+                            </div>
+                            <div className="text-white/50 mt-1 space-y-0.5">
+                              {Array.isArray(stats.actionQueue.expiringDeals) &&
+                                stats.actionQueue.expiringDeals.map((d: Record<string, unknown>) => (
+                                  <div key={String(d.id)}>
+                                    {String(d.company_name)} | {new Date(String(d.contract_end_date)).toLocaleDateString()}
+                                  </div>
+                                ))}
+                            </div>
+                          </div>
+                        )}
+                        {stats.actionQueue.pendingAlgoStages > 0 && (
+                          <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
+                            <div className="font-semibold text-amber-300">
+                              {stats.actionQueue.pendingAlgoStages} Algo Project{stats.actionQueue.pendingAlgoStages > 1 ? "s" : ""} Awaiting Action
+                            </div>
+                            <div className="text-white/50 mt-1">Proposal sent or awaiting deposit - follow up.</div>
+                          </div>
+                        )}
+                        {stats.actionQueue.expiringDealsCount === 0 && stats.actionQueue.pendingAlgoStages === 0 && (
+                          <div className="text-white/40 font-mono text-[11px]">No urgent items in queue.</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Active Sponsor Deals */}
+                  {Array.isArray(stats?.activeSponsorDeals) && stats.activeSponsorDeals.length > 0 && (
+                    <div className="rounded-2xl border border-[#D4AF37]/15 bg-[#0D121D] p-5 space-y-3">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                        Active Sponsor Contracts
+                      </div>
+                      <div className="divide-y divide-white/5">
+                        {stats.activeSponsorDeals.map((d: Record<string, unknown>) => (
+                          <div key={String(d.id)} className="flex items-center justify-between py-2.5 text-xs">
+                            <span className="font-semibold text-[#F8FAFC]">{String(d.company_name)}</span>
+                            <div className="flex items-center gap-3 font-mono text-white/50">
+                              <span className="text-[#10B981] font-bold">${Number(d.monthly_value).toLocaleString()}/mo</span>
+                              {d.contract_end_date && (
+                                <span>Expires {new Date(String(d.contract_end_date)).toLocaleDateString()}</span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Top Campaigns */}
+                  {Array.isArray(stats?.topCampaigns) && stats.topCampaigns.length > 0 && (
+                    <div className="rounded-2xl border border-[#38BDF8]/15 bg-[#0D121D] p-5 space-y-3">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                        Top Performing /go/ Campaigns
+                      </div>
+                      <div className="divide-y divide-white/5">
+                        {stats.topCampaigns.map((c: Record<string, unknown>) => (
+                          <div key={String(c.slug)} className="flex items-center justify-between py-2.5 text-xs">
+                            <span className="font-mono text-[#F8FAFC]">/go/{String(c.slug)}</span>
+                            <div className="flex items-center gap-3 font-mono text-white/50">
+                              <span className="text-[#38BDF8]">{Number(c.click_count ?? 0).toLocaleString()} clicks</span>
+                              {c.conversion_count != null && (
+                                <span className="text-[#10B981]">{Number(c.conversion_count).toLocaleString()} conv.</span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quick Nav tiles */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    {[
+                      { label: "Active Campaigns", value: stats?.activeCampaigns ?? " - ", color: "text-[#38BDF8]" },
+                      { label: "Active Partners", value: stats?.activePartners ?? " - ", color: "text-[#D4AF37]" },
+                      { label: "Active Sponsor Slots", value: stats?.activeSponsor ? "Yes" : "None", color: "text-[#F8FAFC]" },
+                      { label: "Sponsor MRR", value: stats?.sponsorMrr != null ? `$${Number(stats.sponsorMrr).toLocaleString()}` : " - ", color: "text-[#10B981]" },
+                    ].map((s) => (
+                      <div key={s.label} className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
+                        <div className={`text-2xl font-black ${s.color}`}>{String(s.value)}</div>
+                        <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider mt-1">{s.label}</div>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Top Campaigns */}
-              {Array.isArray(stats?.topCampaigns) && stats.topCampaigns.length > 0 && (
-                <div className="rounded-2xl border border-[#38BDF8]/15 bg-[#0D121D] p-5 space-y-3">
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                    Top Performing /go/ Campaigns
-                  </div>
-                  <div className="divide-y divide-white/5">
-                    {stats.topCampaigns.map((c: Record<string, unknown>) => (
-                      <div key={String(c.slug)} className="flex items-center justify-between py-2.5 text-xs">
-                        <span className="font-mono text-[#F8FAFC]">/go/{String(c.slug)}</span>
-                        <div className="flex items-center gap-3 font-mono text-white/50">
-                          <span className="text-[#38BDF8]">{Number(c.click_count ?? 0).toLocaleString()} clicks</span>
-                          {c.conversion_count != null && (
-                            <span className="text-[#10B981]">{Number(c.conversion_count).toLocaleString()} conv.</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Quick Nav tiles */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {[
-                  { label: "Active Campaigns", value: stats?.activeCampaigns ?? " - ", color: "text-[#38BDF8]" },
-                  { label: "Active Partners", value: stats?.activePartners ?? " - ", color: "text-[#D4AF37]" },
-                  { label: "Active Sponsor Slots", value: stats?.activeSponsor ? "Yes" : "None", color: "text-[#F8FAFC]" },
-                  { label: "Sponsor MRR", value: stats?.sponsorMrr != null ? `$${Number(stats.sponsorMrr).toLocaleString()}` : " - ", color: "text-[#10B981]" },
-                ].map((s) => (
-                  <div key={s.label} className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06]">
-                    <div className={`text-2xl font-black ${s.color}`}>{String(s.value)}</div>
-                    <div className="text-[10px] font-mono text-white/40 uppercase tracking-wider mt-1">{s.label}</div>
-                  </div>
-                ))}
-              </div>
+              {effectiveCommandSubTab === "visitors" && <CrmCommandCenter />}
+              {effectiveCommandSubTab === "site" && <SiteControlManager />}
             </div>
           )}
 
-          {/* SITE CMS, MEDIA VAULT & PRO ALERT SUBSCRIBERS */}
-          {tab === "site_cms" && <SiteControlManager />}
+          {/* 2. PIPELINE & REVENUE FORECAST */}
+          {tab === "pipeline" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "kanban" as const, label: "Pipeline & Ad ROI", allowed: hasCrmPermission(sessionInfo.permissions, "leads") },
+                  { id: "intake" as const, label: "Intake Queue", allowed: hasCrmPermission(sessionInfo.permissions, "leads") },
+                  { id: "leads" as const, label: "Leads Register", allowed: hasCrmPermission(sessionInfo.permissions, "leads") },
+                  { id: "algos" as const, label: "Algo Projects", allowed: hasCrmPermission(sessionInfo.permissions, "algos") },
+                ]
+                  .filter((sub) => sub.allowed)
+                  .map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setPipelineSubTab(sub.id)}
+                      className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-bold transition cursor-pointer ${
+                        effectivePipelineSubTab === sub.id
+                          ? "bg-[#D4AF37] text-[#06080D]"
+                          : "border border-white/10 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+              </div>
 
-          {/* UNVERIFIED INTAKE QUEUE (owner + invited leads seats) */}
-          {tab === "intake" && <IntakeQueue />}
+              {effectivePipelineSubTab === "kanban" && <DualKanbanCrm />}
+              {effectivePipelineSubTab === "intake" && <IntakeQueue />}
+              {effectivePipelineSubTab === "algos" && <CustomAlgoProjectRegister />}
+              {effectivePipelineSubTab === "leads" && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <a
+                      href={`data:text/csv;charset=utf-8,${encodeURIComponent(
+                        ["full_name,email,lead_type,source_channel,campaign_slug,tx_hash,status,created_at",
+                          ...leads.map(r => [r.full_name, r.email, r.lead_type, r.source_channel, r.campaign_slug, r.tx_hash, r.status, r.created_at].join(","))
+                        ].join("\n")
+                      )}`}
+                      download="ifx_leads.csv"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D121D] border border-white/10 text-xs font-mono text-white/60 hover:text-white/90 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Export CSV
+                    </a>
+                  </div>
+                  <BusinessWorkspace leads={leads} partners={partners} />
+                </div>
+              )}
+            </div>
+          )}
 
-          {/* DUAL KANBAN CRM & AD TELEMETRY */}
-          {tab === "command_center" && <CrmCommandCenter />}
-          {tab === "kanban_crm" && <DualKanbanCrm />}
+          {/* 3. PRO & LICENSE MANAGER */}
+          {tab === "pro_licenses" && <PaymentManager />}
 
-          {/* DEAL-BASED PERFORMANCE SPONSOR INVENTORY */}
-          {tab === "sponsor_deals" && <SponsorAdDealsManager />}
-
-          {/* WEEKEND WEBINAR CMS & 1-CLICK EMAILER */}
-          {tab === "webinars_cms" && <WebinarCrmManager />}
-
-          {/* PROMO COUPONS & 30-DAY PRO PASSES */}
-          {tab === "coupons" && <PaymentManager />}
-
-          {/* EDITORIAL BLOGS CMS WITH CLOUDINARY & UNSPLASH */}
-          {tab === "blogs_cms" && <BlogEditorialCms />}
-
-          {/* TEAM, AI WATERFALL, NOTEBOOKLM, AUTO-IMAGE, RSS & 24/7 CRONS */}
-          {tab === "ai_ops" && <AdminAiAndTeamOps />}
-
-          {/* ALGO PROJECTS REGISTER */}
-          {tab === "algo_projects" && <CustomAlgoProjectRegister />}
-
-          {/* BROADCASTER */}
-          {tab === "broadcast" && <CommunityBroadcaster />}
-
-          {/* SPONSORS */}
+          {/* 4. SPONSORS & AD MEDIA */}
           {tab === "sponsors" && (
-            <div className="space-y-5">
-              <SponsorForm onSave={() => load("sponsors")} />
-              <DataTable
-                rows={sponsors}
-                columns={[
-                  { key: "brand_name", label: "Brand" }, { key: "tagline", label: "Tagline" },
-                  { key: "offer_badge", label: "Badge" }, { key: "cta_url", label: "CTA URL" },
-                  { key: "is_active", label: "Active" }, { key: "session_date", label: "Session Date" }
-                ]}
-                onDelete={async id => { await adminFetch(`/api/admin/manage/sponsors/${id}`, { method: "DELETE" }); load("sponsors"); }}
-              />
-            </div>
-          )}
-
-          {/* PARTNERS */}
-          {tab === "partners" && (
-            <DataTable
-              rows={partners}
-              columns={[
-                { key: "broker_name", label: "Broker" }, { key: "regulation_tier", label: "Regulation" },
-                { key: "min_spread", label: "Spread" }, { key: "avg_latency", label: "Latency" },
-                { key: "rebate_per_lot", label: "Rebate/Lot" }, { key: "is_active", label: "Active" }
-              ]}
-            />
-          )}
-
-          {/* CAMPAIGNS */}
-          {tab === "campaigns" && (
-            <div className="space-y-5">
-              <CampaignForm onSave={() => load("campaigns")} />
-              <DataTable
-                rows={campaigns}
-                columns={[
-                  { key: "slug", label: "Slug" }, { key: "channel", label: "Channel" },
-                  { key: "partner_or_brand", label: "Partner" }, { key: "destination_path", label: "Destination" },
-                  { key: "clicks", label: "Clicks" }, { key: "is_active", label: "Active" }
-                ]}
-                onDelete={async id => { await adminFetch(`/api/admin/manage/campaigns/${id}`, { method: "DELETE" }); load("campaigns"); }}
-              />
-            </div>
-          )}
-
-          {/* LEADS */}
-          {tab === "leads" && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <a
-                  href={`data:text/csv;charset=utf-8,${encodeURIComponent(
-                    ["full_name,email,lead_type,source_channel,campaign_slug,tx_hash,status,created_at",
-                      ...leads.map(r => [r.full_name, r.email, r.lead_type, r.source_channel, r.campaign_slug, r.tx_hash, r.status, r.created_at].join(","))
-                    ].join("\n")
-                  )}`}
-                  download="ifx_leads.csv"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0D121D] border border-white/10 text-xs font-mono text-white/60 hover:text-white/90 transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" /> Export CSV
-                </a>
+            <div className="space-y-6">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "deals" as const, label: "Ad Deals & Media Inventory" },
+                  { id: "legacy" as const, label: "Legacy Sponsors" },
+                  { id: "partners" as const, label: "Broker Partners" },
+                  { id: "campaigns" as const, label: "/go/ Campaigns" },
+                ].map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setSponsorSubTab(sub.id)}
+                    className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-bold transition cursor-pointer ${
+                      sponsorSubTab === sub.id
+                        ? "bg-[#D4AF37] text-[#06080D]"
+                        : "border border-white/10 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
               </div>
-              <BusinessWorkspace leads={leads} partners={partners} />
+
+              {sponsorSubTab === "deals" && <SponsorAdDealsManager />}
+              {sponsorSubTab === "legacy" && (
+                <div className="space-y-5">
+                  <SponsorForm onSave={() => load("sponsors")} />
+                  <DataTable
+                    rows={sponsors}
+                    columns={[
+                      { key: "brand_name", label: "Brand" }, { key: "tagline", label: "Tagline" },
+                      { key: "offer_badge", label: "Badge" }, { key: "cta_url", label: "CTA URL" },
+                      { key: "is_active", label: "Active" }, { key: "session_date", label: "Session Date" }
+                    ]}
+                    onDelete={async id => { await adminFetch(`/api/admin/manage/sponsors/${id}`, { method: "DELETE" }); load("sponsors"); }}
+                  />
+                </div>
+              )}
+              {sponsorSubTab === "partners" && (
+                <DataTable
+                  rows={partners}
+                  columns={[
+                    { key: "broker_name", label: "Broker" }, { key: "regulation_tier", label: "Regulation" },
+                    { key: "min_spread", label: "Spread" }, { key: "avg_latency", label: "Latency" },
+                    { key: "rebate_per_lot", label: "Rebate/Lot" }, { key: "is_active", label: "Active" }
+                  ]}
+                />
+              )}
+              {sponsorSubTab === "campaigns" && (
+                <div className="space-y-5">
+                  <CampaignForm onSave={() => load("sponsors")} />
+                  <DataTable
+                    rows={campaigns}
+                    columns={[
+                      { key: "slug", label: "Slug" }, { key: "channel", label: "Channel" },
+                      { key: "partner_or_brand", label: "Partner" }, { key: "destination_path", label: "Destination" },
+                      { key: "clicks", label: "Clicks" }, { key: "is_active", label: "Active" }
+                    ]}
+                    onDelete={async id => { await adminFetch(`/api/admin/manage/campaigns/${id}`, { method: "DELETE" }); load("sponsors"); }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 5. WEBINARS & REGISTRATIONS */}
+          {tab === "webinars" && <WebinarCrmManager />}
+
+          {/* 6. NEWS & EDITORIAL DESK */}
+          {tab === "editorial" && <BlogEditorialCms />}
+
+          {/* 7. AUTOMATION & TELEGRAM DESK */}
+          {tab === "automation" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: "broadcast" as const, label: "Telegram & Broadcaster", allowed: hasCrmPermission(sessionInfo.permissions, "broadcast") },
+                  { id: "ops" as const, label: "16-Role Team, Wire & Crons", allowed: hasCrmPermission(sessionInfo.permissions, "ai_ops") },
+                ]
+                  .filter((sub) => sub.allowed)
+                  .map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setAutomationSubTab(sub.id)}
+                      className={`rounded-lg px-3.5 py-1.5 font-mono text-xs font-bold transition cursor-pointer ${
+                        effectiveAutomationSubTab === sub.id
+                          ? "bg-[#D4AF37] text-[#06080D]"
+                          : "border border-white/10 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+              </div>
+
+              {effectiveAutomationSubTab === "broadcast" && <CommunityBroadcaster />}
+              {effectiveAutomationSubTab === "ops" && <AdminAiAndTeamOps />}
             </div>
           )}
         </main>

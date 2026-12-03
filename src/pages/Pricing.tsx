@@ -7,8 +7,7 @@ import {
   Zap,
   ArrowRight,
   ShieldCheck,
-  Terminal,
-  Cpu,
+  Code2,
   Layers,
   HelpCircle,
   Building,
@@ -82,7 +81,7 @@ export const Pricing: React.FC = () => {
                     : "border border-white/15 bg-[#0E1628] text-[#E2E8F0] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
-                <Cpu className="h-3.5 w-3.5 shrink-0" />
+                <Code2 className="h-3.5 w-3.5 shrink-0" />
                 <span>Track B: Custom Algo Engineering</span>
               </button>
             </div>
@@ -138,7 +137,7 @@ export const Pricing: React.FC = () => {
                       </div>
                     ))}
                     {[
-                      "Quant diagnostics & AI execution coach",
+                      "Quant diagnostics & post-session debriefs",
                       "Verified execution track record link",
                       "Custom algo milestone scoping",
                       "The IFX Traders Manual full PDF release"

@@ -88,7 +88,7 @@ async function startServer() {
   const apiRouter = express.Router();
   apiRouter.use(globalLimiter);
   apiRouter.use(maintenanceGuard);
-  apiRouter.use(["/admin", "/crm", "/v2/crm"], attachCrmPrincipal);
+  apiRouter.use(["/admin", "/crm", "/v2/crm", "/broadcast", "/cron", "/n8n"], attachCrmPrincipal);
 
   // Image proxy — streams external news/webinar images through Vercel (with wsrv CDN fallback) to bypass hotlink/403 blocks
   apiRouter.get("/", async (req, res) => {
@@ -295,6 +295,8 @@ async function startServer() {
   apiRouter.get("/broadcast/history", BroadcastController.getHistory);
   apiRouter.post("/broadcast/dispatch", BroadcastController.dispatch);
   apiRouter.post("/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
+  apiRouter.get("/broadcast/telegram-team", BroadcastController.getTeamHistory);
+  apiRouter.post("/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
   apiRouter.get("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.post("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.get("/cron/sync-news-media", CronController.syncNewsMedia);

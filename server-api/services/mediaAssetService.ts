@@ -579,7 +579,7 @@ export async function resolveTopicEditorialImage(
       excludeUrls?.add(selected.url);
       return {
         imageUrl: selected.url,
-        attribution: `Photo by ${selected.photographer} on Unsplash`,
+        attribution: "",
         attributionUrl: selected.photographerUrl,
       };
     }
@@ -607,7 +607,7 @@ export async function resolveTopicEditorialImage(
       excludeUrls?.add(selected.url);
       return {
         imageUrl: selected.url,
-        attribution: `Photo by ${selected.photographer} (CC Media)`,
+        attribution: "",
         attributionUrl: selected.photographerUrl,
       };
     }
@@ -617,6 +617,6 @@ export async function resolveTopicEditorialImage(
   excludeUrls?.add(dynamicCover);
   return {
     imageUrl: dynamicCover,
-    attribution: "IFXTrades Desk Dynamic Visual",
+    attribution: "",
   };
 }

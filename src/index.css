@@ -721,13 +721,42 @@ html[data-theme="obsidian"] {
   --ifx-text-muted: #cbd5e1;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="pearl"]) {
+    color-scheme: dark;
+    --fi-canvas: #090f1e;
+    --fi-surface: #121d34;
+    --fi-surface-soft: #182542;
+    --fi-ink: #f8fafc;
+    --fi-ink-soft: #e2e8f0;
+    --fi-ink-muted: #94a3b8;
+    --fi-border: rgba(255, 255, 255, 0.12);
+    --fi-gold: #d4af37;
+    --bg-base: #090f1e;
+    --bg-raised: #121d34;
+    --bg-panel: #152036;
+    --bg-card: #121d34;
+    --text-primary: #f8fafc;
+    --text-secondary: #e2e8f0;
+    --text-muted: #94a3b8;
+    --ifx-bg: #090f1e;
+    --ifx-surface: #121d34;
+    --ifx-surface-elevated: #182542;
+    --ifx-text: #f8fafc;
+    --ifx-text-soft: #e2e8f0;
+    --ifx-text-muted: #cbd5e1;
+  }
+}
+
 html {
   background: var(--fi-canvas);
+  overflow-x: clip;
 }
 body {
   background: var(--fi-canvas);
   color: var(--fi-ink);
   caret-color: var(--fi-gold);
+  overflow-x: clip;
 }
 
 .fi-backdrop {
@@ -795,22 +824,51 @@ button, a {
    Unifies every page container, card, form, border & contrast across
    all routes while preserving explicit dark terminal widgets.
    ===================================================================== */
+/* ── OS-Adaptive Top Market Ticker Strip ── */
+html:not([data-theme="obsidian"]) .fi-ticker-strip {
+  background-color: #eef3fa;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+}
+html:not([data-theme="obsidian"]) .fi-ticker-sym { color: #0f172a; }
+html:not([data-theme="obsidian"]) .fi-ticker-price { color: #9e7312; }
+html:not([data-theme="obsidian"]) .fi-ticker-up { background: rgba(16, 185, 129, 0.14); color: #047857; }
+html:not([data-theme="obsidian"]) .fi-ticker-down { background: rgba(244, 63, 94, 0.14); color: #be123c; }
+html:not([data-theme="obsidian"]) .fi-ticker-flat { background: rgba(15, 23, 42, 0.08); color: #334155; }
+html:not([data-theme="obsidian"]) .fi-ticker-sep { color: rgba(15, 23, 42, 0.22); }
+
+html[data-theme="obsidian"] .fi-ticker-strip {
+  background-color: #0b1221;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+html[data-theme="obsidian"] .fi-ticker-sym { color: #f8fafc; }
+html[data-theme="obsidian"] .fi-ticker-price { color: #f3dc8e; }
+html[data-theme="obsidian"] .fi-ticker-up { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+html[data-theme="obsidian"] .fi-ticker-down { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+html[data-theme="obsidian"] .fi-ticker-flat { background: rgba(255, 255, 255, 0.10); color: #cbd5e1; }
+html[data-theme="obsidian"] .fi-ticker-sep { color: rgba(255, 255, 255, 0.20); }
+
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#010203\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#010204\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#020202\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#020203\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#02050A\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#030406\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#040711\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#05060B\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#050709\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#060911\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#070A0F\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#070B14\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#070C17\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B11\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080C14\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080D17\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080F1E\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#090D15\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#090F1E\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#091321\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0D14\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0D1A\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0E17\],
@@ -818,11 +876,62 @@ html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A0F18\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A1120\]\/80,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B101A\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1221\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1222\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1325\],
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1526\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1427\]\/55,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1427\]\/60,
-html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1427\]\/65 {
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1427\]\/65,
+html:not([data-theme="obsidian"]) [role="dialog"].bg-\[\#0B1221\],
+html:not([data-theme="obsidian"]) [role="dialog"].bg-\[\#0D121D\],
+html:not([data-theme="obsidian"]) [role="dialog"].bg-\[\#06080D\],
+html:not([data-theme="obsidian"]) [role="dialog"].bg-zinc-900,
+html:not([data-theme="obsidian"]) [role="dialog"].bg-zinc-950 {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+html:not([data-theme="obsidian"]) [role="dialog"] .bg-\[\#0D121D\],
+html:not([data-theme="obsidian"]) [role="dialog"] .bg-\[\#0B1221\],
+html:not([data-theme="obsidian"]) [role="dialog"] .bg-\[\#06080D\] {
   background-color: #f3f6fb;
+}
+
+html:not([data-theme="obsidian"]) [role="dialog"] .bg-white\/5,
+html:not([data-theme="obsidian"]) [role="dialog"] .bg-white\/10 {
+  background-color: #eef2f7;
+}
+
+html:not([data-theme="obsidian"]) [role="dialog"] .border-white\/10,
+html:not([data-theme="obsidian"]) [role="dialog"] .border-white\/15 {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html:not([data-theme="obsidian"]) [role="dialog"] .text-white,
+html:not([data-theme="obsidian"]) [role="dialog"] .text-\[\#F8FAFC\] {
+  color: #0f172a;
+}
+
+html:not([data-theme="obsidian"]) [role="dialog"] .text-slate-300,
+html:not([data-theme="obsidian"]) [role="dialog"] .text-slate-400,
+html:not([data-theme="obsidian"]) [role="dialog"] .text-\[\#CBD5E1\],
+html:not([data-theme="obsidian"]) [role="dialog"] .text-\[\#94A3B8\] {
+  color: #334155;
+}
+
+html:not([data-theme="obsidian"]) [role="dialog"] .text-\[\#D4AF37\] {
+  color: #9e7312;
+}
+html:not([data-theme="obsidian"]) [role="dialog"] input,
+html:not([data-theme="obsidian"]) [role="dialog"] select,
+html:not([data-theme="obsidian"]) [role="dialog"] textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+html:not([data-theme="obsidian"]) [role="dialog"] .bg-\[\#D4AF37\] {
+  color: #090f1e !important;
 }
 
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#040507\]\/40,
@@ -851,7 +960,13 @@ html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A1120\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0A1324\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0C1528\]\/85,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#0B1325\]\/90,
-html:not([data-theme="obsidian"]) .site-shell .bg-slate-900 {
+html:not([data-theme="obsidian"]) .site-shell .bg-slate-900,
+html:not([data-theme="obsidian"]) .site-shell .bg-zinc-900,
+html:not([data-theme="obsidian"]) .site-shell .bg-zinc-900\/50,
+html:not([data-theme="obsidian"]) .site-shell .bg-zinc-900\/40,
+html:not([data-theme="obsidian"]) .site-shell .bg-zinc-900\/30,
+html:not([data-theme="obsidian"]) .site-shell .bg-zinc-950,
+html:not([data-theme="obsidian"]) .site-shell .bg-neutral-900\/40 {
   background-color: #ffffff;
   background-image: none;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -868,6 +983,9 @@ html:not([data-theme="obsidian"]) .site-shell .bg-\[\#06080D\]\/90,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\]\/60,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\]\/80,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080B12\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080F1E\]\/70,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080F1E\]\/80,
+html:not([data-theme="obsidian"]) .site-shell .bg-\[\#080F1E\]\/90,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#101A2F\]\/80,
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#14223D\],
 html:not([data-theme="obsidian"]) .site-shell .bg-\[\#192846\],
@@ -956,6 +1074,13 @@ html:not([data-theme="obsidian"]) .site-shell .bg-\[\#D4AF37\],
 html:not([data-theme="obsidian"]) .site-shell .fi-btn-gold {
   color: #090f1e !important;
 }
+html:not([data-theme="obsidian"]) .site-shell .bg-red-500,
+html:not([data-theme="obsidian"]) .site-shell .bg-rose-600,
+html:not([data-theme="obsidian"]) .site-shell .bg-emerald-600,
+html:not([data-theme="obsidian"]) .site-shell .bg-blue-500,
+html:not([data-theme="obsidian"]) .site-shell .bg-blue-600 {
+  color: #ffffff !important;
+}
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card {
   background: linear-gradient(155deg, #10192d 0%, #091122 100%) !important;
   border-color: rgba(212, 175, 55, 0.36) !important;
@@ -966,6 +1091,8 @@ html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-white,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#F8FAFC\] {
   color: #f8fafc !important;
 }
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-100,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-200,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-300,
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#CBD5E1\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-slate-400,
@@ -978,7 +1105,8 @@ html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#F3DC8E
   color: #f3dc8e !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-300,
-html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-400 {
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-emerald-400,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#10B981\] {
   color: #34d399 !important;
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-rose-300 {
@@ -989,6 +1117,7 @@ html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .text-\[\#38BDF8
 }
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#06080D\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#06080D\]\/90,
+html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#070C17\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#080F1E\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0D121D\],
 html:not([data-theme="obsidian"]) .site-shell .fi-terminal-card .bg-\[\#0E1628\],
@@ -1054,9 +1183,32 @@ html[data-theme="obsidian"] .fi-footer p,
 html[data-theme="obsidian"] .fi-footer a {
   color: #cbd5e1;
 }
+html[data-theme="obsidian"] .fi-mobile-drawer {
+  background-color: rgba(9, 15, 29, 0.98) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="obsidian"] .fi-mobile-drawer a,
+html[data-theme="obsidian"] .fi-mobile-drawer button {
+  color: #f8fafc !important;
+}
+html[data-theme="obsidian"] .fi-mobile-drawer a:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="obsidian"] .fi-mobile-drawer .fi-btn-gold {
+  color: #070b14 !important;
+}
 html[data-theme="obsidian"] .fi-mobile-dock {
   background-color: rgba(9, 15, 29, 0.95) !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="obsidian"] .fi-mobile-dock a.text-\[\#475569\] {
+  color: #cbd5e1 !important;
+}
+html[data-theme="obsidian"] .fi-mobile-dock a.text-\[\#475569\]:hover {
+  color: #f8fafc !important;
+}
+html[data-theme="obsidian"] .fi-mobile-dock .text-\[\#B48216\] {
+  color: #f3dc8e !important;
 }
 
 .glass-panel, .glass-card, .site-panel {

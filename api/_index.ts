@@ -167,7 +167,7 @@ const authenticate = async (req: any, res: Response, next: NextFunction) => {
 /** Admin Clearance Guard (Owner email, Active CRM Team Seat, or x-admin-key) */
 const requireAdminKey = requireCrmAccess;
 
-app.use(["/api/admin", "/api/crm", "/api/v2/crm"], attachCrmPrincipal);
+app.use(["/api/admin", "/api/crm", "/api/v2/crm", "/api/broadcast", "/api/cron", "/api/n8n"], attachCrmPrincipal);
 app.get("/api/admin/session", getCrmSession);
 
 // ============================================================================
@@ -892,6 +892,8 @@ app.get("/api/broadcast/preview", BroadcastController.getPreview);
 app.get("/api/broadcast/history", BroadcastController.getHistory);
 app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
+app.get("/api/broadcast/telegram-team", BroadcastController.getTeamHistory);
+app.post("/api/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
 app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);

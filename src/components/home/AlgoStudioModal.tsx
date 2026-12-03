@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Cpu, ShieldCheck, CheckCircle2, ArrowRight, X, Layers } from "lucide-react";
+import { Code2, ShieldCheck, CheckCircle2, ArrowRight, X, Layers } from "lucide-react";
 import { getAttribution } from "../../lib/attribution";
 
 interface AlgoStudioModalProps {
@@ -105,7 +105,7 @@ export const AlgoStudioModal: React.FC<AlgoStudioModalProps> = ({ isOpen, onClos
           <>
             <div>
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-widest mb-1.5">
-                <Cpu className="w-3 h-3 text-[#D4AF37]" />
+                <Code2 className="w-3 h-3 text-[#D4AF37]" />
                 Bespoke Engineering Studio
               </div>
               <h3 id="algo-modal-title" className="text-lg sm:text-2xl font-bold text-white leading-snug">

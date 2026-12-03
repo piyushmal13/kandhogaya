@@ -18,7 +18,7 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
   const maxSafeMargin = Number((dailyPropLimit - sevenLossDdPct).toFixed(2));
 
   return (
-    <div className="my-5 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-4 sm:p-5 text-[#F8FAFC] shadow-lg">
+    <div className="fi-terminal-card my-5 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-4 sm:p-5 text-[#F8FAFC] shadow-lg">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">

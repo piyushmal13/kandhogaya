@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BellRing, CheckCircle2, ShieldCheck, Smartphone, Terminal } from "lucide-react";
+import { ArrowRight, BellRing, CheckCircle2, Layers, ShieldCheck, Smartphone } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 const SAMPLE_PAIRS = [
@@ -68,9 +68,9 @@ export const TradebookHeroWidget: React.FC = () => {
       {/* Top Product Header */}
       <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
         <div className="flex items-center gap-2">
-          <Terminal className="h-3.5 w-3.5 text-[#D4AF37]" />
+          <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
           <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F8FAFC]">
-            IFX Tradebook Pro · Execution Engine
+            IFX Tradebook Pro · Institutional Journal
           </span>
         </div>
         <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#F4DF9B]">

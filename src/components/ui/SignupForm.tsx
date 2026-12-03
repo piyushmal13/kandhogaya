@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { supabase } from "../../lib/supabase";
-import { ArrowRight, ShieldCheck, Lock, Cpu, Globe } from "lucide-react";
+import { ArrowRight, ShieldCheck, Lock, Loader2, Globe } from "lucide-react";
 import { fetchGeographicLocation } from "../../utils/geo";
 
 export const SignupForm = () => {
@@ -92,9 +92,7 @@ export const SignupForm = () => {
                   className="absolute right-2 top-2 bottom-2 rounded-lg px-6 bg-emerald-500 text-black font-semibold text-sm hover:bg-emerald-400 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {status === 'loading' ? (
-                    <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }}>
-                      <Cpu className="w-4 h-4" />
-                    </motion.div>
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     <>
                       Unlock <ArrowRight className="w-4 h-4" />

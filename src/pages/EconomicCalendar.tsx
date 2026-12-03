@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { CalendarWidget } from "../components/calendar/CalendarWidget";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { breadcrumbSchema } from "../utils/structuredData";
 
 export const EconomicCalendar: React.FC = () => {
@@ -74,6 +75,9 @@ export const EconomicCalendar: React.FC = () => {
 
           {/* Main Live Calendar Widget */}
           <CalendarWidget initialCurrency={activeCurrency} />
+
+          {/* Sponsored Calendar Placement */}
+          <BrokerSponsorSlot placement="calendar_banner" />
 
           {/* Bottom Context Banner: Connect Calendar to Trading Journal */}
           <div className="p-8 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-center justify-between gap-6">

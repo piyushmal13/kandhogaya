@@ -14,11 +14,11 @@ interface SearchHit {
 }
 
 const STATIC_TOOLS: SearchHit[] = [
-  { id: "tool-journal", type: "academy", title: "IFX Tradebook Pro ($10/mo)", summary: "Automated MT5 execution journal, Mae/Mfe optimizer, Killzone leakage matrix, AI debriefs, and Risk Guard EA.", url: "/journal", badge: "Product" },
+  { id: "tool-journal", type: "academy", title: "IFX Tradebook Pro ($10/mo)", summary: "Automated MT5 execution journal, MAE/MFE optimizer, Killzone leakage matrix, session debriefs, and Risk Guard EA.", url: "/journal", badge: "Product" },
   { id: "calc-crypto", type: "calculator", title: "Crypto Leverage & Liquidation Calculator", summary: "Calculate exact BTC, ETH & SOL futures liquidation buffer, position sizing, and fee-adjusted net ROE.", url: "/calculators/crypto", badge: "Crypto" },
   { id: "calc-lot", type: "calculator", title: "XAUUSD & Forex Position Size Calculator", summary: "Compute exact lot sizing from stop distance, account balance, and risk percentage.", url: "/calculators/lot/xauusd", badge: "Calculator" },
   { id: "calc-prop", type: "calculator", title: "Prop-Firm Drawdown Survival Calculator", summary: "Verify daily <4.5% and max trailing drawdown risk limits before trading.", url: "/calculators/drawdown", badge: "Calculator" },
-  { id: "tool-auditor", type: "calculator", title: "Free AI Strategy Risk Auditor", summary: "Paste MQL4, MQL5, Python, or PineScript code to check martingale, SL, and slippage hazards.", url: "/auditor", badge: "Free Tool" },
+  { id: "tool-auditor", type: "calculator", title: "Free Strategy Risk Auditor", summary: "Paste MQL4, MQL5, Python, or PineScript code to check martingale, SL, and slippage hazards.", url: "/auditor", badge: "Free Tool" },
   { id: "tool-calendar", type: "academy", title: "High-Impact Forex Economic Calendar", summary: "Track CPI, FOMC, NFP, ECB, and BoJ policy release times with countdowns.", url: "/calendar", badge: "Calendar" },
   { id: "tool-academy", type: "academy", title: "Structured Quantitative Trading Academy", summary: "Sequential lesson-by-lesson curriculum on liquidity structure, macro yields, and strict prop drawdown rules.", url: "/academy", badge: "Academy" },
   { id: "tool-webinars", type: "academy", title: "Live Institutional Webinars & Briefings", summary: "Join upcoming live macro briefings and technical algorithm risk sessions.", url: "/webinars", badge: "Webinars" },

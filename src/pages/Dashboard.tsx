@@ -6,8 +6,8 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  Code2,
   Compass,
-  Cpu,
   Globe,
   ShieldCheck,
   Tag,
@@ -78,7 +78,7 @@ const WORKSPACE_SHORTCUTS: readonly WorkspaceShortcut[] = [
     label: "Custom Algo Desk",
     description: "Bespoke white-box MQL5, MT4 & Python scopes",
     path: "/algorithms",
-    icon: Cpu,
+    icon: Code2,
     accentClass: "text-[#D4AF37] bg-[#D4AF37]/10 border-[#D4AF37]/30",
   },
   {

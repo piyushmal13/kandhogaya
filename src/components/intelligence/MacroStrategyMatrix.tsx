@@ -8,7 +8,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { Cpu, ShieldCheck, Layers, ArrowRight, Activity, Terminal } from 'lucide-react';
+import { Code2, ShieldCheck, Layers, ArrowRight, Activity } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface StrategyFramework {
@@ -68,7 +68,7 @@ export const MacroStrategyMatrix: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-mono font-black uppercase tracking-[0.3em]">
-              <Cpu className="w-3.5 h-3.5" />
+              <Code2 className="w-3.5 h-3.5" />
               Quantitative Engineering
             </div>
             <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-white font-sans">

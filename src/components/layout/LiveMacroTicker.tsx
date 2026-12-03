@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import { marketService, MarketTickerItem, normalizeMarketQuote } from "../../services/marketService";
 import { formatSpotQuotePrice } from "../../utils/formatQuote";
 
@@ -42,7 +41,6 @@ const REFERENCE_SNAPSHOT: TickerDisplayPair[] = [
 export const LiveMacroTicker: React.FC = () => {
   const [pairs, setPairs] = useState<TickerDisplayPair[]>([]);
   const [hiddenOnScroll, setHiddenOnScroll] = useState(false);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -171,47 +169,33 @@ export const LiveMacroTicker: React.FC = () => {
       role="region"
       aria-label="Live market rates ticker"
       aria-hidden={hiddenOnScroll}
-      className={`fi-terminal-card fixed top-0 inset-x-0 z-50 h-8 bg-[#0B1221] border-b border-white/[0.10] overflow-hidden select-none flex items-center transition-all duration-200 ${
+      className={`fi-ticker-strip fixed top-0 inset-x-0 z-50 h-8 overflow-hidden select-none flex items-center transition-all duration-200 ${
         hiddenOnScroll ? "-translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       }`}
     >
-      <div className="shrink-0 z-10 flex h-full items-center gap-2 border-r border-white/15 bg-[#090F1D] px-2.5 sm:px-3.5">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#F3DC8E]">
-          {validPairs.length > 0 ? "Live Wire" : "Desk Tape"}
-        </span>
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? "Resume market ticker" : "Pause market ticker"}
-          className="inline-flex h-5 w-5 items-center justify-center rounded border border-white/15 text-slate-300 hover:border-[#D4AF37] hover:text-white cursor-pointer"
-        >
-          {paused ? <Play className="h-2.5 w-2.5" /> : <Pause className="h-2.5 w-2.5" />}
-        </button>
-      </div>
-
       <div className="relative flex-1 overflow-hidden">
-        <div className="animate-ticker-roam flex items-center" data-paused={paused ? "true" : "false"}>
+        <div className="animate-ticker-roam flex items-center">
           {seamlessLoop.map((pair, idx) => (
             <div
               key={`${pair.symbol}-${idx}`}
               className="flex items-center gap-2 px-3.5 whitespace-nowrap font-mono text-[11px] shrink-0"
             >
-              <span className="text-white font-semibold tracking-wide">{pair.symbol}</span>
-              <span className="tabular-nums text-[#F3DC8E] font-semibold">
+              <span className="fi-ticker-sym font-semibold tracking-wide">{pair.symbol}</span>
+              <span className="fi-ticker-price tabular-nums font-semibold">
                 {formatSpotQuotePrice(pair.symbol, pair.rawPrice)}
               </span>
               <span
                 className={`tabular-nums rounded px-1.5 py-0.5 text-[9px] font-semibold ${
                   pair.up === true
-                    ? "bg-emerald-500/15 text-emerald-300"
+                    ? "fi-ticker-up"
                     : pair.up === false
-                    ? "bg-rose-500/15 text-rose-300"
-                    : "bg-white/10 text-slate-300"
+                    ? "fi-ticker-down"
+                    : "fi-ticker-flat"
                 }`}
               >
                 {pair.change || "LIVE"}
               </span>
-              <span className="text-white/20 pl-1">|</span>
+              <span className="fi-ticker-sep pl-1">|</span>
             </div>
           ))}
         </div>

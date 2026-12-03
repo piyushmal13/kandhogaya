@@ -1,5 +1,5 @@
 import React from "react";
-import { Server, Activity, ShieldAlert, Cpu } from "lucide-react";
+import { Server, Activity, ShieldAlert, ShieldCheck } from "lucide-react";
 
 interface ArchitectureModule {
   name: string;
@@ -94,7 +94,7 @@ export const LatencyTelemetryGrid: React.FC = () => {
                 <span className="flex items-center gap-1.5">
                   <Activity className="w-3 h-3 text-[#38BDF8]" /> {mod.guardrail}
                 </span>
-                <Cpu className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
               </div>
             </div>
           ))}

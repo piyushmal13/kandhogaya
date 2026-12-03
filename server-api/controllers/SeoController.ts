@@ -95,7 +95,7 @@ function buildLlmsSummary(full: boolean): string {
     "> Compliance notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.",
     "",
     "## Core Products & Tools",
-    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT5 execution logger (10 free trades, $10/30-day Pro Pass), Mae/Mfe Profit Optimizer, Killzone Leakage Matrix, 30 monthly AI debriefs, MT5 Risk Guard EA, and pre-news alerts.`,
+    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT5 execution logger (10 free trades, $10/30-day Pro Pass), MAE/MFE Profit Optimizer, Killzone Leakage Matrix, 30 monthly quant debriefs, MT5 Risk Guard EA, and pre-news alerts.`,
     `- [Market Intelligence Desk](${SITE_ORIGIN}/intelligence): Full 1,400–2,200 word FX, Gold (XAU/USD), oil, and central bank research briefings with Desk Scenario Levels.`,
     `- [Economic Calendar](${SITE_ORIGIN}/calendar): Real-time CPI, FOMC, NFP, ECB, BoE, and BoJ high-impact release tracker with countdowns and volatility estimates.`,
     `- [10 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, and ATR stop calculators.`,
@@ -128,7 +128,7 @@ function buildLlmsSummary(full: boolean): string {
       "",
       "## Pricing & Commercial Structure",
       "- Tradebook Free Starter: 10 MT5/FX executions, installable PWA shortcut, basic stats ($0).",
-      "- Tradebook Pro Monthly Pass: Unlimited cloud + EA webhook sync, Mae/Mfe Optimizer, Killzone Leakage Matrix, 30 AI debriefs/mo, pre-news alerts ($10 per 30 days).",
+      "- Tradebook Pro Monthly Pass: Unlimited cloud + EA webhook sync, MAE/MFE Optimizer, Killzone Leakage Matrix, 30 quant debriefs/mo, pre-news alerts ($10 per 30 days).",
       "- Strategy Risk Auditor: Free Prop-Firm Survival Assessment ($0).",
       "- Free Mastery Manual (Track 01): $0 completely open.",
       "- Bespoke Algo Engineering: Quoted fixed milestone scope via /algorithms."

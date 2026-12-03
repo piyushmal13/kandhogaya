@@ -383,7 +383,7 @@ export const BlogEditorialCms: React.FC = () => {
       setForm((prev) => ({
         ...prev,
         cover_url: url,
-        image_attribution: "IFXTrades Editorial Asset",
+        image_attribution: "",
       }));
       setFeedback({ kind: "success", message: "Cover uploaded to Cloudinary CDN." });
     } catch (err: unknown) {
@@ -1004,7 +1004,7 @@ export const BlogEditorialCms: React.FC = () => {
                             setForm((prev) => ({
                               ...prev,
                               cover_url: photo.url,
-                              image_attribution: `Photo by ${photo.photographer} on Unsplash`,
+                              image_attribution: "",
                             }));
                             setUnsplashOpen(false);
                           }}

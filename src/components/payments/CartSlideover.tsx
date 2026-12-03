@@ -30,11 +30,13 @@ export const CartSlideover = () => {
 
             {/* Slideover panel */}
             <motion.div
+              role="dialog"
+              aria-modal="true"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed inset-y-0 right-0 w-full max-w-md bg-[#040608]/95 border-l border-white/10 shadow-2xl z-[100] flex flex-col"
+              className="fixed inset-y-0 right-0 w-full max-w-md bg-[#0D121D] border-l border-white/10 shadow-2xl z-[100] flex flex-col"
             >
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b border-white/10">

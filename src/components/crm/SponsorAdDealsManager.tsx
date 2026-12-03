@@ -52,6 +52,7 @@ interface SponsorAdDeal {
   spread_benchmark: string;
   logo_url: string;
   banner_desktop_url: string;
+  banner_mobile_url: string;
   impressions?: number;
   clicks?: number;
   conversions?: number;
@@ -99,6 +100,7 @@ interface DealFormState {
   spread_benchmark: string;
   logo_url: string;
   banner_desktop_url: string;
+  banner_mobile_url: string;
 }
 
 const DEAL_PACKAGES: readonly DealPackage[] = [
@@ -246,6 +248,7 @@ function normalizeDeal(raw: unknown): SponsorAdDeal | null {
     spread_benchmark: readString(raw, "spread_benchmark", "spreadBenchmark"),
     logo_url: readString(raw, "logo_url", "logoUrl"),
     banner_desktop_url: readString(raw, "banner_desktop_url", "bannerDesktopUrl"),
+    banner_mobile_url: readString(raw, "banner_mobile_url", "bannerMobileUrl"),
     impressions: readNumber(raw, 0, "impressions"),
     clicks: readNumber(raw, 0, "clicks"),
     conversions: readNumber(raw, 0, "conversions"),
@@ -342,6 +345,7 @@ function createEmptyForm(): DealFormState {
     spread_benchmark: "0.08 pip EURUSD Avg",
     logo_url: "",
     banner_desktop_url: "",
+    banner_mobile_url: "",
   };
 }
 
@@ -367,6 +371,7 @@ function dealToForm(deal: SponsorAdDeal): DealFormState {
     spread_benchmark: deal.spread_benchmark,
     logo_url: deal.logo_url,
     banner_desktop_url: deal.banner_desktop_url,
+    banner_mobile_url: deal.banner_mobile_url,
   };
 }
 
@@ -388,7 +393,7 @@ export const SponsorAdDealsManager: React.FC = () => {
   const [slugTouched, setSlugTouched] = useState(false);
   const [form, setForm] = useState<DealFormState>(createEmptyForm);
   const [saving, setSaving] = useState(false);
-  const [uploadingField, setUploadingField] = useState<"logo_url" | "banner_desktop_url" | null>(null);
+  const [uploadingField, setUploadingField] = useState<"logo_url" | "banner_desktop_url" | "banner_mobile_url" | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -549,7 +554,7 @@ export const SponsorAdDealsManager: React.FC = () => {
   };
 
   const handleCloudinaryUpload = async (
-    field: "logo_url" | "banner_desktop_url",
+    field: "logo_url" | "banner_desktop_url" | "banner_mobile_url",
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
@@ -589,7 +594,13 @@ export const SponsorAdDealsManager: React.FC = () => {
       setForm((prev) => ({ ...prev, [field]: uploadedUrl }));
       setFeedback({
         kind: "success",
-        message: `Uploaded ${field === "logo_url" ? "sponsor logo" : "desktop banner"} into CRM Media Vault.`,
+        message: `Uploaded ${
+          field === "logo_url"
+            ? "sponsor logo"
+            : field === "banner_mobile_url"
+            ? "mobile banner"
+            : "desktop banner"
+        } into CRM Media Vault.`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -1439,7 +1450,7 @@ export const SponsorAdDealsManager: React.FC = () => {
                   5. Cloudinary Creative Assets
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                   {/* Logo URL + Uploader */}
                   <div className="space-y-2 rounded-lg border border-white/10 bg-[#06080D] p-3">
                     <label className="block font-mono text-[10px] uppercase text-[#CBD5E1]">
@@ -1523,6 +1534,52 @@ export const SponsorAdDealsManager: React.FC = () => {
                         <span className="block truncate font-mono text-[10px] text-emerald-400">
                           <Check className="mr-1 inline h-3 w-3" />
                           Banner CDN Ready
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Mobile Banner URL + Uploader */}
+                  <div className="space-y-2 rounded-lg border border-white/10 bg-[#06080D] p-3">
+                    <label className="block font-mono text-[10px] uppercase text-[#CBD5E1]">
+                      Mobile Banner URL (320×100 / 4:1)
+                    </label>
+                    <input
+                      type="url"
+                      value={form.banner_mobile_url}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, banner_mobile_url: e.target.value }))
+                      }
+                      placeholder="https://res.cloudinary.com/..."
+                      className="w-full rounded-lg border border-white/10 bg-[#0D121D] px-3 py-1.5 font-mono text-xs text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] font-bold text-emerald-400 hover:bg-emerald-500/20">
+                      {uploadingField === "banner_mobile_url" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5" />
+                      )}
+                      {uploadingField === "banner_mobile_url"
+                        ? "Uploading Mobile..."
+                        : "Upload Mobile Banner"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingField !== null}
+                        onChange={(e) => void handleCloudinaryUpload("banner_mobile_url", e)}
+                        className="sr-only"
+                      />
+                    </label>
+                    {form.banner_mobile_url && (
+                      <div className="mt-2 space-y-1 rounded border border-white/10 bg-[#0D121D] p-2">
+                        <img
+                          src={form.banner_mobile_url}
+                          alt="Mobile banner preview"
+                          className="max-h-24 w-full rounded object-contain bg-[#06080D]"
+                        />
+                        <span className="block truncate font-mono text-[10px] text-emerald-400">
+                          <Check className="mr-1 inline h-3 w-3" />
+                          Mobile CDN Ready
                         </span>
                       </div>
                     )}

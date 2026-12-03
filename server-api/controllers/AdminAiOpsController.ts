@@ -191,14 +191,22 @@ export class AdminAiOpsController {
       setRuntimeCustomAiEndpoint(endpointUrl || undefined, apiKey || undefined);
 
       const client = await ensureOpsTables();
-      if (client) {
-        await client.execute({
-          sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
-                VALUES ('default', ?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
-          args: [endpointUrl, apiKey, new Date().toISOString()],
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso offload database required to save AI routing configuration.",
+          meta: {},
         });
+        return;
       }
+
+      await client.execute({
+        sql: `INSERT INTO admin_ai_config (id, custom_endpoint_url, custom_api_key, updated_at)
+              VALUES ('default', ?, ?, ?)
+              ON CONFLICT(id) DO UPDATE SET custom_endpoint_url = excluded.custom_endpoint_url, custom_api_key = excluded.custom_api_key, updated_at = excluded.updated_at`,
+        args: [endpointUrl, apiKey, new Date().toISOString()],
+      });
 
       let testResult: any = null;
       if (testPing) {
@@ -261,7 +269,16 @@ export class AdminAiOpsController {
     if (!(await enforceOpsAccess(req, res, { permission: ["ai_ops", "blogs"] }))) return;
     try {
       const client = await ensureOpsTables();
-      if (client && req.params.id) {
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso offload database required to delete RSS sources.",
+          meta: {},
+        });
+        return;
+      }
+      if (req.params.id) {
         await client.execute({ sql: `DELETE FROM admin_rss_sources WHERE id = ?`, args: [req.params.id] });
       }
       res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
@@ -359,7 +376,16 @@ export class AdminAiOpsController {
     if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
     try {
       const client = await ensureOpsTables();
-      if (client && req.params.id) {
+      if (!client) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "Turso offload database required to manage staff seats.",
+          meta: {},
+        });
+        return;
+      }
+      if (req.params.id) {
         const seat = await client.execute({
           sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
           args: [req.params.id],
@@ -767,6 +793,7 @@ export class AdminAiOpsController {
       const id = typeof body.id === "string" && body.id.trim() && !body.id.startsWith("mdx-") ? body.id.trim() : `blog_${crypto.randomUUID().slice(0, 12)}`;
       const now = new Date().toISOString();
 
+      let tursoSaved = false;
       const client = await ensureOpsTables();
       if (client) {
         await client.execute({
@@ -785,6 +812,7 @@ export class AdminAiOpsController {
             now,
           ],
         });
+        tursoSaved = true;
       }
 
       let supabaseSynced = false;
@@ -812,12 +840,22 @@ export class AdminAiOpsController {
           : await supabaseAdmin.from("content_posts").insert([payload]);
         if (!op.error) supabaseSynced = true;
       } catch {
-        // Resilient Turso storage still succeeded
+        // Resilient Turso storage handled above
+      }
+
+      if (!tursoSaved && !supabaseSynced) {
+        res.status(503).json({
+          success: false,
+          data: null,
+          error: "No persistent blog storage available (Turso & Supabase unavailable).",
+          meta: {},
+        });
+        return;
       }
 
       res.status(200).json({
         success: true,
-        data: { id, slug, title, category, image_url: imageUrl, status, symbol, supabase_synced: supabaseSynced },
+        data: { id, slug, title, category, image_url: imageUrl, status, symbol, turso_saved: tursoSaved, supabase_synced: supabaseSynced },
         error: null,
         meta: {},
       });
@@ -836,14 +874,22 @@ export class AdminAiOpsController {
     }
 
     try {
+      let tursoDeleted = false;
       const client = await ensureOpsTables();
       if (client) {
         await client.execute({ sql: `DELETE FROM generated_blog_drafts WHERE id = ? OR slug = ?`, args: [idOrSlug, idOrSlug] });
+        tursoDeleted = true;
       }
+      let supabaseDeleted = false;
       try {
-        await supabaseAdmin.from("content_posts").delete().or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`);
+        const op = await supabaseAdmin.from("content_posts").delete().or(`id.eq.${idOrSlug},slug.eq.${idOrSlug}`);
+        if (!op.error) supabaseDeleted = true;
       } catch {
-        // Non-fatal
+        // Non-fatal if Turso succeeded
+      }
+      if (!tursoDeleted && !supabaseDeleted) {
+        res.status(503).json({ success: false, data: null, error: "No persistent blog storage available to delete article.", meta: {} });
+        return;
       }
       res.status(200).json({ success: true, data: { deleted: true, id: idOrSlug }, error: null, meta: {} });
     } catch (err: any) {

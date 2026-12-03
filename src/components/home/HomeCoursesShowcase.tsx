@@ -38,8 +38,8 @@ export const HomeCoursesShowcase: React.FC = () => {
               transition={{ duration: 0.25, delay: idx * 0.05 }}
               className={`group flex flex-col justify-between rounded-2xl border p-5 transition ${
                 track.isFree
-                  ? "border-[#10B981]/35 bg-gradient-to-b from-[#132539] to-[#121D34]"
-                  : "border-white/[0.12] bg-[#121D34]/90 hover:border-[#D4AF37]/45"
+                  ? "border-emerald-500/40 bg-[#0D121D] ring-1 ring-emerald-500/20"
+                  : "border-white/[0.12] bg-[#0D121D] hover:border-[#D4AF37]/45"
               }`}
             >
               <div className="space-y-3">
@@ -58,7 +58,7 @@ export const HomeCoursesShowcase: React.FC = () => {
                   )}
                 </div>
 
-                <h3 className="text-sm font-bold leading-snug text-[#F8FAFC] group-hover:text-[#F4DF9B] transition-colors">
+                <h3 className="text-sm font-bold leading-snug text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors">
                   {track.title}
                 </h3>
 

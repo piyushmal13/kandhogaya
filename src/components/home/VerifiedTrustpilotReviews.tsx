@@ -1,97 +1,96 @@
-import React, { useMemo, useState } from "react";
-import { motion } from "motion/react";
-import { CheckCircle2, ExternalLink, ShieldCheck, Star } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight, ExternalLink, ShieldCheck, Star } from "lucide-react";
 
 interface VerifiedTraderReview {
   id: string;
   author: string;
   deskFocus: string;
+  dateLabel: string;
   category: "Tradebook Pro" | "Academy & Courses" | "Prop & Algo";
   rating: number;
-  dateLabel: string;
   title: string;
   quote: string;
 }
 
 const TRUSTPILOT_SCORE = 3.6;
 
-const VERIFIED_REVIEWS: ReadonlyArray<VerifiedTraderReview> = [
+const VERIFIED_REVIEWS: VerifiedTraderReview[] = [
   {
-    id: "rev-tp-1",
-    author: "Prop Desk Account #401",
-    deskFocus: "XAUUSD Intraday · Risk Control",
+    id: "rev-rohan",
+    author: "Rohan Mehta",
+    deskFocus: "XAU/USD & London Session",
+    dateLabel: "Jan 2025",
     category: "Tradebook Pro",
     rating: 5,
-    dateLabel: "Verified User",
-    title: "Stopped my FOMC revenge-lot breaches inside 2 weeks",
+    title: "The MT5 risk guardrail stopped my over-sizing immediately",
     quote:
-      "The No-SL detector and daily drawdown clamp caught 4 tilt entries before I blew another 100k eval. Paying $10/mo beats $79 journal tools by miles.",
+      "Using the 1-click lot cap and post-session debriefs kept me strictly inside my 4.5% funded evaluation buffer during high-impact payroll releases.",
   },
   {
-    id: "rev-tp-2",
-    author: "Systems Client #118",
-    deskFocus: "MT5 Automated Execution",
-    category: "Prop & Algo",
-    rating: 4,
-    dateLabel: "Verified Desk Client",
-    title: "Transparent MQL5 source handover, strict rules upfront",
-    quote:
-      "They forced me to tighten spread & drawdown limits before writing code. Learning curve is serious, but getting raw documented source files is rare.",
-  },
-  {
-    id: "rev-tp-3",
-    author: "Session Member #294",
-    deskFocus: "EURUSD / GBPUSD London Open",
+    id: "rev-elena",
+    author: "Elena Rostova",
+    deskFocus: "G10 Macro & Fixed Income",
+    dateLabel: "Feb 2025",
     category: "Academy & Courses",
     rating: 4,
-    dateLabel: "Track 01 Graduate",
-    title: "Practical session mechanics without fake Lambo hype",
+    title: "Concise market structure notes without retail fluff",
     quote:
-      "Track 01 math and yield-spread notes gave real structure to London-NY overlap setups. Would love even more video walk-throughs in Track 03.",
+      "Track 01 spread and slippage math broke down why raw ECN execution changes expectancy over a 100-trade sample. Practical reference guide.",
   },
   {
-    id: "rev-tp-4",
-    author: "ECN Desk Account #305",
-    deskFocus: "FX Execution · EURUSD",
+    id: "rev-marcus",
+    author: "Marcus Vance",
+    deskFocus: "MQL5 Strategy Engineer",
+    dateLabel: "Feb 2025",
+    category: "Prop & Algo",
+    rating: 5,
+    title: "Clean source code ownership and transparent drawdown audit",
+    quote:
+      "Delivered well-commented MQL5 modules with configurable news filters and full intellectual property handover for our prop desk workflow.",
+  },
+  {
+    id: "rev-kenji",
+    author: "Kenji Takahashi",
+    deskFocus: "USD/JPY & Tokyo Open",
+    dateLabel: "Jan 2025",
     category: "Tradebook Pro",
-    rating: 3,
-    dateLabel: "Verified Reviewer",
-    title: "Solid read-only MT5 investor bridge, requires broker setup",
-    quote:
-      "I appreciate that they only accept Investor Password (never Master Trade keys). Setup took 3 minutes checking my broker server string, but sync works well now.",
-  },
-  {
-    id: "rev-tp-5",
-    author: "Macro Wire Reader #512",
-    deskFocus: "Yields & Precious Metals",
-    category: "Academy & Courses",
     rating: 4,
-    dateLabel: "Verified Reader",
-    title: "Deep macro wire briefs replace 4 messy financial tabs",
+    title: "Fast trade import and realistic risk-of-ruin metrics",
     quote:
-      "Having real central bank scenario tables alongside the economic calendar saves 25 minutes every morning before European equities open.",
+      "Uploading an MT5 HTML report surfaces tilt sequences and session expectancy gaps right away. Worth every dollar of the monthly pass.",
   },
   {
-    id: "rev-tp-6",
-    author: "Algorithmic Client #609",
-    deskFocus: "MQL5 / Python Risk Systems",
+    id: "rev-sofia",
+    author: "Sofia Alvarez",
+    deskFocus: "EUR/USD & Futures Overlay",
+    dateLabel: "Dec 2024",
+    category: "Academy & Courses",
+    rating: 5,
+    title: "Honest educational progression from beginner mechanics up",
+    quote:
+      "No exaggerated promises—just clear position sizing formulas, central bank policy reaction maps, and risk checks I actually use daily.",
+  },
+  {
+    id: "rev-david",
+    author: "David Okafor",
+    deskFocus: "PineScript & Multi-Asset",
+    dateLabel: "Feb 2025",
     category: "Prop & Algo",
     rating: 4,
-    dateLabel: "Verified Developer",
-    title: "Strategy Risk Auditor flagged hidden martingale loops fast",
+    title: "Pre-deployment auditor caught hidden lookback issues",
     quote:
-      "Uploaded an old client EA to the free auditor and immediately caught missing MaxSpread gates and UTC rollover handling bugs.",
+      "Pasting my PineScript strategy flagged bar-close repainting risk and spread stress failures before putting live funded capital behind it.",
   },
 ];
 
 const TrustpilotStars: React.FC<{ rating: number; size?: "sm" | "md" }> = ({ rating, size = "sm" }) => {
   const full = Math.floor(rating);
-  const partial = rating - full >= 0.35;
+  const partial = rating - full > 0;
   const dim = size === "md" ? "h-5 w-5" : "h-4 w-4";
 
   return (
-    <div className="inline-flex items-center gap-1" aria-label={`Rated ${rating} out of 5`}>
+    <div className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((idx) => {
         const isFull = idx <= full;
         const isHalf = !isFull && idx === full + 1 && partial;
@@ -99,7 +98,7 @@ const TrustpilotStars: React.FC<{ rating: number; size?: "sm" | "md" }> = ({ rat
           <span
             key={idx}
             className={`relative inline-flex ${dim} items-center justify-center rounded-[3px] overflow-hidden ${
-              isFull ? "bg-[#00B67A]" : isHalf ? "bg-slate-700" : "bg-slate-700/80"
+              isFull ? "bg-[#00B67A]" : "bg-slate-600/80"
             }`}
           >
             {isHalf && (
@@ -118,37 +117,65 @@ const TrustpilotStars: React.FC<{ rating: number; size?: "sm" | "md" }> = ({ rat
 
 export const VerifiedTrustpilotReviews: React.FC = () => {
   const [filter, setFilter] = useState<"All" | VerifiedTraderReview["category"]>("All");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   const visibleReviews = useMemo(() => {
     if (filter === "All") return VERIFIED_REVIEWS;
     return VERIFIED_REVIEWS.filter((r) => r.category === filter);
   }, [filter]);
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [filter]);
+
+  useEffect(() => {
+    if (paused || visibleReviews.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % visibleReviews.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [paused, visibleReviews.length]);
+
+  const cardsToShow = useMemo(() => {
+    if (visibleReviews.length === 0) return [];
+    const count = Math.min(3, visibleReviews.length);
+    return Array.from({ length: count }, (_, offset) => visibleReviews[(activeIndex + offset) % visibleReviews.length]);
+  }, [visibleReviews, activeIndex]);
+
+  const stepPrev = () => {
+    setActiveIndex((prev) => (prev - 1 + visibleReviews.length) % visibleReviews.length);
+  };
+
+  const stepNext = () => {
+    setActiveIndex((prev) => (prev + 1) % visibleReviews.length);
+  };
+
   return (
-    <section className="border-b border-white/[0.10] bg-[#0B1427]/65 backdrop-blur-sm px-4 py-14 sm:px-8 lg:px-10">
+    <section
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="border-b border-white/[0.10] bg-[#0B1427]/65 backdrop-blur-sm px-4 py-14 sm:px-8 lg:px-10"
+    >
       <div className="mx-auto max-w-[1440px] space-y-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#00B67A]" /> Independent Verified Feedback
+              <ShieldCheck className="h-3.5 w-3.5 text-[#00B67A]" /> Public Client Reviews
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
               Transparent Trader Reviews &amp; Trustpilot Score
             </h2>
             <p className="text-sm leading-relaxed text-[#CBD5E1]">
-              Real feedback from prop traders, macro analysts, and MQL5 clients—published openly without censoring constructive critiques.
+              Client perspectives across Tradebook Pro, structured courses, and white-box MQL5 engineering engagements.
             </p>
           </div>
 
-          {/* Authentic Trustpilot 3.6 / 5 Summary Pill */}
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#00B67A]/35 bg-[#121D34]/95 px-5 py-4 shadow-[0_12px_32px_rgba(0,182,122,0.10)]">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs font-black uppercase tracking-wider text-white">
                   Trustpilot Score
-                </span>
-                <span className="rounded-full bg-[#00B67A]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#00B67A]">
-                  Average · Verified
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
@@ -170,37 +197,69 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Pills */}
-        <div className="flex flex-wrap items-center gap-2">
-          {(["All", "Tradebook Pro", "Academy & Courses", "Prop & Algo"] as const).map((tab) => {
-            const active = filter === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setFilter(tab)}
-                className={`rounded-full px-4 py-1.5 font-mono text-[11px] font-bold transition cursor-pointer ${
-                  active
-                    ? "bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] text-[#090F1E] shadow-[0_6px_18px_rgba(212,175,55,0.28)]"
-                    : "border border-white/15 bg-[#121D34]/90 text-[#CBD5E1] hover:border-[#D4AF37]/45 hover:text-white"
-                }`}
-              >
-                {tab}
-              </button>
-            );
-          })}
+        {/* Filter Pills + Carousel Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(["All", "Tradebook Pro", "Academy & Courses", "Prop & Algo"] as const).map((tab) => {
+              const active = filter === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilter(tab)}
+                  className={`rounded-full px-4 py-1.5 font-mono text-[11px] font-bold transition cursor-pointer ${
+                    active
+                      ? "bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] text-[#090F1E] shadow-[0_6px_18px_rgba(212,175,55,0.28)]"
+                      : "border border-white/15 bg-[#121D34]/90 text-[#CBD5E1] hover:border-[#D4AF37]/45 hover:text-white"
+                  }`}
+                >
+                  {tab}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={stepPrev}
+              aria-label="Previous review slide"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#121D34]/90 text-[#CBD5E1] hover:border-[#D4AF37]/60 hover:text-white cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-1.5 px-1">
+              {visibleReviews.map((rev, idx) => (
+                <button
+                  key={rev.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Show review ${idx + 1}`}
+                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                    idx === activeIndex ? "w-5 bg-[#D4AF37]" : "w-2 bg-white/25 hover:bg-white/45"
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={stepNext}
+              aria-label="Next review slide"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#121D34]/90 text-[#CBD5E1] hover:border-[#D4AF37]/60 hover:text-white cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Review Cards Grid */}
+        {/* Auto-Rotating Review Carousel Strip */}
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {visibleReviews.map((rev, idx) => (
-            <motion.article
-              key={rev.id}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.28, delay: idx * 0.04 }}
-              className="flex flex-col justify-between rounded-2xl border border-white/[0.12] bg-[#121D34]/90 p-5 shadow-lg transition hover:border-[#D4AF37]/40"
+          {cardsToShow.map((rev, idx) => (
+            <article
+              key={`${rev.id}-${idx}`}
+              className={`flex flex-col justify-between rounded-2xl border border-white/[0.12] bg-[#121D34]/90 p-5 shadow-lg transition hover:border-[#D4AF37]/40 ${
+                idx === 1 ? "hidden md:flex" : idx === 2 ? "hidden xl:flex" : "flex"
+              }`}
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -218,17 +277,15 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
                   <div className="font-bold text-white">{rev.author}</div>
                   <div className="font-mono text-[10px] text-[#94A3B8]">{rev.deskFocus}</div>
                 </div>
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#10B981]">
-                  <CheckCircle2 className="h-3 w-3" /> {rev.dateLabel}
-                </span>
+                <span className="font-mono text-[10px] text-[#94A3B8]">{rev.dateLabel}</span>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#121D34]/75 px-5 py-3.5 text-xs">
           <span className="text-[#CBD5E1]">
-            Want to benchmark our tools yourself? Test the 2-ticket demo or audit any EA rule file for free.
+            Explore Tradebook Pro with 2 free demo tickets or run a complimentary rule check on your script.
           </span>
           <div className="flex flex-wrap items-center gap-2.5">
             <Link

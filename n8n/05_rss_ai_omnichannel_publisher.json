@@ -25,13 +25,13 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "x-admin-key", "value": "={{$env.IFX_ADMIN_SECRET_KEY}}" },
+            { "name": "x-admin-key", "value": "={{$env.ADMIN_SECRET_KEY}}" },
             { "name": "Content-Type", "value": "application/json" }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ topic: $json.data?.[0]?.headline || 'G10 Macro Wire', channel: 'ALL' }) }}"
+        "jsonBody": "={{ JSON.stringify({ topic: $json.data?.[0]?.headline || 'Forex Gold and Crypto Macro Wire', channel: 'ALL' }) }}"
       },
       "name": "Synthesize Human-Voice Brief (Free AI Waterfall)",
       "type": "n8n-nodes-base.httpRequest",
@@ -45,13 +45,13 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "x-admin-key", "value": "={{$env.IFX_ADMIN_SECRET_KEY}}" },
+            { "name": "x-admin-key", "value": "={{$env.ADMIN_SECRET_KEY}}" },
             { "name": "Content-Type", "value": "application/json" }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ channel: 'ALL', type: 'daily_brief', headline: $json.data.headline, body: $json.data.body }) }}"
+        "jsonBody": "={{ JSON.stringify({ channel: 'ALL', type: 'daily_brief', headline: $json.data.headline, body: ($json.data.whatsapp_text || $json.data.linkedin_text || ($json.data.telegram_html || '').replace(/<[^>]+>/g, '')).slice(0, 1400) }) }}"
       },
       "name": "Dispatch Telegram + WhatsApp + LinkedIn",
       "type": "n8n-nodes-base.httpRequest",
@@ -63,5 +63,6 @@
     "Schedule Trigger (Every 2 Hours)": { "main": [[{ "node": "Fetch IFX Multi-Source RSS Wire", "type": "main", "index": 0 }]] },
     "Fetch IFX Multi-Source RSS Wire": { "main": [[{ "node": "Synthesize Human-Voice Brief (Free AI Waterfall)", "type": "main", "index": 0 }]] },
     "Synthesize Human-Voice Brief (Free AI Waterfall)": { "main": [[{ "node": "Dispatch Telegram + WhatsApp + LinkedIn", "type": "main", "index": 0 }]] }
-  }
+  },
+  "active": true
 }

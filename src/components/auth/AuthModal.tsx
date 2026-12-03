@@ -87,6 +87,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0D121D] p-6 text-white shadow-2xl shadow-black/80 sm:p-8 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >

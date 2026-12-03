@@ -2,6 +2,12 @@ import { Request, Response } from "express";
 import { supabaseAdmin as supabase } from "../utils/supabase";
 import { BRANDING } from "../../src/constants/branding";
 import { generateHumanDeskBrief } from "../services/humanDeskBrain";
+import { verifyCrmEndpointAccess } from "../utils/crmAccess";
+import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
+import { refreshFreeNewsWire, readWireArchiveItems } from "../services/freeNewsWireService";
+import { getLiveEconomicCalendar } from "../services/liveCalendarService";
+import { getLiveMultiAssetBoard } from "../services/liveOhlcvService";
+import { containsForbiddenBranding, sanitizeEditorialText } from "../services/validationPipeline";
 
 export interface BroadcastPayload {
   channel: "ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN" | "SOCIAL" | "POSTIZ";
@@ -70,18 +76,53 @@ async function publishToLinkedIn(commentary: string): Promise<{ sent: boolean; p
   }
 }
 
-function authorizeAdmin(req: Request, res: Response): boolean {
-  const adminKey = (process.env.ADMIN_SECRET_KEY || "").trim();
-  if (!adminKey) {
-    res.status(503).json({ success: false, error: "Admin facility is not configured.", data: null });
-    return false;
-  }
-  const provided = (req.headers["x-admin-key"] as string | undefined)?.trim();
-  if (!provided || provided !== adminKey) {
-    res.status(401).json({ success: false, error: "Unauthorized — invalid admin key.", data: null });
+async function authorizeAdmin(req: Request, res: Response): Promise<boolean> {
+  const verdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" });
+  if (!verdict.ok) {
+    res.status(verdict.status).json({
+      success: false,
+      error: verdict.error || "Unauthorized",
+      data: null,
+    });
     return false;
   }
   return true;
+}
+
+export type TelegramTeamRole =
+  | "auto"
+  | "news_wire_editor"
+  | "calendar_risk_officer"
+  | "multi_market_pulse"
+  | "commercial_desk_director";
+
+function escapeTgHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+async function ensureTelegramTeamTable() {
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client) return null;
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS crm_telegram_team_logs (
+        dedup_key TEXT PRIMARY KEY,
+        role TEXT NOT NULL,
+        asset_scope TEXT NOT NULL DEFAULT 'ALL',
+        headline TEXT NOT NULL,
+        message_id TEXT,
+        status TEXT NOT NULL DEFAULT 'sent',
+        sent_at TEXT NOT NULL
+      )
+    `);
+    return client;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -367,7 +408,7 @@ export class BroadcastController {
    * Fetches recent dispatch log from notification_queue.
    */
   static async getHistory(req: Request, res: Response): Promise<void> {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res))) return;
     try {
       const { data, error } = await supabase
         .from("notification_queue")
@@ -405,7 +446,7 @@ export class BroadcastController {
    * Dispatches the update to Telegram Bot, WhatsApp API/Webhook, and logs audit record.
    */
   static async dispatch(req: Request, res: Response): Promise<void> {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res))) return;
 
     try {
       const payload: BroadcastPayload = req.body || {};
@@ -729,7 +770,7 @@ export class BroadcastController {
    * Synthesizes a fresh human-voice briefing from live RSS wire & economic calendar via free LLM.
    */
   static async generateAiBrief(req: Request, res: Response): Promise<void> {
-    if (!authorizeAdmin(req, res)) return;
+    if (!(await authorizeAdmin(req, res))) return;
     try {
       const topicHint = typeof req.body?.topic === "string" ? req.body.topic : undefined;
       const brief = await generateHumanDeskBrief(topicHint);
@@ -740,31 +781,508 @@ export class BroadcastController {
   }
 
   /**
-   * GET /api/cron/live-broadcaster
-   * Automated broadcaster cron with global kill-switch / BROADCAST_AUTO_LIVE guard.
+   * GET /api/broadcast/telegram-team
+   * Lists recent dispatches from the autonomous Telegram Management Team.
    */
-  static async cronAutoBroadcast(req: Request, res: Response): Promise<void> {
-    const cronSecret = (process.env.CRON_SECRET || "").trim();
-    if (cronSecret) {
-      const auth = (req.headers["authorization"] || "").trim();
-      const querySecret = String(req.query.secret || "").trim();
-      if (auth !== `Bearer ${cronSecret}` && querySecret !== cronSecret) {
-        res.status(401).json({ success: false, data: null, error: "Unauthorized cron secret", meta: {} });
+  static async getTeamHistory(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const client = await ensureTelegramTeamTable();
+      if (!client) {
+        res.status(200).json({ success: true, data: { logs: [], turso_connected: false }, error: null, meta: {} });
         return;
+      }
+      const rows = await client.execute(
+        `SELECT dedup_key, role, asset_scope, headline, message_id, status, sent_at
+         FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 30`
+      );
+      res.status(200).json({
+        success: true,
+        data: {
+          logs: (rows.rows || []).map((r: any) => ({
+            dedup_key: String(r.dedup_key),
+            role: String(r.role),
+            asset_scope: String(r.asset_scope || "ALL"),
+            headline: String(r.headline),
+            message_id: r.message_id ? String(r.message_id) : null,
+            status: String(r.status || "sent"),
+            sent_at: String(r.sent_at),
+          })),
+          turso_connected: true,
+        },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading Telegram team history", meta: {} });
+    }
+  }
+
+  /**
+   * Executes one scheduled or manual Autonomous Telegram Management Team cycle
+   * across Forex, Gold, Crypto Majors, Tier-1 Economic Calendar alerts, and
+   * Tradebook Pro / Custom Algo desk spotlights.
+   */
+  static async executeTelegramTeamCycle(options: {
+    role?: TelegramTeamRole;
+    force?: boolean;
+    dryRun?: boolean;
+  } = {}): Promise<{
+    role: Exclude<TelegramTeamRole, "auto">;
+    dedup_key: string;
+    asset_scope: string;
+    headline: string;
+    telegram_html: string;
+    dispatched: boolean;
+    skipped_duplicate: boolean;
+    telegram: Record<string, unknown>;
+    n8n_relay?: Record<string, unknown>;
+    linkedin?: Record<string, unknown>;
+    whatsapp_bridge?: Record<string, unknown>;
+  }> {
+    const requestedRole = options.role || "auto";
+    const force = Boolean(options.force);
+    const dryRun = Boolean(options.dryRun);
+    const client = await ensureTelegramTeamTable();
+
+    const recentKeys = new Set<string>();
+    let lastRole: string | null = null;
+    if (client) {
+      try {
+        const prev = await client.execute(
+          `SELECT dedup_key, role FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 60`
+        );
+        for (const r of prev.rows || []) {
+          if (r.dedup_key) recentKeys.add(String(r.dedup_key));
+          if (!lastRole && r.role) lastRole = String(r.role);
+        }
+      } catch {
+        // continue gracefully
+      }
+    }
+
+    const nowMs = Date.now();
+    const todayKey = new Date().toISOString().slice(0, 10);
+
+    // 1. Gather upcoming Tier-1 calendar events
+    let urgentCalendarEvent: {
+      id: string;
+      title: string;
+      currency: string;
+      country: string;
+      impact: string;
+      scheduled_at: string;
+      forecast: string | null;
+      previous: string | null;
+      minsAway: number;
+    } | null = null;
+
+    try {
+      const calEvents = await getLiveEconomicCalendar(false);
+      const candidates = calEvents
+        .filter((ev) => ev.impact === "high" || ev.impact === "medium")
+        .map((ev) => {
+          const ts = Date.parse(ev.scheduled_at);
+          const minsAway = Number.isFinite(ts) ? Math.round((ts - nowMs) / 60000) : 9999;
+          return { ...ev, minsAway };
+        })
+        .filter((ev) => ev.minsAway >= -15 && ev.minsAway <= 180)
+        .sort((a, b) => a.minsAway - b.minsAway);
+
+      const urgent = candidates.find((c) => c.impact === "high" && !recentKeys.has(`cal:${c.id}:${todayKey}`));
+      if (urgent) {
+        urgentCalendarEvent = urgent;
+      } else if (requestedRole === "calendar_risk_officer") {
+        const anyHigh = calEvents
+          .filter((ev) => ev.impact === "high")
+          .map((ev) => ({
+            ...ev,
+            minsAway: Number.isFinite(Date.parse(ev.scheduled_at))
+              ? Math.round((Date.parse(ev.scheduled_at) - nowMs) / 60000)
+              : 0,
+          }))[0];
+        if (anyHigh) urgentCalendarEvent = anyHigh;
+      }
+    } catch {
+      // non-blocking calendar read
+    }
+
+    // 2. Gather live Forex/Gold/Crypto/Macro news wire
+    const wireCandidates = await (async () => {
+      try {
+        const fresh = await refreshFreeNewsWire(false);
+        if (fresh.length > 0) return fresh;
+      } catch {
+        // fallback below
+      }
+      return readWireArchiveItems({ limit: 20 })
+        .then((res) => res.items)
+        .catch(() => []);
+    })();
+
+    const cleanWire = wireCandidates.filter(
+      (item) =>
+        item.headline &&
+        !containsForbiddenBranding(`${item.headline} ${item.summary}`) &&
+        (force || !recentKeys.has(`wire:${item.id}`))
+    );
+
+    // 3. Determine role
+    let selectedRole: Exclude<TelegramTeamRole, "auto"> = "news_wire_editor";
+    if (requestedRole !== "auto") {
+      selectedRole = requestedRole;
+    } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
+      selectedRole = "calendar_risk_officer";
+    } else if (lastRole === "news_wire_editor") {
+      selectedRole = "multi_market_pulse";
+    } else if (lastRole === "multi_market_pulse") {
+      selectedRole = "commercial_desk_director";
+    } else if (lastRole === "commercial_desk_director") {
+      selectedRole = "news_wire_editor";
+    } else {
+      selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "multi_market_pulse";
+    }
+
+    const promoPool = [
+      {
+        id: "tradebook_pro",
+        line: `Journal live FX, Gold & Crypto execution automatically with IFX Tradebook Pro ($10/mo): https://www.ifxtrades.com/journal`,
+      },
+      {
+        id: "bespoke_algo",
+        line: `Need custom MQL4, MQL5, Python, or PineScript execution logic built cleanly to your rules? Request an engineering scope: https://www.ifxtrades.com/algorithms`,
+      },
+      {
+        id: "risk_auditor",
+        line: `Audit strategy drawdown, news exposure, and slippage stress before funding live capital: https://www.ifxtrades.com/auditor`,
+      },
+    ];
+    const promo = promoPool[Math.floor(Date.now() / (1000 * 60 * 30)) % promoPool.length];
+
+    let dedupKey = `${selectedRole}:${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 60))}`;
+    let assetScope = "FX_CRYPTO_MACRO";
+    let headline = "Global Macro & Cross-Asset Desk Update";
+    let htmlBody = "";
+    let linkedinText = "";
+    let whatsappText = "";
+
+    if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
+      dedupKey = `cal:${urgentCalendarEvent.id}:${todayKey}`;
+      assetScope = urgentCalendarEvent.currency || "USD";
+      headline = `${urgentCalendarEvent.currency} Volatility Alert: ${urgentCalendarEvent.title}`;
+      const timeLabel =
+        urgentCalendarEvent.minsAway <= 0
+          ? "RELEASING NOW"
+          : `T-${urgentCalendarEvent.minsAway}m`;
+      htmlBody = [
+        `<b>MACRO CALENDAR ALERT · ${escapeTgHtml(urgentCalendarEvent.currency)} (${escapeTgHtml(timeLabel)})</b>`,
+        ``,
+        `<b>Event:</b> ${escapeTgHtml(urgentCalendarEvent.title)} (${escapeTgHtml(urgentCalendarEvent.country)})`,
+        `<b>Consensus:</b> ${escapeTgHtml(urgentCalendarEvent.forecast || "Pending")} | <b>Prior:</b> ${escapeTgHtml(urgentCalendarEvent.previous || "N/A")}`,
+        ``,
+        `Spread widening and stop-sweep risk elevated across USD crosses, XAUUSD, and BTCUSD during the release window. Audit open lot sizing and hard drawdown buffers before execution.`,
+        ``,
+        `Live Event Monitor: https://www.ifxtrades.com/calendar`,
+        `Tradebook Risk Guardrails ($10/mo): https://www.ifxtrades.com/journal`,
+      ].join("\n");
+      linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: https://www.ifxtrades.com/calendar`;
+      whatsappText = `*${headline} (${timeLabel})*\nForecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}\nCalendar: https://www.ifxtrades.com/calendar`;
+    } else if (selectedRole === "multi_market_pulse") {
+      const board = await getLiveMultiAssetBoard().catch(() => []);
+      const hourBucket = new Date().toISOString().slice(0, 13);
+      dedupKey = `pulse:${hourBucket}`;
+      assetScope = "FX_XAU_CRYPTO";
+      headline = "Forex, Gold & Crypto Majors Session Tape";
+      const rows = board.slice(0, 6).map((s) => {
+        const sign = s.changePct >= 0 ? "+" : "";
+        const formattedPrice = s.price >= 100 ? s.price.toFixed(2) : s.price.toFixed(4);
+        return `• <b>${escapeTgHtml(s.symbol)}</b>: ${formattedPrice} (${sign}${s.changePct.toFixed(2)}%)`;
+      });
+      const tapeLines =
+        rows.length > 0
+          ? rows
+          : [
+              "• <b>EURUSD / GBPUSD / USDJPY</b>: Live London-NY liquidity tracking DXY & Treasury yields.",
+              "• <b>XAUUSD (Gold)</b>: Tracking real-yield momentum and central bank demand.",
+              "• <b>BTCUSD / ETHUSD</b>: Watching institutional spot inflows and macro dollar sensitivity.",
+            ];
+      htmlBody = [
+        `<b>CROSS-ASSET DESK TAPE · FOREX, GOLD &amp; CRYPTO</b>`,
+        ``,
+        ...tapeLines,
+        ``,
+        `Review full macro headlines &amp; live charts: https://www.ifxtrades.com/intelligence`,
+        `Mid-Session Tooling: ${escapeTgHtml(promo.line)}`,
+      ].join("\n");
+      linkedinText = `IFXTrades Cross-Asset Desk Tape: Tracking Forex Majors, XAUUSD, and BTCUSD/ETHUSD session flows at https://www.ifxtrades.com/intelligence`;
+      whatsappText = `*Cross-Asset Desk Tape*\n${board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | ")}\nhttps://www.ifxtrades.com/intelligence`;
+    } else if (selectedRole === "commercial_desk_director") {
+      const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${promo.id}`;
+      dedupKey = `promo:${halfDayBucket}`;
+      assetScope = "TRADEBOOK_AND_ALGO";
+      if (promo.id === "tradebook_pro") {
+        headline = "Desk Discipline: Automated MT5 Tradebook Pro ($10/mo)";
+        htmlBody = [
+          `<b>DESK INFRASTRUCTURE · IFX TRADEBOOK PRO ($10/mo)</b>`,
+          ``,
+          `Connect your MT5 account via encrypted Read-Only Investor Bridge and eliminate emotional sizing errors across Forex, Gold, and Crypto accounts:`,
+          `• Live expectancy, Sharpe &amp; drawdown diagnostics`,
+          `• Session heatmaps &amp; macro event correlation filters`,
+          `• Downloadable MT5 risk guardrail tools`,
+          ``,
+          `Activate your Tradebook workspace: https://www.ifxtrades.com/journal`,
+        ].join("\n");
+      } else if (promo.id === "bespoke_algo") {
+        headline = "Custom Execution Engineering: MQL4, MQL5, Python & PineScript";
+        htmlBody = [
+          `<b>CUSTOM ALGO &amp; EA ENGINEERING · WHITE-BOX DELIVERY</b>`,
+          ``,
+          `Turn your verified discretionary or systematic playbook into clean, inspectable production code with full source ownership:`,
+          `• MQL4 / MQL5 Expert Advisors with strict spread &amp; news filters`,
+          `• Python &amp; FIX execution bridges + TradingView PineScript alerts`,
+          `• Zero locked black boxes — full mathematical transparency`,
+          ``,
+          `Submit your technical specification: https://www.ifxtrades.com/algorithms`,
+        ].join("\n");
+      } else {
+        headline = "Pre-Deployment Stress Check: Strategy Risk Auditor";
+        htmlBody = [
+          `<b>STRATEGY RISK AUDITOR · PRE-FUNDING CHECKLIST</b>`,
+          ``,
+          `Before deploying any Expert Advisor or automated script onto live capital, audit slippage sensitivity, hidden grid/martingale exposure, and event-window drawdown thresholds.`,
+          ``,
+          `Run a diagnostic audit free: https://www.ifxtrades.com/auditor`,
+        ].join("\n");
+      }
+      linkedinText = `${headline} — Explore IFXTrades institutional trader infrastructure at https://www.ifxtrades.com`;
+      whatsappText = `*${headline}*\n${promo.line}`;
+    } else {
+      const topWire = cleanWire[0];
+      if (topWire) {
+        dedupKey = `wire:${topWire.id}`;
+        assetScope = topWire.primary_symbol || "MACRO";
+        headline = sanitizeEditorialText(topWire.headline, 180);
+        const summary = sanitizeEditorialText(topWire.summary || headline, 360);
+        const articleUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
+        htmlBody = [
+          `<b>MARKET DESK BRIEF · ${escapeTgHtml(topWire.primary_symbol || "MACRO")} (${escapeTgHtml(topWire.impact.toUpperCase())})</b>`,
+          ``,
+          `<b>${escapeTgHtml(headline)}</b>`,
+          ``,
+          `${escapeTgHtml(summary)}`,
+          ``,
+          `<b>Source:</b> ${escapeTgHtml(topWire.source_name || "Market Wire")} · Full Analysis: ${articleUrl}`,
+          `${escapeTgHtml(promo.line)}`,
+        ].join("\n");
+        linkedinText = `${headline}\n\n${summary}\n\nRead briefing: ${articleUrl}`;
+        whatsappText = `*${headline}*\n${summary}\nRead more: ${articleUrl}`;
+      } else {
+        const brief = await generateHumanDeskBrief("Forex Majors, XAUUSD Gold & Crypto BTC/ETH Market Briefing");
+        dedupKey = `brief:${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 90))}`;
+        headline = sanitizeEditorialText(brief.headline, 180);
+        htmlBody = `${brief.telegram_html}\n\n${escapeTgHtml(promo.line)}`;
+        linkedinText = brief.linkedin_text;
+        whatsappText = brief.whatsapp_text;
+      }
+    }
+
+    if (containsForbiddenBranding(htmlBody)) {
+      htmlBody = "<b>IFXTRADES MARKET DESK</b>\n\nLive macroeconomic headlines, economic calendar alerts, and Tradebook diagnostics: https://www.ifxtrades.com/intelligence";
+    }
+
+    const alreadyPosted = !force && recentKeys.has(dedupKey);
+    if (alreadyPosted || dryRun) {
+      return {
+        role: selectedRole,
+        dedup_key: dedupKey,
+        asset_scope: assetScope,
+        headline,
+        telegram_html: htmlBody,
+        dispatched: false,
+        skipped_duplicate: alreadyPosted,
+        telegram: { skipped: alreadyPosted ? "already_dispatched" : "dry_run" },
+      };
+    }
+
+    const tgResult = await sendDirectTelegramHtml(htmlBody);
+    const n8nWebhook = (process.env.N8N_WEBHOOK_URL || "").trim();
+    let n8nRelay: Record<string, unknown> | undefined;
+    if (n8nWebhook) {
+      try {
+        const relayRes = await fetch(n8nWebhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event: "telegram.team.dispatch",
+            role: selectedRole,
+            asset_scope: assetScope,
+            headline,
+            telegram_html: htmlBody,
+            whatsapp_text: whatsappText,
+            linkedin_text: linkedinText,
+            timestamp: new Date().toISOString(),
+          }),
+          signal: AbortSignal.timeout(5000),
+        });
+        n8nRelay = { sent: relayRes.ok, status: relayRes.status };
+      } catch (err: any) {
+        n8nRelay = { sent: false, error: err?.message };
+      }
+    }
+
+    let linkedinResult: Record<string, unknown> | undefined;
+    if (process.env.LINKEDIN_ACCESS_TOKEN && selectedRole !== "commercial_desk_director") {
+      linkedinResult = await publishToLinkedIn(linkedinText);
+    }
+
+    let whatsappBridgeResult: Record<string, unknown> | undefined;
+    if (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) {
+      try {
+        const bRes = await fetch(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event: "whatsapp.group.broadcast", text: whatsappText, headline }),
+          signal: AbortSignal.timeout(5000),
+        });
+        whatsappBridgeResult = { sent: bRes.ok };
+      } catch (e: any) {
+        whatsappBridgeResult = { sent: false, error: e?.message };
+      }
+    }
+
+    const sentAt = new Date().toISOString();
+    if (client) {
+      try {
+        await client.execute({
+          sql: `INSERT INTO crm_telegram_team_logs (dedup_key, role, asset_scope, headline, message_id, status, sent_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(dedup_key) DO UPDATE SET
+                  message_id = excluded.message_id,
+                  status = excluded.status,
+                  sent_at = excluded.sent_at`,
+          args: [
+            dedupKey,
+            selectedRole,
+            assetScope,
+            headline.slice(0, 220),
+            tgResult.message_id ? String(tgResult.message_id) : null,
+            tgResult.sent ? "sent" : "failed",
+            sentAt,
+          ],
+        });
+      } catch {
+        // non-blocking
       }
     }
 
     try {
-      const brief = await generateHumanDeskBrief();
-      const autoLive = process.env.BROADCAST_AUTO_LIVE === "true";
+      await supabase.from("notification_queue").insert([{
+        channel: "TELEGRAM",
+        recipient_id: tgResult.target || process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot",
+        payload: {
+          type: `team_${selectedRole}`,
+          headline,
+          asset_scope: assetScope,
+          message: htmlBody.slice(0, 500),
+          dispatched_channels: ["TELEGRAM", ...(linkedinResult?.sent ? ["LINKEDIN"] : [])],
+          results: { telegram: tgResult, n8n_relay: n8nRelay, linkedin: linkedinResult },
+        },
+        status: tgResult.sent ? "sent" : "failed",
+        sent_at: tgResult.sent ? sentAt : null,
+      }]);
+    } catch {
+      // non-blocking log mirror
+    }
 
-      if (!autoLive) {
+    return {
+      role: selectedRole,
+      dedup_key: dedupKey,
+      asset_scope: assetScope,
+      headline,
+      telegram_html: htmlBody,
+      dispatched: Boolean(tgResult.sent),
+      skipped_duplicate: false,
+      telegram: tgResult,
+      n8n_relay: n8nRelay,
+      linkedin: linkedinResult,
+      whatsapp_bridge: whatsappBridgeResult,
+    };
+  }
+
+  /**
+   * POST /api/broadcast/telegram-team
+   * Triggers a specific role or autonomous rotation of the Telegram Management Team from the CRM.
+   */
+  static async dispatchTeamUpdate(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const rawRole = String(req.body?.role || req.query?.role || "auto").trim();
+      const allowedRoles: TelegramTeamRole[] = [
+        "auto",
+        "news_wire_editor",
+        "calendar_risk_officer",
+        "multi_market_pulse",
+        "commercial_desk_director",
+      ];
+      const role: TelegramTeamRole = allowedRoles.includes(rawRole as TelegramTeamRole)
+        ? (rawRole as TelegramTeamRole)
+        : "auto";
+      const force = req.body?.force !== false;
+      const dryRun = Boolean(req.body?.dry_run);
+
+      const outcome = await BroadcastController.executeTelegramTeamCycle({ role, force, dryRun });
+      res.status(200).json({
+        success: true,
+        data: outcome,
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Telegram management team dispatch failed",
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * GET /api/cron/live-broadcaster
+   * Automated broadcaster cron deploying the multi-role Telegram Management Team + Social bridges.
+   */
+  static async cronAutoBroadcast(req: Request, res: Response): Promise<void> {
+    const cronSecret = (process.env.CRON_SECRET || "").trim();
+    const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
+    const rawAuth = req.headers["authorization"];
+    const headerAuth = (Array.isArray(rawAuth) ? rawAuth[0] : rawAuth || "").trim();
+    const rawAdmin = req.headers["x-admin-key"];
+    const adminHeader = (Array.isArray(rawAdmin) ? rawAdmin[0] : rawAdmin || "").trim();
+    const querySecret = String(req.query.secret || "").trim();
+    const crmVerdict = await verifyCrmEndpointAccess(req, { permission: "broadcast" }).catch(() => ({ ok: false }));
+
+    const isCronMatch = Boolean(cronSecret && (headerAuth === `Bearer ${cronSecret}` || querySecret === cronSecret));
+    const isAdminMatch = Boolean(adminSecret && adminHeader === adminSecret);
+    if (!isCronMatch && !isAdminMatch && !crmVerdict.ok && (cronSecret || adminSecret)) {
+      res.status(401).json({ success: false, data: null, error: "Unauthorized cron secret", meta: {} });
+      return;
+    }
+
+    try {
+      const explicitDisabled = process.env.BROADCAST_AUTO_LIVE === "false";
+      const hasTelegramToken = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
+      const forceLive = process.env.BROADCAST_AUTO_LIVE === "true" || req.query.live === "true";
+
+      if (explicitDisabled || (!hasTelegramToken && !forceLive)) {
+        const brief = await generateHumanDeskBrief();
         res.status(200).json({
           success: true,
           data: {
             mode: "APPROVAL_QUEUE_SHADOW",
             brief,
-            note: "Set BROADCAST_AUTO_LIVE=true in environment to dispatch automatically to configured channels.",
+            note: explicitDisabled
+              ? "BROADCAST_AUTO_LIVE is paused (false)."
+              : "Configure TELEGRAM_BOT_TOKEN (or set BROADCAST_AUTO_LIVE=true) to dispatch automatically.",
           },
           error: null,
           meta: {},
@@ -772,32 +1290,88 @@ export class BroadcastController {
         return;
       }
 
-      const dispatchResults: Record<string, any> = {};
-      if (process.env.LINKEDIN_ACCESS_TOKEN) {
-        dispatchResults.linkedin = await publishToLinkedIn(brief.linkedin_text);
-      }
-      if (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) {
-        try {
-          const bRes = await fetch(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ event: "whatsapp.group.broadcast", text: brief.whatsapp_text, headline: brief.headline }),
-            signal: AbortSignal.timeout(5000),
-          });
-          dispatchResults.whatsapp_bridge = { sent: bRes.ok };
-        } catch (e: any) {
-          dispatchResults.whatsapp_bridge = { sent: false, error: e?.message };
-        }
-      }
+      const rawRole = String(req.query?.role || req.body?.role || "auto").trim();
+      const role: TelegramTeamRole = [
+        "auto",
+        "news_wire_editor",
+        "calendar_risk_officer",
+        "multi_market_pulse",
+        "commercial_desk_director",
+      ].includes(rawRole)
+        ? (rawRole as TelegramTeamRole)
+        : "auto";
+
+      const teamOutcome = await BroadcastController.executeTelegramTeamCycle({
+        role,
+        force: req.query.force === "true",
+        dryRun: req.query.dry_run === "true",
+      });
 
       res.status(200).json({
         success: true,
-        data: { mode: "AUTO_LIVE", brief, dispatchResults },
+        data: {
+          mode: "AUTO_LIVE_TELEGRAM_TEAM",
+          ...teamOutcome,
+        },
         error: null,
         meta: {},
       });
     } catch (err: any) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
     }
+  }
+}
+
+async function sendDirectTelegramHtml(html: string): Promise<{
+  sent: boolean;
+  message_id?: string;
+  target?: string;
+  error?: string;
+}> {
+  const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  const tgChannel = (process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot").trim();
+  if (!tgToken) {
+    return { sent: false, error: "TELEGRAM_BOT_TOKEN is not configured" };
+  }
+  const resolved = await resolveTelegramChatId(tgToken, tgChannel);
+  const finalChatId = resolved.chatId;
+  if (!finalChatId || finalChatId.startsWith("http")) {
+    return {
+      sent: false,
+      target: finalChatId,
+      error: "TELEGRAM_CHANNEL_ID invalid or invite link cannot accept bot API sends directly.",
+    };
+  }
+  try {
+    const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: finalChatId,
+        text: html,
+        parse_mode: "HTML",
+        disable_web_page_preview: false,
+      }),
+      signal: AbortSignal.timeout(7000),
+    });
+    const tgJson: any = await tgRes.json();
+    if (tgJson.ok) {
+      return {
+        sent: true,
+        message_id: String(tgJson.result?.message_id || ""),
+        target: finalChatId,
+      };
+    }
+    return {
+      sent: false,
+      target: finalChatId,
+      error: `${tgJson.description || "Telegram API rejected message"} (Target: ${finalChatId})`,
+    };
+  } catch (err: any) {
+    return {
+      sent: false,
+      target: finalChatId,
+      error: err?.message || "Telegram network dispatch failed",
+    };
   }
 }

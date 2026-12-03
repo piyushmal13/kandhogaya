@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   ArrowRight,
   Share2,
-  Cpu,
+  Code2,
   BarChart3,
   Layers,
   Check,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
+import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { withAttribution } from "../lib/attribution";
 
 export const Partners: React.FC = () => {
@@ -325,7 +326,7 @@ export const Partners: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-6">
               <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] flex items-center justify-center mb-4">
-                <Cpu className="w-5 h-5" />
+                <Code2 className="w-5 h-5" />
               </div>
               <h3 className="text-base font-bold text-white">Co-Branded Algorithmic Tools</h3>
               <p className="text-xs text-slate-400 mt-2 leading-relaxed">
@@ -353,6 +354,11 @@ export const Partners: React.FC = () => {
               </p>
             </div>
           </div>
+        </section>
+
+        {/* Live Sponsored Partner Directory Slot */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4">
+          <BrokerSponsorSlot placement="verified_brokers_directory" variant="inline" />
         </section>
 
         {/* Section 3: Partner Application Form */}

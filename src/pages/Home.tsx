@@ -660,7 +660,7 @@ export const Home: React.FC = () => {
                       >
                         Read Full Briefing <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
-                      <span className="font-mono text-xs text-slate-400">Source: {leadNews.source}</span>
+                      <span className="font-mono text-xs text-slate-400">IFXTrades Market Desk</span>
                     </div>
                   </article>
 
@@ -696,7 +696,7 @@ export const Home: React.FC = () => {
                             {item.headline}
                           </h3>
                           <div className="mt-1 font-mono text-[10px] text-slate-500">
-                            {item.source} | Desk Scenario Brief &rarr;
+                            Desk Scenario Brief &rarr;
                           </div>
                         </div>
                       </Link>

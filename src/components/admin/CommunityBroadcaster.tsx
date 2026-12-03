@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Clock,
-  Sparkles,
   ExternalLink,
   RefreshCw,
   Loader2,
@@ -76,6 +75,13 @@ export const CommunityBroadcaster: React.FC = () => {
   const [body, setBody] = useState("");
   const [generatingAi, setGeneratingAi] = useState(false);
   const [priority, setPriority] = useState<"HIGH" | "MEDIUM" | "LOW">("HIGH");
+  const [teamRole, setTeamRole] = useState<
+    "auto" | "news_wire_editor" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director"
+  >("auto");
+  const [runningTeam, setRunningTeam] = useState(false);
+  const [teamLogs, setTeamLogs] = useState<
+    Array<{ dedup_key: string; role: string; asset_scope: string; headline: string; status: string; sent_at: string }>
+  >([]);
 
   // Previews
   const [previewTelegram, setPreviewTelegram] = useState("");
@@ -87,9 +93,12 @@ export const CommunityBroadcaster: React.FC = () => {
   const loadStatusAndHistory = async () => {
     setLoading(true);
     try {
-      const [statusRes, histRes] = await Promise.all([
+      const [statusRes, histRes, teamRes] = await Promise.all([
         fetch("/api/broadcast/status"),
         fetch("/api/broadcast/history", {
+          headers: getAdminAuthHeaders()
+        }),
+        fetch("/api/broadcast/telegram-team", {
           headers: getAdminAuthHeaders()
         })
       ]);
@@ -102,6 +111,11 @@ export const CommunityBroadcaster: React.FC = () => {
       if (histRes.ok) {
         const hJson = await histRes.json();
         if (hJson.data) setHistory(hJson.data);
+      }
+
+      if (teamRes.ok) {
+        const tJson = await teamRes.json();
+        if (Array.isArray(tJson?.data?.logs)) setTeamLogs(tJson.data.logs);
       }
     } catch {
       // Non-blocking
@@ -155,7 +169,10 @@ export const CommunityBroadcaster: React.FC = () => {
     try {
       const res = await fetch("/api/broadcast/generate-ai-brief", {
         method: "POST",
-        headers: getAdminAuthHeaders(),
+        headers: {
+          "Content-Type": "application/json",
+          ...getAdminAuthHeaders(),
+        },
         body: JSON.stringify({
           topic: headline || `Institutional ${type.replace("_", " ")} update`,
           channel: channel === "LINKEDIN" ? "LINKEDIN" : "COMMUNITY",
@@ -163,19 +180,60 @@ export const CommunityBroadcaster: React.FC = () => {
       });
       const json = await res.json();
       if (res.ok && json.success && json.data) {
-        if (json.data.headline) setHeadline(json.data.headline);
-        if (json.data.body) setBody(json.data.body);
+        const d = json.data;
+        if (d.headline) setHeadline(d.headline);
+        const plainTg = typeof d.telegram_html === "string"
+          ? d.telegram_html.replace(/<[^>]+>/g, "").trim()
+          : "";
+        const draftBody = d.whatsapp_text || d.linkedin_text || plainTg || d.body || "";
+        if (draftBody) setBody(draftBody);
+        if (d.telegram_html) setPreviewTelegram(d.telegram_html);
+        if (d.whatsapp_text) setPreviewWhatsApp(d.whatsapp_text);
         setFeedback({
           type: "success",
-          message: `Desk Brain synthesized ${json.data.modelUsed || "editorial"} draft for ${channel}. Review before dispatching.`,
+          message: `Editorial Desk synthesized ${d.model_used || d.modelUsed || "live"} draft for ${channel}. Review before dispatching.`,
         });
       } else {
-        setFeedback({ type: "error", message: json.error || "Unable to synthesize AI brief" });
+        setFeedback({ type: "error", message: json.error || "Unable to synthesize desk brief" });
       }
     } catch (err: any) {
-      setFeedback({ type: "error", message: err?.message || "Failed to contact Desk Brain" });
+      setFeedback({ type: "error", message: err?.message || "Failed to contact Editorial Desk" });
     } finally {
       setGeneratingAi(false);
+    }
+  };
+
+  const handleRunTelegramTeam = async () => {
+    setRunningTeam(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/broadcast/telegram-team", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAdminAuthHeaders(),
+        },
+        body: JSON.stringify({ role: teamRole, force: true }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        const out = json.data;
+        if (out.telegram_html) setPreviewTelegram(out.telegram_html);
+        if (out.headline) setHeadline(out.headline);
+        setFeedback({
+          type: out.dispatched ? "success" : "error",
+          message: out.dispatched
+            ? `Telegram Team [${out.role}] published: "${out.headline}"`
+            : `Telegram Team [${out.role}] staged draft; dispatch reported: ${String(out.telegram?.error || "check bot token/channel")}`,
+        });
+        await loadStatusAndHistory();
+      } else {
+        setFeedback({ type: "error", message: json.error || "Failed triggering Telegram Management Team." });
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err?.message || "Network error reaching Telegram Management Team endpoint." });
+    } finally {
+      setRunningTeam(false);
     }
   };
 
@@ -349,10 +407,70 @@ export const CommunityBroadcaster: React.FC = () => {
         {/* Left Column: Dispatch Controls & Presets */}
         <div className="lg:col-span-7 space-y-6">
           
+          {/* Autonomous Telegram Management Team */}
+          <div className="p-6 rounded-3xl bg-[#0D121D] border border-[#D4AF37]/25 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-mono font-bold text-[#D4AF37] uppercase tracking-widest flex items-center gap-2">
+                  <Radio className="w-4 h-4" /> Autonomous Telegram Management Team
+                </h3>
+                <p className="mt-1 text-xs text-slate-400">
+                  Rotates across breaking Forex/Gold/Crypto headlines, T-15m Tier-1 Economic Calendar risk alerts, cross-asset tape, and mid-session Tradebook Pro &amp; Custom EA promos.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleRunTelegramTeam()}
+                disabled={runningTeam}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#06080D] hover:bg-[#e5c452] disabled:opacity-50 cursor-pointer"
+              >
+                {runningTeam ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+                <span>{runningTeam ? "Dispatching..." : "Run Telegram Team Cycle"}</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {([
+                { id: "auto", label: "Auto Cycle" },
+                { id: "news_wire_editor", label: "News Headline" },
+                { id: "calendar_risk_officer", label: "Calendar T-15m" },
+                { id: "multi_market_pulse", label: "FX / XAU / Crypto" },
+                { id: "commercial_desk_director", label: "Tradebook & EA" },
+              ] as const).map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setTeamRole(r.id)}
+                  className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold border transition cursor-pointer ${
+                    teamRole === r.id
+                      ? "bg-[#D4AF37]/15 border-[#D4AF37] text-[#F3DC8E]"
+                      : "bg-[#06080D] border-white/10 text-slate-300 hover:border-white/25"
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+            {teamLogs.length > 0 && (
+              <div className="pt-2 border-t border-white/10 space-y-1.5 max-h-36 overflow-y-auto">
+                {teamLogs.slice(0, 4).map((log) => (
+                  <div key={log.dedup_key} className="flex items-center justify-between text-[11px] font-mono text-slate-300 bg-[#06080D]/80 rounded-lg px-3 py-1.5 border border-white/5">
+                    <span className="truncate max-w-[65%]">
+                      <span className="text-[#D4AF37] mr-2">[{log.role}]</span>
+                      {log.headline}
+                    </span>
+                    <span className={log.status === "sent" ? "text-emerald-400" : "text-rose-400"}>
+                      {log.status.toUpperCase()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Quick Presets */}
           <div className="p-6 rounded-3xl bg-[#0D121D] border border-white/10 space-y-4">
             <h3 className="text-xs font-mono font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#D4AF37]" /> 1-Click Message Presets
+              <Layers className="w-4 h-4 text-[#D4AF37]" /> 1-Click Message Presets
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -472,8 +590,8 @@ export const CommunityBroadcaster: React.FC = () => {
                 disabled={generatingAi}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 px-3 py-1.5 text-[11px] font-mono font-bold text-[#D4AF37] hover:bg-[#D4AF37]/25 disabled:opacity-50 cursor-pointer"
               >
-                {generatingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                <span>{generatingAi ? "Synthesizing Brief..." : "Generate Human-Brain Brief"}</span>
+                {generatingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+                <span>{generatingAi ? "Synthesizing Brief..." : "Generate Desk Brief"}</span>
               </button>
             </div>
 

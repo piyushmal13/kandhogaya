@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { institutionalVariants, staggerContainer } from '@/lib/motion';
-import { Cpu, Zap } from 'lucide-react';
+import { Code2, Zap } from 'lucide-react';
 
 /**
  * SolutionsHero (v2.1 - Ice-Blue Edition)
@@ -30,7 +30,7 @@ export function SolutionsHero() {
           className="mb-12"
         >
           <div className="site-pill border-[#00A3FF]/20 bg-[#00A3FF]/5 text-[#00A3FF]">
-            <Cpu className="w-4 h-4" />
+            <Code2 className="w-4 h-4" />
             <span>Bespoke Algorithmic Engineering</span>
           </div>
         </motion.div>

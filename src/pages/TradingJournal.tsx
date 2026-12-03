@@ -19,7 +19,7 @@ import {
   BellRing,
   Lock,
   Share2,
-  Cpu,
+  BarChart3,
   Download
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
@@ -1027,7 +1027,7 @@ export const TradingJournal: React.FC = () => {
         // non-fatal
       }
     } catch (err: any) {
-      setJournalError(err?.message || "Failed running AI Tradebook Debrief");
+      setJournalError(err?.message || "Failed running Tradebook Risk Debrief");
     } finally {
       setAiDebriefLoading(false);
     }
@@ -1755,7 +1755,7 @@ export const TradingJournal: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
                 <div>
                   <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-                    <Cpu className="h-3.5 w-3.5" /> Monthly Quant Risk Debrief ({debriefCountMonth}/30 Used This Month)
+                    <BarChart3 className="h-3.5 w-3.5" /> Monthly Quant Risk Debrief ({debriefCountMonth}/30 Used This Month)
                   </div>
                   <h3 className="mt-1 text-base font-bold text-white">
                     Audit Prop-Firm Viability (<span className="text-emerald-400">&lt;4.5% DD</span>) &amp; Edge Expectancy
@@ -1992,7 +1992,7 @@ export const TradingJournal: React.FC = () => {
               >
                 <Upload className="w-8 h-8 text-white/40 group-hover:text-[#D4AF37] mb-3 transition-colors" />
                 <span className="text-sm font-bold text-white group-hover:text-[#D4AF37] transition-colors">
-                  Open Statement Import Terminal (Preview Before Saving)
+                  Open Statement Import Preview (Verify Before Saving)
                 </span>
                 <span className="text-[11px] text-white/40 font-mono mt-1">
                   Accepts .html, .htm, .xml, and .csv broker trade reports with live preview &amp; deduplication

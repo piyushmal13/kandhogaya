@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Terminal,
+  Code2,
   ShieldCheck,
   AlertTriangle,
   CheckCircle2,
   Zap,
-  Cpu,
-  Code2,
   Copy,
   Check,
   RefreshCw,
@@ -331,7 +329,7 @@ export const Auditor: React.FC = () => {
           description="Simulate quantitative rules candle-by-candle against historical OHLCV prices. Verify prop-firm survival (<4.5% drawdown) and inspect AST vulnerabilities before risking live capital."
           badge={
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-              <Terminal className="w-3 h-3" /> OHLCV &amp; AST Ready
+              <Code2 className="w-3 h-3" /> OHLCV &amp; AST Ready
             </span>
           }
           bottomSlot={
@@ -1007,7 +1005,7 @@ export const Auditor: React.FC = () => {
                 ) : (
                   <div className="bg-[#0D121D] border border-white/10 rounded-2xl p-8 text-center">
                     <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 mx-auto mb-4">
-                      <Terminal className="w-7 h-7 text-[#D4AF37]" />
+                      <Code2 className="w-7 h-7 text-[#D4AF37]" />
                     </div>
                     <h4 className="text-base font-bold text-white">Awaiting Source Code</h4>
                     <p className="text-xs text-slate-400 mt-2 leading-relaxed">

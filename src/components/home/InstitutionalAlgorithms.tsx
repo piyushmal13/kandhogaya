@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Cpu, Code2, Layers, Terminal, Zap, ChevronRight, Binary, Globe } from 'lucide-react';
+import { Code2, Layers, ShieldCheck, Zap, ChevronRight, Binary, Globe } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 const TechNode = ({ icon: Icon, title, description, delay = 0 }: any) => (
@@ -87,7 +87,7 @@ export const InstitutionalAlgorithms = () => {
                         <span className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Model Synthesis</span>
                         <div className="text-xl sm:text-2xl md:text-3xl font-black text-white italic">Institutional Validation</div>
                      </div>
-                     <Terminal className="text-emerald-500/40 w-10 h-10 sm:w-12 sm:h-12 shrink-0" />
+                     <ShieldCheck className="text-emerald-500/40 w-10 h-10 sm:w-12 sm:h-12 shrink-0" />
                   </div>
 
                   <div className="space-y-6">
@@ -126,7 +126,7 @@ export const InstitutionalAlgorithms = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           <TechNode 
-            icon={Cpu}
+            icon={Code2}
             title="Core Architecture"
             description="Parallel processing cores optimized for high-frequency market data ingestion and signal verification."
             delay={0.1}

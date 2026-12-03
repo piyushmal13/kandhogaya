@@ -4,7 +4,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
-  Cpu,
+  Code2,
   Layers,
   Pause,
   Play,
@@ -402,7 +402,7 @@ export const CinematicTerminalExplainer: React.FC<{
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex items-center gap-2 text-xs text-slate-300">
               {variant === "algos" ? (
-                <Cpu className="h-4 w-4 text-[#D4AF37]" />
+                <Code2 className="h-4 w-4 text-[#D4AF37]" />
               ) : variant === "brokers" ? (
                 <Layers className="h-4 w-4 text-[#D4AF37]" />
               ) : (

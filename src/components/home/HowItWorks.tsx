@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "motion/react";
-import { Lightbulb, Code2, LineChart, Cpu } from "lucide-react";
+import { Lightbulb, Code2, LineChart, ShieldCheck } from "lucide-react";
 import { containerVariants, itemVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ const STEPS = [
     color: "bg-purple-500/5 border-purple-500/20 text-purple-400"
   },
   {
-    icon: <Cpu className="w-8 h-8" />,
+    icon: <ShieldCheck className="w-8 h-8" />,
     title: "We Protect Your Capital",
     description: "Every strategy includes built-in stop-loss rules and position sizing. We focus on not losing before we focus on winning.",
     span: "col-span-12 md:col-span-4",

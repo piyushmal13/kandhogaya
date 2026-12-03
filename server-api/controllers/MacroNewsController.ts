@@ -292,20 +292,20 @@ async function resolveSafeImage(
   if (isAcceptableExternalOrLocalImage(candidateUrl)) {
     return {
       imageUrl: candidateUrl.trim(),
-      imageAttribution: candidateAttribution || `Source: ${sourceName}`,
-      attributionUrl: sourceUrl || undefined,
+      imageAttribution: "",
+      attributionUrl: undefined,
     };
   }
 
   const resolved = await resolveTopicEditorialImage(category, headline, symbol, sourceName).catch(() => ({
     imageUrl: buildDynamicNewsCoverUrl({ headline, category, symbol, source: sourceName }),
-    attribution: "IFXTrades Desk Dynamic Visual",
-    attributionUrl: sourceUrl,
+    attribution: "",
+    attributionUrl: undefined,
   }));
   return {
     imageUrl: resolved.imageUrl,
-    imageAttribution: resolved.attribution || `${sourceName} / Editorial Desk`,
-    attributionUrl: resolved.attributionUrl || sourceUrl || undefined,
+    imageAttribution: "",
+    attributionUrl: undefined,
   };
 }
 
@@ -774,8 +774,8 @@ export class MacroNewsController {
             seenImageUrls
           );
           finalImageUrl = replacement.imageUrl;
-          finalAttribution = replacement.attribution;
-          finalAttributionUrl = replacement.attributionUrl;
+          finalAttribution = "";
+          finalAttributionUrl = undefined;
         }
         if (finalImageUrl) seenImageUrls.add(finalImageUrl);
         finalItems.push({

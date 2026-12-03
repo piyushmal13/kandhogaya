@@ -27,7 +27,7 @@ import {
   sanitizeEditorialText,
   type CronHealthRecord,
 } from "../services/validationPipeline";
-import { getOwnerEmail } from "../utils/crmAccess";
+import { getOwnerEmail, verifyCrmEndpointAccess, type CrmModulePermission } from "../utils/crmAccess";
 import { supabaseAdmin } from "../utils/supabase";
 import { BroadcastController } from "./BroadcastController";
 import { pingIndexNowUrls } from "./SeoController";
@@ -192,6 +192,15 @@ export function isCronOrAdminAuthorized(req: Request): boolean {
   }
 
   return false;
+}
+
+async function verifyCronOrCrmAdmin(
+  req: Request,
+  permission: CrmModulePermission = "ai_ops"
+): Promise<boolean> {
+  if (isCronOrAdminAuthorized(req)) return true;
+  const verdict = await verifyCrmEndpointAccess(req, { permission }).catch(() => ({ ok: false }));
+  return verdict.ok;
 }
 
 function isAdminAuthorizedForStatus(req: Request): boolean {
@@ -360,7 +369,7 @@ export class CronController {
    * Refreshes RSS wire, validates compliance + non-zero count, and records health telemetry.
    */
   static async syncNewsMedia(req: Request, res: Response): Promise<void> {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!(await verifyCronOrCrmAdmin(req, "ai_ops"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -474,7 +483,7 @@ export class CronController {
    * Syncs and verifies current-week economic calendar with Turso readback telemetry.
    */
   static async syncCalendar(req: Request, res: Response): Promise<void> {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!(await verifyCronOrCrmAdmin(req, "ai_ops"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -550,7 +559,7 @@ export class CronController {
    * and persists health telemetry safely.
    */
   static async liveBroadcaster(req: Request, res: Response): Promise<void> {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!(await verifyCronOrCrmAdmin(req, "broadcast"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -673,7 +682,7 @@ export class CronController {
    * Scans Turso `crm_leads` for overdue leads (>24h in stage 'NEW') and logs SLA telemetry.
    */
   static async crmSlaDigest(req: Request, res: Response): Promise<void> {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!(await verifyCronOrCrmAdmin(req, "leads"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -809,7 +818,7 @@ export class CronController {
    * so repeated runs never double-escalate or open a duplicate task.
    */
   static async crmEscalation(req: Request, res: Response): Promise<void> {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!(await verifyCronOrCrmAdmin(req, "leads"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -906,7 +915,7 @@ export class CronController {
    * 4 automated quality gates, Turso+Supabase persistence, IndexNow ping).
    */
   static async generateSeoNewsBriefs(req: Request, res: Response): Promise<void> {
-    if (!isCronOrAdminAuthorized(req)) {
+    if (!(await verifyCronOrCrmAdmin(req, "ai_ops"))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -965,7 +974,7 @@ export class CronController {
    * Admin-protected cron dashboard endpoint returning recent cron logs and automation setup URLs.
    */
   static async getHealthStatus(req: Request, res: Response): Promise<void> {
-    if (!isAdminAuthorizedForStatus(req)) {
+    if (!(isAdminAuthorizedForStatus(req) || (await verifyCronOrCrmAdmin(req, "ai_ops")))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -1045,7 +1054,7 @@ export class CronController {
    * Signed pull endpoint for local Docker n8n workflows.
    */
   static async n8nPullBridge(req: Request, res: Response): Promise<void> {
-    if (!isN8nBridgeAuthorized(req)) {
+    if (!(isN8nBridgeAuthorized(req) || (await verifyCronOrCrmAdmin(req, "ai_ops")))) {
       res.status(401).json({
         success: false,
         data: null,
@@ -1217,7 +1226,7 @@ export class CronController {
    * validated strictly with `sanitizeEditorialText` + `containsForbiddenBranding`.
    */
   static async n8nPushBridge(req: Request, res: Response): Promise<void> {
-    if (!isN8nBridgeAuthorized(req)) {
+    if (!(isN8nBridgeAuthorized(req) || (await verifyCronOrCrmAdmin(req, "ai_ops")))) {
       res.status(401).json({
         success: false,
         data: null,

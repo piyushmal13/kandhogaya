@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, Moon, Sun, X, User, LogOut, Search } from "lucide-react";
+import { ArrowUpRight, Menu, X, User, LogOut, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -20,27 +20,9 @@ export const Navbar: React.FC = () => {
   const isProMember = Boolean(user && userProfile?.isPro);
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [theme, setTheme] = useState<"pearl" | "obsidian">(() => {
-    try {
-      return window.localStorage.getItem("ifx_theme_v1") === "obsidian" ? "obsidian" : "pearl";
-    } catch {
-      return "pearl";
-    }
-  });
   const location = useLocation();
 
   useEffect(() => setIsOpen(false), [location.pathname]);
-
-  const toggleTheme = () => {
-    const next = theme === "pearl" ? "obsidian" : "pearl";
-    setTheme(next);
-    try {
-      window.localStorage.setItem("ifx_theme_v1", next);
-      document.documentElement.setAttribute("data-theme", next);
-    } catch {
-      document.documentElement.setAttribute("data-theme", next);
-    }
-  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -98,15 +80,6 @@ export const Navbar: React.FC = () => {
         </nav>
 
         <div className="hidden lg:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "pearl" ? "Switch to Obsidian Night theme" : "Switch to Pearl Platinum theme"}
-            title={theme === "pearl" ? "Obsidian Desk Mode" : "Pearl Platinum Mode"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#334155] hover:border-[#D4AF37]/60 hover:text-[#0F172A] transition cursor-pointer"
-          >
-            {theme === "pearl" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4 text-[#D4AF37]" />}
-          </button>
           <Link
             to="/search"
             aria-label="Search IFXTrades"
@@ -175,14 +148,6 @@ export const Navbar: React.FC = () => {
 
         {/* Mobile Header Controls — Zero duplicate Search button (Search is cleanly docked at bottom) */}
         <div className="flex items-center gap-2 lg:hidden">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "pearl" ? "Switch to Obsidian Night theme" : "Switch to Pearl Platinum theme"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[#334155]"
-          >
-            {theme === "pearl" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4 text-[#D4AF37]" />}
-          </button>
           {!user && (
             <button
               type="button"

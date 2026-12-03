@@ -34,22 +34,24 @@ export interface EditorialAgentRole {
 }
 
 export const EDITORIAL_16_AGENT_ROSTER: ReadonlyArray<EditorialAgentRole> = [
-  { id: "agent_01", code: "WIRE-01", name: "WireAggregatorBot", desk: "Ingestion", responsibility: "Finnhub + 14 global RSS/Atom feeds with URL/headline dedupe", status: "ACTIVE" },
-  { id: "agent_02", code: "ARCH-02", name: "ArchivePreserverBot", desk: "Persistence", responsibility: "Chronological multi-week Turso archival (wire_news_archive)", status: "ACTIVE" },
-  { id: "agent_03", code: "SCRP-03", name: "JournalismExtractorBot", desk: "Source Verification", responsibility: "Verified canonical source paragraph & reference extraction", status: "ACTIVE" },
-  { id: "agent_04", code: "MACR-04", name: "MacroPolicyAnalyst", desk: "Central Banks", responsibility: "FOMC / ECB / BoE / BoJ rate path & real-yield repricing", status: "ACTIVE" },
-  { id: "agent_05", code: "GOLD-05", name: "GoldPreciousMetalsDesk", desk: "Commodities", responsibility: "XAUUSD bullion real-yield elasticity & Comex liquidity levels", status: "ACTIVE" },
-  { id: "agent_06", code: "FXMJ-06", name: "FxMajorsCrossDesk", desk: "G10 Currencies", responsibility: "EURUSD / GBPUSD / USDJPY DXY sovereign yield spread synthesis", status: "ACTIVE" },
-  { id: "agent_07", code: "ENRG-07", name: "CommoditiesEnergyDesk", desk: "Energy & Inflation", responsibility: "WTI / Brent crude supply shock & headline CPI pass-through", status: "ACTIVE" },
-  { id: "agent_08", code: "RISK-08", name: "PropRiskMathematician", desk: "Risk Architecture", responsibility: "<4.5% daily drawdown compliance & fractional lot sizing math", status: "ACTIVE" },
-  { id: "agent_09", code: "GEOL-09", name: "GeoMarketLocalizer", desk: "GEO Optimization", responsibility: "Asia / London / New York session liquidity & regional FX SEO intent", status: "ACTIVE" },
-  { id: "agent_10", code: "TECH-10", name: "TechnicalLevelsQuant", desk: "Market Structure", responsibility: "Multi-pair structural trigger & invalidation scenario matrices", status: "ACTIVE" },
-  { id: "agent_11", code: "SEOH-11", name: "SeoHeadlineOptimizer", desk: "Search Growth", responsibility: "Search-intent H1/H2 hierarchy & <160 char meta description tuning", status: "ACTIVE" },
-  { id: "agent_12", code: "SCHM-12", name: "SchemaJsonLdArchitect", desk: "Structured Data", responsibility: "NewsArticle, FAQPage & BreadcrumbList JSON-LD injection", status: "ACTIVE" },
-  { id: "agent_13", code: "HUMN-13", name: "EditorialHumanizerBot", desk: "Voice & Clarity", responsibility: "Anti-slop prose pass removing AI clichés and filler transitions", status: "ACTIVE" },
-  { id: "agent_14", code: "CMPL-14", name: "ComplianceBrandGuard", desk: "Compliance Gate", responsibility: "Zero forbidden terms, non-broker disclosures & anonymous authority", status: "ACTIVE" },
-  { id: "agent_15", code: "COVR-15", name: "DynamicCoverDirector", desk: "Visual Media", responsibility: "Publisher photo validation + bespoke Satori OG cover synthesis", status: "ACTIVE" },
-  { id: "agent_16", code: "INDX-16", name: "IndexNowSearchDispatcher", desk: "Search Indexing", responsibility: "Instant IndexNow ping & Google News Sitemap freshness sync", status: "ACTIVE" },
+  // 10 Market Research & Sector Analysts (Zero public credits)
+  { id: "agent_01", code: "RES-01", name: "Wire & Media Aggregator", desk: "Research · Ingestion", responsibility: "Ingests 14+ global RSS/Atom feeds, Finnhub wire, and verified news imagery", status: "ACTIVE" },
+  { id: "agent_02", code: "RES-02", name: "Historical Archive Desk", desk: "Research · Persistence", responsibility: "Maintains chronological multi-week market wire history in Turso", status: "ACTIVE" },
+  { id: "agent_03", code: "RES-03", name: "Source Fact Verifier", desk: "Research · Verification", responsibility: "Extracts canonical publisher dispatches and blocks unverified claims", status: "ACTIVE" },
+  { id: "agent_04", code: "RES-04", name: "Central Bank Policy Analyst", desk: "Research · Macro Rates", responsibility: "Tracks FOMC, ECB, BoE, and BoJ rate repricing and sovereign yields", status: "ACTIVE" },
+  { id: "agent_05", code: "RES-05", name: "Precious Metals Analyst", desk: "Research · XAUUSD", responsibility: "Models XAUUSD bullion real-yield sensitivity and Comex liquidity zones", status: "ACTIVE" },
+  { id: "agent_06", code: "RES-06", name: "G10 Currency Analyst", desk: "Research · FX Majors", responsibility: "Analyzes EURUSD, GBPUSD, USDJPY, and DXY sovereign yield spreads", status: "ACTIVE" },
+  { id: "agent_07", code: "RES-07", name: "Crypto Majors Analyst", desk: "Research · Digital Assets", responsibility: "Tracks BTCUSD, ETHUSD, SOLUSD institutional flows and funding basis", status: "ACTIVE" },
+  { id: "agent_08", code: "RES-08", name: "Commodities & Energy Analyst", desk: "Research · Inflation", responsibility: "Monitors WTI/Brent supply balance and energy pass-through into CPI", status: "ACTIVE" },
+  { id: "agent_09", code: "RES-09", name: "Equities & Volatility Analyst", desk: "Research · Indices", responsibility: "Synthesizes SPX, NAS100 breadth, credit spreads, and VIX regime shifts", status: "ACTIVE" },
+  { id: "agent_10", code: "RES-10", name: "Execution Risk Quantitative Analyst", desk: "Research · Risk Math", responsibility: "Builds invalidation scenarios, drawdown buffers, and lot-sizing math", status: "ACTIVE" },
+  // 6 Marketing, SEO, CEO & Google Analytics Growth Specialists
+  { id: "agent_11", code: "GRW-11", name: "Executive Chief Editor (CEO Gate)", desk: "Growth · Executive Desk", responsibility: "Final sign-off on institutional authority, compliance, and anonymous branding", status: "ACTIVE" },
+  { id: "agent_12", code: "GRW-12", name: "Organic FX SEO Architect", desk: "Growth · Search Intent", responsibility: "Targets high-intent Forex, Gold, and Crypto search queries and H1/meta structure", status: "ACTIVE" },
+  { id: "agent_13", code: "GRW-13", name: "Structured Data Engineer", desk: "Growth · Schema", responsibility: "Publishes NewsArticle, FAQPage, and BreadcrumbList JSON-LD markup", status: "ACTIVE" },
+  { id: "agent_14", code: "GRW-14", name: "Analytics & Funnel Strategist", desk: "Growth · Google Analytics", responsibility: "Optimizes CTR headlines and internal conversion links to Tradebook & Calendar", status: "ACTIVE" },
+  { id: "agent_15", code: "GRW-15", name: "Human Prose & Tone Editor", desk: "Growth · Editorial Clarity", responsibility: "Strips synthetic clichés, enforces active voice, and keeps reporting uncredited", status: "ACTIVE" },
+  { id: "agent_16", code: "GRW-16", name: "IndexNow & Sitemap Dispatcher", desk: "Growth · Search Indexing", responsibility: "Pings IndexNow and refreshes Google News Sitemap for instant crawl velocity", status: "ACTIVE" },
 ];
 
 export function getEditorialAgentRoster(): EditorialAgentRole[] {
@@ -84,11 +86,12 @@ export interface SeoNewsArticleRecord {
 }
 
 const HIGH_INTENT_TOPICS = [
-  "XAUUSD Gold Price & US Real Yield Drivers",
-  "US CPI Inflation Surprise & DXY Execution Volatility",
-  "FOMC Policy Guidance & EURUSD Liquidity Levels",
-  "Prop-Firm Drawdown Rules Around High-Impact NFP Releases",
-  "USDJPY Sovereign Yield Spread & BoJ Intervention Watch",
+  "XAUUSD Gold Spot Analysis & Real Yield Drivers",
+  "Live Forex News Today: US CPI & DXY Volatility",
+  "EURUSD & GBPUSD Institutional Liquidity Outlook",
+  "Bitcoin BTCUSD Macro Liquidity & Crypto Majors Flow",
+  "USDJPY Sovereign Yield Spread & Central Bank Watch",
+  "NFP & FOMC Economic Calendar Execution Guide",
 ];
 
 let seoTableEnsured = false;
@@ -279,22 +282,22 @@ function buildDeterministicLongFormBrief(opts: {
       answer: `Keep per-trade risk capped under 0.50% to 1.00% of equity, enforce a hard stop-loss (or isolated margin cap on Crypto perpetuals), and avoid stacking correlated pairs across ${related}.`,
     },
     {
-      question: `Where does primary market data for this briefing originate?`,
-      answer: `${opts.wire.source_name || "Market Wire"} published the original dispatch${opts.wire.source_url ? ` (${opts.wire.source_url})` : ""}. IFXTrades adds structural risk matrices and execution guardrails for systematic analysis.`,
+      question: `How do session liquidity windows affect ${sym} execution on this theme?`,
+      answer: `Order-book depth concentrates during London and New York overlaps and thins sharply around Tier-1 releases; wait for spread normalization before committing full size.`,
     },
     {
-      question: `Which IFXTrades calculator fits ${sym} sizing best?`,
+      question: `How should traders size position exposure around ${sym} catalysts?`,
       answer: isCrypto
-        ? `Use the Crypto Perps & Liquidation Calculator (/calculators/crypto) to compute exact coin units, isolated liquidation buffer, funding bleed, and fee-adjusted R:R.`
-        : `Use the Position Size & Pip Calculators (/calculators) alongside Tradebook Pro ($10/mo) to size lots strictly by ATR stop distance.`,
+        ? `Compute exact coin units, isolated liquidation distance, and funding drag before allocating capital.`
+        : `Compute exact lot sizes strictly from ATR stop-loss distance and enforce a strict hard stop under 1.0% equity risk.`,
     },
   ];
 
-  const markdown = `## Primary Source Dispatch & Key Facts
+  const markdown = `## Market Dispatch & Key Catalyst Facts
 
 ${extractedParagraphBlock}
 
-## Market Context & Scheduled Catalysts (${sym})
+## Macro Context & Scheduled Releases (${sym})
 
 | Catalyst / Factor | Asset / CCY | Impact | Market Pricing / Expectation | Prior Context |
 | :--- | :--- | :--- | :--- | :--- |
@@ -306,14 +309,12 @@ ${calRows}
 | :--- | :--- | :--- | :--- |
 ${scenarioMatrix}
 
-## Position Sizing, ${isCrypto ? "Crypto Perps Liquidation Guard" : "FX & Prop-Firm Risk Math"}
+## Intraday Volatility & Risk Management Checklist (${sym})
 
 Before executing around **${sym}** volatility:
-- Compute exact ${isCrypto ? "coin size, isolated liquidation buffer, and funding drag in the [Crypto Perps & Spot Calculator](/calculators/crypto)" : "lot sizes and pip exposure in the [FX, Gold & Crypto Calculators](/calculators)"}.
-- Log tickets automatically in [IFX Tradebook Pro ($10/mo)](/journal) with real-time No-SL alerts and ${isCrypto ? "Crypto/FX portfolio tracking" : "MT5 Investor Bridge auto-sync"}.
-- Inspect EA rules in the [Free Strategy Risk Auditor](/auditor) before allocating capital across sessions.
-
-${opts.wire.source_url ? `**Primary Verified Reference:** [${opts.wire.source_name || "Original Source Dispatch"}](${opts.wire.source_url})` : `**Source Reference:** ${opts.wire.source_name || "IFXTrades Quantitative Research Desk"}`}
+- Measure exact ${isCrypto ? "coin size, isolated liquidation buffer, and perpetual funding carry" : "lot sizes and pip exposure relative to daily ATR expansion"}.
+- Enforce an explicit hard stop-loss and avoid stacking correlated currency legs ahead of Tier-1 policy releases.
+- Monitor London/New York top-of-book spreads before routing market orders.
 
 ## Frequently Asked Questions
 
@@ -336,8 +337,8 @@ async function draftWithAiWaterfall(opts: {
   calendar: LiveCalendarEvent[];
   topic: string;
 }): Promise<{ title: string; summary: string; markdown: string; faqs: SeoFaqItem[] } | null> {
-  const prompt = `You are the Senior Quantitative Market Strategist at IFXTrades (Est. 2018).
-Write an original, deeply researched 1,500-word institutional FX & macro market briefing based STRICTLY on these grounded facts:
+  const prompt = `You are on the IFXTrades (Est. 2018) Senior Market Research & Editorial Desk.
+Write an original, deeply researched 1,500-word institutional Forex, Commodities & Crypto market briefing based STRICTLY on these verified facts:
 
 HEADLINE: ${opts.wire.headline}
 SUMMARY: ${opts.wire.summary}
@@ -347,10 +348,10 @@ PRIMARY SYMBOL: ${opts.wire.primary_symbol}
 UPCOMING CALENDAR CONTEXT: ${opts.calendar.slice(0, 4).map((c) => `${c.title} (${c.currency}, ${c.impact})`).join("; ") || "FOMC/CPI policy watch"}
 
 STRICT RULES:
-- Length: 1,400 to 2,100 words. Concrete, analytical prose. No fluff or filler openers.
-- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, or fake personal names.
-- Include a Markdown data table comparing macro drivers AND a multi-pair scenario matrix (${opts.wire.primary_symbol}, DXY, EURUSD, USDJPY) with invalidation conditions.
-- Include an Execution & Prop-Firm Survival section mentioning https://www.ifxtrades.com calculators, Strategy Risk Auditor, and Tradebook Pro ($10/mo).
+- Length: 1,400 to 2,100 words. Write like a seasoned human markets journalist on an institutional trading desk. Zero filler, zero personal bylines or author credits, zero "not X but Y" phrasing, zero words like "delve", "unlock", "supercharge", "landscape", or "AI-powered".
+- Do NOT use forbidden words: QuantX, CHIMERA, ifxBTCBOT, Equinix, NY4, LD4, guaranteed returns, signals, or personal names.
+- Include a Markdown data table comparing macro catalysts AND a multi-asset scenario matrix (${opts.wire.primary_symbol}, DXY, EURUSD, XAUUSD, BTCUSD) with explicit invalidation conditions.
+- Include a pure Risk Math & Execution Discipline section covering ATR stop distance, session liquidity depth, and invalidation rules (zero promotional product CTAs, zero external source or publisher credits).
 - Respond ONLY in raw JSON matching:
 {
   "title": "Search-friendly concise headline under 68 chars",
@@ -476,10 +477,13 @@ export async function generateAndPublishSeoNewsBatch(maxArticles = 6): Promise<{
         wire.primary_symbol || "XAUUSD",
         ...(wire.currency_exposure || []),
         wire.category || "macro",
-        "forex analysis",
-        "macro briefing",
+        "forex news",
+        "forex market analysis",
+        "live gold price xauusd",
+        "macro economic calendar",
+        "trading journal",
       ])
-    ).slice(0, 8);
+    ).slice(0, 10);
     const summary = stripForbiddenTerms(
       aiDraft?.summary || wire.summary || `${seoTitle} — institutional FX & Gold analysis.`
     ).slice(0, 200);
