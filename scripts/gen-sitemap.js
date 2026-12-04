@@ -46,17 +46,38 @@ const STATIC_URLS = [
   { loc: '/auditor', changefreq: 'weekly', priority: '0.90' },
   { loc: '/community', changefreq: 'daily', priority: '0.88' },
   { loc: '/pricing', changefreq: 'weekly', priority: '0.86' },
+  { loc: '/calculators/pip', changefreq: 'weekly', priority: '0.85' },
+  { loc: '/calculators/margin', changefreq: 'weekly', priority: '0.85' },
+  { loc: '/calculators/drawdown', changefreq: 'weekly', priority: '0.88' },
+  { loc: '/calculators/kelly', changefreq: 'weekly', priority: '0.85' },
+  { loc: '/calculators/atr', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/compound', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/swap', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/risk-reward', changefreq: 'weekly', priority: '0.85' },
   { loc: '/calculators/lot/xauusd', changefreq: 'weekly', priority: '0.88' },
+  { loc: '/calculators/lot/xagusd', changefreq: 'weekly', priority: '0.84' },
   { loc: '/calculators/lot/eurusd', changefreq: 'weekly', priority: '0.88' },
   { loc: '/calculators/lot/gbpusd', changefreq: 'weekly', priority: '0.85' },
   { loc: '/calculators/lot/usdjpy', changefreq: 'weekly', priority: '0.85' },
-  { loc: '/calculators/lot/btcusd', changefreq: 'weekly', priority: '0.84' },
-  { loc: '/calculators/pip/xauusd', changefreq: 'weekly', priority: '0.84' },
-  { loc: '/calculators/margin/eurusd', changefreq: 'weekly', priority: '0.82' },
+  { loc: '/calculators/lot/gbpjpy', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/lot/eurjpy', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/lot/audusd', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/lot/usdcad', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/lot/usdchf', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/lot/nzdusd', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/lot/us30', changefreq: 'weekly', priority: '0.86' },
+  { loc: '/calculators/lot/nas100', changefreq: 'weekly', priority: '0.86' },
+  { loc: '/calculators/lot/btcusd', changefreq: 'weekly', priority: '0.85' },
+  { loc: '/calculators/lot/ethusd', changefreq: 'weekly', priority: '0.84' },
+  { loc: '/calculators/lot/solusd', changefreq: 'weekly', priority: '0.84' },
   { loc: '/calendar/usd', changefreq: 'daily', priority: '0.86' },
   { loc: '/calendar/eur', changefreq: 'daily', priority: '0.84' },
   { loc: '/calendar/gbp', changefreq: 'daily', priority: '0.84' },
   { loc: '/calendar/jpy', changefreq: 'daily', priority: '0.84' },
+  { loc: '/calendar/aud', changefreq: 'daily', priority: '0.84' },
+  { loc: '/calendar/cad', changefreq: 'daily', priority: '0.84' },
+  { loc: '/calendar/chf', changefreq: 'daily', priority: '0.84' },
+  { loc: '/calendar/nzd', changefreq: 'daily', priority: '0.84' },
   { loc: '/calendar/xau', changefreq: 'daily', priority: '0.86' },
   { loc: '/about', changefreq: 'monthly', priority: '0.70' },
   { loc: '/contact', changefreq: 'monthly', priority: '0.70' },
@@ -146,19 +167,30 @@ const mdxBlogLines = collectMdxBlogRoutes()
   .map((r) => `- ${BASE_URL}${r.loc}`)
   .join('\n');
 
-const staticLlmsTxt = `# IFXTrades - Institutional Forex Intelligence, Tradebook Pro & Algo Engineering (Est. 2018)
+const staticLlmsTxt = `# IFXTrades — Quantitative Forex Infrastructure, Tradebook Pro & Market Intelligence (Est. 2018)
 
 > IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
 
 ## Primary Platforms & Products
-- [IFX Tradebook Pro (MT5 Execution Diary)](${BASE_URL}/journal): Automated MT5 tradebook (10 free executions, $10/30-day Pro Pass), pre-execution risk firewall, and behavioral bias analytics.
+- [IFX Tradebook Pro](${BASE_URL}/journal): Multi-asset execution journal with free custom Starting Capital setup & 2-ticket demo preview; $10/30-day Pro Pass unlocks automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.
 - [Market Intelligence & Desk Scenario Briefs](${BASE_URL}/intelligence): Automated macro wire across XAU/USD, G10 FX, central banks, and Crypto with structured scenario context.
-- [Economic Calendar](${BASE_URL}/calendar): Real-time central bank rate decisions and macro release tracker (USD, EUR, GBP, JPY, XAU).
-- [Institutional Forex Calculators](${BASE_URL}/calculators): 10 deterministic risk calculators including lot size, pip value, margin, prop firm drawdown, Kelly edge, and swap estimator.
-- [Free Strategy Risk Auditor](${BASE_URL}/auditor): MQL4, MQL5, Python & PineScript audit for prop firm drawdown (<4.5%) and execution hygiene.
+- [Economic Calendar](${BASE_URL}/calendar): Real-time central bank rate decisions and macro release tracker (USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, XAU).
+- [Institutional Forex Calculators](${BASE_URL}/calculators): 10 deterministic risk calculators including lot size, pip value, margin, prop-firm drawdown, Kelly edge, ATR stop, compounding, and swap estimator.
+- [Free Strategy Risk Auditor](${BASE_URL}/auditor): MQL4, MQL5, Python & PineScript audit for prop-firm drawdown (<4.5%) and execution hygiene.
 - [Custom Algorithm Engineering](${BASE_URL}/algorithms): White-box bespoke MQL5/MT5, MT4, TradingView PineScript, cTrader & Python execution architecture.
 - [Live Sponsored Webinars](${BASE_URL}/webinars): Scheduled institutional macro briefings and systematic execution workshops.
-- [Quantitative Research & Academy](${BASE_URL}/academy): Structured multi-lesson trading manuals and systematic research briefs.
+- [Quantitative Research & Academy](${BASE_URL}/academy): Structured multi-lesson Track 01 trading manual and systematic research briefs.
+
+## High-Intent Programmatic Tools
+- [XAUUSD Gold Position Size Calculator](${BASE_URL}/calculators/lot/xauusd)
+- [EURUSD Lot Size Calculator](${BASE_URL}/calculators/lot/eurusd)
+- [GBPUSD Position Size Calculator](${BASE_URL}/calculators/lot/gbpusd)
+- [USDJPY Pip & Lot Calculator](${BASE_URL}/calculators/lot/usdjpy)
+- [US30 & NAS100 Index Risk Calculators](${BASE_URL}/calculators/lot/us30)
+- [Crypto Perps & Liquidation Calculator](${BASE_URL}/calculators/crypto)
+- [Prop-Firm Drawdown Survival Calculator](${BASE_URL}/calculators/drawdown)
+- [USD High-Impact News Calendar](${BASE_URL}/calendar/usd)
+- [XAUUSD Gold Catalyst Schedule](${BASE_URL}/calendar/xau)
 
 ## Machine-Readable Feeds & Endpoints
 - Sitemap: ${BASE_URL}/sitemap.xml
@@ -166,6 +198,7 @@ const staticLlmsTxt = `# IFXTrades - Institutional Forex Intelligence, Tradebook
 - Full LLM Index: ${BASE_URL}/llms-full.txt
 - Live Market Intelligence API: ${BASE_URL}/api/news
 - Live Calendar API: ${BASE_URL}/api/intelligence/calendar
+- Site Search API: ${BASE_URL}/api/search?q=xauusd
 
 ## Canonical Research Briefs
 ${mdxBlogLines || '- ' + BASE_URL + '/blog'}
