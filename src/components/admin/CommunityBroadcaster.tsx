@@ -24,8 +24,14 @@ interface BroadcasterStatus {
   telegram: {
     configured: boolean;
     connected: boolean;
+    bot_online?: boolean;
     bot_username?: string | null;
     target_channel: string;
+    raw_target_id?: string | null;
+    target_title?: string | null;
+    source?: string;
+    needs_chat_id_resolution?: boolean;
+    auto_live?: boolean;
     status: string;
   };
   whatsapp: {
@@ -79,6 +85,8 @@ export const CommunityBroadcaster: React.FC = () => {
     "auto" | "news_wire_editor" | "market_forecast" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director"
   >("auto");
   const [runningTeam, setRunningTeam] = useState(false);
+  const [tgTargetInput, setTgTargetInput] = useState("");
+  const [savingTgConfig, setSavingTgConfig] = useState(false);
   const [teamLogs, setTeamLogs] = useState<
     Array<{
       dedup_key: string;
@@ -123,7 +131,12 @@ export const CommunityBroadcaster: React.FC = () => {
 
       if (statusRes.ok) {
         const sJson = await statusRes.json();
-        if (sJson.data) setStatus(sJson.data);
+        if (sJson.data) {
+          setStatus(sJson.data);
+          if (sJson.data.telegram?.raw_target_id) {
+            setTgTargetInput(sJson.data.telegram.raw_target_id);
+          }
+        }
       }
 
       if (histRes.ok) {
@@ -256,6 +269,63 @@ export const CommunityBroadcaster: React.FC = () => {
     }
   };
 
+  const handleTelegramConfig = async (action: "detect" | "save" | "test" | "toggle_auto", nextAutoLive?: boolean) => {
+    setSavingTgConfig(true);
+    setFeedback(null);
+    try {
+      const payload =
+        action === "detect"
+          ? { action: "detect" }
+          : action === "toggle_auto"
+            ? { action: "save", auto_live: nextAutoLive }
+            : {
+                action: action === "test" ? "test" : "save",
+                target_channel: tgTargetInput.trim(),
+                send_test: action === "test",
+              };
+      const res = await fetch("/api/broadcast/telegram-config", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAdminAuthHeaders(),
+        },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setFeedback({ type: "error", message: json.error || "Unable to update Telegram configuration." });
+        return;
+      }
+      if (action === "detect") {
+        setFeedback({
+          type: json.data?.discovered ? "success" : "error",
+          message: json.data?.message || "Detection finished.",
+        });
+      } else if (action === "test") {
+        const testSent = Boolean(json.data?.test_result?.sent);
+        setFeedback({
+          type: testSent ? "success" : "error",
+          message: testSent
+            ? `Test message sent live to ${json.data?.test_result?.target || "your Telegram group"}!`
+            : `Saved target, but test send failed: ${json.data?.test_result?.error || "Make @Ifxreal_bot an Admin in the group."}`,
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          message:
+            action === "toggle_auto"
+              ? `Telegram 24/7 Auto-Pilot is now ${nextAutoLive ? "ACTIVE (automatic)" : "PAUSED"}.`
+              : "Telegram target group saved permanently.",
+        });
+      }
+      await loadStatusAndHistory();
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err?.message || "Network error saving Telegram config." });
+    } finally {
+      setSavingTgConfig(false);
+    }
+  };
+
   // Dispatch Broadcast
   const handleDispatch = async () => {
     setDispatching(true);
@@ -346,16 +416,24 @@ export const CommunityBroadcaster: React.FC = () => {
                 <Send className="w-3.5 h-3.5 text-[#38BDF8]" /> Telegram Channel
               </span>
               <span className={`px-2 py-0.5 rounded text-[9px] font-bold ${
-                status?.telegram.connected ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
+                status?.telegram.connected
+                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                  : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
               }`}>
-                {status?.telegram.connected ? "CONNECTED" : (status?.telegram.configured ? "ONLINE" : "PENDING TOKEN")}
+                {status?.telegram.connected
+                  ? (status?.telegram.auto_live ? "AUTO 24/7" : "CONNECTED")
+                  : status?.telegram.needs_chat_id_resolution
+                    ? "NEEDS GROUP ID"
+                    : status?.telegram.configured
+                      ? "ONLINE"
+                      : "PENDING TOKEN"}
               </span>
             </div>
             <div className="text-white font-semibold text-sm">
-              {status?.telegram.bot_username || "@ifxtrades_official"}
+              {status?.telegram.bot_username || "@Ifxreal_bot"}
             </div>
-            <div className="text-[10px] text-slate-400">
-              Target: <span className="text-[#38BDF8]">{status?.telegram.target_channel || "@ifxtrades_official"}</span>
+            <div className="text-[10px] text-slate-400 truncate">
+              Target: <span className="text-[#38BDF8]">{status?.telegram.target_channel || "Add Group ID below"}</span>
             </div>
           </div>
 
@@ -431,21 +509,83 @@ export const CommunityBroadcaster: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-xs font-mono font-bold text-[#D4AF37] uppercase tracking-widest flex items-center gap-2">
-                  <Radio className="w-4 h-4" /> Autonomous Telegram Management Team
+                  <Radio className="w-4 h-4" /> Autonomous Telegram Master Team (24/7 Auto-Pilot)
                 </h3>
                 <p className="mt-1 text-xs text-slate-400">
-                  Rotates across breaking Forex/Gold/Crypto headlines, T-15m Tier-1 Economic Calendar risk alerts, cross-asset tape, and mid-session Tradebook Pro &amp; Custom EA promos.
+                  No manual publish button needed when Auto-Pilot is ON. Posts crisp 1-line serious breaking headlines + short brief, T-15m Tier-1 calendar warnings, market forecasts, and WhatsApp relays automatically.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleRunTelegramTeam()}
-                disabled={runningTeam}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#06080D] hover:bg-[#e5c452] disabled:opacity-50 cursor-pointer"
-              >
-                {runningTeam ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
-                <span>{runningTeam ? "Dispatching..." : "Run Telegram Team Cycle"}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleTelegramConfig("toggle_auto", !(status?.telegram?.auto_live ?? true))}
+                  disabled={savingTgConfig}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-mono font-bold cursor-pointer ${
+                    (status?.telegram?.auto_live ?? true)
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                      : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>{(status?.telegram?.auto_live ?? true) ? "Auto-Pilot: ON" : "Auto-Pilot: PAUSED"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleRunTelegramTeam()}
+                  disabled={runningTeam}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#06080D] hover:bg-[#e5c452] disabled:opacity-50 cursor-pointer"
+                >
+                  {runningTeam ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+                  <span>{runningTeam ? "Posting..." : "Post Now"}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl border p-4 space-y-2.5 ${
+              status?.telegram?.needs_chat_id_resolution
+                ? "border-amber-500/35 bg-amber-500/[0.06]"
+                : "border-white/10 bg-[#06080D]/80"
+            }`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#F8FAFC]">
+                  {status?.telegram?.needs_chat_id_resolution
+                    ? "Connect Your Telegram Group Once (No Coding Needed)"
+                    : `Connected Group Target: ${status?.telegram?.target_channel || "Ready"}`}
+                </span>
+                <span className="font-mono text-[10px] text-[#38BDF8]">
+                  Bot: {status?.telegram?.bot_username || "@Ifxreal_bot"}
+                </span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-300">
+                Invite links (t.me/+...) cannot receive automatic bot posts directly. In Telegram: (1) Make <strong className="text-white">{status?.telegram?.bot_username || "@Ifxreal_bot"}</strong> an Admin in your group and post one message, then click <strong className="text-[#D4AF37]">Auto-Detect Group</strong> — or copy any message link inside the group (<code className="text-[#38BDF8]">t.me/c/...</code>) and paste it below.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={tgTargetInput}
+                  onChange={(e) => setTgTargetInput(e.target.value)}
+                  placeholder="Paste -100... ID, @channel, or t.me/c/... link"
+                  className="flex-1 rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleTelegramConfig("detect")}
+                    disabled={savingTgConfig}
+                    className="rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-2 text-[11px] font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25 disabled:opacity-50 cursor-pointer"
+                  >
+                    Auto-Detect Group
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleTelegramConfig("test")}
+                    disabled={savingTgConfig || !tgTargetInput.trim()}
+                    className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50 cursor-pointer"
+                  >
+                    Save &amp; Test Send
+                  </button>
+                </div>
+              </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
               {([

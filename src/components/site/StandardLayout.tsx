@@ -10,6 +10,7 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 import { ScrollToTop } from "../ScrollToTop";
 import { GlobalAuthModal } from "../auth/GlobalAuthModal";
 import { tracker } from "../../core/tracker";
+import { fetchPublicSiteConfigShared } from "../../lib/siteConfigCache";
 
 export const TelemetryBeacon: React.FC = () => {
   const location = useLocation();
@@ -140,12 +141,9 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     let active = true;
     const loadSiteConfig = async () => {
       try {
-        const res = await fetch("/api/public/site-config", {
-          headers: { Accept: "application/json" },
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        const banner = json?.data?.emergency_banner;
+        const data = await fetchPublicSiteConfigShared();
+        if (!data) return;
+        const banner = data.emergency_banner;
         if (!active || !banner || !banner.enabled || !String(banner.message || "").trim()) return;
         const dismissKey = `ifx_banner_dismiss_${String(banner.message).slice(0, 32)}`;
         try {

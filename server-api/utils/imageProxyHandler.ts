@@ -3,8 +3,8 @@ import net from "node:net";
 import type { Request, Response } from "express";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB safety cap
-const MAX_REDIRECT_HOPS = 3;
-const FETCH_TIMEOUT_MS = 7000;
+const MAX_REDIRECT_HOPS = 2;
+const FETCH_TIMEOUT_MS = 2600;
 
 const BROWSER_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -262,8 +262,12 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
       return;
     }
 
-    // Attempt 1: Direct fetch with realistic browser headers + origin referer
-    let payload = await fetchImageFollowingSafeRedirects(safeUrl, {
+    // Attempt 1: Fast race direct publisher fetch against wsrv CDN WebP optimizer so slow CDNs never stall mobile pages
+    const wsrvCandidate = await validatePublicHttpsUrl(
+      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=960&output=webp&q=82`
+    );
+
+    const directAttempt = fetchImageFollowingSafeRedirects(safeUrl, {
       "User-Agent": BROWSER_USER_AGENT,
       Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
       "Accept-Language": "en-US,en;q=0.9",
@@ -273,26 +277,13 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
       "Sec-Fetch-Site": "same-origin",
     }).catch(() => null);
 
-    // Attempt 2: Retry without Referer for CDNs that block cross-site referers differently
-    if (!payload) {
-      payload = await fetchImageFollowingSafeRedirects(safeUrl, {
-        "User-Agent": BROWSER_USER_AGENT,
-        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-      }).catch(() => null);
-    }
+    let payload = await directAttempt;
 
-    // Attempt 3: Edge CDN fallback via wsrv.nl when publisher WAF blocks datacenter IPs
-    if (!payload) {
-      const wsrvSafe = await validatePublicHttpsUrl(
-        `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&output=webp&q=85`
-      );
-      if (wsrvSafe) {
-        payload = await fetchImageFollowingSafeRedirects(wsrvSafe, {
-          "User-Agent": BROWSER_USER_AGENT,
-          Accept: "image/webp,image/avif,image/*,*/*;q=0.8",
-        }).catch(() => null);
-      }
+    if (!payload && wsrvCandidate) {
+      payload = await fetchImageFollowingSafeRedirects(wsrvCandidate, {
+        "User-Agent": BROWSER_USER_AGENT,
+        Accept: "image/webp,image/avif,image/*,*/*;q=0.8",
+      }).catch(() => null);
     }
 
     if (!payload) {
@@ -301,7 +292,7 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
     }
 
     res.setHeader("Content-Type", payload.contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);

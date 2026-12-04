@@ -395,7 +395,7 @@ async function resolveImagesForPage(items: InternalDraftMacroNews[]): Promise<Ma
             PUBLIC_DESK_ATTRIBUTION,
             usedImageUrls
           ).catch(() => null),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1800)),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 550)),
         ]);
         if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
           finalImageUrl = toProxiedImageUrl(unsplash.imageUrl);
@@ -766,7 +766,7 @@ export class MacroNewsController {
     try {
       const wireFastRace = Promise.race([
         refreshFreeNewsWire(false),
-        new Promise<WireItem[]>((resolve) => setTimeout(() => resolve([]), 2800)),
+        new Promise<WireItem[]>((resolve) => setTimeout(() => resolve([]), 1100)),
       ]);
       const [seoOutcome, wireOutcome, archiveOutcome, supabaseOutcome] = await Promise.allSettled([
         listPublishedSeoNewsArticles(100),
@@ -857,7 +857,7 @@ export class MacroNewsController {
       // Parallel image resolution ONLY for the paginated slice
       const finalItems = await resolveImagesForPage(sliced);
 
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=1800");
       res.status(200).json({
         success: true,
         count: finalItems.length,

@@ -431,11 +431,30 @@ export const SiteControlManager: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
-                Analytics, Meta Pixel, Google Ads &amp; Search Indexing
+                Google Analytics, Meta Pixel &amp; Search Indexing (Plain Control)
               </div>
-              <p className="text-[11px] text-slate-400">
-                Configure live GA4 Measurement ID, Meta Pixel ID, Google Ads tag, and Search Console verification across every route &amp; funnel event.
+              <p className="text-[11px] text-slate-300 mt-1">
+                Google Analytics 4 is already live on every page. Below is optional: add your Facebook/Meta Pixel ID or Google Search Console code, then click Save Changes above.
               </p>
+              <div className="mt-2 flex flex-wrap gap-2 font-mono text-[10px]">
+                <span className="rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 text-emerald-300 font-bold">
+                  GA4 Active: {analyticsCfg.ga4_measurement_id || "G-GK6Z1JKXS4"}
+                </span>
+                <span
+                  className={`rounded-md border px-2.5 py-1 font-bold ${
+                    analyticsCfg.meta_pixel_id.trim()
+                      ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/15 bg-white/5 text-slate-300"
+                  }`}
+                >
+                  {analyticsCfg.meta_pixel_id.trim()
+                    ? `Meta Pixel Live: ${analyticsCfg.meta_pixel_id}`
+                    : "Meta Pixel: Not Set (Optional)"}
+                </span>
+                <span className="rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-1 text-[#38BDF8] font-bold">
+                  558 Sitemap URLs Ready
+                </span>
+              </div>
             </div>
             <button
               type="button"

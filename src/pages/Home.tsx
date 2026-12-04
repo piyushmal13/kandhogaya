@@ -12,7 +12,8 @@ import {
   Video,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
-import { proxyNewsImage } from "../utils/newsImageProxy";
+import { proxyNewsImage, getCategoryCoverImage } from "../utils/newsImageProxy";
+import { fetchPublicSiteConfigShared, fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
@@ -183,14 +184,11 @@ export const Home: React.FC = () => {
   useEffect(() => {
     let active = true;
 
-    fetch("/api/public/site-config")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (active && json?.data?.homepage) {
-          setCms((prev) => ({ ...prev, ...json.data.homepage }));
-        }
-      })
-      .catch(() => { });
+    void fetchPublicSiteConfigShared().then((cfg) => {
+      if (active && cfg?.homepage) {
+        setCms((prev) => ({ ...prev, ...cfg.homepage }));
+      }
+    });
 
     fetch("/api/intelligence/calendar")
       .then((res) => (res.ok ? res.json() : []))
@@ -220,10 +218,9 @@ export const Home: React.FC = () => {
       })
       .catch(() => { });
 
-    fetch("/api/webinars")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        const list = Array.isArray(json?.data) ? (json.data as HomeWebinarItem[]) : [];
+    fetchPublicWebinarsShared()
+      .then((rawList) => {
+        const list = Array.isArray(rawList) ? (rawList as HomeWebinarItem[]) : [];
         const now = Date.now();
         const eligible = list.filter((w) => {
           const st = (w.status || "").toLowerCase();
@@ -627,16 +624,18 @@ export const Home: React.FC = () => {
                       >
                         <img
                           src={
-                            proxyNewsImage(leadNews.imageUrl) ||
-                            buildHomeNewsCoverUrl(leadNews.headline, leadNews.category, leadNews.source)
+                            proxyNewsImage(leadNews.imageUrl, leadNews.category, leadNews.headline) ||
+                            getCategoryCoverImage(leadNews.category, leadNews.headline)
                           }
                           alt={leadNews.headline}
+                          loading="eager"
+                          decoding="async"
+                          fetchPriority="high"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
-                            e.currentTarget.src = buildHomeNewsCoverUrl(
-                              leadNews.headline,
+                            e.currentTarget.src = getCategoryCoverImage(
                               leadNews.category,
-                              leadNews.source
+                              leadNews.headline
                             );
                           }}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -680,16 +679,17 @@ export const Home: React.FC = () => {
                       >
                         <img
                           src={
-                            proxyNewsImage(item.imageUrl) ||
-                            buildHomeNewsCoverUrl(item.headline, item.category, item.source)
+                            proxyNewsImage(item.imageUrl, item.category, item.headline) ||
+                            getCategoryCoverImage(item.category, item.headline)
                           }
                           alt={item.headline}
+                          loading="eager"
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
-                            e.currentTarget.src = buildHomeNewsCoverUrl(
-                              item.headline,
+                            e.currentTarget.src = getCategoryCoverImage(
                               item.category,
-                              item.source
+                              item.headline
                             );
                           }}
                           className="h-20 w-28 shrink-0 rounded-lg object-cover bg-[#0C1426]"

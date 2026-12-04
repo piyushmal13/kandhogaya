@@ -879,6 +879,7 @@ app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
 app.get("/api/broadcast/telegram-team", BroadcastController.getTeamHistory);
 app.post("/api/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
+app.post("/api/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
 app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);

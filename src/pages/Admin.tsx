@@ -389,8 +389,22 @@ export const Admin: React.FC = () => {
       if (liveToken) {
         sessionStorage.setItem("ifx_admin_jwt", liveToken);
       }
-      const res = await fetch("/api/admin/session", { headers: getAdminAuthHeaders() });
-      const json = await res.json().catch(() => null);
+      let res = await fetch("/api/admin/session", { headers: getAdminAuthHeaders() });
+      let json = await res.json().catch(() => null);
+
+      // Mobile wake / stale JWT recovery: refresh Supabase session once and retry
+      if ((!res.ok || !json?.data?.authorized) && liveToken) {
+        const { data: refreshed } = await supabase.auth
+          .refreshSession()
+          .catch(() => ({ data: { session: null } }));
+        const freshToken = refreshed?.session?.access_token || "";
+        if (freshToken && freshToken !== liveToken) {
+          sessionStorage.setItem("ifx_admin_jwt", freshToken);
+          res = await fetch("/api/admin/session", { headers: getAdminAuthHeaders() });
+          json = await res.json().catch(() => null);
+        }
+      }
+
       if (res.ok && json?.data) {
         setSessionInfo({
           checked: true,
@@ -530,29 +544,29 @@ export const Admin: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#06080D] text-[#F8FAFC]">
       {/* Top Bar */}
-      <div className="border-b border-white/[0.06] bg-[#0D121D] px-4 py-4 sm:px-6 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="font-bold text-sm tracking-tight text-white">IFX<span className="text-[#D4AF37]">Trades</span></span>
+      <div className="border-b border-white/[0.06] bg-[#0D121D] px-3 py-3 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          <span className="font-bold text-sm tracking-tight text-white shrink-0">IFX<span className="text-[#D4AF37]">Trades</span></span>
           <span className="text-white/20">|</span>
-          <span className="font-mono text-xs text-white/60 uppercase tracking-wider truncate">
+          <span className="font-mono text-[10px] sm:text-xs text-white/60 uppercase tracking-wider truncate">
             {sessionInfo.email || "Authenticated desk seat"} · {sessionInfo.role}
           </span>
         </div>
-        <button onClick={() => void logout()} className="flex items-center gap-1.5 text-xs font-mono text-white/50 hover:text-white transition-colors shrink-0 cursor-pointer">
+        <button onClick={() => void logout()} className="flex items-center gap-1.5 text-xs font-mono text-white/60 hover:text-white transition-colors shrink-0 cursor-pointer px-2 py-1 rounded-lg border border-white/10 lg:border-0">
           <LogOut className="w-3.5 h-3.5" /> Sign Out
         </button>
       </div>
 
       <div className="flex min-h-[calc(100vh-57px)] flex-col lg:flex-row">
-        {/* Sidebar */}
-        <nav aria-label="Admin sections" className="flex w-full shrink-0 gap-1 overflow-x-auto border-b border-white/[0.06] bg-[#0D121D] p-2 sm:p-3 lg:w-52 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-4">
+        {/* Sidebar (Swipeable horizontal bar on mobile, fixed rail on desktop) */}
+        <nav aria-label="Admin sections" className="flex w-full shrink-0 gap-1.5 overflow-x-auto border-b border-white/[0.06] bg-[#0D121D] px-3 py-2.5 lg:w-56 lg:flex-col lg:overflow-visible lg:border-b-0 lg:border-r lg:p-4">
           {TABS.map(t => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`w-full shrink-0 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all ${tab === t.id
-                ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/25"
-                : "text-white/50 hover:text-white/80 hover:bg-white/[0.04]"
+              className={`w-auto lg:w-full shrink-0 whitespace-nowrap flex items-center gap-2 px-3 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${tab === t.id
+                ? "bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/35"
+                : "text-white/60 hover:text-white/90 hover:bg-white/[0.04] border border-transparent"
                 }`}
             >
               {t.icon}{t.label}

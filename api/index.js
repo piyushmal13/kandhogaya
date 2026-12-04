@@ -1063,6 +1063,9 @@ function computeMessageQualityScore(rec) {
 function isDuplicateSocialHeadline(records, dedupKey, headline, windowHours = 48) {
   const cutoffMs = Date.now() - windowHours * 60 * 60 * 1e3;
   for (const item of records) {
+    if (!item.telegram_sent && !item.whatsapp_sent) {
+      continue;
+    }
     if (item.dedup_key === dedupKey) {
       return { duplicate: true, reason: `exact_key:${dedupKey}` };
     }
@@ -12855,26 +12858,144 @@ async function ensureTelegramTeamTable() {
     return null;
   }
 }
-async function resolveTelegramChatId(token, requestedTarget) {
-  const cleanTarget = (requestedTarget || "").trim();
-  if (cleanTarget && (/^-?\d+$/.test(cleanTarget) || /^@[A-Za-z0-9_]{4,}$/.test(cleanTarget) && !cleanTarget.includes("+"))) {
-    return { chatId: cleanTarget };
+var TELEGRAM_SETTINGS_KEY = "ifx_telegram_settings_v1";
+var cachedTgSettings = null;
+function normalizeTelegramTargetInput(raw) {
+  const clean = (raw || "").trim();
+  if (!clean)
+    return "";
+  if (/^-?\d+$/.test(clean))
+    return clean;
+  if (/^@[A-Za-z0-9_]{4,}$/.test(clean))
+    return clean;
+  const webHash = clean.match(/#(-?\d{6,})/);
+  if (webHash?.[1])
+    return webHash[1];
+  const privatePost = clean.match(/t\.me\/c\/(\d+)(?:\/\d+)?/i);
+  if (privatePost?.[1])
+    return `-100${privatePost[1]}`;
+  if (/t\.me\/(?:\+|joinchat\/)/i.test(clean)) {
+    return "";
   }
+  const publicUrl = clean.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{4,})(?:[/?#].*)?$/i);
+  if (publicUrl?.[1] && publicUrl[1].toLowerCase() !== "c") {
+    return `@${publicUrl[1]}`;
+  }
+  return "";
+}
+async function readSavedTelegramSettings(forceRefresh = false) {
+  if (!forceRefresh && cachedTgSettings && Date.now() < cachedTgSettings.expiresAt) {
+    return cachedTgSettings.value;
+  }
+  const fallback = {
+    target_chat_id: "",
+    target_title: null,
+    auto_live: process.env.BROADCAST_AUTO_LIVE !== "false",
+    updated_at: null
+  };
+  if (!supabaseAdmin)
+    return fallback;
   try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=20`, { signal: AbortSignal.timeout(3500) });
-    const json = await res.json();
-    if (json.ok && Array.isArray(json.result) && json.result.length > 0) {
-      for (let i = json.result.length - 1; i >= 0; i--) {
-        const u = json.result[i];
-        const chat = u.message?.chat || u.channel_post?.chat || u.my_chat_member?.chat;
-        if (chat && chat.id) {
-          return { chatId: String(chat.id), title: chat.title || chat.username };
-        }
-      }
+    const { data, error } = await supabaseAdmin.from("site_settings").select("value").eq("key", TELEGRAM_SETTINGS_KEY).maybeSingle();
+    if (!error && data?.value && typeof data.value === "object") {
+      const val = data.value;
+      const resolved = {
+        target_chat_id: normalizeTelegramTargetInput(String(val.target_chat_id || "")),
+        target_title: typeof val.target_title === "string" ? val.target_title : null,
+        auto_live: typeof val.auto_live === "boolean" ? val.auto_live : fallback.auto_live,
+        updated_at: typeof val.updated_at === "string" ? val.updated_at : null
+      };
+      cachedTgSettings = { expiresAt: Date.now() + 15e3, value: resolved };
+      return resolved;
     }
   } catch {
   }
-  return { chatId: cleanTarget || "@Ifxreal_bot" };
+  return fallback;
+}
+async function saveTelegramSettings(partial) {
+  const prev = await readSavedTelegramSettings(true);
+  const next = {
+    target_chat_id: partial.target_chat_id !== void 0 ? normalizeTelegramTargetInput(partial.target_chat_id) : prev.target_chat_id,
+    target_title: partial.target_title !== void 0 ? partial.target_title : prev.target_title,
+    auto_live: partial.auto_live !== void 0 ? partial.auto_live : prev.auto_live,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  cachedTgSettings = { expiresAt: Date.now() + 15e3, value: next };
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin.from("site_settings").upsert({ key: TELEGRAM_SETTINGS_KEY, value: next }, { onConflict: "key" });
+    } catch {
+    }
+  }
+  return next;
+}
+function toSingleLineSeriousHeadline(raw, maxLen = 120) {
+  const cleaned = sanitizeEditorialText(raw || "", maxLen + 40).replace(/\s+/g, " ").replace(/^(breaking|urgent|alert|news)\s*[:\-–—|]+\s*/i, "").trim();
+  if (cleaned.length <= maxLen)
+    return cleaned;
+  const sliced = cleaned.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  return `${(lastSpace > 45 ? sliced.slice(0, lastSpace) : sliced).trim()}\u2026`;
+}
+async function resolveTelegramChatId(token, requestedTarget, options) {
+  const normalizedRequest = normalizeTelegramTargetInput(requestedTarget || "");
+  if (!options?.forceDiscover && normalizedRequest) {
+    return { chatId: normalizedRequest, source: "override" };
+  }
+  const saved = await readSavedTelegramSettings();
+  const normalizedEnv = normalizeTelegramTargetInput(process.env.TELEGRAM_CHANNEL_ID || "");
+  if (!options?.forceDiscover && saved.target_chat_id) {
+    return {
+      chatId: saved.target_chat_id,
+      title: saved.target_title || void 0,
+      source: "crm_saved"
+    };
+  }
+  if (!options?.forceDiscover && normalizedEnv) {
+    return { chatId: normalizedEnv, source: "env" };
+  }
+  if (token && token.includes(":")) {
+    try {
+      const res = await fetch(
+        `https://api.telegram.org/bot${token}/getUpdates?limit=30&allowed_updates=${encodeURIComponent(JSON.stringify(["message", "channel_post", "my_chat_member", "chat_member"]))}`,
+        { signal: AbortSignal.timeout(4e3) }
+      );
+      const json = await res.json();
+      if (json.ok && Array.isArray(json.result) && json.result.length > 0) {
+        let fallbackPrivate = null;
+        for (let i = json.result.length - 1; i >= 0; i--) {
+          const u = json.result[i];
+          const chat = u.message?.chat || u.channel_post?.chat || u.my_chat_member?.chat || u.chat_member?.chat;
+          if (!chat?.id)
+            continue;
+          const chatType = String(chat.type || "").toLowerCase();
+          const chatTitle = String(chat.title || chat.username || "").trim() || void 0;
+          if (chatType === "supergroup" || chatType === "channel" || chatType === "group") {
+            await saveTelegramSettings({
+              target_chat_id: String(chat.id),
+              target_title: chatTitle || null
+            });
+            return { chatId: String(chat.id), title: chatTitle, source: "get_updates" };
+          }
+          if (!fallbackPrivate) {
+            fallbackPrivate = { chatId: String(chat.id), title: chatTitle };
+          }
+        }
+        if (fallbackPrivate && options?.forceDiscover) {
+          return { chatId: fallbackPrivate.chatId, title: fallbackPrivate.title, source: "get_updates" };
+        }
+      }
+    } catch {
+    }
+  }
+  if (saved.target_chat_id) {
+    return { chatId: saved.target_chat_id, title: saved.target_title || void 0, source: "crm_saved" };
+  }
+  if (normalizedEnv) {
+    return { chatId: normalizedEnv, source: "env" };
+  }
+  const rawDisplay = (requestedTarget || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "").trim();
+  return { chatId: rawDisplay, source: "unresolved" };
 }
 var BroadcastController = class _BroadcastController {
   /**
@@ -13066,14 +13187,25 @@ ${cta}`
   static async getStatus(req, res) {
     try {
       const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-      const tgChannel = (req.query.target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+      const hasValidTokenFormat = Boolean(cleanToken && cleanToken.includes(":"));
+      const requestedTarget = req.query.target_override || "";
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
       let telegramBotValid = false;
       let telegramBotUsername = "";
-      let autoDiscoveredChat = "";
-      if (cleanToken && cleanToken.includes(":")) {
+      let savedSettings = {
+        target_chat_id: "",
+        target_title: null,
+        auto_live: process.env.BROADCAST_AUTO_LIVE !== "false",
+        updated_at: null
+      };
+      let resolvedTarget = {
+        chatId: (requestedTarget || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "").trim(),
+        source: "unresolved"
+      };
+      if (hasValidTokenFormat) {
+        savedSettings = await readSavedTelegramSettings();
         try {
           const checkRes = await fetch(`https://api.telegram.org/bot${cleanToken}/getMe`, { signal: AbortSignal.timeout(3e3) });
           const json = await checkRes.json();
@@ -13081,13 +13213,15 @@ ${cta}`
             telegramBotValid = true;
             telegramBotUsername = json.result.username;
           }
-          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
-          if (resolved.chatId && !resolved.chatId.startsWith("http")) {
-            autoDiscoveredChat = resolved.title ? `${resolved.title} (${resolved.chatId})` : resolved.chatId;
-          }
         } catch {
         }
+        resolvedTarget = await resolveTelegramChatId(cleanToken, requestedTarget || void 0);
       }
+      const fallbackDisplay = (savedSettings.target_chat_id || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+      const resolvedIsPostable = Boolean(
+        resolvedTarget.chatId && !resolvedTarget.chatId.startsWith("http") && (/^-?\d+$/.test(resolvedTarget.chatId) || /^@[A-Za-z0-9_]{4,}$/.test(resolvedTarget.chatId))
+      );
+      const displayTarget = resolvedIsPostable ? resolvedTarget.title ? `${resolvedTarget.title} (${resolvedTarget.chatId})` : resolvedTarget.chatId : fallbackDisplay;
       let lastBroadcast = null;
       try {
         const { supabase: readSupabase } = await Promise.resolve().then(() => (init_supabase2(), supabase_exports2));
@@ -13101,10 +13235,16 @@ ${cta}`
         data: {
           telegram: {
             configured: !!cleanToken,
-            connected: telegramBotValid,
+            connected: telegramBotValid && resolvedIsPostable,
+            bot_online: telegramBotValid,
             bot_username: telegramBotUsername ? `@${telegramBotUsername}` : null,
-            target_channel: autoDiscoveredChat || tgChannel,
-            status: cleanToken ? telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING" : "MISSING_BOT_TOKEN"
+            target_channel: displayTarget,
+            raw_target_id: resolvedIsPostable ? resolvedTarget.chatId : null,
+            target_title: resolvedTarget.title || savedSettings.target_title || null,
+            source: resolvedTarget.source,
+            needs_chat_id_resolution: !resolvedIsPostable,
+            auto_live: savedSettings.auto_live && process.env.BROADCAST_AUTO_LIVE !== "false",
+            status: !cleanToken ? "MISSING_BOT_TOKEN" : !resolvedIsPostable ? "GROUP_ID_REQUIRED" : telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING"
           },
           whatsapp: {
             configured: !!(waPhoneId && waToken) || !!n8nWebhook,
@@ -13237,46 +13377,54 @@ ${cta}`
       });
       const results = {};
       const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-      const tgChannel = (target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+      const tgChannel = (target_override || "").trim();
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
       if (channel === "ALL" || channel === "TELEGRAM") {
         if (cleanToken && cleanToken.includes(":")) {
-          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
+          const resolved = await resolveTelegramChatId(cleanToken, tgChannel || void 0);
           const finalChatId = resolved.chatId;
-          try {
-            const tgRes = await fetch(`https://api.telegram.org/bot${cleanToken}/sendMessage`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                chat_id: finalChatId,
-                text: formatted.telegram,
-                parse_mode: "HTML",
-                disable_web_page_preview: false
-              }),
-              signal: AbortSignal.timeout(6e3)
-            });
-            const tgJson = await tgRes.json();
-            if (tgJson.ok) {
-              results.telegram = {
-                sent: true,
-                message_id: String(tgJson.result?.message_id),
-                target: finalChatId
-              };
-            } else {
+          if (!finalChatId || finalChatId.startsWith("http")) {
+            results.telegram = {
+              sent: false,
+              error: "Invite links (t.me/+...) cannot receive Bot API posts directly. Open the Autonomous Telegram setup box to save your numeric group ID (-100...), @channel handle, or message link (t.me/c/...).",
+              target: finalChatId
+            };
+          } else {
+            try {
+              const tgRes = await fetch(`https://api.telegram.org/bot${cleanToken}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  chat_id: finalChatId,
+                  text: formatted.telegram,
+                  parse_mode: "HTML",
+                  disable_web_page_preview: false
+                }),
+                signal: AbortSignal.timeout(6e3)
+              });
+              const tgJson = await tgRes.json();
+              if (tgJson.ok) {
+                results.telegram = {
+                  sent: true,
+                  message_id: String(tgJson.result?.message_id),
+                  target: finalChatId
+                };
+              } else {
+                results.telegram = {
+                  sent: false,
+                  error: `${tgJson.description || "Telegram API rejected message"}. (Target: ${finalChatId}). If targeting a group, ensure @Ifxreal_bot is added as Administrator to your group with 'Post Messages' permission.`,
+                  target: finalChatId
+                };
+              }
+            } catch (err) {
               results.telegram = {
                 sent: false,
-                error: `${tgJson.description || "Telegram API rejected message"}. (Target: ${finalChatId}). If targeting a group, ensure @Ifxreal_bot is added as Administrator to your group with 'Post Messages' permission.`,
+                error: err.message || "Telegram network dispatch failed",
                 target: finalChatId
               };
             }
-          } catch (err) {
-            results.telegram = {
-              sent: false,
-              error: err.message || "Telegram network dispatch failed",
-              target: finalChatId
-            };
           }
         } else if (n8nWebhook) {
           try {
@@ -13286,7 +13434,7 @@ ${cta}`
               body: JSON.stringify({
                 event: "broadcast.dispatch",
                 channel: "TELEGRAM",
-                target: tgChannel,
+                target: tgChannel || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl,
                 text: formatted.telegram,
                 type,
                 timestamp: (/* @__PURE__ */ new Date()).toISOString()
@@ -13600,6 +13748,21 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
     const requestedRole = options.role || "auto";
     const force = Boolean(options.force);
     const dryRun = Boolean(options.dryRun);
+    if (options.respectAutoSetting && !force) {
+      const savedSettings = await readSavedTelegramSettings();
+      if (process.env.BROADCAST_AUTO_LIVE === "false" || !savedSettings.auto_live) {
+        return {
+          role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+          dedup_key: `paused:${(/* @__PURE__ */ new Date()).toISOString().slice(0, 13)}`,
+          asset_scope: "ALL",
+          headline: "Auto-Pilot paused by CRM setting",
+          telegram_html: "",
+          dispatched: false,
+          skipped_duplicate: false,
+          telegram: { skipped: "auto_pilot_paused" }
+        };
+      }
+    }
     const client = await ensureTelegramTeamTable();
     const recentKeys = /* @__PURE__ */ new Set();
     let lastRole = null;
@@ -13608,15 +13771,17 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       fetchTelegramMemberCount()
     ]);
     for (const item of socialMemory) {
-      if (item.dedup_key)
+      if (item.dedup_key && (item.telegram_sent || item.whatsapp_sent)) {
         recentKeys.add(item.dedup_key);
-      if (!lastRole && item.role)
+      }
+      if (!lastRole && item.role && (item.telegram_sent || item.whatsapp_sent)) {
         lastRole = item.role;
+      }
     }
     if (client) {
       try {
         const prev = await client.execute(
-          `SELECT dedup_key, role FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 60`
+          `SELECT dedup_key, role FROM crm_telegram_team_logs WHERE status = 'sent' ORDER BY sent_at DESC LIMIT 60`
         );
         for (const r of prev.rows || []) {
           if (r.dedup_key)
@@ -13680,14 +13845,14 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
+    } else if (cleanWire.length > 0 && (cleanWire[0].impact === "high" || lastRole !== "news_wire_editor")) {
+      selectedRole = "news_wire_editor";
     } else if (lastRole === "news_wire_editor") {
       selectedRole = "market_forecast";
     } else if (lastRole === "market_forecast") {
       selectedRole = "multi_market_pulse";
     } else if (lastRole === "multi_market_pulse") {
       selectedRole = "commercial_desk_director";
-    } else if (lastRole === "commercial_desk_director") {
-      selectedRole = "news_wire_editor";
     } else {
       selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "market_forecast";
     }
@@ -13843,30 +14008,33 @@ ${promo.line}`;
       if (topWire) {
         dedupKey = `wire:${topWire.id}`;
         assetScope = topWire.primary_symbol || "MACRO";
-        headline = sanitizeEditorialText(topWire.headline, 180);
-        const summary = sanitizeEditorialText(topWire.summary || headline, 360);
+        headline = toSingleLineSeriousHeadline(topWire.headline, 122);
+        const impactTag = (topWire.impact || "high").toUpperCase();
+        const briefSummary = sanitizeEditorialText(
+          topWire.summary && topWire.summary.trim().length > 32 ? topWire.summary : `${topWire.headline}. Desk tracking liquidity sensitivity and yield spillover across ${assetScope}.`,
+          340
+        );
         const articleBaseUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
         const tgUrl = withSocialUtm(articleBaseUrl, "telegram");
         const waUrl = withSocialUtm(articleBaseUrl, "whatsapp");
-        const hookHeader = adaptiveStrategy.escalateIntensity ? `BREAKING MARKET CATALYST \xB7 ${escapeTgHtml(topWire.primary_symbol || "MACRO")}` : `MARKET DESK BRIEF \xB7 ${escapeTgHtml(topWire.primary_symbol || "MACRO")}`;
+        const urgentPrefix = impactTag === "HIGH" || adaptiveStrategy.escalateIntensity ? "\u{1F6A8}" : "\u26A1";
         htmlBody = [
-          `<b>${hookHeader} (${escapeTgHtml(topWire.impact.toUpperCase())})</b>`,
+          `${urgentPrefix} <b>${escapeTgHtml(assetScope)} | ${escapeTgHtml(impactTag)}: ${escapeTgHtml(headline)}</b>`,
           ``,
-          `<b>${escapeTgHtml(headline)}</b>`,
+          `${escapeTgHtml(briefSummary)}`,
           ``,
-          `${escapeTgHtml(summary)}`,
-          ``,
-          `<b>Source:</b> ${escapeTgHtml(topWire.source_name || "Market Wire")} \xB7 Full Analysis: ${tgUrl}`,
-          `${escapeTgHtml(promo.line)}`
+          `<i>${escapeTgHtml(topWire.source_name || "IFX Macro Wire")}</i> \xB7 <a href="${tgUrl}">Full Desk Brief &rarr;</a>`
         ].join("\n");
         linkedinText = `${headline}
 
-${summary}
+${briefSummary}
 
 Read briefing: ${articleBaseUrl}`;
-        whatsappText = `*${headline}*
-${summary}
-Read more: ${waUrl}`;
+        whatsappText = `*${assetScope} [${impactTag}]: ${headline}*
+
+${briefSummary}
+
+Full Brief: ${waUrl}`;
       } else {
         const brief = await generateHumanDeskBrief("Forex Majors, XAUUSD Gold & Crypto BTC/ETH Market Briefing");
         dedupKey = `brief:${todayKey}:${Math.floor(Date.now() / (1e3 * 60 * 90))}`;
@@ -14052,10 +14220,11 @@ ${escapeTgHtml(promo.line)}`;
       return;
     }
     try {
-      const explicitDisabled = process.env.BROADCAST_AUTO_LIVE === "false";
+      const savedTgSettings = await readSavedTelegramSettings();
+      const explicitDisabled = process.env.BROADCAST_AUTO_LIVE === "false" || !savedTgSettings.auto_live;
       const hasTelegramToken = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
       const forceLive = process.env.BROADCAST_AUTO_LIVE === "true" || req.query.live === "true";
-      if (explicitDisabled || !hasTelegramToken && !forceLive) {
+      if (!forceLive && explicitDisabled || !hasTelegramToken && !forceLive) {
         const brief = await generateHumanDeskBrief();
         res.status(200).json({
           success: true,
@@ -14096,20 +14265,96 @@ ${escapeTgHtml(promo.line)}`;
       res.status(500).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
     }
   }
+  /**
+   * POST /api/broadcast/telegram-config
+   * Persists the Telegram target group/channel ID and 24/7 auto-live switch into Supabase site_settings,
+   * auto-detects group IDs from recent bot updates, and optionally sends a verification card.
+   */
+  static async saveTelegramConfig(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const action = String(req.body?.action || "save").trim().toLowerCase();
+      const rawTarget = String(req.body?.target_channel || "").trim();
+      const autoLiveBody = typeof req.body?.auto_live === "boolean" ? req.body.auto_live : void 0;
+      const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+      if (action === "detect") {
+        const discovered = await resolveTelegramChatId(token, void 0, { forceDiscover: true });
+        if (autoLiveBody !== void 0) {
+          await saveTelegramSettings({ auto_live: autoLiveBody });
+        }
+        const ok3 = Boolean(discovered.chatId) && !discovered.chatId.startsWith("http") && (/^-?\d+$/.test(discovered.chatId) || /^@[A-Za-z0-9_]{4,}$/.test(discovered.chatId));
+        res.status(200).json({
+          success: true,
+          data: {
+            discovered: ok3,
+            target_chat_id: ok3 ? discovered.chatId : null,
+            target_title: discovered.title || null,
+            source: discovered.source,
+            message: ok3 ? `Detected & saved group ${discovered.title || discovered.chatId}.` : "No recent group message seen by @Ifxreal_bot yet. Make @Ifxreal_bot an Admin in your Telegram group and send one message inside the group (e.g. hi), then click Detect again \u2014 or paste a copied message link (t.me/c/...) directly."
+          },
+          error: null,
+          meta: {}
+        });
+        return;
+      }
+      const normalized = rawTarget ? normalizeTelegramTargetInput(rawTarget) : void 0;
+      if (rawTarget && !normalized) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Invite links (t.me/+...) cannot be targeted directly by bots. Paste your group's message link (t.me/c/...), numeric group ID (-100...), or public @channel username.",
+          meta: {}
+        });
+        return;
+      }
+      const saved = await saveTelegramSettings({
+        ...normalized !== void 0 ? { target_chat_id: normalized, target_title: normalized } : {},
+        ...autoLiveBody !== void 0 ? { auto_live: autoLiveBody } : {}
+      });
+      let testResult = null;
+      if (action === "test" || req.body?.send_test === true) {
+        testResult = await sendDirectTelegramHtml(
+          [
+            `\u2705 <b>IFXTRADES AUTO-PILOT CONNECTED</b>`,
+            ``,
+            `Telegram Management Team is live. Breaking macro headlines (1-line alerts + brief), session forecasts, and T-15m economic warnings will publish here automatically.`,
+            ``,
+            `<a href="https://www.ifxtrades.com/intelligence">Open Institutional Wire &rarr;</a>`
+          ].join("\n")
+        );
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          settings: saved,
+          test_result: testResult
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed saving Telegram configuration",
+        meta: {}
+      });
+    }
+  }
 };
 async function sendDirectTelegramHtml(html) {
   const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const tgChannel = (process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot").trim();
   if (!tgToken) {
     return { sent: false, error: "TELEGRAM_BOT_TOKEN is not configured" };
   }
-  const resolved = await resolveTelegramChatId(tgToken, tgChannel);
+  const resolved = await resolveTelegramChatId(tgToken);
   const finalChatId = resolved.chatId;
   if (!finalChatId || finalChatId.startsWith("http")) {
     return {
       sent: false,
       target: finalChatId,
-      error: "TELEGRAM_CHANNEL_ID invalid or invite link cannot accept bot API sends directly."
+      error: "Telegram group ID not resolved yet. Use Autonomous Telegram setup in CRM to Detect Group or paste a t.me/c/... message link."
     };
   }
   try {
@@ -14147,11 +14392,10 @@ async function sendDirectTelegramHtml(html) {
 }
 async function fetchTelegramMemberCount() {
   const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const tgChannel = (process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot").trim();
   if (!tgToken)
     return null;
   try {
-    const resolved = await resolveTelegramChatId(tgToken, tgChannel);
+    const resolved = await resolveTelegramChatId(tgToken);
     if (!resolved.chatId || resolved.chatId.startsWith("http"))
       return null;
     const res = await fetch(
@@ -15514,14 +15758,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-w9qwgy98.js"></script>
+    <script type="module" crossorigin src="/assets/index-GPu6o3k7.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-dZ20fXFv.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-5FbSeMkB.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-DxXOyadD.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -17787,7 +18031,11 @@ var IntelligenceController = class {
       const freshUrls = items.slice(0, 12).filter((item) => item?.id).map((item) => `https://www.ifxtrades.com/intelligence/${encodeURIComponent(item.id)}`);
       const [indexNow, socialCycle] = await Promise.all([
         freshUrls.length > 0 ? pingIndexNowUrls(freshUrls).catch(() => null) : Promise.resolve(null),
-        process.env.TELEGRAM_BOT_TOKEN || process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || process.env.WHATSAPP_CLOUD_TOKEN ? BroadcastController.executeTelegramTeamCycle({ role: "auto", force: false }).catch(() => null) : Promise.resolve(null)
+        process.env.TELEGRAM_BOT_TOKEN || process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || process.env.WHATSAPP_CLOUD_TOKEN ? BroadcastController.executeTelegramTeamCycle({
+          role: "auto",
+          force: false,
+          respectAutoSetting: true
+        }).catch(() => null) : Promise.resolve(null)
       ]);
       res.status(200).json({
         success: true,
@@ -18082,7 +18330,7 @@ async function resolveImagesForPage(items) {
             PUBLIC_DESK_ATTRIBUTION,
             usedImageUrls
           ).catch(() => null),
-          new Promise((resolve) => setTimeout(() => resolve(null), 1800))
+          new Promise((resolve) => setTimeout(() => resolve(null), 550))
         ]);
         if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
           finalImageUrl = toProxiedImageUrl(unsplash.imageUrl);
@@ -18356,7 +18604,7 @@ var MacroNewsController = class {
     try {
       const wireFastRace = Promise.race([
         refreshFreeNewsWire(false),
-        new Promise((resolve) => setTimeout(() => resolve([]), 2800))
+        new Promise((resolve) => setTimeout(() => resolve([]), 1100))
       ]);
       const [seoOutcome, wireOutcome, archiveOutcome, supabaseOutcome] = await Promise.allSettled([
         listPublishedSeoNewsArticles(100),
@@ -18424,7 +18672,7 @@ var MacroNewsController = class {
       const totalAvailable = filtered.length;
       const sliced = filtered.slice(offset, offset + limit);
       const finalItems = await resolveImagesForPage(sliced);
-      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=120");
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=1800");
       res.status(200).json({
         success: true,
         count: finalItems.length,
@@ -28324,8 +28572,8 @@ var StrategyBacktestController = class {
 import dns from "node:dns/promises";
 import net from "node:net";
 var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-var MAX_REDIRECT_HOPS = 3;
-var FETCH_TIMEOUT_MS3 = 7e3;
+var MAX_REDIRECT_HOPS = 2;
+var FETCH_TIMEOUT_MS3 = 2600;
 var BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 var ALLOWED_RASTER_CONTENT_TYPES = [
   "image/jpeg",
@@ -28550,7 +28798,10 @@ async function handleImageProxy(req, res) {
       res.status(403).json({ error: "Target host or IP is blocked by SSRF policy" });
       return;
     }
-    let payload = await fetchImageFollowingSafeRedirects(safeUrl, {
+    const wsrvCandidate = await validatePublicHttpsUrl(
+      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=960&output=webp&q=82`
+    );
+    const directAttempt = fetchImageFollowingSafeRedirects(safeUrl, {
       "User-Agent": BROWSER_USER_AGENT,
       Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
       "Accept-Language": "en-US,en;q=0.9",
@@ -28559,30 +28810,19 @@ async function handleImageProxy(req, res) {
       "Sec-Fetch-Mode": "no-cors",
       "Sec-Fetch-Site": "same-origin"
     }).catch(() => null);
-    if (!payload) {
-      payload = await fetchImageFollowingSafeRedirects(safeUrl, {
+    let payload = await directAttempt;
+    if (!payload && wsrvCandidate) {
+      payload = await fetchImageFollowingSafeRedirects(wsrvCandidate, {
         "User-Agent": BROWSER_USER_AGENT,
-        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9"
+        Accept: "image/webp,image/avif,image/*,*/*;q=0.8"
       }).catch(() => null);
-    }
-    if (!payload) {
-      const wsrvSafe = await validatePublicHttpsUrl(
-        `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&output=webp&q=85`
-      );
-      if (wsrvSafe) {
-        payload = await fetchImageFollowingSafeRedirects(wsrvSafe, {
-          "User-Agent": BROWSER_USER_AGENT,
-          Accept: "image/webp,image/avif,image/*,*/*;q=0.8"
-        }).catch(() => null);
-      }
     }
     if (!payload) {
       res.status(502).end();
       return;
     }
     res.setHeader("Content-Type", payload.contentType);
-    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);
@@ -31978,9 +32218,21 @@ var CrmOffloadController = class {
       const db = getOffloadDb();
       let retailLeads = [];
       let b2bDeals = [];
+      const isSyntheticEmail = (emailVal) => {
+        const e = String(emailVal || "").trim().toLowerCase();
+        return e === "alex.vance@fund.com" || e === "marcus.vance@quantfunds.org" || e === "alex.quant@ifxtrades.com" || e.endsWith("@example.invalid") || e.endsWith("@example.com");
+      };
       if (db) {
         try {
-          retailLeads = await db.select().from(crmLeadsOffload).orderBy(desc3(crmLeadsOffload.createdAt)).limit(150);
+          const rawTurso = await db.select().from(crmLeadsOffload).orderBy(desc3(crmLeadsOffload.createdAt)).limit(150);
+          const badIds = rawTurso.filter((l) => isSyntheticEmail(l.email)).map((l) => l.id);
+          if (badIds.length > 0) {
+            for (const badId of badIds) {
+              void db.delete(crmLeadsOffload).where(eq5(crmLeadsOffload.id, badId)).catch(() => {
+              });
+            }
+          }
+          retailLeads = rawTurso.filter((l) => !isSyntheticEmail(l.email));
           b2bDeals = await db.select().from(crmSponsorDeals).orderBy(desc3(crmSponsorDeals.updatedAt)).limit(100);
         } catch (err) {
           logger2.warn({ err: err?.message }, "Turso Kanban read fallback triggered");
@@ -31990,7 +32242,7 @@ var CrmOffloadController = class {
         try {
           const { data } = await supabaseAdmin.from("leads").select("*").order("created_at", { ascending: false }).limit(80);
           if (Array.isArray(data)) {
-            retailLeads = data.map((l) => ({
+            retailLeads = data.filter((l) => !isSyntheticEmail(l.email)).map((l) => ({
               id: l.id,
               fullName: l.full_name || "Lead Contact",
               email: l.email,
@@ -37369,6 +37621,7 @@ app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
 app.get("/api/broadcast/telegram-team", BroadcastController.getTeamHistory);
 app.post("/api/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
+app.post("/api/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
 app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);

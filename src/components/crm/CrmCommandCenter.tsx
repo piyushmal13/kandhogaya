@@ -1340,7 +1340,7 @@ export function CrmCommandCenter() {
             className="h-full w-full max-w-xl overflow-y-auto border-l border-[#D4AF37]/20 bg-[#06080D] p-5"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-lg font-black text-[#F8FAFC]">{String(selectedPerson.person.full_name || "Unnamed person")}</div>
                 <div className="font-mono text-[11px] text-white/45">{String(selectedPerson.person.email || "")}</div>

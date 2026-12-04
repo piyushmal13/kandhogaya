@@ -135,35 +135,190 @@ async function ensureTelegramTeamTable() {
   }
 }
 
+const TELEGRAM_SETTINGS_KEY = "ifx_telegram_settings_v1";
+
+export interface SavedTelegramSettings {
+  target_chat_id: string;
+  target_title: string | null;
+  auto_live: boolean;
+  updated_at: string | null;
+}
+
+let cachedTgSettings: { expiresAt: number; value: SavedTelegramSettings } | null = null;
+
 /**
- * Resolves the numerical chat ID or public handle.
- * If target is an invite link (t.me/+...), automatically queries getUpdates to discover the group ID.
+ * Accepts numeric IDs (-100...), @handles, t.me/c/<group>/<msg> links,
+ * Telegram Web hashes (#-100...), or public t.me/<username> links.
+ * Rejects private invite links (t.me/+...) which Telegram Bot API cannot target directly.
  */
-async function resolveTelegramChatId(token: string, requestedTarget?: string): Promise<{ chatId: string; title?: string }> {
-  const cleanTarget = (requestedTarget || "").trim();
-  // If it's a numeric ID (e.g. -100...) or valid @handle without '+', use it
-  if (cleanTarget && (/^-?\d+$/.test(cleanTarget) || (/^@[A-Za-z0-9_]{4,}$/.test(cleanTarget) && !cleanTarget.includes("+")))) {
-    return { chatId: cleanTarget };
+export function normalizeTelegramTargetInput(raw: string): string {
+  const clean = (raw || "").trim();
+  if (!clean) return "";
+  if (/^-?\d+$/.test(clean)) return clean;
+  if (/^@[A-Za-z0-9_]{4,}$/.test(clean)) return clean;
+
+  const webHash = clean.match(/#(-?\d{6,})/);
+  if (webHash?.[1]) return webHash[1];
+
+  const privatePost = clean.match(/t\.me\/c\/(\d+)(?:\/\d+)?/i);
+  if (privatePost?.[1]) return `-100${privatePost[1]}`;
+
+  if (/t\.me\/(?:\+|joinchat\/)/i.test(clean)) {
+    return "";
   }
 
-  // Attempt auto-discovery from getUpdates (when bot is added to group)
+  const publicUrl = clean.match(/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/([A-Za-z0-9_]{4,})(?:[/?#].*)?$/i);
+  if (publicUrl?.[1] && publicUrl[1].toLowerCase() !== "c") {
+    return `@${publicUrl[1]}`;
+  }
+  return "";
+}
+
+async function readSavedTelegramSettings(forceRefresh = false): Promise<SavedTelegramSettings> {
+  if (!forceRefresh && cachedTgSettings && Date.now() < cachedTgSettings.expiresAt) {
+    return cachedTgSettings.value;
+  }
+  const fallback: SavedTelegramSettings = {
+    target_chat_id: "",
+    target_title: null,
+    auto_live: process.env.BROADCAST_AUTO_LIVE !== "false",
+    updated_at: null,
+  };
+  if (!supabase) return fallback;
   try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?limit=20`, { signal: AbortSignal.timeout(3500) });
-    const json: any = await res.json();
-    if (json.ok && Array.isArray(json.result) && json.result.length > 0) {
-      for (let i = json.result.length - 1; i >= 0; i--) {
-        const u = json.result[i];
-        const chat = u.message?.chat || u.channel_post?.chat || u.my_chat_member?.chat;
-        if (chat && chat.id) {
-          return { chatId: String(chat.id), title: chat.title || chat.username };
-        }
-      }
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", TELEGRAM_SETTINGS_KEY)
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === "object") {
+      const val = data.value as Record<string, unknown>;
+      const resolved: SavedTelegramSettings = {
+        target_chat_id: normalizeTelegramTargetInput(String(val.target_chat_id || "")),
+        target_title: typeof val.target_title === "string" ? val.target_title : null,
+        auto_live: typeof val.auto_live === "boolean" ? val.auto_live : fallback.auto_live,
+        updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
+      };
+      cachedTgSettings = { expiresAt: Date.now() + 15_000, value: resolved };
+      return resolved;
     }
   } catch {
-    // Non-blocking
+    // Non-fatal read fallback
+  }
+  return fallback;
+}
+
+async function saveTelegramSettings(
+  partial: Partial<SavedTelegramSettings>
+): Promise<SavedTelegramSettings> {
+  const prev = await readSavedTelegramSettings(true);
+  const next: SavedTelegramSettings = {
+    target_chat_id:
+      partial.target_chat_id !== undefined
+        ? normalizeTelegramTargetInput(partial.target_chat_id)
+        : prev.target_chat_id,
+    target_title: partial.target_title !== undefined ? partial.target_title : prev.target_title,
+    auto_live: partial.auto_live !== undefined ? partial.auto_live : prev.auto_live,
+    updated_at: new Date().toISOString(),
+  };
+  cachedTgSettings = { expiresAt: Date.now() + 15_000, value: next };
+  if (supabase) {
+    try {
+      await supabase
+        .from("site_settings")
+        .upsert({ key: TELEGRAM_SETTINGS_KEY, value: next }, { onConflict: "key" });
+    } catch {
+      // Non-fatal persistence
+    }
+  }
+  return next;
+}
+
+function toSingleLineSeriousHeadline(raw: string, maxLen = 120): string {
+  const cleaned = sanitizeEditorialText(raw || "", maxLen + 40)
+    .replace(/\s+/g, " ")
+    .replace(/^(breaking|urgent|alert|news)\s*[:\-–—|]+\s*/i, "")
+    .trim();
+  if (cleaned.length <= maxLen) return cleaned;
+  const sliced = cleaned.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  return `${(lastSpace > 45 ? sliced.slice(0, lastSpace) : sliced).trim()}…`;
+}
+
+/**
+ * Resolves the numerical chat ID or public @handle.
+ * Checks explicit target, CRM-persisted target in site_settings, valid env target,
+ * and auto-discovers + persists group/channel chats via Telegram getUpdates.
+ */
+async function resolveTelegramChatId(
+  token: string,
+  requestedTarget?: string,
+  options?: { forceDiscover?: boolean }
+): Promise<{ chatId: string; title?: string; source: "override" | "crm_saved" | "env" | "get_updates" | "unresolved" }> {
+  const normalizedRequest = normalizeTelegramTargetInput(requestedTarget || "");
+  if (!options?.forceDiscover && normalizedRequest) {
+    return { chatId: normalizedRequest, source: "override" };
   }
 
-  return { chatId: cleanTarget || "@Ifxreal_bot" };
+  const saved = await readSavedTelegramSettings();
+  const normalizedEnv = normalizeTelegramTargetInput(process.env.TELEGRAM_CHANNEL_ID || "");
+
+  if (!options?.forceDiscover && saved.target_chat_id) {
+    return {
+      chatId: saved.target_chat_id,
+      title: saved.target_title || undefined,
+      source: "crm_saved",
+    };
+  }
+
+  if (!options?.forceDiscover && normalizedEnv) {
+    return { chatId: normalizedEnv, source: "env" };
+  }
+
+  if (token && token.includes(":")) {
+    try {
+      const res = await fetch(
+        `https://api.telegram.org/bot${token}/getUpdates?limit=30&allowed_updates=${encodeURIComponent(JSON.stringify(["message", "channel_post", "my_chat_member", "chat_member"]))}`,
+        { signal: AbortSignal.timeout(4000) }
+      );
+      const json: any = await res.json();
+      if (json.ok && Array.isArray(json.result) && json.result.length > 0) {
+        let fallbackPrivate: { chatId: string; title?: string } | null = null;
+        for (let i = json.result.length - 1; i >= 0; i--) {
+          const u = json.result[i];
+          const chat = u.message?.chat || u.channel_post?.chat || u.my_chat_member?.chat || u.chat_member?.chat;
+          if (!chat?.id) continue;
+          const chatType = String(chat.type || "").toLowerCase();
+          const chatTitle = String(chat.title || chat.username || "").trim() || undefined;
+          if (chatType === "supergroup" || chatType === "channel" || chatType === "group") {
+            await saveTelegramSettings({
+              target_chat_id: String(chat.id),
+              target_title: chatTitle || null,
+            });
+            return { chatId: String(chat.id), title: chatTitle, source: "get_updates" };
+          }
+          if (!fallbackPrivate) {
+            fallbackPrivate = { chatId: String(chat.id), title: chatTitle };
+          }
+        }
+        if (fallbackPrivate && options?.forceDiscover) {
+          return { chatId: fallbackPrivate.chatId, title: fallbackPrivate.title, source: "get_updates" };
+        }
+      }
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  if (saved.target_chat_id) {
+    return { chatId: saved.target_chat_id, title: saved.target_title || undefined, source: "crm_saved" };
+  }
+  if (normalizedEnv) {
+    return { chatId: normalizedEnv, source: "env" };
+  }
+
+  const rawDisplay = (requestedTarget || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "").trim();
+  return { chatId: rawDisplay, source: "unresolved" };
 }
 
 export class BroadcastController {
@@ -282,16 +437,31 @@ export class BroadcastController {
   static async getStatus(req: Request, res: Response): Promise<void> {
     try {
       const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-      const tgChannel = ((req.query.target_override as string) || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+      const hasValidTokenFormat = Boolean(cleanToken && cleanToken.includes(":"));
+      const requestedTarget = (req.query.target_override as string) || "";
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
 
       let telegramBotValid = false;
       let telegramBotUsername = "";
-      let autoDiscoveredChat = "";
+      let savedSettings: SavedTelegramSettings = {
+        target_chat_id: "",
+        target_title: null,
+        auto_live: process.env.BROADCAST_AUTO_LIVE !== "false",
+        updated_at: null,
+      };
+      let resolvedTarget: {
+        chatId: string;
+        title?: string;
+        source: "override" | "crm_saved" | "env" | "get_updates" | "unresolved";
+      } = {
+        chatId: (requestedTarget || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "").trim(),
+        source: "unresolved",
+      };
 
-      if (cleanToken && cleanToken.includes(":")) {
+      if (hasValidTokenFormat) {
+        savedSettings = await readSavedTelegramSettings();
         try {
           const checkRes = await fetch(`https://api.telegram.org/bot${cleanToken}/getMe`, { signal: AbortSignal.timeout(3000) });
           const json: any = await checkRes.json();
@@ -299,15 +469,24 @@ export class BroadcastController {
             telegramBotValid = true;
             telegramBotUsername = json.result.username;
           }
-
-          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
-          if (resolved.chatId && !resolved.chatId.startsWith("http")) {
-            autoDiscoveredChat = resolved.title ? `${resolved.title} (${resolved.chatId})` : resolved.chatId;
-          }
         } catch {
           // Non-blocking connectivity test
         }
+        resolvedTarget = await resolveTelegramChatId(cleanToken, requestedTarget || undefined);
       }
+
+      const fallbackDisplay = (savedSettings.target_chat_id || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+
+      const resolvedIsPostable = Boolean(
+        resolvedTarget.chatId &&
+          !resolvedTarget.chatId.startsWith("http") &&
+          (/^-?\d+$/.test(resolvedTarget.chatId) || /^@[A-Za-z0-9_]{4,}$/.test(resolvedTarget.chatId))
+      );
+      const displayTarget = resolvedIsPostable
+        ? resolvedTarget.title
+          ? `${resolvedTarget.title} (${resolvedTarget.chatId})`
+          : resolvedTarget.chatId
+        : fallbackDisplay;
 
       // Check last dispatched broadcast from notification_queue
       let lastBroadcast: any = null;
@@ -329,10 +508,22 @@ export class BroadcastController {
         data: {
           telegram: {
             configured: !!cleanToken,
-            connected: telegramBotValid,
+            connected: telegramBotValid && resolvedIsPostable,
+            bot_online: telegramBotValid,
             bot_username: telegramBotUsername ? `@${telegramBotUsername}` : null,
-            target_channel: autoDiscoveredChat || tgChannel,
-            status: cleanToken ? (telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING") : "MISSING_BOT_TOKEN"
+            target_channel: displayTarget,
+            raw_target_id: resolvedIsPostable ? resolvedTarget.chatId : null,
+            target_title: resolvedTarget.title || savedSettings.target_title || null,
+            source: resolvedTarget.source,
+            needs_chat_id_resolution: !resolvedIsPostable,
+            auto_live: savedSettings.auto_live && process.env.BROADCAST_AUTO_LIVE !== "false",
+            status: !cleanToken
+              ? "MISSING_BOT_TOKEN"
+              : !resolvedIsPostable
+                ? "GROUP_ID_REQUIRED"
+                : telegramBotValid
+                  ? "ONLINE"
+                  : "CONFIGURED_TOKEN_CHECK_PENDING",
           },
           whatsapp: {
             configured: !!(waPhoneId && waToken) || !!n8nWebhook,
@@ -484,7 +675,7 @@ export class BroadcastController {
       } = {};
 
       const cleanToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-      const tgChannel = (target_override || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
+      const tgChannel = (target_override || "").trim();
       const n8nWebhook = process.env.N8N_WEBHOOK_URL;
       const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
       const waToken = process.env.WHATSAPP_ACCESS_TOKEN;
@@ -492,8 +683,16 @@ export class BroadcastController {
       // ── 1. TELEGRAM DISPATCH ───────────────────────────────────────────────
       if (channel === "ALL" || channel === "TELEGRAM") {
         if (cleanToken && cleanToken.includes(":")) {
-          const resolved = await resolveTelegramChatId(cleanToken, tgChannel);
+          const resolved = await resolveTelegramChatId(cleanToken, tgChannel || undefined);
           const finalChatId = resolved.chatId;
+          if (!finalChatId || finalChatId.startsWith("http")) {
+            results.telegram = {
+              sent: false,
+              error:
+                "Invite links (t.me/+...) cannot receive Bot API posts directly. Open the Autonomous Telegram setup box to save your numeric group ID (-100...), @channel handle, or message link (t.me/c/...).",
+              target: finalChatId,
+            };
+          } else {
 
           try {
             const tgRes = await fetch(`https://api.telegram.org/bot${cleanToken}/sendMessage`, {
@@ -528,6 +727,7 @@ export class BroadcastController {
               target: finalChatId
             };
           }
+          }
         } else if (n8nWebhook) {
           // Dispatch via n8n automation webhook bridge
           try {
@@ -537,7 +737,7 @@ export class BroadcastController {
               body: JSON.stringify({
                 event: "broadcast.dispatch",
                 channel: "TELEGRAM",
-                target: tgChannel,
+                target: tgChannel || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl,
                 text: formatted.telegram,
                 type,
                 timestamp: new Date().toISOString()
@@ -875,6 +1075,7 @@ export class BroadcastController {
     role?: TelegramTeamRole;
     force?: boolean;
     dryRun?: boolean;
+    respectAutoSetting?: boolean;
   } = {}): Promise<{
     role: Exclude<TelegramTeamRole, "auto">;
     dedup_key: string;
@@ -891,6 +1092,23 @@ export class BroadcastController {
     const requestedRole = options.role || "auto";
     const force = Boolean(options.force);
     const dryRun = Boolean(options.dryRun);
+
+    if (options.respectAutoSetting && !force) {
+      const savedSettings = await readSavedTelegramSettings();
+      if (process.env.BROADCAST_AUTO_LIVE === "false" || !savedSettings.auto_live) {
+        return {
+          role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+          dedup_key: `paused:${new Date().toISOString().slice(0, 13)}`,
+          asset_scope: "ALL",
+          headline: "Auto-Pilot paused by CRM setting",
+          telegram_html: "",
+          dispatched: false,
+          skipped_duplicate: false,
+          telegram: { skipped: "auto_pilot_paused" },
+        };
+      }
+    }
+
     const client = await ensureTelegramTeamTable();
 
     const recentKeys = new Set<string>();
@@ -900,13 +1118,17 @@ export class BroadcastController {
       fetchTelegramMemberCount(),
     ]);
     for (const item of socialMemory) {
-      if (item.dedup_key) recentKeys.add(item.dedup_key);
-      if (!lastRole && item.role) lastRole = item.role;
+      if (item.dedup_key && (item.telegram_sent || item.whatsapp_sent)) {
+        recentKeys.add(item.dedup_key);
+      }
+      if (!lastRole && item.role && (item.telegram_sent || item.whatsapp_sent)) {
+        lastRole = item.role;
+      }
     }
     if (client) {
       try {
         const prev = await client.execute(
-          `SELECT dedup_key, role FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 60`
+          `SELECT dedup_key, role FROM crm_telegram_team_logs WHERE status = 'sent' ORDER BY sent_at DESC LIMIT 60`
         );
         for (const r of prev.rows || []) {
           if (r.dedup_key) recentKeys.add(String(r.dedup_key));
@@ -998,14 +1220,14 @@ export class BroadcastController {
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
+    } else if (cleanWire.length > 0 && (cleanWire[0].impact === "high" || lastRole !== "news_wire_editor")) {
+      selectedRole = "news_wire_editor";
     } else if (lastRole === "news_wire_editor") {
       selectedRole = "market_forecast";
     } else if (lastRole === "market_forecast") {
       selectedRole = "multi_market_pulse";
     } else if (lastRole === "multi_market_pulse") {
       selectedRole = "commercial_desk_director";
-    } else if (lastRole === "commercial_desk_director") {
-      selectedRole = "news_wire_editor";
     } else {
       selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "market_forecast";
     }
@@ -1165,26 +1387,28 @@ export class BroadcastController {
       if (topWire) {
         dedupKey = `wire:${topWire.id}`;
         assetScope = topWire.primary_symbol || "MACRO";
-        headline = sanitizeEditorialText(topWire.headline, 180);
-        const summary = sanitizeEditorialText(topWire.summary || headline, 360);
+        headline = toSingleLineSeriousHeadline(topWire.headline, 122);
+        const impactTag = (topWire.impact || "high").toUpperCase();
+        const briefSummary = sanitizeEditorialText(
+          topWire.summary && topWire.summary.trim().length > 32
+            ? topWire.summary
+            : `${topWire.headline}. Desk tracking liquidity sensitivity and yield spillover across ${assetScope}.`,
+          340
+        );
         const articleBaseUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
         const tgUrl = withSocialUtm(articleBaseUrl, "telegram");
         const waUrl = withSocialUtm(articleBaseUrl, "whatsapp");
-        const hookHeader = adaptiveStrategy.escalateIntensity
-          ? `BREAKING MARKET CATALYST · ${escapeTgHtml(topWire.primary_symbol || "MACRO")}`
-          : `MARKET DESK BRIEF · ${escapeTgHtml(topWire.primary_symbol || "MACRO")}`;
+        const urgentPrefix =
+          impactTag === "HIGH" || adaptiveStrategy.escalateIntensity ? "🚨" : "⚡";
         htmlBody = [
-          `<b>${hookHeader} (${escapeTgHtml(topWire.impact.toUpperCase())})</b>`,
+          `${urgentPrefix} <b>${escapeTgHtml(assetScope)} | ${escapeTgHtml(impactTag)}: ${escapeTgHtml(headline)}</b>`,
           ``,
-          `<b>${escapeTgHtml(headline)}</b>`,
+          `${escapeTgHtml(briefSummary)}`,
           ``,
-          `${escapeTgHtml(summary)}`,
-          ``,
-          `<b>Source:</b> ${escapeTgHtml(topWire.source_name || "Market Wire")} · Full Analysis: ${tgUrl}`,
-          `${escapeTgHtml(promo.line)}`,
+          `<i>${escapeTgHtml(topWire.source_name || "IFX Macro Wire")}</i> · <a href="${tgUrl}">Full Desk Brief &rarr;</a>`,
         ].join("\n");
-        linkedinText = `${headline}\n\n${summary}\n\nRead briefing: ${articleBaseUrl}`;
-        whatsappText = `*${headline}*\n${summary}\nRead more: ${waUrl}`;
+        linkedinText = `${headline}\n\n${briefSummary}\n\nRead briefing: ${articleBaseUrl}`;
+        whatsappText = `*${assetScope} [${impactTag}]: ${headline}*\n\n${briefSummary}\n\nFull Brief: ${waUrl}`;
       } else {
         const brief = await generateHumanDeskBrief("Forex Majors, XAUUSD Gold & Crypto BTC/ETH Market Briefing");
         dedupKey = `brief:${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 90))}`;
@@ -1384,11 +1608,13 @@ export class BroadcastController {
     }
 
     try {
-      const explicitDisabled = process.env.BROADCAST_AUTO_LIVE === "false";
+      const savedTgSettings = await readSavedTelegramSettings();
+      const explicitDisabled =
+        process.env.BROADCAST_AUTO_LIVE === "false" || !savedTgSettings.auto_live;
       const hasTelegramToken = Boolean((process.env.TELEGRAM_BOT_TOKEN || "").trim());
       const forceLive = process.env.BROADCAST_AUTO_LIVE === "true" || req.query.live === "true";
 
-      if (explicitDisabled || (!hasTelegramToken && !forceLive)) {
+      if ((!forceLive && explicitDisabled) || (!hasTelegramToken && !forceLive)) {
         const brief = await generateHumanDeskBrief();
         res.status(200).json({
           success: true,
@@ -1436,6 +1662,95 @@ export class BroadcastController {
       res.status(500).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
     }
   }
+
+  /**
+   * POST /api/broadcast/telegram-config
+   * Persists the Telegram target group/channel ID and 24/7 auto-live switch into Supabase site_settings,
+   * auto-detects group IDs from recent bot updates, and optionally sends a verification card.
+   */
+  static async saveTelegramConfig(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const action = String(req.body?.action || "save").trim().toLowerCase();
+      const rawTarget = String(req.body?.target_channel || "").trim();
+      const autoLiveBody = typeof req.body?.auto_live === "boolean" ? req.body.auto_live : undefined;
+      const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+
+      if (action === "detect") {
+        const discovered = await resolveTelegramChatId(token, undefined, { forceDiscover: true });
+        if (autoLiveBody !== undefined) {
+          await saveTelegramSettings({ auto_live: autoLiveBody });
+        }
+        const ok =
+          Boolean(discovered.chatId) &&
+          !discovered.chatId.startsWith("http") &&
+          (/^-?\d+$/.test(discovered.chatId) || /^@[A-Za-z0-9_]{4,}$/.test(discovered.chatId));
+
+        res.status(200).json({
+          success: true,
+          data: {
+            discovered: ok,
+            target_chat_id: ok ? discovered.chatId : null,
+            target_title: discovered.title || null,
+            source: discovered.source,
+            message: ok
+              ? `Detected & saved group ${discovered.title || discovered.chatId}.`
+              : "No recent group message seen by @Ifxreal_bot yet. Make @Ifxreal_bot an Admin in your Telegram group and send one message inside the group (e.g. hi), then click Detect again — or paste a copied message link (t.me/c/...) directly.",
+          },
+          error: null,
+          meta: {},
+        });
+        return;
+      }
+
+      const normalized = rawTarget ? normalizeTelegramTargetInput(rawTarget) : undefined;
+      if (rawTarget && !normalized) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error:
+            "Invite links (t.me/+...) cannot be targeted directly by bots. Paste your group's message link (t.me/c/...), numeric group ID (-100...), or public @channel username.",
+          meta: {},
+        });
+        return;
+      }
+
+      const saved = await saveTelegramSettings({
+        ...(normalized !== undefined ? { target_chat_id: normalized, target_title: normalized } : {}),
+        ...(autoLiveBody !== undefined ? { auto_live: autoLiveBody } : {}),
+      });
+
+      let testResult: Record<string, unknown> | null = null;
+      if (action === "test" || req.body?.send_test === true) {
+        testResult = await sendDirectTelegramHtml(
+          [
+            `✅ <b>IFXTRADES AUTO-PILOT CONNECTED</b>`,
+            ``,
+            `Telegram Management Team is live. Breaking macro headlines (1-line alerts + brief), session forecasts, and T-15m economic warnings will publish here automatically.`,
+            ``,
+            `<a href="https://www.ifxtrades.com/intelligence">Open Institutional Wire &rarr;</a>`,
+          ].join("\n")
+        );
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          settings: saved,
+          test_result: testResult,
+        },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed saving Telegram configuration",
+        meta: {},
+      });
+    }
+  }
 }
 
 async function sendDirectTelegramHtml(html: string): Promise<{
@@ -1445,17 +1760,16 @@ async function sendDirectTelegramHtml(html: string): Promise<{
   error?: string;
 }> {
   const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const tgChannel = (process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot").trim();
   if (!tgToken) {
     return { sent: false, error: "TELEGRAM_BOT_TOKEN is not configured" };
   }
-  const resolved = await resolveTelegramChatId(tgToken, tgChannel);
+  const resolved = await resolveTelegramChatId(tgToken);
   const finalChatId = resolved.chatId;
   if (!finalChatId || finalChatId.startsWith("http")) {
     return {
       sent: false,
       target: finalChatId,
-      error: "TELEGRAM_CHANNEL_ID invalid or invite link cannot accept bot API sends directly.",
+      error: "Telegram group ID not resolved yet. Use Autonomous Telegram setup in CRM to Detect Group or paste a t.me/c/... message link.",
     };
   }
   try {
@@ -1494,10 +1808,9 @@ async function sendDirectTelegramHtml(html: string): Promise<{
 
 async function fetchTelegramMemberCount(): Promise<number | null> {
   const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const tgChannel = (process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot").trim();
   if (!tgToken) return null;
   try {
-    const resolved = await resolveTelegramChatId(tgToken, tgChannel);
+    const resolved = await resolveTelegramChatId(tgToken);
     if (!resolved.chatId || resolved.chatId.startsWith("http")) return null;
     const res = await fetch(
       `https://api.telegram.org/bot${tgToken}/getChatMemberCount?chat_id=${encodeURIComponent(resolved.chatId)}`,

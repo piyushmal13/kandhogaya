@@ -178,6 +178,9 @@ export function isDuplicateSocialHeadline(
 ): { duplicate: boolean; reason?: string } {
   const cutoffMs = Date.now() - windowHours * 60 * 60 * 1000;
   for (const item of records) {
+    if (!item.telegram_sent && !item.whatsapp_sent) {
+      continue;
+    }
     if (item.dedup_key === dedupKey) {
       return { duplicate: true, reason: `exact_key:${dedupKey}` };
     }

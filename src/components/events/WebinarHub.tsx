@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Calendar, Clock, Video, CheckCircle2, ShieldCheck, Building2, User, ArrowRight, X } from "lucide-react";
 import { getAttribution } from "../../lib/attribution";
+import { fetchPublicWebinarsShared } from "../../lib/siteConfigCache";
 
 export interface WebinarItem {
   id: string;
@@ -39,10 +40,9 @@ export const WebinarHub: React.FC<WebinarHubProps> = ({ className = "", compact 
     let active = true;
     const fetchWebinars = async () => {
       try {
-        const res = await fetch("/api/webinars");
-        const json = await res.json();
-        if (active && json.success && Array.isArray(json.data)) {
-          setWebinars(json.data);
+        const rows = await fetchPublicWebinarsShared();
+        if (active && Array.isArray(rows)) {
+          setWebinars(rows as WebinarItem[]);
         }
       } catch {
         // Fallback is handled inside controller

@@ -118,17 +118,14 @@ export function initTrackingPixels(config?: AnalyticsPixelConfig): void {
   }
 }
 
+import { fetchPublicSiteConfigShared } from "./siteConfigCache";
+
 export async function hydrateSiteTrackingFromConfig(): Promise<void> {
   initTrackingPixels();
   try {
-    const res = await fetch("/api/public/site-config");
-    if (!res.ok) return;
-    const json = (await res.json()) as {
-      success?: boolean;
-      data?: { analytics?: AnalyticsPixelConfig };
-    };
-    if (json?.success && json.data?.analytics) {
-      initTrackingPixels(json.data.analytics);
+    const cfg = await fetchPublicSiteConfigShared();
+    if (cfg?.analytics) {
+      initTrackingPixels(cfg.analytics as AnalyticsPixelConfig);
     }
   } catch {
     // non-fatal fallback to index.html / env config

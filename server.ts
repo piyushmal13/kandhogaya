@@ -303,6 +303,7 @@ async function startServer() {
   apiRouter.post("/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
   apiRouter.get("/broadcast/telegram-team", BroadcastController.getTeamHistory);
   apiRouter.post("/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
+  apiRouter.post("/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
   apiRouter.get("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.post("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.get("/cron/sync-news-media", CronController.syncNewsMedia);

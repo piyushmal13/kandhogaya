@@ -1,6 +1,7 @@
 import { supabase, safeQuery } from "../lib/supabase";
 import { Webinar } from "../types";
 import { mapWebinar } from "../utils/dataMapper";
+import { fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 
 /**
  * Webinar Service - Optimized Query Layer
@@ -11,13 +12,8 @@ import { mapWebinar } from "../utils/dataMapper";
 export const webinarService = {
   getWebinars: async (): Promise<Webinar[]> => {
     try {
-      const res = await fetch("/api/webinars", { headers: { Accept: "application/json" } });
-      if (res.ok) {
-        const json = await res.json();
-        const rows = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
-        return rows.map(mapWebinar);
-      }
-      return [];
+      const rows = await fetchPublicWebinarsShared();
+      return rows.map(mapWebinar);
     } catch {
       return [];
     }

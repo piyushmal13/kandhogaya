@@ -95,10 +95,16 @@ export const PaymentManager = () => {
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        if (error.code === "PGRST205" || error.code === "42P01" || error.message?.includes("payment_proofs")) {
+          setProofs([]);
+          return;
+        }
+        throw error;
+      }
       setProofs(data || []);
-    } catch (err) {
-      console.error("Failed to retrieve proofs.", err);
+    } catch {
+      setProofs([]);
     } finally {
       setLoading(false);
     }

@@ -675,7 +675,11 @@ export class IntelligenceController {
         process.env.TELEGRAM_BOT_TOKEN ||
         process.env.WHATSAPP_BRIDGE_WEBHOOK_URL ||
         process.env.WHATSAPP_CLOUD_TOKEN
-          ? BroadcastController.executeTelegramTeamCycle({ role: "auto", force: false }).catch(() => null)
+          ? BroadcastController.executeTelegramTeamCycle({
+              role: "auto",
+              force: false,
+              respectAutoSetting: true,
+            }).catch(() => null)
           : Promise.resolve(null),
       ]);
       res.status(200).json({

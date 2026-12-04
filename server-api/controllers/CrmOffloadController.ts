@@ -52,13 +52,32 @@ export class CrmOffloadController {
       let retailLeads: any[] = [];
       let b2bDeals: any[] = [];
 
+      const isSyntheticEmail = (emailVal: unknown) => {
+        const e = String(emailVal || "").trim().toLowerCase();
+        return (
+          e === "alex.vance@fund.com" ||
+          e === "marcus.vance@quantfunds.org" ||
+          e === "alex.quant@ifxtrades.com" ||
+          e.endsWith("@example.invalid") ||
+          e.endsWith("@example.com")
+        );
+      };
+
       if (db) {
         try {
-          retailLeads = await db
+          const rawTurso = await db
             .select()
             .from(crmLeadsOffload)
             .orderBy(desc(crmLeadsOffload.createdAt))
             .limit(150);
+
+          const badIds = rawTurso.filter((l: any) => isSyntheticEmail(l.email)).map((l: any) => l.id);
+          if (badIds.length > 0) {
+            for (const badId of badIds) {
+              void db.delete(crmLeadsOffload).where(eq(crmLeadsOffload.id, badId)).catch(() => {});
+            }
+          }
+          retailLeads = rawTurso.filter((l: any) => !isSyntheticEmail(l.email));
 
           b2bDeals = await db
             .select()
@@ -79,7 +98,9 @@ export class CrmOffloadController {
             .order("created_at", { ascending: false })
             .limit(80);
           if (Array.isArray(data)) {
-            retailLeads = data.map((l: any) => ({
+            retailLeads = data
+              .filter((l: any) => !isSyntheticEmail(l.email))
+              .map((l: any) => ({
               id: l.id,
               fullName: l.full_name || "Lead Contact",
               email: l.email,

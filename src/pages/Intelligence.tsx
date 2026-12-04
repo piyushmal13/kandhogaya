@@ -246,7 +246,7 @@ export const Intelligence: React.FC = () => {
       }
       try {
         const params = new URLSearchParams({
-          limit: "48",
+          limit: "16",
           offset: String(pageOffset),
           window: win,
         });
@@ -534,6 +534,9 @@ export const Intelligence: React.FC = () => {
                       <img
                         src={leadStory.imageUrl}
                         alt={leadStory.headline}
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority="high"
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
                         
                         onError={(e) => {
@@ -642,6 +645,8 @@ export const Intelligence: React.FC = () => {
                             <img
                               src={item.imageUrl}
                               alt={item.headline}
+                              loading={idx < 4 ? "eager" : "lazy"}
+                              decoding="async"
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                               
                               onError={(e) => {

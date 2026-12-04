@@ -23,6 +23,7 @@ import { PageMeta } from "../components/site/PageMeta";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { supabase } from "../lib/supabase";
+import { fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { useWebinar } from "../hooks/useWebinars";
 import { VideoPlayer } from "../components/institutional/VideoPlayer";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
@@ -367,14 +368,8 @@ export const WebinarDetail: React.FC = () => {
         return;
       }
       try {
-        const res = await fetch("/api/webinars", { headers: { Accept: "application/json" } });
-        if (res.ok) {
-          const json: unknown = await res.json();
-          const rows = Array.isArray(json)
-            ? json
-            : isRecord(json) && Array.isArray(json.data)
-              ? json.data
-              : [];
+        const rows = await fetchPublicWebinarsShared();
+        if (rows.length > 0) {
           const decodedId = decodeURIComponent(id);
           const matched = rows.find(
             (row): row is Record<string, unknown> =>

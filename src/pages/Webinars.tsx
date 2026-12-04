@@ -13,6 +13,7 @@ import {
   Users,
   Video,
 } from "lucide-react";
+import { fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 
 function buildWebinarGoogleCalendarUrl(webinar: NormalizedWebinar): string {
   const start = new Date(webinar.dateTime);
@@ -199,14 +200,7 @@ export const Webinars: React.FC = () => {
     const fetchApiWebinars = async () => {
       setApiLoading(true);
       try {
-        const res = await fetch("/api/webinars", { headers: { Accept: "application/json" } });
-        if (!res.ok) throw new Error(`Webinars API returned ${res.status}`);
-        const json: unknown = await res.json();
-        const rows = Array.isArray(json)
-          ? json
-          : isRecord(json) && Array.isArray(json.data)
-          ? json.data
-          : [];
+        const rows = await fetchPublicWebinarsShared();
         const normalized = rows
           .map((item, idx) => normalizeWebinarRecord(item, idx))
           .filter((item): item is NormalizedWebinar => item !== null);

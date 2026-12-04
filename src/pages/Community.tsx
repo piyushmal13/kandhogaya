@@ -16,6 +16,7 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import { tracker } from "../core/tracker";
+import { fetchPublicSiteConfigShared } from "../lib/siteConfigCache";
 
 interface ForumThread {
   id: string;
@@ -59,11 +60,10 @@ export const Community: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/public/site-config")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (active && json?.data?.community) {
-          setCommunityLinks((prev) => ({ ...prev, ...json.data.community }));
+    void fetchPublicSiteConfigShared()
+      .then((cfg) => {
+        if (active && cfg?.community) {
+          setCommunityLinks((prev) => ({ ...prev, ...cfg.community }));
         }
       })
       .catch(() => {});
