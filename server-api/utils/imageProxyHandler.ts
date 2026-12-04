@@ -262,29 +262,45 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
       return;
     }
 
-    // Attempt 1: Fast race direct publisher fetch against wsrv CDN WebP optimizer so slow CDNs never stall mobile pages
+    // Race wsrv WebP optimizer concurrently against direct publisher fetch so slow CDNs never stall mobile pages
     const wsrvCandidate = await validatePublicHttpsUrl(
-      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=960&output=webp&q=82`
+      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=720&output=webp&q=78`
     );
 
-    const directAttempt = fetchImageFollowingSafeRedirects(safeUrl, {
-      "User-Agent": BROWSER_USER_AGENT,
-      Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-      "Accept-Language": "en-US,en;q=0.9",
-      Referer: `${safeUrl.origin}/`,
-      "Sec-Fetch-Dest": "image",
-      "Sec-Fetch-Mode": "no-cors",
-      "Sec-Fetch-Site": "same-origin",
-    }).catch(() => null);
+    const requirePayload = async (
+      attempt: Promise<{ contentType: string; body: Buffer } | null>
+    ): Promise<{ contentType: string; body: Buffer }> => {
+      const result = await attempt;
+      if (!result) throw new Error("empty_image_payload");
+      return result;
+    };
 
-    let payload = await directAttempt;
+    const candidates: Array<Promise<{ contentType: string; body: Buffer }>> = [
+      requirePayload(
+        fetchImageFollowingSafeRedirects(safeUrl, {
+          "User-Agent": BROWSER_USER_AGENT,
+          Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+          Referer: `${safeUrl.origin}/`,
+          "Sec-Fetch-Dest": "image",
+          "Sec-Fetch-Mode": "no-cors",
+          "Sec-Fetch-Site": "same-origin",
+        })
+      ),
+    ];
 
-    if (!payload && wsrvCandidate) {
-      payload = await fetchImageFollowingSafeRedirects(wsrvCandidate, {
-        "User-Agent": BROWSER_USER_AGENT,
-        Accept: "image/webp,image/avif,image/*,*/*;q=0.8",
-      }).catch(() => null);
+    if (wsrvCandidate) {
+      candidates.unshift(
+        requirePayload(
+          fetchImageFollowingSafeRedirects(wsrvCandidate, {
+            "User-Agent": BROWSER_USER_AGENT,
+            Accept: "image/webp,image/avif,image/*,*/*;q=0.8",
+          })
+        )
+      );
     }
+
+    const payload = await Promise.any(candidates).catch(() => null);
 
     if (!payload) {
       res.status(502).end();

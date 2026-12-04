@@ -15758,7 +15758,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-GPu6o3k7.js"></script>
+    <script type="module" crossorigin src="/assets/index-pkoBmQWa.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-dZ20fXFv.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -28799,24 +28799,38 @@ async function handleImageProxy(req, res) {
       return;
     }
     const wsrvCandidate = await validatePublicHttpsUrl(
-      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=960&output=webp&q=82`
+      `https://wsrv.nl/?url=${encodeURIComponent(safeUrl.toString())}&w=720&output=webp&q=78`
     );
-    const directAttempt = fetchImageFollowingSafeRedirects(safeUrl, {
-      "User-Agent": BROWSER_USER_AGENT,
-      Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-      "Accept-Language": "en-US,en;q=0.9",
-      Referer: `${safeUrl.origin}/`,
-      "Sec-Fetch-Dest": "image",
-      "Sec-Fetch-Mode": "no-cors",
-      "Sec-Fetch-Site": "same-origin"
-    }).catch(() => null);
-    let payload = await directAttempt;
-    if (!payload && wsrvCandidate) {
-      payload = await fetchImageFollowingSafeRedirects(wsrvCandidate, {
-        "User-Agent": BROWSER_USER_AGENT,
-        Accept: "image/webp,image/avif,image/*,*/*;q=0.8"
-      }).catch(() => null);
+    const requirePayload = async (attempt) => {
+      const result = await attempt;
+      if (!result)
+        throw new Error("empty_image_payload");
+      return result;
+    };
+    const candidates = [
+      requirePayload(
+        fetchImageFollowingSafeRedirects(safeUrl, {
+          "User-Agent": BROWSER_USER_AGENT,
+          Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+          Referer: `${safeUrl.origin}/`,
+          "Sec-Fetch-Dest": "image",
+          "Sec-Fetch-Mode": "no-cors",
+          "Sec-Fetch-Site": "same-origin"
+        })
+      )
+    ];
+    if (wsrvCandidate) {
+      candidates.unshift(
+        requirePayload(
+          fetchImageFollowingSafeRedirects(wsrvCandidate, {
+            "User-Agent": BROWSER_USER_AGENT,
+            Accept: "image/webp,image/avif,image/*,*/*;q=0.8"
+          })
+        )
+      );
     }
+    const payload = await Promise.any(candidates).catch(() => null);
     if (!payload) {
       res.status(502).end();
       return;

@@ -645,7 +645,7 @@ export const Intelligence: React.FC = () => {
                             <img
                               src={item.imageUrl}
                               alt={item.headline}
-                              loading={idx < 4 ? "eager" : "lazy"}
+                              loading="eager"
                               decoding="async"
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                               
