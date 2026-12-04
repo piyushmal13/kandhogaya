@@ -565,11 +565,18 @@ export class CustomAlgoProjectController {
       }
 
       if (!staff.length) {
-        staff = [
-          { id: "staff-lead-1", email: "alex.quant@ifxtrades.com", full_name: "Alex Vance (Lead Quant)", role: "admin" },
-          { id: "staff-eng-2", email: "mql5.desk@ifxtrades.com", full_name: "Sarah Chen (MQL5 Architect)", role: "agent" },
-          { id: "staff-sales-3", email: "bespoke@ifxtrades.com", full_name: "Marcus Aurel (Solutions Desk)", role: "sales_agent" },
-        ];
+        try {
+          const { data: seats } = await supabaseAdmin
+            .from("crm_staff_seats")
+            .select("id, email, full_name, role")
+            .eq("active", true)
+            .limit(30);
+          if (Array.isArray(seats) && seats.length > 0) {
+            staff = seats;
+          }
+        } catch {
+          // non-fatal
+        }
       }
 
       res.status(200).json({

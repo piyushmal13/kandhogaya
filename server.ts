@@ -43,6 +43,7 @@ import { SubscriptionController } from "./server-api/controllers/SubscriptionCon
 import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
 import { OgImageController } from "./server-api/controllers/OgImageController";
+import { AcademyController } from "./server-api/controllers/AcademyController";
 import { SponsorSlotController } from "./server-api/controllers/SponsorSlotController";
 import { CrmOffloadController } from "./server-api/controllers/CrmOffloadController";
 import { AdminAiOpsController } from "./server-api/controllers/AdminAiOpsController";
@@ -265,6 +266,9 @@ async function startServer() {
   apiRouter.get("/admin/subscriptions", requireCrmAccess, SubscriptionController.listSubscriptions);
   apiRouter.post("/admin/subscriptions", requireCrmAccess, SubscriptionController.manageSubscription);
   apiRouter.post("/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
+  apiRouter.get("/academy/progress", AcademyController.getProgress);
+  apiRouter.post("/academy/progress", AcademyController.saveProgress);
+  apiRouter.get("/admin/academy/progress", requireCrmAccess, AcademyController.adminListProgress);
 
   // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
   apiRouter.get("/public/site-config", SiteControlController.getPublicSiteConfig);

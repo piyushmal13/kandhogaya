@@ -40,6 +40,19 @@ import { LessonDiagram } from "../components/academy/LessonDiagram";
 const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
 const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
 const MCQ_SCORES_STORAGE_KEY = "ifx_academy_mcq_scores_v1";
+const VISITOR_STORAGE_KEY = "ifx_academy_visitor_id_v1";
+
+function getOrCreateAcademyVisitorId(): string {
+  try {
+    const existing = localStorage.getItem(VISITOR_STORAGE_KEY);
+    if (existing && existing.trim().length > 0) return existing;
+    const created = `acad_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+    localStorage.setItem(VISITOR_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return "acad_anon";
+  }
+}
 
 export const Academy: React.FC = () => {
   const { user, userProfile } = useAuth();
@@ -147,6 +160,52 @@ export const Academy: React.FC = () => {
       // ignore storage errors
     }
   }, [mcqScores]);
+
+  useEffect(() => {
+    let active = true;
+    const visitorId = getOrCreateAcademyVisitorId();
+    const params = new URLSearchParams({ visitor_id: visitorId });
+    if (user?.email) params.set("email", user.email);
+    void fetch(`/api/academy/progress?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { success?: boolean; data?: { completed_lessons?: string[]; unlocked_tracks?: string[]; mcq_scores?: Record<string, { score: number; total: number }> } | null } | null) => {
+        if (!active || !json?.success || !json.data) return;
+        const remote = json.data;
+        if (Array.isArray(remote.completed_lessons) && remote.completed_lessons.length > 0) {
+          setCompletedLessons((prev) => Array.from(new Set([...prev, ...remote.completed_lessons!])));
+        }
+        if (Array.isArray(remote.unlocked_tracks) && remote.unlocked_tracks.length > 0) {
+          setUnlockedTracks((prev) => Array.from(new Set([...prev, ...remote.unlocked_tracks!])));
+        }
+        if (remote.mcq_scores && typeof remote.mcq_scores === "object") {
+          setMcqScores((prev) => ({ ...remote.mcq_scores, ...prev }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.email]);
+
+  useEffect(() => {
+    const visitorId = getOrCreateAcademyVisitorId();
+    const timer = window.setTimeout(() => {
+      void fetch("/api/academy/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visitor_id: visitorId,
+          email: user?.email || null,
+          full_name: userProfile?.full_name || null,
+          completed_lessons: completedLessons,
+          unlocked_tracks: unlockedTracks,
+          mcq_scores: mcqScores,
+          total_lessons: ACADEMY_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),
+        }),
+      }).catch(() => {});
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [completedLessons, unlockedTracks, mcqScores, user?.email, userProfile?.full_name]);
 
   const totalLessons = useMemo(
     () => ACADEMY_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),

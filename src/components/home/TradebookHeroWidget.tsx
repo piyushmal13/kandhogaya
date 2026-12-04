@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BellRing, CheckCircle2, Layers, ShieldCheck, Smartphone } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
+import { useProStatus } from "../../hooks/useProStatus";
 
 const SAMPLE_PAIRS = [
   { symbol: "XAU/USD", bid: "2,664.40", ask: "2,664.62", slPips: 35, riskPct: "0.75%" },
@@ -12,8 +12,7 @@ const SAMPLE_PAIRS = [
 ] as const;
 
 export const TradebookHeroWidget: React.FC = () => {
-  const { user, userProfile } = useAuth();
-  const isProMember = Boolean(user && userProfile?.isPro);
+  const isProMember = useProStatus();
   const [selectedSymbol, setSelectedSymbol] = useState(0);
   const [lots, setLots] = useState(0.1);
   const [lastSimSide, setLastSimSide] = useState<"BUY" | "SELL" | null>(null);

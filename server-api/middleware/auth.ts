@@ -33,6 +33,7 @@ const resolveUserRole = async (authUser: any, _authedClient: any): Promise<strin
         if (staffRole === "OWNER" || staffRole === "ADMIN") return "admin";
         if (staffRole === "QUANT_ANALYST") return "analyst";
         if (staffRole === "SALES" || staffRole === "BDM_BROKER") return "sales_agent";
+        if (staffRole === "SUPPORT") return "support";
         return "agent";
       }
     }

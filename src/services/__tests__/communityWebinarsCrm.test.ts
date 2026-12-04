@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from "vitest";
+import { supabaseAdmin } from "../../../server-api/utils/supabase";
 import { CommunityController } from "../../../server-api/controllers/CommunityController";
 import { WebinarController } from "../../../server-api/controllers/WebinarController";
 import { PromotionsController } from "../../../server-api/controllers/PromotionsController";
@@ -267,5 +268,17 @@ describe("Ecosystem Backend Controllers - Community, Webinars, Promotions & CRM 
         expect(String(authRes.data.error)).not.toContain("Forbidden");
       }
     });
+  });
+
+  afterAll(async () => {
+    if (!supabaseAdmin) return;
+    await Promise.allSettled([
+      supabaseAdmin.from("webinar_registrations").delete().eq("attendee_email", "alex.vance@fund.com"),
+      supabaseAdmin.from("crm_intake").delete().eq("email", "alex.vance@fund.com"),
+      supabaseAdmin.from("crm_persons").delete().eq("email", "alex.vance@fund.com"),
+      supabaseAdmin.from("leads").delete().eq("email", "alex.vance@fund.com"),
+      supabaseAdmin.from("crm_leads_contacts").delete().eq("email", "alex.vance@fund.com"),
+      supabaseAdmin.from("promotions").delete().eq("title", "New Broker Deal"),
+    ]);
   });
 });

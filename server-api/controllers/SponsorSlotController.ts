@@ -754,10 +754,38 @@ function forwardTelemetryWebhookAsync(
   })();
 }
 
+async function readPgSponsorDeals(): Promise<SponsorDealRecord[]> {
+  try {
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "ifx_sponsor_deals_v1")
+      .maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      if (Array.isArray(parsed)) return parsed as SponsorDealRecord[];
+    }
+  } catch {
+    // non-fatal
+  }
+  return [];
+}
+
+async function writePgSponsorDeals(deals: SponsorDealRecord[]): Promise<boolean> {
+  try {
+    const { error } = await supabaseAdmin
+      .from("site_settings")
+      .upsert({ key: "ifx_sponsor_deals_v1", value: JSON.stringify(deals) }, { onConflict: "key" });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export class SponsorSlotController {
   /**
    * GET /api/ads/slots?placement=...&category=...
-   * Public endpoint returning active sponsor ad slots ordered by priority_weight DESC.
+   * Public endpoint returning active CRM-configured sponsor ad slots ordered by priority_weight DESC.
    */
   static async getSlots(req: Request, res: Response): Promise<void> {
     try {
@@ -768,23 +796,22 @@ export class SponsorSlotController {
           ? req.query.category.trim().toLowerCase()
           : "";
 
-      const [{ deals: tursoDeals }, supabaseDeals] = await Promise.all([
+      const [{ deals: tursoDeals }, pgDeals, supabaseDeals] = await Promise.all([
         fetchTursoSponsorDeals(),
+        readPgSponsorDeals(),
         fetchSupabasePromotionsFallback(),
       ]);
 
       const mergedMap = new Map<string, SponsorDealRecord>();
+      for (const deal of pgDeals) {
+        mergedMap.set(deal.id, deal);
+      }
       for (const deal of tursoDeals) {
         mergedMap.set(deal.id, deal);
       }
       for (const promo of supabaseDeals) {
         if (!mergedMap.has(promo.id)) {
           mergedMap.set(promo.id, promo);
-        }
-      }
-      for (const baseline of BASELINE_DEALS) {
-        if (!mergedMap.has(baseline.id)) {
-          mergedMap.set(baseline.id, baseline);
         }
       }
 
@@ -821,6 +848,7 @@ export class SponsorSlotController {
         });
 
       const slots = activeDeals.map((deal) => dealToSlotPayload(deal, placement));
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=5, stale-while-revalidate=10");
 
       res.status(200).json({
         success: true,
@@ -878,30 +906,56 @@ export class SponsorSlotController {
 
       await ensureOffloadSchema();
       const db = getOffloadDb();
+      const createdAt = new Date().toISOString();
+      const eventRecord = {
+        id: `evt_${crypto.randomUUID()}`,
+        placement,
+        sponsorSlug,
+        eventType,
+        sessionId,
+        referrer:
+          typeof req.headers.referer === "string"
+            ? req.headers.referer.slice(0, 200)
+            : null,
+        userAgent:
+          typeof req.headers["user-agent"] === "string"
+            ? req.headers["user-agent"].slice(0, 180)
+            : null,
+        utmSource,
+        utmCampaign,
+        createdAt,
+      };
+
       if (db) {
         try {
-          await db.insert(adTelemetryEvents).values({
-            id: `evt_${crypto.randomUUID()}`,
-            placement,
-            sponsorSlug,
-            eventType,
-            sessionId,
-            referrer:
-              typeof req.headers.referer === "string"
-                ? req.headers.referer.slice(0, 200)
-                : null,
-            userAgent:
-              typeof req.headers["user-agent"] === "string"
-                ? req.headers["user-agent"].slice(0, 180)
-                : null,
-            utmSource,
-            utmCampaign,
-            createdAt: new Date().toISOString(),
-          });
+          await db.insert(adTelemetryEvents).values(eventRecord);
         } catch (tursoErr: unknown) {
           logger.warn(
             { err: getErrorMessage(tursoErr, "insert failed") },
             "Turso ad telemetry write warning"
+          );
+        }
+      } else if (supabaseAdmin) {
+        try {
+          const { data: existingRow } = await supabaseAdmin
+            .from("site_settings")
+            .select("value")
+            .eq("key", "ifx_ad_telemetry_v1")
+            .maybeSingle();
+          const currentList = Array.isArray(existingRow?.value)
+            ? (existingRow.value as typeof eventRecord[])
+            : [];
+          const updatedList = [eventRecord, ...currentList].slice(0, 1200);
+          await supabaseAdmin
+            .from("site_settings")
+            .upsert(
+              { key: "ifx_ad_telemetry_v1", value: updatedList },
+              { onConflict: "key" }
+            );
+        } catch (pgErr: unknown) {
+          logger.warn(
+            { err: getErrorMessage(pgErr, "pg telemetry write failed") },
+            "Supabase ad telemetry fallback warning"
           );
         }
       }
@@ -942,41 +996,41 @@ export class SponsorSlotController {
     try {
       await ensureOffloadSchema();
       const db = getOffloadDb();
-      if (!db) {
-        res.status(200).json({
-          success: true,
-          data: {
-            events: [],
-            campaigns: [],
-            by_deal: [],
-            by_placement: [],
-            totals: {
-              viewable_impressions: 0,
-              impressions: 0,
-              clicks: 0,
-              conversions: 0,
-              ctr_pct: 0,
-              estimated_cpl: null,
-            },
-            offload_active: false,
-          },
-          error: null,
-          meta: {},
-        });
-        return;
-      }
 
-      const [recent, { deals: tursoDeals }] = await Promise.all([
-        db
+      const [{ deals: tursoDeals }, pgDeals] = await Promise.all([
+        fetchTursoSponsorDeals(),
+        readPgSponsorDeals(),
+      ]);
+
+      let recent: Array<{
+        id: string;
+        placement: string;
+        sponsorSlug: string;
+        eventType: string;
+        sessionId: string | null;
+        utmCampaign: string | null;
+        createdAt: string;
+      }> = [];
+
+      if (db) {
+        recent = await db
           .select()
           .from(adTelemetryEvents)
           .orderBy(desc(adTelemetryEvents.createdAt))
-          .limit(1500),
-        fetchTursoSponsorDeals(),
-      ]);
+          .limit(1500);
+      } else if (supabaseAdmin) {
+        const { data: pgTelemetry } = await supabaseAdmin
+          .from("site_settings")
+          .select("value")
+          .eq("key", "ifx_ad_telemetry_v1")
+          .maybeSingle();
+        if (Array.isArray(pgTelemetry?.value)) {
+          recent = pgTelemetry.value as typeof recent;
+        }
+      }
 
       const dealLookup = new Map<string, SponsorDealRecord>();
-      for (const deal of [...BASELINE_DEALS, ...tursoDeals]) {
+      for (const deal of [...pgDeals, ...tursoDeals]) {
         dealLookup.set(deal.id, deal);
         if (deal.utm_campaign) {
           dealLookup.set(deal.utm_campaign, deal);
@@ -1100,9 +1154,10 @@ export class SponsorSlotController {
             : 0,
       }));
 
-      const totalBudget = Array.from(new Set(tursoDeals.map((d) => d.id))).reduce(
+      const mergedDeals = [...pgDeals, ...tursoDeals];
+      const totalBudget = Array.from(new Set(mergedDeals.map((d) => d.id))).reduce(
         (sum, id) => {
-          const deal = tursoDeals.find((d) => d.id === id);
+          const deal = mergedDeals.find((d) => d.id === id);
           return sum + (deal && deal.status === "active" ? deal.monthly_budget_usd : 0);
         },
         0
@@ -1154,7 +1209,14 @@ export class SponsorSlotController {
     }
 
     try {
-      const { deals, tursoConnected } = await fetchTursoSponsorDeals();
+      const [{ deals: tursoDeals, tursoConnected }, pgDeals] = await Promise.all([
+        fetchTursoSponsorDeals(),
+        readPgSponsorDeals(),
+      ]);
+      const merged = new Map<string, SponsorDealRecord>();
+      for (const d of pgDeals) merged.set(d.id, d);
+      for (const d of tursoDeals) merged.set(d.id, d);
+      const deals = Array.from(merged.values());
       res.status(200).json({
         success: true,
         data: deals,
@@ -1162,7 +1224,7 @@ export class SponsorSlotController {
         meta: {
           count: deals.length,
           turso_connected: tursoConnected,
-          baseline_count: BASELINE_DEALS.length,
+          postgres_connected: true,
         },
       });
     } catch (err: unknown) {
@@ -1282,17 +1344,6 @@ export class SponsorSlotController {
       }
 
       const { client, columns } = await ensureSponsorDealsSchema();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error:
-            "Configure TURSO_DATABASE_URL (or USE_LOCAL_SQLITE=true) to persist sponsor deals.",
-          meta: {},
-        });
-        return;
-      }
-
       const nowIso = new Date().toISOString();
       const monthlyBudgetUsd = Math.max(
         0,
@@ -1447,18 +1498,24 @@ export class SponsorSlotController {
         }
       }
 
-      const placeholders = insertCols.map(() => "?").join(", ");
-      const updateAssignments = insertCols
-        .filter((c) => c !== "id" && c !== "created_at")
-        .map((c) => `${c} = excluded.${c}`)
-        .join(", ");
+      if (client) {
+        const placeholders = insertCols.map(() => "?").join(", ");
+        const updateAssignments = insertCols
+          .filter((c) => c !== "id" && c !== "created_at")
+          .map((c) => `${c} = excluded.${c}`)
+          .join(", ");
 
-      await client.execute({
-        sql: `INSERT INTO crm_sponsor_deals (${insertCols.join(", ")})
-              VALUES (${placeholders})
-              ON CONFLICT(id) DO UPDATE SET ${updateAssignments}`,
-        args: insertArgs,
-      });
+        await client.execute({
+          sql: `INSERT INTO crm_sponsor_deals (${insertCols.join(", ")})
+                VALUES (${placeholders})
+                ON CONFLICT(id) DO UPDATE SET ${updateAssignments}`,
+          args: insertArgs,
+        });
+      }
+
+      const pgDeals = await readPgSponsorDeals();
+      const nextPgDeals = [deal, ...pgDeals.filter((d) => d.id !== deal.id)];
+      await writePgSponsorDeals(nextPgDeals);
 
       res.status(isExplicitUpdate ? 200 : 201).json({
         success: true,
@@ -1502,22 +1559,20 @@ export class SponsorSlotController {
       }
 
       const { client, columns } = await ensureSponsorDealsSchema();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database is not configured",
-          meta: {},
+      const pgDeals = await readPgSponsorDeals();
+      let currentStatus = pgDeals.find((d) => d.id === id)?.status || "";
+
+      if (client) {
+        const found = await client.execute({
+          sql: `SELECT id, status FROM crm_sponsor_deals WHERE id = ? LIMIT 1`,
+          args: [id],
         });
-        return;
+        if (found.rows.length > 0) {
+          currentStatus = rowStr(found.rows[0], "status") || currentStatus || "paused";
+        }
       }
 
-      const found = await client.execute({
-        sql: `SELECT id, status FROM crm_sponsor_deals WHERE id = ? LIMIT 1`,
-        args: [id],
-      });
-
-      if (found.rows.length === 0) {
+      if (!currentStatus) {
         res.status(404).json({
           success: false,
           data: null,
@@ -1527,7 +1582,6 @@ export class SponsorSlotController {
         return;
       }
 
-      const currentStatus = rowStr(found.rows[0], "status") || "paused";
       const requestedStatus = readOptionalStr(body, "status");
       const nextStatus: SponsorDealStatus =
         requestedStatus === "active" || requestedStatus === "paused"
@@ -1537,22 +1591,29 @@ export class SponsorSlotController {
           : "active";
 
       const nowIso = new Date().toISOString();
-      if (columns.has("stage")) {
-        await client.execute({
-          sql: `UPDATE crm_sponsor_deals SET status = ?, stage = ?, updated_at = ? WHERE id = ?`,
-          args: [
-            nextStatus,
-            nextStatus === "active" ? "LIVE_SPONSOR" : "AUDITED",
-            nowIso,
-            id,
-          ],
-        });
-      } else {
-        await client.execute({
-          sql: `UPDATE crm_sponsor_deals SET status = ?, updated_at = ? WHERE id = ?`,
-          args: [nextStatus, nowIso, id],
-        });
+      if (client) {
+        if (columns.has("stage")) {
+          await client.execute({
+            sql: `UPDATE crm_sponsor_deals SET status = ?, stage = ?, updated_at = ? WHERE id = ?`,
+            args: [
+              nextStatus,
+              nextStatus === "active" ? "LIVE_SPONSOR" : "AUDITED",
+              nowIso,
+              id,
+            ],
+          });
+        } else {
+          await client.execute({
+            sql: `UPDATE crm_sponsor_deals SET status = ?, updated_at = ? WHERE id = ?`,
+            args: [nextStatus, nowIso, id],
+          });
+        }
       }
+
+      const nextPgDeals = pgDeals.map((d) =>
+        d.id === id ? { ...d, status: nextStatus, updated_at: nowIso } : d
+      );
+      await writePgSponsorDeals(nextPgDeals);
 
       res.status(200).json({
         success: true,
@@ -1596,20 +1657,14 @@ export class SponsorSlotController {
       }
 
       const { client } = await ensureSponsorDealsSchema();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database is not configured",
-          meta: {},
+      if (client) {
+        await client.execute({
+          sql: `DELETE FROM crm_sponsor_deals WHERE id = ?`,
+          args: [id],
         });
-        return;
       }
-
-      await client.execute({
-        sql: `DELETE FROM crm_sponsor_deals WHERE id = ?`,
-        args: [id],
-      });
+      const pgDeals = await readPgSponsorDeals();
+      await writePgSponsorDeals(pgDeals.filter((d) => d.id !== id));
 
       res.status(200).json({
         success: true,

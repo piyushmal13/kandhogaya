@@ -25,7 +25,7 @@ import {
 import { supabase } from "../lib/supabase";
 import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from "../lib/forexMath";
 import { useAuth } from "../contexts/AuthContext";
-import { fetchOrCreateDefaultAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
+import { fetchOrCreateDefaultAccount, updateAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
 import { parseMt5Report } from "../utils/mt5Parser";
 import { calculateJournalAnalytics } from "../utils/journalAnalytics";
 import { evaluateTradeRisks, type TradeRiskAlert } from "../utils/tradeRiskGuard";
@@ -192,7 +192,17 @@ export const TradingJournal: React.FC = () => {
   const [logbookError, setLogbookError] = useState<string | null>(null);
   const [journalLoading, setJournalLoading] = useState(true);
   const [journalError, setJournalError] = useState<string | null>(null);
-  const [startingBalance, setStartingBalance] = useState<number>(10000.00);
+  const [startingBalance, setStartingBalance] = useState<number>(() => {
+    try {
+      const saved = typeof window !== "undefined" ? Number(window.localStorage.getItem("ifx_tradebook_starting_balance_v1")) : NaN;
+      return Number.isFinite(saved) && saved > 0 ? saved : 10000.00;
+    } catch {
+      return 10000.00;
+    }
+  });
+  const [editingCapital, setEditingCapital] = useState(false);
+  const [capitalDraft, setCapitalDraft] = useState<string>("");
+  const [capitalSaving, setCapitalSaving] = useState(false);
   const [assetFilter, setAssetFilter] = useState<"ALL" | "CRYPTO" | "FX_GOLD" | "INDICES" | "STOCKS">("ALL");
   const [demoMode, setDemoMode] = useState(false);
   const [activeTab, setActiveTab] = useState<'log' | 'diagnostics' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
@@ -1174,6 +1184,10 @@ export const TradingJournal: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                if (!proUnlocked) {
+                  setProShowcaseOpen(true);
+                  return;
+                }
                 if (!trades.length) return;
                 const headers = ["Ticket", "Symbol", "Side", "Lots", "OpenTime", "CloseTime", "OpenPrice", "ClosePrice", "StopLoss", "TakeProfit", "PnL", "Commission", "Swap", "Tag"];
                 const rows = trades.map((t) => [
@@ -1203,15 +1217,21 @@ export const TradingJournal: React.FC = () => {
               }}
               className="px-3.5 py-2.5 rounded-xl border border-white/20 bg-[#0E1628] text-slate-100 font-bold text-[11px] uppercase tracking-wider hover:border-[#D4AF37]/50 cursor-pointer flex items-center gap-1.5"
             >
-              <Download className="w-3.5 h-3.5" />
+              {proUnlocked ? <Download className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />}
               Export CSV
             </button>
             <button
               type="button"
-              onClick={() => setStatementImportOpen(true)}
+              onClick={() => {
+                if (!proUnlocked) {
+                  setProShowcaseOpen(true);
+                  return;
+                }
+                setStatementImportOpen(true);
+              }}
               className="fi-btn-gold px-3.5 py-2.5 rounded-xl bg-[#D4AF37] bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] hover:brightness-110 text-[#070B14] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5" />
+              {proUnlocked ? <Upload className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
               Import MT4/5
             </button>
           </div>
@@ -1354,8 +1374,8 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* Prop-Firm Challenge Readiness Scorecard */}
-        {trades.length > 0 && (
+        {/* Prop-Firm Challenge Readiness Scorecard (Pro-Only) */}
+        {proUnlocked && trades.length > 0 && (
           <div className="fi-terminal-card rounded-2xl border border-white/[0.10] bg-[#0D121D] px-4 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
             <div>
               <div className="text-[10px] uppercase tracking-wider text-slate-400">Prop 10% Max DD Check</div>
@@ -1543,7 +1563,75 @@ export const TradingJournal: React.FC = () => {
             <div className={`text-2xl font-black font-mono ${metrics.netRealizedPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
               {metrics.netRealizedPnL >= 0 ? `+$${metrics.netRealizedPnL.toFixed(2)}` : `-$${Math.abs(metrics.netRealizedPnL).toFixed(2)}`}
             </div>
-            <div className="text-[10px] text-white/50 font-mono">Starting: ${metrics.startingBalance.toFixed(2)}</div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="text-[10px] text-white/50 font-mono">
+                Starting Capital: <span className="text-[#F8FAFC] font-bold">${metrics.startingBalance.toLocaleString()}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCapitalDraft(String(startingBalance));
+                  setEditingCapital((prev) => !prev);
+                }}
+                className="text-[10px] font-mono font-bold text-[#D4AF37] hover:underline cursor-pointer"
+              >
+                {editingCapital ? "Close" : "Set Capital"}
+              </button>
+            </div>
+            {editingCapital && (
+              <div className="mt-2 space-y-2 rounded-xl border border-[#D4AF37]/30 bg-[#06080D] p-2.5">
+                <div className="flex flex-wrap gap-1">
+                  {[1000, 10000, 50000, 100000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCapitalDraft(String(preset))}
+                      className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#CBD5E1] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                    >
+                      ${(preset / 1000).toFixed(0)}k
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min={100}
+                    step="any"
+                    value={capitalDraft}
+                    onChange={(e) => setCapitalDraft(e.target.value)}
+                    aria-label="Starting Capital USD"
+                    className="w-full rounded-lg border border-white/15 bg-[#0D121D] px-2 py-1 font-mono text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={capitalSaving}
+                    onClick={async () => {
+                      const next = Number(capitalDraft);
+                      if (!Number.isFinite(next) || next < 100) return;
+                      setCapitalSaving(true);
+                      setStartingBalance(next);
+                      try {
+                        window.localStorage.setItem("ifx_tradebook_starting_balance_v1", String(next));
+                      } catch {
+                        // ignore
+                      }
+                      if (accountId) {
+                        try {
+                          await updateAccount(accountId, { starting_balance: next });
+                        } catch {
+                          // non-fatal
+                        }
+                      }
+                      setCapitalSaving(false);
+                      setEditingCapital(false);
+                    }}
+                    className="shrink-0 rounded-lg bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-black text-[#06080D] hover:brightness-110 disabled:opacity-50"
+                  >
+                    {capitalSaving ? "..." : "Save"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="p-5 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-1">
@@ -2018,8 +2106,14 @@ export const TradingJournal: React.FC = () => {
           )
         )}
 
-        {/* Tab Content: Free MT4/MT5 Sync & Statement Import */}
+        {/* Tab Content: Pro-Only MT4/MT5 Sync & Statement Import */}
         {activeTab === 'import' && (
+          !proUnlocked ? (
+            <TradebookProPreview
+              onUnlockClick={() => setProShowcaseOpen(true)}
+              title="MT4 / MT5 / Python Sync & Statement Importer"
+            />
+          ) : (
           <div className="space-y-8">
             <Mt5BridgePanel
               proUnlocked={proUnlocked}
@@ -2227,6 +2321,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
               )}
             </div>
           </div>
+          )
         )}
 
 

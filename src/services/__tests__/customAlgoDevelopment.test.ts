@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { CustomAlgoProjectController } from "../../../server-api/controllers/CustomAlgoProjectController";
+import { supabaseAdmin } from "../../../server-api/utils/supabase";
 
 // Helper to create mock Express request and response
 function createMockReqRes(options: {
@@ -558,5 +559,16 @@ describe("Custom Algo Development v1 - Controller, Deduplication & Quality Gates
       expect(sqlContent).toContain("DROP TABLE IF EXISTS public.custom_algo_project_activities CASCADE;");
       expect(sqlContent).toContain("DROP TABLE IF EXISTS public.custom_algo_projects CASCADE;");
     });
+  });
+
+  afterAll(async () => {
+    if (!supabaseAdmin) return;
+    await Promise.allSettled([
+      supabaseAdmin.from("custom_algo_projects").delete().eq("email", "marcus.vance@quantfunds.org"),
+      supabaseAdmin.from("algo_requests").delete().eq("email", "marcus.vance@quantfunds.org"),
+      supabaseAdmin.from("crm_intake").delete().eq("email", "marcus.vance@quantfunds.org"),
+      supabaseAdmin.from("crm_persons").delete().eq("email", "marcus.vance@quantfunds.org"),
+      supabaseAdmin.from("leads").delete().eq("email", "marcus.vance@quantfunds.org"),
+    ]);
   });
 });

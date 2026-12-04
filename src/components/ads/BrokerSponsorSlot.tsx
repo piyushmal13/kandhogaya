@@ -32,148 +32,7 @@ export interface SponsorSlotData {
   category?: string | null;
 }
 
-export const FALLBACK_BY_PLACEMENT: Record<SponsorPlacement, SponsorSlotData> = {
-  top_liquidity_bar: {
-    id: "slot_top_vantage",
-    placement: "top_liquidity_bar",
-    sponsor_slug: "ifx-partner-desk",
-    brand_name: "Institutional Partner Desk",
-    badge_text: "SPONSORED SLOT",
-    headline: "CRM-Controlled Execution Partner Banner & Live Briefing Access",
-    offer_copy: "Configure campaign sponsorships, partner routing, or webinar promotions from /crm.",
-    cta_label: "Explore Partners",
-    cta_url: "/partners",
-    regulator_tag: "VETTED PARTNER",
-    spread_benchmark: "Institutional Tier",
-    logo_url: "/vantage.svg",
-  },
-  news_feed_inline: {
-    id: "slot_news_feed_pepperstone",
-    placement: "news_feed_inline",
-    sponsor_slug: "ifx-tradebook-pro",
-    brand_name: "IFX Tradebook Pro",
-    badge_text: "FEATURED INFRASTRUCTURE",
-    headline: "Automated MT5 Read-Only Execution Diary & Prop Drawdown Guard",
-    offer_copy: "Track killzone leakage, MAE/MFE optimization, and structured session debriefs at $10/mo.",
-    cta_label: "Open Tradebook Pro",
-    cta_url: "/journal",
-    regulator_tag: "ZERO CUSTODY",
-    spread_benchmark: "MT5 + CSV + EA",
-    logo_url: "/pepperstone.svg",
-  },
-  news_sidebar_rail: {
-    id: "slot_news_rail_icmarkets",
-    placement: "news_sidebar_rail",
-    sponsor_slug: "ifx-live-webinars",
-    brand_name: "Institutional Webinars",
-    badge_text: "LIVE BRIEFINGS",
-    headline: "Weekly Macro Positioning & Algo Risk Breakdowns",
-    offer_copy: "Register in one click for scheduled central bank event breakdowns and Q&A.",
-    cta_label: "View Webinars",
-    cta_url: "/webinars",
-    regulator_tag: "FREE ACCESS",
-    spread_benchmark: "Weekly Live Desk",
-    logo_url: "/icmarkets.svg",
-  },
-  news_article_inline: {
-    id: "slot_news_article_vantage",
-    placement: "news_article_inline",
-    sponsor_slug: "ifx-calculators-suite",
-    brand_name: "Precision Risk Sizers",
-    badge_text: "DESK TOOLING",
-    headline: "Size XAUUSD, EURUSD & Crypto Perps Before High-Impact Releases",
-    offer_copy: "Verify exact lot sizes and prop-firm drawdown caps before execution.",
-    cta_label: "Open Risk Calculators",
-    cta_url: "/calculators",
-    regulator_tag: "INSTANT MATH",
-    spread_benchmark: "10 Quant Modules",
-    logo_url: "/vantage.svg",
-  },
-  blog_inline_sponsor: {
-    id: "slot_blog_icmarkets",
-    placement: "blog_inline_sponsor",
-    sponsor_slug: "ifx-custom-algos",
-    brand_name: "Bespoke Algo Desk",
-    badge_text: "WHITE-BOX CODE",
-    headline: "Custom MQL4, MQL5, Python & Pine Execution Algorithms",
-    offer_copy: "Transparent rule specification with full source-code handover and prop-firm filters.",
-    cta_label: "Request Algo Audit",
-    cta_url: "/algorithms",
-    regulator_tag: "SOURCE OWNERSHIP",
-    spread_benchmark: "Fixed Scope Spec",
-    logo_url: "/icmarkets.svg",
-  },
-  blog_sidebar_sponsor: {
-    id: "slot_blog_sidebar_exness",
-    placement: "blog_sidebar_sponsor",
-    sponsor_slug: "ifx-academy-curriculum",
-    brand_name: "Quant Academy",
-    badge_text: "FREE TRACK 01",
-    headline: "Sequential Playbooks on Market Structure & Prop Compliance",
-    offer_copy: "Master institutional liquidity sweeps, bond yields, and execution discipline.",
-    cta_label: "Start Academy",
-    cta_url: "/academy",
-    regulator_tag: "5 STRUCTURED TRACKS",
-    spread_benchmark: "Free Foundation",
-    logo_url: "/exness.svg",
-  },
-  webinar_sponsor_banner: {
-    id: "slot_webinar_vantage",
-    placement: "webinar_sponsor_banner",
-    sponsor_slug: "ifx-partner-webinar",
-    brand_name: "Institutional Session Desk",
-    badge_text: "SESSION PARTNER",
-    headline: "Sponsored Live Market Briefings & Macro Strategy Workshops",
-    offer_copy: "Co-hosted educational webinars covering central bank rate cycles and risk architecture.",
-    cta_label: "Explore Partnerships",
-    cta_url: "/partners",
-    regulator_tag: "SPONSORED",
-    spread_benchmark: "Live + Replay",
-    logo_url: "/vantage.svg",
-  },
-  journal_sidebar_card: {
-    id: "slot_journal_pepperstone",
-    placement: "journal_sidebar_card",
-    sponsor_slug: "ifx-risk-auditor",
-    brand_name: "Strategy Risk Auditor",
-    badge_text: "FREE CODE CHECK",
-    headline: "Scan Existing EAs or Scripts Before Syncing Live Capital",
-    offer_copy: "Detect missing stop-losses, martingale sizing traps, and CPI slippage exposure.",
-    cta_label: "Audit Strategy Code",
-    cta_url: "/auditor",
-    regulator_tag: "STATIC + RULE CHECK",
-    spread_benchmark: "Instant Risk Score",
-    logo_url: "/pepperstone.svg",
-  },
-  calendar_banner: {
-    id: "slot_calendar_icmarkets",
-    placement: "calendar_banner",
-    sponsor_slug: "ifx-pro-alerts",
-    brand_name: "Macro Catalyst Alerts",
-    badge_text: "EVENT GATE",
-    headline: "Receive Direct Pre-Event Warnings 15 Minutes Before CPI & FOMC",
-    offer_copy: "Protect active prop and personal accounts with scheduled economic release notices.",
-    cta_label: "Unlock Tradebook Alerts",
-    cta_url: "/journal",
-    regulator_tag: "CPI · FOMC · NFP",
-    spread_benchmark: "Live Countdown",
-    logo_url: "/icmarkets.svg",
-  },
-  verified_brokers_directory: {
-    id: "slot_directory_vantage",
-    placement: "verified_brokers_directory",
-    sponsor_slug: "ifx-partner-program",
-    brand_name: "IFX Partner Network",
-    badge_text: "B2B INFRASTRUCTURE",
-    headline: "Institutional Liquidity & Sponsored Webinar Partnerships",
-    offer_copy: "Verified sponsorship placements managed end-to-end inside the IFXTrades CRM.",
-    cta_label: "View Partner Program",
-    cta_url: "/partners",
-    regulator_tag: "B2B DESK",
-    spread_benchmark: "Global Distribution",
-    logo_url: "/vantage.svg",
-  },
-};
+export const FALLBACK_REMOVED = true;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -336,7 +195,7 @@ function sendTelemetry(
 
 const slotResponseCache = new Map<string, { data: SponsorSlotData | null; expiresAt: number }>();
 const slotInFlight = new Map<string, Promise<SponsorSlotData | null>>();
-const SLOT_CACHE_TTL_MS = 15_000;
+const SLOT_CACHE_TTL_MS = 5_000;
 
 export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
   placement,
@@ -399,8 +258,8 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     };
   }, [placement, category]);
 
-  // Use API slot if available; otherwise use verified institutional fallback to avoid layout shift (CLS)
-  const activeSlot = slot ?? FALLBACK_BY_PLACEMENT[placement] ?? FALLBACK_BY_PLACEMENT.top_liquidity_bar;
+  // 100% CRM-controlled: render nothing when paused or empty in CRM
+  const activeSlot = slot;
 
   useEffect(() => {
     if (!activeSlot) return;

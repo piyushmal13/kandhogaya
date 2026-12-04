@@ -349,6 +349,10 @@ export class AdminAiOpsController {
       const validRoles = [
         "OWNER",
         "ADMIN",
+        "SALES",
+        "MARKETING",
+        "DESIGNER",
+        "SUPPORT",
         "WEBINAR_MANAGER",
         "SPONSOR_MANAGER",
         "BDM_BROKER",

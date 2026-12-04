@@ -170,6 +170,7 @@ export const PaymentManager = () => {
           ? `Granted Lifetime Pro access to ${json.data.email}.`
           : `Granted 30-day Pro pass to ${json.data.email}.`
       );
+      globalThis.dispatchEvent(new CustomEvent("ifx:pro-status-changed"));
       void fetchCrmBilling();
     } else {
       setCrmMsg(json?.error || "Unable to update subscription.");
@@ -182,6 +183,7 @@ export const PaymentManager = () => {
       headers: { "Content-Type": "application/json", ...adminKeyHeader() },
       body: JSON.stringify({ email, action: "revoke" }),
     });
+    globalThis.dispatchEvent(new CustomEvent("ifx:pro-status-changed"));
     void fetchCrmBilling();
   };
 

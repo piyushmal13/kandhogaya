@@ -7,6 +7,7 @@ import {
   DollarSign,
   Eye,
   ImagePlus,
+  Layers,
   Loader2,
   MousePointerClick,
   Pause,
@@ -526,6 +527,81 @@ export const SponsorAdDealsManager: React.FC = () => {
     setEditorOpen(true);
   };
 
+  const openCreateForPlacement = (placementKey: PlacementKey) => {
+    setEditingDealId(null);
+    setSlugTouched(false);
+    const base = createEmptyForm();
+    const meta = PLACEMENT_OPTIONS.find((p) => p.key === placementKey);
+    setForm({
+      ...base,
+      placements: [placementKey],
+      deal_package: placementKey === "top_liquidity_bar" ? "Sticky Ticker Bar" : placementKey === "webinar_sponsor_banner" ? "Webinar Co-Host" : placementKey.includes("sidebar") ? "Sidebar Rail" : "Native In-Feed",
+      headline: meta ? `${meta.label} Sponsorship` : base.headline,
+    });
+    setEditorOpen(true);
+  };
+
+  const handleInitializeAllPlacements = async () => {
+    const covered = new Set(deals.flatMap((d) => d.placements));
+    const missing = PLACEMENT_OPTIONS.filter((p) => !covered.has(p.key));
+    if (missing.length === 0) {
+      setFeedback({ kind: "success", message: "All 10 ad placement slots are already configured in CRM." });
+      return;
+    }
+    setSaving(true);
+    setFeedback(null);
+    let created = 0;
+    try {
+      for (const slot of missing) {
+        const res = await fetch("/api/admin/ops/sponsor-deals", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            brand_name: `Slot · ${slot.label}`,
+            sponsor_slug: `slot-${slot.key.replace(/_/g, "-")}`,
+            deal_package:
+              slot.key === "top_liquidity_bar"
+                ? "Sticky Ticker Bar"
+                : slot.key === "webinar_sponsor_banner"
+                ? "Webinar Co-Host"
+                : slot.key.includes("sidebar")
+                ? "Sidebar Rail"
+                : "Native In-Feed",
+            status: "paused",
+            priority_weight: 50,
+            monthly_value_usd: 0,
+            placements: [slot.key],
+            target_categories: ["all"],
+            badge_text: "SPONSORED",
+            headline: `${slot.label} — Configure Partner Offer`,
+            offer_copy: `${slot.zone} (${slot.spec}). Edit copy, creative, and toggle Active to publish.`,
+            cta_label: "Explore Partner",
+            cta_url: "/partners",
+            regulator_tag: "VERIFIED",
+            spread_benchmark: "Institutional Tier",
+            utm_campaign: `ifx_${slot.key}`,
+            logo_url: "",
+            banner_desktop_url: "",
+            banner_mobile_url: "",
+          }),
+        });
+        if (res.ok) created += 1;
+      }
+      await loadData();
+      setFeedback({
+        kind: "success",
+        message: `Initialized ${created} paused placement slot${created === 1 ? "" : "s"}. Edit any slot and toggle Active when ready.`,
+      });
+    } catch (err: unknown) {
+      setFeedback({
+        kind: "error",
+        message: err instanceof Error ? err.message : "Failed initializing placement slots.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const openEditModal = (deal: SponsorAdDeal) => {
     setEditingDealId(deal.id);
     setSlugTouched(true);
@@ -744,6 +820,15 @@ export const SponsorAdDealsManager: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            onClick={() => void handleInitializeAllPlacements()}
+            disabled={loading || saving}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 font-mono text-xs font-bold text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:opacity-50"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            Initialize 10 Slots
+          </button>
+          <button
+            type="button"
             onClick={() => void loadData()}
             disabled={loading}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#06080D] px-3.5 py-2 font-mono text-xs font-semibold text-[#CBD5E1] transition-colors hover:border-[#D4AF37]/50 hover:text-white disabled:opacity-50"
@@ -850,6 +935,75 @@ export const SponsorAdDealsManager: React.FC = () => {
             ${kpis.activePipelineUsd.toLocaleString()}
           </div>
           <div className="mt-1 font-mono text-[10px] text-[#CBD5E1]/70">Active MRR commitments</div>
+        </div>
+      </div>
+
+      {/* 10-Placement Live Slot Coverage & ROI Grid */}
+      <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+              10-Placement Live Control Matrix
+            </div>
+            <p className="text-xs text-[#CBD5E1]/80">
+              Every placement on ifxtrades.com renders strictly from CRM state. Empty or paused slots remain hidden on the public site.
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {PLACEMENT_OPTIONS.map((slot) => {
+            const matchingDeals = deals.filter((d) => d.placements.includes(slot.key));
+            const activeDeal = matchingDeals.find((d) => d.status === "active");
+            const firstDeal = activeDeal || matchingDeals[0];
+            const matchingCampaigns = telemetry.campaigns.filter((c) => c.placement === slot.key);
+            const impressions = matchingCampaigns.reduce((sum, c) => sum + (c.impressions || 0), 0);
+            const clicks = matchingCampaigns.reduce((sum, c) => sum + (c.clicks || 0), 0);
+            const ctr = impressions > 0 ? (clicks / impressions) * 100 : 0;
+            return (
+              <div
+                key={slot.key}
+                className={`flex flex-col justify-between rounded-xl border p-3 ${
+                  activeDeal
+                    ? "border-emerald-500/35 bg-emerald-500/[0.06]"
+                    : firstDeal
+                    ? "border-amber-500/30 bg-amber-500/[0.05]"
+                    : "border-white/10 bg-[#06080D]"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate font-mono text-[10px] font-bold text-[#F8FAFC]">{slot.label}</span>
+                    <span
+                      className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                        activeDeal
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : firstDeal
+                          ? "bg-amber-500/20 text-amber-300"
+                          : "bg-white/10 text-[#CBD5E1]/70"
+                      }`}
+                    >
+                      {activeDeal ? "Live" : firstDeal ? "Paused" : "Empty"}
+                    </span>
+                  </div>
+                  <div className="mt-1 truncate text-[10px] text-[#CBD5E1]/70">
+                    {firstDeal ? firstDeal.brand_name : `${slot.zone} · ${slot.spec}`}
+                  </div>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2 font-mono text-[10px]">
+                  <span className="text-[#CBD5E1]/80">
+                    {impressions} imp · {clicks} clk ({ctr.toFixed(1)}%)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => (firstDeal ? openEditModal(firstDeal) : openCreateForPlacement(slot.key))}
+                    className="font-bold text-[#D4AF37] hover:underline"
+                  >
+                    {firstDeal ? "Edit" : "+ Assign"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

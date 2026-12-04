@@ -24,6 +24,7 @@ import { WebinarCrmManager } from "../components/crm/WebinarCrmManager";
 import { BlogEditorialCms } from "../components/crm/BlogEditorialCms";
 import { PaymentManager } from "../modules/admin/PaymentManager";
 import { SiteControlManager } from "../components/crm/SiteControlManager";
+import { AcademyLearnersPanel } from "../components/crm/AcademyLearnersPanel";
 
 type Tab =
   | "command_center"
@@ -365,7 +366,7 @@ export const Admin: React.FC = () => {
     permissions: [],
   });
   const [tab, setTab] = useState<Tab>("command_center");
-  const [commandSubTab, setCommandSubTab] = useState<"overview" | "visitors" | "site">(() =>
+  const [commandSubTab, setCommandSubTab] = useState<"overview" | "visitors" | "academy" | "site">(() =>
     location.pathname.endsWith("/crm") ? "visitors" : "overview"
   );
   const [pipelineSubTab, setPipelineSubTab] = useState<"kanban" | "intake" | "leads" | "algos">("kanban");
@@ -464,6 +465,8 @@ export const Admin: React.FC = () => {
   const effectiveCommandSubTab =
     commandSubTab === "visitors" && canLeads
       ? "visitors"
+      : commandSubTab === "academy" && hasCrmPermission(sessionInfo.permissions, "analytics")
+      ? "academy"
       : commandSubTab === "site" && canOverview
       ? "site"
       : canOverview
@@ -573,6 +576,7 @@ export const Admin: React.FC = () => {
                 {[
                   { id: "overview" as const, label: "Overview & MRR", allowed: hasCrmPermission(sessionInfo.permissions, "dashboard") },
                   { id: "visitors" as const, label: "Live Visitors 360°", allowed: hasCrmPermission(sessionInfo.permissions, "leads") },
+                  { id: "academy" as const, label: "Academy Learners", allowed: hasCrmPermission(sessionInfo.permissions, "analytics") },
                   { id: "site" as const, label: "Site, Media & Alerts", allowed: hasCrmPermission(sessionInfo.permissions, "dashboard") },
                 ]
                   .filter((sub) => sub.allowed)
@@ -737,6 +741,7 @@ export const Admin: React.FC = () => {
               )}
 
               {effectiveCommandSubTab === "visitors" && <CrmCommandCenter />}
+              {effectiveCommandSubTab === "academy" && <AcademyLearnersPanel />}
               {effectiveCommandSubTab === "site" && <SiteControlManager />}
             </div>
           )}

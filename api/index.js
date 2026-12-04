@@ -5518,6 +5518,8 @@ var init_auth = __esm({
               return "analyst";
             if (staffRole === "SALES" || staffRole === "BDM_BROKER")
               return "sales_agent";
+            if (staffRole === "SUPPORT")
+              return "support";
             return "agent";
           }
         }
@@ -5843,7 +5845,8 @@ var init_crmAccess = __esm({
       WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
       ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
       CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
-      QUANT_ANALYST: ["dashboard", "algos", "blogs"]
+      QUANT_ANALYST: ["dashboard", "algos", "blogs"],
+      SUPPORT: ["dashboard", "leads", "coupons", "analytics"]
     };
     attachCrmPrincipal = async (req, _res, next) => {
       const crmReq = req;
@@ -13663,14 +13666,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Co7CBBYk.js"></script>
+    <script type="module" crossorigin src="/assets/index-CzFykCUd.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-dZ20fXFv.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CGEBtEA9.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-D6axPeqg.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -28384,11 +28387,13 @@ var CustomAlgoProjectController = class {
       } catch (e) {
       }
       if (!staff.length) {
-        staff = [
-          { id: "staff-lead-1", email: "alex.quant@ifxtrades.com", full_name: "Alex Vance (Lead Quant)", role: "admin" },
-          { id: "staff-eng-2", email: "mql5.desk@ifxtrades.com", full_name: "Sarah Chen (MQL5 Architect)", role: "agent" },
-          { id: "staff-sales-3", email: "bespoke@ifxtrades.com", full_name: "Marcus Aurel (Solutions Desk)", role: "sales_agent" }
-        ];
+        try {
+          const { data: seats } = await supabaseAdmin.from("crm_staff_seats").select("id, email, full_name, role").eq("active", true).limit(30);
+          if (Array.isArray(seats) && seats.length > 0) {
+            staff = seats;
+          }
+        } catch {
+        }
       }
       res.status(200).json({
         success: true,
@@ -29071,108 +29076,6 @@ var DEAL_SCHEMA_COLUMNS = [
   { name: "updated_at", alterSql: "TEXT NOT NULL DEFAULT ''" }
 ];
 var clientColumnsCache = /* @__PURE__ */ new WeakMap();
-var BASELINE_DEALS = [
-  {
-    id: "slot_top_vantage",
-    brand_name: "Vantage Markets",
-    deal_package: "top_liquidity_bar",
-    status: "active",
-    placements: ["top_liquidity_bar"],
-    target_categories: ["all", "forex", "commodities", "macro"],
-    priority_weight: 25,
-    badge_text: "SPONSORED LIQUIDITY PARTNER",
-    headline: "Raw ECN Spreads from 0.0 Pips \xB7 Multi-Regulated Tier-1 Liquidity",
-    offer_copy: "Multi-regulated (ASIC / FCA) raw ECN liquidity bridge compatible with white-box MT4/MT5 algorithms.",
-    cta_label: "Inspect Partner Specs",
-    cta_url: "/go/vantage-raw-ecn",
-    utm_campaign: "vantage-raw-ecn",
-    regulator_tag: "ASIC \xB7 FCA",
-    spread_benchmark: "0.10 pip EURUSD Avg",
-    logo_url: "/vantage.svg",
-    banner_desktop_url: null,
-    banner_mobile_url: null,
-    monthly_budget_usd: 0,
-    starts_at: null,
-    ends_at: null,
-    webhook_forward_url: null,
-    updated_at: "2026-01-01T00:00:00.000Z"
-  },
-  {
-    id: "slot_journal_pepperstone",
-    brand_name: "Pepperstone Razor",
-    deal_package: "journal_sidebar_card",
-    status: "active",
-    placements: ["journal_sidebar_card"],
-    target_categories: ["all", "forex", "gold", "algo"],
-    priority_weight: 24,
-    badge_text: "VERIFIED EXECUTION VENUE",
-    headline: "Reduce Intraday Slippage on XAUUSD & Major Crosses",
-    offer_copy: "No-dealing-desk MT5 & cTrader execution built for high-discipline systematic risk limits.",
-    cta_label: "Review Broker Audit",
-    cta_url: "/brokers",
-    utm_campaign: "pepperstone-ecn-desk",
-    regulator_tag: "ASIC \xB7 FCA \xB7 DFSA",
-    spread_benchmark: "0.09 pip EURUSD Avg",
-    logo_url: null,
-    banner_desktop_url: null,
-    banner_mobile_url: null,
-    monthly_budget_usd: 0,
-    starts_at: null,
-    ends_at: null,
-    webhook_forward_url: null,
-    updated_at: "2026-01-01T00:00:00.000Z"
-  },
-  {
-    id: "slot_blog_icmarkets",
-    brand_name: "IC Markets Global",
-    deal_package: "blog_inline_sponsor",
-    status: "active",
-    placements: ["blog_inline_sponsor"],
-    target_categories: ["all", "forex", "macro", "algo", "central_bank"],
-    priority_weight: 23,
-    badge_text: "INSTITUTIONAL INFRASTRUCTURE SPONSOR",
-    headline: "Low-Latency ECN Matching for Systematic & Macro Desks",
-    offer_copy: "Zero minimum stop-distance constraints and transparent raw ECN fee schedules.",
-    cta_label: "Compare Raw Costs",
-    cta_url: "/brokers",
-    utm_campaign: "ic-markets-raw-pricing",
-    regulator_tag: "ASIC \xB7 CySEC",
-    spread_benchmark: "0.05 pip EURUSD Avg",
-    logo_url: null,
-    banner_desktop_url: null,
-    banner_mobile_url: null,
-    monthly_budget_usd: 0,
-    starts_at: null,
-    ends_at: null,
-    webhook_forward_url: null,
-    updated_at: "2026-01-01T00:00:00.000Z"
-  },
-  {
-    id: "slot_directory_exness",
-    brand_name: "Exness Institutional",
-    deal_package: "verified_brokers_directory",
-    status: "active",
-    placements: ["verified_brokers_directory"],
-    target_categories: ["all", "forex", "crypto", "commodities"],
-    priority_weight: 22,
-    badge_text: "FEATURED VENUE \xB7 DISCLOSURE",
-    headline: "Automated 24/7 Stablecoin Settlement & Raw ECN Access",
-    offer_copy: "Multi-regulated liquidity counterparty with transparent real-time tick spread history.",
-    cta_label: "View Audit Profile",
-    cta_url: "/brokers",
-    utm_campaign: "exness-instant-settlement",
-    regulator_tag: "FCA \xB7 CySEC \xB7 FSCA",
-    spread_benchmark: "0.10 pip XAUUSD Avg",
-    logo_url: null,
-    banner_desktop_url: null,
-    banner_mobile_url: null,
-    monthly_budget_usd: 0,
-    starts_at: null,
-    ends_at: null,
-    webhook_forward_url: null,
-    updated_at: "2026-01-01T00:00:00.000Z"
-  }
-];
 function asRecord2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
@@ -29595,31 +29498,50 @@ function forwardTelemetryWebhookAsync(sponsorSlug, placement, eventType, session
     }
   })();
 }
+async function readPgSponsorDeals() {
+  try {
+    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_sponsor_deals_v1").maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      if (Array.isArray(parsed))
+        return parsed;
+    }
+  } catch {
+  }
+  return [];
+}
+async function writePgSponsorDeals(deals) {
+  try {
+    const { error } = await supabaseAdmin.from("site_settings").upsert({ key: "ifx_sponsor_deals_v1", value: JSON.stringify(deals) }, { onConflict: "key" });
+    return !error;
+  } catch {
+    return false;
+  }
+}
 var SponsorSlotController = class {
   /**
    * GET /api/ads/slots?placement=...&category=...
-   * Public endpoint returning active sponsor ad slots ordered by priority_weight DESC.
+   * Public endpoint returning active CRM-configured sponsor ad slots ordered by priority_weight DESC.
    */
   static async getSlots(req, res) {
     try {
       const placement = typeof req.query.placement === "string" ? req.query.placement.trim() : "";
       const category = typeof req.query.category === "string" ? req.query.category.trim().toLowerCase() : "";
-      const [{ deals: tursoDeals }, supabaseDeals] = await Promise.all([
+      const [{ deals: tursoDeals }, pgDeals, supabaseDeals] = await Promise.all([
         fetchTursoSponsorDeals(),
+        readPgSponsorDeals(),
         fetchSupabasePromotionsFallback()
       ]);
       const mergedMap = /* @__PURE__ */ new Map();
+      for (const deal of pgDeals) {
+        mergedMap.set(deal.id, deal);
+      }
       for (const deal of tursoDeals) {
         mergedMap.set(deal.id, deal);
       }
       for (const promo of supabaseDeals) {
         if (!mergedMap.has(promo.id)) {
           mergedMap.set(promo.id, promo);
-        }
-      }
-      for (const baseline of BASELINE_DEALS) {
-        if (!mergedMap.has(baseline.id)) {
-          mergedMap.set(baseline.id, baseline);
         }
       }
       const nowMs = Date.now();
@@ -29645,6 +29567,7 @@ var SponsorSlotController = class {
         return true;
       });
       const slots = activeDeals.map((deal) => dealToSlotPayload(deal, placement));
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=5, stale-while-revalidate=10");
       res.status(200).json({
         success: true,
         data: slots,
@@ -29680,24 +29603,41 @@ var SponsorSlotController = class {
       const utmCampaign = typeof body.utm_campaign === "string" ? body.utm_campaign.slice(0, 64) : null;
       await ensureOffloadSchema();
       const db = getOffloadDb();
+      const createdAt = (/* @__PURE__ */ new Date()).toISOString();
+      const eventRecord = {
+        id: `evt_${crypto19.randomUUID()}`,
+        placement,
+        sponsorSlug,
+        eventType,
+        sessionId,
+        referrer: typeof req.headers.referer === "string" ? req.headers.referer.slice(0, 200) : null,
+        userAgent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"].slice(0, 180) : null,
+        utmSource,
+        utmCampaign,
+        createdAt
+      };
       if (db) {
         try {
-          await db.insert(adTelemetryEvents).values({
-            id: `evt_${crypto19.randomUUID()}`,
-            placement,
-            sponsorSlug,
-            eventType,
-            sessionId,
-            referrer: typeof req.headers.referer === "string" ? req.headers.referer.slice(0, 200) : null,
-            userAgent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"].slice(0, 180) : null,
-            utmSource,
-            utmCampaign,
-            createdAt: (/* @__PURE__ */ new Date()).toISOString()
-          });
+          await db.insert(adTelemetryEvents).values(eventRecord);
         } catch (tursoErr) {
           logger2.warn(
             { err: getErrorMessage3(tursoErr, "insert failed") },
             "Turso ad telemetry write warning"
+          );
+        }
+      } else if (supabaseAdmin) {
+        try {
+          const { data: existingRow } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_ad_telemetry_v1").maybeSingle();
+          const currentList = Array.isArray(existingRow?.value) ? existingRow.value : [];
+          const updatedList = [eventRecord, ...currentList].slice(0, 1200);
+          await supabaseAdmin.from("site_settings").upsert(
+            { key: "ifx_ad_telemetry_v1", value: updatedList },
+            { onConflict: "key" }
+          );
+        } catch (pgErr) {
+          logger2.warn(
+            { err: getErrorMessage3(pgErr, "pg telemetry write failed") },
+            "Supabase ad telemetry fallback warning"
           );
         }
       }
@@ -29734,35 +29674,21 @@ var SponsorSlotController = class {
     try {
       await ensureOffloadSchema();
       const db = getOffloadDb();
-      if (!db) {
-        res.status(200).json({
-          success: true,
-          data: {
-            events: [],
-            campaigns: [],
-            by_deal: [],
-            by_placement: [],
-            totals: {
-              viewable_impressions: 0,
-              impressions: 0,
-              clicks: 0,
-              conversions: 0,
-              ctr_pct: 0,
-              estimated_cpl: null
-            },
-            offload_active: false
-          },
-          error: null,
-          meta: {}
-        });
-        return;
-      }
-      const [recent, { deals: tursoDeals }] = await Promise.all([
-        db.select().from(adTelemetryEvents).orderBy(desc2(adTelemetryEvents.createdAt)).limit(1500),
-        fetchTursoSponsorDeals()
+      const [{ deals: tursoDeals }, pgDeals] = await Promise.all([
+        fetchTursoSponsorDeals(),
+        readPgSponsorDeals()
       ]);
+      let recent = [];
+      if (db) {
+        recent = await db.select().from(adTelemetryEvents).orderBy(desc2(adTelemetryEvents.createdAt)).limit(1500);
+      } else if (supabaseAdmin) {
+        const { data: pgTelemetry } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_ad_telemetry_v1").maybeSingle();
+        if (Array.isArray(pgTelemetry?.value)) {
+          recent = pgTelemetry.value;
+        }
+      }
       const dealLookup = /* @__PURE__ */ new Map();
-      for (const deal of [...BASELINE_DEALS, ...tursoDeals]) {
+      for (const deal of [...pgDeals, ...tursoDeals]) {
         dealLookup.set(deal.id, deal);
         if (deal.utm_campaign) {
           dealLookup.set(deal.utm_campaign, deal);
@@ -29849,9 +29775,10 @@ var SponsorSlotController = class {
         conversions: entry.conversions,
         ctr_pct: entry.viewable_impressions > 0 ? Number((entry.clicks / entry.viewable_impressions * 100).toFixed(2)) : 0
       }));
-      const totalBudget = Array.from(new Set(tursoDeals.map((d) => d.id))).reduce(
+      const mergedDeals = [...pgDeals, ...tursoDeals];
+      const totalBudget = Array.from(new Set(mergedDeals.map((d) => d.id))).reduce(
         (sum, id) => {
-          const deal = tursoDeals.find((d) => d.id === id);
+          const deal = mergedDeals.find((d) => d.id === id);
           return sum + (deal && deal.status === "active" ? deal.monthly_budget_usd : 0);
         },
         0
@@ -29894,7 +29821,16 @@ var SponsorSlotController = class {
       return;
     }
     try {
-      const { deals, tursoConnected } = await fetchTursoSponsorDeals();
+      const [{ deals: tursoDeals, tursoConnected }, pgDeals] = await Promise.all([
+        fetchTursoSponsorDeals(),
+        readPgSponsorDeals()
+      ]);
+      const merged = /* @__PURE__ */ new Map();
+      for (const d of pgDeals)
+        merged.set(d.id, d);
+      for (const d of tursoDeals)
+        merged.set(d.id, d);
+      const deals = Array.from(merged.values());
       res.status(200).json({
         success: true,
         data: deals,
@@ -29902,7 +29838,7 @@ var SponsorSlotController = class {
         meta: {
           count: deals.length,
           turso_connected: tursoConnected,
-          baseline_count: BASELINE_DEALS.length
+          postgres_connected: true
         }
       });
     } catch (err) {
@@ -30008,15 +29944,6 @@ var SponsorSlotController = class {
         }
       }
       const { client, columns } = await ensureSponsorDealsSchema();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Configure TURSO_DATABASE_URL (or USE_LOCAL_SQLITE=true) to persist sponsor deals.",
-          meta: {}
-        });
-        return;
-      }
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
       const monthlyBudgetUsd = Math.max(
         0,
@@ -30158,14 +30085,19 @@ var SponsorSlotController = class {
           insertArgs.push(colVal);
         }
       }
-      const placeholders = insertCols.map(() => "?").join(", ");
-      const updateAssignments = insertCols.filter((c) => c !== "id" && c !== "created_at").map((c) => `${c} = excluded.${c}`).join(", ");
-      await client.execute({
-        sql: `INSERT INTO crm_sponsor_deals (${insertCols.join(", ")})
-              VALUES (${placeholders})
-              ON CONFLICT(id) DO UPDATE SET ${updateAssignments}`,
-        args: insertArgs
-      });
+      if (client) {
+        const placeholders = insertCols.map(() => "?").join(", ");
+        const updateAssignments = insertCols.filter((c) => c !== "id" && c !== "created_at").map((c) => `${c} = excluded.${c}`).join(", ");
+        await client.execute({
+          sql: `INSERT INTO crm_sponsor_deals (${insertCols.join(", ")})
+                VALUES (${placeholders})
+                ON CONFLICT(id) DO UPDATE SET ${updateAssignments}`,
+          args: insertArgs
+        });
+      }
+      const pgDeals = await readPgSponsorDeals();
+      const nextPgDeals = [deal, ...pgDeals.filter((d) => d.id !== deal.id)];
+      await writePgSponsorDeals(nextPgDeals);
       res.status(isExplicitUpdate ? 200 : 201).json({
         success: true,
         data: deal,
@@ -30202,20 +30134,18 @@ var SponsorSlotController = class {
         return;
       }
       const { client, columns } = await ensureSponsorDealsSchema();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database is not configured",
-          meta: {}
+      const pgDeals = await readPgSponsorDeals();
+      let currentStatus = pgDeals.find((d) => d.id === id)?.status || "";
+      if (client) {
+        const found = await client.execute({
+          sql: `SELECT id, status FROM crm_sponsor_deals WHERE id = ? LIMIT 1`,
+          args: [id]
         });
-        return;
+        if (found.rows.length > 0) {
+          currentStatus = rowStr2(found.rows[0], "status") || currentStatus || "paused";
+        }
       }
-      const found = await client.execute({
-        sql: `SELECT id, status FROM crm_sponsor_deals WHERE id = ? LIMIT 1`,
-        args: [id]
-      });
-      if (found.rows.length === 0) {
+      if (!currentStatus) {
         res.status(404).json({
           success: false,
           data: null,
@@ -30224,26 +30154,31 @@ var SponsorSlotController = class {
         });
         return;
       }
-      const currentStatus = rowStr2(found.rows[0], "status") || "paused";
       const requestedStatus = readOptionalStr(body, "status");
       const nextStatus = requestedStatus === "active" || requestedStatus === "paused" ? requestedStatus : currentStatus === "active" ? "paused" : "active";
       const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      if (columns.has("stage")) {
-        await client.execute({
-          sql: `UPDATE crm_sponsor_deals SET status = ?, stage = ?, updated_at = ? WHERE id = ?`,
-          args: [
-            nextStatus,
-            nextStatus === "active" ? "LIVE_SPONSOR" : "AUDITED",
-            nowIso,
-            id
-          ]
-        });
-      } else {
-        await client.execute({
-          sql: `UPDATE crm_sponsor_deals SET status = ?, updated_at = ? WHERE id = ?`,
-          args: [nextStatus, nowIso, id]
-        });
+      if (client) {
+        if (columns.has("stage")) {
+          await client.execute({
+            sql: `UPDATE crm_sponsor_deals SET status = ?, stage = ?, updated_at = ? WHERE id = ?`,
+            args: [
+              nextStatus,
+              nextStatus === "active" ? "LIVE_SPONSOR" : "AUDITED",
+              nowIso,
+              id
+            ]
+          });
+        } else {
+          await client.execute({
+            sql: `UPDATE crm_sponsor_deals SET status = ?, updated_at = ? WHERE id = ?`,
+            args: [nextStatus, nowIso, id]
+          });
+        }
       }
+      const nextPgDeals = pgDeals.map(
+        (d) => d.id === id ? { ...d, status: nextStatus, updated_at: nowIso } : d
+      );
+      await writePgSponsorDeals(nextPgDeals);
       res.status(200).json({
         success: true,
         data: { id, status: nextStatus, updated_at: nowIso },
@@ -30280,19 +30215,14 @@ var SponsorSlotController = class {
         return;
       }
       const { client } = await ensureSponsorDealsSchema();
-      if (!client) {
-        res.status(503).json({
-          success: false,
-          data: null,
-          error: "Turso offload database is not configured",
-          meta: {}
+      if (client) {
+        await client.execute({
+          sql: `DELETE FROM crm_sponsor_deals WHERE id = ?`,
+          args: [id]
         });
-        return;
       }
-      await client.execute({
-        sql: `DELETE FROM crm_sponsor_deals WHERE id = ?`,
-        args: [id]
-      });
+      const pgDeals = await readPgSponsorDeals();
+      await writePgSponsorDeals(pgDeals.filter((d) => d.id !== id));
       res.status(200).json({
         success: true,
         data: { id, deleted: true },
@@ -32032,6 +31962,10 @@ var AdminAiOpsController = class {
       const validRoles = [
         "OWNER",
         "ADMIN",
+        "SALES",
+        "MARKETING",
+        "DESIGNER",
+        "SUPPORT",
         "WEBINAR_MANAGER",
         "SPONSOR_MANAGER",
         "BDM_BROKER",
@@ -35989,6 +35923,229 @@ var CrmGrowthController = class {
   }
 };
 
+// server-api/controllers/AcademyController.ts
+init_supabase();
+init_config();
+init_crmAccess();
+var SETTING_KEY = "ifx_academy_progress_v1";
+var memoryProgressStore = [];
+function normalizeStringArray2(val) {
+  if (!Array.isArray(val))
+    return [];
+  return Array.from(
+    new Set(
+      val.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean)
+    )
+  ).slice(0, 100);
+}
+function normalizeScores(val) {
+  if (!val || typeof val !== "object" || Array.isArray(val))
+    return {};
+  const result = {};
+  for (const [key, entry] of Object.entries(val)) {
+    if (!entry || typeof entry !== "object")
+      continue;
+    const rec = entry;
+    const score = Number(rec.score);
+    const total = Number(rec.total);
+    if (Number.isFinite(score) && Number.isFinite(total) && total > 0) {
+      result[key.slice(0, 64)] = {
+        score: Math.max(0, Math.min(total, Math.round(score))),
+        total: Math.max(1, Math.round(total))
+      };
+    }
+  }
+  return result;
+}
+async function readAllProgress() {
+  if (!supabaseAdmin)
+    return memoryProgressStore;
+  try {
+    const { data, error } = await supabaseAdmin.from("site_settings").select("value").eq("key", SETTING_KEY).maybeSingle();
+    if (error) {
+      logger2.warn({ err: error.message }, "[AcademyController] readAllProgress warning");
+      return memoryProgressStore;
+    }
+    if (Array.isArray(data?.value)) {
+      const list = data.value;
+      memoryProgressStore = list;
+      return list;
+    }
+  } catch (err) {
+    logger2.warn(
+      { err: err instanceof Error ? err.message : "unknown" },
+      "[AcademyController] readAllProgress failed"
+    );
+  }
+  return memoryProgressStore;
+}
+async function writeAllProgress(list) {
+  const capped = list.slice(0, 1e3);
+  memoryProgressStore = capped;
+  if (!supabaseAdmin)
+    return;
+  try {
+    await supabaseAdmin.from("site_settings").upsert({ key: SETTING_KEY, value: capped }, { onConflict: "key" });
+  } catch (err) {
+    logger2.warn(
+      { err: err instanceof Error ? err.message : "unknown" },
+      "[AcademyController] writeAllProgress warning"
+    );
+  }
+}
+var AcademyController = class {
+  static async getProgress(req, res) {
+    try {
+      const email = typeof req.query.email === "string" && req.query.email.includes("@") ? req.query.email.trim().toLowerCase() : null;
+      const visitorId = typeof req.query.visitor_id === "string" && req.query.visitor_id.trim().length > 0 ? req.query.visitor_id.trim().slice(0, 120) : null;
+      if (!email && !visitorId) {
+        res.status(200).json({
+          success: true,
+          data: null,
+          error: null,
+          meta: {}
+        });
+        return;
+      }
+      const list = await readAllProgress();
+      const match = email && list.find((r) => r.email === email) || visitorId && list.find((r) => r.visitor_id === visitorId || r.learner_key === visitorId) || null;
+      res.status(200).json({
+        success: true,
+        data: match,
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed to load academy progress",
+        meta: {}
+      });
+    }
+  }
+  static async saveProgress(req, res) {
+    try {
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const rawEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const email = rawEmail.includes("@") ? rawEmail.slice(0, 160) : null;
+      const visitorId = typeof body.visitor_id === "string" && body.visitor_id.trim().length > 0 ? body.visitor_id.trim().slice(0, 120) : null;
+      const fullName = typeof body.full_name === "string" && body.full_name.trim().length > 0 ? body.full_name.trim().slice(0, 120) : null;
+      const learnerKey = email || visitorId;
+      if (!learnerKey) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Either email or visitor_id is required.",
+          meta: {}
+        });
+        return;
+      }
+      const completedLessons = normalizeStringArray2(body.completed_lessons);
+      const unlockedTracks = normalizeStringArray2(body.unlocked_tracks);
+      if (!unlockedTracks.includes("track-01")) {
+        unlockedTracks.unshift("track-01");
+      }
+      const mcqScores = normalizeScores(body.mcq_scores);
+      const totalLessonsRaw = Number(body.total_lessons);
+      const totalLessons = Number.isFinite(totalLessonsRaw) && totalLessonsRaw > 0 ? Math.round(totalLessonsRaw) : 15;
+      const progressPct = Math.min(
+        100,
+        Math.max(0, Math.round(completedLessons.length / totalLessons * 100))
+      );
+      const list = await readAllProgress();
+      const existingIdx = list.findIndex(
+        (item) => item.learner_key === learnerKey || email !== null && item.email === email || visitorId !== null && item.visitor_id === visitorId
+      );
+      const existing = existingIdx >= 0 ? list[existingIdx] : null;
+      const mergedCompleted = Array.from(
+        /* @__PURE__ */ new Set([...existing?.completed_lessons || [], ...completedLessons])
+      );
+      const mergedTracks = Array.from(
+        /* @__PURE__ */ new Set([...existing?.unlocked_tracks || ["track-01"], ...unlockedTracks])
+      );
+      const mergedScores = { ...existing?.mcq_scores || {}, ...mcqScores };
+      const mergedPct = Math.min(
+        100,
+        Math.max(progressPct, Math.round(mergedCompleted.length / totalLessons * 100))
+      );
+      const record = {
+        learner_key: email || existing?.learner_key || learnerKey,
+        visitor_id: visitorId || existing?.visitor_id || null,
+        email: email || existing?.email || null,
+        full_name: fullName || existing?.full_name || null,
+        completed_lessons: mergedCompleted,
+        unlocked_tracks: mergedTracks,
+        mcq_scores: mergedScores,
+        total_lessons: totalLessons,
+        progress_pct: mergedPct,
+        updated_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      const filtered = list.filter((_, idx) => idx !== existingIdx);
+      await writeAllProgress([record, ...filtered]);
+      res.status(200).json({
+        success: true,
+        data: record,
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed to save academy progress",
+        meta: {}
+      });
+    }
+  }
+  static async adminListProgress(req, res) {
+    const access = await verifyCrmEndpointAccess(req, { permission: "analytics" });
+    if (!access.ok) {
+      res.status(access.status).json({
+        success: false,
+        data: null,
+        error: access.error || "Forbidden",
+        meta: {}
+      });
+      return;
+    }
+    try {
+      const list = await readAllProgress();
+      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1e3;
+      const totalLearners = list.length;
+      const avgProgressPct = totalLearners > 0 ? Math.round(
+        list.reduce((sum, item) => sum + (item.progress_pct || 0), 0) / totalLearners
+      ) : 0;
+      const completedTrackCount = list.filter((item) => item.progress_pct >= 100).length;
+      const activeLast7d = list.filter((item) => {
+        const ts = Date.parse(item.updated_at);
+        return Number.isFinite(ts) && ts >= sevenDaysAgo;
+      }).length;
+      res.status(200).json({
+        success: true,
+        data: {
+          learners: list,
+          summary: {
+            total_learners: totalLearners,
+            avg_progress_pct: avgProgressPct,
+            completed_track_count: completedTrackCount,
+            active_last_7d: activeLast7d
+          }
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed to load academy telemetry",
+        meta: {}
+      });
+    }
+  }
+};
+
 // api/_index.ts
 var getEnv = (key, fallback = "") => {
   if (typeof process === "undefined" || !process.env)
@@ -36550,6 +36707,9 @@ app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.d
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
 app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+app.get("/api/academy/progress", AcademyController.getProgress);
+app.post("/api/academy/progress", AcademyController.saveProgress);
+app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminListProgress);
 app.get("/api/public/site-config", SiteControlController.getPublicSiteConfig);
 app.get("/api/admin/site-config", requireAdminKey, SiteControlController.getAdminSiteConfig);
 app.put("/api/admin/site-config", requireAdminKey, SiteControlController.saveAdminSiteConfig);

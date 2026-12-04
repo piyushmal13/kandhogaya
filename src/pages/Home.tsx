@@ -18,7 +18,7 @@ import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
 import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBento";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
-import { useAuth } from "../contexts/AuthContext";
+import { useProStatus } from "../hooks/useProStatus";
 
 const CompetitiveMatrix = lazy(() =>
   import("../components/home/v2/CompetitiveMatrix").then((m) => ({ default: m.CompetitiveMatrix }))
@@ -171,8 +171,7 @@ function formatCountdownParts(targetIso?: string) {
 }
 
 export const Home: React.FC = () => {
-  const { user, userProfile } = useAuth();
-  const isProMember = Boolean(user && userProfile?.isPro);
+  const isProMember = useProStatus();
   const [cms, setCms] = useState<HomeCmsConfig>(DEFAULT_HOME_CMS);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
   const [newsPreview, setNewsPreview] = useState<LiveNewsCardItem[]>([]);

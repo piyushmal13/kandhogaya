@@ -59,6 +59,7 @@ import { NewsletterController } from "../server-api/controllers/NewsletterContro
 import { IntakeController } from "../server-api/controllers/IntakeController";
 import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
 import { CrmGrowthController } from "../server-api/controllers/CrmGrowthController";
+import { AcademyController } from "../server-api/controllers/AcademyController";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -760,6 +761,9 @@ app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.d
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
 app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+app.get("/api/academy/progress", AcademyController.getProgress);
+app.post("/api/academy/progress", AcademyController.saveProgress);
+app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminListProgress);
 
 // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
 app.get("/api/public/site-config", SiteControlController.getPublicSiteConfig);

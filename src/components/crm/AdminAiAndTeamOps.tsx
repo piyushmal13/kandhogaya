@@ -1193,6 +1193,7 @@ jobs:
                 <option value="ACCOUNT_MANAGER">Account Manager (Leads &amp; Coupons)</option>
                 <option value="CONTENT_EDITOR">Content &amp; Research Editor</option>
                 <option value="QUANT_ANALYST">Quant / MQL5 Engineer</option>
+                <option value="SUPPORT">Support Desk (Leads, Pro &amp; Academy)</option>
                 <option value="ADMIN">Admin</option>
                 <option value="OWNER">Co-Owner</option>
               </select>

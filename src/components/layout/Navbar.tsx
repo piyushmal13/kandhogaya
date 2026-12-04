@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, X, User, LogOut, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useProStatus } from "../../hooks/useProStatus";
 
 const NAV_LINKS = [
   { name: "Markets", path: "/intelligence" },
@@ -16,8 +17,8 @@ const NAV_LINKS = [
 ];
 
 export const Navbar: React.FC = () => {
-  const { user, userProfile, logout } = useAuth();
-  const isProMember = Boolean(user && userProfile?.isPro);
+  const { user, logout } = useAuth();
+  const isProMember = useProStatus();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();

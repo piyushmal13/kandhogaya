@@ -24,6 +24,7 @@ export type CrmModulePermission =
   | "blogs"
   | "algos"
   | "broadcast"
+  | "analytics"
   | "ai_ops";
 
 export interface CrmPrincipal {
@@ -49,6 +50,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, CrmModulePermission[]> = {
   ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
   CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
   QUANT_ANALYST: ["dashboard", "algos", "blogs"],
+  SUPPORT: ["dashboard", "leads", "coupons", "analytics"],
 };
 
 function parsePermissions(raw: unknown, role: string): CrmModulePermission[] {
