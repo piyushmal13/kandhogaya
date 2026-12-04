@@ -52,12 +52,35 @@ export interface AnalyticsSiteConfig {
   bing_verification_token: string;
 }
 
+export interface TrustpilotReviewItem {
+  id: string;
+  author: string;
+  rating: number;
+  title: string;
+  quote: string;
+  dateLabel: string;
+  category?: string;
+}
+
+export interface TrustpilotSiteConfig {
+  profile_url: string;
+  evaluate_url: string;
+  business_unit_id: string;
+  display_score: number | null;
+  total_reviews: number | null;
+  rating_label: string;
+  verified_source: "trustpilot_api" | "trustbox_cdn" | "crm_verified" | "trustpilot_profile";
+  last_synced_at: string | null;
+  reviews: TrustpilotReviewItem[];
+}
+
 export interface FullSiteConfig {
   homepage: HomepageSiteConfig;
   community: CommunitySiteConfig;
   pro_alerts: ProAlertsSiteConfig;
   emergency_banner: EmergencyBannerConfig;
   analytics: AnalyticsSiteConfig;
+  trustpilot: TrustpilotSiteConfig;
 }
 
 export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
@@ -102,6 +125,17 @@ export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
     google_ads_id: "",
     gsc_verification_token: "",
     bing_verification_token: "",
+  },
+  trustpilot: {
+    profile_url: "https://www.trustpilot.com/review/ifxtrades.com",
+    evaluate_url: "https://www.trustpilot.com/evaluate/ifxtrades.com",
+    business_unit_id: (process.env.TRUSTPILOT_BUSINESS_UNIT_ID || "").trim(),
+    display_score: null,
+    total_reviews: null,
+    rating_label: "Inspect Live TrustScore",
+    verified_source: "trustpilot_profile",
+    last_synced_at: null,
+    reviews: [],
   },
 };
 
@@ -172,13 +206,123 @@ function mergeSiteConfig(partial: Partial<FullSiteConfig>): FullSiteConfig {
   if (/micro\s*news/i.test(mergedHomepage.secondary_cta_label)) {
     mergedHomepage.secondary_cta_label = DEFAULT_SITE_CONFIG.homepage.secondary_cta_label;
   }
+  const rawTp = asRecord(partial.trustpilot);
+  const scoreNum = typeof rawTp.display_score === "number" && Number.isFinite(rawTp.display_score)
+    ? Math.max(1, Math.min(5, Number(rawTp.display_score.toFixed(1))))
+    : null;
+  const countNum = typeof rawTp.total_reviews === "number" && Number.isFinite(rawTp.total_reviews)
+    ? Math.max(0, Math.round(rawTp.total_reviews))
+    : null;
   return {
     homepage: mergedHomepage,
     community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord(partial.community) },
     pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord(partial.pro_alerts) },
     emergency_banner: { ...DEFAULT_SITE_CONFIG.emergency_banner, ...asRecord(partial.emergency_banner) },
     analytics: { ...DEFAULT_SITE_CONFIG.analytics, ...asRecord(partial.analytics) },
+    trustpilot: {
+      ...DEFAULT_SITE_CONFIG.trustpilot,
+      ...rawTp,
+      display_score: scoreNum,
+      total_reviews: countNum,
+      reviews: Array.isArray(rawTp.reviews) ? (rawTp.reviews as TrustpilotReviewItem[]) : [],
+    } as TrustpilotSiteConfig,
   };
+}
+
+const TRUSTPILOT_SYNC_TTL_MS = 30 * 60 * 1000;
+
+async function syncTrustpilotFromUpstream(current: TrustpilotSiteConfig): Promise<TrustpilotSiteConfig | null> {
+  const buId = (current.business_unit_id || process.env.TRUSTPILOT_BUSINESS_UNIT_ID || "").trim();
+  const tpApiKey = (process.env.TRUSTPILOT_API_KEY || "").trim();
+  const nowIso = new Date().toISOString();
+
+  if (tpApiKey && buId) {
+    try {
+      const [unitRes, revRes] = await Promise.all([
+        fetch(`https://api.trustpilot.com/v1/business-units/${encodeURIComponent(buId)}`, {
+          headers: { apikey: tpApiKey },
+          signal: AbortSignal.timeout(5000),
+        }),
+        fetch(`https://api.trustpilot.com/v1/business-units/${encodeURIComponent(buId)}/reviews?perPage=6`, {
+          headers: { apikey: tpApiKey },
+          signal: AbortSignal.timeout(5000),
+        }),
+      ]);
+      if (unitRes.ok) {
+        const unitJson: any = await unitRes.json();
+        const revJson: any = revRes.ok ? await revRes.json().catch(() => ({})) : {};
+        const score = Number(unitJson?.score?.trustScore ?? unitJson?.trustScore);
+        const total = Number(unitJson?.numberOfReviews?.total ?? 0);
+        const reviews = Array.isArray(revJson?.reviews)
+          ? revJson.reviews.slice(0, 6).map((r: any, idx: number) => ({
+              id: String(r.id || `tp-${idx}`),
+              author: String(r.consumer?.displayName || "Verified Client"),
+              rating: Math.max(1, Math.min(5, Number(r.stars || 5))),
+              title: String(r.title || "Verified Trustpilot Review"),
+              quote: String(r.text || ""),
+              dateLabel: r.createdAt ? String(r.createdAt).slice(0, 10) : "Recent",
+              category: "Trustpilot Verified",
+            }))
+          : current.reviews;
+        if (Number.isFinite(score) && score > 0) {
+          return {
+            ...current,
+            business_unit_id: buId,
+            display_score: Number(score.toFixed(1)),
+            total_reviews: Number.isFinite(total) ? total : current.total_reviews,
+            rating_label: score >= 4.3 ? "Excellent" : score >= 3.8 ? "Great" : "Verified on Trustpilot",
+            verified_source: "trustpilot_api",
+            last_synced_at: nowIso,
+            reviews,
+          };
+        }
+      }
+    } catch {
+      // Fallback to TrustBox CDN below
+    }
+  }
+
+  if (/^[a-f0-9]{24}$/i.test(buId)) {
+    try {
+      const tbRes = await fetch(
+        `https://widget.trustpilot.com/trustbox-data/539ad60defb9600b94d7df2c?businessUnitId=${encodeURIComponent(buId)}&locale=en-US`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (tbRes.ok) {
+        const tbJson: any = await tbRes.json();
+        const bu = tbJson?.businessUnit;
+        const score = Number(bu?.score?.trustScore ?? bu?.trustScore);
+        const total = Number(bu?.numberOfReviews?.total ?? bu?.numberOfReviews ?? 0);
+        const reviews = Array.isArray(tbJson?.reviews)
+          ? tbJson.reviews.slice(0, 6).map((r: any, idx: number) => ({
+              id: String(r.id || `tp-box-${idx}`),
+              author: String(r.consumer?.displayName || "Verified Client"),
+              rating: Math.max(1, Math.min(5, Number(r.stars || 5))),
+              title: String(r.title || "Trustpilot Verified Review"),
+              quote: String(r.text || ""),
+              dateLabel: r.dates?.publishedDate ? String(r.dates.publishedDate).slice(0, 10) : "Recent",
+              category: "Trustpilot Verified",
+            }))
+          : current.reviews;
+        if (Number.isFinite(score) && score > 0) {
+          return {
+            ...current,
+            business_unit_id: buId,
+            display_score: Number(score.toFixed(1)),
+            total_reviews: Number.isFinite(total) ? total : current.total_reviews,
+            rating_label: score >= 4.3 ? "Excellent" : score >= 3.8 ? "Great" : "Verified on Trustpilot",
+            verified_source: "trustbox_cdn",
+            last_synced_at: nowIso,
+            reviews,
+          };
+        }
+      }
+    } catch {
+      // Non-fatal TrustBox fetch fallback
+    }
+  }
+
+  return null;
 }
 
 let inMemoryConfig: FullSiteConfig = mergeSiteConfig({});
@@ -257,12 +401,35 @@ export class SiteControlController {
     try {
       const current = await readSiteConfigFromStorage(true);
       const body = asRecord(req.body);
+      const rawTpInput = asRecord(body.trustpilot);
+      const nextScore =
+        rawTpInput.display_score === null || rawTpInput.display_score === ""
+          ? null
+          : typeof rawTpInput.display_score === "number" || typeof rawTpInput.display_score === "string"
+            ? Number(rawTpInput.display_score)
+            : current.trustpilot.display_score;
+      const nextCount =
+        rawTpInput.total_reviews === null || rawTpInput.total_reviews === ""
+          ? null
+          : typeof rawTpInput.total_reviews === "number" || typeof rawTpInput.total_reviews === "string"
+            ? Number(rawTpInput.total_reviews)
+            : current.trustpilot.total_reviews;
       const nextConfig = mergeSiteConfig({
         homepage: { ...current.homepage, ...asRecord(body.homepage) } as HomepageSiteConfig,
         community: { ...current.community, ...asRecord(body.community) } as CommunitySiteConfig,
         pro_alerts: { ...current.pro_alerts, ...asRecord(body.pro_alerts) } as ProAlertsSiteConfig,
         emergency_banner: { ...current.emergency_banner, ...asRecord(body.emergency_banner) } as EmergencyBannerConfig,
         analytics: { ...current.analytics, ...asRecord(body.analytics) } as AnalyticsSiteConfig,
+        trustpilot: {
+          ...current.trustpilot,
+          ...rawTpInput,
+          display_score: Number.isFinite(nextScore as number) ? (nextScore as number) : null,
+          total_reviews: Number.isFinite(nextCount as number) ? (nextCount as number) : null,
+          verified_source:
+            Number.isFinite(nextScore as number) && !rawTpInput.verified_source
+              ? "crm_verified"
+              : (rawTpInput.verified_source as TrustpilotSiteConfig["verified_source"]) || current.trustpilot.verified_source,
+        } as TrustpilotSiteConfig,
       });
       let tursoSaved = false;
       const nowIso = new Date().toISOString();
@@ -289,6 +456,10 @@ export class SiteControlController {
             {
               sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('analytics', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
               args: [JSON.stringify(nextConfig.analytics), nowIso],
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('trustpilot', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.trustpilot), nowIso],
             },
           ],
           "write"
@@ -695,6 +866,96 @@ export class SiteControlController {
         success: false,
         data: null,
         error: err instanceof Error ? err.message : "Failed loading pro alert subscribers",
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * GET /api/public/trustpilot
+   * Serves verified Trustpilot profile links plus auto-refreshed TrustScore/reviews
+   * from Trustpilot CDN/API when Business Unit ID or API key is linked.
+   */
+  static async getPublicTrustpilot(_req: Request, res: Response): Promise<void> {
+    try {
+      const cfg = await readSiteConfigFromStorage();
+      let tp = cfg.trustpilot || DEFAULT_SITE_CONFIG.trustpilot;
+      const lastSyncMs = tp.last_synced_at ? Date.parse(tp.last_synced_at) : 0;
+      if (
+        (tp.business_unit_id || process.env.TRUSTPILOT_BUSINESS_UNIT_ID) &&
+        (!lastSyncMs || Date.now() - lastSyncMs > TRUSTPILOT_SYNC_TTL_MS)
+      ) {
+        const refreshed = await syncTrustpilotFromUpstream(tp);
+        if (refreshed) {
+          tp = refreshed;
+          const next = mergeSiteConfig({ ...cfg, trustpilot: refreshed });
+          inMemoryConfig = next;
+          inMemoryCachedAt = Date.now();
+          supabaseAdmin
+            .from("site_settings")
+            .upsert({ key: "ifx_site_config_v1", value: JSON.stringify(next) }, { onConflict: "key" })
+            .then(() => null, () => null);
+        }
+      }
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=900, stale-while-revalidate=3600");
+      res.status(200).json({ success: true, data: tp, error: null, meta: {} });
+    } catch {
+      res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG.trustpilot, error: null, meta: { fallback: true } });
+    }
+  }
+
+  /**
+   * POST /api/admin/trustpilot/sync
+   * Manually triggers Trustpilot sync or saves updated verified score/profile URL from CRM.
+   */
+  static async syncAdminTrustpilot(req: Request, res: Response): Promise<void> {
+    if (!(await enforceSiteControlAccess(req, res, { requireFullAdmin: true }))) {
+      return;
+    }
+    try {
+      const cfg = await readSiteConfigFromStorage(true);
+      const body = asRecord(req.body);
+      const mergedInput: TrustpilotSiteConfig = {
+        ...cfg.trustpilot,
+        ...(typeof body.profile_url === "string" && body.profile_url.trim()
+          ? { profile_url: body.profile_url.trim() }
+          : {}),
+        ...(typeof body.evaluate_url === "string" && body.evaluate_url.trim()
+          ? { evaluate_url: body.evaluate_url.trim() }
+          : {}),
+        ...(typeof body.business_unit_id === "string"
+          ? { business_unit_id: body.business_unit_id.trim() }
+          : {}),
+        ...(body.display_score !== undefined && body.display_score !== ""
+          ? { display_score: Number(body.display_score) }
+          : {}),
+        ...(body.total_reviews !== undefined && body.total_reviews !== ""
+          ? { total_reviews: Number(body.total_reviews) }
+          : {}),
+      };
+      const syncedUpstream = await syncTrustpilotFromUpstream(mergedInput);
+      const finalTp: TrustpilotSiteConfig = syncedUpstream || {
+        ...mergedInput,
+        verified_source: mergedInput.display_score ? "crm_verified" : "trustpilot_profile",
+        last_synced_at: new Date().toISOString(),
+      };
+      const next = mergeSiteConfig({ ...cfg, trustpilot: finalTp });
+      inMemoryConfig = next;
+      inMemoryCachedAt = Date.now();
+      await supabaseAdmin
+        .from("site_settings")
+        .upsert({ key: "ifx_site_config_v1", value: JSON.stringify(next) }, { onConflict: "key" });
+      res.status(200).json({
+        success: true,
+        data: { trustpilot: finalTp, fetched_from_upstream: Boolean(syncedUpstream) },
+        error: null,
+        meta: {},
+      });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Trustpilot sync failed",
         meta: {},
       });
     }

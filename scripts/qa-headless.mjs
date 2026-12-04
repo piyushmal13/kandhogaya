@@ -51,11 +51,20 @@ async function runQA() {
         // endpoints with standard envelopes so client-side queries do not 404 in static mode.
         if (BASE_URL.includes("127.0.0.1") || BASE_URL.includes("localhost")) {
           await page.route("**/api/**", async route => {
+            const url = route.request().url();
+            let body = { success: true, data: [] };
+            if (url.includes("/api/admin/session")) {
+              body = { success: true, data: { authorized: false, isOwner: false, role: "guest", permissions: [] } };
+            } else if (url.includes("/api/news")) {
+              body = { success: true, news: [], data: [] };
+            } else if (url.includes("/api/public/")) {
+              body = { success: true, data: {} };
+            }
             await route.fulfill({
               status: 200,
               contentType: "application/json",
               headers: { "access-control-allow-origin": "*" },
-              body: JSON.stringify({ success: true, data: [] })
+              body: JSON.stringify(body)
             });
           });
         }

@@ -12,27 +12,27 @@ interface CapabilityRow {
 const CAPABILITY_MATRIX: CapabilityRow[] = [
   {
     capability: "Tradebook & Risk Journal",
-    ifxtrades: "Tradebook Pro ($10 / 30d) + Zero-Custody MT5 Guardrail + Session Debriefs",
-    standaloneAlternative: "$39-$49/mo cloud-only log, no MT5 guardrail",
+    ifxtrades: "Free Starter + $10/mo Pro · MT5 Bridge, MAE/MFE Optimizer, Trade Replay & Tilt Lock",
+    standaloneAlternative: "$35-$99/mo TradeZella ($0 free tier) or $197/yr Edgewonk",
     scope: "/journal",
   },
   {
-    capability: "Position Sizing & Strategy Auditor",
-    ifxtrades: "24 Calculators + Automated MQL4 / MQL5 / Python / Pine Drawdown Audit (Free)",
-    standaloneAlternative: "Disconnected scripts or paid code review fees",
-    scope: "/auditor",
-  },
-  {
-    capability: "Institutional Macro Briefings",
-    ifxtrades: "Full-archive policy analysis, economic calendar context & cross-asset bias",
-    standaloneAlternative: "Short headline snippets expiring within hours",
+    capability: "Macro Wire & Audio Squawk Desk",
+    ifxtrades: "Live Desk Scenario Briefings, London/NY Session Radar & Breaking Catalyst Squawk",
+    standaloneAlternative: "Fragmented RSS snippets or $300+/mo multi-feed terminals",
     scope: "/intelligence",
   },
   {
-    capability: "White-Box Algo Engineering",
-    ifxtrades: "Full documented source handover across MQL4, MQL5, Python, Pine & cBot",
-    standaloneAlternative: "Locked compiled binaries or recurring monthly leases",
-    scope: "/algorithms",
+    capability: "Economic Release Surprise Matrix",
+    ifxtrades: "Real-Time BEAT / MISS % Surprise Calculator, T-15m Telegram Alerts & Lot Buffers",
+    standaloneAlternative: "Static table calendars without execution buffers or surprise math",
+    scope: "/calendar",
+  },
+  {
+    capability: "Pre-Deployment Auditor & White-Box EA",
+    ifxtrades: "Free MQL4/MQL5/Python/Pine Drawdown Auditor + Full-Source Custom Algo Builds",
+    standaloneAlternative: "Locked compiled binaries or separate paid audit consultants",
+    scope: "/auditor",
   },
 ];
 

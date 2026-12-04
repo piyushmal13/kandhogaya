@@ -80,6 +80,14 @@ export const SiteControlManager: React.FC = () => {
     gsc_verification_token: "",
     bing_verification_token: "",
   });
+  const [trustpilotCfg, setTrustpilotCfg] = useState({
+    profile_url: "https://www.trustpilot.com/review/ifxtrades.com",
+    evaluate_url: "https://www.trustpilot.com/evaluate/ifxtrades.com",
+    business_unit_id: "",
+    display_score: "",
+    total_reviews: "",
+  });
+  const [syncingTrustpilot, setSyncingTrustpilot] = useState(false);
   const [pingingIndexNow, setPingingIndexNow] = useState(false);
 
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
@@ -104,6 +112,16 @@ export const SiteControlManager: React.FC = () => {
         if (cfgJson.data.pro_alerts) setProAlerts(cfgJson.data.pro_alerts);
         if (cfgJson.data.emergency_banner) setEmergencyBanner(cfgJson.data.emergency_banner);
         if (cfgJson.data.analytics) setAnalyticsCfg((prev) => ({ ...prev, ...cfgJson.data.analytics }));
+        if (cfgJson.data.trustpilot) {
+          const tp = cfgJson.data.trustpilot;
+          setTrustpilotCfg({
+            profile_url: tp.profile_url || "https://www.trustpilot.com/review/ifxtrades.com",
+            evaluate_url: tp.evaluate_url || "https://www.trustpilot.com/evaluate/ifxtrades.com",
+            business_unit_id: tp.business_unit_id || "",
+            display_score: tp.display_score != null ? String(tp.display_score) : "",
+            total_reviews: tp.total_reviews != null ? String(tp.total_reviews) : "",
+          });
+        }
       }
       const mediaJson = await mediaRes.json().catch(() => null);
       if (mediaRes.ok && Array.isArray(mediaJson?.data)) setMediaAssets(mediaJson.data);
@@ -133,6 +151,13 @@ export const SiteControlManager: React.FC = () => {
           pro_alerts: proAlerts,
           emergency_banner: emergencyBanner,
           analytics: analyticsCfg,
+          trustpilot: {
+            profile_url: trustpilotCfg.profile_url.trim() || "https://www.trustpilot.com/review/ifxtrades.com",
+            evaluate_url: trustpilotCfg.evaluate_url.trim() || "https://www.trustpilot.com/evaluate/ifxtrades.com",
+            business_unit_id: trustpilotCfg.business_unit_id.trim(),
+            display_score: trustpilotCfg.display_score.trim() ? Number(trustpilotCfg.display_score) : null,
+            total_reviews: trustpilotCfg.total_reviews.trim() ? Number(trustpilotCfg.total_reviews) : null,
+          },
         }),
       });
       const json = await res.json().catch(() => null);
@@ -526,6 +551,120 @@ export const SiteControlManager: React.FC = () => {
                 value={analyticsCfg.bing_verification_token}
                 onChange={(e) => setAnalyticsCfg((p) => ({ ...p, bing_verification_token: e.target.value }))}
                 placeholder="msvalidate.01 content token"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Live Trustpilot Link & Auto-Sync Control */}
+        <div className="space-y-4 border-t border-white/10 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#00B67A]">
+                Live Trustpilot Connection &amp; Rating Sync
+              </div>
+              <p className="text-[11px] text-slate-300 mt-1">
+                Connects your Trustpilot page directly to the homepage &amp; footer. Add your 24-character Trustpilot Business Unit ID (or updated rating) to auto-sync live scores and reviews.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={syncingTrustpilot}
+              onClick={async () => {
+                setSyncingTrustpilot(true);
+                setStatusMsg(null);
+                try {
+                  const res = await fetch("/api/admin/trustpilot/sync", {
+                    method: "POST",
+                    headers: getAdminAuthHeaders(),
+                    body: JSON.stringify({
+                      profile_url: trustpilotCfg.profile_url,
+                      evaluate_url: trustpilotCfg.evaluate_url,
+                      business_unit_id: trustpilotCfg.business_unit_id,
+                      display_score: trustpilotCfg.display_score.trim() ? Number(trustpilotCfg.display_score) : undefined,
+                      total_reviews: trustpilotCfg.total_reviews.trim() ? Number(trustpilotCfg.total_reviews) : undefined,
+                    }),
+                  });
+                  const json = await res.json().catch(() => null);
+                  if (res.ok && json?.success) {
+                    const tp = json.data?.trustpilot;
+                    if (tp) {
+                      setTrustpilotCfg({
+                        profile_url: tp.profile_url || trustpilotCfg.profile_url,
+                        evaluate_url: tp.evaluate_url || trustpilotCfg.evaluate_url,
+                        business_unit_id: tp.business_unit_id || "",
+                        display_score: tp.display_score != null ? String(tp.display_score) : "",
+                        total_reviews: tp.total_reviews != null ? String(tp.total_reviews) : "",
+                      });
+                    }
+                    setStatusMsg(
+                      json.data?.fetched_from_upstream
+                        ? `Synced live score (${tp?.display_score}/5, ${tp?.total_reviews} reviews) straight from Trustpilot.`
+                        : "Trustpilot profile URL & verified rating saved live."
+                    );
+                  } else {
+                    setStatusMsg(json?.error || "Trustpilot sync failed.");
+                  }
+                } finally {
+                  setSyncingTrustpilot(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#00B67A]/45 bg-[#00B67A]/15 px-3 py-1.5 font-mono text-xs font-bold text-[#00B67A] hover:bg-[#00B67A] hover:text-[#06080D] disabled:opacity-50 cursor-pointer"
+            >
+              {syncingTrustpilot ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+              Sync Trustpilot Now
+            </button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Trustpilot Profile URL</label>
+              <input
+                value={trustpilotCfg.profile_url}
+                onChange={(e) => setTrustpilotCfg((p) => ({ ...p, profile_url: e.target.value }))}
+                placeholder="https://www.trustpilot.com/review/ifxtrades.com"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Trustpilot Write-Review URL</label>
+              <input
+                value={trustpilotCfg.evaluate_url}
+                onChange={(e) => setTrustpilotCfg((p) => ({ ...p, evaluate_url: e.target.value }))}
+                placeholder="https://www.trustpilot.com/evaluate/ifxtrades.com"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Business Unit ID (24-hex optional)</label>
+              <input
+                value={trustpilotCfg.business_unit_id}
+                onChange={(e) => setTrustpilotCfg((p) => ({ ...p, business_unit_id: e.target.value }))}
+                placeholder="From Trustpilot Business -> TrustBox"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Verified Live Score (1.0 - 5.0)</label>
+              <input
+                type="number"
+                step="0.1"
+                min="1"
+                max="5"
+                value={trustpilotCfg.display_score}
+                onChange={(e) => setTrustpilotCfg((p) => ({ ...p, display_score: e.target.value }))}
+                placeholder="e.g. 4.6"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Total Verified Reviews</label>
+              <input
+                type="number"
+                min="0"
+                value={trustpilotCfg.total_reviews}
+                onChange={(e) => setTrustpilotCfg((p) => ({ ...p, total_reviews: e.target.value }))}
+                placeholder="e.g. 48"
                 className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
               />
             </div>

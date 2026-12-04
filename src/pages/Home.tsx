@@ -761,7 +761,7 @@ export const Home: React.FC = () => {
           {/* Structured 5-Track Academy Curriculum Showcase */}
           <HomeCoursesShowcase />
 
-          {/* Transparent Trustpilot (3.6 / 5) & Verified Trader Reviews */}
+          {/* Live Trustpilot & Verified Trader Reviews */}
           <VerifiedTrustpilotReviews />
         </Suspense>
 

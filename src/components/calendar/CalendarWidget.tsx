@@ -698,26 +698,59 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
 
                   {/* Right: Actual / Forecast / Prior, Google Calendar & Tradebook */}
                   <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 w-full lg:w-auto pt-3 lg:pt-0 border-t border-white/[0.06] lg:border-t-0 shrink-0">
-                    <div className="grid grid-cols-3 gap-3 w-full sm:w-auto text-center sm:text-right font-mono text-xs tabular-nums bg-[#06080D]/50 sm:bg-transparent p-2 sm:p-0 rounded-lg sm:rounded-none">
-                      <div>
-                        <div className="text-[9px] uppercase tracking-wider text-white/40">Actual</div>
-                        <div className={`font-bold ${event.actual ? "text-emerald-400" : "text-white/40"}`}>
-                          {event.actual || " - "}
+                    {(() => {
+                      const parseNum = (v?: string | null) => {
+                        if (!v) return null;
+                        const cleaned = v.replace(/[,%\s]/g, "").replace(/[KMBT]$/i, "");
+                        const num = Number.parseFloat(cleaned);
+                        return Number.isFinite(num) ? num : null;
+                      };
+                      const actN = parseNum(event.actual);
+                      const fcN = parseNum(event.forecast);
+                      const diffPct =
+                        actN !== null && fcN !== null && Math.abs(fcN) > 0.0001
+                          ? ((actN - fcN) / Math.abs(fcN)) * 100
+                          : null;
+                      return (
+                        <div className="flex flex-col items-center sm:items-end gap-1 w-full sm:w-auto">
+                          {diffPct !== null && (
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${
+                                Math.abs(diffPct) < 0.25
+                                  ? "bg-white/10 text-slate-300"
+                                  : diffPct > 0
+                                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                                    : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                              }`}
+                            >
+                              {Math.abs(diffPct) < 0.25
+                                ? "IN-LINE"
+                                : `${diffPct > 0 ? "BEAT +" : "MISS "}${diffPct.toFixed(1)}%`}
+                            </span>
+                          )}
+                          <div className="grid grid-cols-3 gap-3 w-full sm:w-auto text-center sm:text-right font-mono text-xs tabular-nums bg-[#06080D]/50 sm:bg-transparent p-2 sm:p-0 rounded-lg sm:rounded-none">
+                            <div>
+                              <div className="text-[9px] uppercase tracking-wider text-white/40">Actual</div>
+                              <div className={`font-bold ${event.actual ? "text-emerald-400" : "text-white/40"}`}>
+                                {event.actual || " - "}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] uppercase tracking-wider text-white/40">Forecast</div>
+                              <div className="text-white/80 font-medium">
+                                {event.forecast || " - "}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] uppercase tracking-wider text-white/40">Prior</div>
+                              <div className="text-white/50">
+                                {event.previous || " - "}
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                      <div>
-                        <div className="text-[9px] uppercase tracking-wider text-white/40">Forecast</div>
-                        <div className="text-white/80 font-medium">
-                          {event.forecast || " - "}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[9px] uppercase tracking-wider text-white/40">Prior</div>
-                        <div className="text-white/50">
-                          {event.previous || " - "}
-                        </div>
-                      </div>
-                    </div>
+                      );
+                    })()}
 
                     <a
                       href={buildGoogleCalendarUrl(event)}

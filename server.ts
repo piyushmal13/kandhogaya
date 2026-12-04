@@ -272,6 +272,8 @@ async function startServer() {
 
   // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
   apiRouter.get("/public/site-config", SiteControlController.getPublicSiteConfig);
+  apiRouter.get("/public/trustpilot", SiteControlController.getPublicTrustpilot);
+  apiRouter.post("/admin/trustpilot/sync", requireCrmAccess, SiteControlController.syncAdminTrustpilot);
   apiRouter.get("/seo/llms.txt", SeoController.getLlmsTxt);
   apiRouter.get("/seo/llms-full.txt", SeoController.getLlmsTxt);
   apiRouter.get("/seo/news-sitemap.xml", SeoController.getNewsSitemapXml);
@@ -348,6 +350,7 @@ async function startServer() {
   // Team Seats, RSS Feeds, AI Waterfall / Colab, NotebookLM & n8n Ops Hub
   apiRouter.get("/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);
   apiRouter.post("/admin/ops/ai-config", AdminAiOpsController.saveCustomAiConfig);
+  apiRouter.post("/admin/ops/token-governor", AdminAiOpsController.manageTokenGovernor);
   apiRouter.post("/admin/ops/rss-sources", AdminAiOpsController.addRssSource);
   apiRouter.delete("/admin/ops/rss-sources/:id", AdminAiOpsController.deleteRssSource);
   apiRouter.post("/admin/ops/run-16-desk-pipeline", AdminAiOpsController.run16DeskPipeline);

@@ -13,6 +13,8 @@ import {
   TrendingDown,
   TrendingUp,
   Minus,
+  Volume2,
+  VolumeX,
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -217,8 +219,50 @@ const CATEGORY_TABS: ReadonlyArray<{ id: CategoryFilter; label: string }> = [
   { id: "high_impact", label: "High Impact" },
 ];
 
+function getLiveGlobalSessionStatus(): { label: string; highlight: boolean } {
+  const utcHour = new Date().getUTCHours();
+  if (utcHour >= 12 && utcHour < 16) {
+    return { label: "LONDON-NY PEAK OVERLAP · HIGH LIQUIDITY", highlight: true };
+  }
+  if (utcHour >= 7 && utcHour < 16) {
+    return { label: "LONDON SESSION OPEN", highlight: true };
+  }
+  if (utcHour >= 13 && utcHour < 21) {
+    return { label: "NEW YORK SESSION OPEN", highlight: true };
+  }
+  if (utcHour >= 0 && utcHour < 9) {
+    return { label: "TOKYO / APAC SESSION ACTIVE", highlight: false };
+  }
+  return { label: "SYDNEY / ROLLOVER WINDOW", highlight: false };
+}
+
+function playSquawkAlertTone() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    [880, 1174.66].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, ctx.currentTime + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.12);
+      osc.stop(ctx.currentTime + i * 0.12 + 0.12);
+    });
+  } catch {
+    // Browser autoplay guard
+  }
+}
+
 export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsArticle[]>([]);
+  const [squawkEnabled, setSquawkEnabled] = useState<boolean>(false);
+  const lastAlertIdRef = React.useRef<string | null>(null);
+  const sessionStatus = useMemo(() => getLiveGlobalSessionStatus(), []);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
   const [windowMode, setWindowMode] = useState<"all" | "latest" | "archive">("all");
   const [searchInput, setSearchInput] = useState<string>("");
@@ -357,6 +401,30 @@ export const Intelligence: React.FC = () => {
     void fetchNews(activeFilter, windowMode, searchQuery, 0, false);
   }, [activeFilter, windowMode, searchQuery, fetchNews]);
 
+  useEffect(() => {
+    const topHigh = news.find((item) => item.impact === "HIGH");
+    if (lastAlertIdRef.current === null) {
+      if (news.length > 0) {
+        lastAlertIdRef.current = topHigh?.id ?? "__initialized__";
+      }
+      return;
+    }
+    if (topHigh && topHigh.id !== lastAlertIdRef.current) {
+      lastAlertIdRef.current = topHigh.id;
+      if (squawkEnabled) {
+        playSquawkAlertTone();
+      }
+    }
+  }, [news, squawkEnabled]);
+
+  useEffect(() => {
+    if (!squawkEnabled) return;
+    const interval = window.setInterval(() => {
+      void fetchNews(activeFilter, windowMode, searchQuery, 0, false);
+    }, 45_000);
+    return () => window.clearInterval(interval);
+  }, [squawkEnabled, activeFilter, windowMode, searchQuery, fetchNews]);
+
   const filteredNews = news;
 
   const leadStory = filteredNews[0] || null;
@@ -478,6 +546,35 @@ export const Intelligence: React.FC = () => {
                   <span className="ml-1 font-mono text-[11px] text-[#94A3B8]">
                     {archiveTotal} indexed brief{archiveTotal === 1 ? "" : "s"}
                   </span>
+                  <span
+                    className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                      sessionStatus.highlight
+                        ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                        : "border-white/15 bg-white/5 text-slate-300"
+                    }`}
+                  >
+                    {sessionStatus.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !squawkEnabled;
+                      setSquawkEnabled(next);
+                      if (next) {
+                        playSquawkAlertTone();
+                        if (news[0]?.id) lastAlertIdRef.current = news[0].id;
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
+                      squawkEnabled
+                        ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#D4AF37]"
+                        : "border-white/15 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
+                    }`}
+                    title="Audible alert chime when a new high-impact breaking wire headline arrives"
+                  >
+                    {squawkEnabled ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+                    Squawk {squawkEnabled ? "ON" : "OFF"}
+                  </button>
                 </div>
 
                 <form

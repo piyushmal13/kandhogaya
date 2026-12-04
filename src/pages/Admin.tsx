@@ -25,6 +25,7 @@ import { BlogEditorialCms } from "../components/crm/BlogEditorialCms";
 import { PaymentManager } from "../modules/admin/PaymentManager";
 import { SiteControlManager } from "../components/crm/SiteControlManager";
 import { AcademyLearnersPanel } from "../components/crm/AcademyLearnersPanel";
+import { TeamAccessManager } from "../components/crm/TeamAccessManager";
 
 type Tab =
   | "command_center"
@@ -42,6 +43,7 @@ interface AdminSessionState {
   email: string | null;
   role: string;
   permissions: string[];
+  failureReason?: string | null;
 }
 
 interface DashStats {
@@ -76,10 +78,12 @@ function adminFetch(path: string, opts?: RequestInit) {
 function AdminGate({
   onAuth,
   signedInEmail,
+  failureReason,
   onSignOutUser,
 }: {
-  onAuth: () => void;
+  onAuth: (token?: string) => void | Promise<void>;
   signedInEmail?: string | null;
+  failureReason?: string | null;
   onSignOutUser: () => Promise<void>;
 }) {
   const { login } = useAuth();
@@ -99,13 +103,33 @@ function AdminGate({
         setErr(res.error || "Invalid email or password.");
       } else {
         const { data: { session } } = await supabase.auth.getSession();
-        if (session?.access_token) {
-          sessionStorage.setItem("ifx_admin_jwt", session.access_token);
+        const freshToken = session?.access_token || "";
+        if (freshToken) {
+          sessionStorage.setItem("ifx_admin_jwt", freshToken);
         }
-        onAuth();
+        await onAuth(freshToken);
       }
     } catch {
       setErr("Email login failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefreshSessionNow = async () => {
+    setLoading(true);
+    setErr("");
+    try {
+      const { data } = await supabase.auth.refreshSession();
+      const freshToken = data?.session?.access_token || "";
+      if (freshToken) {
+        sessionStorage.setItem("ifx_admin_jwt", freshToken);
+        await onAuth(freshToken);
+      } else {
+        setErr("Browser session could not be refreshed automatically. Sign in again below or click Continue with Google.");
+      }
+    } catch {
+      setErr("Unable to refresh browser session. Please sign in below.");
     } finally {
       setLoading(false);
     }
@@ -163,17 +187,35 @@ function AdminGate({
         </div>
 
         {signedInEmail && (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 space-y-2">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 space-y-2.5">
             <div>
-              Signed in as <span className="font-mono font-bold">{signedInEmail}</span> - not authorized for CRM access yet.
+              {failureReason === "unauthorized_email" ? (
+                <>
+                  Signed in as <span className="font-mono font-bold">{signedInEmail}</span> — this email is not on the invited CRM staff allowlist yet.
+                </>
+              ) : (
+                <>
+                  Signed in as <span className="font-mono font-bold">{signedInEmail}</span> — your CRM security token needs a quick refresh or fresh login.
+                </>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => void onSignOutUser()}
-              className="font-mono text-[11px] text-[#D4AF37] underline cursor-pointer"
-            >
-              Sign out and switch account
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void handleRefreshSessionNow()}
+                className="rounded-lg bg-[#D4AF37] px-3 py-1.5 font-mono text-[11px] font-bold text-[#06080D] hover:bg-[#e6c86e] disabled:opacity-50 cursor-pointer"
+              >
+                Refresh Session Now
+              </button>
+              <button
+                type="button"
+                onClick={() => void onSignOutUser()}
+                className="font-mono text-[11px] text-[#D4AF37] underline cursor-pointer"
+              >
+                Sign out and switch account
+              </button>
+            </div>
           </div>
         )}
 
@@ -377,7 +419,7 @@ export const Admin: React.FC = () => {
     permissions: [],
   });
   const [tab, setTab] = useState<Tab>("command_center");
-  const [commandSubTab, setCommandSubTab] = useState<"overview" | "visitors" | "academy" | "site">(() =>
+  const [commandSubTab, setCommandSubTab] = useState<"overview" | "visitors" | "academy" | "site" | "team">(() =>
     location.pathname.endsWith("/crm") ? "visitors" : "overview"
   );
   const [pipelineSubTab, setPipelineSubTab] = useState<"kanban" | "intake" | "leads" | "algos">("kanban");
@@ -390,7 +432,7 @@ export const Admin: React.FC = () => {
   const [leads, setLeads] = useState<Record<string, unknown>[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const verifyCrmSession = useCallback(async () => {
+  const verifyCrmSession = useCallback(async (overrideToken?: string) => {
     const withTimeout = <T,>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
       Promise.race([
         promise,
@@ -405,7 +447,7 @@ export const Admin: React.FC = () => {
         : undefined;
 
     try {
-      let liveToken = session?.access_token || "";
+      let liveToken = overrideToken || session?.access_token || "";
       if (!liveToken) {
         const { data } = await withTimeout(
           supabase.auth.getSession().catch(() => ({ data: { session: null } })),
@@ -417,14 +459,17 @@ export const Admin: React.FC = () => {
       if (liveToken) {
         sessionStorage.setItem("ifx_admin_jwt", liveToken);
       }
+      const makeHeaders = (tk?: string) =>
+        getAdminAuthHeaders(tk ? { Authorization: `Bearer ${tk}` } : undefined);
+
       let res = await fetch("/api/admin/session", {
-        headers: getAdminAuthHeaders(),
+        headers: makeHeaders(liveToken),
         signal: abortTimeout(5500),
       });
       let json = await res.json().catch(() => null);
 
       // Mobile wake / stale JWT recovery: refresh Supabase session once and retry
-      if ((!res.ok || !json?.data?.authorized) && liveToken) {
+      if ((!res.ok || !json?.data?.authorized) && (liveToken || user?.email)) {
         const { data: refreshed } = await withTimeout(
           supabase.auth.refreshSession().catch(() => ({ data: { session: null } })),
           3500,
@@ -434,7 +479,7 @@ export const Admin: React.FC = () => {
         if (freshToken && freshToken !== liveToken) {
           sessionStorage.setItem("ifx_admin_jwt", freshToken);
           res = await fetch("/api/admin/session", {
-            headers: getAdminAuthHeaders(),
+            headers: makeHeaders(freshToken),
             signal: abortTimeout(5500),
           });
           json = await res.json().catch(() => null);
@@ -449,14 +494,15 @@ export const Admin: React.FC = () => {
           email: json.data.email || null,
           role: String(json.data.role || "guest"),
           permissions: Array.isArray(json.data.permissions) ? json.data.permissions : [],
+          failureReason: json.data.failureReason || null,
         });
         return;
       }
     } catch {
       // fall through to unblock UI cleanly
     }
-    setSessionInfo((prev) => ({ ...prev, checked: true, authorized: false }));
-  }, [session?.access_token]);
+    setSessionInfo((prev) => ({ ...prev, checked: true, authorized: false, failureReason: "token_expired_or_invalid" }));
+  }, [session?.access_token, user?.email]);
 
   useEffect(() => {
     void verifyCrmSession();
@@ -520,6 +566,8 @@ export const Admin: React.FC = () => {
   const canBroadcast = hasCrmPermission(sessionInfo.permissions, "broadcast");
   const canAiOps = hasCrmPermission(sessionInfo.permissions, "ai_ops");
 
+  const isBossOrAdmin = sessionInfo.isOwner || sessionInfo.role === "OWNER" || sessionInfo.role === "ADMIN" || hasCrmPermission(sessionInfo.permissions, "all");
+
   const effectiveCommandSubTab =
     commandSubTab === "visitors" && canLeads
       ? "visitors"
@@ -527,6 +575,8 @@ export const Admin: React.FC = () => {
       ? "academy"
       : commandSubTab === "site" && canOverview
       ? "site"
+      : commandSubTab === "team" && isBossOrAdmin
+      ? "team"
       : canOverview
       ? "overview"
       : "visitors";
@@ -578,8 +628,9 @@ export const Admin: React.FC = () => {
   if (!sessionInfo.authorized) {
     return (
       <AdminGate
-        onAuth={() => void verifyCrmSession()}
+        onAuth={(tk) => verifyCrmSession(tk)}
         signedInEmail={user?.email || null}
+        failureReason={sessionInfo.failureReason}
         onSignOutUser={signOutSupabase}
       />
     );
@@ -635,7 +686,8 @@ export const Admin: React.FC = () => {
                   { id: "overview" as const, label: "Overview & MRR", allowed: hasCrmPermission(sessionInfo.permissions, "dashboard") },
                   { id: "visitors" as const, label: "Live Visitors 360°", allowed: hasCrmPermission(sessionInfo.permissions, "leads") },
                   { id: "academy" as const, label: "Academy Learners", allowed: hasCrmPermission(sessionInfo.permissions, "analytics") },
-                  { id: "site" as const, label: "Site, Media & Alerts", allowed: hasCrmPermission(sessionInfo.permissions, "dashboard") },
+                  { id: "site" as const, label: "Site, Pixels & Trustpilot", allowed: hasCrmPermission(sessionInfo.permissions, "dashboard") },
+                  { id: "team" as const, label: "Team & Access (RBAC)", allowed: isBossOrAdmin },
                 ]
                   .filter((sub) => sub.allowed)
                   .map((sub) => (
@@ -781,6 +833,80 @@ export const Admin: React.FC = () => {
                     </div>
                   )}
 
+                  {/* CEO & COO Executive Command Launchpad */}
+                  <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-4 sm:p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+                        Executive CEO &amp; COO Operations Control
+                      </div>
+                      <span className="font-mono text-[10px] text-emerald-400">
+                        Role: {sessionInfo.role} · Zero-Custody Stack
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {isBossOrAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setCommandSubTab("team")}
+                          className="rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-3 py-1.5 font-mono text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition cursor-pointer"
+                        >
+                          Delegate Employee Seats &amp; Roles
+                        </button>
+                      )}
+                      {canOverview && (
+                        <button
+                          type="button"
+                          onClick={() => setCommandSubTab("site")}
+                          className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 font-mono text-[11px] font-bold text-emerald-300 hover:bg-emerald-500 hover:text-[#06080D] transition cursor-pointer"
+                        >
+                          Sync Trustpilot &amp; Pixels
+                        </button>
+                      )}
+                      {canLeads && (
+                        <button
+                          type="button"
+                          onClick={() => setCommandSubTab("visitors")}
+                          className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-1.5 font-mono text-[11px] font-bold text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#06080D] transition cursor-pointer"
+                        >
+                          Inspect 360° Funnel &amp; SLA
+                        </button>
+                      )}
+                      {hasCrmPermission(sessionInfo.permissions, "sponsors") && (
+                        <button
+                          type="button"
+                          onClick={() => setTab("sponsors")}
+                          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:border-[#D4AF37] transition cursor-pointer"
+                        >
+                          Manage Broker Ads &amp; Slots
+                        </button>
+                      )}
+                      {canBroadcast && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab("automation");
+                            setAutomationSubTab("broadcast");
+                          }}
+                          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:border-[#D4AF37] transition cursor-pointer"
+                        >
+                          Telegram 24/7 Auto-Pilot
+                        </button>
+                      )}
+                      {canAiOps && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab("automation");
+                            setAutomationSubTab("ops");
+                          }}
+                          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:border-emerald-400 transition cursor-pointer"
+                        >
+                          Token Governor &amp; 16-Agent Wire
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Quick Nav tiles */}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     {[
@@ -801,6 +927,7 @@ export const Admin: React.FC = () => {
               {effectiveCommandSubTab === "visitors" && <CrmCommandCenter />}
               {effectiveCommandSubTab === "academy" && <AcademyLearnersPanel />}
               {effectiveCommandSubTab === "site" && <SiteControlManager />}
+              {effectiveCommandSubTab === "team" && <TeamAccessManager ownerEmail={sessionInfo.email} />}
             </div>
           )}
 

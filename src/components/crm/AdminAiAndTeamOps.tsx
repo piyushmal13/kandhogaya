@@ -219,10 +219,56 @@ interface EditorialAgentRole {
   status: string;
 }
 
+interface TokenGovernorAgentRow {
+  role: string;
+  label: string;
+  maxTokensPerTask: number;
+  usedTokens: number;
+  savedTokens: number;
+  zeroTokenHits: number;
+  callsCount: number;
+  lastTaskAt: string | null;
+}
+
+interface TokenGovernorReport {
+  day: string;
+  dailyBudgetTokens: number;
+  remainingBudgetTokens: number;
+  usedTokensToday: number;
+  savedTokensToday: number;
+  zeroTokenHitsToday: number;
+  totalCallsToday: number;
+  efficiencyPct: number;
+  zeroTokenFirst: boolean;
+  promptCompression: boolean;
+  cacheEntries: number;
+  agents: TokenGovernorAgentRow[];
+}
+
+const ROLE_PERMISSION_PRESETS: Record<string, string[]> = {
+  OWNER: ["all"],
+  ADMIN: ["all"],
+  SALES: ["dashboard", "leads", "algos"],
+  MARKETING: ["dashboard", "sponsors", "leads", "webinars", "broadcast"],
+  DESIGNER: ["dashboard", "sponsors", "webinars", "blogs"],
+  BDM_BROKER: ["dashboard", "sponsors", "leads"],
+  SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
+  WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
+  ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
+  CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
+  QUANT_ANALYST: ["dashboard", "algos", "blogs"],
+  SUPPORT: ["dashboard", "leads", "coupons", "analytics"],
+};
+
 export const AdminAiAndTeamOps: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [providers, setProviders] = useState<AiProviderItem[]>([]);
   const [lastProvider, setLastProvider] = useState("deterministic");
+  const [tokenGovernor, setTokenGovernor] = useState<TokenGovernorReport | null>(null);
+  const [savingGovernor, setSavingGovernor] = useState(false);
+  const [governedRole, setGovernedRole] = useState("coo_orchestrator");
+  const [governedPrompt, setGovernedPrompt] = useState("");
+  const [governedOutput, setGovernedOutput] = useState<string | null>(null);
   const [editorialAgents, setEditorialAgents] = useState<EditorialAgentRole[]>([]);
   const [running16Desk, setRunning16Desk] = useState(false);
   const [feeds, setFeeds] = useState<RssFeedItem[]>([]);
@@ -295,6 +341,7 @@ export const AdminAiAndTeamOps: React.FC = () => {
       if (res.ok && json.success && json.data) {
         setProviders(json.data.ai?.providers || []);
         setLastProvider(json.data.ai?.lastProviderUsed || "deterministic");
+        if (json.data.token_governor) setTokenGovernor(json.data.token_governor);
         setEditorialAgents(Array.isArray(json.data.editorial_team_agents) ? json.data.editorial_team_agents : []);
         const colab = (json.data.ai?.providers || []).find((p: AiProviderItem) => p.id === "custom_colab");
         if (colab?.endpointUrl) setCustomUrl(colab.endpointUrl);
@@ -619,6 +666,31 @@ export const AdminAiAndTeamOps: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const handleUpdateTokenGovernor = async (patch: Record<string, unknown>) => {
+    setSavingGovernor(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/ops/token-governor", {
+        method: "POST",
+        headers: opsHeaders(),
+        body: JSON.stringify(patch),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        if (json.data?.token_governor) setTokenGovernor(json.data.token_governor);
+        if (json.data?.output) {
+          setGovernedOutput(`[${json.data.provider} · ${json.data.latency_ms}ms] ${json.data.output}`);
+        } else {
+          setFeedback("COO Token Governor budgets updated cleanly.");
+        }
+      } else {
+        setFeedback(json?.error || "Failed updating Token Governor policy.");
+      }
+    } finally {
+      setSavingGovernor(false);
+    }
+  };
+
   if (loading) {
     return <div className="py-16 text-center font-mono text-xs text-slate-400">Loading Multi-Team CRM &amp; AI Ops Hub...</div>;
   }
@@ -652,6 +724,139 @@ jobs:
             Dismiss
           </button>
         </div>
+      )}
+
+      {/* 0.25. ZERO-WASTE TOKEN GOVERNOR & AGENT BUDGET CONTROLLER */}
+      {tokenGovernor && (
+        <section className="rounded-2xl border border-emerald-500/30 bg-[#0D121D] p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+            <div className="flex items-center gap-2.5">
+              <Cpu className="h-4 w-4 text-emerald-400" />
+              <div>
+                <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                  COO Token Governor &amp; Zero-Waste Agent Allocator
+                </h3>
+                <p className="text-xs text-[#CBD5E1]">
+                  Enforces strict token budgets per worker role, compresses prompts before dispatch, and answers repeated queries at 0 LLM tokens via semantic caching.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={savingGovernor}
+                onClick={() =>
+                  void handleUpdateTokenGovernor({
+                    zero_token_first: !tokenGovernor.zeroTokenFirst,
+                  })
+                }
+                className={`rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold cursor-pointer ${
+                  tokenGovernor.zeroTokenFirst
+                    ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-300"
+                    : "border-white/15 bg-white/5 text-slate-300"
+                }`}
+              >
+                Zero-Token Cache: {tokenGovernor.zeroTokenFirst ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                disabled={savingGovernor}
+                onClick={() =>
+                  void handleUpdateTokenGovernor({
+                    prompt_compression: !tokenGovernor.promptCompression,
+                  })
+                }
+                className={`rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold cursor-pointer ${
+                  tokenGovernor.promptCompression
+                    ? "border-[#38BDF8]/45 bg-[#38BDF8]/15 text-[#38BDF8]"
+                    : "border-white/15 bg-white/5 text-slate-300"
+                }`}
+              >
+                Compression: {tokenGovernor.promptCompression ? "ON" : "OFF"}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 font-mono">
+            <div className="rounded-xl border border-white/10 bg-[#06080D] p-3">
+              <div className="text-[10px] uppercase text-slate-400">Used Today</div>
+              <div className="mt-1 text-lg font-black text-white">{tokenGovernor.usedTokensToday.toLocaleString()}</div>
+              <div className="text-[10px] text-slate-500">Cap: {tokenGovernor.dailyBudgetTokens.toLocaleString()}</div>
+            </div>
+            <div className="rounded-xl border border-emerald-500/25 bg-[#06080D] p-3">
+              <div className="text-[10px] uppercase text-emerald-300">Tokens Saved</div>
+              <div className="mt-1 text-lg font-black text-emerald-400">{tokenGovernor.savedTokensToday.toLocaleString()}</div>
+              <div className="text-[10px] text-slate-400">Zero-Token Cache Hits: {tokenGovernor.zeroTokenHitsToday}</div>
+            </div>
+            <div className="rounded-xl border border-[#D4AF37]/25 bg-[#06080D] p-3">
+              <div className="text-[10px] uppercase text-[#D4AF37]">Efficiency Rate</div>
+              <div className="mt-1 text-lg font-black text-[#D4AF37]">{tokenGovernor.efficiencyPct}%</div>
+              <div className="text-[10px] text-slate-400">{tokenGovernor.cacheEntries} cached responses</div>
+            </div>
+            <div className="rounded-xl border border-[#38BDF8]/25 bg-[#06080D] p-3">
+              <div className="text-[10px] uppercase text-[#38BDF8]">Daily Headroom</div>
+              <div className="mt-1 text-lg font-black text-[#38BDF8]">{tokenGovernor.remainingBudgetTokens.toLocaleString()}</div>
+              <div className="text-[10px] text-slate-400">{tokenGovernor.totalCallsToday} total runs today</div>
+            </div>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {tokenGovernor.agents.map((ag) => (
+              <div key={ag.role} className="rounded-xl border border-white/10 bg-[#06080D] p-3 space-y-1.5 font-mono text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-white truncate">{ag.label}</span>
+                  <span className="rounded bg-[#D4AF37]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#D4AF37]">
+                    Max {ag.maxTokensPerTask} tok
+                  </span>
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-400">
+                  <span>Used: {ag.usedTokens}</span>
+                  <span className="text-emerald-400">Saved: {ag.savedTokens} ({ag.zeroTokenHits}× 0-tok)</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-white/10">
+            <select
+              value={governedRole}
+              onChange={(e) => setGovernedRole(e.target.value)}
+              className="rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+            >
+              {tokenGovernor.agents.map((ag) => (
+                <option key={ag.role} value={ag.role}>
+                  {ag.label} (cap {ag.maxTokensPerTask}t)
+                </option>
+              ))}
+            </select>
+            <input
+              value={governedPrompt}
+              onChange={(e) => setGovernedPrompt(e.target.value)}
+              placeholder="Assign micro-budget COO agent task (compressed + cached automatically)..."
+              className="flex-1 rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-white"
+            />
+            <button
+              type="button"
+              disabled={savingGovernor}
+              onClick={() =>
+                void handleUpdateTokenGovernor({
+                  action: "execute_governed_task",
+                  agent_role: governedRole,
+                  task_prompt: governedPrompt || undefined,
+                })
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-400 px-4 py-2 font-mono text-xs font-black text-[#06080D] hover:bg-emerald-300 disabled:opacity-50 cursor-pointer"
+            >
+              {savingGovernor ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+              Execute Strictly Within Budget
+            </button>
+          </div>
+          {governedOutput && (
+            <div className="rounded-xl border border-emerald-500/30 bg-[#06080D] p-3 font-mono text-xs text-emerald-200 whitespace-pre-wrap">
+              {governedOutput}
+            </div>
+          )}
+        </section>
       )}
 
       {/* 0.5. 16-AGENT AUTONOMOUS NEWSROOM, GEO & SEO DESK SWARM */}
@@ -1181,7 +1386,14 @@ jobs:
             />
               <select
                 value={newSeat.role}
-                onChange={(e) => setNewSeat({ ...newSeat, role: e.target.value })}
+                onChange={(e) => {
+                  const nextRole = e.target.value;
+                  setNewSeat({
+                    ...newSeat,
+                    role: nextRole,
+                    permissions: ROLE_PERMISSION_PRESETS[nextRole] || ["dashboard", "leads"],
+                  });
+                }}
                 className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
               >
                 <option value="SALES">Sales Team (Leads &amp; Algo Pipeline)</option>

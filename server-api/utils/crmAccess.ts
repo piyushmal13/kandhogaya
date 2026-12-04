@@ -1,15 +1,23 @@
 import { Request, Response, NextFunction } from "express";
+import crypto from "node:crypto";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { createAuthedClient, supabaseAdmin } from "./supabase";
 import { logger } from "../config";
 import { authenticate } from "../middleware/auth";
+
+export const CANONICAL_BOSS_EMAIL = "piyushmal1301@gmail.com";
 
 /**
  * The owner identity is configuration, not source code. Set CRM_OWNER_EMAIL in
  * the deployment environment so it can be rotated without a code change.
  */
 export const getOwnerEmail = (): string =>
-  (process.env.CRM_OWNER_EMAIL || "piyushmal1301@gmail.com").trim().toLowerCase();
+  (process.env.CRM_OWNER_EMAIL || CANONICAL_BOSS_EMAIL).trim().toLowerCase();
+
+export const isBossEmail = (email: string | null | undefined): boolean => {
+  const norm = (email || "").trim().toLowerCase();
+  return Boolean(norm && (norm === getOwnerEmail() || norm === CANONICAL_BOSS_EMAIL));
+};
 
 /** @deprecated Use getOwnerEmail() so the owner identity can be changed by env. */
 export const OWNER_EMAIL = getOwnerEmail();
@@ -36,6 +44,7 @@ export interface CrmPrincipal {
   email: string | null;
   role: string;
   permissions: CrmModulePermission[];
+  failureReason?: "missing_token" | "token_expired_or_invalid" | "unauthorized_email" | null;
 }
 
 export const ROLE_DEFAULT_PERMISSIONS: Record<string, CrmModulePermission[]> = {
@@ -75,6 +84,40 @@ export interface CrmAuthedRequest extends Request {
   crmPrincipal?: CrmPrincipal;
 }
 
+function verifySupabaseJwtOfflineFallback(
+  token: string
+): { id: string; email: string } | null {
+  const secret = (process.env.SUPABASE_JWT_SECRET || "").trim();
+  if (!secret || !token) return null;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [headerB64, payloadB64, sigB64] = parts;
+    const header = JSON.parse(Buffer.from(headerB64, "base64url").toString("utf8"));
+    if (header?.alg !== "HS256") return null;
+    const expectedSig = crypto
+      .createHmac("sha256", secret)
+      .update(`${headerB64}.${payloadB64}`)
+      .digest();
+    const providedSig = Buffer.from(sigB64, "base64url");
+    if (
+      expectedSig.length !== providedSig.length ||
+      !crypto.timingSafeEqual(expectedSig, providedSig)
+    ) {
+      return null;
+    }
+    const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (typeof payload.exp === "number" && payload.exp < nowSec - 15) return null;
+    if (!payload.sub || typeof payload.email !== "string" || !payload.email.includes("@")) {
+      return null;
+    }
+    return { id: String(payload.sub), email: String(payload.email) };
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
   const adminSecret = (process.env.ADMIN_SECRET_KEY || "").trim();
   const providedKey =
@@ -89,6 +132,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       email: getOwnerEmail(),
       role: "OWNER",
       permissions: ["all"],
+      failureReason: null,
     };
   }
 
@@ -107,12 +151,13 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       email: null,
       role: "guest",
       permissions: [],
+      failureReason: "missing_token",
     };
   }
 
   try {
-    // Verify JWT with supabaseAdmin (uses SUPABASE_SERVICE_ROLE_KEY when set, avoiding
-    // serverless errors if VITE_SUPABASE_ANON_KEY was not forwarded to functions).
+    // Verify JWT with supabaseAdmin first, then fallback to authed anon client,
+    // and finally to cryptographic HS256 SUPABASE_JWT_SECRET check if Auth API stalls.
     const authClient = createAuthedClient(token);
     let authUser: any = null;
     let error: any = null;
@@ -120,9 +165,17 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
     if (adminCheck?.data?.user) {
       authUser = adminCheck.data.user;
     } else {
-      const fallbackCheck = await authClient.auth.getUser(token);
-      authUser = fallbackCheck.data?.user;
-      error = fallbackCheck.error;
+      const fallbackCheck = await authClient.auth.getUser(token).catch(() => null);
+      if (fallbackCheck?.data?.user) {
+        authUser = fallbackCheck.data.user;
+      } else {
+        error = fallbackCheck?.error || new Error("supabase_getUser_failed");
+        const offlineUser = verifySupabaseJwtOfflineFallback(token);
+        if (offlineUser) {
+          authUser = offlineUser;
+          error = null;
+        }
+      }
     }
     if (error || !authUser || !authUser.email) {
       return {
@@ -133,6 +186,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
         email: null,
         role: "guest",
         permissions: [],
+        failureReason: "token_expired_or_invalid",
       };
     }
 
@@ -140,7 +194,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
     const crmReq = req as CrmAuthedRequest;
     crmReq.supabase = authClient;
 
-    if (email === getOwnerEmail()) {
+    if (isBossEmail(email)) {
       crmReq.user = {
         ...authUser,
         email,
@@ -156,6 +210,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
         email,
         role: "OWNER",
         permissions: ["all"],
+        failureReason: null,
       };
     }
 
@@ -242,6 +297,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       email,
       role: "user",
       permissions: [],
+      failureReason: "unauthorized_email",
     };
   } catch {
     return {
@@ -252,6 +308,7 @@ export async function resolveCrmPrincipal(req: Request): Promise<CrmPrincipal> {
       email: null,
       role: "guest",
       permissions: [],
+      failureReason: "token_expired_or_invalid",
     };
   }
 }
@@ -368,6 +425,7 @@ export const getCrmSession = async (req: Request, res: Response): Promise<void> 
       email: principal.email,
       role: principal.role,
       permissions: principal.permissions,
+      failureReason: principal.failureReason ?? null,
     },
     error: null,
     meta: {},

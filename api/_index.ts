@@ -767,6 +767,8 @@ app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminL
 
 // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
 app.get("/api/public/site-config", SiteControlController.getPublicSiteConfig);
+app.get("/api/public/trustpilot", SiteControlController.getPublicTrustpilot);
+app.post("/api/admin/trustpilot/sync", requireAdminKey, SiteControlController.syncAdminTrustpilot);
 app.get("/api/admin/site-config", requireAdminKey, SiteControlController.getAdminSiteConfig);
 app.put("/api/admin/site-config", requireAdminKey, SiteControlController.saveAdminSiteConfig);
 app.post("/api/admin/seo/ping-indexnow", requireAdminKey, SeoController.adminPingIndexNow);
@@ -780,6 +782,7 @@ app.post("/api/ads/telemetry", SponsorSlotController.recordTelemetry);
 app.get("/api/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);
 app.get("/api/admin/ops/overview-hub", AdminAiOpsController.getOpsOverview);
 app.post("/api/admin/ops/ai-config", AdminAiOpsController.saveCustomAiConfig);
+app.post("/api/admin/ops/token-governor", AdminAiOpsController.manageTokenGovernor);
 app.post("/api/admin/ops/rss-sources", AdminAiOpsController.addRssSource);
 app.delete("/api/admin/ops/rss-sources/:id", AdminAiOpsController.deleteRssSource);
 app.post("/api/admin/ops/run-16-desk-pipeline", AdminAiOpsController.run16DeskPipeline);

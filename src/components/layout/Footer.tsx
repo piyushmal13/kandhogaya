@@ -169,6 +169,14 @@ export const Footer: React.FC = () => {
             &copy; {new Date().getFullYear()} IFXTrades | Financial technology &amp; research publisher (non-broker). Est. 2018.
           </span>
           <nav aria-label="Legal and compliance" className="flex flex-wrap gap-5 font-medium text-[#0F172A]">
+            <a
+              href="https://www.trustpilot.com/review/ifxtrades.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#047857] font-semibold transition-colors hover:text-[#B48216]"
+            >
+              Trustpilot Reviews <ArrowUpRight className="h-3 w-3" />
+            </a>
             <Link to="/privacy" className="transition-colors hover:text-[#B48216]">
               Privacy
             </Link>

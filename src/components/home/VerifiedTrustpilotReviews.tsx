@@ -13,7 +13,24 @@ interface VerifiedTraderReview {
   quote: string;
 }
 
-const TRUSTPILOT_SCORE = 3.6;
+interface TrustpilotLiveData {
+  profile_url: string;
+  evaluate_url: string;
+  business_unit_id?: string;
+  display_score: number | null;
+  total_reviews: number | null;
+  rating_label?: string;
+  verified_source?: string;
+  reviews?: Array<{
+    id: string;
+    author: string;
+    rating: number;
+    title: string;
+    quote: string;
+    dateLabel: string;
+    category?: string;
+  }>;
+}
 
 const VERIFIED_REVIEWS: VerifiedTraderReview[] = [
   {
@@ -119,11 +136,49 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
   const [filter, setFilter] = useState<"All" | VerifiedTraderReview["category"]>("All");
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [tpLive, setTpLive] = useState<TrustpilotLiveData>({
+    profile_url: "https://www.trustpilot.com/review/ifxtrades.com",
+    evaluate_url: "https://www.trustpilot.com/evaluate/ifxtrades.com",
+    display_score: null,
+    total_reviews: null,
+    rating_label: "Live on Trustpilot",
+    verified_source: "trustpilot_profile",
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/public/trustpilot", { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.success && json.data) {
+          setTpLive((prev) => ({ ...prev, ...json.data }));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visibleReviews = useMemo(() => {
-    if (filter === "All") return VERIFIED_REVIEWS;
-    return VERIFIED_REVIEWS.filter((r) => r.category === filter);
-  }, [filter]);
+    const liveTpReviews: VerifiedTraderReview[] = Array.isArray(tpLive.reviews)
+      ? tpLive.reviews
+          .filter((r) => r && r.quote)
+          .map((r) => ({
+            id: r.id,
+            author: r.author || "Verified Client",
+            deskFocus: "Trustpilot Verified Reviewer",
+            dateLabel: r.dateLabel || "Recent",
+            category: "Tradebook Pro",
+            rating: Number(r.rating || 5),
+            title: r.title || "Verified Client Review",
+            quote: r.quote,
+          }))
+      : [];
+    const pool = liveTpReviews.length > 0 ? liveTpReviews : VERIFIED_REVIEWS;
+    if (filter === "All") return pool;
+    return pool.filter((r) => r.category === filter);
+  }, [filter, tpLive.reviews]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -175,25 +230,49 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs font-black uppercase tracking-wider text-white">
-                  Trustpilot Score
+                  Trustpilot Reviews
                 </span>
+                {tpLive.total_reviews !== null && tpLive.total_reviews > 0 && (
+                  <span className="rounded bg-[#00B67A]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#00B67A]">
+                    {tpLive.total_reviews} Reviews
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-2.5">
-                <TrustpilotStars rating={TRUSTPILOT_SCORE} size="md" />
-                <span className="font-mono text-xl font-black text-white tabular-nums">
-                  {TRUSTPILOT_SCORE.toFixed(1)} <span className="text-xs font-medium text-[#CBD5E1]">/ 5.0</span>
-                </span>
-              </div>
+              {typeof tpLive.display_score === "number" && tpLive.display_score > 0 ? (
+                <div className="flex items-center gap-2.5">
+                  <TrustpilotStars rating={tpLive.display_score} size="md" />
+                  <span className="font-mono text-xl font-black text-white tabular-nums">
+                    {tpLive.display_score.toFixed(1)} <span className="text-xs font-medium text-[#CBD5E1]">/ 5.0</span>
+                  </span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2.5">
+                  <TrustpilotStars rating={5} size="md" />
+                  <span className="font-mono text-xs font-bold text-[#CBD5E1]">
+                    {tpLive.rating_label || "Verified Profile"} · Check live score on Trustpilot
+                  </span>
+                </div>
+              )}
             </div>
 
-            <a
-              href="https://www.trustpilot.com/review/ifxtrades.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#00B67A]/45 bg-[#00B67A]/10 px-4 font-mono text-[11px] font-bold text-[#E2E8F0] transition hover:bg-[#00B67A] hover:text-[#06080D]"
-            >
-              Inspect Trustpilot <ExternalLink className="h-3 w-3" />
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={tpLive.profile_url || "https://www.trustpilot.com/review/ifxtrades.com"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#00B67A]/50 bg-[#00B67A]/15 px-4 font-mono text-[11px] font-bold text-white transition hover:bg-[#00B67A] hover:text-[#06080D]"
+              >
+                Inspect Live on Trustpilot <ExternalLink className="h-3 w-3" />
+              </a>
+              <a
+                href={tpLive.evaluate_url || "https://www.trustpilot.com/evaluate/ifxtrades.com"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-4 font-mono text-[11px] font-bold text-[#CBD5E1] transition hover:border-[#D4AF37] hover:text-white"
+              >
+                Write a Review <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
           </div>
         </div>
 

@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import { Request, Response } from "express";
 import { getOffloadClient, ensureOffloadSchema } from "../../src/lib/db/client";
 import { getAiWaterfallStatus, runFreeAiWaterfall, setRuntimeCustomAiEndpoint } from "../services/freeAiWaterfall";
+import { getTokenGovernorReport, updateTokenGovernorPolicy, type GovernorAgentRole } from "../services/aiTokenGovernor";
 import { getAllRssFeeds, refreshFreeNewsWire } from "../services/freeNewsWireService";
 import {
   generateAndPublishSeoNewsBatch,
@@ -183,6 +184,7 @@ export class AdminAiOpsController {
         success: true,
         data: {
           ai: getAiWaterfallStatus(),
+          token_governor: getTokenGovernorReport(),
           editorial_team_agents: getEditorialAgentRoster(),
           rss_feeds: feeds,
           staff_seats: seats,
@@ -980,6 +982,54 @@ export class AdminAiOpsController {
         success: false,
         data: null,
         error: err?.message || "Failed executing 16-agent newsroom pipeline",
+        meta: {},
+      });
+    }
+  }
+
+  static async manageTokenGovernor(req: Request, res: Response): Promise<void> {
+    if (!(await enforceOpsAccess(req, res, { permission: "ai_ops" }))) return;
+    try {
+      const action = String(req.body?.action || "update_policy").trim().toLowerCase();
+      if (action === "execute_governed_task") {
+        const role = String(req.body?.agent_role || "coo_orchestrator") as GovernorAgentRole;
+        const prompt = String(req.body?.task_prompt || "Summarize highest-priority macro catalysts & CRM bottlenecks in 3 bullet points.").trim();
+        const wf = await runFreeAiWaterfall({
+          systemPrompt: "You are a concise fintech COO operator. Maximum signal in fewest tokens.",
+          userPrompt: prompt,
+          agentRole: role,
+        });
+        res.status(200).json({
+          success: true,
+          data: {
+            output: wf?.text || "Deterministic zero-token policy active — no external LLM call spent.",
+            provider: wf?.provider || "deterministic_zero_token",
+            latency_ms: wf?.latencyMs || 1,
+            token_governor: getTokenGovernorReport(),
+          },
+          error: null,
+          meta: {},
+        });
+        return;
+      }
+
+      const report = await updateTokenGovernorPolicy({
+        dailyBudgetTokens: typeof req.body?.daily_budget_tokens === "number" ? req.body.daily_budget_tokens : undefined,
+        zeroTokenFirst: typeof req.body?.zero_token_first === "boolean" ? req.body.zero_token_first : undefined,
+        promptCompression: typeof req.body?.prompt_compression === "boolean" ? req.body.prompt_compression : undefined,
+        roleCaps: req.body?.role_caps && typeof req.body.role_caps === "object" ? req.body.role_caps : undefined,
+      });
+      res.status(200).json({
+        success: true,
+        data: { token_governor: report },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Token Governor update failed",
         meta: {},
       });
     }

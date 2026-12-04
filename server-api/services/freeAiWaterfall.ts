@@ -12,6 +12,12 @@
  *   9. Deterministic rule engine fallback (caller supplies fallbackBuilder)
  */
 
+import {
+  prepareGovernedCompletion,
+  recordGovernedCompletion,
+  type GovernorAgentRole,
+} from "./aiTokenGovernor";
+
 export interface AiCompletionRequest {
   systemPrompt: string;
   userPrompt: string;
@@ -20,6 +26,9 @@ export interface AiCompletionRequest {
   jsonMode?: boolean;
   preferredCustomUrl?: string;
   preferredCustomKey?: string;
+  agentRole?: GovernorAgentRole;
+  bypassZeroTokenCache?: boolean;
+  cacheTtlMs?: number;
 }
 
 export interface AiCompletionResult {
@@ -184,10 +193,41 @@ async function tryOpenAiCompatible(opts: {
 
 export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCompletionResult | null> {
   const t0 = Date.now();
+  const prepared = prepareGovernedCompletion(req);
+  if (prepared.cachedHit) {
+    runtimeConfig.lastProviderUsed = `${prepared.cachedHit.provider} (0-Token Cache)`;
+    return {
+      text: prepared.cachedHit.text,
+      provider: `${prepared.cachedHit.provider} (0-Token Cache)`,
+      latencyMs: Date.now() - t0,
+    };
+  }
+  if (prepared.budgetExhausted) {
+    noteError("token_governor", "Daily token budget reached; deterministic fallback active");
+    return null;
+  }
+
+  const governedReq: AiCompletionRequest = {
+    ...req,
+    systemPrompt: prepared.systemPrompt,
+    userPrompt: prepared.userPrompt,
+    maxTokens: prepared.maxTokens,
+  };
+
+  const finish = (text: string, provider: string): AiCompletionResult => {
+    runtimeConfig.lastProviderUsed = provider;
+    recordGovernedCompletion({
+      prepared,
+      outputText: text,
+      provider,
+      cacheTtlMs: req.cacheTtlMs,
+    });
+    return { text, provider, latencyMs: Date.now() - t0 };
+  };
 
   // 1. Custom Colab / Ollama endpoint first if explicitly supplied via Admin or Request
-  const customUrl = (req.preferredCustomUrl || runtimeConfig.customEndpointUrl || process.env.CUSTOM_LLM_ENDPOINT_URL || "").trim();
-  const customKey = (req.preferredCustomKey || runtimeConfig.customApiKey || process.env.CUSTOM_LLM_API_KEY || "").trim();
+  const customUrl = (governedReq.preferredCustomUrl || runtimeConfig.customEndpointUrl || process.env.CUSTOM_LLM_ENDPOINT_URL || "").trim();
+  const customKey = (governedReq.preferredCustomKey || runtimeConfig.customApiKey || process.env.CUSTOM_LLM_API_KEY || "").trim();
   if (customUrl && /^https?:\/\//i.test(customUrl)) {
     try {
       const target = customUrl.endsWith("/chat/completions")
@@ -198,11 +238,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         url: target,
         apiKey: customKey || undefined,
         model: process.env.CUSTOM_LLM_MODEL || "default",
-        req,
+        req: governedReq,
       });
       if (text) {
-        runtimeConfig.lastProviderUsed = "Custom Colab/Notebook LLM";
-        return { text, provider: "Custom Colab/Notebook LLM", latencyMs: Date.now() - t0 };
+        return finish(text, "Custom Colab/Notebook LLM");
       }
     } catch (e: any) {
       noteError("custom_colab", e?.message || "Connection failed");
@@ -211,10 +250,9 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
 
   // 2. Google Gemini 2.5 Flash Free Tier
   try {
-    const geminiText = await tryGemini(req);
+    const geminiText = await tryGemini(governedReq);
     if (geminiText) {
-      runtimeConfig.lastProviderUsed = "Gemini 2.5 Flash";
-      return { text: geminiText, provider: "Gemini 2.5 Flash", latencyMs: Date.now() - t0 };
+      return finish(geminiText, "Gemini 2.5 Flash");
     }
   } catch (e: any) {
     noteError("gemini", e?.message || "Failed");
@@ -229,11 +267,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         url: "https://api.groq.com/openai/v1/chat/completions",
         apiKey: groqKey,
         model: "llama-3.3-70b-versatile",
-        req,
+        req: governedReq,
       });
       if (groqText) {
-        runtimeConfig.lastProviderUsed = "Groq Llama 3.3 70B";
-        return { text: groqText, provider: "Groq Llama 3.3 70B", latencyMs: Date.now() - t0 };
+        return finish(groqText, "Groq Llama 3.3 70B");
       }
     } catch (e: any) {
       noteError("groq", e?.message || "Failed");
@@ -249,11 +286,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         url: "https://api.cerebras.ai/v1/chat/completions",
         apiKey: cerebrasKey,
         model: "llama-3.3-70b",
-        req,
+        req: governedReq,
       });
       if (cbText) {
-        runtimeConfig.lastProviderUsed = "Cerebras Llama 3.3 70B Free";
-        return { text: cbText, provider: "Cerebras Llama 3.3 70B Free", latencyMs: Date.now() - t0 };
+        return finish(cbText, "Cerebras Llama 3.3 70B Free");
       }
     } catch (e: any) {
       noteError("cerebras", e?.message || "Failed");
@@ -269,11 +305,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         url: "https://api.mistral.ai/v1/chat/completions",
         apiKey: mistralKey,
         model: "mistral-small-latest",
-        req,
+        req: governedReq,
       });
       if (msText) {
-        runtimeConfig.lastProviderUsed = "Mistral Small Free";
-        return { text: msText, provider: "Mistral Small Free", latencyMs: Date.now() - t0 };
+        return finish(msText, "Mistral Small Free");
       }
     } catch (e: any) {
       noteError("mistral", e?.message || "Failed");
@@ -290,11 +325,10 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfAcct)}/ai/v1/chat/completions`,
         apiKey: cfToken,
         model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-        req,
+        req: governedReq,
       });
       if (cfText) {
-        runtimeConfig.lastProviderUsed = "Cloudflare Workers AI Free";
-        return { text: cfText, provider: "Cloudflare Workers AI Free", latencyMs: Date.now() - t0 };
+        return finish(cfText, "Cloudflare Workers AI Free");
       }
     } catch (e: any) {
       noteError("cloudflare", e?.message || "Failed");
@@ -310,15 +344,14 @@ export async function runFreeAiWaterfall(req: AiCompletionRequest): Promise<AiCo
         url: "https://openrouter.ai/api/v1/chat/completions",
         apiKey: openrouterKey,
         model: "openrouter/free",
-        req,
+        req: governedReq,
         extraHeaders: {
           "HTTP-Referer": "https://www.ifxtrades.com",
           "X-Title": "IFXTrades Institutional Intelligence",
         },
       });
       if (orText) {
-        runtimeConfig.lastProviderUsed = "OpenRouter Free Auto-Router";
-        return { text: orText, provider: "OpenRouter Free Auto-Router", latencyMs: Date.now() - t0 };
+        return finish(orText, "OpenRouter Free Auto-Router");
       }
     } catch (e: any) {
       noteError("openrouter", e?.message || "Failed");
