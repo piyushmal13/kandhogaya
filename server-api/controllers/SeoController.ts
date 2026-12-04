@@ -13,6 +13,7 @@ import {
 } from "../services/seoEditorialService";
 import { getOffloadClient } from "../../src/lib/db/client";
 import { supabaseAdmin } from "../utils/supabase";
+import { verifyCrmEndpointAccess } from "../utils/crmAccess";
 import { BUILT_INDEX_HTML } from "../generated/distHtmlShell";
 import { injectMetaTags, routeMetaMap } from "../../src/utils/seoRoutes";
 import {
@@ -96,13 +97,13 @@ function buildLlmsSummary(full: boolean): string {
     "> Compliance notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.",
     "",
     "## Core Products & Tools",
-    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT5 execution logger (10 free trades, $10/30-day Pro Pass), MAE/MFE Profit Optimizer, Killzone Leakage Matrix, 30 monthly quant debriefs, MT5 Risk Guard EA, and pre-news alerts.`,
+    `- [IFX Tradebook Pro](${SITE_ORIGIN}/journal): Automated MT4/MT5/Python execution logger (Free custom Starting Capital + 2-ticket demo; $10/30-day Pro Pass), Prop-Firm Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix, monthly quant debriefs, and pre-news alerts.`,
     `- [Market Intelligence Desk](${SITE_ORIGIN}/intelligence): Full 1,400–2,200 word FX, Gold (XAU/USD), oil, and central bank research briefings with Desk Scenario Levels.`,
     `- [Economic Calendar](${SITE_ORIGIN}/calendar): Real-time CPI, FOMC, NFP, ECB, BoE, and BoJ high-impact release tracker with countdowns and volatility estimates.`,
     `- [10 Institutional Forex Calculators](${SITE_ORIGIN}/calculators): Live position size, pip value, margin requirement, prop-firm drawdown, Kelly edge, swap, and ATR stop calculators.`,
     `- [Strategy Risk Auditor](${SITE_ORIGIN}/auditor): Automated MQL4/MQL5/Pine/Python risk audit for prop-firm <4.5% drawdown survival.`,
     `- [Custom Algorithm Engineering](${SITE_ORIGIN}/algorithms): Client-specified bespoke MQL4, MQL5, Python, TradingView PineScript & cTrader cBot development with transparent rule sign-off.`,
-    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual.`,
+    `- [Free Trading Mastery Academy](${SITE_ORIGIN}/academy): 100% free Track 01 structured FX & Gold trading manual with lesson progress tracking.`,
     `- [Live Sponsored Webinars](${SITE_ORIGIN}/webinars): Scheduled institutional macro breakdowns and Q&A workshops.`,
     `- [Universal Search](${SITE_ORIGIN}/search): Instant search across intelligence briefings, tools, calculators, and academy lessons.`,
     "",
@@ -112,12 +113,21 @@ function buildLlmsSummary(full: boolean): string {
     `- [EURUSD Lot Size Calculator](${SITE_ORIGIN}/calculators/lot/eurusd)`,
     `- [GBPUSD Position Size Calculator](${SITE_ORIGIN}/calculators/lot/gbpusd)`,
     `- [USDJPY Pip & Lot Calculator](${SITE_ORIGIN}/calculators/lot/usdjpy)`,
+    `- [US30 & NAS100 Index Sizing Calculator](${SITE_ORIGIN}/calculators/lot/us30)`,
+    `- [BTCUSD Position Size Calculator](${SITE_ORIGIN}/calculators/lot/btcusd)`,
+    `- [Prop-Firm Drawdown Survival Calculator](${SITE_ORIGIN}/calculators/drawdown)`,
     `- [USD High-Impact News Calendar](${SITE_ORIGIN}/calendar/usd)`,
     `- [XAUUSD Gold Catalyst Schedule](${SITE_ORIGIN}/calendar/xau)`,
   ];
 
   if (full) {
     lines.push(
+      "",
+      "## Frequently Asked Reference Facts (GEO/AEO)",
+      "- **What is IFXTrades?** IFXTrades (Est. 2018) is a quantitative forex software, macroeconomic research, and institutional broker growth infrastructure platform built for global FX, gold, indices, and crypto traders.",
+      "- **Is IFXTrades a broker or fund manager?** No. IFXTrades is strictly a financial technology and research platform; we never hold client funds, accept trading deposits, or execute retail orders.",
+      "- **How much does IFX Tradebook Pro cost?** Traders can configure Starting Capital and log 2 demo tickets free; full MT4/MT5/Python sync, Prop Challenge Readiness Scorecard, MAE/MFE Profit Optimizer, and automated debriefs cost $10 per 30 days.",
+      "- **What tools are 100% free?** All 10 Forex/Gold/Crypto Calculators, the High-Impact Economic Calendar, the Strategy Risk Auditor (MQL4/MQL5/Python/PineScript), Track 01 of the Quantitative Academy, and Market Intelligence briefings.",
       "",
       "## Machine-Readable Discovery & Feeds",
       `- Primary XML Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
@@ -128,8 +138,8 @@ function buildLlmsSummary(full: boolean): string {
       `- Public Site Config API: ${SITE_ORIGIN}/api/public/site-config`,
       "",
       "## Pricing & Commercial Structure",
-      "- Tradebook Free Starter: 10 MT5/FX executions, installable PWA shortcut, basic stats ($0).",
-      "- Tradebook Pro Monthly Pass: Unlimited cloud + EA webhook sync, MAE/MFE Optimizer, Killzone Leakage Matrix, 30 quant debriefs/mo, pre-news alerts ($10 per 30 days).",
+      "- Tradebook Free Starter: Custom Starting Capital setup + 2 demo tickets, installable PWA shortcut ($0).",
+      "- Tradebook Pro Monthly Pass: Automated MT4/MT5/Python sync, Statement Importer, Prop Readiness Scorecard, MAE/MFE Optimizer, Killzone Leakage Matrix, quant debriefs, and CSV export ($10 per 30 days).",
       "- Strategy Risk Auditor: Free Prop-Firm Survival Assessment ($0).",
       "- Free Mastery Manual (Track 01): $0 completely open.",
       "- Bespoke Algo Engineering: Quoted fixed milestone scope via /algorithms."
@@ -453,16 +463,42 @@ export class SeoController {
 
       const subToolRoutes = [
         "/calculators/crypto",
+        "/calculators/pip",
+        "/calculators/margin",
+        "/calculators/drawdown",
+        "/calculators/kelly",
+        "/calculators/atr",
+        "/calculators/compound",
+        "/calculators/swap",
+        "/calculators/risk-reward",
         "/calculators/lot/xauusd",
+        "/calculators/lot/xagusd",
         "/calculators/lot/eurusd",
         "/calculators/lot/gbpusd",
         "/calculators/lot/usdjpy",
+        "/calculators/lot/gbpjpy",
+        "/calculators/lot/eurjpy",
+        "/calculators/lot/audusd",
+        "/calculators/lot/usdcad",
+        "/calculators/lot/usdchf",
+        "/calculators/lot/nzdusd",
+        "/calculators/lot/us30",
+        "/calculators/lot/nas100",
         "/calculators/lot/btcusd",
+        "/calculators/lot/ethusd",
+        "/calculators/lot/solusd",
         "/calendar/usd",
+        "/calendar/eur",
+        "/calendar/gbp",
+        "/calendar/jpy",
+        "/calendar/aud",
+        "/calendar/cad",
+        "/calendar/chf",
+        "/calendar/nzd",
         "/calendar/xau",
       ];
       for (const toolPath of subToolRoutes) {
-        pushUrl(toolPath, "2026-03-15", "weekly", "0.85");
+        pushUrl(toolPath, todayIso, "weekly", "0.85");
       }
 
       for (const blog of readLocalBlogs()) {
@@ -772,5 +808,67 @@ ${xmlNodes}
         meta: { query: qRaw, count: 0 },
       });
     }
+  }
+
+  static async adminPingIndexNow(req: Request, res: Response): Promise<void> {
+    const verdict = await verifyCrmEndpointAccess(req, { permission: "blogs" });
+    if (!verdict.ok) {
+      res.status(verdict.status).json({
+        success: false,
+        data: null,
+        error: verdict.error || "Forbidden",
+        meta: {},
+      });
+      return;
+    }
+
+    const priorityPaths = [
+      "/",
+      "/intelligence",
+      "/journal",
+      "/calculators",
+      "/calculators/lot/xauusd",
+      "/calculators/lot/eurusd",
+      "/calculators/lot/btcusd",
+      "/calculators/crypto",
+      "/calendar",
+      "/calendar/usd",
+      "/calendar/xau",
+      "/auditor",
+      "/algorithms",
+      "/academy",
+      "/webinars",
+      "/blog",
+      "/pricing",
+      "/partners",
+    ];
+    const targetUrls = priorityPaths.map((p) => `${SITE_ORIGIN}${p === "/" ? "" : p}`);
+
+    try {
+      const seoNews = await listPublishedSeoNewsArticles(20);
+      for (const item of seoNews) {
+        if (item.slug && !/-\d{12,}$/.test(item.slug)) {
+          targetUrls.push(`${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.slug)}`);
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+
+    for (const blog of readLocalBlogs().slice(0, 15)) {
+      targetUrls.push(`${SITE_ORIGIN}/blog/${encodeURIComponent(blog.slug)}`);
+    }
+
+    const pingResult = await pingIndexNowUrls(targetUrls);
+    res.status(200).json({
+      success: true,
+      data: {
+        submitted: pingResult.ok,
+        count: pingResult.count,
+        status: pingResult.status ?? 202,
+      },
+      error: null,
+      meta: {},
+    });
   }
 }

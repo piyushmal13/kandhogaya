@@ -20,7 +20,7 @@ import {
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { PageMeta } from "../components/site/PageMeta";
 import { WebinarPromoInline } from "../components/webinars/WebinarPromoInline";
-import { getBlogPostBySlug } from "../services/apiHandlers";
+import { getBlogPostBySlug, getBlogPosts } from "../services/apiHandlers";
 import { Blog } from "../types";
 import { KeyInsightsCard } from "../components/blog/KeyInsightsCard";
 import { BlogComments } from "../components/blog/BlogComments";
@@ -58,6 +58,7 @@ export const BlogDetail: React.FC = () => {
   const { pathname } = useLocation();
   const slug = pathname.split("/").pop() || "";
   const [post, setPost] = useState<Blog | null>(null);
+  const [relatedPosts, setRelatedPosts] = useState<Blog[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
   const [activeId, setActiveId] = useState<string>("");
@@ -119,6 +120,22 @@ export const BlogDetail: React.FC = () => {
           }
         }
         if (active) setPost(postData);
+        if (active) {
+          void getBlogPosts(0, 12, "")
+            .then((all) => {
+              if (!active || !Array.isArray(all)) return;
+              const siblings = all
+                .filter((item) => item.slug && item.slug !== slug)
+                .sort((a, b) => {
+                  const aMatch = a.category === postData?.category ? 1 : 0;
+                  const bMatch = b.category === postData?.category ? 1 : 0;
+                  return bMatch - aMatch;
+                })
+                .slice(0, 4);
+              setRelatedPosts(siblings);
+            })
+            .catch(() => {});
+        }
       } catch {
         if (active) setPost(null);
       } finally {
@@ -518,6 +535,44 @@ export const BlogDetail: React.FC = () => {
               </div>
 
               <BlogComments postSlug={post.slug} />
+
+              {/* Related Quantitative Research & Calculators (Eliminates Zero-View / Orphan Studies) */}
+              {relatedPosts.length > 0 && (
+                <section className="rounded-2xl border border-white/10 bg-[#0D121D] p-6 sm:p-8 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+                        Related Quantitative Research
+                      </div>
+                      <h2 className="mt-1 text-lg font-black text-[#F8FAFC]">
+                        Continue Exploring Desk Briefings
+                      </h2>
+                    </div>
+                    <Link
+                      to="/calculators/lot/xauusd"
+                      className="rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition"
+                    >
+                      Open Risk Calculators &rarr;
+                    </Link>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {relatedPosts.map((rel) => (
+                      <Link
+                        key={rel.slug}
+                        to={`/blog/${encodeURIComponent(rel.slug)}`}
+                        className="group rounded-xl border border-white/10 bg-[#06080D] p-4 transition hover:border-[#D4AF37]/45"
+                      >
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8]">
+                          {rel.category || "Quantitative Research"}
+                        </div>
+                        <div className="mt-1 line-clamp-2 text-sm font-bold text-[#F8FAFC] group-hover:text-[#D4AF37] transition-colors">
+                          {rel.title}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           </main>
 

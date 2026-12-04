@@ -796,10 +796,9 @@ export class SponsorSlotController {
           ? req.query.category.trim().toLowerCase()
           : "";
 
-      const [{ deals: tursoDeals }, pgDeals, supabaseDeals] = await Promise.all([
+      const [{ deals: tursoDeals }, pgDeals] = await Promise.all([
         fetchTursoSponsorDeals(),
         readPgSponsorDeals(),
-        fetchSupabasePromotionsFallback(),
       ]);
 
       const mergedMap = new Map<string, SponsorDealRecord>();
@@ -808,11 +807,6 @@ export class SponsorSlotController {
       }
       for (const deal of tursoDeals) {
         mergedMap.set(deal.id, deal);
-      }
-      for (const promo of supabaseDeals) {
-        if (!mergedMap.has(promo.id)) {
-          mergedMap.set(promo.id, promo);
-        }
       }
 
       const nowMs = Date.now();

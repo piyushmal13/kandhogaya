@@ -21,6 +21,7 @@ import { PageHero } from "../components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { withAttribution } from "../lib/attribution";
 import { tracker } from "../core/tracker";
+import { trackConversion } from "../lib/tracking";
 
 export const Partners: React.FC = () => {
   // Calculator state (Single IB + Master IB Sub-IB Network Modeling)
@@ -80,6 +81,11 @@ export const Partners: React.FC = () => {
         lead_type: partnerMode === "master_ib" ? "master_ib_network" : "partner_ib",
         email: formData.email.trim(),
         projected_lots: totalLots,
+      });
+      trackConversion("Lead", {
+        label: partnerMode,
+        category: "partner_inquiry",
+        metadata: { projected_lots: totalLots },
       });
       setSubmitted(true);
     } catch (err: any) {

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import crypto from "node:crypto";
 import { supabaseAdmin as supabase } from "../utils/supabase";
 import { BRANDING } from "../../src/constants/branding";
 import { generateHumanDeskBrief } from "../services/humanDeskBrain";
@@ -8,6 +9,14 @@ import { refreshFreeNewsWire, readWireArchiveItems } from "../services/freeNewsW
 import { getLiveEconomicCalendar } from "../services/liveCalendarService";
 import { getLiveMultiAssetBoard } from "../services/liveOhlcvService";
 import { containsForbiddenBranding, sanitizeEditorialText } from "../services/validationPipeline";
+import {
+  readSocialMemory,
+  isDuplicateSocialHeadline,
+  selectAdaptiveHookStrategy,
+  appendSocialDispatchRecord,
+  type SocialHookStyle,
+  type SocialDispatchMemoryRecord,
+} from "../services/socialMemoryService";
 
 export interface BroadcastPayload {
   channel: "ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN" | "SOCIAL" | "POSTIZ";
@@ -92,6 +101,7 @@ async function authorizeAdmin(req: Request, res: Response): Promise<boolean> {
 export type TelegramTeamRole =
   | "auto"
   | "news_wire_editor"
+  | "market_forecast"
   | "calendar_risk_officer"
   | "multi_market_pulse"
   | "commercial_desk_director";
@@ -787,19 +797,27 @@ export class BroadcastController {
   static async getTeamHistory(req: Request, res: Response): Promise<void> {
     if (!(await authorizeAdmin(req, res))) return;
     try {
-      const client = await ensureTelegramTeamTable();
-      if (!client) {
-        res.status(200).json({ success: true, data: { logs: [], turso_connected: false }, error: null, meta: {} });
-        return;
-      }
-      const rows = await client.execute(
-        `SELECT dedup_key, role, asset_scope, headline, message_id, status, sent_at
-         FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 30`
-      );
-      res.status(200).json({
-        success: true,
-        data: {
-          logs: (rows.rows || []).map((r: any) => ({
+      const [client, socialMemory] = await Promise.all([
+        ensureTelegramTeamTable(),
+        readSocialMemory(),
+      ]);
+      const adaptiveStrategy = selectAdaptiveHookStrategy(socialMemory);
+      let tursoLogs: Array<{
+        dedup_key: string;
+        role: string;
+        asset_scope: string;
+        headline: string;
+        message_id: string | null;
+        status: string;
+        sent_at: string;
+      }> = [];
+      if (client) {
+        try {
+          const rows = await client.execute(
+            `SELECT dedup_key, role, asset_scope, headline, message_id, status, sent_at
+             FROM crm_telegram_team_logs ORDER BY sent_at DESC LIMIT 30`
+          );
+          tursoLogs = (rows.rows || []).map((r: any) => ({
             dedup_key: String(r.dedup_key),
             role: String(r.role),
             asset_scope: String(r.asset_scope || "ALL"),
@@ -807,8 +825,38 @@ export class BroadcastController {
             message_id: r.message_id ? String(r.message_id) : null,
             status: String(r.status || "sent"),
             sent_at: String(r.sent_at),
-          })),
-          turso_connected: true,
+          }));
+        } catch {
+          // continue with social memory
+        }
+      }
+
+      const combinedLogs =
+        socialMemory.length > 0
+          ? socialMemory.slice(0, 30).map((m) => ({
+              dedup_key: m.dedup_key,
+              role: m.role,
+              asset_scope: m.asset_scope,
+              headline: m.headline,
+              message_id: m.telegram_message_id,
+              status: m.telegram_sent || m.whatsapp_sent ? "sent" : "staged",
+              sent_at: m.sent_at,
+              views: m.views,
+              clicks: m.clicks,
+              quality_score: m.quality_score,
+              hook_style: m.hook_style,
+              escalated: m.escalated,
+              whatsapp_sent: m.whatsapp_sent,
+            }))
+          : tursoLogs;
+
+      res.status(200).json({
+        success: true,
+        data: {
+          logs: combinedLogs,
+          memory: socialMemory.slice(0, 50),
+          adaptive_strategy: adaptiveStrategy,
+          turso_connected: Boolean(client),
         },
         error: null,
         meta: {},
@@ -847,6 +895,14 @@ export class BroadcastController {
 
     const recentKeys = new Set<string>();
     let lastRole: string | null = null;
+    const [socialMemory, memberCountSnapshot] = await Promise.all([
+      readSocialMemory(),
+      fetchTelegramMemberCount(),
+    ]);
+    for (const item of socialMemory) {
+      if (item.dedup_key) recentKeys.add(item.dedup_key);
+      if (!lastRole && item.role) lastRole = item.role;
+    }
     if (client) {
       try {
         const prev = await client.execute(
@@ -860,6 +916,13 @@ export class BroadcastController {
         // continue gracefully
       }
     }
+    const adaptiveStrategy = selectAdaptiveHookStrategy(socialMemory);
+    const dispatchId = crypto.randomBytes(6).toString("hex");
+    const campaignTag = `soc_${dispatchId}`;
+    const withSocialUtm = (baseUrl: string, platform: "telegram" | "whatsapp") => {
+      const sep = baseUrl.includes("?") ? "&" : "?";
+      return `${baseUrl}${sep}utm_source=${platform}&utm_medium=community&utm_campaign=${campaignTag}`;
+    };
 
     const nowMs = Date.now();
     const todayKey = new Date().toISOString().slice(0, 10);
@@ -920,27 +983,31 @@ export class BroadcastController {
         .catch(() => []);
     })();
 
-    const cleanWire = wireCandidates.filter(
-      (item) =>
-        item.headline &&
-        !containsForbiddenBranding(`${item.headline} ${item.summary}`) &&
-        (force || !recentKeys.has(`wire:${item.id}`))
-    );
+    const cleanWire = wireCandidates.filter((item) => {
+      if (!item.headline || containsForbiddenBranding(`${item.headline} ${item.summary}`)) {
+        return false;
+      }
+      if (force) return true;
+      const dupCheck = isDuplicateSocialHeadline(socialMemory, `wire:${item.id}`, item.headline, 48);
+      return !recentKeys.has(`wire:${item.id}`) && !dupCheck.duplicate;
+    });
 
-    // 3. Determine role
+    // 3. Determine role (includes dedicated Market Forecast + News + Multi-Market Pulse + Promos)
     let selectedRole: Exclude<TelegramTeamRole, "auto"> = "news_wire_editor";
     if (requestedRole !== "auto") {
       selectedRole = requestedRole;
     } else if (urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45) {
       selectedRole = "calendar_risk_officer";
     } else if (lastRole === "news_wire_editor") {
+      selectedRole = "market_forecast";
+    } else if (lastRole === "market_forecast") {
       selectedRole = "multi_market_pulse";
     } else if (lastRole === "multi_market_pulse") {
       selectedRole = "commercial_desk_director";
     } else if (lastRole === "commercial_desk_director") {
       selectedRole = "news_wire_editor";
     } else {
-      selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "multi_market_pulse";
+      selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "market_forecast";
     }
 
     const promoPool = [
@@ -987,6 +1054,43 @@ export class BroadcastController {
       ].join("\n");
       linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: https://www.ifxtrades.com/calendar`;
       whatsappText = `*${headline} (${timeLabel})*\nForecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}\nCalendar: https://www.ifxtrades.com/calendar`;
+    } else if (selectedRole === "market_forecast") {
+      const [board, forecastBrief] = await Promise.all([
+        getLiveMultiAssetBoard().catch(() => []),
+        generateHumanDeskBrief(
+          adaptiveStrategy.escalateIntensity
+            ? "High-conviction FX Majors, XAUUSD Gold & BTCUSD directional liquidity scenarios and invalidation levels"
+            : "Session Market Forecast for EURUSD, XAUUSD, GBPUSD, USDJPY & BTCUSD"
+        ),
+      ]);
+      const bucket = `${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 120))}`;
+      dedupKey = `forecast:${bucket}`;
+      assetScope = "FX_GOLD_MACRO_FORECAST";
+      headline = sanitizeEditorialText(forecastBrief.headline || "Session Market Forecast: EURUSD, XAUUSD & DXY Scenario Levels", 180);
+      const boardSummary = board.slice(0, 4).map((s) => {
+        const px = s.price >= 100 ? s.price.toFixed(2) : s.price.toFixed(4);
+        const sign = s.changePct >= 0 ? "+" : "";
+        return `• <b>${escapeTgHtml(s.symbol)}</b>: ${px} (${sign}${s.changePct.toFixed(2)}%)`;
+      });
+      const tgUrl = withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram");
+      const waUrl = withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp");
+      const hookPrefix = adaptiveStrategy.escalateIntensity
+        ? "HIGH-CONVICTION SESSION FORECAST"
+        : "INSTITUTIONAL MARKET FORECAST";
+      htmlBody = [
+        `<b>${hookPrefix} · ${escapeTgHtml(headline)}</b>`,
+        ``,
+        ...(boardSummary.length > 0 ? boardSummary : []),
+        ``,
+        forecastBrief.telegram_html,
+        ``,
+        `Full Desk Scenario Brief: ${tgUrl}`,
+        `${escapeTgHtml(promo.line)}`,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      linkedinText = `${headline}\n\n${forecastBrief.linkedin_text}`;
+      whatsappText = `*${hookPrefix}*\n*${headline}*\n${forecastBrief.whatsapp_text}\n\nRead levels: ${waUrl}`;
     } else if (selectedRole === "multi_market_pulse") {
       const board = await getLiveMultiAssetBoard().catch(() => []);
       const hourBucket = new Date().toISOString().slice(0, 13);
@@ -1063,19 +1167,24 @@ export class BroadcastController {
         assetScope = topWire.primary_symbol || "MACRO";
         headline = sanitizeEditorialText(topWire.headline, 180);
         const summary = sanitizeEditorialText(topWire.summary || headline, 360);
-        const articleUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
+        const articleBaseUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
+        const tgUrl = withSocialUtm(articleBaseUrl, "telegram");
+        const waUrl = withSocialUtm(articleBaseUrl, "whatsapp");
+        const hookHeader = adaptiveStrategy.escalateIntensity
+          ? `BREAKING MARKET CATALYST · ${escapeTgHtml(topWire.primary_symbol || "MACRO")}`
+          : `MARKET DESK BRIEF · ${escapeTgHtml(topWire.primary_symbol || "MACRO")}`;
         htmlBody = [
-          `<b>MARKET DESK BRIEF · ${escapeTgHtml(topWire.primary_symbol || "MACRO")} (${escapeTgHtml(topWire.impact.toUpperCase())})</b>`,
+          `<b>${hookHeader} (${escapeTgHtml(topWire.impact.toUpperCase())})</b>`,
           ``,
           `<b>${escapeTgHtml(headline)}</b>`,
           ``,
           `${escapeTgHtml(summary)}`,
           ``,
-          `<b>Source:</b> ${escapeTgHtml(topWire.source_name || "Market Wire")} · Full Analysis: ${articleUrl}`,
+          `<b>Source:</b> ${escapeTgHtml(topWire.source_name || "Market Wire")} · Full Analysis: ${tgUrl}`,
           `${escapeTgHtml(promo.line)}`,
         ].join("\n");
-        linkedinText = `${headline}\n\n${summary}\n\nRead briefing: ${articleUrl}`;
-        whatsappText = `*${headline}*\n${summary}\nRead more: ${articleUrl}`;
+        linkedinText = `${headline}\n\n${summary}\n\nRead briefing: ${articleBaseUrl}`;
+        whatsappText = `*${headline}*\n${summary}\nRead more: ${waUrl}`;
       } else {
         const brief = await generateHumanDeskBrief("Forex Majors, XAUUSD Gold & Crypto BTC/ETH Market Briefing");
         dedupKey = `brief:${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 90))}`;
@@ -1090,7 +1199,8 @@ export class BroadcastController {
       htmlBody = "<b>IFXTRADES MARKET DESK</b>\n\nLive macroeconomic headlines, economic calendar alerts, and Tradebook diagnostics: https://www.ifxtrades.com/intelligence";
     }
 
-    const alreadyPosted = !force && recentKeys.has(dedupKey);
+    const dupMemoryCheck = isDuplicateSocialHeadline(socialMemory, dedupKey, headline, 48);
+    const alreadyPosted = !force && (recentKeys.has(dedupKey) || dupMemoryCheck.duplicate);
     if (alreadyPosted || dryRun) {
       return {
         role: selectedRole,
@@ -1135,22 +1245,26 @@ export class BroadcastController {
       linkedinResult = await publishToLinkedIn(linkedinText);
     }
 
-    let whatsappBridgeResult: Record<string, unknown> | undefined;
-    if (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) {
-      try {
-        const bRes = await fetch(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ event: "whatsapp.group.broadcast", text: whatsappText, headline }),
-          signal: AbortSignal.timeout(5000),
-        });
-        whatsappBridgeResult = { sent: bRes.ok };
-      } catch (e: any) {
-        whatsappBridgeResult = { sent: false, error: e?.message };
-      }
-    }
+    const whatsappBridgeResult = await dispatchWhatsAppCommunity(whatsappText, headline, campaignTag);
 
     const sentAt = new Date().toISOString();
+    await appendSocialDispatchRecord({
+      id: dispatchId,
+      campaign_tag: campaignTag,
+      dedup_key: dedupKey,
+      headline: headline.slice(0, 220),
+      excerpt: htmlBody.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
+      role: selectedRole,
+      asset_scope: assetScope,
+      hook_style: adaptiveStrategy.hookStyle,
+      promo_id: promo.id,
+      telegram_sent: Boolean(tgResult.sent),
+      telegram_message_id: tgResult.message_id ? String(tgResult.message_id) : null,
+      whatsapp_sent: Boolean(whatsappBridgeResult?.sent),
+      member_count_snapshot: memberCountSnapshot,
+      escalated: adaptiveStrategy.escalateIntensity,
+      sent_at: sentAt,
+    }).catch(() => null);
     if (client) {
       try {
         await client.execute({
@@ -1220,6 +1334,7 @@ export class BroadcastController {
       const allowedRoles: TelegramTeamRole[] = [
         "auto",
         "news_wire_editor",
+        "market_forecast",
         "calendar_risk_officer",
         "multi_market_pulse",
         "commercial_desk_director",
@@ -1294,6 +1409,7 @@ export class BroadcastController {
       const role: TelegramTeamRole = [
         "auto",
         "news_wire_editor",
+        "market_forecast",
         "calendar_risk_officer",
         "multi_market_pulse",
         "commercial_desk_director",
@@ -1374,4 +1490,80 @@ async function sendDirectTelegramHtml(html: string): Promise<{
       error: err?.message || "Telegram network dispatch failed",
     };
   }
+}
+
+async function fetchTelegramMemberCount(): Promise<number | null> {
+  const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  const tgChannel = (process.env.TELEGRAM_CHANNEL_ID || "@Ifxreal_bot").trim();
+  if (!tgToken) return null;
+  try {
+    const resolved = await resolveTelegramChatId(tgToken, tgChannel);
+    if (!resolved.chatId || resolved.chatId.startsWith("http")) return null;
+    const res = await fetch(
+      `https://api.telegram.org/bot${tgToken}/getChatMemberCount?chat_id=${encodeURIComponent(resolved.chatId)}`,
+      { signal: AbortSignal.timeout(4000) }
+    );
+    const json: any = await res.json();
+    if (json?.ok && typeof json.result === "number") {
+      return json.result;
+    }
+  } catch {
+    // non-fatal
+  }
+  return null;
+}
+
+async function dispatchWhatsAppCommunity(
+  text: string,
+  headline: string,
+  campaignTag: string
+): Promise<Record<string, unknown>> {
+  const webhookUrl = (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
+  if (webhookUrl) {
+    try {
+      const bRes = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "whatsapp.group.broadcast",
+          text,
+          headline,
+          campaign_tag: campaignTag,
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (bRes.ok) return { sent: true, mode: "bridge_webhook" };
+      return { sent: false, mode: "bridge_webhook", status: bRes.status };
+    } catch (e: any) {
+      return { sent: false, mode: "bridge_webhook", error: e?.message };
+    }
+  }
+
+  const cloudToken = (process.env.WHATSAPP_CLOUD_TOKEN || "").trim();
+  const phoneId = (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
+  const recipient = (process.env.WHATSAPP_COMMUNITY_RECIPIENT || "").trim();
+  if (cloudToken && phoneId && recipient) {
+    try {
+      const res = await fetch(`https://graph.facebook.com/v20.0/${encodeURIComponent(phoneId)}/messages`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cloudToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to: recipient,
+          type: "text",
+          text: { preview_url: true, body: text.slice(0, 4000) },
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      const json: any = await res.json().catch(() => ({}));
+      return { sent: res.ok, mode: "cloud_api", message_id: json?.messages?.[0]?.id || null };
+    } catch (e: any) {
+      return { sent: false, mode: "cloud_api", error: e?.message };
+    }
+  }
+
+  return { sent: false, mode: "not_configured" };
 }

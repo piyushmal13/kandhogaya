@@ -278,7 +278,7 @@ describe("Ecosystem Backend Controllers - Community, Webinars, Promotions & CRM 
       supabaseAdmin.from("crm_persons").delete().eq("email", "alex.vance@fund.com"),
       supabaseAdmin.from("leads").delete().eq("email", "alex.vance@fund.com"),
       supabaseAdmin.from("crm_leads_contacts").delete().eq("email", "alex.vance@fund.com"),
-      supabaseAdmin.from("promotions").delete().eq("title", "New Broker Deal"),
+      supabaseAdmin.from("crm_promotions").delete().eq("title", "New Broker Deal"),
     ]);
   });
 });

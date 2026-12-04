@@ -769,6 +769,7 @@ app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminL
 app.get("/api/public/site-config", SiteControlController.getPublicSiteConfig);
 app.get("/api/admin/site-config", requireAdminKey, SiteControlController.getAdminSiteConfig);
 app.put("/api/admin/site-config", requireAdminKey, SiteControlController.saveAdminSiteConfig);
+app.post("/api/admin/seo/ping-indexnow", requireAdminKey, SeoController.adminPingIndexNow);
 app.get("/api/admin/media", requireAdminKey, SiteControlController.listMediaAssets);
 app.post("/api/admin/media", requireAdminKey, SiteControlController.uploadMediaAsset);
 app.delete("/api/admin/media/:id", requireAdminKey, SiteControlController.deleteMediaAsset);

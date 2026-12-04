@@ -18,6 +18,7 @@ import { useReferral } from "./hooks/useReferral";
 import { CartProvider } from "./contexts/CartContext";
 import { CartSlideover } from "./components/payments/CartSlideover";
 import { captureAttribution } from "./lib/attribution";
+import { hydrateSiteTrackingFromConfig, trackPageView } from "./lib/tracking";
 import { GlobalAuthModal } from "./components/auth/GlobalAuthModal";
 import { LegacyRedirect } from "./components/ui/LegacyRedirect";
 import { InstitutionalSkeleton } from "./components/institutional/InstitutionalSkeleton";
@@ -156,6 +157,9 @@ const AnimatedRoutes = () => {
 function AppContent() {
   useReferral();
   const location = useLocation();
+  useEffect(() => {
+    trackPageView(location.pathname, location.search);
+  }, [location.pathname, location.search]);
   const isPlainLayout = ["/login", "/dashboard", "/admin", "/crm", "/settings"].some((path) =>
     location.pathname.startsWith(path)
   );
@@ -187,6 +191,7 @@ export default function App() {
   useEffect(() => {
     loadSystem();
     captureAttribution();
+    void hydrateSiteTrackingFromConfig();
     void import("./lib/webMcp").then(({ registerWebMcpTools }) => registerWebMcpTools());
 
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;

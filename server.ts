@@ -278,6 +278,7 @@ async function startServer() {
   apiRouter.get("/seo/sitemap.xml", SeoController.getSitemapXml);
   apiRouter.get("/seo/render", SeoController.renderPageHtml);
   apiRouter.get("/search", SeoController.searchSite);
+  apiRouter.post("/admin/seo/ping-indexnow", requireCrmAccess, SeoController.adminPingIndexNow);
   apiRouter.get("/admin/site-config", requireCrmAccess, SiteControlController.getAdminSiteConfig);
   apiRouter.put("/admin/site-config", requireCrmAccess, SiteControlController.saveAdminSiteConfig);
   apiRouter.get("/admin/media", requireCrmAccess, SiteControlController.listMediaAssets);

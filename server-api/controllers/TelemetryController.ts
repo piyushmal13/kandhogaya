@@ -4,6 +4,7 @@ import { logger } from "../config";
 import { supabaseAdmin } from "../utils/supabase";
 import { extractRequestContext, normalizeIp } from "../utils/requestContext";
 import { verifyCrmEndpointAccess } from "../utils/crmAccess";
+import { recordSocialCampaignEngagement } from "../services/socialMemoryService";
 import {
   ensureOffloadSchema,
   getOffloadDb,
@@ -109,6 +110,16 @@ export async function recordServerTelemetry(
     await supabaseAdmin.from("telemetry_events").insert(normalized);
   } catch (err: any) {
     logger.warn({ err: err?.message }, "[TelemetryController] supabase insert skipped");
+  }
+
+  // Feed back Telegram/WhatsApp campaign engagement into Social Memory cache
+  for (const ev of normalized) {
+    const campaignRaw =
+      (typeof ev.utm_json?.campaign === "string" ? ev.utm_json.campaign : "") ||
+      (typeof ev.utm_json?.utm_campaign === "string" ? ev.utm_json.utm_campaign : "");
+    if (campaignRaw.startsWith("soc_")) {
+      void recordSocialCampaignEngagement(campaignRaw).catch(() => {});
+    }
   }
 
   // 2. Fallback low-latency mirror in Turso offload

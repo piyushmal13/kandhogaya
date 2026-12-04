@@ -44,11 +44,20 @@ export interface EmergencyBannerConfig {
   cta_url: string;
 }
 
+export interface AnalyticsSiteConfig {
+  ga4_measurement_id: string;
+  meta_pixel_id: string;
+  google_ads_id: string;
+  gsc_verification_token: string;
+  bing_verification_token: string;
+}
+
 export interface FullSiteConfig {
   homepage: HomepageSiteConfig;
   community: CommunitySiteConfig;
   pro_alerts: ProAlertsSiteConfig;
   emergency_banner: EmergencyBannerConfig;
+  analytics: AnalyticsSiteConfig;
 }
 
 export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
@@ -86,6 +95,13 @@ export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
     message: "",
     cta_label: "Open Calendar",
     cta_url: "/calendar",
+  },
+  analytics: {
+    ga4_measurement_id: "G-GK6Z1JKXS4",
+    meta_pixel_id: "",
+    google_ads_id: "",
+    gsc_verification_token: "",
+    bing_verification_token: "",
   },
 };
 
@@ -161,6 +177,7 @@ function mergeSiteConfig(partial: Partial<FullSiteConfig>): FullSiteConfig {
     community: { ...DEFAULT_SITE_CONFIG.community, ...asRecord(partial.community) },
     pro_alerts: { ...DEFAULT_SITE_CONFIG.pro_alerts, ...asRecord(partial.pro_alerts) },
     emergency_banner: { ...DEFAULT_SITE_CONFIG.emergency_banner, ...asRecord(partial.emergency_banner) },
+    analytics: { ...DEFAULT_SITE_CONFIG.analytics, ...asRecord(partial.analytics) },
   };
 }
 
@@ -245,6 +262,7 @@ export class SiteControlController {
         community: { ...current.community, ...asRecord(body.community) } as CommunitySiteConfig,
         pro_alerts: { ...current.pro_alerts, ...asRecord(body.pro_alerts) } as ProAlertsSiteConfig,
         emergency_banner: { ...current.emergency_banner, ...asRecord(body.emergency_banner) } as EmergencyBannerConfig,
+        analytics: { ...current.analytics, ...asRecord(body.analytics) } as AnalyticsSiteConfig,
       });
       let tursoSaved = false;
       const nowIso = new Date().toISOString();
@@ -267,6 +285,10 @@ export class SiteControlController {
             {
               sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('emergency_banner', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
               args: [JSON.stringify(nextConfig.emergency_banner), nowIso],
+            },
+            {
+              sql: `INSERT INTO crm_site_config (key, value_json, updated_at) VALUES ('analytics', ?, ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`,
+              args: [JSON.stringify(nextConfig.analytics), nowIso],
             },
           ],
           "write"

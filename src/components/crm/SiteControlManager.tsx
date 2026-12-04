@@ -73,6 +73,15 @@ export const SiteControlManager: React.FC = () => {
     cta_url: "/calendar",
   });
 
+  const [analyticsCfg, setAnalyticsCfg] = useState({
+    ga4_measurement_id: "G-GK6Z1JKXS4",
+    meta_pixel_id: "",
+    google_ads_id: "",
+    gsc_verification_token: "",
+    bing_verification_token: "",
+  });
+  const [pingingIndexNow, setPingingIndexNow] = useState(false);
+
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
   const [subscribers, setSubscribers] = useState<ProAlertSubscriber[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -94,6 +103,7 @@ export const SiteControlManager: React.FC = () => {
         if (cfgJson.data.community) setCommunity(cfgJson.data.community);
         if (cfgJson.data.pro_alerts) setProAlerts(cfgJson.data.pro_alerts);
         if (cfgJson.data.emergency_banner) setEmergencyBanner(cfgJson.data.emergency_banner);
+        if (cfgJson.data.analytics) setAnalyticsCfg((prev) => ({ ...prev, ...cfgJson.data.analytics }));
       }
       const mediaJson = await mediaRes.json().catch(() => null);
       if (mediaRes.ok && Array.isArray(mediaJson?.data)) setMediaAssets(mediaJson.data);
@@ -117,11 +127,17 @@ export const SiteControlManager: React.FC = () => {
       const res = await fetch("/api/admin/site-config", {
         method: "PUT",
         headers: getAdminAuthHeaders(),
-        body: JSON.stringify({ homepage, community, pro_alerts: proAlerts, emergency_banner: emergencyBanner }),
+        body: JSON.stringify({
+          homepage,
+          community,
+          pro_alerts: proAlerts,
+          emergency_banner: emergencyBanner,
+          analytics: analyticsCfg,
+        }),
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success) {
-        setStatusMsg("Live Homepage, Community Channels & Pro Alert config saved.");
+        setStatusMsg("Live Homepage, Pixels, Community Channels & Pro Alert config saved.");
       } else {
         setStatusMsg(json?.error || "Failed saving configuration.");
       }
@@ -404,6 +420,93 @@ export const SiteControlManager: React.FC = () => {
                 value={emergencyBanner.cta_url}
                 onChange={(e) => setEmergencyBanner((p) => ({ ...p, cta_url: e.target.value }))}
                 placeholder="/webinars or /calendar"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Analytics, Meta Pixel, Google Ads & Search Indexing */}
+        <div className="space-y-4 border-t border-white/10 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                Analytics, Meta Pixel, Google Ads &amp; Search Indexing
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Configure live GA4 Measurement ID, Meta Pixel ID, Google Ads tag, and Search Console verification across every route &amp; funnel event.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={pingingIndexNow}
+              onClick={async () => {
+                setPingingIndexNow(true);
+                setStatusMsg(null);
+                try {
+                  const res = await fetch("/api/admin/seo/ping-indexnow", {
+                    method: "POST",
+                    headers: getAdminAuthHeaders(),
+                  });
+                  const json = await res.json().catch(() => null);
+                  setStatusMsg(
+                    res.ok && json?.success
+                      ? `IndexNow submitted ${json.data?.count ?? 0} priority URLs to Bing, Yandex, Naver & AI Search.`
+                      : json?.error || "IndexNow ping completed with warnings."
+                  );
+                } finally {
+                  setPingingIndexNow(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1.5 font-mono text-xs font-bold text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#06080D] disabled:opacity-50"
+            >
+              {pingingIndexNow ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe2 className="h-3.5 w-3.5" />}
+              Ping IndexNow (Global Search)
+            </button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">GA4 Measurement ID</label>
+              <input
+                value={analyticsCfg.ga4_measurement_id}
+                onChange={(e) => setAnalyticsCfg((p) => ({ ...p, ga4_measurement_id: e.target.value }))}
+                placeholder="G-GK6Z1JKXS4"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Meta (Facebook) Pixel ID</label>
+              <input
+                value={analyticsCfg.meta_pixel_id}
+                onChange={(e) => setAnalyticsCfg((p) => ({ ...p, meta_pixel_id: e.target.value }))}
+                placeholder="123456789012345"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Google Ads / Tag ID</label>
+              <input
+                value={analyticsCfg.google_ads_id}
+                onChange={(e) => setAnalyticsCfg((p) => ({ ...p, google_ads_id: e.target.value }))}
+                placeholder="AW-XXXXXXXXXX"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Google Search Console Token</label>
+              <input
+                value={analyticsCfg.gsc_verification_token}
+                onChange={(e) => setAnalyticsCfg((p) => ({ ...p, gsc_verification_token: e.target.value }))}
+                placeholder="google-site-verification content token"
+                className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-[10px] uppercase text-slate-400">Bing Webmaster Verification</label>
+              <input
+                value={analyticsCfg.bing_verification_token}
+                onChange={(e) => setAnalyticsCfg((p) => ({ ...p, bing_verification_token: e.target.value }))}
+                placeholder="msvalidate.01 content token"
                 className="w-full rounded-lg border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
               />
             </div>

@@ -16,6 +16,8 @@ import { defaultForexReferenceRateProvider } from "../../ifx-os/website/market/f
 import { freeForexProvider } from "../../ifx-os/website/market/freeForexProvider";
 import { type EconomicRelease } from "../../ifx-os/website/contracts/types";
 import { refreshFreeNewsWire } from "../services/freeNewsWireService";
+import { BroadcastController } from "./BroadcastController";
+import { pingIndexNowUrls } from "./SeoController";
 import {
   getLiveEconomicCalendar,
   syncAndVerifyEconomicCalendar,
@@ -664,11 +666,25 @@ export class IntelligenceController {
         refreshFreeNewsWire(true),
         syncAndVerifyEconomicCalendar().catch(() => null),
       ]);
+      const freshUrls = items
+        .slice(0, 12)
+        .filter((item) => item?.id)
+        .map((item) => `https://www.ifxtrades.com/intelligence/${encodeURIComponent(item.id)}`);
+      const [indexNow, socialCycle] = await Promise.all([
+        freshUrls.length > 0 ? pingIndexNowUrls(freshUrls).catch(() => null) : Promise.resolve(null),
+        process.env.TELEGRAM_BOT_TOKEN ||
+        process.env.WHATSAPP_BRIDGE_WEBHOOK_URL ||
+        process.env.WHATSAPP_CLOUD_TOKEN
+          ? BroadcastController.executeTelegramTeamCycle({ role: "auto", force: false }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       res.status(200).json({
         success: true,
         data: {
           refreshed_count: items.length,
           calendar_sync: calendarSync,
+          indexnow: indexNow,
+          social_cycle: socialCycle ? { role: socialCycle.role, dispatched: socialCycle.dispatched, dedup_key: socialCycle.dedup_key } : null,
           timestamp: new Date().toISOString(),
         },
         error: null,

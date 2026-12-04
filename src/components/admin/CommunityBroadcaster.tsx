@@ -76,12 +76,30 @@ export const CommunityBroadcaster: React.FC = () => {
   const [generatingAi, setGeneratingAi] = useState(false);
   const [priority, setPriority] = useState<"HIGH" | "MEDIUM" | "LOW">("HIGH");
   const [teamRole, setTeamRole] = useState<
-    "auto" | "news_wire_editor" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director"
+    "auto" | "news_wire_editor" | "market_forecast" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director"
   >("auto");
   const [runningTeam, setRunningTeam] = useState(false);
   const [teamLogs, setTeamLogs] = useState<
-    Array<{ dedup_key: string; role: string; asset_scope: string; headline: string; status: string; sent_at: string }>
+    Array<{
+      dedup_key: string;
+      role: string;
+      asset_scope: string;
+      headline: string;
+      status: string;
+      sent_at: string;
+      views?: number;
+      clicks?: number;
+      quality_score?: number;
+      hook_style?: string;
+      escalated?: boolean;
+      whatsapp_sent?: boolean;
+    }>
   >([]);
+  const [adaptiveStrategy, setAdaptiveStrategy] = useState<{
+    hookStyle?: string;
+    escalateIntensity?: boolean;
+    avgQualityScore?: number;
+  } | null>(null);
 
   // Previews
   const [previewTelegram, setPreviewTelegram] = useState("");
@@ -116,6 +134,7 @@ export const CommunityBroadcaster: React.FC = () => {
       if (teamRes.ok) {
         const tJson = await teamRes.json();
         if (Array.isArray(tJson?.data?.logs)) setTeamLogs(tJson.data.logs);
+        if (tJson?.data?.adaptive_strategy) setAdaptiveStrategy(tJson.data.adaptive_strategy);
       }
     } catch {
       // Non-blocking
@@ -428,10 +447,11 @@ export const CommunityBroadcaster: React.FC = () => {
                 <span>{runningTeam ? "Dispatching..." : "Run Telegram Team Cycle"}</span>
               </button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
               {([
                 { id: "auto", label: "Auto Cycle" },
                 { id: "news_wire_editor", label: "News Headline" },
+                { id: "market_forecast", label: "Market Forecast" },
                 { id: "calendar_risk_officer", label: "Calendar T-15m" },
                 { id: "multi_market_pulse", label: "FX / XAU / Crypto" },
                 { id: "commercial_desk_director", label: "Tradebook & EA" },
@@ -450,17 +470,40 @@ export const CommunityBroadcaster: React.FC = () => {
                 </button>
               ))}
             </div>
+            {adaptiveStrategy && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#38BDF8]/25 bg-[#06080D] px-3 py-2 font-mono text-[10px] text-slate-300">
+                <span>
+                  Memory Optimizer Hook: <strong className="text-[#D4AF37]">{adaptiveStrategy.hookStyle || "level_forecast"}</strong> · Avg Reach Quality:{" "}
+                  <strong className={Number(adaptiveStrategy.avgQualityScore ?? 100) >= 60 ? "text-emerald-400" : "text-amber-300"}>
+                    {adaptiveStrategy.avgQualityScore ?? 100}%
+                  </strong>
+                </span>
+                <span className={adaptiveStrategy.escalateIntensity ? "font-bold text-amber-300" : "text-emerald-400"}>
+                  {adaptiveStrategy.escalateIntensity ? "ESCALATED MODE ACTIVE (Boosting Hooks)" : "Anti-Duplicate Memory Gate Active"}
+                </span>
+              </div>
+            )}
             {teamLogs.length > 0 && (
-              <div className="pt-2 border-t border-white/10 space-y-1.5 max-h-36 overflow-y-auto">
-                {teamLogs.slice(0, 4).map((log) => (
-                  <div key={log.dedup_key} className="flex items-center justify-between text-[11px] font-mono text-slate-300 bg-[#06080D]/80 rounded-lg px-3 py-1.5 border border-white/5">
-                    <span className="truncate max-w-[65%]">
+              <div className="pt-2 border-t border-white/10 space-y-1.5 max-h-44 overflow-y-auto">
+                {teamLogs.slice(0, 6).map((log) => (
+                  <div key={log.dedup_key} className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300 bg-[#06080D]/80 rounded-lg px-3 py-1.5 border border-white/5">
+                    <span className="truncate max-w-[55%]">
                       <span className="text-[#D4AF37] mr-2">[{log.role}]</span>
                       {log.headline}
                     </span>
-                    <span className={log.status === "sent" ? "text-emerald-400" : "text-rose-400"}>
-                      {log.status.toUpperCase()}
-                    </span>
+                    <div className="flex items-center gap-2 text-[10px]">
+                      {typeof log.views === "number" && (
+                        <span className="text-[#38BDF8]">{log.views}v / {log.clicks || 0}c</span>
+                      )}
+                      {typeof log.quality_score === "number" && (
+                        <span className={log.quality_score >= 60 ? "text-emerald-400" : "text-amber-300"}>
+                          Q:{log.quality_score}%
+                        </span>
+                      )}
+                      <span className={log.status === "sent" ? "text-emerald-400" : "text-amber-300"}>
+                        {log.status.toUpperCase()}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>

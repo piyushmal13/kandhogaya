@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X, CheckCircle2, ShieldCheck, Tag, Wallet } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { trackConversion } from "../../lib/tracking";
 import { CryptoPaymentFlow } from "./CryptoPaymentFlow";
 
 interface PurchaseModalProps {
@@ -116,6 +117,7 @@ export const PurchaseModal = ({
         network: "CRM Promo Pass",
         expiresAt,
       });
+      trackConversion("Purchase", { label: plan, valueUsd: 0, category: "tradebook_pro_coupon" });
       onUnlocked?.();
     } catch {
       setCouponError("Network error activating coupon.");
@@ -137,6 +139,7 @@ export const PurchaseModal = ({
           expiresAt,
         })
       );
+      trackConversion("Purchase", { label: plan, valueUsd: amount, category: "tradebook_pro_crypto" });
       onUnlocked?.();
     }
   };

@@ -52,7 +52,7 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     title: "IFX Tradebook Pro | Quant Forensics, MAE/MFE & MT5 Risk Diary ($10/mo)",
     h1: "IFX Tradebook Pro — Quantitative Execution Forensics & MT5 Risk Guard",
     description:
-      "Try 10 free trades or unlock the $10/month Tradebook Pro Pass: MAE/MFE Profit Optimizer, Killzone Leakage Matrix, 30 monthly quant debriefs, MT5 Risk Guard EA & verified share cards.",
+      "Set custom starting capital with a 2-ticket demo preview or unlock the $10/month Tradebook Pro Pass: MT4/MT5/Python Sync, Prop-Firm Challenge Scorecard, MAE/MFE Profit Optimizer, Killzone Leakage Matrix & automated monthly debriefs.",
     keywords: `${BASE_KEYWORDS}, trading journal, MT5 tradebook, MFE MAE optimizer, prop firm risk diary`,
   },
   "/intelligence": {
@@ -223,10 +223,116 @@ function escapeHtml(val: string): string {
     .replaceAll(">", "&gt;");
 }
 
+const CALCULATOR_PAIR_LABELS: Record<string, { label: string; assetClass: string }> = {
+  xauusd: { label: "XAU/USD (Gold)", assetClass: "Spot Gold" },
+  xagusd: { label: "XAG/USD (Silver)", assetClass: "Precious Metals" },
+  eurusd: { label: "EUR/USD", assetClass: "Major FX Pair" },
+  gbpusd: { label: "GBP/USD", assetClass: "Major FX Pair" },
+  usdjpy: { label: "USD/JPY", assetClass: "Major FX Pair" },
+  gbpjpy: { label: "GBP/JPY", assetClass: "Cross FX Pair" },
+  eurjpy: { label: "EUR/JPY", assetClass: "Cross FX Pair" },
+  audusd: { label: "AUD/USD", assetClass: "Commodity FX Pair" },
+  usdcad: { label: "USD/CAD", assetClass: "Commodity FX Pair" },
+  usdchf: { label: "USD/CHF", assetClass: "Major FX Pair" },
+  nzdusd: { label: "NZD/USD", assetClass: "Commodity FX Pair" },
+  us30: { label: "US30 (Dow Jones)", assetClass: "Global Equity Index" },
+  nas100: { label: "NAS100 (Nasdaq)", assetClass: "Global Equity Index" },
+  btcusd: { label: "BTC/USD (Bitcoin)", assetClass: "Crypto Spot & Perp" },
+  ethusd: { label: "ETH/USD (Ethereum)", assetClass: "Crypto Spot & Perp" },
+  solusd: { label: "SOL/USD (Solana)", assetClass: "Crypto Spot & Perp" },
+};
+
+const CALCULATOR_TOOL_META: Record<string, { name: string; desc: string }> = {
+  crypto: {
+    name: "Crypto Perpetuals Leverage & Liquidation Calculator",
+    desc: "Calculate exact BTC, ETH, and SOL perpetual futures liquidation distance, margin buffer, and fee-adjusted net ROE.",
+  },
+  pip: {
+    name: "Forex Pip Value & Tick Sensitivity Calculator",
+    desc: "Compute exact pip value per standard, mini, and micro lot across G10 FX, Gold, and Indices in your account currency.",
+  },
+  margin: {
+    name: "Forex Leverage & Required Margin Calculator",
+    desc: "Verify initial margin requirement and free-margin buffer before entering leveraged positions on 1:30 to 1:500 accounts.",
+  },
+  drawdown: {
+    name: "Prop-Firm Drawdown Recovery & Survival Calculator",
+    desc: "Model daily loss limits, max trailing drawdown compliance (<4.5% prop target), and exact recovery gain percentages.",
+  },
+  kelly: {
+    name: "Kelly Criterion & Fractional Position Sizing Calculator",
+    desc: "Optimize risk-per-trade percentage using empirical win rate, reward-to-risk expectancy, and half-Kelly variance control.",
+  },
+  atr: {
+    name: "ATR Volatility Stop-Loss & Position Size Calculator",
+    desc: "Calibrate dynamic ATR stop-loss multiples and volatility-normalized lot sizes for changing macro regimes.",
+  },
+  compound: {
+    name: "Account Equity Compounding & Growth Calculator",
+    desc: "Project multi-month compounding trajectories under consistent risk per trade and periodic payout schedules.",
+  },
+  swap: {
+    name: "Overnight Forex Swap & Carry Cost Calculator",
+    desc: "Estimate long and short overnight rollover interest across FX majors, Gold, and triple-swap Wednesday settlement.",
+  },
+  "risk-reward": {
+    name: "Risk-to-Reward & Break-Even Win Rate Calculator",
+    desc: "Calculate exact R-multiple payoff asymmetry and minimum win rate required for positive mathematical expectancy.",
+  },
+};
+
+const CALENDAR_CURRENCY_LABELS: Record<string, string> = {
+  usd: "USD (US Dollar — CPI, FOMC, NFP)",
+  eur: "EUR (Eurozone — ECB, HICP, PMI)",
+  gbp: "GBP (British Pound — BoE, UK CPI)",
+  jpy: "JPY (Japanese Yen — BoJ, Tokyo CPI)",
+  aud: "AUD (Australian Dollar — RBA, Employment)",
+  cad: "CAD (Canadian Dollar — BoC, CPI)",
+  chf: "CHF (Swiss Franc — SNB, CPI)",
+  nzd: "NZD (New Zealand Dollar — RBNZ)",
+  xau: "XAU/USD (Gold — Real Yields & Central Banks)",
+};
+
 function resolveDynamicMeta(cleanPath: string): RouteMeta | null {
   if (routeMetaMap[cleanPath]) return routeMetaMap[cleanPath];
-  if (cleanPath.startsWith("/calculators/")) return routeMetaMap["/calculators"];
-  if (cleanPath.startsWith("/calendar/")) return routeMetaMap["/calendar"];
+  if (cleanPath.startsWith("/calculators/lot/")) {
+    const rawPair = cleanPath.slice("/calculators/lot/".length).toLowerCase();
+    const pairInfo = CALCULATOR_PAIR_LABELS[rawPair];
+    if (pairInfo) {
+      return {
+        title: `${pairInfo.label} Lot Size & Position Risk Calculator | IFXTrades`,
+        h1: `${pairInfo.label} Position Size & Lot Calculator`,
+        description: `Calculate exact ${pairInfo.label} (${pairInfo.assetClass}) lot size, pip risk, and <4.5% prop-firm stop-loss sizing calibrated to live spreads.`,
+        keywords: `${BASE_KEYWORDS}, ${rawPair} lot size calculator, ${rawPair} position size calculator, ${pairInfo.label} risk calculator`,
+      };
+    }
+  }
+  if (cleanPath.startsWith("/calculators/")) {
+    const toolKey = cleanPath.slice("/calculators/".length).toLowerCase();
+    const toolInfo = CALCULATOR_TOOL_META[toolKey];
+    if (toolInfo) {
+      return {
+        title: `${toolInfo.name} | IFXTrades`,
+        h1: toolInfo.name,
+        description: toolInfo.desc,
+        keywords: `${BASE_KEYWORDS}, ${toolKey} trading calculator, forex risk calculator`,
+      };
+    }
+    return routeMetaMap["/calculators"];
+  }
+  if (cleanPath.startsWith("/calendar/")) {
+    const curKey = cleanPath.slice("/calendar/".length).toLowerCase();
+    const curLabel = CALENDAR_CURRENCY_LABELS[curKey];
+    if (curLabel) {
+      return {
+        title: `${curKey.toUpperCase()} Forex Economic Calendar & Releases | IFXTrades`,
+        h1: `${curLabel} Economic Catalyst Schedule`,
+        description: `Live ${curLabel} high-impact economic release calendar, consensus forecasts, prior prints, and countdown risk alerts.`,
+        keywords: `${BASE_KEYWORDS}, ${curKey} economic calendar, ${curKey} forex news schedule`,
+      };
+    }
+    return routeMetaMap["/calendar"];
+  }
   if (cleanPath.startsWith("/brokers/compare/")) return routeMetaMap["/brokers"];
   return null;
 }
@@ -247,7 +353,7 @@ const DEFAULT_PRE_RENDER_NAV = `
 
 const ROUTE_SSR_BLOCKS: Record<string, string> = {
   "/": `<section><h2>Core Quantitative Tools & Market Desk</h2><p>Compare regulated execution conditions, analyze live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
-  "/journal": `<section><h2>IFX Tradebook Pro — Global Asset Diary & MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free starter tier plus optional zero-cost MT4/MT5 statement and EA bridge sync alongside $10/mo Pro analytics.</p></section>`,
+  "/journal": `<section><h2>IFX Tradebook Pro — Global Asset Diary & MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free starter mode lets you set custom Starting Capital and test 2 demo tickets; unlock the $10/30-day Pro Pass for automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.</p></section>`,
   "/calculators": `<section><h2>10 Precision Forex, Gold, Indices & Crypto Risk Calculators</h2><p>Live position sizing, pip values, leverage margin requirements, Kelly expectancy, ATR volatility stops, swap carry cost, and funded prop-firm drawdown buffers calibrated to live quotes.</p></section>`,
   "/calendar": `<section><h2>High-Impact Macro Catalyst Schedule</h2><p>Real-time USD, EUR, GBP, JPY, AUD, and XAUUSD central bank rate decisions, inflation prints, and payroll surprises with countdown timers and historical bias.</p></section>`,
   "/intelligence": `<section><h2>Pure Institutional FX, Gold & Central Bank Briefings</h2><p>Full-length macroeconomic desk notes covering yields, bullion flows, G10 central banks, equity indices, and energy liquidity without noise or fluff.</p></section>`,

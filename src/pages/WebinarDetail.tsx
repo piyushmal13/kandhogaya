@@ -27,6 +27,7 @@ import { useWebinar } from "../hooks/useWebinars";
 import { VideoPlayer } from "../components/institutional/VideoPlayer";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution } from "../lib/attribution";
+import { trackConversion } from "../lib/tracking";
 import { QA, Webinar } from "../types";
 
 const DEFAULT_FALLBACK_IMAGE = "/generated/blogs/institutional-desk-briefing.webp";
@@ -540,6 +541,10 @@ export const WebinarDetail: React.FC = () => {
       setConfirmationId(regId || null);
       setIsRegistered(true);
       setRealRegCount((prev) => prev + 1);
+      trackConversion("CompleteRegistration", {
+        label: webinar?.title || id,
+        category: "webinar_registration",
+      });
 
       void queryClient.invalidateQueries({ queryKey: ["webinar", id] });
       void queryClient.invalidateQueries({ queryKey: ["webinars"] });
