@@ -1,39 +1,62 @@
 import { Request, Response, NextFunction } from "express";
-import { supabaseAdmin, safeQuery, createAuthedClient } from "../utils/supabase";
+import { supabaseAdmin, safeQuery, createAuthedClient, isSupabaseCircuitOpen } from "../utils/supabase";
 import { logger } from "../config";
 
 let isMaintenanceMode = false;
 let lastCheck = 0;
 const CACHE_TTL = 30000; // 30 seconds
+const MAINTENANCE_QUERY_CAP_MS = 1500;
+
+export function resetMaintenanceCacheForTests(): void {
+  isMaintenanceMode = false;
+  lastCheck = 0;
+}
 
 async function checkMaintenanceStatus(): Promise<boolean> {
   const now = Date.now();
   if (now - lastCheck < CACHE_TTL) return isMaintenanceMode;
+  if (isSupabaseCircuitOpen()) {
+    lastCheck = now;
+    return isMaintenanceMode;
+  }
 
   try {
-    const flag = await safeQuery<any>(
-      () => supabaseAdmin
-        .from('feature_flags')
-        .select('enabled')
-        .eq('key', 'maintenance_mode')
-        .maybeSingle(),
-      "MaintenanceMiddleware.checkStatus"
-    );
-    
-    isMaintenanceMode = flag?.enabled || false;
-    lastCheck = now;
+    const flag = await Promise.race([
+      safeQuery<any>(
+        () => supabaseAdmin
+          .from('feature_flags')
+          .select('enabled')
+          .eq('key', 'maintenance_mode')
+          .maybeSingle(),
+        "MaintenanceMiddleware.checkStatus",
+        1
+      ),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), MAINTENANCE_QUERY_CAP_MS)),
+    ]);
+
+    if (flag && typeof flag === "object" && "enabled" in flag) {
+      isMaintenanceMode = Boolean(flag.enabled);
+    }
   } catch (err: any) {
-    logger.error({ err: err.message }, "Failed to fetch maintenance status");
+    logger.warn({ err: err.message }, "Maintenance check skipped (fail-open)");
+  } finally {
+    // Always advance cooldown timestamp so transient DB outages never hammer every request.
+    lastCheck = Date.now();
   }
   
   return isMaintenanceMode;
 }
 
 /**
- * Rejects requests if maintenance mode is active, unless the user is an admin.
+ * Rejects requests if maintenance mode is active, unless the user is an admin or requesting health telemetry.
  * Attempts to resolve user if a token is present but does not fail if it isn't (for public routes).
  */
 export const maintenanceGuard = async (req: any, res: Response, next: NextFunction) => {
+  const path = String(req.path || req.originalUrl || "");
+  if (path === "/health" || path === "/api/health" || path.startsWith("/api/health?")) {
+    return next();
+  }
+
   const maintenanceActive = await checkMaintenanceStatus();
   
   if (!maintenanceActive) return next();

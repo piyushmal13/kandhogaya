@@ -60,6 +60,7 @@ import { IntakeController } from "../server-api/controllers/IntakeController";
 import { CrmOpsController } from "../server-api/controllers/CrmOpsController";
 import { CrmGrowthController } from "../server-api/controllers/CrmGrowthController";
 import { AcademyController } from "../server-api/controllers/AcademyController";
+import { supabaseTimedFetch } from "../server-api/utils/supabase";
 
 // ============================================================================
 // CONFIGURATION & RESILIENT SUPABASE CLIENT INITIALIZATION
@@ -104,6 +105,7 @@ export const getSupabase = (): SupabaseClient => {
       getSupabaseUrl(),
       getSupabaseServiceKey() || getSupabaseAnonKey(),
       {
+        global: { fetch: supabaseTimedFetch },
         auth: {
           autoRefreshToken: false,
           persistSession: false
@@ -118,7 +120,10 @@ const createAuthedSupabaseClient = (token: string): SupabaseClient => createClie
   getSupabaseUrl(),
   getSupabaseAnonKey(),
   {
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    global: {
+      headers: { Authorization: `Bearer ${token}` },
+      fetch: supabaseTimedFetch,
+    },
     auth: { persistSession: false, autoRefreshToken: false }
   }
 );

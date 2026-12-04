@@ -12,12 +12,85 @@ var __export = (target, all) => {
 var supabase_exports = {};
 __export(supabase_exports, {
   createAuthedClient: () => createAuthedClient,
+  isSupabaseCircuitOpen: () => isSupabaseCircuitOpen,
+  resetSupabaseCircuitForTests: () => resetSupabaseCircuitForTests,
   safeQuery: () => safeQuery,
-  supabaseAdmin: () => supabaseAdmin
+  supabaseAdmin: () => supabaseAdmin,
+  supabaseTimedFetch: () => supabaseTimedFetch
 });
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import pino from "pino";
+function createCircuitOpenResponse(reason) {
+  return new Response(
+    JSON.stringify({
+      message: reason,
+      code: "SB_CIRCUIT_OPEN",
+      details: reason,
+      hint: "Fast-failover active; serving Turso or fallback store"
+    }),
+    {
+      status: 503,
+      headers: { "content-type": "application/json" }
+    }
+  );
+}
+async function supabaseTimedFetch(input, init) {
+  const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  if (urlStr.includes("placeholder.supabase.co")) {
+    return createCircuitOpenResponse("Supabase placeholder URL configured");
+  }
+  if (isSupabaseCircuitOpen()) {
+    return createCircuitOpenResponse("Supabase circuit breaker active");
+  }
+  const controller = new AbortController();
+  const externalSignal = init?.signal;
+  let onExternalAbort = null;
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      onExternalAbort = () => controller.abort(externalSignal.reason);
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => {
+    controller.abort(
+      new DOMException(`Supabase request timed out after ${SUPABASE_REQUEST_TIMEOUT_MS}ms`, "TimeoutError")
+    );
+  }, SUPABASE_REQUEST_TIMEOUT_MS);
+  try {
+    const res = await globalThis.fetch(input, { ...init, signal: controller.signal });
+    if (res.status >= 502 && res.status <= 526) {
+      supabaseCircuitOpenUntil = Date.now() + SUPABASE_CIRCUIT_COOLDOWN_MS;
+      if (Date.now() - lastCircuitWarnAt > 15e3) {
+        lastCircuitWarnAt = Date.now();
+        logger.warn({ status: res.status }, "Supabase upstream gateway error; opening 25s circuit breaker");
+      }
+    } else {
+      supabaseCircuitOpenUntil = 0;
+    }
+    return res;
+  } catch (err) {
+    if (externalSignal?.aborted) {
+      throw err;
+    }
+    supabaseCircuitOpenUntil = Date.now() + SUPABASE_CIRCUIT_COOLDOWN_MS;
+    if (Date.now() - lastCircuitWarnAt > 15e3) {
+      lastCircuitWarnAt = Date.now();
+      logger.warn(
+        { error: err?.message || "timeout" },
+        "Supabase REST unreachable or timed out; opening 25s circuit breaker"
+      );
+    }
+    return createCircuitOpenResponse(err?.message || "Supabase upstream timeout");
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal && onExternalAbort) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
+  }
+}
 async function safeQuery(queryFn, context, retries = 3) {
   let lastError;
   for (let attempt = 1; attempt <= retries; attempt++) {
@@ -27,6 +100,9 @@ async function safeQuery(queryFn, context, retries = 3) {
       const error = result?.error;
       if (error) {
         lastError = error;
+        if (error.code === "SB_CIRCUIT_OPEN") {
+          break;
+        }
         if (error.code && !error.code.startsWith("5") && error.code !== "PGRST116") {
           break;
         }
@@ -39,6 +115,9 @@ async function safeQuery(queryFn, context, retries = 3) {
     } catch (err) {
       lastError = err;
       logger.error({ attempt, context, err: err.message }, "Supabase query exception");
+      if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+        break;
+      }
       if (attempt < retries)
         await new Promise((r) => setTimeout(r, 200 * attempt));
     }
@@ -46,7 +125,7 @@ async function safeQuery(queryFn, context, retries = 3) {
   logger.error({ context, lastError }, "Supabase query failed all attempts");
   throw lastError || new Error(`Query failed: ${context}`);
 }
-var logger, supabaseUrl, supabaseServiceKey, supabaseAnonKey, supabaseAdmin, createAuthedClient;
+var logger, supabaseUrl, supabaseServiceKey, supabaseAnonKey, SUPABASE_REQUEST_TIMEOUT_MS, SUPABASE_CIRCUIT_COOLDOWN_MS, supabaseCircuitOpenUntil, lastCircuitWarnAt, isSupabaseCircuitOpen, resetSupabaseCircuitForTests, supabaseAdmin, createAuthedClient;
 var init_supabase = __esm({
   "server-api/utils/supabase.ts"() {
     dotenv.config();
@@ -62,10 +141,20 @@ var init_supabase = __esm({
     if (!process.env.VITE_SUPABASE_URL && !process.env.SUPABASE_URL) {
       logger.warn("Running in Supabase resilience mode: URL not configured in environment.");
     }
+    SUPABASE_REQUEST_TIMEOUT_MS = Number(process.env.SUPABASE_TIMEOUT_MS || 2400);
+    SUPABASE_CIRCUIT_COOLDOWN_MS = Number(process.env.SUPABASE_CIRCUIT_COOLDOWN_MS || 25e3);
+    supabaseCircuitOpenUntil = 0;
+    lastCircuitWarnAt = 0;
+    isSupabaseCircuitOpen = () => Date.now() < supabaseCircuitOpenUntil;
+    resetSupabaseCircuitForTests = () => {
+      supabaseCircuitOpenUntil = 0;
+      lastCircuitWarnAt = 0;
+    };
     supabaseAdmin = createClient(
       supabaseUrl,
       supabaseServiceKey || supabaseAnonKey,
       {
+        global: { fetch: supabaseTimedFetch },
         auth: {
           autoRefreshToken: false,
           persistSession: false
@@ -76,7 +165,10 @@ var init_supabase = __esm({
       supabaseUrl,
       supabaseAnonKey,
       {
-        global: { headers: { Authorization: `Bearer ${token}` } },
+        global: {
+          headers: { Authorization: `Bearer ${token}` },
+          fetch: supabaseTimedFetch
+        },
         auth: { persistSession: false, autoRefreshToken: false }
       }
     );
@@ -1242,7 +1334,7 @@ __export(supabase_exports2, {
   supabase: () => supabase
 });
 import { createClient as createClient3 } from "@supabase/supabase-js";
-var getSupabaseConfig, supabaseUrl2, supabaseAnonKey2, supabase, isHealthy, getSupabaseHealth, getFallbackData, publicSupabase, safeQuery2, getSupabasePublicUrl, getAvatarUrl, getProductUrl, getWebinarUrl;
+var getSupabaseConfig, supabaseUrl2, supabaseAnonKey2, BROWSER_SUPABASE_TIMEOUT_MS, browserTimedFetch, supabase, isHealthy, getSupabaseHealth, getFallbackData, publicSupabase, safeQuery2, getSupabasePublicUrl, getAvatarUrl, getProductUrl, getWebinarUrl;
 var init_supabase2 = __esm({
   "src/lib/supabase.ts"() {
     getSupabaseConfig = () => {
@@ -1262,7 +1354,39 @@ var init_supabase2 = __esm({
       };
     };
     ({ url: supabaseUrl2, key: supabaseAnonKey2 } = getSupabaseConfig());
+    BROWSER_SUPABASE_TIMEOUT_MS = 8e3;
+    browserTimedFetch = async (input, init) => {
+      const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (urlStr.includes("placeholder.supabase.co")) {
+        return new Response(JSON.stringify({ message: "Supabase not configured", code: "SB_PLACEHOLDER" }), {
+          status: 503,
+          headers: { "content-type": "application/json" }
+        });
+      }
+      const controller = new AbortController();
+      const externalSignal = init?.signal;
+      let onExternalAbort = null;
+      if (externalSignal) {
+        if (externalSignal.aborted)
+          controller.abort(externalSignal.reason);
+        else {
+          onExternalAbort = () => controller.abort(externalSignal.reason);
+          externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+        }
+      }
+      const timer = setTimeout(() => {
+        controller.abort(new DOMException("Supabase browser request timeout", "TimeoutError"));
+      }, BROWSER_SUPABASE_TIMEOUT_MS);
+      try {
+        return await fetch(input, { ...init, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+        if (externalSignal && onExternalAbort)
+          externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    };
     supabase = createClient3(supabaseUrl2, supabaseAnonKey2, {
+      global: { fetch: browserTimedFetch },
       auth: {
         persistSession: true,
         autoRefreshToken: true,
@@ -1434,6 +1558,7 @@ function getControlPlaneDb() {
     throw new Error("DISTRIBUTION SAFETY LOCK: Missing SUPABASE_SERVICE_ROLE_KEY. The Control Plane requires absolute authoritative access and cannot fall back to anonymous credentials. Failing closed.");
   }
   _controlPlaneDb = createClient4(supabaseUrl3, serviceKey, {
+    global: { fetch: supabaseTimedFetch },
     auth: {
       autoRefreshToken: false,
       persistSession: false
@@ -1444,6 +1569,7 @@ function getControlPlaneDb() {
 var _controlPlaneDb;
 var init_controlPlaneDb = __esm({
   "ifx-os/engine/persistence/controlPlaneDb.ts"() {
+    init_supabase();
     dotenv2.config({ path: path4.join(process.cwd(), ".env") });
     _controlPlaneDb = null;
   }
@@ -16030,7 +16156,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Do9D-Xnw.js"></script>
+    <script type="module" crossorigin src="/assets/index-CvpC3o9M.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CLbW1LB0.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -22974,23 +23100,39 @@ init_config();
 var isMaintenanceMode = false;
 var lastCheck = 0;
 var CACHE_TTL = 3e4;
+var MAINTENANCE_QUERY_CAP_MS = 1500;
 async function checkMaintenanceStatus() {
   const now = Date.now();
   if (now - lastCheck < CACHE_TTL)
     return isMaintenanceMode;
-  try {
-    const flag = await safeQuery(
-      () => supabaseAdmin.from("feature_flags").select("enabled").eq("key", "maintenance_mode").maybeSingle(),
-      "MaintenanceMiddleware.checkStatus"
-    );
-    isMaintenanceMode = flag?.enabled || false;
+  if (isSupabaseCircuitOpen()) {
     lastCheck = now;
+    return isMaintenanceMode;
+  }
+  try {
+    const flag = await Promise.race([
+      safeQuery(
+        () => supabaseAdmin.from("feature_flags").select("enabled").eq("key", "maintenance_mode").maybeSingle(),
+        "MaintenanceMiddleware.checkStatus",
+        1
+      ),
+      new Promise((resolve) => setTimeout(() => resolve(null), MAINTENANCE_QUERY_CAP_MS))
+    ]);
+    if (flag && typeof flag === "object" && "enabled" in flag) {
+      isMaintenanceMode = Boolean(flag.enabled);
+    }
   } catch (err) {
-    logger2.error({ err: err.message }, "Failed to fetch maintenance status");
+    logger2.warn({ err: err.message }, "Maintenance check skipped (fail-open)");
+  } finally {
+    lastCheck = Date.now();
   }
   return isMaintenanceMode;
 }
 var maintenanceGuard = async (req, res, next) => {
+  const path9 = String(req.path || req.originalUrl || "");
+  if (path9 === "/health" || path9 === "/api/health" || path9.startsWith("/api/health?")) {
+    return next();
+  }
   const maintenanceActive = await checkMaintenanceStatus();
   if (!maintenanceActive)
     return next();
@@ -37730,6 +37872,7 @@ var AcademyController = class {
 };
 
 // api/_index.ts
+init_supabase();
 var getEnv = (key, fallback = "") => {
   if (typeof process === "undefined" || !process.env)
     return fallback;
@@ -37747,6 +37890,7 @@ var getSupabase = () => {
       getSupabaseUrl(),
       getSupabaseServiceKey() || getSupabaseAnonKey(),
       {
+        global: { fetch: supabaseTimedFetch },
         auth: {
           autoRefreshToken: false,
           persistSession: false

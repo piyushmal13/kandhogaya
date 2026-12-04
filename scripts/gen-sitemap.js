@@ -111,7 +111,30 @@ async function fetchDynamicRoutes() {
   }
 
   try {
-    const sb = createClient(SUPABASE_URL, SERVICE_KEY);
+    let timedOut = false;
+    const timedFetch = async (input, init = {}) => {
+      if (timedOut) {
+        return new Response(JSON.stringify({ message: 'Sitemap Supabase fast-skip' }), {
+          status: 503,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(new Error('Sitemap query timeout')), 2500);
+      try {
+        return await fetch(input, { ...init, signal: controller.signal });
+      } catch (err) {
+        timedOut = true;
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const sb = createClient(SUPABASE_URL, SERVICE_KEY, {
+      global: { fetch: timedFetch },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     const { data: webinars } = await sb
       .from('webinars')
       .select('id')
@@ -122,20 +145,22 @@ async function fetchDynamicRoutes() {
       routes.push({ loc: `/webinars/${w.id}`, changefreq: 'weekly', priority: '0.8' });
     });
 
-    const { data: posts } = await sb
-      .from('content_posts')
-      .select('slug')
-      .eq('status', 'published')
-      .order('created_at', { ascending: false });
+    if (!timedOut) {
+      const { data: posts } = await sb
+        .from('content_posts')
+        .select('slug')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false });
 
-    (posts ?? []).forEach((p) => {
-      const slug = typeof p.slug === 'string' ? p.slug.trim() : '';
-      if (!slug || /-\d{12,}$/.test(slug)) return;
-      const loc = `/blog/${slug}`;
-      if (!routes.some((r) => r.loc === loc)) {
-        routes.push({ loc, changefreq: 'weekly', priority: '0.75' });
-      }
-    });
+      (posts ?? []).forEach((p) => {
+        const slug = typeof p.slug === 'string' ? p.slug.trim() : '';
+        if (!slug || /-\d{12,}$/.test(slug)) return;
+        const loc = `/blog/${slug}`;
+        if (!routes.some((r) => r.loc === loc)) {
+          routes.push({ loc, changefreq: 'weekly', priority: '0.75' });
+        }
+      });
+    }
   } catch {
     // Graceful skip if Supabase unreachable during offline builds
   }

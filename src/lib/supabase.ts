@@ -38,8 +38,40 @@ const getSupabaseConfig = () => {
 
 const { url: supabaseUrl, key: supabaseAnonKey } = getSupabaseConfig();
 
+const BROWSER_SUPABASE_TIMEOUT_MS = 8000;
+
+const browserTimedFetch: typeof fetch = async (input, init) => {
+  const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  if (urlStr.includes("placeholder.supabase.co")) {
+    return new Response(JSON.stringify({ message: "Supabase not configured", code: "SB_PLACEHOLDER" }), {
+      status: 503,
+      headers: { "content-type": "application/json" },
+    });
+  }
+  const controller = new AbortController();
+  const externalSignal = init?.signal;
+  let onExternalAbort: (() => void) | null = null;
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort(externalSignal.reason);
+    else {
+      onExternalAbort = () => controller.abort(externalSignal.reason);
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => {
+    controller.abort(new DOMException("Supabase browser request timeout", "TimeoutError"));
+  }, BROWSER_SUPABASE_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal && onExternalAbort) externalSignal.removeEventListener("abort", onExternalAbort);
+  }
+};
+
 // Hardened Institutional Supabase Client v2.1
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: browserTimedFetch },
   auth: {
     persistSession: true,
     autoRefreshToken: true,

@@ -1,6 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import * as dotenv from 'dotenv';
 import path from 'path';
+import { supabaseTimedFetch } from '../../../server-api/utils/supabase';
 
 // Load root .env file for development and CLI testing
 dotenv.config({ path: path.join(process.cwd(), '.env') });
@@ -35,6 +36,7 @@ export function getControlPlaneDb(): SupabaseClient {
   }
 
   _controlPlaneDb = createClient(supabaseUrl, serviceKey, {
+    global: { fetch: supabaseTimedFetch },
     auth: {
       autoRefreshToken: false,
       persistSession: false
