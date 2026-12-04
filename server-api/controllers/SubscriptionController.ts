@@ -252,7 +252,13 @@ export async function grant30DaySubscription(
   email: string,
   source: ProSubscriptionRecord["source"],
   couponCode?: string | null,
-  extra?: { txHash?: string | null; nowpaymentsPaymentId?: string | null; network?: string | null; lifetime?: boolean }
+  extra?: {
+    txHash?: string | null;
+    nowpaymentsPaymentId?: string | null;
+    network?: string | null;
+    lifetime?: boolean;
+    productId?: string | null;
+  }
 ): Promise<ProSubscriptionRecord> {
   const clean = email.trim().toLowerCase();
   const now = new Date();
@@ -261,13 +267,15 @@ export async function grant30DaySubscription(
     existing && existing.active && Date.parse(existing.expiresAt) > now.getTime()
       ? Date.parse(existing.expiresAt)
       : now.getTime();
-  const expiresAt = extra?.lifetime
+  const isAcademy = extra?.productId === "academy_full_99";
+  const isLifetime = Boolean(extra?.lifetime || isAcademy);
+  const expiresAt = isLifetime
     ? "2099-12-31T23:59:59.000Z"
     : new Date(baseMs + 30 * 24 * 60 * 60 * 1000).toISOString();
 
   const updated: ProSubscriptionRecord = {
     email: clean,
-    plan: extra?.lifetime ? "tradebook_pro_lifetime" : "tradebook_10_monthly",
+    plan: isAcademy ? "academy_full_99" : extra?.lifetime ? "tradebook_pro_lifetime" : "tradebook_10_monthly",
     source,
     couponCode: couponCode || null,
     txHash: extra?.txHash || null,
@@ -332,9 +340,10 @@ export async function grant30DaySubscription(
   }
 
   try {
+    const productSlug = isAcademy ? "academy_full_99" : "tradebook-pro-monthly";
     await supabaseAdmin.from("user_entitlements").insert({
       email: clean,
-      product_slug: "tradebook-pro-monthly",
+      product_slug: productSlug,
       source: updated.source,
       tx_hash: updated.txHash,
       network: extra?.network || null,
@@ -503,7 +512,12 @@ export const SubscriptionController = {
         }
       }
 
-      const sub = await grant30DaySubscription(email, "coupon", code);
+      const productId = typeof body.product_id === "string"
+        ? body.product_id.trim()
+        : typeof body.productId === "string"
+        ? body.productId.trim()
+        : "tradebook_10_pass";
+      const sub = await grant30DaySubscription(email, "coupon", code, { productId });
       const ctx = extractRequestContext(req);
       const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : undefined;
 

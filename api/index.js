@@ -16030,14 +16030,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-BZXgbp3b.js"></script>
+    <script type="module" crossorigin src="/assets/index-Do9D-Xnw.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-dZ20fXFv.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CLbW1LB0.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-DkVa_4Lw.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-2y7jxldk.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -21461,10 +21461,12 @@ async function grant30DaySubscription(email, source, couponCode, extra) {
   const now = /* @__PURE__ */ new Date();
   const existing = await getActiveSubscriptionForEmail(clean);
   const baseMs = existing && existing.active && Date.parse(existing.expiresAt) > now.getTime() ? Date.parse(existing.expiresAt) : now.getTime();
-  const expiresAt = extra?.lifetime ? "2099-12-31T23:59:59.000Z" : new Date(baseMs + 30 * 24 * 60 * 60 * 1e3).toISOString();
+  const isAcademy = extra?.productId === "academy_full_99";
+  const isLifetime = Boolean(extra?.lifetime || isAcademy);
+  const expiresAt = isLifetime ? "2099-12-31T23:59:59.000Z" : new Date(baseMs + 30 * 24 * 60 * 60 * 1e3).toISOString();
   const updated = {
     email: clean,
-    plan: extra?.lifetime ? "tradebook_pro_lifetime" : "tradebook_10_monthly",
+    plan: isAcademy ? "academy_full_99" : extra?.lifetime ? "tradebook_pro_lifetime" : "tradebook_10_monthly",
     source,
     couponCode: couponCode || null,
     txHash: extra?.txHash || null,
@@ -21524,9 +21526,10 @@ async function grant30DaySubscription(email, source, couponCode, extra) {
     logger2.warn({ err: err?.message }, "[SubscriptionController] journal_subscriptions upsert skipped");
   }
   try {
+    const productSlug = isAcademy ? "academy_full_99" : "tradebook-pro-monthly";
     await supabaseAdmin.from("user_entitlements").insert({
       email: clean,
-      product_slug: "tradebook-pro-monthly",
+      product_slug: productSlug,
       source: updated.source,
       tx_hash: updated.txHash,
       network: extra?.network || null,
@@ -21678,7 +21681,8 @@ var SubscriptionController = {
         } catch {
         }
       }
-      const sub = await grant30DaySubscription(email, "coupon", code);
+      const productId = typeof body.product_id === "string" ? body.product_id.trim() : typeof body.productId === "string" ? body.productId.trim() : "tradebook_10_pass";
+      const sub = await grant30DaySubscription(email, "coupon", code, { productId });
       const ctx = extractRequestContext(req);
       const visitorId = typeof body.visitor_id === "string" ? body.visitor_id : void 0;
       void captureLead({
@@ -22141,6 +22145,12 @@ var PaymentController = {
             title: "IFX Tradebook Pro Pass ($10/month)",
             amount_usd: 10,
             billing: "$10 / 30-Day Rolling Pass"
+          },
+          academy_full_99: {
+            id: "academy_full_99",
+            title: "IFX Institutional Cohort & 5-Track Academy Pass ($99)",
+            amount_usd: 99,
+            billing: "$99 Lifetime Cohort Access"
           }
         }
       },
@@ -22492,7 +22502,12 @@ var PaymentController = {
         { visitor_id: visitorId, email, event_type: "crypto_tx_submitted", cta_label: network.id, path: "/journal" }
       ]);
       if (result.verified && email) {
-        await grant30DaySubscription(email, "crypto", null, { txHash, network: network.id }).catch(() => {
+        await grant30DaySubscription(email, "crypto", null, {
+          txHash,
+          network: network.id,
+          productId,
+          lifetime: productId === "academy_full_99"
+        }).catch(() => {
         });
       }
       return res.status(result.verified ? 200 : 202).json({
@@ -22528,10 +22543,15 @@ var PaymentController = {
       }
       const activeSub = await getActiveSubscriptionForEmail(email);
       if (activeSub) {
+        const plan = String(activeSub.plan || "").toLowerCase();
+        const isOwnerOrAcademy = plan === "owner_full_access" || plan === "academy_full_99" || plan === "tradebook_pro_lifetime";
         return res.status(200).json({
           success: true,
           data: {
             unlocked: true,
+            tradebook_pro: true,
+            academy_cohort: isOwnerOrAcademy,
+            plan: activeSub.plan,
             source: activeSub.source,
             expires_at: activeSub.expiresAt
           },
@@ -37259,16 +37279,17 @@ var CrmGrowthController = class {
 init_supabase();
 init_config();
 init_crmAccess();
+init_client();
 var SETTING_KEY2 = "ifx_academy_progress_v1";
 var memoryProgressStore = [];
-function normalizeStringArray2(val) {
+function normalizeStringArray2(val, maxLen = 100) {
   if (!Array.isArray(val))
     return [];
   return Array.from(
     new Set(
       val.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean)
     )
-  ).slice(0, 100);
+  ).slice(0, maxLen);
 }
 function normalizeScores(val) {
   if (!val || typeof val !== "object" || Array.isArray(val))
@@ -37289,7 +37310,85 @@ function normalizeScores(val) {
   }
   return result;
 }
+function utcDayStr(offsetDays = 0) {
+  const dt = new Date(Date.now() + offsetDays * 864e5);
+  return dt.toISOString().slice(0, 10);
+}
+function computeUpdatedStreak(prevStreak, prevLongest, lastStudyDate, prevActiveDates) {
+  const today = utcDayStr(0);
+  const yesterday = utcDayStr(-1);
+  let nextStreak = Math.max(1, prevStreak || 1);
+  if (lastStudyDate === today) {
+    nextStreak = Math.max(1, prevStreak || 1);
+  } else if (lastStudyDate === yesterday) {
+    nextStreak = (prevStreak || 0) + 1;
+  } else {
+    nextStreak = 1;
+  }
+  const longest = Math.max(prevLongest || 0, nextStreak);
+  const mergedDates = Array.from(/* @__PURE__ */ new Set([...prevActiveDates || [], today])).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().slice(-45);
+  return {
+    current_streak: nextStreak,
+    longest_streak: longest,
+    last_study_date: today,
+    active_dates: mergedDates
+  };
+}
+function getNextSunday20GmtIso() {
+  const now = /* @__PURE__ */ new Date();
+  const day = now.getUTCDay();
+  const daysUntilSun = day === 0 && now.getUTCHours() < 20 ? 0 : (7 - day) % 7 || 7;
+  const target = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilSun, 20, 0, 0)
+  );
+  return target.toISOString();
+}
+async function ensureAcademyTursoTable() {
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client)
+      return null;
+    await client.execute(
+      `CREATE TABLE IF NOT EXISTS academy_learner_telemetry (
+        learner_key TEXT PRIMARY KEY,
+        visitor_id TEXT,
+        email TEXT,
+        full_name TEXT,
+        payload_json TEXT NOT NULL,
+        progress_pct INTEGER NOT NULL DEFAULT 0,
+        current_streak INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      )`
+    );
+    return client;
+  } catch {
+    return null;
+  }
+}
 async function readAllProgress() {
+  try {
+    const client = await ensureAcademyTursoTable();
+    if (client) {
+      const rs = await client.execute(
+        `SELECT payload_json FROM academy_learner_telemetry ORDER BY updated_at DESC LIMIT 500`
+      );
+      if (rs.rows && rs.rows.length > 0) {
+        const parsed = rs.rows.map((r) => {
+          try {
+            return JSON.parse(String(r.payload_json));
+          } catch {
+            return null;
+          }
+        }).filter((x) => Boolean(x));
+        if (parsed.length > 0) {
+          memoryProgressStore = parsed;
+          return parsed;
+        }
+      }
+    }
+  } catch {
+  }
   if (!supabaseAdmin)
     return memoryProgressStore;
   try {
@@ -37311,9 +37410,37 @@ async function readAllProgress() {
   }
   return memoryProgressStore;
 }
-async function writeAllProgress(list) {
-  const capped = list.slice(0, 1e3);
+async function writeProgressRecord(record, allList) {
+  const capped = allList.slice(0, 1e3);
   memoryProgressStore = capped;
+  try {
+    const client = await ensureAcademyTursoTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT INTO academy_learner_telemetry (learner_key, visitor_id, email, full_name, payload_json, progress_pct, current_streak, updated_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(learner_key) DO UPDATE SET
+                visitor_id = COALESCE(excluded.visitor_id, academy_learner_telemetry.visitor_id),
+                email = COALESCE(excluded.email, academy_learner_telemetry.email),
+                full_name = COALESCE(excluded.full_name, academy_learner_telemetry.full_name),
+                payload_json = excluded.payload_json,
+                progress_pct = excluded.progress_pct,
+                current_streak = excluded.current_streak,
+                updated_at = excluded.updated_at`,
+        args: [
+          record.learner_key,
+          record.visitor_id,
+          record.email,
+          record.full_name,
+          JSON.stringify(record),
+          record.progress_pct,
+          record.current_streak,
+          record.updated_at
+        ]
+      });
+    }
+  } catch {
+  }
   if (!supabaseAdmin)
     return;
   try {
@@ -37321,32 +37448,119 @@ async function writeAllProgress(list) {
   } catch (err) {
     logger2.warn(
       { err: err instanceof Error ? err.message : "unknown" },
-      "[AcademyController] writeAllProgress warning"
+      "[AcademyController] writeProgressRecord warning"
     );
   }
 }
 var AcademyController = class {
+  /**
+   * GET /api/academy/cohort
+   * Dynamically refreshed Cohort curriculum roadmap, seat activity & next Sunday Live Lab.
+   */
+  static async getCohortStatus(_req, res) {
+    try {
+      const list = await readAllProgress();
+      let nextLiveTitle = "Sunday Institutional Macro & Order Flow Lab";
+      let nextLiveAt = getNextSunday20GmtIso();
+      if (supabaseAdmin) {
+        try {
+          const { data: webRow } = await supabaseAdmin.from("webinars").select("title, scheduled_at").gte("scheduled_at", (/* @__PURE__ */ new Date()).toISOString()).order("scheduled_at", { ascending: true }).limit(1).maybeSingle();
+          if (webRow?.title && webRow?.scheduled_at) {
+            nextLiveTitle = String(webRow.title);
+            nextLiveAt = String(webRow.scheduled_at);
+          }
+        } catch {
+        }
+      }
+      const avgStreak = list.length > 0 ? Number(
+        (list.reduce((s, r) => s + (Number(r.current_streak) || 1), 0) / list.length).toFixed(1)
+      ) : 0;
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+      res.status(200).json({
+        success: true,
+        data: {
+          cohort_id: "COHORT-2026-Q4",
+          cohort_name: "Institutional FX, Crypto Perps & Quant Risk Cohort",
+          sprint_badge: "Live Rolling Cohort \xB7 Updated Weekly",
+          next_live_lab: {
+            title: nextLiveTitle,
+            scheduled_at: nextLiveAt
+          },
+          stats: {
+            enrolled_learners: list.length,
+            avg_streak_days: avgStreak,
+            tracks_count: 5,
+            lessons_count: 18
+          },
+          weeks: [
+            {
+              week: 1,
+              title: "Foundations: Spot FX, Crypto Perps & True ECN Cost Stack",
+              track_id: "track-01",
+              modules: ["FIN-101", "FIN-102", "FIN-103"],
+              deliverable: "Benchmark ECN vs Retail drag + Map Asian High/Low on EUR/USD & BTCUSDT"
+            },
+            {
+              week: 2,
+              title: "Risk Calculus & Event Discipline: <4.5% Prop Survival",
+              track_id: "track-01",
+              modules: ["FIN-104", "FIN-105", "FIN-106"],
+              deliverable: "Calibrate 0.40% dynamic lot formula & pass Track 01 Certification Exam"
+            },
+            {
+              week: 3,
+              title: "Sovereign Rates, TIPS Real Yields & COT Extremes",
+              track_id: "track-02",
+              modules: ["FIN-201", "FIN-202", "FIN-203"],
+              deliverable: "Correlate US02Y-DE02Y spreads and 90th-pct CFTC COT positioning"
+            },
+            {
+              week: 4,
+              title: "Institutional Liquidity Sweeps, FVGs & Execution Slippage",
+              track_id: "track-03",
+              modules: ["FIN-301", "FIN-302", "FIN-303"],
+              deliverable: "Log 5 Playbook executions inside Tradebook & audit MAE/MFE capture"
+            },
+            {
+              week: 5,
+              title: "Fractional Kelly, Circuit Breakers & 1,000-Path Monte Carlo",
+              track_id: "track-04",
+              modules: ["FIN-401", "FIN-402", "FIN-403"],
+              deliverable: "Run Tradebook Monte Carlo + Strategy Auditor <4.5% DD verification"
+            },
+            {
+              week: 6,
+              title: "White-Box MQL5 / Python IPC & Zero-Password Tradebook Sync",
+              track_id: "track-05",
+              modules: ["FIN-501", "FIN-502", "FIN-503"],
+              deliverable: "Deploy T-15m macro news lockout & signed Tradebook Pro webhook stream"
+            }
+          ],
+          fetched_at: (/* @__PURE__ */ new Date()).toISOString()
+        },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed loading cohort schedule",
+        meta: {}
+      });
+    }
+  }
   static async getProgress(req, res) {
     try {
       const email = typeof req.query.email === "string" && req.query.email.includes("@") ? req.query.email.trim().toLowerCase() : null;
       const visitorId = typeof req.query.visitor_id === "string" && req.query.visitor_id.trim().length > 0 ? req.query.visitor_id.trim().slice(0, 120) : null;
       if (!email && !visitorId) {
-        res.status(200).json({
-          success: true,
-          data: null,
-          error: null,
-          meta: {}
-        });
+        res.status(200).json({ success: true, data: null, error: null, meta: {} });
         return;
       }
       const list = await readAllProgress();
       const match = email && list.find((r) => r.email === email) || visitorId && list.find((r) => r.visitor_id === visitorId || r.learner_key === visitorId) || null;
-      res.status(200).json({
-        success: true,
-        data: match,
-        error: null,
-        meta: {}
-      });
+      res.status(200).json({ success: true, data: match, error: null, meta: {} });
     } catch (err) {
       res.status(500).json({
         success: false,
@@ -37375,16 +37589,13 @@ var AcademyController = class {
       }
       const completedLessons = normalizeStringArray2(body.completed_lessons);
       const unlockedTracks = normalizeStringArray2(body.unlocked_tracks);
-      if (!unlockedTracks.includes("track-01")) {
+      if (!unlockedTracks.includes("track-01"))
         unlockedTracks.unshift("track-01");
-      }
       const mcqScores = normalizeScores(body.mcq_scores);
       const totalLessonsRaw = Number(body.total_lessons);
-      const totalLessons = Number.isFinite(totalLessonsRaw) && totalLessonsRaw > 0 ? Math.round(totalLessonsRaw) : 15;
-      const progressPct = Math.min(
-        100,
-        Math.max(0, Math.round(completedLessons.length / totalLessons * 100))
-      );
+      const totalLessons = Number.isFinite(totalLessonsRaw) && totalLessonsRaw > 0 ? Math.round(totalLessonsRaw) : 18;
+      const currentLessonId = typeof body.current_lesson_id === "string" && body.current_lesson_id.trim() ? body.current_lesson_id.trim().slice(0, 64) : null;
+      const studyDeltaMin = Math.max(0, Math.min(60, Number(body.study_delta_minutes) || 0));
       const list = await readAllProgress();
       const existingIdx = list.findIndex(
         (item) => item.learner_key === learnerKey || email !== null && item.email === email || visitorId !== null && item.visitor_id === visitorId
@@ -37399,28 +37610,56 @@ var AcademyController = class {
       const mergedScores = { ...existing?.mcq_scores || {}, ...mcqScores };
       const mergedPct = Math.min(
         100,
-        Math.max(progressPct, Math.round(mergedCompleted.length / totalLessons * 100))
+        Math.max(0, Math.round(mergedCompleted.length / totalLessons * 100))
       );
+      const streakInfo = computeUpdatedStreak(
+        existing?.current_streak || 0,
+        existing?.longest_streak || 0,
+        existing?.last_study_date || null,
+        existing?.active_dates || []
+      );
+      const studyMinutes = Math.round((existing?.study_minutes || 0) + studyDeltaMin);
+      const passedQuizCount = Object.values(mergedScores).filter(
+        (s) => s.total > 0 && s.score >= Math.ceil(s.total * 0.66)
+      ).length;
+      const xpPoints = mergedCompleted.length * 100 + passedQuizCount * 40 + streakInfo.current_streak * 25 + Math.floor(studyMinutes / 5) * 5;
+      const incomingEvt = body.activity_event && typeof body.activity_event === "object" ? body.activity_event : null;
+      const prevEvents = Array.isArray(existing?.recent_activity) ? existing.recent_activity : [];
+      const nextEvents = incomingEvt?.target ? [
+        {
+          type: ["lesson_view", "lesson_complete", "quiz_graded", "cohort_unlock"].includes(
+            String(incomingEvt.type)
+          ) ? String(incomingEvt.type) : "lesson_view",
+          target: String(incomingEvt.target).slice(0, 80),
+          label: incomingEvt.label ? String(incomingEvt.label).slice(0, 120) : void 0,
+          at: (/* @__PURE__ */ new Date()).toISOString()
+        },
+        ...prevEvents
+      ].slice(0, 15) : prevEvents.slice(0, 15);
       const record = {
         learner_key: email || existing?.learner_key || learnerKey,
         visitor_id: visitorId || existing?.visitor_id || null,
         email: email || existing?.email || null,
         full_name: fullName || existing?.full_name || null,
+        active_cohort_id: "COHORT-2026-Q4",
+        current_lesson_id: currentLessonId || existing?.current_lesson_id || null,
         completed_lessons: mergedCompleted,
         unlocked_tracks: mergedTracks,
         mcq_scores: mergedScores,
         total_lessons: totalLessons,
         progress_pct: mergedPct,
+        current_streak: streakInfo.current_streak,
+        longest_streak: streakInfo.longest_streak,
+        last_study_date: streakInfo.last_study_date,
+        active_dates: streakInfo.active_dates,
+        study_minutes: studyMinutes,
+        xp_points: xpPoints,
+        recent_activity: nextEvents,
         updated_at: (/* @__PURE__ */ new Date()).toISOString()
       };
       const filtered = list.filter((_, idx) => idx !== existingIdx);
-      await writeAllProgress([record, ...filtered]);
-      res.status(200).json({
-        success: true,
-        data: record,
-        error: null,
-        meta: {}
-      });
+      await writeProgressRecord(record, [record, ...filtered]);
+      res.status(200).json({ success: true, data: record, error: null, meta: {} });
     } catch (err) {
       res.status(500).json({
         success: false,
@@ -37445,14 +37684,22 @@ var AcademyController = class {
       const list = await readAllProgress();
       const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1e3;
       const totalLearners = list.length;
-      const avgProgressPct = totalLearners > 0 ? Math.round(
-        list.reduce((sum, item) => sum + (item.progress_pct || 0), 0) / totalLearners
-      ) : 0;
+      const avgProgressPct = totalLearners > 0 ? Math.round(list.reduce((sum, item) => sum + (item.progress_pct || 0), 0) / totalLearners) : 0;
       const completedTrackCount = list.filter((item) => item.progress_pct >= 100).length;
       const activeLast7d = list.filter((item) => {
         const ts = Date.parse(item.updated_at);
         return Number.isFinite(ts) && ts >= sevenDaysAgo;
       }).length;
+      const avgStreak = totalLearners > 0 ? Number(
+        (list.reduce((s, r) => s + (Number(r.current_streak) || 1), 0) / totalLearners).toFixed(1)
+      ) : 0;
+      const maxStreak = list.reduce((mx, r) => Math.max(mx, Number(r.longest_streak) || 1), 0);
+      const totalStudyHours = Number(
+        (list.reduce((s, r) => s + (Number(r.study_minutes) || 0), 0) / 60).toFixed(1)
+      );
+      const proReadyLearners = list.filter(
+        (item) => (item.progress_pct || 0) >= 25 || (item.current_streak || 0) >= 3
+      ).length;
       res.status(200).json({
         success: true,
         data: {
@@ -37461,7 +37708,11 @@ var AcademyController = class {
             total_learners: totalLearners,
             avg_progress_pct: avgProgressPct,
             completed_track_count: completedTrackCount,
-            active_last_7d: activeLast7d
+            active_last_7d: activeLast7d,
+            avg_streak: avgStreak,
+            max_streak: maxStreak,
+            total_study_hours: totalStudyHours,
+            pro_ready_learners: proReadyLearners
           }
         },
         error: null,
@@ -38039,6 +38290,7 @@ app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.d
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
 app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+app.get("/api/academy/cohort", AcademyController.getCohortStatus);
 app.get("/api/academy/progress", AcademyController.getProgress);
 app.post("/api/academy/progress", AcademyController.saveProgress);
 app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminListProgress);

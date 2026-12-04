@@ -341,6 +341,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // Secure wipe
         removeCachedItem('profile_cache');
         removeCachedItem('entitlements_cache');
+        try {
+          window.localStorage.removeItem('ifx_tradebook_unlocked');
+          window.localStorage.removeItem('ifx_academy_unlocked');
+        } catch {
+          // ignore
+        }
         
         tracker.track("logout", { session: "terminated" });
         globalThis.dispatchEvent(new Event("app:logout"));
@@ -370,6 +376,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Secure wipe
       await removeCachedItem('profile_cache');
       await removeCachedItem('entitlements_cache');
+      try {
+        window.localStorage.removeItem('ifx_tradebook_unlocked');
+        window.localStorage.removeItem('ifx_academy_unlocked');
+      } catch {
+        // ignore
+      }
       
       globalThis.dispatchEvent(new Event("app:logout"));
       globalThis.location.href = "/login"; // Force full state purge

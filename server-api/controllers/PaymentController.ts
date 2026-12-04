@@ -218,6 +218,12 @@ export const PaymentController = {
             amount_usd: 10,
             billing: "$10 / 30-Day Rolling Pass",
           },
+          academy_full_99: {
+            id: "academy_full_99",
+            title: "IFX Institutional Cohort & 5-Track Academy Pass ($99)",
+            amount_usd: 99,
+            billing: "$99 Lifetime Cohort Access",
+          },
         },
       },
       error: null,
@@ -613,7 +619,12 @@ export const PaymentController = {
       ]);
 
       if (result.verified && email) {
-        await grant30DaySubscription(email, "crypto", null, { txHash, network: network.id }).catch(() => {});
+        await grant30DaySubscription(email, "crypto", null, {
+          txHash,
+          network: network.id,
+          productId,
+          lifetime: productId === "academy_full_99",
+        }).catch(() => {});
       }
 
       return res.status(result.verified ? 200 : 202).json({
@@ -650,10 +661,18 @@ export const PaymentController = {
       }
       const activeSub = await getActiveSubscriptionForEmail(email);
       if (activeSub) {
+        const plan = String(activeSub.plan || "").toLowerCase();
+        const isOwnerOrAcademy =
+          plan === "owner_full_access" ||
+          plan === "academy_full_99" ||
+          plan === "tradebook_pro_lifetime";
         return res.status(200).json({
           success: true,
           data: {
             unlocked: true,
+            tradebook_pro: true,
+            academy_cohort: isOwnerOrAcademy,
+            plan: activeSub.plan,
             source: activeSub.source,
             expires_at: activeSub.expiresAt,
           },

@@ -761,6 +761,7 @@ app.delete("/api/admin/coupons/:code", requireAdminKey, SubscriptionController.d
 app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.listSubscriptions);
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
 app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
+app.get("/api/academy/cohort", AcademyController.getCohortStatus);
 app.get("/api/academy/progress", AcademyController.getProgress);
 app.post("/api/academy/progress", AcademyController.saveProgress);
 app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminListProgress);

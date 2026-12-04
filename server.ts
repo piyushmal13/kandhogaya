@@ -266,6 +266,7 @@ async function startServer() {
   apiRouter.get("/admin/subscriptions", requireCrmAccess, SubscriptionController.listSubscriptions);
   apiRouter.post("/admin/subscriptions", requireCrmAccess, SubscriptionController.manageSubscription);
   apiRouter.post("/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
+  apiRouter.get("/academy/cohort", AcademyController.getCohortStatus);
   apiRouter.get("/academy/progress", AcademyController.getProgress);
   apiRouter.post("/academy/progress", AcademyController.saveProgress);
   apiRouter.get("/admin/academy/progress", requireCrmAccess, AcademyController.adminListProgress);

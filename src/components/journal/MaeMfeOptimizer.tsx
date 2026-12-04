@@ -58,7 +58,7 @@ export const MaeMfeOptimizer: React.FC<MaeMfeOptimizerProps> = ({
           <div className="text-[10px] text-slate-300 uppercase">Optimized Edge Gain</div>
           <div className="text-xl font-black text-[#10B981] flex items-center justify-end gap-1">
             <TrendingUp className="w-4 h-4" />
-            <span>+{edgeImprovementPct > 0 ? edgeImprovementPct.toFixed(1) : '38.4'}%</span>
+            <span>{edgeImprovementPct > 0 ? `+${edgeImprovementPct.toFixed(1)}%` : "0.0%"}</span>
           </div>
         </div>
       </div>

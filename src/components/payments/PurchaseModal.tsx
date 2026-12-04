@@ -93,7 +93,7 @@ export const PurchaseModal = ({
       const res = await fetch("/api/coupons/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: couponApplied.code, email }),
+        body: JSON.stringify({ code: couponApplied.code, email, product_id: productId }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
@@ -101,10 +101,13 @@ export const PurchaseModal = ({
         return;
       }
       const expiresAt = json.data?.subscription?.expiresAt;
+      const storageKey =
+        productId === "academy_full_99" ? "ifx_academy_unlocked" : "ifx_tradebook_unlocked";
       localStorage.setItem(
-        "ifx_tradebook_unlocked",
+        storageKey,
         JSON.stringify({
           productId,
+          email,
           couponCode: couponApplied.code,
           unlockedAt: new Date().toISOString(),
           expiresAt,
@@ -130,10 +133,13 @@ export const PurchaseModal = ({
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     setCompleted({ ...res, expiresAt });
     if (res.verified) {
+      const storageKey =
+        productId === "academy_full_99" ? "ifx_academy_unlocked" : "ifx_tradebook_unlocked";
       localStorage.setItem(
-        "ifx_tradebook_unlocked",
+        storageKey,
         JSON.stringify({
           productId,
+          email: (redeemEmail || user?.email || "").trim().toLowerCase() || undefined,
           txHash: res.tx_hash,
           unlockedAt: new Date().toISOString(),
           expiresAt,

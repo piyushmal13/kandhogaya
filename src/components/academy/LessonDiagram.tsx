@@ -1,14 +1,24 @@
 import React, { useState } from "react";
+import type { AcademyCaseStudy } from "../../data/academyCurriculum";
 
 interface LessonDiagramProps {
   lessonId: string;
   title: string;
+  visualBannerUrl?: string;
+  caseStudy?: AcademyCaseStudy;
 }
 
-export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title }) => {
+export const LessonDiagram: React.FC<LessonDiagramProps> = ({
+  lessonId,
+  title,
+  visualBannerUrl,
+  caseStudy,
+}) => {
   const [costAssetMode, setCostAssetMode] = useState<"fx" | "crypto">("fx");
   const [riskPerTrade, setRiskPerTrade] = useState<number>(0.4);
   const [activeSession, setActiveSession] = useState<"asia" | "london" | "ny" | "rollover">("ny");
+  const [kellyFraction, setKellyFraction] = useState<number>(0.25);
+  const [spreadShiftBps, setSpreadShiftBps] = useState<number>(15);
 
   const trackPrefix = lessonId.slice(0, 2);
 
@@ -17,12 +27,17 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
   const dailyPropLimit = 4.5;
   const maxSafeMargin = Number((dailyPropLimit - sevenLossDdPct).toFixed(2));
 
+  // Track 4 Fractional Kelly interactive output
+  const fullKellyRiskPct = 14.0;
+  const activeKellyRiskPct = Number((fullKellyRiskPct * kellyFraction).toFixed(2));
+  const simulatedPeakDd = Number((kellyFraction === 1 ? 42.8 : kellyFraction >= 0.5 ? 19.4 : 4.2).toFixed(1));
+
   return (
-    <div className="fi-terminal-card my-5 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-4 sm:p-5 text-[#F8FAFC] shadow-lg">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+    <div className="fi-terminal-card my-5 rounded-2xl border border-[#D4AF37]/30 bg-[#0B1222] p-4 sm:p-5 text-[#F8FAFC] shadow-lg space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
         <div>
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-            Quantitative Reference Schematic
+            Interactive Visual Exhibit &amp; Real Trade Case Lab
           </div>
           <div className="text-xs font-semibold text-slate-200">{title}</div>
         </div>
@@ -30,6 +45,62 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
           Exhibit {lessonId.toUpperCase()}
         </span>
       </div>
+
+      {/* Bespoke Institutional Image Exhibit + Case Study Visual Breakdown */}
+      {(visualBannerUrl || caseStudy) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          {visualBannerUrl && (
+            <div className="lg:col-span-5 relative overflow-hidden rounded-xl border border-white/10 bg-[#070C17] min-h-[155px]">
+              <img
+                src={visualBannerUrl}
+                alt={`Institutional visual schematic for ${title}`}
+                loading="lazy"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  img.onerror = null;
+                  img.src = "/generated/academy/fx-structure.jpg";
+                }}
+                className="h-full w-full object-cover opacity-90"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#06080D]/90 via-transparent to-transparent" />
+              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between font-mono text-[10px]">
+                <span className="text-[#D4AF37] font-bold uppercase">Desk Reference Visual</span>
+                <span className="rounded bg-black/60 px-2 py-0.5 text-slate-200">{caseStudy?.assetClass || "Institutional"}</span>
+              </div>
+            </div>
+          )}
+
+          {caseStudy && (
+            <div className={`${visualBannerUrl ? "lg:col-span-7" : "lg:col-span-12"} rounded-xl border border-[#D4AF37]/25 bg-[#070C17] p-3.5 flex flex-col justify-between space-y-2.5`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-mono text-[11px] font-bold text-[#F8FAFC]">
+                  Worked Real Example: <span className="text-[#D4AF37]">{caseStudy.pair}</span>
+                </div>
+                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                  R:R {caseStudy.rr}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 font-mono text-[10px]">
+                <div className="rounded-lg border border-white/10 bg-[#0B1221] p-2">
+                  <div className="text-slate-400">ENTRY</div>
+                  <div className="text-[#38BDF8] font-bold truncate">{caseStudy.entry}</div>
+                </div>
+                <div className="rounded-lg border border-rose-500/25 bg-[#0B1221] p-2">
+                  <div className="text-slate-400">HARD STOP</div>
+                  <div className="text-rose-300 font-bold truncate">{caseStudy.stopLoss}</div>
+                </div>
+                <div className="rounded-lg border border-emerald-500/25 bg-[#0B1221] p-2">
+                  <div className="text-slate-400">TARGET</div>
+                  <div className="text-emerald-300 font-bold truncate">{caseStudy.target}</div>
+                </div>
+              </div>
+
+              <p className="text-xs leading-relaxed text-slate-300">{caseStudy.walkthrough}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {lessonId === "t1-l1" && (
         <div className="space-y-3">
@@ -84,7 +155,7 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
 
                 <rect x="20" y="103" width="640" height="44" rx="8" fill="#111C33" stroke="#F87171" strokeWidth="1.2" />
                 <text x="34" y="122" fill="#FDA4AF" fontSize="11" fontWeight="bold" fontFamily="monospace">
-                  MARKED-UP "ZERO COMMISSION" ACCOUNT (1.8 pips spread)
+                  MARKED-UP &quot;ZERO COMMISSION&quot; ACCOUNT (1.8 pips spread)
                 </text>
                 <rect x="34" y="131" width="230" height="9" rx="2" fill="#F87171" />
                 <text x="275" y="139" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
@@ -137,7 +208,6 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
           <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
             STRUCTURAL BOS vs. LIQUIDITY SWEEP &amp; 50% EQUILIBRIUM MAPPING
           </text>
-          {/* Equilibrium shaded bands */}
           <rect x="30" y="45" width="620" height="65" fill="rgba(248,113,113,0.08)" />
           <rect x="30" y="110" width="620" height="75" fill="rgba(16,185,129,0.08)" />
           <line x1="30" y1="110" x2="650" y2="110" stroke="#D4AF37" strokeDasharray="5 4" strokeWidth="1.2" />
@@ -145,24 +215,20 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
           <text x="530" y="104" fill="#D4AF37" fontSize="10" fontFamily="monospace">50% EQUILIBRIUM</text>
           <text x="530" y="176" fill="#34D399" fontSize="10" fontFamily="monospace">DISCOUNT ZONE (&lt;50%)</text>
 
-          {/* Price path: HL -> HH (BOS) -> sweep wick -> continuation */}
           <polyline
             fill="none"
             stroke="#38BDF8"
             strokeWidth="2.5"
             points="45,165 130,105 185,140 285,68 345,135 435,88 495,52 585,78"
           />
-          {/* Liquidity sweep wick */}
           <line x1="285" y1="68" x2="365" y2="68" stroke="#94A3B8" strokeDasharray="3 3" />
           <line x1="435" y1="88" x2="435" y2="56" stroke="#F87171" strokeWidth="2" />
           <circle cx="435" cy="56" r="4" fill="#F87171" />
           <text x="380" y="50" fill="#FDA4AF" fontSize="10" fontFamily="monospace">Wick Sweep (No Body Close)</text>
 
-          {/* BOS confirmed */}
           <circle cx="495" cy="52" r="4" fill="#10B981" />
           <text x="488" y="42" fill="#34D399" fontSize="10" fontFamily="monospace">Body Close BOS</text>
 
-          {/* Optimal HL entry in discount */}
           <circle cx="185" cy="140" r="5" fill="#D4AF37" />
           <text x="155" y="160" fill="#D4AF37" fontSize="10" fontFamily="monospace">Protected HL Entry</text>
 
@@ -207,7 +273,6 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
             <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
               24-HOUR INSTITUTIONAL FX &amp; CRYPTO OVERLAP VOLATILITY PROFILE (UTC / GMT)
             </text>
-            {/* Bars by hour */}
             {[
               { x: 35, h: 28, g: "asia", lbl: "00" },
               { x: 60, h: 25, g: "asia", lbl: "02" },
@@ -235,18 +300,8 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
                   : "#475569";
               return (
                 <g key={bar.x}>
-                  <rect
-                    x={bar.x}
-                    y={152 - bar.h}
-                    width="22"
-                    height={bar.h}
-                    rx="3"
-                    fill={fill}
-                    opacity={selected ? 1 : 0.72}
-                  />
-                  <text x={bar.x + 2} y="168" fill="#94A3B8" fontSize="9" fontFamily="monospace">
-                    {bar.lbl}
-                  </text>
+                  <rect x={bar.x} y={152 - bar.h} width="22" height={bar.h} rx="3" fill={fill} opacity={selected ? 1 : 0.72} />
+                  <text x={bar.x + 2} y="168" fill="#94A3B8" fontSize="9" fontFamily="monospace">{bar.lbl}</text>
                 </g>
               );
             })}
@@ -333,28 +388,12 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
             TRANSMISSION MECHANISM: NOMINAL YIELDS - BREAKEVEN INFLATION = REAL YIELD vs. XAU/USD
           </text>
           <line x1="40" y1="150" x2="640" y2="150" stroke="#334155" strokeWidth="1" />
-          {/* US10Y Real Yield moving down then up */}
-          <polyline
-            fill="none"
-            stroke="#38BDF8"
-            strokeWidth="2.5"
-            points="50,60 150,75 260,115 360,130 460,92 560,65 630,55"
-          />
-          {/* XAUUSD moving inversely */}
-          <polyline
-            fill="none"
-            stroke="#D4AF37"
-            strokeWidth="2.5"
-            points="50,132 150,115 260,70 360,55 460,96 560,124 630,135"
-          />
+          <polyline fill="none" stroke="#38BDF8" strokeWidth="2.5" points="50,60 150,75 260,115 360,130 460,92 560,65 630,55" />
+          <polyline fill="none" stroke="#D4AF37" strokeWidth="2.5" points="50,132 150,115 260,70 360,55 460,96 560,124 630,135" />
           <circle cx="360" cy="130" r="4" fill="#38BDF8" />
           <circle cx="360" cy="55" r="4" fill="#D4AF37" />
-          <text x="55" y="46" fill="#38BDF8" fontSize="10" fontFamily="monospace">
-            US10Y Real Yield (TIPS)
-          </text>
-          <text x="55" y="145" fill="#D4AF37" fontSize="10" fontFamily="monospace">
-            Spot Gold XAU/USD (Inverse Response)
-          </text>
+          <text x="55" y="46" fill="#38BDF8" fontSize="10" fontFamily="monospace">US10Y Real Yield (TIPS)</text>
+          <text x="55" y="145" fill="#D4AF37" fontSize="10" fontFamily="monospace">Spot Gold XAU/USD (Inverse Response)</text>
           <text x="255" y="176" fill="#CBD5E1" fontSize="10" fontFamily="monospace">
             Pre-CPI / FOMC Rule: Flatten tight stops T-15m before spread widening occurs.
           </text>
@@ -379,19 +418,11 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
           ].map((box, idx) => (
             <g key={box.step}>
               <rect x={box.x} y="48" width="145" height="92" rx="10" fill="#111C33" stroke={box.stroke} strokeWidth="1.4" />
-              <text x={box.x + 12} y="70" fill={box.stroke} fontSize="10" fontWeight="bold" fontFamily="monospace">
-                {box.step}
-              </text>
+              <text x={box.x + 12} y="70" fill={box.stroke} fontSize="10" fontWeight="bold" fontFamily="monospace">{box.step}</text>
               {box.body.split("\n").map((line, li) => (
-                <text key={li} x={box.x + 12} y={92 + li * 16} fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-                  {line}
-                </text>
+                <text key={li} x={box.x + 12} y={92 + li * 16} fill="#E2E8F0" fontSize="10" fontFamily="monospace">{line}</text>
               ))}
-              {idx < 3 && (
-                <text x={box.x + 150} y="96" fill="#D4AF37" fontSize="14" fontFamily="monospace">
-                  -&gt;
-                </text>
-              )}
+              {idx < 3 && <text x={box.x + 150} y="96" fill="#D4AF37" fontSize="14" fontFamily="monospace">-&gt;</text>}
             </g>
           ))}
           <text x="20" y="168" fill="#CBD5E1" fontSize="10" fontFamily="monospace">
@@ -400,49 +431,136 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({ lessonId, title })
         </svg>
       )}
 
-      {trackPrefix !== "t1" && (
-        <svg
-          viewBox="0 0 680 165"
-          className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2"
-          role="img"
-          aria-label={`Quantitative Architecture Schematic for ${title}`}
-        >
+      {trackPrefix === "t2" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#070C17] border border-white/10 p-3 font-mono text-xs">
+            <span>
+              Interactive Yield-Spread Pulse (<code className="text-[#38BDF8]">US02Y - DE02Y</code>):{" "}
+              <strong className={spreadShiftBps >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                {spreadShiftBps >= 0 ? `+${spreadShiftBps} bps USD Hawkish` : `${spreadShiftBps} bps USD Dovish`}
+              </strong>
+            </span>
+            <input
+              type="range"
+              min="-30"
+              max="30"
+              step="5"
+              value={spreadShiftBps}
+              onChange={(e) => setSpreadShiftBps(Number(e.target.value))}
+              aria-label="Simulate US minus German 2-Year yield differential change"
+              className="w-44 accent-[#D4AF37]"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs">
+            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
+              <div className="text-[10px] uppercase text-slate-400">USD / DXY Carry Pressure</div>
+              <div className={`mt-1 font-bold ${spreadShiftBps > 0 ? "text-emerald-400" : spreadShiftBps < 0 ? "text-rose-400" : "text-slate-300"}`}>
+                {spreadShiftBps > 0 ? "BID USD CARRY (+)" : spreadShiftBps < 0 ? "WEAK USD (-)" : "NEUTRAL"}
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
+              <div className="text-[10px] uppercase text-slate-400">EUR/USD &amp; XAU/USD Tilt</div>
+              <div className="mt-1 font-bold text-[#D4AF37]">
+                {spreadShiftBps > 0 ? "Sell Premium Rallies" : spreadShiftBps < 0 ? "Buy H4 Discount Sweeps" : "Mean Reversion"}
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
+              <div className="text-[10px] uppercase text-slate-400">Desk Execution Mode</div>
+              <div className="mt-1 font-bold text-[#38BDF8]">
+                {Math.abs(spreadShiftBps) >= 15 ? "Macro Trend Runner" : "Tight Intraday Target"}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {trackPrefix === "t3" && (
+        <svg viewBox="0 0 680 190" className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2" role="img" aria-label="Liquidity Sweep Plus Fair Value Gap Execution Model">
+          <text x="20" y="22" fill="#94A3B8" fontSize="11" fontFamily="monospace">
+            INSTITUTIONAL SWEEP -&gt; 3-CANDLE FVG -&gt; CONSEQ. ENCROACHMENT (50%) ENTRY MODEL
+          </text>
+          <line x1="30" y1="54" x2="360" y2="54" stroke="#94A3B8" strokeDasharray="4 4" />
+          <text x="35" y="46" fill="#FDA4AF" fontSize="9" fontFamily="monospace">BUYSIDE EQUAL HIGHS (STOP CLUSTER)</text>
+          <rect x="75" y="64" width="16" height="32" fill="#10B981" rx="2" />
+          <rect x="125" y="64" width="16" height="30" fill="#10B981" rx="2" />
+          {/* Sweep wick */}
+          <line x1="185" y1="36" x2="185" y2="96" stroke="#F87171" strokeWidth="2" />
+          <rect x="177" y="56" width="16" height="32" fill="#F87171" rx="2" />
+          {/* Displacement FVG zone */}
+          <rect x="215" y="92" width="185" height="22" fill="rgba(56,189,248,0.16)" stroke="#38BDF8" strokeDasharray="3 3" />
+          <text x="224" y="106" fill="#38BDF8" fontSize="9" fontFamily="monospace">BEARISH FVG (50% RETEST)</text>
+          <rect x="225" y="114" width="16" height="44" fill="#F87171" rx="2" />
+          {/* Retest into FVG */}
+          <circle cx="345" cy="103" r="5" fill="#D4AF37" />
+          <text x="355" y="98" fill="#D4AF37" fontSize="10" fontWeight="bold" fontFamily="monospace">LIMIT FILL @ 50% FVG (STOP ABOVE SWEEP)</text>
+          <polyline fill="none" stroke="#10B981" strokeWidth="2" strokeDasharray="4 3" points="345,103 440,145 560,168" />
+          <text x="455" y="162" fill="#10B981" fontSize="10" fontFamily="monospace">EXTERNAL SSL TARGET (3.5R+)</text>
+        </svg>
+      )}
+
+      {trackPrefix === "t4" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#070C17] border border-white/10 p-3 font-mono text-xs">
+            <span>Fractional Kelly Stress Selector:</span>
+            <div className="flex gap-1.5">
+              {[
+                { val: 0.25, label: "0.25x Quarter Kelly (Recommended)" },
+                { val: 0.5, label: "0.50x Half Kelly" },
+                { val: 1.0, label: "1.00x Full Kelly" },
+              ].map((opt) => (
+                <button
+                  key={opt.val}
+                  type="button"
+                  onClick={() => setKellyFraction(opt.val)}
+                  className={`rounded-lg px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
+                    kellyFraction === opt.val ? "bg-[#D4AF37] text-[#06080D]" : "border border-white/15 bg-[#0D121D] text-slate-300"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono text-xs">
+            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
+              <div className="text-[10px] uppercase text-slate-400">Active Fraction Allocation</div>
+              <div className="mt-1 text-lg font-black text-[#D4AF37]">{activeKellyRiskPct}% Risk / Ticket</div>
+            </div>
+            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
+              <div className="text-[10px] uppercase text-slate-400">95th-Pct Monte Carlo Max DD</div>
+              <div className={`mt-1 text-lg font-black ${simulatedPeakDd > 10 ? "text-rose-400" : "text-emerald-400"}`}>
+                -{simulatedPeakDd}%
+              </div>
+            </div>
+            <div className="rounded-xl bg-[#070C17] border border-white/10 p-3">
+              <div className="text-[10px] uppercase text-slate-400">Prop 10% Survival Verdict</div>
+              <div className={`mt-1 text-lg font-black ${simulatedPeakDd > 10 ? "text-rose-400" : "text-emerald-400"}`}>
+                {simulatedPeakDd > 10 ? "FAILS PROP CAP" : "SURVIVES (<4.5% Target)"}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {trackPrefix === "t5" && (
+        <svg viewBox="0 0 680 165" className="w-full h-auto rounded-xl bg-[#070C17] border border-white/10 p-2" role="img" aria-label="White-Box MQL5 and Calendar IPC Architecture">
           <text x="20" y="24" fill="#94A3B8" fontSize="11" fontFamily="monospace">
-            {trackPrefix === "t2" && "MACRO POLICY TRANSMISSION: SOVEREIGN 2Y SPREAD & REAL YIELD REGIME"}
-            {trackPrefix === "t3" && "ORDER FLOW MICROSTRUCTURE: SWEEP ABSORPTION -> FVG REPRICING -> ECN FILL"}
-            {trackPrefix === "t4" && "MONTE CARLO PATH DISPERSION: 0.25x KELLY VS. FULL KELLY VARIANCE"}
-            {trackPrefix === "t5" && "ZERO-PASSWORD IPC PIPELINE: MT5 WEBHOOK TOKEN -> CALENDAR KILL-SWITCH"}
+            ZERO-PASSWORD IPC PIPELINE: CALENDAR GATE -&gt; CTRADE SAFETY -&gt; HMAC TRADEBOOK STREAM
           </text>
-          <rect x="20" y="45" width="195" height="82" rx="8" fill="#111C33" stroke="#38BDF8" strokeWidth="1.2" />
-          <text x="34" y="68" fill="#38BDF8" fontSize="10" fontWeight="bold" fontFamily="monospace">SIGNAL INPUT</text>
-          <text x="34" y="90" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-            {trackPrefix === "t2" && "TIPS + OIS + COT Net Pos."}
-            {trackPrefix === "t3" && "Equal Highs/Lows + Spread"}
-            {trackPrefix === "t4" && "Win% + R-Dist + 1000 Runs"}
-            {trackPrefix === "t5" && "MagicNumber + MaxSpread"}
-          </text>
-
-          <text x="223" y="90" fill="#D4AF37" fontSize="14" fontFamily="monospace">-&gt;</text>
-
-          <rect x="242" y="45" width="195" height="82" rx="8" fill="#111C33" stroke="#D4AF37" strokeWidth="1.2" />
-          <text x="256" y="68" fill="#D4AF37" fontSize="10" fontWeight="bold" fontFamily="monospace">RISK GOVERNANCE</text>
-          <text x="256" y="90" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-            {trackPrefix === "t2" && "Macro Catalyst Avoidance"}
-            {trackPrefix === "t3" && "Slippage & Latency Cap"}
-            {trackPrefix === "t4" && "-2.0% Daily Equity Breaker"}
-            {trackPrefix === "t5" && "T-15m Calendar Kill-Switch"}
-          </text>
-
-          <text x="445" y="90" fill="#D4AF37" fontSize="14" fontFamily="monospace">-&gt;</text>
-
-          <rect x="465" y="45" width="195" height="82" rx="8" fill="#111C33" stroke="#10B981" strokeWidth="1.2" />
-          <text x="479" y="68" fill="#10B981" fontSize="10" fontWeight="bold" fontFamily="monospace">AUDITED OUTPUT</text>
-          <text x="479" y="90" fill="#E2E8F0" fontSize="10" fontFamily="monospace">
-            {trackPrefix === "t2" && "Aligned Multi-Week Bias"}
-            {trackPrefix === "t3" && "Verified ECN Execution"}
-            {trackPrefix === "t4" && "<4.5% Max Prop Drawdown"}
-            {trackPrefix === "t5" && "Signed SHA-256 Telemetry"}
-          </text>
+          {[
+            { x: 20, title: "MACRO FILTER", line1: "T-15m CPI/FOMC", line2: "Auto-Pause Hook", stroke: "#38BDF8" },
+            { x: 185, title: "PRE-FLIGHT", line1: "MaxSpread + StopLvl", line2: "Unique MagicNumber", stroke: "#D4AF37" },
+            { x: 350, title: "MT5 / CRYPTO", line1: "CTrade / ReduceOnly", line2: "Hard SL Attached", stroke: "#10B981" },
+            { x: 515, title: "TRADEBOOK IPC", line1: "OnTradeTransaction()", line2: "SHA-256 Verified", stroke: "#A78BFA" },
+          ].map((b, i) => (
+            <g key={b.title}>
+              <rect x={b.x} y="44" width="145" height="92" rx="10" fill="#111C33" stroke={b.stroke} strokeWidth="1.3" />
+              <text x={b.x + 12} y="66" fill={b.stroke} fontSize="10" fontWeight="bold" fontFamily="monospace">{b.title}</text>
+              <text x={b.x + 12} y="88" fill="#E2E8F0" fontSize="10" fontFamily="monospace">{b.line1}</text>
+              <text x={b.x + 12} y="106" fill="#CBD5E1" fontSize="10" fontFamily="monospace">{b.line2}</text>
+              {i < 3 && <text x={b.x + 151} y="92" fill="#D4AF37" fontSize="14" fontFamily="monospace">-&gt;</text>}
+            </g>
+          ))}
         </svg>
       )}
     </div>

@@ -100,7 +100,7 @@ export const ProUpgradeModal: React.FC<ProUpgradeModalProps> = ({
             </p>
             {localTradeCount > 0 && (
               <p className="font-mono text-[11px] text-[#D4AF37]">
-                You currently have {localTradeCount}/10 free local tickets logged. Upgrade to unlock unlimited cloud sync &amp; alerts.
+                You currently have {localTradeCount}/5 free starter tickets logged. Upgrade to unlock unlimited cloud sync, Playbook attribution, Monte Carlo stress tests &amp; alerts.
               </p>
             )}
           </div>

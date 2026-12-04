@@ -12,6 +12,19 @@ export interface AcademyReference {
   url: string;
 }
 
+export interface AcademyCaseStudy {
+  pair: string;
+  assetClass: "FX" | "Crypto" | "Metals" | "Rates" | "Systems";
+  session: string;
+  setup: string;
+  entry: string;
+  stopLoss: string;
+  target: string;
+  rr: string;
+  walkthrough: string;
+  visualLevels: number[];
+}
+
 export interface AcademyLesson {
   id: string;
   courseCode: string;
@@ -19,6 +32,9 @@ export interface AcademyLesson {
   title: string;
   duration: string;
   summary: string;
+  visualBannerUrl?: string;
+  keyTakeaways?: string[];
+  caseStudy?: AcademyCaseStudy;
   content: string;
   qaPrompt: string;
   qaAnswer: string;
@@ -31,11 +47,35 @@ export interface AcademyTrack {
   number: string;
   title: string;
   subtitle: string;
+  visualBannerUrl?: string;
+  badgeText?: string;
   isFree: boolean;
   level: string;
   duration: string;
   lessons: AcademyLesson[];
 }
+
+export interface InstitutionalGlossaryTerm {
+  term: string;
+  category: "FX" | "Crypto" | "Macro" | "Quant" | "Execution";
+  definition: string;
+  formula?: string;
+}
+
+export const INSTITUTIONAL_GLOSSARY_FLASHCARDS: InstitutionalGlossaryTerm[] = [
+  { term: "8h Perpetual Funding Rate", category: "Crypto", definition: "Periodic cash-flow transferred between long and short crypto perp holders based on perp mark vs spot index basis, keeping perps anchored without expiry.", formula: "Carry = Notional × Σ Funding(8h)" },
+  { term: "BTIC (Basis Trade at Index Close)", category: "Crypto", definition: "CME benchmark mechanism executing regulated BTC/ETH futures relative to the daily CF Bitcoin Reference Rate (BRR) spot index close." },
+  { term: "SOFR / OIS Forward Curve", category: "Macro", definition: "Overnight Index Swap pricing reflecting exact basis-point probabilities for upcoming FOMC and ECB policy meetings." },
+  { term: "TIPS Real Yield (10Y)", category: "Macro", definition: "Inflation-adjusted US sovereign bond return driving multi-week capital rotation into or out of non-yielding XAU/USD and high-beta Crypto.", formula: "r_real = y_10Y − π_breakeven" },
+  { term: "Liquidity Sweep vs. BOS", category: "FX", definition: "Stop-absorption wicks pierce equal highs/lows and snap back inside range; genuine Break of Structure requires full candle-body acceptance beyond swing levels." },
+  { term: "Fair Value Gap (FVG)", category: "FX", definition: "Three-candle displacement inefficiency where Candle 1 wick and Candle 3 wick fail to overlap, marking thin orderbook zones targeted on pullbacks." },
+  { term: "CFTC TFF Managed Money Index", category: "Macro", definition: "Weekly CFTC Futures percentile normalizing leveraged CTA/hedge-fund net positioning against 3-year open interest to spot crowded unwind extremes." },
+  { term: "Fractional Kelly (0.25x f*)", category: "Quant", definition: "Sizing at one-quarter optimal geometric Kelly fraction cuts equity drawdown volatility over 90% under real-world win-rate uncertainty.", formula: "f* = W − (1 − W) / R" },
+  { term: "Van Tharp SQN", category: "Quant", definition: "System Quality Number measuring expectancy divided by R-multiple standard deviation scaled by sqrt(N). Above 2.2 signals repeatable institutional edge.", formula: "SQN = √N × (μ_R / σ_R)" },
+  { term: "MAE / MFE Capture Ratio", category: "Execution", definition: "Measures how deeply trades dipped against stop-loss (MAE) versus peak unrealized gain (MFE) vs final realized capture inside Tradebook Pro.", formula: "Capture = Realized Pips / MFE Pips" },
+  { term: "Zero-Password IPC Webhook", category: "Execution", definition: "Scoped read-only outbound push from MT5 OnTradeTransaction() or Python bridge sending executed deal fills without exposing broker master passwords." },
+  { term: "Calendar T-15m Kill-Switch", category: "Execution", definition: "Deterministic pre-event lockout halting new tight-stop market entries 15 minutes before CPI/NFP/FOMC to dodge 3x-10x spread explosions." },
+];
 
 export interface TraderReview {
   name: string;
@@ -66,7 +106,9 @@ export const ACADEMY_TRACKS: AcademyTrack[] = [
     id: "track-01",
     number: "Track 01",
     title: "Complete Zero-to-Mastery FX & Crypto Manual",
-    subtitle: "100% Free Open-Access Syllabus — 6 university-grade lectures covering FX mechanics, Crypto perpetuals & funding, market structure, drawdown survival, macro catalysts, and systematic execution.",
+    subtitle: "100% Free Open-Access Cohort Foundation — 6 institutional lectures covering Spot FX mechanics, Crypto perpetuals & CME futures, liquidity structure, drawdown math, macro catalysts, and systematic execution.",
+    visualBannerUrl: "/generated/academy/fx-structure.jpg",
+    badgeText: "Free Open Cohort Track",
     isFree: true,
     level: "Zero to Mastery",
     duration: "6 Lectures | 6.0 hrs",
@@ -78,6 +120,24 @@ export const ACADEMY_TRACKS: AcademyTrack[] = [
         title: "Lesson 01 | FX Quotes, Crypto Spot vs. Perps, Pips, Funding & True Execution Cost",
         duration: "60 min",
         summary: "From zero to precision: FX quote conventions, contract lots, Crypto perpetual funding settlement, mark-price liquidation buffers, and true round-turn cost.",
+        visualBannerUrl: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+        keyTakeaways: [
+          "Raw ECN ($7/lot + 0.1p spread) cuts execution drag ~50% vs zero-commission 1.8-pip retail markups.",
+          "Crypto Perp liquidation engines trigger off smoothed Mark Price index—never set stops past liquidation margin.",
+          "Both 8h Crypto funding carry and Wednesday 3x FX bank swaps must be audited prior to swing holds.",
+        ],
+        caseStudy: {
+          pair: "BTCUSDT Perp & EUR/USD Spot",
+          assetClass: "Crypto",
+          session: "NY ETF Overlap (13:30-16:30 UTC)",
+          setup: "ECN / Maker Cost Compression vs Retail Spread Tax",
+          entry: "EUR/USD 1.08500 (1.0 lot) | BTCUSDT $92,400 (0.5 BTC)",
+          stopLoss: "EUR 1.08350 (-15p) | BTC $91,500 (-$900)",
+          target: "EUR 1.08950 (+45p) | BTC $95,100 (+$2,700)",
+          rr: "1 : 3.0",
+          walkthrough: "Switching EUR/USD execution from 1.8p retail markup ($18) to Raw ECN ($9 all-in) saves $900 per 100 tickets. On BTCUSDT, posting Maker Limit entry + exit (0.02% each) saves $28 in round-turn taker fees per trade before 8h funding carry.",
+          visualLevels: [18, 22, 19, 25, 21, 30, 34, 42],
+        },
         content: `### 1. How Institutional FX Quotes & Crypto Contracts Are Priced
 Every spot FX quote compares a **base currency** against a **quote currency**. In \`EUR/USD = 1.08500\`, 1 Euro costs 1.08500 US Dollars. When the rate moves to \`1.08600\`, EUR gained \`10.0 pips\`.
 
@@ -485,7 +545,9 @@ After each session, sync fills via **MT5 Statement Import**, **Read-Only Investo
     id: "track-02",
     number: "Track 02",
     title: "Central Bank Policy, Yield Curves & Macro Regimes",
-    subtitle: "Unlock via Partner Broker Account or Course Pass — Institutional rates modeling, sovereign carry, and CFTC positioning extremes.",
+    subtitle: "Unlock via Partner Broker Account or Cohort Pass — Institutional sovereign rates modeling, TIPS real-yield Gold dynamics, and CFTC TFF positioning extremes.",
+    visualBannerUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    badgeText: "Macro & Rates Cohort",
     isFree: false,
     level: "Intermediate",
     duration: "3 Lectures | 4.0 hrs",
@@ -496,20 +558,54 @@ After each session, sync fills via **MT5 Statement Import**, **Read-Only Investo
         facultyChair: "Bullion & Real Yield Chair",
         title: "Real Yields, US10Y & XAUUSD Macro Correlation",
         duration: "75 min",
-        summary: "How TIPS real yields and Fed dot-plot repricing drive multi-week Gold and Dollar liquidity trends.",
-        content: `### 1. Real Yield Equilibrium on Spot Gold
-Gold behaves primarily as a real-rate duration asset. When US 10-Year TIPS yields decline while Fed Funds futures steepen dovishly, real opportunity cost falls and institutional macro funds rotate capital into Spot Gold (\`XAU/USD\`).
+        summary: "How TIPS real yields, SOFR forward curves, and Fed dot-plot repricing drive multi-week Spot Gold and Crypto Dollar-liquidity trends.",
+        visualBannerUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+        keyTakeaways: [
+          "Spot Gold (XAU/USD) prices inversely off 10-Year US TIPS Real Yields, not raw headline inflation alone.",
+          "Hot CPI + hawkish Fed pricing lifts nominal yields faster than breakevens, causing sharp Gold selloffs.",
+          "Track SOFR/OIS implied cut probabilities alongside DXY 2-year differentials before London Open.",
+        ],
+        caseStudy: {
+          pair: "XAU/USD vs. US 10Y TIPS Real Yield",
+          assetClass: "Metals",
+          session: "NY Cash & Treasury Open (13:30-16:00 UTC)",
+          setup: "Dovish FOMC Repricing + Real-Yield Breakdown Long",
+          entry: "$2,642.50 (H1 FVG Mitigation post-Powell press conference)",
+          stopLoss: "$2,630.00 (-125 pips beneath NFP sweep low)",
+          target: "$2,680.00 (+375 pips at Weekly EQH liquidity)",
+          rr: "1 : 3.0",
+          walkthrough: "When US 10Y Real Yields rolled off 2.15% down toward 1.94% (-21 bps) while 10Y breakevens stayed firm, sovereign bullion allocation expanded. Entering at the 15m post-news H1 FVG reclaim preserved a tight $12.50 stop for 3.0R capture.",
+          visualLevels: [38, 32, 26, 30, 44, 52, 61, 68],
+        },
+        content: `### 1. Real Yield Equilibrium on Spot Gold & High-Beta Macro
+Institutional bullion desks price Spot Gold (\`XAU/USD\`) primarily as a **zero-coupon, infinite-duration real-rate asset** rather than a simple CPI inflation hedge. Whenever US 10-Year Treasury Inflation-Protected Securities (**TIPS real yields**) fall, the opportunity cost of holding non-yielding bullion declines and macro funds rotate long.
 
 $$r_{\\text{real}} = y_{10\\text{Y Nominal}} - \\text{Breakeven Inflation}_{10\\text{Y}}$$
 
-Track SOFR implied rate probabilities alongside real-yield daily divergences to distinguish transient intraday squeezes from genuine multi-week macro accumulation.`,
-        qaPrompt: "Why does Gold often sell off when nominal yields rise faster than inflation expectations?",
-        qaAnswer: "Rising real yields increase the opportunity cost of holding non-yielding bullion.",
+- **Why Hot Inflation Can Crash Gold:** If US Core CPI beats hot and forces SOFR futures to strip out 50 bps of Fed rate cuts, nominal 10Y Treasury yields surge faster than inflation expectations. Real yields spike upward, triggering rapid institutional Gold liquidations.
+- **Crypto Dollar Liquidity Transmission:** High real yields tighten global USD reserve liquidity, raising funding costs and compressing high-beta Crypto (\`BTC/USD\`, \`ETH/USD\`) upside until OIS curves price dovish relief.
+
+### 2. Daily Institutional Pre-Market Macro Stack
+| Feed | Signal | Bullish Gold / EUR Regime | Bearish Gold / EUR Regime |
+| :--- | :--- | :--- | :--- |
+| **US 10Y TIPS Yield** | Opportunity cost of capital | Breaking below 20D low (-10+ bps) | Expanding above 20D high (+10+ bps) |
+| **SOFR / Fed Funds Curve** | Market-implied Fed policy | Additional cuts priced in across next 4 meetings | Cuts stripped / terminal rate repriced higher |
+| **Gold Spot vs CME OI** | Institutional participation | Rising Open Interest on up-closes | Short-covering spike with falling OI |
+
+### 3. Execution Checkpoint
+Always log whether your Gold or Crypto swing execution is **Rate-Aligned** (moving with US10Y TIPS / SOFR direction) or **Counter-Macro Scalp** (requiring half risk \`0.25%\` and tighter \`1.5R\` profit targets) inside Tradebook Pro.`,
+        qaPrompt: "Why does Gold often sell off violently immediately after an unexpectedly hot US CPI report?",
+        qaAnswer: "Hot CPI triggers hawkish Federal Reserve rate-path repricing in SOFR futures, driving nominal 10Y yields up faster than inflation breakevens and pushing US real yields higher.",
         references: [
           {
             title: "FOMC Monetary Policy Reports & Projections",
             source: "Federal Reserve Board",
             url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+          },
+          {
+            title: "MIT OCW 15.401 Fixed Income, Yield Curves & Duration",
+            source: "MIT OpenCourseWare",
+            url: "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
           },
         ],
         mcqs: [
@@ -540,18 +636,52 @@ Track SOFR implied rate probabilities alongside real-yield daily divergences to 
         id: "t2-l2",
         courseCode: "FIN-202",
         facultyChair: "Sovereign G10 Rates Chair",
-        title: "Rate Differentials & G10 Carry Flows",
+        title: "Rate Differentials, OIS Curves & G10 Carry Flows",
         duration: "80 min",
-        summary: "Reading 2-year sovereign yield spreads across USD, EUR, GBP, and JPY to anchor multi-week directional bias.",
+        summary: "Reading 2-year sovereign yield spreads (US02Y - DE02Y, US02Y - JP02Y) and FX Forward carry across USD, EUR, GBP, and JPY.",
+        visualBannerUrl: "/generated/blogs/institutional-desk-briefing.webp",
+        keyTakeaways: [
+          "2-Year sovereign yield differentials explain multi-week G10 spot trend persistence better than any lagging oscillator.",
+          "Covered Interest Parity anchors forward points and overnight rollover swaps across G10 currency pairs.",
+          "Crowded high-carry trades unwind viciously whenever VIX > 25 or BoJ surprise intervention narrows spreads.",
+        ],
+        caseStudy: {
+          pair: "EUR/USD vs. US02Y − DE02Y Yield Spread",
+          assetClass: "FX",
+          session: "London–NY Cross-Border Clearing (08:00–15:00 UTC)",
+          setup: "Policy Divergence Trend Continuation Short",
+          entry: "1.09200 (Rejection of Daily Premium FVG while US02Y-DE02Y widened +14 bps)",
+          stopLoss: "1.09550 (-35 pips above London session high)",
+          target: "1.08050 (+115 pips into Daily external SSL)",
+          rr: "1 : 3.28",
+          walkthrough: "Strong US retail sales pushed US 2Y yields up 11 bps while ECB speakers signaled upcoming cuts, depressing German 2Y yields by 3 bps. The +14 bps spread widening confirmed sustained capital carry rotation into USD, turning every EUR/USD pullback into high-probability short flow.",
+          visualLevels: [72, 68, 60, 64, 52, 46, 38, 31],
+        },
         content: `### 1. Short-End Sovereign Spreads Lead Spot FX
-Institutional G10 desks price spot \`EUR/USD\`, \`GBP/USD\`, and \`USD/JPY\` directly off \`2-Year\` sovereign yield spreads (\`US02Y - DE02Y\`, \`US02Y - JP02Y\`). When policy paths diverge—such as an extended BoJ hold against elevated US rates—carry positioning reinforces trend persistence across pullbacks.`,
-        qaPrompt: "Which tenor best reflects near-term central bank policy expectations?",
-        qaAnswer: "The 2-year sovereign yield and overnight index swap (OIS) forward curve.",
+Institutional G10 FX desks price spot \`EUR/USD\`, \`GBP/USD\`, and \`USD/JPY\` directly off **2-Year sovereign yield differentials** (\`US02Y - DE02Y\`, \`US02Y - JP02Y\`) and **Overnight Index Swap (OIS)** forward pricing:
+
+$$\\Delta \\text{Spot Bias}_{\\text{A/B}} \\propto (y_{2\\text{Y},A} - y_{2\\text{Y},B})_{\\text{actual}} - (y_{2\\text{Y},A} - y_{2\\text{Y},B})_{\\text{priced}}$$
+
+- **Why Policy Divergence Compresses Pullbacks:** When Fed policy stays restrictive against an easing ECB or dovish BoJ, sovereign asset managers earn positive overnight swap carry while holding USD. Shallow intraday dips attract institutional accumulation.
+- **FX Forward & Swap Tie-In:** Positive interest rate differentials generate positive Wednesday \`3-day\` rollover carry on long high-yield / short low-yield positions, directly lowering net holding drag over multi-day swings.
+
+### 2. Recognizing Abrupt Carry Unwinds
+| Carry Regime | Typical Behavior | Catalyst Trigger | Required Desk Action |
+| :--- | :--- | :--- | :--- |
+| **Low-Vol Carry Trend** | Slow, orderly trends along H4 EMA/FVG pullbacks | Steady G10 central bank divergence; VIX \`< 16\` | Hold runners toward HTF targets; scale cleanly |
+| **Violent Carry Unwind** | Multi-hundred-pip \`USD/JPY\` air pockets in hours | Equity panic / VIX spike \`> 25\` or surprise BoJ hawkish shift | Cut leverage immediately; avoid catching falling knives |`,
+        qaPrompt: "Which sovereign bond tenor best reflects near-term central bank policy expectations, and what ends a crowded carry trend?",
+        qaAnswer: "The 2-year sovereign yield and OIS forward curve track central bank policy paths; crowded carry unwinds violently during VIX risk-off volatility shocks or sudden central bank intervention.",
         references: [
           {
             title: "BIS OTC Derivatives & Interest Rate Markets",
             source: "Bank for International Settlements",
             url: "https://data.bis.org/topics/DER",
+          },
+          {
+            title: "Federal Reserve H.15 Selected Interest Rates",
+            source: "Federal Reserve Board",
+            url: "https://www.federalreserve.gov/releases/h15/",
           },
         ],
         mcqs: [
@@ -582,18 +712,51 @@ Institutional G10 desks price spot \`EUR/USD\`, \`GBP/USD\`, and \`USD/JPY\` dir
         id: "t2-l3",
         courseCode: "FIN-203",
         facultyChair: "CFTC COT Flow Chair",
-        title: "COT Positioning & Commercial Hedger Extremes",
+        title: "CFTC COT Positioning, CME Open Interest & Squeeze Extremes",
         duration: "85 min",
-        summary: "Identifying crowded speculative positioning via weekly CFTC futures reports before asymmetric squeeze reversals.",
-        content: `### 1. Reading Institutional Positioning Extremes
-Every Friday, the U.S. CFTC publishes **Commitments of Traders (COT)** net positions split across **Asset Managers / Leveraged Funds** vs. **Commercial Hedgers / Dealers**. When leveraged funds push above the 90th-percentile 3-year net long extreme while commercials heavily hedge short, crowding creates asymmetric unwind risk on any contrary catalyst.`,
-        qaPrompt: "When does extreme speculative net-long positioning become a risk?",
-        qaAnswer: "When a hawkish or dovish macro surprise forces crowded longs to unwind simultaneously.",
+        summary: "Normalizing CFTC TFF Leveraged Money percentiles and CME Crypto/FX Open Interest before asymmetric short/long squeezes.",
+        visualBannerUrl: "/generated/academy/fx-structure.jpg",
+        keyTakeaways: [
+          "Commercial Hedgers / Dealers sell into strength and buy into weakness to lock industrial or bank inventory costs.",
+          "Normalize Managed/Leveraged Money net futures over a 3-year rolling percentile (0-100%) to spot true crowding.",
+          "Never fade COT crowding blindly; wait for H4/Daily structural Break of Structure + macro catalyst inflection.",
+        ],
+        caseStudy: {
+          pair: "CME GBP Futures & BTC CME OI Extreme",
+          assetClass: "Crypto",
+          session: "Weekly Positioning Review (Sunday 20:00 GMT Desk Prep)",
+          setup: "95th-Pct Speculative Long Crowding Squeeze Alert",
+          entry: "Wait for Daily lower-low candle close after 96th-pct COT Leveraged Money extreme",
+          stopLoss: "Above prior weekly sweep wick high (+1.0 ATR)",
+          target: "Midpoint 50% of prior 4-week expansion leg",
+          rr: "1 : 3.5",
+          walkthrough: "In both G10 CME FX futures and CME Bitcoin Futures, once Leveraged Funds surpass the 90th-percentile 3-year net long index alongside elevated perp funding (+0.04%/8h), marginal fresh buyers dry up. Any mild negative catalyst triggers cascading stop liquidations.",
+          visualLevels: [40, 55, 68, 79, 86, 84, 58, 42],
+        },
+        content: `### 1. Reading Institutional Positioning Extremes Every Friday
+Every Friday at \`15:30 EST\`, the U.S. **Commodity Futures Trading Commission (CFTC)** releases Tuesday's **Commitments of Traders (COT)** futures holdings across CME currency and digital asset contracts:
+- **Commercials / Dealers:** Corporate treasuries, bullion refiners, and primary dealers hedging physical exposure.
+- **Asset Managers & Leveraged Funds (Speculators):** Momentum CTAs, macro hedge funds, and directional capital driving trends until positioning saturates.
+
+### 2. The 3-Year COT Percentile Normalization Formula
+Raw net contract figures distort over multi-year cycles as Open Interest shifts. Compute a rolling 156-week percentile index:
+
+$$\\text{COT Index}_{156w} = \\frac{\\text{Net}_{t} - \\min(\\text{Net}_{156w})}{\\max(\\text{Net}_{156w}) - \\min(\\text{Net}_{156w})} \\times 100\\%$$
+
+- **> 85%–95% Speculative Long Extreme:** Long trend is structurally mature; do NOT blindly market-short, instead reduce long target size and watch for a sweep-and-BOS reversal trigger.
+- **< 5%–15% Speculative Short Extreme:** Maximum pessimism crowding; tighten trailing stops on shorts and look for dovish/bullish catalyst squeeze reversals.`,
+        qaPrompt: "When does extreme speculative net-long COT positioning turn into an actionable risk warning?",
+        qaAnswer: "When the 3-year normalized COT Index exceeds 90% and pairs with an objective higher-timeframe liquidity sweep + BOS or sovereign yield divergence trigger.",
         references: [
           {
             title: "Explanatory Notes on CFTC Commitments of Traders Reports",
             source: "Commodity Futures Trading Commission (CFTC)",
             url: "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+          },
+          {
+            title: "CME Group FX & Bitcoin Futures Reference Rates (BRR / BTIC)",
+            source: "CME Group Education",
+            url: "https://www.cmegroup.com/education.html",
           },
         ],
         mcqs: [
@@ -631,7 +794,9 @@ Every Friday, the U.S. CFTC publishes **Commitments of Traders (COT)** net posit
     id: "track-03",
     number: "Track 03",
     title: "Liquidity Engineering, Order Flow & Execution Quality",
-    subtitle: "Unlock via Partner Broker Account or Course Pass — Institutional order absorption, Fair Value Gaps, and raw ECN slippage control.",
+    subtitle: "Unlock via Partner Broker Account or Cohort Pass — Institutional stop-cluster absorption, Fair Value Gaps (FVG), Crypto Depth-of-Book, and raw ECN slippage audits.",
+    visualBannerUrl: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+    badgeText: "Order Flow Cohort",
     isFree: false,
     level: "Advanced",
     duration: "3 Lectures | 4.5 hrs",
@@ -640,18 +805,48 @@ Every Friday, the U.S. CFTC publishes **Commitments of Traders (COT)** net posit
         id: "t3-l1",
         courseCode: "FIN-301",
         facultyChair: "Session Liquidity Geometry Chair",
-        title: "Buy-Side & Sell-Side Liquidity Sweeps",
+        title: "Buy-Side & Sell-Side Liquidity Sweeps & DOM Absorption",
         duration: "90 min",
-        summary: "How institutional block flow uses retail stop clusters above equal highs and lows to source counterpart liquidity.",
+        summary: "How institutional block orders source resting stop liquidity above equal highs/lows on EUR/USD, XAU/USD, and Crypto orderbooks.",
+        visualBannerUrl: "/generated/academy/fx-structure.jpg",
+        keyTakeaways: [
+          "Institutional blocks absorb clustered resting stops (BSL above double tops, SSL below equal lows) to fill large size with low slippage.",
+          "Wait for H1 wick rejection back inside the swept level PLUS lower-timeframe (5m/15m) BOS before initiating a reversal.",
+          "If consecutive full candle bodies accept outside equal highs, cancel any fade bias immediately.",
+        ],
+        caseStudy: {
+          pair: "GBP/USD London Open Asian-High Purge",
+          assetClass: "FX",
+          session: "London Open (07:30-09:30 UTC)",
+          setup: "Asian High BSL Sweep -> M5 MSS Short",
+          entry: "1.27180 (Re-test of M5 bearish Fair Value Gap after sweep of 1.2724 Asian High)",
+          stopLoss: "1.27310 (-13 pips above purge wick peak)",
+          target: "1.26650 (+53 pips into prior-day Asian Low SSL)",
+          rr: "1 : 4.08",
+          walkthrough: "London open spiked 6 pips above flat Asian equal highs, triggering retail breakout buy-stops, then snapped immediately back under 1.2720 with heavy downward displacement. Entry on the M5 imbalance kept risk tiny for 4.08R.",
+          visualLevels: [44, 48, 52, 50, 74, 46, 32, 22],
+        },
         content: `### 1. Stop Clusters as Institutional Counterparty Liquidity
-Large execution blocks cannot fill at market without heavy price impact unless counterparty resting orders exist. Retail trailing stops and breakout buy-stops clustered around obvious equal highs and lows supply concentrated resting liquidity for institutional fills before structural reversal.`,
-        qaPrompt: "What confirms a sweep vs. a genuine breakout?",
-        qaAnswer: "Immediate displacement back inside the prior range accompanied by a structural break on the lower timeframe.",
+A sovereign bank or $500M systematic fund cannot dump 500 lots onto a shallow retail orderbook without suffering massive adverse price impact. Large flow requires concentrated **counterparty resting orders**:
+- **Buy-Side Liquidity (BSL):** Retail breakout buy-stops AND active short-seller protective stop-losses clustered symmetrically above clear Equal Highs (\`EQH\`), Previous Day High (\`PDH\`), or Asian High.
+- **Sell-Side Liquidity (SSL):** Breakout sell-stops and long-holder stop-losses stacked below Equal Lows (\`EQL\`), Previous Day Low (\`PDL\`), or Asian Low.
+
+### 2. Three-Step Anti-Fakeout Sweep Validation Checklist
+1. **Liquidity Map:** Mark untouched \`Asia High/Low\` or clean \`H4 EQH/EQL\` ahead of London (\`07:00 UTC\`) or NY Overlap (\`13:00 UTC\`).
+2. **Stop Purge & Snapping Wick:** Price spikes past the level without sustaining strong candle-body closures beyond it.
+3. **Lower-Timeframe Shift (MSS / BOS):** Wait for a decisive \`15m\` or \`5m\` candle body close in the opposite direction breaking the minor pivot swing that drove the sweep—confirming real absorption before pulling the trigger.`,
+        qaPrompt: "What separates an actionable stop-hunt sweep from an authentic continuation breakout?",
+        qaAnswer: "Immediate H1 wick snap-back inside the swept boundary paired with opposite-direction displacement and candle-body Break of Structure on the 5m/15m execution chart.",
         references: [
           {
             title: "MIT OCW 18.642 Market Microstructure & Limit Order Books",
             source: "MIT OpenCourseWare",
             url: "https://ocw.mit.edu/courses/18-642-topics-in-mathematics-with-applications-in-finance-fall-2024/",
+          },
+          {
+            title: "CME Group Institutional Depth of Market (DOM) Guide",
+            source: "CME Group Education",
+            url: "https://www.cmegroup.com/education.html",
           },
         ],
         mcqs: [
@@ -682,18 +877,49 @@ Large execution blocks cannot fill at market without heavy price impact unless c
         id: "t3-l2",
         courseCode: "FIN-302",
         facultyChair: "Auction Market Equilibrium Chair",
-        title: "Fair Value Gaps & Imbalance Repricing",
+        title: "Fair Value Gaps (FVG), Orderblocks & Crypto Imbalance Repricing",
         duration: "90 min",
-        summary: "Identifying three-candle displacement inefficiencies, orderbook thinning, and institutional mean-reversion fills.",
-        content: `### 1. Three-Candle Inefficiency & Liquidity Rebalance
-Rapid institutional repricing leaves three-candle gaps where upper/lower wicks fail to overlap cleanly across candles 1 and 3—creating **Fair Value Gaps (FVGs)**. When aligned inside an H4 Discount/Premium zone with HTF trend flow, FVG retests offer tight structural stop placement and high asymmetric payoff.`,
-        qaPrompt: "When is an FVG invalidated?",
-        qaAnswer: "When a full candle body closes decisively beyond the far boundary of the imbalance.",
+        summary: "Identifying three-candle displacement inefficiencies, orderbook thinning, and Consequent Encroachment (50% FVG) institutional limit entries.",
+        visualBannerUrl: "/generated/academy/fx-structure.jpg",
+        keyTakeaways: [
+          "A valid FVG reflects aggressive directional order imbalance leaving zero wick overlap between Candle 1 and Candle 3.",
+          "Highest-probability FVGs sit inside H4 Discount (<50%) for longs or Premium (>50%) for shorts after a liquidity sweep.",
+          "Full candle-body closure past the far side of an FVG invalidates it into an Inversion Fair Value Gap (IFVG).",
+        ],
+        caseStudy: {
+          pair: "BTC/USDT Perp CME Gap + H1 Bullish FVG",
+          assetClass: "Crypto",
+          session: "US Spot Open Rebalance (14:30 UTC)",
+          setup: "H4 Discount FVG 50% Midpoint Entry",
+          entry: "$91,850 (Consequent Encroachment midpoint of H1 bullish FVG + positive spot CVD)",
+          stopLoss: "$91,050 (-$800 below Candle 1 origin swing low)",
+          target: "$94,650 (+$2,800 external Weekly High)",
+          rr: "1 : 3.5",
+          walkthrough: "After sweeping Sunday Asia lows and flushing over-leveraged late shorts, BTC displaced vertically leaving a $700-wide unmitigated H1 FVG. Setting a Maker Limit bid at the 50% FVG midpoint avoided chasing the candle top while achieving 3.5R asymmetric payoff.",
+          visualLevels: [30, 22, 48, 62, 45, 58, 72, 84],
+        },
+        content: `### 1. Anatomy of a Three-Candle Imbalance (Fair Value Gap)
+During rapid institutional repricing, resting opposite liquidity thins temporarily, producing a three-candle **Fair Value Gap (FVG)** between Candle 1's extreme and Candle 3's opposite extreme:
+- **Bullish FVG:** \`Low(Candle 3) > High(Candle 1)\`. Price ran upward too fast for sell orders to fill efficiently.
+- **Bearish FVG:** \`High(Candle 3) < Low(Candle 1)\`. Aggressive distribution swept bids before passive buys could absorb.
+
+### 2. Filtering Low-Quality Gaps (Checklist)
+Not every FVG is tradeable. Grade every gap inside your **Tradebook Playbook** against three criteria:
+1. **Structural Origin:** Did the displacement candle break prior market structure (\`BOS\`) or sweep liquidity first? Gaps forming mid-range chop fail ~65% of the time.
+2. **Equilibrium Location:** Execute bullish FVGs strictly inside **H4 Discount (<50%)** and bearish FVGs strictly inside **H4 Premium (>50%)**.
+3. **Consequent Encroachment (\`50%\` Midpoint):** Tight-spread entries trigger at the \`50%\` midpoint of the FVG with hard invalidation beneath Candle 1's swing origin.`,
+        qaPrompt: "When does an unmitigated Fair Value Gap become strictly invalidated?",
+        qaAnswer: "When a decisive full candle body closes cleanly beyond the far boundary of the imbalance, flipping supply/demand control.",
         references: [
           {
             title: "BIS Study on Electronic FX Execution & Repricing Dynamics",
             source: "Bank for International Settlements",
             url: "https://data.bis.org/topics/DER",
+          },
+          {
+            title: "IFXTrades Tradebook Pro Strategy Playbook Guide",
+            source: "IFXTrades Quant Desk",
+            url: "https://www.ifxtrades.com/journal",
           },
         ],
         mcqs: [
@@ -724,18 +950,50 @@ Rapid institutional repricing leaves three-candle gaps where upper/lower wicks f
         id: "t3-l3",
         courseCode: "FIN-303",
         facultyChair: "ECN Spread & Latency Chair",
-        title: "Raw ECN Spreads, Slippage & Execution Audits",
+        title: "Raw ECN Depth, Slippage Math & Broker Execution Audits",
         duration: "90 min",
-        summary: "Auditing A-book ECN depth, hidden retail spread markups, and slippage impact on intraday profit factor.",
-        content: `### 1. Measuring True Execution Alpha
-Even a positive-expectancy setup loses money if round-turn execution cost consumes half the average winning R-multiple. Log realized fill slippage (\`requested_price - actual_fill_price\`) inside IFX Tradebook Pro to compare partner ECN venues empirically during London and NY peak overlap.`,
-        qaPrompt: "Why can a zero-commission account cost more than a raw ECN account?",
-        qaAnswer: "Marked-up spreads (1.2-1.8 pips) erode scalping and intraday expectancy far more than transparent $6-$7/lot raw commissions.",
+        summary: "Auditing A-book ECN depth, positive vs asymmetric negative slippage, and multi-venue cost drag before scaling lot size.",
+        visualBannerUrl: "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+        keyTakeaways: [
+          "Hidden 1.5-pip retail markups silently invert +1.2 Profit Factor intraday strategies into losing accounts.",
+          "Symmetric ECN slippage delivers positive price improvement on Limit fills during directional spikes.",
+          "Inspect MAE/MFE Capture Ratio in Tradebook Pro before increasing size past 1.00 standard lot.",
+        ],
+        caseStudy: {
+          pair: "EUR/USD & XAU/USD Raw ECN Benchmark",
+          assetClass: "Execution" as unknown as "FX",
+          session: "London–NY 100-Ticket Execution Cost Study",
+          setup: "ECN Depth & Slippage Scaling Audit",
+          entry: "Measure fill delta (requested_price − actual_fill_price) over 50 consecutive London tickets",
+          stopLoss: "Reject venue or pause strategy if all-in cost > 12% of average winning stop distance",
+          target: "Keep total round-turn drag under 0.90 pips eq. on EUR/USD",
+          rr: "+$900 Saved / 100 Lots",
+          walkthrough: "Auditing two counterparties across 100 standard-lot EUR/USD tickets showed Raw ECN averaged 0.15 pip spread + $7 commission + 0.1p slippage (~$9.50/lot), whereas 'Zero-Commission' Retail averaged 1.85 pips + asymmetric negative news slippage (~$22/lot)—a $1,250 drag difference per 100 tickets.",
+          visualLevels: [80, 78, 75, 65, 58, 45, 34, 24],
+        },
+        content: `### 1. Measuring True Execution Alpha Before Scaling
+Most unprofitable intraday traders blame their entry indicator when **execution drag** is mathematically choking their edge:
+
+$$\\text{Break-Even Win Rate} = \\frac{1 + \\text{Cost}_{\\text{R}}}{1 + \\text{Reward}_{\\text{R}}}$$
+
+If you scalp a tight 10-pip target with a 5-pip stop on a \`1.8-pip\` retail spread, friction instantly consumes **36%** of your stop budget before price moves a single tick! Shifting to a vetted Tier-1 Raw ECN counterparty with \`0.1–0.2\` pip spreads and transparent commission shrinks friction drag below \`15%\`, restoring positive compounding immediately.
+
+### 2. Detecting Asymmetric Broker Slippage
+Every **Tradebook Pro** Webhook & MT5 Bridge execution audit compares **Requested Price vs Actual Fill Price**:
+- **Healthy Raw ECN Liquidity:** Limit take-profits receive **positive slippage** (\`better than limit\`) just as often as market stops experience negative slippage.
+- **Red-Flag Asymmetric B-Book:** Stop-losses slip negatively 100% of the time while Limit take-profits never fill above exact limit price.`,
+        qaPrompt: "Why can a 'zero-commission' retail account destroy an intraday strategy that thrives on raw ECN pricing?",
+        qaAnswer: "Marked-up 1.5-1.8 pip spreads double round-turn drag per ticket and drastically compress the effective risk-reward ratio on tight intraday stops.",
         references: [
           {
             title: "IFXTrades Vetted Execution Partner Infrastructure & Spread Benchmarks",
             source: "IFXTrades Desk Research",
             url: "https://www.ifxtrades.com/partners",
+          },
+          {
+            title: "BIS FX Global Code — Execution & Last Look Standards",
+            source: "Bank for International Settlements",
+            url: "https://www.globalfxc.org/fx_global_code.htm",
           },
         ],
         mcqs: [
@@ -768,7 +1026,9 @@ Even a positive-expectancy setup loses money if round-turn execution cost consum
     id: "track-04",
     number: "Track 04",
     title: "Prop Firm Survival Mathematics & Drawdown Control",
-    subtitle: "Unlock via Partner Broker Account or Course Pass — Fractional Kelly growth, daily loss locks, and Monte Carlo stress simulations.",
+    subtitle: "Unlock via Partner Broker Account or Cohort Pass — Fractional Kelly compounding, daily loss circuit breakers, and 300-path Monte Carlo ruin stress tests.",
+    visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+    badgeText: "Quant Risk Cohort",
     isFree: false,
     level: "Quantitative",
     duration: "3 Lectures | 3.5 hrs",
@@ -779,16 +1039,51 @@ Even a positive-expectancy setup loses money if round-turn execution cost consum
         facultyChair: "Prop Drawdown & Ruin Calculus Chair",
         title: "Fractional Kelly & Risk-of-Ruin Calibration",
         duration: "70 min",
-        summary: "Sizing systematically at 0.25x Kelly to preserve long-run compounding while cutting drawdown variance dramatically.",
+        summary: "Sizing systematically at 0.25x Kelly to preserve long-run compounding while cutting drawdown variance by >90%.",
+        visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+        keyTakeaways: [
+          "Real win-rates wobble by macro regime—betting Full Kelly mathematically guarantees severe drawdown crashes.",
+          "Quarter-Kelly (0.25x f*) yields ~44-56% of theoretical maximum compounding at less than 1/10th equity variance.",
+          "Asymmetric loss math: -50% drawdown requires +100% return just to break even; capping peak DD below 4.5% preserves velocity.",
+        ],
+        caseStudy: {
+          pair: "$100,000 Prop Evaluation Account Calibration",
+          assetClass: "Metals",
+          session: "20-Day Funded Phase Sizing Spec",
+          setup: "0.25x Kelly Dynamic Risk Sizing (0.40% per Ticket)",
+          entry: "Risk $400 per ticket (0.40% of live equity) vs aggressive $2,000/ticket",
+          stopLoss: "Hard daily halt after -$1,600 (-1.6% personal circuit breaker)",
+          target: "+$10,000 Phase 1 Pass (+25R cumulative expectation)",
+          rr: "94% Survival Across 7-Loss Clusters",
+          walkthrough: "At 2.0% fixed risk per ticket, five ordinary consecutive losses drop equity -9.61%—instantly failing standard 8%-10% funded evaluations. Reducing fractional sizing to 0.40% limits 7 consecutive losses to just -2.77%, passing evaluations reliably over 40-60 disciplined tickets.",
+          visualLevels: [50, 48, 45, 51, 58, 63, 70, 79],
+        },
         content: `### 1. Geometric Growth vs. Estimation Uncertainty
-While Full Kelly ($f^*$) maximizes asymptotic geometric log wealth given exact future probabilities, true win rates fluctuate by regime. Sizing at **Quarter-Kelly ($0.25 f^*$)** retains ~44%-56% of ideal geometric yield while reducing equity volatility variance by **>90%**, virtually eliminating funded prop account ruin from sample noise.`,
-        qaPrompt: "Why do institutional desks use Quarter-Kelly instead of Full Kelly?",
-        qaAnswer: "To protect against parameter estimation error and fat-tailed drawdown clusters.",
+While Full Kelly ($f^*$) maximizes asymptotic geometric log wealth given exact future probabilities, real FX and Crypto win rates fluctuate across volatility regimes:
+
+$$f^* = W - \\frac{1 - W}{R_{\\text{avg}}}$$
+
+For a strategy winning \`45%\` with \`2.0R\` average winners, $f^* = 0.45 - (0.55 / 2.0) = 17.5\\%$ per ticket. Betting anywhere near \`17.5%\` guarantees rapid ruin during an inevitable 6-loss volatility cluster! Sizing at **Quarter-Kelly ($0.25 f^*$)** or **Prop-Adjusted Risk (\`0.35% - 0.50%\`)** retains upside velocity while cutting drawdown variance by **>90%**.
+
+### 2. Why Asymmetric Recovery Destroys Over-Leveraged Accounts
+| Drawdown Depth | Gain Needed to Recover | Funded Prop Status (5% Daily / 10% Max) |
+| :--- | :--- | :--- |
+| \`-2.5%\` | \`+2.56%\` | Comfortable safety margin |
+| \`-5.0%\` | \`+5.26%\` | **Daily Max Breach Threshold** |
+| \`-10.0%\` | \`+11.11%\` | **Total Account Termination** |
+| \`-25.0%\` | \`+33.33%\` | Unrecoverable on funded evaluation |`,
+        qaPrompt: "Why do institutional quantitative desks use Quarter-Kelly or fractional equity risk instead of Full Kelly?",
+        qaAnswer: "To absorb parameter estimation drift and fat-tailed losing streaks without suffering lethal 40%+ drawdowns or tripping prop firm breach rules.",
         references: [
           {
             title: "MIT OCW 15.401 Mean-Variance & Kelly Geometric Compounding",
             source: "MIT OpenCourseWare",
             url: "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/",
+          },
+          {
+            title: "IFXTrades Tradebook Pro Monte Carlo Risk Lab",
+            source: "IFXTrades Quant Tools",
+            url: "https://www.ifxtrades.com/journal",
           },
         ],
         mcqs: [
@@ -819,18 +1114,46 @@ While Full Kelly ($f^*$) maximizes asymptotic geometric log wealth given exact f
         id: "t4-l2",
         courseCode: "FIN-402",
         facultyChair: "Non-Gaussian Position Sizing Chair",
-        title: "Daily Loss Limit Circuit Breakers",
+        title: "Daily Loss Limit Circuit Breakers & Behavioral Tilt Locks",
         duration: "70 min",
-        summary: "Hard-coded -2.0% daily equity cutoffs preserving cushion below -4.5%/-5.0% firm evaluation rules.",
-        content: `### 1. Removing Tilt via Automated Equity Gates
-Revenge trading begins precisely when a trader overrides their written stop limit after two consecutive red tickets. Setting a hard **-2.0% Daily Realized + Floating Lockout** enforces cool-down discipline while preserving a \`3.0%\` shock buffer inside standard \`5.0%\` prop firm limits.`,
-        qaPrompt: "Why set a personal daily stop at 2% when a prop firm allows 5%?",
-        qaAnswer: "It leaves a 3% buffer for overnight gap risk, slippage, or accidental execution errors.",
+        summary: "Engineering personal -2.0% daily equity cutoffs and Tradebook tilt lockouts that preserve an unbreakable 3.0% cushion below firm breach triggers.",
+        visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+        keyTakeaways: [
+          "Prop daily drawdown engines mark equity dynamically (realized + floating + swap/commission)—never leave floating losers unchecked.",
+          "Revenge sizing spikes almost exclusively after 2 consecutive stops within 30 minutes; automated cool-downs eliminate the leak.",
+          "Configure Tradebook Diagnostics Guard Rails + MT5 Gateway DailyLossLimitPct in sync.",
+        ],
+        caseStudy: {
+          pair: "Automated -2.0% Circuit Breaker Guardrail",
+          assetClass: "FX",
+          session: "Daily NY Overlap Risk Control",
+          setup: "Anti-Overtrading & Post-Loss Cooldown Lockout",
+          entry: "Max 3 Tickets / Day · Max 2 Consecutive Stops -> 45-Min Mandatory Lockout",
+          stopLoss: "-2.0% Personal Daily Stop ($2,000 on $100k account)",
+          target: "Preserve +3.0% Gap & Slippage Buffer Below 5% Firm Termination",
+          rr: "Saves ~$1,400+/mo in Tilt Bleed",
+          walkthrough: "Auditing real funded failures inside Tradebook revealed 72% of busted accounts were compliant until ONE revenge afternoon. Enforcing Tradebook's Bad-Day Pre-Warning + 45-minute post-loss lockout forces traders flat before panic doubling begins.",
+          visualLevels: [60, 54, 48, 49, 49, 55, 62, 70],
+        },
+        content: `### 1. Removing Tilt via Dual Client + Terminal Circuit Breakers
+Human willpower collapses immediately after two rapid stop-outs trigger loss aversion. Top proprietary trading desks enforce hard structural rules at TWO layers simultaneously:
+1. **Personal Journal Layer ([Tradebook Pro Diagnostics](/journal?tab=diagnostics)):** Trips \`LOCKOUT\` status automatically once \`Max Trades/Day\`, \`2 Consecutive Losses\`, or \`Daily Loss Limit %\` is breached.
+2. **Terminal EA Guard ([IFXTradesGateway.mq5](/journal?tab=import)):** Polls \`/api/journal/risk-directive\` and halts new position opening until the next UTC session reset.
+
+### 2. Why -2.0% Daily Beats -4.8% "Close to the Edge"
+Remember prop firms measure equity **including floating drawdown + commissions + swaps** at midnight rollover. Stopping new risk at \`-2.0%\` leaves an essential \`3.0%\` shock absorber for unexpected CPI/news slippage or accidental oversized ticket errors.`,
+        qaPrompt: "Why enforce a personal daily loss cutoff at -2.0% when a prop firm allows -5.0% daily drawdown?",
+        qaAnswer: "It eliminates emotional revenge trading early and preserves a 3.0% safety cushion for open floating drawdown, rollover widening, or unexpected execution slippage.",
         references: [
           {
             title: "IFXTrades AI Prop Risk Auditor (<4.5% Survival Guard)",
             source: "IFXTrades Desk Tools",
             url: "https://www.ifxtrades.com/auditor",
+          },
+          {
+            title: "IFXTrades Tradebook Pre-Warnings & Anti-Overtrading Guard",
+            source: "IFXTrades Quant Desk",
+            url: "https://www.ifxtrades.com/journal?tab=diagnostics",
           },
         ],
         mcqs: [
@@ -861,18 +1184,46 @@ Revenge trading begins precisely when a trader overrides their written stop limi
         id: "t4-l3",
         courseCode: "FIN-403",
         facultyChair: "Monte Carlo Dispersion Chair",
-        title: "Monte Carlo Stress Testing Before Capital Allocation",
+        title: "Monte Carlo Stress Testing & SQN Before Capital Allocation",
         duration: "70 min",
-        summary: "Shuffling realized trade distributions 1,000+ times to inspect 95th-percentile worst-case drawdown paths.",
-        content: `### 1. Revealing Hidden Sequence Risk
-A single historical backtest displays just **one chronological ordering** of wins and losses. Running **1,000+ Monte Carlo permutations** with injected spread/slippage shocks reveals the 95th- and 99th-percentile maximum drawdown envelopes so position size is calibrated before real capital faces cold streaks.`,
-        qaPrompt: "What does Monte Carlo simulation reveal that a single equity curve hides?",
-        qaAnswer: "How severe drawdowns can become solely from unfavorable trade ordering.",
+        summary: "Shuffling realized R-multiples 300-1,000 times inside Tradebook Pro to stress-test 95th-percentile drawdowns and Van Tharp SQN.",
+        visualBannerUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+        keyTakeaways: [
+          "A single historical backtest only displays one lucky permutation of trade ordering—Monte Carlo reveals worst-case cluster drawdowns.",
+          "Calibrate risk per trade so your 95th-percentile simulated drawdown stays strictly beneath your prop max-DD threshold.",
+          "Track System Quality Number (SQN >= 2.2) alongside Profit Factor inside Tradebook Playbooks.",
+        ],
+        caseStudy: {
+          pair: "300-Path Bootstrap Stress Test (Playbook Audit)",
+          assetClass: "Quant" as unknown as "FX",
+          session: "Weekly Quant Desk Review",
+          setup: "Monte Carlo Variance Stress Calibration",
+          entry: "Import 30+ closed trades into IFX Tradebook -> Open Analytics -> Monte Carlo Cone",
+          stopLoss: "Trim lot risk if Probability of -10% DD Breach exceeds 10%",
+          target: ">75% Probability of +10% Prop Target Pass",
+          rr: "95th Pct Risk Validated",
+          walkthrough: "Shuffling 35 logged tickets at 0.50% risk across 300 random bootstrap horizons showed median final equity of $11,240 (+12.4%), +10% target probability of 78.3%, and -10% breach probability of only 4.1%—confirming green light for Phase 1 challenge deployment.",
+          visualLevels: [50, 56, 52, 64, 68, 76, 82, 91],
+        },
+        content: `### 1. Revealing Hidden Sequence Risk With Bootstrap Resampling
+Every backtest equity curve hides **sequence luck**: put the exact same 50 winning and losing trades in a different chronological order, and peak drawdown can jump from \`3.2%\` to \`9.8%\` without changing a single trade result.
+
+$$\\text{SQN} = \\sqrt{\\min(N, 100)} \\times \\frac{\\mu_R}{\\sigma_R}$$
+
+- **Interpreting Van Tharp SQN in Tradebook Pro:** Below \`1.6\` = fragile; \`2.2–3.0\` = institutional edge; \`> 3.0\` = elite repeatable distribution.
+- **Bootstrap Realism:** Run our live **Monte Carlo Prop Evaluation Stress Test** inside Tradebook Analytics to view exact \`5th\`, \`50th\`, and \`95th\` percentile equity cones alongside pass/breach probabilities before risking funded capital.`,
+        qaPrompt: "What fatal risk does a Monte Carlo simulation expose that a single historical backtest equity curve conceals?",
+        qaAnswer: "Severe sequence-clustering drawdowns (5-9 consecutive losing runs) that can happen purely from randomized trade order even when long-run win rate stays intact.",
         references: [
           {
             title: "MIT OCW 18.642 Monte Carlo Methods in Financial Risk",
             source: "MIT OpenCourseWare",
             url: "https://ocw.mit.edu/courses/18-642-topics-in-mathematics-with-applications-in-finance-fall-2024/",
+          },
+          {
+            title: "IFXTrades Tradebook Pro Monte Carlo Cone Simulator",
+            source: "IFXTrades Quant Tools",
+            url: "https://www.ifxtrades.com/journal",
           },
         ],
         mcqs: [
@@ -905,7 +1256,9 @@ A single historical backtest displays just **one chronological ordering** of win
     id: "track-05",
     number: "Track 05",
     title: "White-Box MQL5 / Python Execution & IPC Architecture",
-    subtitle: "Unlock via Partner Broker Account or Course Pass — Deterministic CTrade specs, zero-password webhook sync, and macro kill-switches.",
+    subtitle: "Unlock via Partner Broker Account or Cohort Pass — Deterministic CTrade specs, zero-password webhook sync, and T-15m macro news kill-switches.",
+    visualBannerUrl: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+    badgeText: "Systems Engineering Cohort",
     isFree: false,
     level: "Engineering",
     duration: "3 Lectures | 5.0 hrs",
@@ -914,18 +1267,44 @@ A single historical backtest displays just **one chronological ordering** of win
         id: "t5-l1",
         courseCode: "FIN-501",
         facultyChair: "MQL5 & Zero-Password IPC Chair",
-        title: "Deterministic MQL5 Order Execution & Magic Numbers",
+        title: "Deterministic MQL5 Order Execution, CTrade & Magic Numbers",
         duration: "100 min",
-        summary: "Structuring idempotent CTrade order routing with MaxSpread gates, MarginFree checks, and isolated MagicNumbers.",
-        content: `### 1. Deterministic White-Box MQL5 Standards
-Every custom white-box MQL5 Expert Advisor should enforce deterministic pre-trade guards inside \`OnTick()\` / \`OnTimer()\`: verify \`SymbolInfoInteger(SYMBOL_SPREAD) <= MaxSpreadPoints\`, enforce \`MagicNumber\` strategy isolation, validate stop-level compliance before calling \`CTrade::PositionOpen()\`, and log every rejection reason cleanly.`,
-        qaPrompt: "Why must every EA enforce a hard MaxSpread check?",
-        qaAnswer: "To prevent filling market orders during rollover or thin-liquidity spikes.",
+        summary: "Structuring idempotent CTrade order routing with MaxSpread gates, MarginFree verification, stops-level compliance, and isolated MagicNumbers.",
+        visualBannerUrl: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+        keyTakeaways: [
+          "Isolate every automated strategy module via unique MagicNumber namespaces so management loops never collide.",
+          "Pre-validate SYMBOL_TRADE_STOPS_LEVEL and live MaxSpreadPoints before sending any OrderSend / CTrade request.",
+          "Audit every MQL4/MQL5/PineScript algorithm through IFX Risk Auditor (/auditor) for prop survival compliance.",
+        ],
+        caseStudy: {
+          pair: "White-Box CTrade Pre-Order Gate",
+          assetClass: "Systems",
+          session: "24x5 Automated MQL5 Execution Loop",
+          setup: "Multi-Gate Order Routing Architecture",
+          entry: "Check Spread <= MaxSpreadPts -> Check StopsLevel -> Check DailyLoss <= 2% -> PositionOpen()",
+          stopLoss: "Mandatory non-zero SL attached atomically on every OrderSend packet",
+          target: "Deterministic 0% unhandled Error 10016 / 10018 rejections",
+          rr: "100% Auditable Source Logic",
+          walkthrough: "White-box engineering guarantees you own 100% of transparent rules: every trade opens with explicit MagicNumber, ATR-normalized Stop Loss checked against broker SYMBOL_TRADE_STOPS_LEVEL, and hard equity locks—zero black-box illusions.",
+          visualLevels: [25, 35, 45, 55, 65, 75, 85, 95],
+        },
+        content: `### 1. Deterministic White-Box MQL5 Engineering Standards
+Prohibited black-box bots hide unconstrained grid/martingale logic behind compiled binaries. **Bespoke White-Box Algo Engineering** specifies every operational gate clearly in auditable source code before deployment:
+- **Strategy Namespacing (\`MagicNumber\`):** Assign each strategy leg a dedicated integer ID so position scans never modify manual tickets or peer Expert Advisors.
+- **Stop-Level & Spread Validation:** Validate \`SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) <= InpMaxSpreadPoints\` and confirm Stop Loss / Take Profit distance satisfies \`SYMBOL_TRADE_STOPS_LEVEL\` prior to invoking \`CTrade::PositionOpen()\`.
+- **Margin Buffer Check:** Query \`AccountInfoDouble(ACCOUNT_MARGIN_FREE)\` before transmission to avoid off-quotes and partial rejections under high leverage.`,
+        qaPrompt: "Why must every automated EA enforce both a unique MagicNumber and pre-order MaxSpread check?",
+        qaAnswer: "MagicNumbers prevent EAs from interfering with other strategies or manual trades, while MaxSpread halts fills during illiquid rollover spikes and wide-spread news releases.",
         references: [
           {
             title: "IFXTrades Bespoke White-Box Algo Engineering Specs",
             source: "IFXTrades Engineering",
             url: "https://www.ifxtrades.com/algorithms",
+          },
+          {
+            title: "IFXTrades Automated Strategy Prop Risk Auditor",
+            source: "IFXTrades Risk Tools",
+            url: "https://www.ifxtrades.com/auditor",
           },
         ],
         mcqs: [
@@ -956,18 +1335,43 @@ Every custom white-box MQL5 Expert Advisor should enforce deterministic pre-trad
         id: "t5-l2",
         courseCode: "FIN-502",
         facultyChair: "MQL5 & Zero-Password IPC Chair",
-        title: "Zero-Password Named-Pipe & Webhook Tradebook Sync",
+        title: "Zero-Password Webhook & Python Investor Bridge Architecture",
         duration: "100 min",
-        summary: "Streaming closed deal fills from MT5 or Crypto APIs into IFX Tradebook using scoped read-only tokens without password custody.",
-        content: `### 1. Zero-Custody Telemetry Ingestion
-Use outbound scoped webhook tokens (\`X-IFX-Token\`) or read-only investor keys inside MT5 \`OnTradeTransaction()\` to stream realized deal telemetry securely into \`/api/journal\`. Neither servers nor dashboards ever need master trading authority or withdrawal rights.`,
-        qaPrompt: "Why is token-based outbound push safer than sharing broker passwords?",
-        qaAnswer: "The server never holds account credentials and cannot place or modify orders on your broker account.",
+        summary: "Streaming closed deal fills from MT5 OnTradeTransaction() or Python scripts into IFX Tradebook using HMAC-signed tokens with zero custody.",
+        visualBannerUrl: "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+        keyTakeaways: [
+          "Outbound scoped sync tokens (X-IFX-Sync-Token) never possess trade execution or fund withdrawal rights.",
+          "MT5 OnTradeTransaction() captures DEAL_ENTRY_OUT closes instantaneously with microsecond precision.",
+          "Idempotent deduplication keys (user_id, account_id, ticket_number) guarantee network retries never double-count trades.",
+        ],
+        caseStudy: {
+          pair: "Zero-Custody MT5 -> Tradebook Pro Live Pipe",
+          assetClass: "Systems",
+          session: "Real-Time Closed Deal Streaming",
+          setup: "OnTradeTransaction() -> HTTPS POST /api/journal/push-trade",
+          entry: "Attach IFXTradesGateway.mq5 -> Insert Personal HMAC Sync Token",
+          stopLoss: "Zero Master Broker Password Stored or Transmitted",
+          target: "Instant Cloud Equity, MAE/MFE & Playbook Attribution",
+          rr: "SHA-256 Tamper-Proof Record",
+          walkthrough: "Whenever MT5 records DEAL_ENTRY_OUT inside OnTradeTransaction(), the EA packs symbol, fill price, SL/TP, commission, swap, and MAE/MFE into JSON and sends it via TLS WebRequest to /api/journal/push-trade, creating an auditable ledger automatically.",
+          visualLevels: [32, 42, 54, 60, 72, 80, 88, 96],
+        },
+        content: `### 1. Zero-Custody Telemetry Ingestion Pipeline
+Legacy journal services forced traders to hand over raw account credentials or pay monthly VPS fees. Modern institutional desks enforce **Zero-Custody Scoped Ingestion**:
+- **Scoped HMAC Tokens:** Generated natively inside [Tradebook Sync & Webhook](/journal?tab=import). Tokens grant write-only analytics ingestion into your ledger—zero ability to open, close, or touch broker funds.
+- **Real-Time Deal Hook:** MT5's \`OnTradeTransaction()\` fires automatically on every \`DEAL_ENTRY_OUT\` execution, posting exact spread, slippage, and closed P&L straight into your cloud database with idempotent ticket deduplication.`,
+        qaPrompt: "Why is outbound HMAC token webhook streaming vastly safer than handing broker credentials to a cloud platform?",
+        qaAnswer: "Scoped webhook tokens operate under strict zero-custody architecture—neither servers nor tokens can open, modify, or withdraw funds from your broker account.",
         references: [
           {
             title: "IFXTrades Tradebook Pro Read-Only Sync Architecture",
             source: "IFXTrades Engineering",
-            url: "https://www.ifxtrades.com/journal",
+            url: "https://www.ifxtrades.com/journal?tab=import",
+          },
+          {
+            title: "MetaTrader 5 OnTradeTransaction Event Reference",
+            source: "MQL5 Documentation",
+            url: "https://www.mql5.com/en/docs/eventhandlers/ontradetransaction",
           },
         ],
         mcqs: [
@@ -998,18 +1402,44 @@ Use outbound scoped webhook tokens (\`X-IFX-Token\`) or read-only investor keys 
         id: "t5-l3",
         courseCode: "FIN-503",
         facultyChair: "MQL5 & Zero-Password IPC Chair",
-        title: "Automated Macro Kill-Switch Integration",
+        title: "Automated Macro Kill-Switch & Calendar Polling Integration",
         duration: "100 min",
-        summary: "Polling economic release schedules programmatically to pause new algorithmic entries across CPI, NFP, and FOMC windows.",
-        content: `### 1. News-Gate Governance for Live Algos
-Poll \`/api/intelligence/calendar\` asynchronously on timer ticks to read upcoming High-Impact USD/EUR/GBP releases. Suspend new market/pending entries \`T-15m\` prior through \`T+10m\` post-release while preserving pre-defined hard stops on existing swing tickets according to your written spec.`,
-        qaPrompt: "Should open positions always be closed before news, or only new entries paused?",
-        qaAnswer: "That depends on whether the strategy is swing-based with wide ATR stops or intraday scalping; both rules must be explicit in the spec.",
+        summary: "Polling economic release schedules programmatically via /api/intelligence/calendar to pause algorithmic entries cleanly across CPI, NFP, and FOMC windows.",
+        visualBannerUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+        keyTakeaways: [
+          "High-impact Tier-1 news spreads blow through intraday scalping targets within 200ms of headline release.",
+          "Explicit strategy specs distinguish between pausing new entries (T-15m to T+10m) vs managing wide-ATR swing positions.",
+          "Always fail safe: if the calendar endpoint drops briefly, keep MaxSpread + risk-budget gates armed cleanly.",
+        ],
+        caseStudy: {
+          pair: "Automated USD CPI T-15m Algo Lockout",
+          assetClass: "Systems",
+          session: "US CPI Release Day (13:15-13:40 UTC Lock Window)",
+          setup: "Calendar Feed -> Entry Gate Lockout -> Spread Normalization Resume",
+          entry: "EA polls /api/intelligence/calendar every 15 min on OnTimer()",
+          stopLoss: "Pause new market/pending orders at 13:15 UTC; keep existing SL untouched",
+          target: "Resume once 13:40 UTC passes AND spread < 1.2 pips on EUR/USD",
+          rr: "Prevents Multi-Pip Slippage Loss",
+          walkthrough: "Instead of gambling intraday scalps into 13:30 UTC CPI spread explosions, polling /api/intelligence/calendar programmatically engages NEWS_LOCKOUT at T-15m and cleanly re-arms strategies 10 minutes after spreads settle back to raw ECN depth.",
+          visualLevels: [70, 74, 22, 18, 20, 68, 76, 82],
+        },
+        content: `### 1. News-Gate Governance for White-Box Systems
+Every production strategy tested via **IFX Risk Auditor** (\`/auditor\`) verifies whether the logic respects macro event risk. Integrate live macro lockouts in three crisp clauses:
+1. **Asynchronous Polling:** Query \`/api/intelligence/calendar\` every 15 minutes inside \`OnTimer()\` caching upcoming \`HIGH\` impact releases for base & quote currencies.
+2. **Pre-Release Blackout (\`T-15m\` to \`T+10m\`):** Halt all new market or pending order entries for intraday systems before \`CPI\`, \`NFP\`, and \`FOMC / ECB / BoE\`.
+3. **Fail-Closed Fallbacks:** If network latency delays calendar sync, preserve \`MaxSpread\` caps and personal daily loss locks so algorithms never run exposed blindly.`,
+        qaPrompt: "Should open swing positions always be force-closed before Tier-1 news, or just new tight-stop intraday entries paused?",
+        qaAnswer: "It depends strictly on the written strategy specification: intraday scalpers halt new entries T-15m before high-impact news, whereas wide-ATR macro swings preserve pre-defined hard stops.",
         references: [
           {
             title: "IFXTrades Live Economic Calendar & Release Impact Matrix",
             source: "IFXTrades Market Intelligence",
             url: "https://www.ifxtrades.com/calendar",
+          },
+          {
+            title: "IFXTrades Custom MQL5 & Python Desk Request",
+            source: "IFXTrades Algorithms",
+            url: "https://www.ifxtrades.com/algorithms",
           },
         ],
         mcqs: [

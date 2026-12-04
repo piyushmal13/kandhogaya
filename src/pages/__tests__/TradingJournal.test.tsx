@@ -122,9 +122,14 @@ describe("TradingJournal manual trade workflows", () => {
     expect(screen.getAllByTestId("equity-drawdown-chart")).toHaveLength(1);
   });
 
-  it("enforces strict 2-trade demo limit and shows interactive outside Pro preview when unsubscribed", async () => {
+  it("enforces strict 5-trade free starter limit and shows interactive outside Pro preview when unsubscribed", async () => {
     authState.userProfile = { isPro: false };
-    await setup([trade, { ...trade, id: "trade-2", ticket: "1002" }]);
+    const fiveTrades = Array.from({ length: 5 }, (_, idx) => ({
+      ...trade,
+      id: `trade-${idx + 1}`,
+      ticket: `100${idx + 1}`,
+    }));
+    await setup(fiveTrades);
     fireEvent.click(screen.getByRole("button", { name: /Equity & Drawdown Analytics/ }));
     expect(screen.queryByTestId("equity-drawdown-chart")).not.toBeInTheDocument();
     expect(screen.getByText(/Pro Equity Curve, MAE\/MFE Optimizer & Killzone Edge Matrix/i)).toBeInTheDocument();

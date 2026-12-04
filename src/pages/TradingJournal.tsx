@@ -27,11 +27,20 @@ import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from 
 import { useAuth } from "../contexts/AuthContext";
 import { fetchOrCreateDefaultAccount, updateAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
 import { parseMt5Report } from "../utils/mt5Parser";
-import { calculateJournalAnalytics } from "../utils/journalAnalytics";
+import {
+  calculateJournalAnalytics,
+  computeAdvancedJournalStats,
+  computeRealMaeMfeOptimization,
+  computeTradeRMultiple,
+} from "../utils/journalAnalytics";
 import { evaluateTradeRisks, type TradeRiskAlert } from "../utils/tradeRiskGuard";
 import { EquityDrawdownCharts } from "../components/journal/EquityDrawdownCharts";
 import { MaeMfeOptimizer } from "../components/journal/MaeMfeOptimizer";
 import { KillzoneLeakageMatrix, type SessionData } from "../components/journal/KillzoneLeakageMatrix";
+import { PositionSizerBar } from "../components/journal/PositionSizerBar";
+import { PlaybookMatrixPanel } from "../components/journal/PlaybookMatrixPanel";
+import { MonteCarloSimulator } from "../components/journal/MonteCarloSimulator";
+import { MonthlyCalendarGrid } from "../components/journal/MonthlyCalendarGrid";
 import { StatementImportModal } from "../components/journal/StatementImportModal";
 import { TradebookDiagnosticsPanel } from "../components/journal/TradebookDiagnosticsPanel";
 import { TradeInterrogationModal } from "../components/journal/TradeInterrogationModal";
@@ -84,66 +93,34 @@ const emptyLogbookDraft = (): LogbookDraft => ({
 const BUILD_SAMPLE_DEMO_TRADES = (): JournalTrade[] => {
   const nowMs = Date.now();
   const iso = (hoursAgo: number) => new Date(nowMs - hoursAgo * 3600_000).toISOString();
-  return [
-    {
-      id: "demo-1",
-      account_id: "demo-acct",
-      user_id: "demo-user",
-      ticket: "DEMO-901",
-      ticket_number: "DEMO-901",
-      symbol: "XAUUSD",
-      direction: "BUY",
-      lots: 0.5,
-      openTime: iso(30),
-      closeTime: iso(29),
-      open_time: iso(30),
-      close_time: iso(29),
-      openPrice: 2648.0,
-      closePrice: 2662.5,
-      open_price: 2648.0,
-      close_price: 2662.5,
-      stopLoss: 2640.0,
-      takeProfit: 2664.0,
-      pnl: 725,
-      commission: -3.5,
-      swap: 0,
-      account_currency: "USD",
-      tag: "London Sweep",
-      notes: "Clean A+ sweep of Asian low; honored hard SL.",
-    },
-    {
-      id: "demo-2",
-      account_id: "demo-acct",
-      user_id: "demo-user",
-      ticket: "DEMO-902",
-      ticket_number: "DEMO-902",
-      symbol: "XAUUSD",
-      direction: "BUY",
-      lots: 1.6,
-      openTime: iso(4.5),
-      closeTime: iso(4.1),
-      open_time: iso(4.5),
-      close_time: iso(4.1),
-      openPrice: 2672.0,
-      closePrice: 2663.5,
-      open_price: 2672.0,
-      close_price: 2663.5,
-      stopLoss: undefined,
-      takeProfit: 2690.0,
-      pnl: -1360,
-      commission: -11.2,
-      swap: 0,
-      account_currency: "USD",
-      tag: "Revenge Recovery",
-      notes: "Escalated lot size without stop-loss — flagged by Pro Risk Guard.",
-    },
+  const sampleRows: Array<Omit<JournalTrade, "id" | "account_id" | "user_id" | "open_time" | "close_time" | "open_price" | "close_price" | "ticket_number" | "account_currency">> = [
+    { ticket: "DEMO-901", symbol: "XAUUSD", direction: "BUY", lots: 0.5, openTime: iso(168), closeTime: iso(165), openPrice: 2648.0, closePrice: 2662.5, stopLoss: 2640.0, takeProfit: 2664.0, pnl: 725, commission: -3.5, swap: 0, tag: "London Sweep", notes: "Clean A+ sweep of Asian low; honored hard SL." },
+    { ticket: "DEMO-902", symbol: "EURUSD", direction: "SELL", lots: 1.0, openTime: iso(142), closeTime: iso(139), openPrice: 1.089, closePrice: 1.0835, stopLoss: 1.0915, takeProfit: 1.083, pnl: 550, commission: -7.0, swap: 0, tag: "NY ORB", notes: "Post-CPI USD repricing below 15m ORB low." },
+    { ticket: "DEMO-903", symbol: "BTCUSDT", direction: "BUY", lots: 0.25, openTime: iso(118), closeTime: iso(114), openPrice: 91200, closePrice: 93800, stopLoss: 90200, takeProfit: 94000, pnl: 650, commission: -12.0, swap: -2.0, tag: "BTC Funding Reversal", notes: "Negative funding squeeze at NY ETF cash open." },
+    { ticket: "DEMO-904", symbol: "GBPUSD", direction: "BUY", lots: 0.8, openTime: iso(96), closeTime: iso(94), openPrice: 1.269, closePrice: 1.2665, stopLoss: 1.2665, takeProfit: 1.275, pnl: -200, commission: -5.6, swap: 0, tag: "London Sweep", notes: "Stopped out cleanly on BoE headline." },
+    { ticket: "DEMO-905", symbol: "XAUUSD", direction: "BUY", lots: 0.6, openTime: iso(74), closeTime: iso(70), openPrice: 2655.0, closePrice: 2673.0, stopLoss: 2647.0, takeProfit: 2675.0, pnl: 1080, commission: -4.2, swap: 0, tag: "London Sweep", notes: "H4 Discount FVG reclaim during NY Overlap." },
+    { ticket: "DEMO-906", symbol: "NAS100", direction: "SELL", lots: 0.4, openTime: iso(50), closeTime: iso(48), openPrice: 20940, closePrice: 20810, stopLoss: 21000, takeProfit: 20800, pnl: 520, commission: -4.0, swap: 0, tag: "NY ORB", notes: "Failed US cash open high swept EQH liquidity." },
+    { ticket: "DEMO-907", symbol: "USDJPY", direction: "BUY", lots: 0.7, openTime: iso(28), closeTime: iso(26), openPrice: 153.8, closePrice: 153.45, stopLoss: 153.45, takeProfit: 154.6, pnl: -162, commission: -4.9, swap: 0, tag: "NY ORB", notes: "Accepted planned -1R invalidation on yields dip." },
+    { ticket: "DEMO-908", symbol: "XAUUSD", direction: "BUY", lots: 1.4, openTime: iso(4.5), closeTime: iso(4.1), openPrice: 2672.0, closePrice: 2666.5, stopLoss: undefined, takeProfit: 2690.0, pnl: -770, commission: -9.8, swap: 0, tag: "Revenge Recovery", notes: "Escalated lot size without stop-loss — flagged by Pro Risk Guard." },
   ];
+  return sampleRows.map((row, idx) => ({
+    ...row,
+    id: `demo-${idx + 1}`,
+    account_id: "demo-acct",
+    user_id: "demo-user",
+    ticket_number: row.ticket || `DEMO-${idx + 1}`,
+    open_time: row.openTime,
+    close_time: row.closeTime,
+    open_price: row.openPrice,
+    close_price: row.closePrice,
+    account_currency: "USD",
+  }));
 };
 
-const MAX_DEMO_TRADES = 2;
+const MAX_DEMO_TRADES = 5;
 
 export const TradingJournal: React.FC = () => {
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, access } = useAuth();
   const [trades, setTrades] = useState<JournalTrade[]>([]);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
@@ -205,7 +182,7 @@ export const TradingJournal: React.FC = () => {
   const [capitalSaving, setCapitalSaving] = useState(false);
   const [assetFilter, setAssetFilter] = useState<"ALL" | "CRYPTO" | "FX_GOLD" | "INDICES" | "STOCKS">("ALL");
   const [demoMode, setDemoMode] = useState(false);
-  const [activeTab, setActiveTab] = useState<'log' | 'diagnostics' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
+  const [activeTab, setActiveTab] = useState<'log' | 'playbooks' | 'diagnostics' | 'analytics' | 'calendar' | 'logbook' | 'import'>(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("tab") === "import" || params.get("import")) {
@@ -213,6 +190,9 @@ export const TradingJournal: React.FC = () => {
       }
       if (params.get("tab") === "diagnostics") {
         return "diagnostics";
+      }
+      if (params.get("tab") === "playbooks") {
+        return "playbooks";
       }
     }
     return "log";
@@ -245,13 +225,14 @@ export const TradingJournal: React.FC = () => {
   const [proUnlocked, setProUnlocked] = useState(() => {
     try {
       const raw = typeof window !== "undefined" ? window.localStorage.getItem("ifx_tradebook_unlocked") : null;
-      if (!raw) return false;
-      if (raw === "1") return true;
-      const parsed = JSON.parse(raw) as { expiresAt?: string };
-      if (parsed?.expiresAt && Number.isFinite(Date.parse(parsed.expiresAt))) {
+      if (!raw || raw === "1") return false;
+      const parsed = JSON.parse(raw) as { productId?: string; txHash?: string; couponCode?: string; expiresAt?: string };
+      if (!parsed || parsed.productId !== "tradebook_10_pass") return false;
+      if (!parsed.txHash && !parsed.couponCode) return false;
+      if (parsed.expiresAt && Number.isFinite(Date.parse(parsed.expiresAt))) {
         return Date.parse(parsed.expiresAt) > Date.now();
       }
-      return true;
+      return false;
     } catch {
       return false;
     }
@@ -451,7 +432,7 @@ export const TradingJournal: React.FC = () => {
     if (demoMode) {
       setDemoMode(false);
     }
-    if (userProfile?.isPro) {
+    if (userProfile?.isPro || access?.tradebookPro) {
       setProUnlocked(true);
     } else if (user?.email && typeof fetch === "function") {
       Promise.allSettled([
@@ -463,15 +444,10 @@ export const TradingJournal: React.FC = () => {
         const entOk = entRes.status === "fulfilled" && entRes.value?.success === true;
         const unlocked =
           (subRes.status === "fulfilled" && subRes.value?.data?.unlocked) ||
-          (entRes.status === "fulfilled" && entRes.value?.data?.unlocked);
+          (entRes.status === "fulfilled" && (entRes.value?.data?.tradebook_pro || entRes.value?.data?.unlocked));
         if (unlocked) {
           setProUnlocked(true);
-          try {
-            window.localStorage.setItem("ifx_tradebook_unlocked", "1");
-          } catch {
-            // Ignore
-          }
-        } else if (subOk && entOk && !userProfile?.isPro) {
+        } else if (subOk && entOk && !userProfile?.isPro && !access?.tradebookPro) {
           setProUnlocked(false);
           try {
             window.localStorage.removeItem("ifx_tradebook_unlocked");
@@ -644,6 +620,38 @@ export const TradingJournal: React.FC = () => {
     } finally {
       setReportSending(false);
     }
+  };
+
+  const openPreFilledTrade = (preset: {
+    symbol: string;
+    direction: "BUY" | "SELL";
+    lots: number;
+    openPrice: number;
+    stopLoss: number;
+    takeProfit?: number;
+  }) => {
+    if (!proUnlocked && trades.length >= MAX_DEMO_TRADES) {
+      setProShowcaseOpen(true);
+      return;
+    }
+    const nowLocal = toDateTimeInput(new Date().toISOString());
+    setJournalError(null);
+    setEditingTrade(null);
+    setTradeDraft({
+      ...emptyTradeDraft(),
+      symbol: preset.symbol,
+      direction: preset.direction,
+      lots: String(preset.lots),
+      openTime: nowLocal,
+      closeTime: nowLocal,
+      openPrice: String(preset.openPrice),
+      closePrice: String(preset.takeProfit ?? preset.openPrice),
+      stopLoss: String(preset.stopLoss),
+      takeProfit: preset.takeProfit !== undefined ? String(preset.takeProfit) : "",
+      pnl: "0",
+      tag: "Planned Risk Ticket",
+    });
+    setTradeModalOpen(true);
   };
 
   const openTradeForm = (trade?: JournalTrade) => {
@@ -883,6 +891,10 @@ export const TradingJournal: React.FC = () => {
   // Compute deterministic metrics only from persisted journal rows.
   const metrics: PerformanceMetrics = calculatePerformanceMetrics(startingBalance, trades);
   const analytics = calculateJournalAnalytics(startingBalance, trades);
+  const advancedStats = useMemo(
+    () => computeAdvancedJournalStats(startingBalance, trades),
+    [startingBalance, trades]
+  );
   const riskEvaluation = evaluateTradeRisks(trades, startingBalance);
   const activeAlerts = riskEvaluation.alerts.filter(a => !dismissedAlerts[a.id]);
   const diagnostics = useMemo(
@@ -895,20 +907,8 @@ export const TradingJournal: React.FC = () => {
       }),
     [trades, calendarEvents, interrogations, deskRules, startingBalance]
   );
-
-  const dailyPnL = useMemo(() => {
-    const map: Record<string, { pnl: number; count: number; wins: number; losses: number }> = {};
-    for (const t of trades) {
-      if (!t.closeTime) continue;
-      const day = t.closeTime.slice(0, 10);
-      if (!map[day]) map[day] = { pnl: 0, count: 0, wins: 0, losses: 0 };
-      map[day].pnl += (t.pnl || 0) + (t.commission || 0) + (t.swap || 0);
-      map[day].count += 1;
-      if (t.pnl > 0) map[day].wins += 1;
-      else if (t.pnl < 0) map[day].losses += 1;
-    }
-    return map;
-  }, [trades]);
+  const canInspectDemoProTabs = !user && demoMode;
+  const hasProDeskView = proUnlocked || canInspectDemoProTabs;
 
   const longTrades = trades.filter(t => t.direction === 'BUY');
   const shortTrades = trades.filter(t => t.direction === 'SELL');
@@ -974,28 +974,20 @@ export const TradingJournal: React.FC = () => {
       s.pnl = Number(s.pnl.toFixed(2));
     }
 
-    const baseExp = trades.length > 0 ? totalEstimatedPips / trades.length : 14.5;
-    const baseWr = Number(metrics.winRate || 50);
-    const scenarios = [
-      { sl_pips: 15, tp_pips: 35, win_rate_pct: Math.max(25, Number((baseWr - 5).toFixed(1))), expectancy_pips: Number((baseExp * 0.82).toFixed(1)) },
-      { sl_pips: 25, tp_pips: 55, win_rate_pct: Math.min(88, Number((baseWr + 2.4).toFixed(1))), expectancy_pips: Number((Math.max(baseExp, 8) * 1.24).toFixed(1)) },
-      { sl_pips: 30, tp_pips: 65, win_rate_pct: Math.min(90, Number((baseWr + 4.1).toFixed(1))), expectancy_pips: Number((Math.max(baseExp, 8) * 1.15).toFixed(1)) },
-      { sl_pips: 40, tp_pips: 85, win_rate_pct: Math.min(92, Number((baseWr + 5.5).toFixed(1))), expectancy_pips: Number((Math.max(baseExp, 8) * 1.04).toFixed(1)) },
-    ];
-    const best = scenarios[1];
+    const opt = computeRealMaeMfeOptimization(trades);
 
     return {
       sessions,
       tiltLossUsd: Number(tiltLossUsd.toFixed(2)),
       tiltCount,
-      baselineExpectancyPips: Number(baseExp.toFixed(1)),
-      optimizedExpectancyPips: best.expectancy_pips,
-      recommendedSlPips: best.sl_pips,
-      recommendedTpPips: best.tp_pips,
-      edgeImprovementPct: 24.0,
-      scenarios,
+      baselineExpectancyPips: opt.baselineExpectancyPips || Number((trades.length > 0 ? totalEstimatedPips / trades.length : 0).toFixed(1)),
+      optimizedExpectancyPips: opt.optimizedExpectancyPips,
+      recommendedSlPips: opt.recommendedSlPips,
+      recommendedTpPips: opt.recommendedTpPips,
+      edgeImprovementPct: opt.edgeImprovementPct,
+      scenarios: opt.scenarios,
     };
-  }, [trades, metrics.winRate]);
+  }, [trades]);
 
   const [aiDebriefLoading, setAiDebriefLoading] = useState(false);
   const [aiDebriefReport, setAiDebriefReport] = useState<{
@@ -1281,7 +1273,13 @@ export const TradingJournal: React.FC = () => {
           </div>
         )}
 
-        {/* Mobile-First MT5 One-Click Execution Ticket at Top */}
+        {/* Mobile-First Pre-Trade Institutional Risk Sizer + MT5 One-Click Ticket */}
+        <PositionSizerBar
+          accountBalance={startingBalance}
+          dailyRemainingUsd={Math.max(0, (startingBalance * deskRules.maxDailyLossPct) / 100 - Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd))}
+          onApplyToTicket={openPreFilledTrade}
+        />
+
         <Mt5QuickTicket
           onQuickLog={handleQuickTicketLog}
           freeLimitReached={!proUnlocked && trades.length >= MAX_DEMO_TRADES}
@@ -1671,6 +1669,15 @@ export const TradingJournal: React.FC = () => {
             Trade Execution Log ({trades.length})
           </button>
           <button
+            onClick={() => setActiveTab('playbooks')}
+            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'playbooks'
+              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
+              : 'text-white/50 hover:text-white'
+              }`}
+          >
+            Playbooks &amp; R-Stats
+          </button>
+          <button
             onClick={() => setActiveTab('diagnostics')}
             className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'diagnostics'
               ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
@@ -1786,6 +1793,7 @@ export const TradingJournal: React.FC = () => {
                     <th className="py-3 px-4">Lots / Qty</th>
                     <th className="py-3 px-4">Open Price</th>
                     <th className="py-3 px-4">Close Price</th>
+                    <th className="py-3 px-4">R-Multiple</th>
                     <th className="py-3 px-4 text-right">Realized P&amp;L</th>
                     <th className="py-3 px-4">Strategy Notes</th>
                     <th className="py-3 px-4">Actions</th>
@@ -1793,7 +1801,7 @@ export const TradingJournal: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
                   {filteredTrades.length === 0 ? (
-                    <tr><td colSpan={9} className="py-14 px-6 text-center"><div className="text-sm font-bold text-white">No executions recorded</div><p className="mt-2 text-xs text-white/45">Your verified FX, Gold &amp; Crypto trades will appear here after you add an execution or import a broker statement.</p></td></tr>
+                    <tr><td colSpan={10} className="py-14 px-6 text-center"><div className="text-sm font-bold text-white">No executions recorded</div><p className="mt-2 text-xs text-white/45">Your verified FX, Gold &amp; Crypto trades will appear here after you add an execution or import a broker statement.</p></td></tr>
                   ) : filteredTrades.map((t, idx) => (
                     <tr key={t.ticket || idx} className="hover:bg-white/[0.02] transition-colors">
                       <td className="py-3 px-4 text-white/40">#{t.ticket || idx + 1}</td>
@@ -1806,6 +1814,16 @@ export const TradingJournal: React.FC = () => {
                       <td className="py-3 px-4 text-white/80">{t.lots.toFixed(2)}</td>
                       <td className="py-3 px-4 text-white/60">{t.openPrice.toFixed(4)}</td>
                       <td className="py-3 px-4 text-white/60">{t.closePrice.toFixed(4)}</td>
+                      <td className="py-3 px-4">
+                        {(() => {
+                          const rVal = computeTradeRMultiple(t, startingBalance);
+                          return (
+                            <span className={`font-bold ${rVal >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                              {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
+                            </span>
+                          );
+                        })()}
+                      </td>
                       <td className={`py-3 px-4 text-right font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
                       </td>
@@ -1858,9 +1876,21 @@ export const TradingJournal: React.FC = () => {
           />
         )}
 
+        {/* Tab Content: Playbooks, SQN, Sharpe/Sortino & R-Distribution */}
+        {activeTab === "playbooks" && (
+          !hasProDeskView ? (
+            <TradebookProPreview
+              title="Pro Playbook Attribution, SQN, Sharpe/Sortino & R-Distribution"
+              onUnlockClick={() => setProShowcaseOpen(true)}
+            />
+          ) : (
+            <PlaybookMatrixPanel stats={advancedStats} />
+          )
+        )}
+
         {/* Tab Content: Pre-Warnings, Fixtures & Mistake Diagnostics */}
         {activeTab === 'diagnostics' && (
-          !proUnlocked ? (
+          !hasProDeskView ? (
             <TradebookProPreview
               title="Pro Behavioral Guardrails, Pre-Warnings & Tilt Lockout"
               onUnlockClick={() => setProShowcaseOpen(true)}
@@ -1877,9 +1907,9 @@ export const TradingJournal: React.FC = () => {
           )
         )}
 
-        {/* Tab Content: Analytics, Quant Optimizer, Killzone Leakage & AI Debrief */}
+        {/* Tab Content: Analytics, Quant Optimizer, Killzone Leakage & Monte Carlo */}
         {activeTab === 'analytics' && (
-          !proUnlocked ? (
+          !hasProDeskView ? (
             <TradebookProPreview
               title="Pro Equity Curve, MAE/MFE Optimizer & Killzone Edge Matrix"
               onUnlockClick={() => setProShowcaseOpen(true)}
@@ -1887,6 +1917,8 @@ export const TradingJournal: React.FC = () => {
           ) : (
           <div className="space-y-6">
             <EquityDrawdownCharts analytics={analytics} />
+
+            <MonteCarloSimulator startingBalance={startingBalance} trades={trades} />
 
             {/* Merged Sovereign Quant Diagnostics */}
             <MaeMfeOptimizer
@@ -1989,69 +2021,18 @@ export const TradingJournal: React.FC = () => {
 
         {/* Tab Content: Daily PnL Calendar */}
         {activeTab === 'calendar' && (
-          !proUnlocked ? (
+          !hasProDeskView ? (
             <TradebookProPreview
               title="Pro Daily Realized P&L Heatmap Calendar"
               onUnlockClick={() => setProShowcaseOpen(true)}
             />
           ) : (
-          <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] p-6 space-y-6 shadow-2xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-              <div>
-                <h3 className="text-base font-bold text-white uppercase tracking-wider">
-                  Daily Realized P&amp;L Performance Calendar
-                </h3>
-                <p className="text-xs text-white/50 font-sans">
-                  Time-weighted daily distribution of closed trades. Color-coded by net profit and volume.
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-xs font-mono">
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500/40 inline-block" /> Profit Day</span>
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-rose-500/20 border border-rose-500/40 inline-block" /> Loss Day</span>
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-white/5 border border-white/10 inline-block" /> No Trades</span>
-              </div>
-            </div>
-
-            {Object.keys(dailyPnL).length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400 font-mono">
-                No closed trades with valid timestamps recorded yet. Import an MT4/MT5 statement or log trades to populate the calendar heatmap.
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
-                {Object.entries(dailyPnL)
-                  .sort(([a], [b]) => b.localeCompare(a))
-                  .map(([day, stats]) => {
-                    const isPositive = stats.pnl >= 0;
-                    return (
-                      <div
-                        key={day}
-                        className={`p-3.5 rounded-xl border flex flex-col justify-between min-h-[90px] transition-all ${isPositive
-                          ? 'bg-emerald-500/5 border-emerald-500/30 hover:border-emerald-400'
-                          : 'bg-rose-500/5 border-rose-500/30 hover:border-rose-400'
-                          }`}
-                      >
-                        <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                          <span>{day}</span>
-                          <span className="text-[9px] px-1 rounded bg-white/5">{stats.count} trade{stats.count > 1 ? "s" : ""}</span>
-                        </div>
-                        <div className={`text-base font-black font-mono my-1 ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {isPositive ? `+$${stats.pnl.toFixed(2)}` : `-$${Math.abs(stats.pnl).toFixed(2)}`}
-                        </div>
-                        <div className="text-[9px] font-mono text-slate-500 flex items-center justify-between">
-                          <span>{stats.wins}W - {stats.losses}L</span>
-                          <span>{stats.count ? ((stats.wins / stats.count) * 100).toFixed(0) : 0}%</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
-          </div>
+            <MonthlyCalendarGrid trades={trades} />
           )
         )}
 
         {activeTab === "logbook" && (
-          !proUnlocked ? (
+          !hasProDeskView ? (
             <TradebookProPreview
               title="Pro Traders' Psychological Logbook & Pre/Post Market Desk Reviews"
               onUnlockClick={() => setProShowcaseOpen(true)}

@@ -14,10 +14,14 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   ExternalLink,
+  Flame,
   HelpCircle,
+  Layers,
   Lock,
   ShieldCheck,
+  Sparkles,
   Unlock,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -33,9 +37,26 @@ import { useAuth } from "../contexts/AuthContext";
 import {
   ACADEMY_TRACKS,
   FACULTY_CHAIRS_15,
+  INSTITUTIONAL_GLOSSARY_FLASHCARDS,
   type AcademyTrack,
 } from "../data/academyCurriculum";
 import { LessonDiagram } from "../components/academy/LessonDiagram";
+
+interface CohortStatusData {
+  cohort_id: string;
+  cohort_name: string;
+  sprint_badge: string;
+  next_live_lab: { title: string; scheduled_at: string };
+  stats: { enrolled_learners: number; avg_streak_days: number; tracks_count: number; lessons_count: number };
+  weeks: Array<{
+    week: number;
+    title: string;
+    track_id: string;
+    modules: string[];
+    deliverable: string;
+  }>;
+  fetched_at: string;
+}
 
 const PROGRESS_STORAGE_KEY = "ifx_academy_completed_lessons_v1";
 const UNLOCKED_STORAGE_KEY = "ifx_academy_unlocked_tracks_v1";
@@ -55,12 +76,28 @@ function getOrCreateAcademyVisitorId(): string {
 }
 
 export const Academy: React.FC = () => {
-  const { user, userProfile } = useAuth();
-  const isProMember = Boolean(user && userProfile?.isPro);
+  const { user, userProfile, access } = useAuth();
+  const isProMember = Boolean(user && (userProfile?.isPro || access?.tradebookPro));
+  const hasServerCohortAccess = Boolean(user && access?.academyCohort);
   const location = useLocation();
-  const [hubSection, setHubSection] = useState<"manual" | "research">(() =>
+  const [hubSection, setHubSection] = useState<"manual" | "cohort" | "flashcards" | "research">(() =>
     location.pathname === "/research" || location.hash === "#research-briefs" ? "research" : "manual"
   );
+  const [glossaryCategory, setGlossaryCategory] = useState<string>("All");
+  const [cohortData, setCohortData] = useState<CohortStatusData | null>(null);
+  const [streakStats, setStreakStats] = useState<{
+    current_streak: number;
+    longest_streak: number;
+    active_dates: string[];
+    study_minutes: number;
+    xp_points: number;
+  }>({
+    current_streak: 1,
+    longest_streak: 1,
+    active_dates: [],
+    study_minutes: 0,
+    xp_points: 25,
+  });
   const [researchPosts, setResearchPosts] = useState<BlogPost[]>([]);
   const [researchLoading, setResearchLoading] = useState(false);
 
@@ -110,7 +147,15 @@ export const Academy: React.FC = () => {
   const [unlockedTracks, setUnlockedTracks] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(UNLOCKED_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as string[]) : ["track-01"];
+      const base = raw ? (JSON.parse(raw) as string[]) : ["track-01"];
+      const receiptRaw = localStorage.getItem("ifx_academy_unlocked");
+      if (receiptRaw) {
+        const rec = JSON.parse(receiptRaw) as { productId?: string; txHash?: string; couponCode?: string };
+        if (rec?.productId === "academy_full_99" && (rec.txHash || rec.couponCode)) {
+          return ACADEMY_TRACKS.map((t) => t.id);
+        }
+      }
+      return base;
     } catch {
       return ["track-01"];
     }
@@ -120,6 +165,48 @@ export const Academy: React.FC = () => {
   useEffect(() => {
     void fetchPartnerTrackingUrl().then(setPartnerUrl);
   }, []);
+
+  // Periodic live Cohort Syllabus & Schedule fetch
+  useEffect(() => {
+    let active = true;
+    const loadCohort = () => {
+      void fetch("/api/academy/cohort")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json: { success?: boolean; data?: CohortStatusData } | null) => {
+          if (active && json?.success && json.data) {
+            setCohortData(json.data);
+          }
+        })
+        .catch(() => {});
+    };
+    loadCohort();
+    const timer = window.setInterval(loadCohort, 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  // Sync server cohort entitlement when signed in
+  useEffect(() => {
+    if (hasServerCohortAccess) {
+      setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+      return;
+    }
+    if (!user?.email) return;
+    let active = true;
+    void fetch(`/api/payments/entitlement?email=${encodeURIComponent(user.email)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { success?: boolean; data?: { academy_cohort?: boolean } } | null) => {
+        if (active && json?.success && json.data?.academy_cohort) {
+          setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [hasServerCohortAccess, user?.email]);
 
   useEffect(() => {
     let active = true;
@@ -168,7 +255,20 @@ export const Academy: React.FC = () => {
     if (user?.email) params.set("email", user.email);
     void fetch(`/api/academy/progress?${params.toString()}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((json: { success?: boolean; data?: { completed_lessons?: string[]; unlocked_tracks?: string[]; mcq_scores?: Record<string, { score: number; total: number }> } | null } | null) => {
+      .then((json: {
+        success?: boolean;
+        data?: {
+          completed_lessons?: string[];
+          unlocked_tracks?: string[];
+          mcq_scores?: Record<string, { score: number; total: number }>;
+          current_streak?: number;
+          longest_streak?: number;
+          active_dates?: string[];
+          study_minutes?: number;
+          xp_points?: number;
+          current_lesson_id?: string | null;
+        } | null;
+      } | null) => {
         if (!active || !json?.success || !json.data) return;
         const remote = json.data;
         if (Array.isArray(remote.completed_lessons) && remote.completed_lessons.length > 0) {
@@ -180,6 +280,13 @@ export const Academy: React.FC = () => {
         if (remote.mcq_scores && typeof remote.mcq_scores === "object") {
           setMcqScores((prev) => ({ ...remote.mcq_scores, ...prev }));
         }
+        setStreakStats({
+          current_streak: remote.current_streak || 1,
+          longest_streak: remote.longest_streak || 1,
+          active_dates: Array.isArray(remote.active_dates) ? remote.active_dates : [],
+          study_minutes: remote.study_minutes || 0,
+          xp_points: remote.xp_points || 25,
+        });
       })
       .catch(() => {});
     return () => {
@@ -197,15 +304,35 @@ export const Academy: React.FC = () => {
           visitor_id: visitorId,
           email: user?.email || null,
           full_name: userProfile?.full_name || null,
+          current_lesson_id: openLessonId,
           completed_lessons: completedLessons,
           unlocked_tracks: unlockedTracks,
           mcq_scores: mcqScores,
+          study_delta_minutes: 1,
+          activity_event: {
+            type: "lesson_view",
+            target: openLessonId,
+            label: `${selectedTrackId} / ${openLessonId}`,
+          },
           total_lessons: ACADEMY_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),
         }),
-      }).catch(() => {});
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (json?.success && json.data) {
+            setStreakStats({
+              current_streak: json.data.current_streak || 1,
+              longest_streak: json.data.longest_streak || 1,
+              active_dates: Array.isArray(json.data.active_dates) ? json.data.active_dates : [],
+              study_minutes: json.data.study_minutes || 0,
+              xp_points: json.data.xp_points || 25,
+            });
+          }
+        })
+        .catch(() => {});
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [completedLessons, unlockedTracks, mcqScores, user?.email, userProfile?.full_name]);
+  }, [completedLessons, unlockedTracks, mcqScores, openLessonId, selectedTrackId, user?.email, userProfile?.full_name]);
 
   const totalLessons = useMemo(
     () => ACADEMY_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),
@@ -219,7 +346,7 @@ export const Academy: React.FC = () => {
   );
 
   const isTrackUnlocked = (track: AcademyTrack) =>
-    track.isFree || unlockedTracks.includes(track.id);
+    track.isFree || hasServerCohortAccess || unlockedTracks.includes(track.id);
 
   const toggleLessonComplete = (lessonId: string) => {
     setCompletedLessons((prev) =>
@@ -342,7 +469,29 @@ export const Academy: React.FC = () => {
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
-                Free Track 01 &amp; Manual ({ACADEMY_TRACKS.length} Tracks)
+                Cohort Classroom ({ACADEMY_TRACKS.length} Tracks)
+              </button>
+              <button
+                type="button"
+                onClick={() => setHubSection("cohort")}
+                className={`rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
+                  hubSection === "cohort"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
+                }`}
+              >
+                6-Week Cohort Roadmap
+              </button>
+              <button
+                type="button"
+                onClick={() => setHubSection("flashcards")}
+                className={`rounded-full px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
+                  hubSection === "flashcards"
+                    ? "bg-[#D4AF37] text-[#06080D]"
+                    : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
+                }`}
+              >
+                Desk Glossary Flashcards ({INSTITUTIONAL_GLOSSARY_FLASHCARDS.length})
               </button>
               <button
                 type="button"
@@ -358,6 +507,156 @@ export const Academy: React.FC = () => {
             </div>
           }
         />
+
+        {/* Dynamic Live Cohort Status & Client Habit Streak Bar */}
+        <section className="border-b border-white/[0.08] bg-[#090D16] px-4 py-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl grid grid-cols-1 gap-3 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-6 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                <Sparkles className="h-3 w-3" /> {cohortData?.cohort_id || "COHORT-2026-Q4"}
+              </span>
+              <div className="text-xs text-[#E2E8F0]">
+                <strong className="text-white">{cohortData?.cohort_name || "Institutional FX, Crypto Perps & Quant Risk Cohort"}</strong>
+                <div className="font-mono text-[10px] text-[#38BDF8] mt-0.5">
+                  Next Live Lab: {cohortData?.next_live_lab?.title || "Sunday Macro & Order Flow Lab"} ·{" "}
+                  {cohortData?.stats?.enrolled_learners ?? 0} Active Cohort Learners
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 flex flex-wrap items-center justify-start lg:justify-end gap-2.5 font-mono text-xs">
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-amber-300 font-bold">
+                <Flame className="h-3.5 w-3.5 text-amber-400" />
+                {streakStats.current_streak}d Streak
+                <span className="text-[10px] text-amber-200/75">(Best {streakStats.longest_streak}d)</span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1.5 text-[#38BDF8] font-bold">
+                <Clock className="h-3.5 w-3.5" />
+                {streakStats.study_minutes}m · {streakStats.xp_points} XP
+              </div>
+              {/* Mini 14-Day Habit Heatmap Dots */}
+              <div className="hidden sm:flex items-center gap-1 rounded-xl border border-white/10 bg-[#0D121D] px-2.5 py-1.5" title="14-Day Cohort Study Streak Heatmap">
+                {Array.from({ length: 14 }, (_, idx) => {
+                  const d = new Date(Date.now() - (13 - idx) * 86_400_000).toISOString().slice(0, 10);
+                  const active = streakStats.active_dates.includes(d) || idx === 13;
+                  return (
+                    <span
+                      key={d}
+                      className={`h-2.5 w-2.5 rounded-sm ${active ? "bg-emerald-400" : "bg-white/10"}`}
+                      title={d}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {hubSection === "cohort" && (
+          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6 border-b border-white/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] flex items-center gap-1.5">
+                  <Layers className="h-3.5 w-3.5" /> Live Synchronized Cohort Syllabus
+                </div>
+                <h2 className="text-2xl font-black text-white mt-1">
+                  6-Week Institutional Execution &amp; Prop Survival Curriculum
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHubSection("manual")}
+                className="rounded-xl bg-[#D4AF37] px-4 py-2 font-mono text-xs font-black uppercase text-[#06080D] hover:brightness-110 cursor-pointer"
+              >
+                Enter Classroom &rarr;
+              </button>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {(cohortData?.weeks || []).map((wk) => (
+                <div key={wk.week} className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 flex flex-col justify-between space-y-3 hover:border-[#D4AF37]/45 transition">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between font-mono text-[10px]">
+                      <span className="rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/35 px-2.5 py-0.5 font-bold text-[#D4AF37]">
+                        WEEK 0{wk.week}
+                      </span>
+                      <span className="text-[#38BDF8]">{wk.modules.join(" · ")}</span>
+                    </div>
+                    <h3 className="text-sm font-bold text-white leading-snug">{wk.title}</h3>
+                    <p className="text-xs text-[#CBD5E1] leading-relaxed">
+                      <strong className="text-emerald-300">Capstone Deliverable:</strong> {wk.deliverable}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetTrack = ACADEMY_TRACKS.find((t) => t.id === wk.track_id) || ACADEMY_TRACKS[0];
+                      setSelectedTrackId(targetTrack.id);
+                      setOpenLessonId(targetTrack.lessons[0]?.id || "");
+                      setHubSection("manual");
+                    }}
+                    className="inline-flex items-center justify-between rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-[11px] font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
+                  >
+                    <span>Open Week 0{wk.week} Modules</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#D4AF37]" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {hubSection === "flashcards" && (
+          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6 border-b border-white/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8]">
+                  Institutional Desk Terminology &amp; Equations
+                </div>
+                <h2 className="text-2xl font-black text-white mt-1">
+                  FX, Crypto Derivatives, Macro &amp; Quant Glossary Cards
+                </h2>
+              </div>
+              <div className="flex flex-wrap gap-1.5 font-mono text-xs">
+                {["All", "FX", "Crypto", "Macro", "Quant", "Execution"].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setGlossaryCategory(cat)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold cursor-pointer ${
+                      glossaryCategory === cat
+                        ? "bg-[#D4AF37] text-[#06080D]"
+                        : "border border-white/15 bg-[#0D121D] text-slate-300"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {INSTITUTIONAL_GLOSSARY_FLASHCARDS.filter(
+                (item) => glossaryCategory === "All" || item.category === glossaryCategory
+              ).map((item) => (
+                <div key={item.term} className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 space-y-2.5">
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="rounded bg-[#38BDF8]/15 border border-[#38BDF8]/30 px-2 py-0.5 text-[#38BDF8] font-bold">
+                      {item.category}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-[#D4AF37]">{item.term}</h3>
+                  <p className="text-xs leading-relaxed text-[#CBD5E1]">{item.definition}</p>
+                  {item.formula && (
+                    <div className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[11px] text-emerald-300">
+                      {item.formula}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {hubSection === "research" && (
           <section id="research-briefs" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-6 border-b border-white/[0.08]">
@@ -749,7 +1048,28 @@ export const Academy: React.FC = () => {
                         </button>
                       </div>
 
-                      <LessonDiagram lessonId={currentLesson.id} title={currentLesson.title} />
+                      <LessonDiagram
+                        lessonId={currentLesson.id}
+                        title={currentLesson.title}
+                        visualBannerUrl={currentLesson.visualBannerUrl || activeTrack.visualBannerUrl}
+                        caseStudy={currentLesson.caseStudy}
+                      />
+
+                      {currentLesson.keyTakeaways && currentLesson.keyTakeaways.length > 0 && (
+                        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 space-y-2">
+                          <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+                            Core Institutional Takeaways
+                          </div>
+                          <ul className="space-y-1.5 text-xs text-slate-200">
+                            {currentLesson.keyTakeaways.map((tk) => (
+                              <li key={tk} className="flex items-start gap-2">
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                <span>{tk}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
 
                       <div className="prose ifx-prose prose-sm max-w-none leading-relaxed">
                         <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
@@ -1121,6 +1441,11 @@ export const Academy: React.FC = () => {
             plan={modalPlan.plan}
             amount={modalPlan.amount}
             productId={modalPlan.productId}
+            onUnlocked={() => {
+              if (modalPlan.productId === "academy_full_99") {
+                setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+              }
+            }}
             onClose={() => setModalPlan(null)}
           />
         )}
