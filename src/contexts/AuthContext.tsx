@@ -71,10 +71,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Safety and Optimization Refs
   const isFetchingRef = useRef(false);
   const lastFetchedId = useRef<string | null>(null);
+  const userProfileRef = useRef<UserProfile | null>(null);
   const isMountedRef = useRef(true);
 
+  const withTimeout = <T,>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
+    Promise.race([
+      promise,
+      new Promise<T>((resolve) => {
+        setTimeout(() => resolve(fallback), ms);
+      }),
+    ]);
+
     const fetchUserProfile = useCallback(async (userId: string, email?: string) => {
-      if (isFetchingRef.current || (lastFetchedId.current === userId && userProfile)) return;
+      if (isFetchingRef.current || (lastFetchedId.current === userId && userProfileRef.current)) return;
 
       isFetchingRef.current = true;
       lastFetchedId.current = userId;
@@ -87,17 +96,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         ]);
         const cachedProfile = await getCachedItem<UserProfile>('profile_cache');
         if (cachedProfile?.id === userId && isMountedRef.current) {
+           userProfileRef.current = cachedProfile;
            setUserProfile(cachedProfile);
            // Hydrate entitlements for access engine
            const curEnts = (await getCachedItem<Entitlement[]>('entitlements_cache')) ?? [];
            setEntitlements(curEnts);
         }
 
-        const [userRes, entitlementRes, sessionData] = await Promise.all([
-          supabase.from("users").select("id, email, full_name, role, referred_by, avatar_url").eq("id", userId).maybeSingle(),
-          supabase.from("user_entitlements").select("id, user_id, product_id, active, expires_at").eq("user_id", userId),
-          supabase.auth.getSession()
-        ]);
+        const [userRes, entitlementRes, sessionData] = await withTimeout(
+          Promise.all([
+            supabase.from("users").select("id, email, full_name, role, referred_by, avatar_url").eq("id", userId).maybeSingle(),
+            supabase.from("user_entitlements").select("id, user_id, product_id, active, expires_at").eq("user_id", userId),
+            supabase.auth.getSession(),
+          ]),
+          4500,
+          [
+            { data: null, error: null },
+            { data: [], error: null },
+            { data: { session: null }, error: null },
+          ] as any
+        );
 
         if (sessionData.error) throw sessionData.error;
         const accessToken = sessionData.data.session?.access_token || "";
@@ -129,8 +147,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             ? { Authorization: `Bearer ${accessToken}` }
             : {};
           const [subRes, admRes] = await Promise.allSettled([
-            fetch(`/api/journal/subscription?email=${encodeURIComponent(resolvedEmail)}`, { headers: authHdr }),
-            fetch("/api/admin/session", { headers: authHdr }),
+            fetch(`/api/journal/subscription?email=${encodeURIComponent(resolvedEmail)}`, {
+              headers: authHdr,
+              signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(4500) : undefined,
+            }),
+            fetch("/api/admin/session", {
+              headers: authHdr,
+              signal: typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(4500) : undefined,
+            }),
           ]);
           if (subRes.status === "fulfilled" && subRes.value.ok) {
             const subJson = await subRes.value.json().catch(() => null);
@@ -165,6 +189,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             isPro: serverProUnlocked || serverAuthorizedAdmin || entitlementData.some(e => e.active),
           };
           
+          userProfileRef.current = profileData;
           setUserProfile(profileData);
           
           // Secure Payload Persistence
@@ -176,7 +201,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (isMountedRef.current) {
           // Fail closed on network, database, session, and cache failures.
           // Never retain a stale elevated client profile after a failed refresh.
-          setUserProfile(createFailClosedProfile(userId, email));
+          const failClosed = createFailClosedProfile(userId, email);
+          userProfileRef.current = failClosed;
+          setUserProfile(failClosed);
           setEntitlements([]);
           lastFetchedId.current = null;
           await removeCachedItem('profile_cache');
@@ -189,16 +216,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
            setSessionReady(true);
         }
       }
-    }, [userProfile]);
+    }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
 
     const initializeAuth = async () => {
-      if (sessionReady && user) return; // Guard against roaming refreshes
-      
       try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        const { data: { session: currentSession } } = await withTimeout(
+          supabase.auth.getSession(),
+          4000,
+          { data: { session: null } } as any
+        );
         
         if (isMountedRef.current) {
           setSession(currentSession);
@@ -216,17 +245,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
           if (currentUser) {
             await fetchUserProfile(currentUser.id, currentUser.email);
-            setSessionReady(true);
-            globalThis.dispatchEvent(new Event("supabase:ready"));
-          } else {
-            setSessionReady(true);
-            globalThis.dispatchEvent(new Event("supabase:ready"));
           }
+          setSessionReady(true);
+          globalThis.dispatchEvent(new Event("supabase:ready"));
         }
       } catch (err) {
         console.error("Auth initialization error:", err);
       } finally {
-        if (isMountedRef.current) setLoading(false);
+        if (isMountedRef.current) {
+          setLoading(false);
+          setSessionReady(true);
+        }
       }
     };
 
@@ -288,10 +317,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
           resolveReferral();
           
-          if (!user) {
-            setUser(newSession.user);
-            setSession(newSession);
-          }
+          setUser(newSession.user);
+          setSession(newSession);
           
           tracker.track("login", { protocol: "institutional" });
           await fetchUserProfile(userId, newSession.user.email || undefined);
@@ -302,7 +329,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setSessionReady(true);
       } else if (event === 'SIGNED_OUT') {
         clearCache();
-        setSessionReady(false);
+        userProfileRef.current = null;
+        setSessionReady(true);
+        setLoading(false);
         setUser(null);
         setSession(null);
         setUserProfile(null);

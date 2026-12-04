@@ -124,16 +124,27 @@ function AdminGate({
     e.preventDefault();
     setLoading(true);
     setErr("");
-    sessionStorage.setItem("ifx_admin_key", key.trim());
-    const res = await adminFetch("/api/admin/session");
-    const json = await res.json().catch(() => null);
-    if (res.ok && json?.data?.authorized) {
-      onAuth();
-    } else {
+    try {
+      sessionStorage.setItem("ifx_admin_key", key.trim());
+      const res = await adminFetch("/api/admin/session", {
+        signal:
+          typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+            ? AbortSignal.timeout(6000)
+            : undefined,
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.data?.authorized) {
+        onAuth();
+      } else {
+        sessionStorage.removeItem("ifx_admin_key");
+        setErr("Invalid secondary admin key - access denied.");
+      }
+    } catch {
       sessionStorage.removeItem("ifx_admin_key");
-      setErr("Invalid secondary admin key - access denied.");
+      setErr("Verification request timed out. Please retry.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -380,27 +391,52 @@ export const Admin: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const verifyCrmSession = useCallback(async () => {
+    const withTimeout = <T,>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
+      Promise.race([
+        promise,
+        new Promise<T>((resolve) => {
+          setTimeout(() => resolve(fallback), ms);
+        }),
+      ]);
+
+    const abortTimeout = (ms: number) =>
+      typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+        ? AbortSignal.timeout(ms)
+        : undefined;
+
     try {
       let liveToken = session?.access_token || "";
       if (!liveToken) {
-        const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+        const { data } = await withTimeout(
+          supabase.auth.getSession().catch(() => ({ data: { session: null } })),
+          3000,
+          { data: { session: null } } as any
+        );
         liveToken = data?.session?.access_token || "";
       }
       if (liveToken) {
         sessionStorage.setItem("ifx_admin_jwt", liveToken);
       }
-      let res = await fetch("/api/admin/session", { headers: getAdminAuthHeaders() });
+      let res = await fetch("/api/admin/session", {
+        headers: getAdminAuthHeaders(),
+        signal: abortTimeout(5500),
+      });
       let json = await res.json().catch(() => null);
 
       // Mobile wake / stale JWT recovery: refresh Supabase session once and retry
       if ((!res.ok || !json?.data?.authorized) && liveToken) {
-        const { data: refreshed } = await supabase.auth
-          .refreshSession()
-          .catch(() => ({ data: { session: null } }));
+        const { data: refreshed } = await withTimeout(
+          supabase.auth.refreshSession().catch(() => ({ data: { session: null } })),
+          3500,
+          { data: { session: null } } as any
+        );
         const freshToken = refreshed?.session?.access_token || "";
         if (freshToken && freshToken !== liveToken) {
           sessionStorage.setItem("ifx_admin_jwt", freshToken);
-          res = await fetch("/api/admin/session", { headers: getAdminAuthHeaders() });
+          res = await fetch("/api/admin/session", {
+            headers: getAdminAuthHeaders(),
+            signal: abortTimeout(5500),
+          });
           json = await res.json().catch(() => null);
         }
       }
@@ -417,15 +453,23 @@ export const Admin: React.FC = () => {
         return;
       }
     } catch {
-      // fall through
+      // fall through to unblock UI cleanly
     }
     setSessionInfo((prev) => ({ ...prev, checked: true, authorized: false }));
   }, [session?.access_token]);
 
   useEffect(() => {
-    if (!sessionReady) return;
     void verifyCrmSession();
   }, [verifyCrmSession, user?.email, sessionReady]);
+
+  // Safety fail-open guard: never allow infinite "Verifying CRM credentials..." spinner
+  useEffect(() => {
+    if (sessionInfo.checked) return;
+    const timer = window.setTimeout(() => {
+      setSessionInfo((prev) => (prev.checked ? prev : { ...prev, checked: true }));
+    }, 6500);
+    return () => window.clearTimeout(timer);
+  }, [sessionInfo.checked]);
 
   const load = async (t: Tab) => {
     setLoading(true);
