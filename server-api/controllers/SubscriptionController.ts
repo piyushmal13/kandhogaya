@@ -5,7 +5,7 @@ import { logger } from "../config";
 import { getOwnerEmail, verifyCrmEndpointAccess } from "../utils/crmAccess";
 import { extractRequestContext } from "../utils/requestContext";
 import { captureLead } from "../services/leadIntakeService";
-import { crmCouponsOffload, ensureOffloadSchema, getOffloadClient, getOffloadDb } from "../../src/lib/db/client";
+import { crmCouponsOffload, ensureOffloadSchema, getOffloadClient, getOffloadDb, isTursoConfigured } from "../../src/lib/db/client";
 import { recordServerTelemetry } from "./TelemetryController";
 
 export interface CouponRecord {
@@ -66,6 +66,21 @@ function isCouponValid(c: CouponRecord): boolean {
 }
 
 async function listAllCoupons(): Promise<CouponRecord[]> {
+  if (isTursoConfigured()) {
+    try {
+      await ensureOffloadSchema();
+      const db = getOffloadDb();
+      if (db) {
+        const rows = await db.select().from(crmCouponsOffload);
+        if (rows.length > 0) {
+          return rows.map((r) => normalizeCouponRow(r as unknown as Record<string, any>));
+        }
+      }
+    } catch {
+      // fallback below
+    }
+  }
+
   try {
     const { data, error } = await supabaseAdmin
       .from("crm_coupons")
@@ -73,19 +88,6 @@ async function listAllCoupons(): Promise<CouponRecord[]> {
       .order("created_at", { ascending: false });
     if (!error && Array.isArray(data) && data.length > 0) {
       return data.map(normalizeCouponRow);
-    }
-  } catch {
-    // fallback to Turso / memory
-  }
-
-  try {
-    await ensureOffloadSchema();
-    const db = getOffloadDb();
-    if (db) {
-      const rows = await db.select().from(crmCouponsOffload);
-      if (rows.length > 0) {
-        return rows.map((r) => normalizeCouponRow(r as unknown as Record<string, any>));
-      }
     }
   } catch {
     // fallback to memory
@@ -97,20 +99,25 @@ async function listAllCoupons(): Promise<CouponRecord[]> {
 async function findCouponByCode(code: string): Promise<CouponRecord | null> {
   const clean = code.trim().toUpperCase();
   if (!clean) return null;
-  try {
-    const { data, error } = await supabaseAdmin
-      .from("crm_coupons")
-      .select("*")
-      .ilike("code", clean)
-      .maybeSingle();
-    if (!error && data) {
-      return normalizeCouponRow(data);
-    }
-  } catch {
-    // fallback below
-  }
   const all = await listAllCoupons();
-  return all.find((c) => c.code.toUpperCase() === clean) || null;
+  const tursoHit = all.find((c) => c.code.toUpperCase() === clean);
+  if (tursoHit) return tursoHit;
+
+  if (process.env.TURSO_PRIMARY !== "true") {
+    try {
+      const { data, error } = await supabaseAdmin
+        .from("crm_coupons")
+        .select("*")
+        .ilike("code", clean)
+        .maybeSingle();
+      if (!error && data) {
+        return normalizeCouponRow(data);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
 }
 
 async function ensureTursoSubscriptionsTable() {

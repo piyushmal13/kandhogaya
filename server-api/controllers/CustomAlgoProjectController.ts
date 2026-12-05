@@ -14,6 +14,7 @@
 
 import { Request, Response } from "express";
 import crypto from "node:crypto";
+import { ensureOffloadSchema, getOffloadClient, isTursoConfigured } from "../../src/lib/db/client";
 import { supabaseAdmin, safeQuery } from "../utils/supabase";
 import { logger } from "../config";
 
@@ -86,6 +87,112 @@ export interface StoredActivity {
 // In-Memory Fallback Store (Ensures Zero-500 Runtime Resilience)
 const IN_MEM_PROJECTS = new Map<string, StoredProject>();
 const IN_MEM_ACTIVITIES: StoredActivity[] = [];
+
+function canUseTursoAlgoStore(): boolean {
+  return (
+    process.env.NODE_ENV !== "test" &&
+    !process.env.VITEST &&
+    isTursoConfigured()
+  );
+}
+
+async function tursoFindAlgoBySubmissionKey(submissionKey: string): Promise<StoredProject | null> {
+  if (!canUseTursoAlgoStore()) return null;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client) return null;
+    const rs = await client.execute({
+      sql: `SELECT payload_json FROM custom_algo_projects_offload WHERE client_submission_key = ? LIMIT 1`,
+      args: [submissionKey],
+    });
+    const raw = rs.rows?.[0]?.payload_json;
+    return raw ? (JSON.parse(String(raw)) as StoredProject) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function tursoSaveAlgoProject(project: StoredProject): Promise<boolean> {
+  if (!canUseTursoAlgoStore()) return false;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client) return false;
+    await client.execute({
+      sql: `INSERT INTO custom_algo_projects_offload (
+              id, reference_id, client_submission_key, payload_hash,
+              name, email, platform, market, project_summary, timeline,
+              stage, version, payload_json, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              stage = excluded.stage,
+              version = excluded.version,
+              payload_json = excluded.payload_json,
+              updated_at = excluded.updated_at`,
+      args: [
+        project.id,
+        project.reference_id,
+        project.client_submission_key,
+        project.payload_hash,
+        project.name,
+        project.email,
+        project.platform,
+        project.market,
+        project.project_summary,
+        project.timeline || null,
+        project.stage,
+        project.version,
+        JSON.stringify(project),
+        project.created_at,
+        project.updated_at,
+      ],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function tursoListAlgoProjects(): Promise<StoredProject[] | null> {
+  if (!canUseTursoAlgoStore()) return null;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client) return null;
+    const rs = await client.execute(
+      `SELECT payload_json FROM custom_algo_projects_offload ORDER BY created_at DESC LIMIT 300`
+    );
+    return (rs.rows || [])
+      .map((r) => {
+        try {
+          return JSON.parse(String(r.payload_json || "{}")) as StoredProject;
+        } catch {
+          return null;
+        }
+      })
+      .filter((p): p is StoredProject => Boolean(p && p.id));
+  } catch {
+    return null;
+  }
+}
+
+async function tursoFindAlgoByIdOrRef(idOrRef: string): Promise<StoredProject | null> {
+  if (!canUseTursoAlgoStore()) return null;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client) return null;
+    const rs = await client.execute({
+      sql: `SELECT payload_json FROM custom_algo_projects_offload WHERE id = ? OR reference_id = ? LIMIT 1`,
+      args: [idOrRef, idOrRef],
+    });
+    const raw = rs.rows?.[0]?.payload_json;
+    return raw ? (JSON.parse(String(raw)) as StoredProject) : null;
+  } catch {
+    return null;
+  }
+}
 
 export function computePayloadHash(payload: {
   name: string;
@@ -270,21 +377,23 @@ export class CustomAlgoProjectController {
         timeline: resolvedTimeline,
       });
 
-      // 2. Deduplication Check: Check Supabase then check in-memory store
-      let existingRecord: any = null;
+      // 2. Deduplication Check: Check Turso -> Supabase -> in-memory store
+      let existingRecord: any = await tursoFindAlgoBySubmissionKey(submissionKey);
 
-      try {
-        const { data: dbExisting, error: checkErr } = await supabaseAdmin
-          .from("custom_algo_projects")
-          .select("id, reference_id, payload_hash, stage, version, created_at")
-          .eq("client_submission_key", submissionKey)
-          .maybeSingle();
+      if (!existingRecord) {
+        try {
+          const { data: dbExisting, error: checkErr } = await supabaseAdmin
+            .from("custom_algo_projects")
+            .select("id, reference_id, payload_hash, stage, version, created_at")
+            .eq("client_submission_key", submissionKey)
+            .maybeSingle();
 
-        if (!checkErr && dbExisting) {
-          existingRecord = dbExisting;
+          if (!checkErr && dbExisting) {
+            existingRecord = dbExisting;
+          }
+        } catch (e) {
+          // Fallback to in-memory check
         }
-      } catch (e) {
-        // Fallback to in-memory check
       }
 
       if (!existingRecord) {
@@ -363,18 +472,25 @@ export class CustomAlgoProjectController {
       };
 
       let persistedProject: any = null;
-      try {
-        const { data: createdDb, error: insertError } = await supabaseAdmin
-          .from("custom_algo_projects")
-          .insert(insertRecord)
-          .select()
-          .single();
+      const tursoPersisted = await tursoSaveAlgoProject(insertRecord);
+      if (tursoPersisted) {
+        persistedProject = insertRecord;
+      }
 
-        if (!insertError && createdDb) {
-          persistedProject = createdDb;
+      if (!persistedProject || process.env.TURSO_PRIMARY !== "true") {
+        try {
+          const { data: createdDb, error: insertError } = await supabaseAdmin
+            .from("custom_algo_projects")
+            .insert(insertRecord)
+            .select()
+            .single();
+
+          if (!insertError && createdDb) {
+            persistedProject = createdDb;
+          }
+        } catch (e) {
+          // Fallback to in-memory persistence
         }
-      } catch (e) {
-        // Fallback to in-memory persistence
       }
 
       if (!persistedProject) {
@@ -461,29 +577,34 @@ export class CustomAlgoProjectController {
       const unassignedOnly = req.query.unassigned === "true";
 
       let projects: StoredProject[] = [];
+      const tursoProjects = await tursoListAlgoProjects();
 
-      try {
-        let query = supabaseAdmin
-          .from("custom_algo_projects")
-          .select(`
-            id, reference_id, client_submission_key, payload_hash, name, email, platform, market, project_summary, timeline,
-            stage, owner_id, next_action, due_date, written_scope, quote_amount, quote_currency, acceptance_criteria, delivery_status,
-            proposal_accepted, invoice_issued, payment_settled, version, created_at, updated_at
-          `)
-          .order("created_at", { ascending: false });
+      if (tursoProjects && tursoProjects.length > 0) {
+        projects = tursoProjects;
+      } else {
+        try {
+          let query = supabaseAdmin
+            .from("custom_algo_projects")
+            .select(`
+              id, reference_id, client_submission_key, payload_hash, name, email, platform, market, project_summary, timeline,
+              stage, owner_id, next_action, due_date, written_scope, quote_amount, quote_currency, acceptance_criteria, delivery_status,
+              proposal_accepted, invoice_issued, payment_settled, version, created_at, updated_at
+            `)
+            .order("created_at", { ascending: false });
 
-        if (stage && stage !== "all") query = query.eq("stage", stage);
-        if (unassignedOnly || ownerId === "unassigned") query = query.is("owner_id", null);
-        else if (ownerId) query = query.eq("owner_id", ownerId);
+          if (stage && stage !== "all") query = query.eq("stage", stage);
+          if (unassignedOnly || ownerId === "unassigned") query = query.is("owner_id", null);
+          else if (ownerId) query = query.eq("owner_id", ownerId);
 
-        const { data, error } = await query;
-        if (!error && data) {
-          projects = data;
-        } else {
+          const { data, error } = await query;
+          if (!error && data) {
+            projects = data;
+          } else {
+            projects = Array.from(IN_MEM_PROJECTS.values());
+          }
+        } catch (err) {
           projects = Array.from(IN_MEM_PROJECTS.values());
         }
-      } catch (err) {
-        projects = Array.from(IN_MEM_PROJECTS.values());
       }
 
       // Filter in-memory if needed
@@ -608,13 +729,15 @@ export class CustomAlgoProjectController {
       const { id } = req.params;
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
-      let project: any = null;
-      try {
-        const query = supabaseAdmin.from("custom_algo_projects").select("*");
-        const { data, error } = await (isUuid ? query.eq("id", id) : query.eq("reference_id", id)).maybeSingle();
-        if (!error && data) project = data;
-      } catch (e) {
-        // Fallback
+      let project: any = await tursoFindAlgoByIdOrRef(id);
+      if (!project) {
+        try {
+          const query = supabaseAdmin.from("custom_algo_projects").select("*");
+          const { data, error } = await (isUuid ? query.eq("id", id) : query.eq("reference_id", id)).maybeSingle();
+          if (!error && data) project = data;
+        } catch (e) {
+          // Fallback
+        }
       }
 
       if (!project) {
@@ -805,20 +928,26 @@ export class CustomAlgoProjectController {
       };
 
       let finalPersisted: any = null;
-      try {
-        const { data: dbUpdated, error: updateErr } = await supabaseAdmin
-          .from("custom_algo_projects")
-          .update(updatedProject)
-          .eq("id", id)
-          .eq("version", expected_version)
-          .select()
-          .single();
+      if (await tursoSaveAlgoProject(updatedProject)) {
+        finalPersisted = updatedProject;
+      }
 
-        if (!updateErr && dbUpdated) {
-          finalPersisted = dbUpdated;
+      if (!finalPersisted || process.env.TURSO_PRIMARY !== "true") {
+        try {
+          const { data: dbUpdated, error: updateErr } = await supabaseAdmin
+            .from("custom_algo_projects")
+            .update(updatedProject)
+            .eq("id", id)
+            .eq("version", expected_version)
+            .select()
+            .single();
+
+          if (!updateErr && dbUpdated) {
+            finalPersisted = dbUpdated;
+          }
+        } catch (e) {
+          // Fallback
         }
-      } catch (e) {
-        // Fallback
       }
 
       if (!finalPersisted) {

@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { getOffloadClient, isTursoConfigured } from "../../src/lib/db/client";
 import { supabaseAdmin, safeQuery, createAuthedClient, isSupabaseCircuitOpen } from "../utils/supabase";
 import { logger } from "../config";
 
@@ -15,6 +16,32 @@ export function resetMaintenanceCacheForTests(): void {
 async function checkMaintenanceStatus(): Promise<boolean> {
   const now = Date.now();
   if (now - lastCheck < CACHE_TTL) return isMaintenanceMode;
+
+  if (process.env.TURSO_PRIMARY === "true" && isTursoConfigured()) {
+    try {
+      const client = getOffloadClient();
+      if (client) {
+        const rs = await Promise.race([
+          client.execute({
+            sql: `SELECT enabled FROM crm_feature_flags WHERE key = 'maintenance_mode' LIMIT 1`,
+            args: [],
+          }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), MAINTENANCE_QUERY_CAP_MS)),
+        ]);
+        if (rs && rs.rows?.[0]) {
+          isMaintenanceMode = Number(rs.rows[0].enabled) === 1;
+        } else {
+          isMaintenanceMode = false;
+        }
+        lastCheck = Date.now();
+        return isMaintenanceMode;
+      }
+    } catch {
+      lastCheck = Date.now();
+      return isMaintenanceMode;
+    }
+  }
+
   if (isSupabaseCircuitOpen()) {
     lastCheck = now;
     return isMaintenanceMode;

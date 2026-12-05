@@ -10,6 +10,7 @@
 
 import crypto from "node:crypto";
 import { Request, Response } from "express";
+import { ensureOffloadSchema, getOffloadClient, isTursoConfigured } from "../../src/lib/db/client";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
 
@@ -56,14 +57,43 @@ export class TradeShareController {
           ? body.direction.trim().toUpperCase()
           : null;
 
-      const { data: dbTrades, error: tradesErr } = await supabaseAdmin
-        .from("journal_trades")
-        .select("id, ticket_number, symbol, direction, lots, open_price, close_price, pnl, close_time")
-        .eq("user_id", user.id)
-        .order("close_time", { ascending: false })
-        .limit(2000);
+      let dbTrades: Array<Record<string, unknown>> = [];
+      let tradesErr: { message?: string } | null = null;
 
-      if (tradesErr) {
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            const rs = await client.execute({
+              sql: `SELECT id, ticket_number, symbol, direction, lots, open_price, close_price, pnl, close_time
+                    FROM journal_trades
+                    WHERE user_id = ?
+                    ORDER BY close_time DESC
+                    LIMIT 2000`,
+              args: [user.id],
+            });
+            if (rs.rows?.length) {
+              dbTrades = rs.rows as unknown as Array<Record<string, unknown>>;
+            }
+          }
+        } catch {
+          // fall back to Supabase below
+        }
+      }
+
+      if (dbTrades.length === 0) {
+        const resTrades = await supabaseAdmin
+          .from("journal_trades")
+          .select("id, ticket_number, symbol, direction, lots, open_price, close_price, pnl, close_time")
+          .eq("user_id", user.id)
+          .order("close_time", { ascending: false })
+          .limit(2000);
+        dbTrades = (resTrades.data || []) as Array<Record<string, unknown>>;
+        tradesErr = resTrades.error;
+      }
+
+      if (tradesErr && dbTrades.length === 0) {
         logger.error(`[TradeShare] query trades error: ${tradesErr.message}`);
         res.status(503).json({ success: false, error: "Unable to verify journal trades right now." });
         return;
@@ -140,26 +170,68 @@ export class TradeShareController {
         pnlNum > 0    ? "Verified Win" :
         "Logged & Verified";
 
+      const createdAt = new Date().toISOString();
+      const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
+      let tursoSaved = false;
+
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            await client.execute({
+              sql: `INSERT INTO shared_trade_cards_offload (
+                      hash, symbol, direction, lots, entry_price, exit_price, pnl, pnl_pct,
+                      win_rate, profit_factor, total_trades, badge, expires_at, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(hash) DO UPDATE SET badge = excluded.badge`,
+              args: [
+                hash,
+                symbol,
+                direction,
+                lots,
+                entryPrice,
+                exitPrice,
+                pnlNum,
+                computedWinRate,
+                computedProfitFactor,
+                computedTotalTrades,
+                badge,
+                expiresAt,
+                createdAt,
+              ],
+            });
+            tursoSaved = true;
+          }
+        } catch {
+          // non-fatal if Supabase succeeds
+        }
+      }
+
       await ensureSharedCardsTable();
 
-      const { error: insertErr } = await supabaseAdmin
-        .from("shared_trade_cards")
-        .upsert({
-          hash,
-          symbol,
-          direction,
-          lots,
-          entry_price: entryPrice,
-          exit_price: exitPrice,
-          pnl: pnlNum,
-          pnl_pct: null,
-          win_rate: computedWinRate,
-          profit_factor: computedProfitFactor,
-          total_trades: computedTotalTrades,
-          badge,
-        }, { onConflict: "hash" });
+      let insertErr: { message?: string } | null = null;
+      if (!tursoSaved || process.env.TURSO_PRIMARY !== "true") {
+        const sbRes = await supabaseAdmin
+          .from("shared_trade_cards")
+          .upsert({
+            hash,
+            symbol,
+            direction,
+            lots,
+            entry_price: entryPrice,
+            exit_price: exitPrice,
+            pnl: pnlNum,
+            pnl_pct: null,
+            win_rate: computedWinRate,
+            profit_factor: computedProfitFactor,
+            total_trades: computedTotalTrades,
+            badge,
+          }, { onConflict: "hash" });
+        insertErr = sbRes.error;
+      }
 
-      if (insertErr) {
+      if (!tursoSaved && insertErr) {
         logger.error(`[TradeShare] insert error: ${insertErr.message}`);
         res.status(500).json({ success: false, error: "Failed to create share card" });
         return;
@@ -185,6 +257,26 @@ export class TradeShareController {
         return;
       }
 
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            const rs = await client.execute({
+              sql: `SELECT * FROM shared_trade_cards_offload WHERE hash = ? AND expires_at > ? LIMIT 1`,
+              args: [hash, new Date().toISOString()],
+            });
+            if (rs.rows?.[0]) {
+              res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
+              res.json({ success: true, data: rs.rows[0] });
+              return;
+            }
+          }
+        } catch {
+          // fallback below
+        }
+      }
+
       const { data, error } = await supabaseAdmin
         .from("shared_trade_cards")
         .select("*")
@@ -197,6 +289,7 @@ export class TradeShareController {
         return;
       }
 
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
       res.json({ success: true, data });
     } catch (err: any) {
       logger.error(`[TradeShare] getShareCard: ${err.message}`);

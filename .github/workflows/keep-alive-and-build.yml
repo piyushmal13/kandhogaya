@@ -37,4 +37,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run verify:api-parity
-      - run: npm run build
+      - run: npm run build:pages
+      - run: npm run build:render

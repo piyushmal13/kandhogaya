@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { marketService, MarketTickerItem, normalizeMarketQuote } from "../../services/marketService";
 import { formatSpotQuotePrice } from "../../utils/formatQuote";
+import { useVisibilityInterval } from "../../hooks/useVisibilityInterval";
 
 type TickerDisplayPair = Pick<MarketTickerItem, "symbol" | "rawPrice" | "status" | "change" | "up">;
 
@@ -51,114 +52,98 @@ export const LiveMacroTicker: React.FC = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const [corePairs, boardRes, extRes] = await Promise.all([
-          marketService.getMarketPairs().catch(() => [] as MarketTickerItem[]),
-          fetch("/api/intelligence/market-board", { headers: { Accept: "application/json" }, cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
-          fetch(`/api/intelligence/market?symbols=${encodeURIComponent(EXTENDED_TICKER_SYMBOLS.join(","))}`, {
-            headers: { Accept: "application/json" },
-            cache: "no-store",
-          })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
-        ]);
+  const refresh = useCallback(async () => {
+    try {
+      const [boardRes, extRes] = await Promise.all([
+        fetch("/api/intelligence/market-board", { headers: { Accept: "application/json" } })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+        fetch(`/api/intelligence/market?symbols=${encodeURIComponent(EXTENDED_TICKER_SYMBOLS.join(","))}`, {
+          headers: { Accept: "application/json" },
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+      ]);
 
-        const byKey = new Map<string, TickerDisplayPair>();
-        const formatSymLabel = (sym: string) => {
-          const clean = sym.trim().toUpperCase();
-          if (clean === "EURUSD") return "EUR/USD";
-          if (clean === "GBPUSD") return "GBP/USD";
-          if (clean === "USDJPY") return "USD/JPY";
-          if (clean === "AUDUSD") return "AUD/USD";
-          if (clean === "USDCAD") return "USD/CAD";
-          if (clean === "USDCHF") return "USD/CHF";
-          if (clean === "XAUUSD") return "XAU/USD";
-          if (clean === "XAGUSD") return "XAG/USD";
-          if (clean === "BTCUSD") return "BTC/USD";
-          if (clean === "ETHUSD") return "ETH/USD";
-          if (clean === "SOLUSD") return "SOL/USD";
-          return clean;
-        };
+      const byKey = new Map<string, TickerDisplayPair>();
+      const formatSymLabel = (sym: string) => {
+        const clean = sym.trim().toUpperCase();
+        if (clean === "EURUSD") return "EUR/USD";
+        if (clean === "GBPUSD") return "GBP/USD";
+        if (clean === "USDJPY") return "USD/JPY";
+        if (clean === "AUDUSD") return "AUD/USD";
+        if (clean === "USDCAD") return "USD/CAD";
+        if (clean === "USDCHF") return "USD/CHF";
+        if (clean === "XAUUSD") return "XAU/USD";
+        if (clean === "XAGUSD") return "XAG/USD";
+        if (clean === "BTCUSD") return "BTC/USD";
+        if (clean === "ETHUSD") return "ETH/USD";
+        if (clean === "SOLUSD") return "SOL/USD";
+        return clean;
+      };
 
-        // 1. Merge live Yahoo/Binance board spots first (has real 24h change%)
-        const boardRows = Array.isArray(boardRes?.data) ? boardRes.data : [];
-        for (const item of boardRows) {
-          if (!item || typeof item.symbol !== "string" || typeof item.price !== "number" || !Number.isFinite(item.price)) {
-            continue;
-          }
-          const chg = typeof item.changePct === "number" && Number.isFinite(item.changePct) ? item.changePct : null;
-          const label = formatSymLabel(item.symbol);
-          byKey.set(label, {
-            symbol: label,
-            rawPrice: item.price,
-            status: "live",
-            change: chg === null ? "SPOT" : `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`,
-            up: chg === null ? undefined : chg >= 0,
-          });
+      const boardRows = Array.isArray(boardRes?.data) ? boardRes.data : [];
+      for (const item of boardRows) {
+        if (!item || typeof item.symbol !== "string" || typeof item.price !== "number" || !Number.isFinite(item.price)) {
+          continue;
         }
-
-        // 2. Merge core market pairs & extended FX pairs
-        const mergedExt = [
-          ...corePairs.map((c) => ({
-            symbol: c.symbol,
-            price: c.rawPrice,
-            change_24h_pct:
-              typeof c.changePct === "number" && Number.isFinite(c.changePct) ? c.changePct : null,
-            fallbackChange: c.change && c.change !== " - " ? c.change : null,
-            upHint: c.up,
-            status: c.status,
-          })),
-          ...(Array.isArray(extRes)
-            ? extRes
-                .map(normalizeMarketQuote)
-                .filter((q): q is NonNullable<typeof q> => q !== null)
-                .map((q) => ({ ...q, fallbackChange: null as string | null, upHint: undefined as boolean | undefined }))
-            : []),
-        ];
-
-        for (const q of mergedExt) {
-          if (q.price === null || !Number.isFinite(q.price)) continue;
-          const label = formatSymLabel(q.symbol);
-          if (byKey.has(label)) continue;
-          const chg =
-            typeof q.change_24h_pct === "number" && Number.isFinite(q.change_24h_pct)
-              ? q.change_24h_pct
-              : null;
-          byKey.set(label, {
-            symbol: label,
-            rawPrice: q.price,
-            status: q.status,
-            change: chg !== null ? `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : q.fallbackChange || "SPOT",
-            up: chg !== null ? chg >= 0 : q.upHint,
-          });
-        }
-
-        if (active) {
-          setPairs(Array.from(byKey.values()));
-        }
-      } catch {
-        if (active) setPairs([]);
+        const chg = typeof item.changePct === "number" && Number.isFinite(item.changePct) ? item.changePct : null;
+        const label = formatSymLabel(item.symbol);
+        byKey.set(label, {
+          symbol: label,
+          rawPrice: item.price,
+          status: "live",
+          change: chg === null ? "SPOT" : `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`,
+          up: chg === null ? undefined : chg >= 0,
+        });
       }
-    };
 
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 45_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
+      const normalizedExt = Array.isArray(extRes)
+        ? extRes
+            .map(normalizeMarketQuote)
+            .filter((q): q is NonNullable<typeof q> => q !== null)
+        : [];
 
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
+      for (const q of normalizedExt) {
+        if (q.price === null || !Number.isFinite(q.price)) continue;
+        const label = formatSymLabel(q.symbol);
+        if (byKey.has(label)) continue;
+        const chg =
+          typeof q.change_24h_pct === "number" && Number.isFinite(q.change_24h_pct)
+            ? q.change_24h_pct
+            : null;
+        byKey.set(label, {
+          symbol: label,
+          rawPrice: q.price,
+          status: q.status,
+          change: chg !== null ? `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` : "SPOT",
+          up: chg !== null ? chg >= 0 : undefined,
+        });
+      }
+
+      if (byKey.size === 0) {
+        const fallbackList = await marketService.getMarketPairs();
+        for (const item of fallbackList) {
+          if (item.rawPrice === null || !Number.isFinite(item.rawPrice)) continue;
+          const label = formatSymLabel(item.symbol);
+          if (byKey.has(label)) continue;
+          byKey.set(label, {
+            symbol: label,
+            rawPrice: item.rawPrice,
+            status: item.status,
+            change: item.change,
+            up: item.up,
+          });
+        }
+      }
+
+      setPairs(Array.from(byKey.values()));
+    } catch {
+      setPairs([]);
+    }
   }, []);
+
+  useVisibilityInterval(refresh, 90_000, { minFocusGapMs: 30_000 });
 
   const validPairs = pairs.filter((p) => p.rawPrice !== null && Number.isFinite(p.rawPrice));
   const activeFeed = validPairs.length > 0 ? validPairs : REFERENCE_SNAPSHOT;

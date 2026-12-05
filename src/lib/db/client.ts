@@ -188,6 +188,69 @@ export async function ensureOffloadSchema(): Promise<boolean> {
           expires_at TEXT,
           created_at TEXT NOT NULL
         )`,
+        `CREATE TABLE IF NOT EXISTS newsletter_subscribers_offload (
+          email TEXT PRIMARY KEY,
+          name TEXT,
+          segment TEXT NOT NULL DEFAULT 'FX & Gold Desk',
+          source_page TEXT NOT NULL DEFAULT '/',
+          status TEXT NOT NULL DEFAULT 'active',
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS shared_trade_cards_offload (
+          hash TEXT PRIMARY KEY,
+          symbol TEXT NOT NULL,
+          direction TEXT NOT NULL,
+          lots REAL,
+          entry_price REAL,
+          exit_price REAL,
+          pnl REAL NOT NULL,
+          pnl_pct REAL,
+          win_rate REAL NOT NULL,
+          profit_factor REAL NOT NULL,
+          total_trades INTEGER NOT NULL,
+          badge TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS custom_algo_projects_offload (
+          id TEXT PRIMARY KEY,
+          reference_id TEXT NOT NULL,
+          client_submission_key TEXT NOT NULL UNIQUE,
+          payload_hash TEXT NOT NULL,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          platform TEXT NOT NULL,
+          market TEXT NOT NULL,
+          project_summary TEXT NOT NULL,
+          timeline TEXT,
+          stage TEXT NOT NULL DEFAULT 'Enquiry Received',
+          version INTEGER NOT NULL DEFAULT 1,
+          payload_json TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_campaigns_offload (
+          id TEXT PRIMARY KEY,
+          slug TEXT NOT NULL UNIQUE,
+          destination_path TEXT NOT NULL DEFAULT '/academy',
+          is_active INTEGER NOT NULL DEFAULT 1,
+          clicks INTEGER NOT NULL DEFAULT 0,
+          payload_json TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_execution_partners_offload (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          display_order INTEGER NOT NULL DEFAULT 0,
+          payload_json TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_feature_flags (
+          key TEXT PRIMARY KEY,
+          enabled INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL
+        )`,
       ],
       "write"
     );

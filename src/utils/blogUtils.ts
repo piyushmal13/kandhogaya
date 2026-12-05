@@ -1,4 +1,5 @@
 import { Blog } from "../types";
+import { resolveApiUrl } from "../lib/installApiBase";
 
 /**
  * Institutional Image Resolver for Blog Posts
@@ -20,7 +21,7 @@ export const resolveBlogImage = (blog: Blog, size: "thumb" | "full" = "full") =>
   // 4. Fallback to zero-API deterministic IFX Satori WebP / PNG card generator
   const title = encodeURIComponent(blog.title || "IFXTrades Institutional Brief");
   const cat = encodeURIComponent(blog.category || "Macro Research");
-  return `/api/og/blog?slug=${encodeURIComponent(blog.slug || String(blog.id || "brief"))}&title=${title}&category=${cat}&format=${size === "thumb" ? "webp" : "png"}`;
+  return resolveApiUrl(`/api/og/blog?slug=${encodeURIComponent(blog.slug || String(blog.id || "brief"))}&title=${title}&category=${cat}&format=${size === "thumb" ? "webp" : "png"}`);
 };
 
 /**

@@ -272,12 +272,15 @@ __export(schema_exports, {
   crmLeadsOffload: () => crmLeadsOffload,
   crmSponsorDeals: () => crmSponsorDeals,
   cryptoCheckouts: () => cryptoCheckouts,
+  customAlgoProjectsOffload: () => customAlgoProjectsOffload,
   journalTradesOffload: () => journalTradesOffload,
   marketPulseCache: () => marketPulseCache,
+  newsletterSubscribersOffload: () => newsletterSubscribersOffload,
+  sharedTradeCardsOffload: () => sharedTradeCardsOffload,
   telemetryEventsOffload: () => telemetryEventsOffload
 });
 import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
-var adTelemetryEvents, crmLeadsOffload, crmSponsorDeals, journalTradesOffload, marketPulseCache, cryptoCheckouts, telemetryEventsOffload, crmCouponsOffload;
+var adTelemetryEvents, crmLeadsOffload, crmSponsorDeals, journalTradesOffload, marketPulseCache, cryptoCheckouts, telemetryEventsOffload, crmCouponsOffload, newsletterSubscribersOffload, sharedTradeCardsOffload, customAlgoProjectsOffload;
 var init_schema = __esm({
   "src/lib/db/schema.ts"() {
     adTelemetryEvents = sqliteTable("ad_telemetry_events", {
@@ -417,12 +420,57 @@ var init_schema = __esm({
       expiresAt: text("expires_at"),
       createdAt: text("created_at").notNull()
     });
+    newsletterSubscribersOffload = sqliteTable("newsletter_subscribers_offload", {
+      email: text("email").primaryKey(),
+      name: text("name"),
+      segment: text("segment").notNull().default("FX & Gold Desk"),
+      sourcePage: text("source_page").notNull().default("/"),
+      status: text("status").notNull().default("active"),
+      updatedAt: text("updated_at").notNull()
+    });
+    sharedTradeCardsOffload = sqliteTable("shared_trade_cards_offload", {
+      hash: text("hash").primaryKey(),
+      symbol: text("symbol").notNull(),
+      direction: text("direction").notNull(),
+      lots: real("lots"),
+      entryPrice: real("entry_price"),
+      exitPrice: real("exit_price"),
+      pnl: real("pnl").notNull(),
+      pnlPct: real("pnl_pct"),
+      winRate: real("win_rate").notNull(),
+      profitFactor: real("profit_factor").notNull(),
+      totalTrades: integer("total_trades").notNull(),
+      badge: text("badge").notNull(),
+      expiresAt: text("expires_at").notNull(),
+      createdAt: text("created_at").notNull()
+    });
+    customAlgoProjectsOffload = sqliteTable("custom_algo_projects_offload", {
+      id: text("id").primaryKey(),
+      referenceId: text("reference_id").notNull(),
+      clientSubmissionKey: text("client_submission_key").notNull().unique(),
+      payloadHash: text("payload_hash").notNull(),
+      name: text("name").notNull(),
+      email: text("email").notNull(),
+      platform: text("platform").notNull(),
+      market: text("market").notNull(),
+      projectSummary: text("project_summary").notNull(),
+      timeline: text("timeline"),
+      stage: text("stage").notNull().default("Enquiry Received"),
+      version: integer("version").notNull().default(1),
+      payloadJson: text("payload_json").notNull(),
+      createdAt: text("created_at").notNull(),
+      updatedAt: text("updated_at").notNull()
+    });
   }
 });
 
 // src/lib/db/client.ts
 import { createClient as createClient2 } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
+function isTursoConfigured() {
+  const url = (process.env.TURSO_DATABASE_URL || "").trim();
+  return url.length > 0 && !url.includes("placeholder");
+}
 function getOffloadClient() {
   if (cachedClient)
     return cachedClient;
@@ -585,6 +633,69 @@ async function ensureOffloadSchema() {
           active INTEGER NOT NULL DEFAULT 1,
           expires_at TEXT,
           created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS newsletter_subscribers_offload (
+          email TEXT PRIMARY KEY,
+          name TEXT,
+          segment TEXT NOT NULL DEFAULT 'FX & Gold Desk',
+          source_page TEXT NOT NULL DEFAULT '/',
+          status TEXT NOT NULL DEFAULT 'active',
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS shared_trade_cards_offload (
+          hash TEXT PRIMARY KEY,
+          symbol TEXT NOT NULL,
+          direction TEXT NOT NULL,
+          lots REAL,
+          entry_price REAL,
+          exit_price REAL,
+          pnl REAL NOT NULL,
+          pnl_pct REAL,
+          win_rate REAL NOT NULL,
+          profit_factor REAL NOT NULL,
+          total_trades INTEGER NOT NULL,
+          badge TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS custom_algo_projects_offload (
+          id TEXT PRIMARY KEY,
+          reference_id TEXT NOT NULL,
+          client_submission_key TEXT NOT NULL UNIQUE,
+          payload_hash TEXT NOT NULL,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          platform TEXT NOT NULL,
+          market TEXT NOT NULL,
+          project_summary TEXT NOT NULL,
+          timeline TEXT,
+          stage TEXT NOT NULL DEFAULT 'Enquiry Received',
+          version INTEGER NOT NULL DEFAULT 1,
+          payload_json TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_campaigns_offload (
+          id TEXT PRIMARY KEY,
+          slug TEXT NOT NULL UNIQUE,
+          destination_path TEXT NOT NULL DEFAULT '/academy',
+          is_active INTEGER NOT NULL DEFAULT 1,
+          clicks INTEGER NOT NULL DEFAULT 0,
+          payload_json TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_execution_partners_offload (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          is_active INTEGER NOT NULL DEFAULT 1,
+          display_order INTEGER NOT NULL DEFAULT 0,
+          payload_json TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )`,
+        `CREATE TABLE IF NOT EXISTS crm_feature_flags (
+          key TEXT PRIMARY KEY,
+          enabled INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL
         )`
       ],
       "write"
@@ -2795,10 +2906,10 @@ var init_rateLimiter = __esm({
        * Checks whether dispatching is allowed without consuming quota.
        */
       checkLimit(channel, targetIdentifier, now = Date.now()) {
-        const config3 = this.channelConfigs[channel];
+        const config4 = this.channelConfigs[channel];
         const windowStart = now - 1e3;
         const channelList = (this.channelTimestamps.get(channel) ?? []).filter((t) => t > windowStart);
-        if (channelList.length >= config3.maxPerSecond) {
+        if (channelList.length >= config4.maxPerSecond) {
           const oldest = channelList[0];
           return {
             allowed: false,
@@ -2819,7 +2930,7 @@ var init_rateLimiter = __esm({
         }
         return {
           allowed: true,
-          remaining: config3.maxPerSecond - channelList.length
+          remaining: config4.maxPerSecond - channelList.length
         };
       }
       /**
@@ -2861,13 +2972,13 @@ var init_telegramProvider = __esm({
   "ifx-os/engine/distribution/providers/telegramProvider.ts"() {
     init_distributionSafetyGuard();
     TelegramProvider = class {
-      constructor(config3) {
+      constructor(config4) {
         this.channel = "TELEGRAM";
         this.providerName = "Telegram Bot API";
-        this.botToken = config3?.botToken ?? process.env.TELEGRAM_BOT_TOKEN;
-        this.defaultChannelId = config3?.defaultChannelId ?? process.env.TELEGRAM_CHANNEL_ID ?? "@ifxtrades_desk";
-        this.maxCharacterLimit = config3?.maxCharacterLimit ?? 4e3;
-        this.simulatedLatencyMs = config3?.simulatedLatencyMs ?? 65;
+        this.botToken = config4?.botToken ?? process.env.TELEGRAM_BOT_TOKEN;
+        this.defaultChannelId = config4?.defaultChannelId ?? process.env.TELEGRAM_CHANNEL_ID ?? "@ifxtrades_desk";
+        this.maxCharacterLimit = config4?.maxCharacterLimit ?? 4e3;
+        this.simulatedLatencyMs = config4?.simulatedLatencyMs ?? 65;
       }
       /**
        * Validates provider configuration.
@@ -3156,14 +3267,14 @@ var init_whatsAppProvider = __esm({
   "ifx-os/engine/distribution/providers/whatsAppProvider.ts"() {
     init_distributionSafetyGuard();
     WhatsAppProvider = class _WhatsAppProvider {
-      constructor(config3) {
+      constructor(config4) {
         this.channel = "WHATSAPP";
         this.providerName = "WhatsApp Cloud API (Meta)";
-        this.accessToken = config3?.accessToken ?? process.env.WHATSAPP_ACCESS_TOKEN;
-        this.phoneNumberId = config3?.phoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
-        this.businessAccountId = config3?.businessAccountId ?? process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
-        this.defaultRecipient = config3?.defaultRecipient ?? process.env.WHATSAPP_DEFAULT_RECIPIENT ?? "";
-        this.simulatedLatencyMs = config3?.simulatedLatencyMs ?? 85;
+        this.accessToken = config4?.accessToken ?? process.env.WHATSAPP_ACCESS_TOKEN;
+        this.phoneNumberId = config4?.phoneNumberId ?? process.env.WHATSAPP_PHONE_NUMBER_ID;
+        this.businessAccountId = config4?.businessAccountId ?? process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+        this.defaultRecipient = config4?.defaultRecipient ?? process.env.WHATSAPP_DEFAULT_RECIPIENT ?? "";
+        this.simulatedLatencyMs = config4?.simulatedLatencyMs ?? 85;
       }
       /**
        * Normalizes a phone number to standard international E.164 digits without symbols.
@@ -3365,13 +3476,13 @@ var init_distributionOrchestrator = __esm({
     init_whatsAppProvider();
     init_distributionRepository();
     DistributionOrchestrator = class {
-      constructor(config3) {
-        this.repository = config3?.repository ?? getDefaultDistributionRepository();
-        this.policyEngine = config3?.policyEngine ?? new DistributionPolicyEngine();
-        this.telegramProvider = config3?.telegramProvider ?? new TelegramProvider();
-        this.whatsAppProvider = config3?.whatsAppProvider ?? new WhatsAppProvider();
-        this.rateLimiter = config3?.rateLimiter ?? new DistributionRateLimiter();
-        this.costGuard = config3?.costGuard ?? new DistributionCostGuard();
+      constructor(config4) {
+        this.repository = config4?.repository ?? getDefaultDistributionRepository();
+        this.policyEngine = config4?.policyEngine ?? new DistributionPolicyEngine();
+        this.telegramProvider = config4?.telegramProvider ?? new TelegramProvider();
+        this.whatsAppProvider = config4?.whatsAppProvider ?? new WhatsAppProvider();
+        this.rateLimiter = config4?.rateLimiter ?? new DistributionRateLimiter();
+        this.costGuard = config4?.costGuard ?? new DistributionCostGuard();
       }
       /**
        * Formats a Phase 6 ChannelVariant into a normalized provider payload.
@@ -5150,33 +5261,33 @@ var init_persistence = __esm({
        * Synchronizes the runtime registry catalogue to the publishers table.
        */
       async syncPublishers(configs) {
-        for (const config3 of configs) {
+        for (const config4 of configs) {
           try {
-            const slug = config3.id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+            const slug = config4.id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
             await supabaseAdmin.from("publishers").upsert(
               {
-                id: config3.id,
-                name: config3.name,
+                id: config4.id,
+                name: config4.name,
                 slug,
-                tier: config3.tier,
-                category: config3.type === "central_bank" ? "central_bank" : config3.type === "government_agency" ? "regulatory" : config3.id.includes("GOLD") ? "gold" : config3.id.includes("OIL") ? "commodities" : config3.id.includes("COIN") ? "crypto" : "forex",
-                country: config3.id.includes("FED") || config3.id.includes("SEC") || config3.id.includes("CFTC") ? "US" : config3.id.includes("ECB") || config3.id.includes("EUROSTAT") ? "EU" : config3.id.includes("BOE") || config3.id.includes("FCA") ? "GB" : config3.id.includes("BOJ") ? "JP" : "GLOBAL",
-                website_url: new URL(config3.feedUrl).origin,
-                feed_url: config3.feedUrl,
+                tier: config4.tier,
+                category: config4.type === "central_bank" ? "central_bank" : config4.type === "government_agency" ? "regulatory" : config4.id.includes("GOLD") ? "gold" : config4.id.includes("OIL") ? "commodities" : config4.id.includes("COIN") ? "crypto" : "forex",
+                country: config4.id.includes("FED") || config4.id.includes("SEC") || config4.id.includes("CFTC") ? "US" : config4.id.includes("ECB") || config4.id.includes("EUROSTAT") ? "EU" : config4.id.includes("BOE") || config4.id.includes("FCA") ? "GB" : config4.id.includes("BOJ") ? "JP" : "GLOBAL",
+                website_url: new URL(config4.feedUrl).origin,
+                feed_url: config4.feedUrl,
                 feed_type: "rss",
-                credibility_score: config3.tier === 1 ? 98 : config3.tier === 2 ? 88 : 80,
-                status: config3.enabled ? "active" : "suspended",
-                allowed_usage: config3.allowedUsage,
-                attribution_text: `${config3.name} Official Wire`,
-                polling_interval_seconds: config3.pollingIntervalSeconds,
-                rate_limit_per_minute: config3.rateLimitPerMinute,
-                supports_conditional_requests: config3.supportsConditionalRequests,
+                credibility_score: config4.tier === 1 ? 98 : config4.tier === 2 ? 88 : 80,
+                status: config4.enabled ? "active" : "suspended",
+                allowed_usage: config4.allowedUsage,
+                attribution_text: `${config4.name} Official Wire`,
+                polling_interval_seconds: config4.pollingIntervalSeconds,
+                rate_limit_per_minute: config4.rateLimitPerMinute,
+                supports_conditional_requests: config4.supportsConditionalRequests,
                 updated_at: (/* @__PURE__ */ new Date()).toISOString()
               },
               { onConflict: "id" }
             );
           } catch (err) {
-            logger3.warn(`Could not sync publisher ${config3.id}: ${err.message}`);
+            logger3.warn(`Could not sync publisher ${config4.id}: ${err.message}`);
           }
         }
       }
@@ -5448,7 +5559,7 @@ var init_persistence = __esm({
 // ifx-os/engine/ingest/ingestSource.ts
 async function ingestSource(options) {
   const {
-    config: config3,
+    config: config4,
     dryRun = false,
     rateLimiter = defaultRateLimiter,
     cache = defaultFetchCache,
@@ -5456,12 +5567,12 @@ async function ingestSource(options) {
     healthTracker = defaultHealthTracker,
     forceFetch = false
   } = options;
-  const sourceId = config3.id;
+  const sourceId = config4.id;
   const checkedAt = (/* @__PURE__ */ new Date()).toISOString();
   const warnings = [];
   const errors = [];
   const acceptedItems = [];
-  const rateLimitStatus = rateLimiter.canRequest(sourceId, config3.rateLimitPerMinute);
+  const rateLimitStatus = rateLimiter.canRequest(sourceId, config4.rateLimitPerMinute);
   if (!rateLimitStatus.isAllowed) {
     const msg = `Source ${sourceId} is rate limited. Must wait ${rateLimitStatus.waitTimeMs}ms`;
     logger3.warn(msg, { sourceId, waitTimeMs: rateLimitStatus.waitTimeMs });
@@ -5486,9 +5597,9 @@ async function ingestSource(options) {
   const cachedMeta = forceFetch ? null : await cache.get(sourceId);
   try {
     rateLimiter.recordRequest(sourceId);
-    const fetchResult = await fetchSource(sourceId, config3.feedUrl, {
-      timeoutMs: config3.timeoutMs,
-      maxPayloadBytes: config3.maxPayloadBytes,
+    const fetchResult = await fetchSource(sourceId, config4.feedUrl, {
+      timeoutMs: config4.timeoutMs,
+      maxPayloadBytes: config4.maxPayloadBytes,
       etag: cachedMeta?.etag || void 0,
       lastModified: cachedMeta?.lastModified || void 0
     });
@@ -5548,10 +5659,10 @@ async function ingestSource(options) {
       contentChecksum: fetchResult.checksum
     });
     const rawPayload = {
-      sourceId: config3.id,
-      sourceTier: config3.tier,
-      sourceType: config3.type,
-      sourceUrl: config3.feedUrl,
+      sourceId: config4.id,
+      sourceTier: config4.tier,
+      sourceType: config4.type,
+      sourceUrl: config4.feedUrl,
       rawText: fetchResult.rawText,
       checksum: fetchResult.checksum,
       discoveredAt: fetchResult.discoveredAt
@@ -5565,10 +5676,10 @@ async function ingestSource(options) {
         const normalized = normalizeParsedItem(
           item,
           {
-            sourceId: config3.id,
-            sourceTier: config3.tier,
-            sourceType: config3.type,
-            sourceName: config3.name
+            sourceId: config4.id,
+            sourceTier: config4.tier,
+            sourceType: config4.type,
+            sourceName: config4.name
           },
           fetchResult.discoveredAt
         );
@@ -5594,7 +5705,7 @@ async function ingestSource(options) {
     if (!dryRun && acceptedItems.length > 0) {
       try {
         const persistRes = await defaultIngestionPersistence.persistIngestionBatch({
-          sourceConfig: config3,
+          sourceConfig: config4,
           items: acceptedItems,
           durationMs: fetchResult.durationMs,
           httpStatus: fetchResult.statusCode,
@@ -6311,21 +6422,21 @@ var init_jobWorker = __esm({
       }
       async handleIngestScheduler(job) {
         const sources = getEnabledSources();
-        for (const config3 of sources) {
+        for (const config4 of sources) {
           await JobRepository.enqueue({
             job_type: "INGEST_SOURCE",
-            idempotency_key: `ingest_${config3.id}_${Date.now()}`,
-            entity_id: config3.id,
-            payload: { sourceId: config3.id, dryRun: job.payload.dryRun }
+            idempotency_key: `ingest_${config4.id}_${Date.now()}`,
+            entity_id: config4.id,
+            payload: { sourceId: config4.id, dryRun: job.payload.dryRun }
           });
         }
       }
       async handleIngestSource(job) {
         const sourceId = job.payload.sourceId;
-        const config3 = getEnabledSources().find((s) => s.id === sourceId);
-        if (!config3)
+        const config4 = getEnabledSources().find((s) => s.id === sourceId);
+        if (!config4)
           throw new Error(`Source ${sourceId} not found`);
-        await ingestSource({ config: config3, dryRun: job.payload.dryRun });
+        await ingestSource({ config: config4, dryRun: job.payload.dryRun });
       }
     };
   }
@@ -6376,6 +6487,9 @@ function normalizeIp(raw) {
   return cleaned;
 }
 function extractClientIp(req) {
+  const cfIp = normalizeIp(getHeader(req, "cf-connecting-ip"));
+  if (cfIp)
+    return cfIp;
   const forwarded = getHeader(req, "x-forwarded-for");
   if (forwarded) {
     const candidates = forwarded.split(",").map((part) => normalizeIp(part)).filter((ip) => Boolean(ip));
@@ -6385,7 +6499,6 @@ function extractClientIp(req) {
   }
   const singleHeaders = [
     getHeader(req, "x-real-ip"),
-    getHeader(req, "cf-connecting-ip"),
     getHeader(req, "true-client-ip"),
     getHeader(req, "x-vercel-proxied-for")
   ];
@@ -7232,8 +7345,8 @@ init_config();
 init_config();
 import Redis from "ioredis";
 var getRedisClient = () => {
-  if (!process.env.REDIS_URL && config.isProduction) {
-    logger2.warn("[REDIS CACHE MISSING]: REDIS_URL not set in production. Bypassing cache.");
+  if (!process.env.REDIS_URL) {
+    return null;
   }
   if (process.env.REDIS_URL) {
     const client = new Redis(process.env.REDIS_URL, {
@@ -7997,13 +8110,13 @@ function sourceTimestamp(detail) {
   return null;
 }
 var TwelveDataProvider = class {
-  constructor(config3) {
+  constructor(config4) {
     this.providerId = "twelvedata";
     this.displayName = "Twelve Data";
-    this.apiKey = config3.apiKey || "";
-    this.baseUrl = (config3.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
-    this.timeoutMs = config3.timeoutMs || 7e3;
-    this.delaySeconds = Math.max(0, config3.delaySeconds ?? (config3.isRealtimeTier ? 0 : 900));
+    this.apiKey = config4.apiKey || "";
+    this.baseUrl = (config4.baseUrl || "https://api.twelvedata.com").replace(/\/$/, "");
+    this.timeoutMs = config4.timeoutMs || 7e3;
+    this.delaySeconds = Math.max(0, config4.delaySeconds ?? (config4.isRealtimeTier ? 0 : 900));
   }
   async getQuotes(symbols) {
     if (!this.apiKey || symbols.length === 0)
@@ -8467,11 +8580,11 @@ var websiteMarketAdapter = new MarketAdapter();
 
 // ifx-os/website/adapters/websiteAdapter.ts
 var WebsiteAdapter = class {
-  constructor(config3 = {}) {
+  constructor(config4 = {}) {
     this.homeCache = null;
     this.articleCache = /* @__PURE__ */ new Map();
-    this.repository = config3.repository || new InMemoryEventRepository();
-    this.cacheTtlMs = config3.cacheTtlMs || 60 * 1e3;
+    this.repository = config4.repository || new InMemoryEventRepository();
+    this.cacheTtlMs = config4.cacheTtlMs || 60 * 1e3;
   }
   setRepository(repo) {
     this.repository = repo;
@@ -16156,7 +16269,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CvpC3o9M.js"></script>
+    <script type="module" crossorigin src="/assets/index-_h0NIF-1.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CLbW1LB0.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -19296,13 +19409,13 @@ init_costGuard();
 init_distributionSafetyGuard();
 init_approvalEngine();
 var OperationsService = class {
-  constructor(config3) {
+  constructor(config4) {
     this.initialized = false;
-    this.eventRepo = config3?.eventRepository ?? new InMemoryEventRepository();
-    this.distRepo = config3?.distributionRepository ?? getDefaultDistributionRepository();
-    this.healthTracker = config3?.healthTracker ?? defaultHealthTracker;
-    this.costGuard = config3?.costGuard ?? new DistributionCostGuard();
-    this.controlPlaneDb = config3?.controlPlaneDb;
+    this.eventRepo = config4?.eventRepository ?? new InMemoryEventRepository();
+    this.distRepo = config4?.distributionRepository ?? getDefaultDistributionRepository();
+    this.healthTracker = config4?.healthTracker ?? defaultHealthTracker;
+    this.costGuard = config4?.costGuard ?? new DistributionCostGuard();
+    this.controlPlaneDb = config4?.controlPlaneDb;
     this.orchestrator = new DistributionOrchestrator({
       repository: this.distRepo,
       costGuard: this.costGuard
@@ -21440,21 +21553,23 @@ function isCouponValid(c) {
   return true;
 }
 async function listAllCoupons() {
+  if (isTursoConfigured()) {
+    try {
+      await ensureOffloadSchema();
+      const db = getOffloadDb();
+      if (db) {
+        const rows = await db.select().from(crmCouponsOffload);
+        if (rows.length > 0) {
+          return rows.map((r) => normalizeCouponRow(r));
+        }
+      }
+    } catch {
+    }
+  }
   try {
     const { data, error } = await supabaseAdmin.from("crm_coupons").select("*").order("created_at", { ascending: false });
     if (!error && Array.isArray(data) && data.length > 0) {
       return data.map(normalizeCouponRow);
-    }
-  } catch {
-  }
-  try {
-    await ensureOffloadSchema();
-    const db = getOffloadDb();
-    if (db) {
-      const rows = await db.select().from(crmCouponsOffload);
-      if (rows.length > 0) {
-        return rows.map((r) => normalizeCouponRow(r));
-      }
     }
   } catch {
   }
@@ -21464,15 +21579,20 @@ async function findCouponByCode(code) {
   const clean = code.trim().toUpperCase();
   if (!clean)
     return null;
-  try {
-    const { data, error } = await supabaseAdmin.from("crm_coupons").select("*").ilike("code", clean).maybeSingle();
-    if (!error && data) {
-      return normalizeCouponRow(data);
-    }
-  } catch {
-  }
   const all = await listAllCoupons();
-  return all.find((c) => c.code.toUpperCase() === clean) || null;
+  const tursoHit = all.find((c) => c.code.toUpperCase() === clean);
+  if (tursoHit)
+    return tursoHit;
+  if (process.env.TURSO_PRIMARY !== "true") {
+    try {
+      const { data, error } = await supabaseAdmin.from("crm_coupons").select("*").ilike("code", clean).maybeSingle();
+      if (!error && data) {
+        return normalizeCouponRow(data);
+      }
+    } catch {
+    }
+  }
+  return null;
 }
 async function ensureTursoSubscriptionsTable() {
   try {
@@ -23060,7 +23180,8 @@ init_TelemetryController();
 
 // server-api/middleware/index.ts
 init_config();
-import rateLimit from "express-rate-limit";
+init_requestContext();
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 var errorHandler = (err, req, res, next) => {
   const status = err.status || 500;
   const message = err.message || "Internal Server Error";
@@ -23079,11 +23200,17 @@ var errorHandler = (err, req, res, next) => {
     // Useful for Sentry/Logtail correlation
   });
 };
+var rateLimitKey = (req) => {
+  const ip = extractClientIp(req) || (typeof req.ip === "string" ? req.ip : "") || "127.0.0.1";
+  return ipKeyGenerator(ip);
+};
 var globalLimiter = rateLimit({
   windowMs: 60 * 1e3,
   max: 600,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  validate: false,
   message: { error: "Too many requests, please slow down." }
 });
 var sensitiveLimiter = rateLimit({
@@ -23091,10 +23218,66 @@ var sensitiveLimiter = rateLimit({
   max: 50,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  validate: false,
   message: { error: "Security threshold reached. Please try again later." }
 });
 
+// server-api/middleware/cors.ts
+init_config();
+var STATIC_ALLOWED_ORIGINS = /* @__PURE__ */ new Set([
+  "https://www.ifxtrades.com",
+  "https://ifxtrades.com",
+  "https://api.ifxtrades.com"
+]);
+function isOriginAllowed(origin) {
+  if (!origin)
+    return false;
+  const clean = origin.trim().replace(/\/$/, "");
+  if (!clean)
+    return false;
+  if (STATIC_ALLOWED_ORIGINS.has(clean))
+    return true;
+  if (config.appUrl && clean === config.appUrl.trim().replace(/\/$/, "")) {
+    return true;
+  }
+  if (config.corsAllow.some((entry) => entry.replace(/\/$/, "") === clean)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol === "https:" && parsed.hostname.endsWith(".pages.dev")) {
+      return true;
+    }
+    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+function applyCors(req, res, next) {
+  const origin = typeof req.headers.origin === "string" ? req.headers.origin : void 0;
+  if (origin && isOriginAllowed(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization, x-admin-key, x-request-id, x-cron-secret"
+    );
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") {
+    res.status(204).end();
+    return;
+  }
+  next();
+}
+
 // server-api/middleware/maintenance.ts
+init_client();
 init_supabase();
 init_config();
 var isMaintenanceMode = false;
@@ -23105,6 +23288,30 @@ async function checkMaintenanceStatus() {
   const now = Date.now();
   if (now - lastCheck < CACHE_TTL)
     return isMaintenanceMode;
+  if (process.env.TURSO_PRIMARY === "true" && isTursoConfigured()) {
+    try {
+      const client = getOffloadClient();
+      if (client) {
+        const rs = await Promise.race([
+          client.execute({
+            sql: `SELECT enabled FROM crm_feature_flags WHERE key = 'maintenance_mode' LIMIT 1`,
+            args: []
+          }),
+          new Promise((resolve) => setTimeout(() => resolve(null), MAINTENANCE_QUERY_CAP_MS))
+        ]);
+        if (rs && rs.rows?.[0]) {
+          isMaintenanceMode = Number(rs.rows[0].enabled) === 1;
+        } else {
+          isMaintenanceMode = false;
+        }
+        lastCheck = Date.now();
+        return isMaintenanceMode;
+      }
+    } catch {
+      lastCheck = Date.now();
+      return isMaintenanceMode;
+    }
+  }
   if (isSupabaseCircuitOpen()) {
     lastCheck = now;
     return isMaintenanceMode;
@@ -28809,6 +29016,7 @@ var JournalSyncController = class {
 };
 
 // server-api/controllers/TradeShareController.ts
+init_client();
 init_supabase();
 init_config();
 import crypto21 from "node:crypto";
@@ -28842,8 +29050,34 @@ var TradeShareController = class {
       const requestedTradeId = typeof body.tradeId === "string" && body.tradeId.trim() ? body.tradeId.trim() : null;
       const requestedSymbol = typeof body.symbol === "string" && body.symbol.trim() ? body.symbol.trim().toUpperCase() : null;
       const requestedDirection = typeof body.direction === "string" && body.direction.trim() ? body.direction.trim().toUpperCase() : null;
-      const { data: dbTrades, error: tradesErr } = await supabaseAdmin.from("journal_trades").select("id, ticket_number, symbol, direction, lots, open_price, close_price, pnl, close_time").eq("user_id", user.id).order("close_time", { ascending: false }).limit(2e3);
-      if (tradesErr) {
+      let dbTrades = [];
+      let tradesErr = null;
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            const rs = await client.execute({
+              sql: `SELECT id, ticket_number, symbol, direction, lots, open_price, close_price, pnl, close_time
+                    FROM journal_trades
+                    WHERE user_id = ?
+                    ORDER BY close_time DESC
+                    LIMIT 2000`,
+              args: [user.id]
+            });
+            if (rs.rows?.length) {
+              dbTrades = rs.rows;
+            }
+          }
+        } catch {
+        }
+      }
+      if (dbTrades.length === 0) {
+        const resTrades = await supabaseAdmin.from("journal_trades").select("id, ticket_number, symbol, direction, lots, open_price, close_price, pnl, close_time").eq("user_id", user.id).order("close_time", { ascending: false }).limit(2e3);
+        dbTrades = resTrades.data || [];
+        tradesErr = resTrades.error;
+      }
+      if (tradesErr && dbTrades.length === 0) {
         logger2.error(`[TradeShare] query trades error: ${tradesErr.message}`);
         res.status(503).json({ success: false, error: "Unable to verify journal trades right now." });
         return;
@@ -28899,22 +29133,61 @@ var TradeShareController = class {
       const payload = `${user.id}:${String(targetTrade.id || "")}:${symbol}:${direction}:${pnlNum}:${computedWinRate}:${computedTotalTrades}:${Date.now()}`;
       const hash = crypto21.createHash("sha256").update(payload).digest("base64url").slice(0, 14);
       const badge = pnlNum >= 500 ? "Tier-1 Execution" : pnlNum >= 200 ? "Pro Desk" : pnlNum >= 50 ? "Precision Entry" : pnlNum > 0 ? "Verified Win" : "Logged & Verified";
+      const createdAt = (/* @__PURE__ */ new Date()).toISOString();
+      const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1e3).toISOString();
+      let tursoSaved = false;
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            await client.execute({
+              sql: `INSERT INTO shared_trade_cards_offload (
+                      hash, symbol, direction, lots, entry_price, exit_price, pnl, pnl_pct,
+                      win_rate, profit_factor, total_trades, badge, expires_at, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(hash) DO UPDATE SET badge = excluded.badge`,
+              args: [
+                hash,
+                symbol,
+                direction,
+                lots,
+                entryPrice,
+                exitPrice,
+                pnlNum,
+                computedWinRate,
+                computedProfitFactor,
+                computedTotalTrades,
+                badge,
+                expiresAt,
+                createdAt
+              ]
+            });
+            tursoSaved = true;
+          }
+        } catch {
+        }
+      }
       await ensureSharedCardsTable();
-      const { error: insertErr } = await supabaseAdmin.from("shared_trade_cards").upsert({
-        hash,
-        symbol,
-        direction,
-        lots,
-        entry_price: entryPrice,
-        exit_price: exitPrice,
-        pnl: pnlNum,
-        pnl_pct: null,
-        win_rate: computedWinRate,
-        profit_factor: computedProfitFactor,
-        total_trades: computedTotalTrades,
-        badge
-      }, { onConflict: "hash" });
-      if (insertErr) {
+      let insertErr = null;
+      if (!tursoSaved || process.env.TURSO_PRIMARY !== "true") {
+        const sbRes = await supabaseAdmin.from("shared_trade_cards").upsert({
+          hash,
+          symbol,
+          direction,
+          lots,
+          entry_price: entryPrice,
+          exit_price: exitPrice,
+          pnl: pnlNum,
+          pnl_pct: null,
+          win_rate: computedWinRate,
+          profit_factor: computedProfitFactor,
+          total_trades: computedTotalTrades,
+          badge
+        }, { onConflict: "hash" });
+        insertErr = sbRes.error;
+      }
+      if (!tursoSaved && insertErr) {
         logger2.error(`[TradeShare] insert error: ${insertErr.message}`);
         res.status(500).json({ success: false, error: "Failed to create share card" });
         return;
@@ -28937,11 +29210,30 @@ var TradeShareController = class {
         res.status(400).json({ success: false, error: "Invalid hash" });
         return;
       }
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            const rs = await client.execute({
+              sql: `SELECT * FROM shared_trade_cards_offload WHERE hash = ? AND expires_at > ? LIMIT 1`,
+              args: [hash, (/* @__PURE__ */ new Date()).toISOString()]
+            });
+            if (rs.rows?.[0]) {
+              res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
+              res.json({ success: true, data: rs.rows[0] });
+              return;
+            }
+          }
+        } catch {
+        }
+      }
       const { data, error } = await supabaseAdmin.from("shared_trade_cards").select("*").eq("hash", hash).gt("expires_at", (/* @__PURE__ */ new Date()).toISOString()).maybeSingle();
       if (error || !data) {
         res.status(404).json({ success: false, error: "Trade card not found or expired" });
         return;
       }
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
       res.json({ success: true, data });
     } catch (err) {
       logger2.error(`[TradeShare] getShareCard: ${err.message}`);
@@ -29280,6 +29572,7 @@ async function handleImageProxy(req, res) {
 }
 
 // server-api/controllers/CustomAlgoProjectController.ts
+init_client();
 init_supabase();
 init_config();
 import crypto22 from "node:crypto";
@@ -29291,6 +29584,109 @@ var ACTIVE_BUILD_STAGES = [
 ];
 var IN_MEM_PROJECTS = /* @__PURE__ */ new Map();
 var IN_MEM_ACTIVITIES = [];
+function canUseTursoAlgoStore() {
+  return process.env.NODE_ENV !== "test" && !process.env.VITEST && isTursoConfigured();
+}
+async function tursoFindAlgoBySubmissionKey(submissionKey) {
+  if (!canUseTursoAlgoStore())
+    return null;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client)
+      return null;
+    const rs = await client.execute({
+      sql: `SELECT payload_json FROM custom_algo_projects_offload WHERE client_submission_key = ? LIMIT 1`,
+      args: [submissionKey]
+    });
+    const raw = rs.rows?.[0]?.payload_json;
+    return raw ? JSON.parse(String(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+async function tursoSaveAlgoProject(project) {
+  if (!canUseTursoAlgoStore())
+    return false;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client)
+      return false;
+    await client.execute({
+      sql: `INSERT INTO custom_algo_projects_offload (
+              id, reference_id, client_submission_key, payload_hash,
+              name, email, platform, market, project_summary, timeline,
+              stage, version, payload_json, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              stage = excluded.stage,
+              version = excluded.version,
+              payload_json = excluded.payload_json,
+              updated_at = excluded.updated_at`,
+      args: [
+        project.id,
+        project.reference_id,
+        project.client_submission_key,
+        project.payload_hash,
+        project.name,
+        project.email,
+        project.platform,
+        project.market,
+        project.project_summary,
+        project.timeline || null,
+        project.stage,
+        project.version,
+        JSON.stringify(project),
+        project.created_at,
+        project.updated_at
+      ]
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function tursoListAlgoProjects() {
+  if (!canUseTursoAlgoStore())
+    return null;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client)
+      return null;
+    const rs = await client.execute(
+      `SELECT payload_json FROM custom_algo_projects_offload ORDER BY created_at DESC LIMIT 300`
+    );
+    return (rs.rows || []).map((r) => {
+      try {
+        return JSON.parse(String(r.payload_json || "{}"));
+      } catch {
+        return null;
+      }
+    }).filter((p) => Boolean(p && p.id));
+  } catch {
+    return null;
+  }
+}
+async function tursoFindAlgoByIdOrRef(idOrRef) {
+  if (!canUseTursoAlgoStore())
+    return null;
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client)
+      return null;
+    const rs = await client.execute({
+      sql: `SELECT payload_json FROM custom_algo_projects_offload WHERE id = ? OR reference_id = ? LIMIT 1`,
+      args: [idOrRef, idOrRef]
+    });
+    const raw = rs.rows?.[0]?.payload_json;
+    return raw ? JSON.parse(String(raw)) : null;
+  } catch {
+    return null;
+  }
+}
 function computePayloadHash(payload) {
   const normalized = {
     name: (payload.name || "").trim().toLowerCase(),
@@ -29436,13 +29832,15 @@ var CustomAlgoProjectController = class {
         project_summary: resolvedSummary,
         timeline: resolvedTimeline
       });
-      let existingRecord = null;
-      try {
-        const { data: dbExisting, error: checkErr } = await supabaseAdmin.from("custom_algo_projects").select("id, reference_id, payload_hash, stage, version, created_at").eq("client_submission_key", submissionKey).maybeSingle();
-        if (!checkErr && dbExisting) {
-          existingRecord = dbExisting;
+      let existingRecord = await tursoFindAlgoBySubmissionKey(submissionKey);
+      if (!existingRecord) {
+        try {
+          const { data: dbExisting, error: checkErr } = await supabaseAdmin.from("custom_algo_projects").select("id, reference_id, payload_hash, stage, version, created_at").eq("client_submission_key", submissionKey).maybeSingle();
+          if (!checkErr && dbExisting) {
+            existingRecord = dbExisting;
+          }
+        } catch (e) {
         }
-      } catch (e) {
       }
       if (!existingRecord) {
         for (const proj of IN_MEM_PROJECTS.values()) {
@@ -29513,12 +29911,18 @@ var CustomAlgoProjectController = class {
         updated_at: (/* @__PURE__ */ new Date()).toISOString()
       };
       let persistedProject = null;
-      try {
-        const { data: createdDb, error: insertError } = await supabaseAdmin.from("custom_algo_projects").insert(insertRecord).select().single();
-        if (!insertError && createdDb) {
-          persistedProject = createdDb;
+      const tursoPersisted = await tursoSaveAlgoProject(insertRecord);
+      if (tursoPersisted) {
+        persistedProject = insertRecord;
+      }
+      if (!persistedProject || process.env.TURSO_PRIMARY !== "true") {
+        try {
+          const { data: createdDb, error: insertError } = await supabaseAdmin.from("custom_algo_projects").insert(insertRecord).select().single();
+          if (!insertError && createdDb) {
+            persistedProject = createdDb;
+          }
+        } catch (e) {
         }
-      } catch (e) {
       }
       if (!persistedProject) {
         IN_MEM_PROJECTS.set(newProjectId, insertRecord);
@@ -29596,26 +30000,31 @@ var CustomAlgoProjectController = class {
       const overdueOnly = req.query.overdue === "true";
       const unassignedOnly = req.query.unassigned === "true";
       let projects = [];
-      try {
-        let query = supabaseAdmin.from("custom_algo_projects").select(`
-            id, reference_id, client_submission_key, payload_hash, name, email, platform, market, project_summary, timeline,
-            stage, owner_id, next_action, due_date, written_scope, quote_amount, quote_currency, acceptance_criteria, delivery_status,
-            proposal_accepted, invoice_issued, payment_settled, version, created_at, updated_at
-          `).order("created_at", { ascending: false });
-        if (stage2 && stage2 !== "all")
-          query = query.eq("stage", stage2);
-        if (unassignedOnly || ownerId === "unassigned")
-          query = query.is("owner_id", null);
-        else if (ownerId)
-          query = query.eq("owner_id", ownerId);
-        const { data, error } = await query;
-        if (!error && data) {
-          projects = data;
-        } else {
+      const tursoProjects = await tursoListAlgoProjects();
+      if (tursoProjects && tursoProjects.length > 0) {
+        projects = tursoProjects;
+      } else {
+        try {
+          let query = supabaseAdmin.from("custom_algo_projects").select(`
+              id, reference_id, client_submission_key, payload_hash, name, email, platform, market, project_summary, timeline,
+              stage, owner_id, next_action, due_date, written_scope, quote_amount, quote_currency, acceptance_criteria, delivery_status,
+              proposal_accepted, invoice_issued, payment_settled, version, created_at, updated_at
+            `).order("created_at", { ascending: false });
+          if (stage2 && stage2 !== "all")
+            query = query.eq("stage", stage2);
+          if (unassignedOnly || ownerId === "unassigned")
+            query = query.is("owner_id", null);
+          else if (ownerId)
+            query = query.eq("owner_id", ownerId);
+          const { data, error } = await query;
+          if (!error && data) {
+            projects = data;
+          } else {
+            projects = Array.from(IN_MEM_PROJECTS.values());
+          }
+        } catch (err) {
           projects = Array.from(IN_MEM_PROJECTS.values());
         }
-      } catch (err) {
-        projects = Array.from(IN_MEM_PROJECTS.values());
       }
       if (stage2 && stage2 !== "all") {
         projects = projects.filter((p) => p.stage === stage2);
@@ -29709,13 +30118,15 @@ var CustomAlgoProjectController = class {
       }
       const { id } = req.params;
       const isUuid3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-      let project = null;
-      try {
-        const query = supabaseAdmin.from("custom_algo_projects").select("*");
-        const { data, error } = await (isUuid3 ? query.eq("id", id) : query.eq("reference_id", id)).maybeSingle();
-        if (!error && data)
-          project = data;
-      } catch (e) {
+      let project = await tursoFindAlgoByIdOrRef(id);
+      if (!project) {
+        try {
+          const query = supabaseAdmin.from("custom_algo_projects").select("*");
+          const { data, error } = await (isUuid3 ? query.eq("id", id) : query.eq("reference_id", id)).maybeSingle();
+          if (!error && data)
+            project = data;
+        } catch (e) {
+        }
       }
       if (!project) {
         for (const p of IN_MEM_PROJECTS.values()) {
@@ -29872,12 +30283,17 @@ var CustomAlgoProjectController = class {
         updated_at: (/* @__PURE__ */ new Date()).toISOString()
       };
       let finalPersisted = null;
-      try {
-        const { data: dbUpdated, error: updateErr } = await supabaseAdmin.from("custom_algo_projects").update(updatedProject).eq("id", id).eq("version", expected_version).select().single();
-        if (!updateErr && dbUpdated) {
-          finalPersisted = dbUpdated;
+      if (await tursoSaveAlgoProject(updatedProject)) {
+        finalPersisted = updatedProject;
+      }
+      if (!finalPersisted || process.env.TURSO_PRIMARY !== "true") {
+        try {
+          const { data: dbUpdated, error: updateErr } = await supabaseAdmin.from("custom_algo_projects").update(updatedProject).eq("id", id).eq("version", expected_version).select().single();
+          if (!updateErr && dbUpdated) {
+            finalPersisted = dbUpdated;
+          }
+        } catch (e) {
         }
-      } catch (e) {
       }
       if (!finalPersisted) {
         IN_MEM_PROJECTS.set(id, updatedProject);
@@ -30764,10 +31180,9 @@ var SponsorSlotController = class {
     try {
       const placement = typeof req.query.placement === "string" ? req.query.placement.trim() : "";
       const category = typeof req.query.category === "string" ? req.query.category.trim().toLowerCase() : "";
-      const [{ deals: tursoDeals }, pgDeals] = await Promise.all([
-        fetchTursoSponsorDeals(),
-        readPgSponsorDeals()
-      ]);
+      const { deals: tursoDeals } = await fetchTursoSponsorDeals();
+      const shouldFallbackPg = tursoDeals.length === 0 && process.env.TURSO_PRIMARY !== "true";
+      const pgDeals = shouldFallbackPg ? await readPgSponsorDeals() : [];
       const mergedMap = /* @__PURE__ */ new Map();
       for (const deal of pgDeals) {
         mergedMap.set(deal.id, deal);
@@ -30798,7 +31213,7 @@ var SponsorSlotController = class {
         return true;
       });
       const slots = activeDeals.map((deal) => dealToSlotPayload(deal, placement));
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=5, stale-while-revalidate=10");
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=600");
       res.status(200).json({
         success: true,
         data: slots,
@@ -30905,10 +31320,9 @@ var SponsorSlotController = class {
     try {
       await ensureOffloadSchema();
       const db = getOffloadDb();
-      const [{ deals: tursoDeals }, pgDeals] = await Promise.all([
-        fetchTursoSponsorDeals(),
-        readPgSponsorDeals()
-      ]);
+      const { deals: tursoDeals } = await fetchTursoSponsorDeals();
+      const shouldFallbackPg = tursoDeals.length === 0 && process.env.TURSO_PRIMARY !== "true";
+      const pgDeals = shouldFallbackPg ? await readPgSponsorDeals() : [];
       let recent = [];
       if (db) {
         recent = await db.select().from(adTelemetryEvents).orderBy(desc2(adTelemetryEvents.createdAt)).limit(1500);
@@ -35924,20 +36338,10 @@ async function syncTrustpilotFromUpstream(current) {
 }
 var inMemoryConfig = mergeSiteConfig({});
 var inMemoryCachedAt = 0;
-var SITE_CONFIG_CACHE_TTL_MS = 5e3;
+var SITE_CONFIG_CACHE_TTL_MS = 6e4;
 async function readSiteConfigFromStorage(bypassCache = false) {
   if (!bypassCache && inMemoryCachedAt > 0 && Date.now() - inMemoryCachedAt < SITE_CONFIG_CACHE_TTL_MS) {
     return inMemoryConfig;
-  }
-  try {
-    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_site_config_v1").maybeSingle();
-    if (data?.value) {
-      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-      inMemoryConfig = mergeSiteConfig(parsed);
-      inMemoryCachedAt = Date.now();
-      return inMemoryConfig;
-    }
-  } catch {
   }
   try {
     const client = await ensureSiteControlTables();
@@ -35960,14 +36364,24 @@ async function readSiteConfigFromStorage(bypassCache = false) {
   } catch (err) {
     logger2.warn({ err }, "Turso site config read fallback");
   }
+  try {
+    const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", "ifx_site_config_v1").maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      inMemoryConfig = mergeSiteConfig(parsed);
+      inMemoryCachedAt = Date.now();
+      return inMemoryConfig;
+    }
+  } catch {
+  }
   return inMemoryConfig;
 }
 var SiteControlController = class {
   static async getPublicSiteConfig(_req, res) {
     try {
-      const config3 = await readSiteConfigFromStorage();
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=5, stale-while-revalidate=10");
-      res.status(200).json({ success: true, data: config3, error: null, meta: {} });
+      const config4 = await readSiteConfigFromStorage();
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=300, stale-while-revalidate=900");
+      res.status(200).json({ success: true, data: config4, error: null, meta: {} });
     } catch {
       res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });
     }
@@ -35976,8 +36390,8 @@ var SiteControlController = class {
     if (!await enforceSiteControlAccess(req, res, { permission: ["ai_ops", "blogs", "sponsors"] })) {
       return;
     }
-    const config3 = await readSiteConfigFromStorage(true);
-    res.status(200).json({ success: true, data: config3, error: null, meta: {} });
+    const config4 = await readSiteConfigFromStorage(true);
+    res.status(200).json({ success: true, data: config4, error: null, meta: {} });
   }
   static async saveAdminSiteConfig(req, res) {
     if (!await enforceSiteControlAccess(req, res, { requireFullAdmin: true })) {
@@ -36541,6 +36955,7 @@ var LeadController = class {
 };
 
 // server-api/controllers/NewsletterController.ts
+init_client();
 init_supabase();
 var NewsletterController = class {
   static async subscribe(req, res) {
@@ -36579,7 +36994,28 @@ var NewsletterController = class {
           frequency: "daily_brief_and_catalyst_alerts"
         }
       });
-      if (supabaseAdmin) {
+      const updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            await client.execute({
+              sql: `INSERT INTO newsletter_subscribers_offload (email, name, segment, source_page, status, updated_at)
+                    VALUES (?, ?, ?, ?, 'active', ?)
+                    ON CONFLICT(email) DO UPDATE SET
+                      name = COALESCE(excluded.name, newsletter_subscribers_offload.name),
+                      segment = excluded.segment,
+                      source_page = excluded.source_page,
+                      status = 'active',
+                      updated_at = excluded.updated_at`,
+              args: [email, name || null, segment, sourcePage, updatedAt]
+            });
+          }
+        } catch {
+        }
+      }
+      if (supabaseAdmin && process.env.TURSO_PRIMARY !== "true") {
         try {
           await supabaseAdmin.from("newsletter_subscribers").upsert(
             {
@@ -36588,7 +37024,7 @@ var NewsletterController = class {
               segment,
               source_page: sourcePage,
               status: "active",
-              updated_at: (/* @__PURE__ */ new Date()).toISOString()
+              updated_at: updatedAt
             },
             { onConflict: "email" }
           );
@@ -37902,7 +38338,13 @@ var getSupabase = () => {
 };
 var FALLBACK_EXECUTION_PARTNERS = [];
 var app = express();
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
+app.use(applyCors);
 app.use(compression());
 app.use(express.json({ limit: "12mb" }));
 app.use("/api", globalLimiter);

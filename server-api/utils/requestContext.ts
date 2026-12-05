@@ -69,6 +69,9 @@ export function normalizeIp(raw: string | null | undefined): string | null {
 }
 
 export function extractClientIp(req: Request): string | null {
+  const cfIp = normalizeIp(getHeader(req, "cf-connecting-ip"));
+  if (cfIp) return cfIp;
+
   const forwarded = getHeader(req, "x-forwarded-for");
   if (forwarded) {
     const candidates = forwarded
@@ -82,7 +85,6 @@ export function extractClientIp(req: Request): string | null {
 
   const singleHeaders = [
     getHeader(req, "x-real-ip"),
-    getHeader(req, "cf-connecting-ip"),
     getHeader(req, "true-client-ip"),
     getHeader(req, "x-vercel-proxied-for"),
   ];

@@ -3,9 +3,10 @@
  * Location: /src/hooks/useHomepageIntelligence.ts
  */
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { HomepageIntelligence } from '../../ifx-os/website/contracts/types';
 import { websiteIntelligenceAdapter } from '../../ifx-os/website/adapters/websiteAdapter';
+import { useVisibilityInterval } from './useVisibilityInterval';
 
 export function useHomepageIntelligence(): {
   data: HomepageIntelligence | null;
@@ -17,10 +18,9 @@ export function useHomepageIntelligence(): {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setIsLoading(true);
-      // In SPA environment, query via website intelligence adapter directly or fetch from /api/intelligence/home
       if (typeof window !== 'undefined' && window.location.pathname) {
         try {
           const res = await fetch('/api/intelligence/home');
@@ -42,14 +42,9 @@ export function useHomepageIntelligence(): {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchData();
-    // Poll every 45 seconds for fresh macro intelligence
-    const interval = setInterval(fetchData, 45000);
-    return () => clearInterval(interval);
   }, []);
+
+  useVisibilityInterval(fetchData, 120_000, { minFocusGapMs: 45_000 });
 
   return {
     data,

@@ -140,3 +140,47 @@ export const crmCouponsOffload = sqliteTable("crm_coupons", {
   expiresAt: text("expires_at"),
   createdAt: text("created_at").notNull(),
 });
+
+export const newsletterSubscribersOffload = sqliteTable("newsletter_subscribers_offload", {
+  email: text("email").primaryKey(),
+  name: text("name"),
+  segment: text("segment").notNull().default("FX & Gold Desk"),
+  sourcePage: text("source_page").notNull().default("/"),
+  status: text("status").notNull().default("active"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const sharedTradeCardsOffload = sqliteTable("shared_trade_cards_offload", {
+  hash: text("hash").primaryKey(),
+  symbol: text("symbol").notNull(),
+  direction: text("direction").notNull(),
+  lots: real("lots"),
+  entryPrice: real("entry_price"),
+  exitPrice: real("exit_price"),
+  pnl: real("pnl").notNull(),
+  pnlPct: real("pnl_pct"),
+  winRate: real("win_rate").notNull(),
+  profitFactor: real("profit_factor").notNull(),
+  totalTrades: integer("total_trades").notNull(),
+  badge: text("badge").notNull(),
+  expiresAt: text("expires_at").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const customAlgoProjectsOffload = sqliteTable("custom_algo_projects_offload", {
+  id: text("id").primaryKey(),
+  referenceId: text("reference_id").notNull(),
+  clientSubmissionKey: text("client_submission_key").notNull().unique(),
+  payloadHash: text("payload_hash").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  platform: text("platform").notNull(),
+  market: text("market").notNull(),
+  projectSummary: text("project_summary").notNull(),
+  timeline: text("timeline"),
+  stage: text("stage").notNull().default("Enquiry Received"),
+  version: integer("version").notNull().default(1),
+  payloadJson: text("payload_json").notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ShieldCheck, Lock, Globe2, Activity } from "lucide-react";
 import { marketService, MarketTickerItem } from "../../../services/marketService";
+import { useVisibilityInterval } from "../../../hooks/useVisibilityInterval";
 
 const price = (symbol: string, value: number | null) => {
   if (value === null) return "Unavailable";
@@ -13,18 +14,13 @@ export const InstitutionalHero: React.FC = () => {
   const [quotes, setQuotes] = useState<MarketTickerItem[]>([]);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      const result = await marketService.getMarketPairs();
-      if (!active) return;
-      setQuotes(result);
-      setCheckedAt(new Date().toISOString());
-    };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
-    return () => { active = false; window.clearInterval(timer); };
+  const refresh = useCallback(async () => {
+    const result = await marketService.getMarketPairs();
+    setQuotes(result);
+    setCheckedAt(new Date().toISOString());
   }, []);
+
+  useVisibilityInterval(refresh, 120_000, { minFocusGapMs: 45_000 });
 
   const selected = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD"];
   const displayed = selected.map((symbol) => quotes.find((quote) => quote.symbol === symbol)).filter(Boolean) as MarketTickerItem[];

@@ -327,26 +327,11 @@ async function syncTrustpilotFromUpstream(current: TrustpilotSiteConfig): Promis
 
 let inMemoryConfig: FullSiteConfig = mergeSiteConfig({});
 let inMemoryCachedAt = 0;
-const SITE_CONFIG_CACHE_TTL_MS = 5_000;
+const SITE_CONFIG_CACHE_TTL_MS = 60_000;
 
 async function readSiteConfigFromStorage(bypassCache = false): Promise<FullSiteConfig> {
   if (!bypassCache && inMemoryCachedAt > 0 && Date.now() - inMemoryCachedAt < SITE_CONFIG_CACHE_TTL_MS) {
     return inMemoryConfig;
-  }
-  try {
-    const { data } = await supabaseAdmin
-      .from("site_settings")
-      .select("value")
-      .eq("key", "ifx_site_config_v1")
-      .maybeSingle();
-    if (data?.value) {
-      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-      inMemoryConfig = mergeSiteConfig(parsed as Partial<FullSiteConfig>);
-      inMemoryCachedAt = Date.now();
-      return inMemoryConfig;
-    }
-  } catch {
-    // fallback to Turso mirror
   }
 
   try {
@@ -372,6 +357,22 @@ async function readSiteConfigFromStorage(bypassCache = false): Promise<FullSiteC
     logger.warn({ err }, "Turso site config read fallback");
   }
 
+  try {
+    const { data } = await supabaseAdmin
+      .from("site_settings")
+      .select("value")
+      .eq("key", "ifx_site_config_v1")
+      .maybeSingle();
+    if (data?.value) {
+      const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+      inMemoryConfig = mergeSiteConfig(parsed as Partial<FullSiteConfig>);
+      inMemoryCachedAt = Date.now();
+      return inMemoryConfig;
+    }
+  } catch {
+    // non-fatal fallback
+  }
+
   return inMemoryConfig;
 }
 
@@ -379,7 +380,7 @@ export class SiteControlController {
   static async getPublicSiteConfig(_req: Request, res: Response): Promise<void> {
     try {
       const config = await readSiteConfigFromStorage();
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=5, stale-while-revalidate=10");
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=300, stale-while-revalidate=900");
       res.status(200).json({ success: true, data: config, error: null, meta: {} });
     } catch {
       res.status(200).json({ success: true, data: DEFAULT_SITE_CONFIG, error: null, meta: { fallback: true } });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { marketService, MarketTickerItem } from "../../services/marketService";
 import { useHomepageIntelligence } from "../../hooks/useHomepageIntelligence";
+import { useVisibilityInterval } from "../../hooks/useVisibilityInterval";
 
 interface CandleData {
   time: string;
@@ -76,26 +77,18 @@ export const TheMarketDesk: React.FC = () => {
 
   const { data: homeIntel } = useHomepageIntelligence();
 
-  // Load quotes from marketService
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const result = await marketService.getMarketPairs();
-        if (active && result && result.length > 0) {
-          setQuotes(result);
-        }
-      } catch (err) {
-        console.warn("[TheMarketDesk] Quote refresh fallback active:", err);
+  const refreshQuotes = useCallback(async () => {
+    try {
+      const result = await marketService.getMarketPairs();
+      if (result && result.length > 0) {
+        setQuotes(result);
       }
-    };
-    void refresh();
-    const timer = setInterval(() => void refresh(), 30_000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
+    } catch (err) {
+      console.warn("[TheMarketDesk] Quote refresh fallback active:", err);
+    }
   }, []);
+
+  useVisibilityInterval(refreshQuotes, 90_000, { minFocusGapMs: 30_000 });
 
   const activeQuote = useMemo(() => {
     const q = quotes.find((item) => item.symbol === selectedSymbol);

@@ -33,6 +33,7 @@ import { StrategyAuditorController } from "../server-api/controllers/StrategyAud
 import { RequestController } from "../server-api/controllers/RequestController";
 import { TelemetryController, recordServerTelemetry } from "../server-api/controllers/TelemetryController";
 import { errorHandler, globalLimiter, sensitiveLimiter } from "../server-api/middleware";
+import { applyCors } from "../server-api/middleware/cors";
 import { maintenanceGuard } from "../server-api/middleware/maintenance";
 import { authenticate as authenticateServerUser } from "../server-api/middleware/auth";
 import { attachCrmPrincipal, allowAdminOrAuth, requireCrmAccess, requireCrmPermission, getCrmSession } from "../server-api/utils/crmAccess";
@@ -139,7 +140,13 @@ const FALLBACK_EXECUTION_PARTNERS: any[] = [];
 // ============================================================================
 
 const app = express();
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+}));
+app.use(applyCors);
 app.use(compression());
 app.use(express.json({ limit: "12mb" }));
 app.use("/api", globalLimiter);

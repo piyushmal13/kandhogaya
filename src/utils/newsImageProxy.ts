@@ -1,3 +1,5 @@
+import { resolveApiUrl } from "../lib/installApiBase";
+
 export const CATEGORY_COVER_IMAGES: Readonly<Record<string, string>> = {
   gold: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
   commodities: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
@@ -62,6 +64,9 @@ export function proxyNewsImage(
   }
 
   // Already local (/generated/..., /api/img-proxy?..., /assets/...) or inline data URI
+  if (trimmed.startsWith("/api/img-proxy")) {
+    return resolveApiUrl(trimmed);
+  }
   if (trimmed.startsWith("/") || trimmed.startsWith("data:image/")) {
     return trimmed;
   }
@@ -103,5 +108,5 @@ export function proxyNewsImage(
     parsed.searchParams.set("auto", "format");
   }
 
-  return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`;
+  return resolveApiUrl(`/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`);
 }

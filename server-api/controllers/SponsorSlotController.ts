@@ -796,10 +796,9 @@ export class SponsorSlotController {
           ? req.query.category.trim().toLowerCase()
           : "";
 
-      const [{ deals: tursoDeals }, pgDeals] = await Promise.all([
-        fetchTursoSponsorDeals(),
-        readPgSponsorDeals(),
-      ]);
+      const { deals: tursoDeals } = await fetchTursoSponsorDeals();
+      const shouldFallbackPg = tursoDeals.length === 0 && process.env.TURSO_PRIMARY !== "true";
+      const pgDeals = shouldFallbackPg ? await readPgSponsorDeals() : [];
 
       const mergedMap = new Map<string, SponsorDealRecord>();
       for (const deal of pgDeals) {
@@ -842,7 +841,7 @@ export class SponsorSlotController {
         });
 
       const slots = activeDeals.map((deal) => dealToSlotPayload(deal, placement));
-      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=5, stale-while-revalidate=10");
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=600");
 
       res.status(200).json({
         success: true,
@@ -991,10 +990,9 @@ export class SponsorSlotController {
       await ensureOffloadSchema();
       const db = getOffloadDb();
 
-      const [{ deals: tursoDeals }, pgDeals] = await Promise.all([
-        fetchTursoSponsorDeals(),
-        readPgSponsorDeals(),
-      ]);
+      const { deals: tursoDeals } = await fetchTursoSponsorDeals();
+      const shouldFallbackPg = tursoDeals.length === 0 && process.env.TURSO_PRIMARY !== "true";
+      const pgDeals = shouldFallbackPg ? await readPgSponsorDeals() : [];
 
       let recent: Array<{
         id: string;

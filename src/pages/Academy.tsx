@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useVisibilityInterval } from "../hooks/useVisibilityInterval";
 import { Link, useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -166,26 +167,19 @@ export const Academy: React.FC = () => {
     void fetchPartnerTrackingUrl().then(setPartnerUrl);
   }, []);
 
-  // Periodic live Cohort Syllabus & Schedule fetch
-  useEffect(() => {
-    let active = true;
-    const loadCohort = () => {
-      void fetch("/api/academy/cohort")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((json: { success?: boolean; data?: CohortStatusData } | null) => {
-          if (active && json?.success && json.data) {
-            setCohortData(json.data);
-          }
-        })
-        .catch(() => {});
-    };
-    loadCohort();
-    const timer = window.setInterval(loadCohort, 60_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
+  // Visibility-aware live Cohort Syllabus & Schedule fetch
+  const loadCohort = useCallback(() => {
+    void fetch("/api/academy/cohort")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { success?: boolean; data?: CohortStatusData } | null) => {
+        if (json?.success && json.data) {
+          setCohortData(json.data);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  useVisibilityInterval(loadCohort, 300_000, { minFocusGapMs: 60_000 });
 
   // Sync server cohort entitlement when signed in
   useEffect(() => {

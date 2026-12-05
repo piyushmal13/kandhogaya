@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { ensureOffloadSchema, getOffloadClient, isTursoConfigured } from "../../src/lib/db/client";
 import { captureLead, normalizeEmail } from "../services/leadIntakeService";
 import { supabaseAdmin } from "../utils/supabase";
 
@@ -62,7 +63,30 @@ export class NewsletterController {
         },
       });
 
-      if (supabaseAdmin) {
+      const updatedAt = new Date().toISOString();
+      if (isTursoConfigured()) {
+        try {
+          await ensureOffloadSchema();
+          const client = getOffloadClient();
+          if (client) {
+            await client.execute({
+              sql: `INSERT INTO newsletter_subscribers_offload (email, name, segment, source_page, status, updated_at)
+                    VALUES (?, ?, ?, ?, 'active', ?)
+                    ON CONFLICT(email) DO UPDATE SET
+                      name = COALESCE(excluded.name, newsletter_subscribers_offload.name),
+                      segment = excluded.segment,
+                      source_page = excluded.source_page,
+                      status = 'active',
+                      updated_at = excluded.updated_at`,
+              args: [email, name || null, segment, sourcePage, updatedAt],
+            });
+          }
+        } catch {
+          // non-fatal; lead already captured in CRM
+        }
+      }
+
+      if (supabaseAdmin && process.env.TURSO_PRIMARY !== "true") {
         try {
           await supabaseAdmin.from("newsletter_subscribers").upsert(
             {
@@ -71,7 +95,7 @@ export class NewsletterController {
               segment,
               source_page: sourcePage,
               status: "active",
-              updated_at: new Date().toISOString(),
+              updated_at: updatedAt,
             },
             { onConflict: "email" }
           );

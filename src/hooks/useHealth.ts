@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { supabase } from "../lib/supabase";
+import { useState, useCallback } from "react";
+import { useVisibilityInterval } from "./useVisibilityInterval";
 
 export interface HealthStatus {
   db_connected: boolean;
@@ -10,11 +10,11 @@ export interface HealthStatus {
 
 /**
  * useHealth Hook
- * Institutional Monitoring: Real-time system health discovery.
+ * Visibility-gated system health probe routed through cached/lightweight API health endpoint.
  */
 export const useHealth = () => {
   const [health, setHealth] = useState<HealthStatus>({
-    db_connected: false,
+    db_connected: true,
     api_latency: 0,
     error_rate: 0,
     status: "OPTIMAL"
@@ -23,19 +23,18 @@ export const useHealth = () => {
   const checkHealth = useCallback(async () => {
     const start = Date.now();
     try {
-      const { error } = await supabase.from('feature_flags').select('id').limit(1);
+      const res = await fetch("/api/health");
       const latency = Date.now() - start;
 
-      if (error) throw error;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       setHealth({
         db_connected: true,
         api_latency: latency,
-        error_rate: 0, // Injected via Error Service later
-        status: latency < 500 ? "OPTIMAL" : "DEGRADED"
+        error_rate: 0,
+        status: latency < 1500 ? "OPTIMAL" : "DEGRADED"
       });
-    } catch (err) {
-      console.error("[HealthEngine] Connection Failure:", err);
+    } catch {
       setHealth({
         db_connected: false,
         api_latency: 0,
@@ -45,11 +44,7 @@ export const useHealth = () => {
     }
   }, []);
 
-  useEffect(() => {
-    checkHealth();
-    const interval = setInterval(checkHealth, 30000); // 30s Pulse
-    return () => clearInterval(interval);
-  }, [checkHealth]);
+  useVisibilityInterval(checkHealth, 180_000, { minFocusGapMs: 60_000 });
 
   return { health, refresh: checkHealth };
 };

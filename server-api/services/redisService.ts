@@ -2,11 +2,11 @@ import Redis from "ioredis";
 import { config, logger } from "../config";
 
 const getRedisClient = () => {
-  // Graceful degradation: If Redis URL is missing, we don't crash, we just bypass caching
-  if (!process.env.REDIS_URL && config.isProduction) {
-    logger.warn("[REDIS CACHE MISSING]: REDIS_URL not set in production. Bypassing cache.");
+  // Graceful degradation: When REDIS_URL is unset, rely cleanly on Cloudflare Edge + memory cache.
+  if (!process.env.REDIS_URL) {
+    return null;
   }
-  
+
   if (process.env.REDIS_URL) {
     const client = new Redis(process.env.REDIS_URL, {
       maxRetriesPerRequest: 1,

@@ -10,8 +10,9 @@ export function useWebinars() {
     queryFn: async () => {
       return await webinarService.getWebinars();
     },
-    refetchInterval: enableRealtime ? 30000 : false, // Poll every 30s if enabled
-    staleTime: 60000, // 1 minute
+    refetchInterval: enableRealtime ? 120000 : false,
+    refetchIntervalInBackground: false,
+    staleTime: 60000,
   });
 }
 
@@ -22,7 +23,9 @@ export function useLiveWebinar() {
       const webinars = await webinarService.getWebinars();
       return webinars.find(w => w.status === 'live') || null;
     },
-    refetchInterval: 5000, // Aggressive polling for live status
+    refetchInterval: 45000,
+    refetchIntervalInBackground: false,
+    staleTime: 30000,
   });
 }
 
@@ -35,6 +38,7 @@ export function useWebinar(id: string | undefined) {
     },
     enabled: !!id,
     staleTime: 60000,
-    refetchInterval: 30000, // Real-time sync for Q&A and status
+    refetchInterval: 60000,
+    refetchIntervalInBackground: false,
   });
 }

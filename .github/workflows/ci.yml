@@ -60,8 +60,11 @@ jobs:
     - name: 🧭 Verify Local and Serverless API Route Parity
       run: npm run verify:api-parity
 
-    - name: 🏗️ Verify SSR & Client Build
-      run: npm run build:all
+    - name: 🏗️ Verify Split-Origin & Unified Builds
+      run: |
+        npm run build:pages
+        npm run build:render
+        npm run build:all
       env:
         NODE_ENV: production
         # CI-only syntactically valid endpoint/key; Playwright intercepts all Supabase

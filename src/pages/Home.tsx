@@ -12,6 +12,7 @@ import {
   Video,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
+import { resolveApiUrl } from "../lib/installApiBase";
 import { proxyNewsImage, getCategoryCoverImage } from "../utils/newsImageProxy";
 import { fetchPublicSiteConfigShared, fetchPublicWebinarsShared } from "../lib/siteConfigCache";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
@@ -152,7 +153,7 @@ function buildHomeNewsCoverUrl(title: string, category = "macro", source = "IFXT
     source: source.slice(0, 48),
     format: "webp",
   });
-  return `/api/og/blog?${params.toString()}`;
+  return resolveApiUrl(`/api/og/blog?${params.toString()}`);
 }
 
 const DEFAULT_FALLBACK_COVER = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";

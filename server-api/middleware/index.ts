@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "../config";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { extractClientIp } from "../utils/requestContext";
 
 /**
  * Global Error Handler
@@ -25,6 +26,11 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
   });
 };
 
+const rateLimitKey = (req: Request): string => {
+  const ip = extractClientIp(req) || (typeof req.ip === "string" ? req.ip : "") || "127.0.0.1";
+  return ipKeyGenerator(ip);
+};
+
 /**
  * Global Rate Limiter
  */
@@ -33,6 +39,8 @@ export const globalLimiter = rateLimit({
   max: 600,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  validate: false,
   message: { error: "Too many requests, please slow down." }
 });
 
@@ -44,5 +52,7 @@ export const sensitiveLimiter = rateLimit({
   max: 50,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  validate: false,
   message: { error: "Security threshold reached. Please try again later." }
 });

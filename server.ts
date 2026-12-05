@@ -13,6 +13,7 @@ import { config, logger } from "./server-api/config";
 import { RedisService } from "./server-api/services/redisService";
 import { authenticate } from "./server-api/middleware/auth";
 import { errorHandler, globalLimiter, sensitiveLimiter } from "./server-api/middleware";
+import { applyCors } from "./server-api/middleware/cors";
 import { maintenanceGuard } from "./server-api/middleware/maintenance";
 import { ContentController } from "./server-api/controllers/ContentController";
 import { LicenseController } from "./server-api/controllers/LicenseController";
@@ -59,6 +60,7 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
+  app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 2));
 
   // --- SOVEREIGN SECURITY & PERFORMANCE ---
   app.use(helmet({
@@ -69,6 +71,7 @@ async function startServer() {
         "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com"],
         "connect-src": [
           "'self'",
+          "https://api.ifxtrades.com",
           "https://*.supabase.co",
           "wss://*.supabase.co",
           "https://*.google-analytics.com",
@@ -82,7 +85,9 @@ async function startServer() {
       },
     },
     crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
   }));
+  app.use(applyCors);
   app.use(compression());
   app.use(express.json({ limit: "12mb" }));
 
@@ -106,7 +111,16 @@ async function startServer() {
   apiRouter.get("/img-proxy", handleImageProxy);
 
   // System
-  apiRouter.get("/health", SystemController.getHealth);
+  apiRouter.get("/health", (_req, res) => {
+    res.json({
+      success: true,
+      status: "ok",
+      node: "ifx-render-origin",
+      runtime: "node",
+      uptime_s: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  });
   apiRouter.get("/config", SystemController.getConfig);
 
   // Institutional Content & Products
@@ -463,16 +477,26 @@ async function startServer() {
       // Increment click counter in background (non-blocking)
       void (async () => {
         try {
-          const { supabase } = await import("./src/lib/supabase");
-          const { error: rpcErr } = await supabase.rpc("increment_campaign_clicks" as never, { p_slug: slug } as never);
+          const { getOffloadClient, isTursoConfigured } = await import("./src/lib/db/client");
+          if (isTursoConfigured()) {
+            const client = getOffloadClient();
+            if (client) {
+              await client.execute({
+                sql: `UPDATE crm_campaigns_offload SET clicks = clicks + 1 WHERE slug = ?`,
+                args: [slug],
+              });
+              return;
+            }
+          }
+          const { error: rpcErr } = await supabaseAdmin.rpc("increment_campaign_clicks" as never, { p_slug: slug } as never);
           if (rpcErr) {
-            const { data } = await supabase
+            const { data } = await supabaseAdmin
               .from("campaigns")
               .select("id, clicks")
               .eq("slug", slug)
               .maybeSingle();
             if (data) {
-              await supabase.from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
+              await supabaseAdmin.from("campaigns").update({ clicks: (data.clicks || 0) + 1 }).eq("id", data.id);
             }
           }
         } catch {
@@ -480,15 +504,36 @@ async function startServer() {
         }
       })();
 
-      // Fetch destination
-      const { supabase } = await import("./src/lib/supabase");
-      const { data } = await supabase
-        .from("campaigns")
-        .select("destination_path, is_active")
-        .eq("slug", slug)
-        .maybeSingle();
-
-      const destination = data?.destination_path || "/academy";
+      // Fetch destination from Turso primary first, then Supabase
+      let destination = "/academy";
+      const { getOffloadClient, isTursoConfigured } = await import("./src/lib/db/client");
+      let resolvedFromTurso = false;
+      if (isTursoConfigured()) {
+        try {
+          const client = getOffloadClient();
+          if (client) {
+            const rs = await client.execute({
+              sql: `SELECT destination_path FROM crm_campaigns_offload WHERE slug = ? LIMIT 1`,
+              args: [slug],
+            });
+            const rowDest = rs.rows?.[0]?.destination_path;
+            if (typeof rowDest === "string" && rowDest.trim()) {
+              destination = rowDest.trim();
+              resolvedFromTurso = true;
+            }
+          }
+        } catch {
+          // fall through
+        }
+      }
+      if (!resolvedFromTurso && process.env.TURSO_PRIMARY !== "true") {
+        const { data } = await supabaseAdmin
+          .from("campaigns")
+          .select("destination_path, is_active")
+          .eq("slug", slug)
+          .maybeSingle();
+        if (data?.destination_path) destination = String(data.destination_path);
+      }
       const qs = new URLSearchParams();
       if (ref) qs.set("ref", String(ref));
       if (channel) qs.set("channel", String(channel));
@@ -569,19 +614,35 @@ async function startServer() {
   if (config.isProduction) {
     // When bundled, __dirname is already <project>/dist; when running source, it is <project>.
     const distPath = path.basename(__dirname) === "dist" ? __dirname : path.join(__dirname, "dist");
-    app.use(express.static(distPath, {
-      index: false,
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith(".html")) {
-          res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
-        } else if (filePath.match(/\.(js|css|woff2?|png|jpg|jpeg|gif|svg)$/)) {
-          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    const hasStaticClient = fs.existsSync(path.join(distPath, "index.html"));
+    if (hasStaticClient) {
+      app.use(express.static(distPath, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+          } else if (filePath.match(/\.(js|css|woff2?|png|jpg|jpeg|gif|svg|webp)$/)) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          }
         }
-      }
-    }));
-    app.get("*", (req, res) => {
-      void SeoController.renderPageHtml(req, res);
-    });
+      }));
+      app.get("*", (req, res) => {
+        void SeoController.renderPageHtml(req, res);
+      });
+    } else {
+      // Dedicated API Origin mode on Render (frontend served from Cloudflare Pages)
+      app.get("/", (_req, res) => {
+        res.status(200).json({
+          success: true,
+          status: "ok",
+          service: "IFXTrades API Origin",
+          frontend: "https://www.ifxtrades.com",
+        });
+      });
+      app.get("*", (_req, res) => {
+        res.redirect(302, "https://www.ifxtrades.com");
+      });
+    }
   } else {
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
@@ -596,9 +657,23 @@ async function startServer() {
     });
   }
 
-  app.listen(config.port, "0.0.0.0", () => {
+  const httpServer = app.listen(config.port, "0.0.0.0", () => {
     logger.info(`[IFX SOVEREIGN NODE]: OPERATIONAL ON PORT ${config.port}`);
   });
+
+  const gracefulShutdown = (signal: string) => {
+    logger.info(`[IFX SOVEREIGN NODE]: Received ${signal}, draining connections...`);
+    httpServer.close(() => {
+      logger.info("[IFX SOVEREIGN NODE]: HTTP server drained cleanly.");
+      process.exit(0);
+    });
+    setTimeout(() => {
+      logger.warn("[IFX SOVEREIGN NODE]: Forced exit after shutdown drain window.");
+      process.exit(0);
+    }, 10000).unref();
+  };
+  process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
+  process.once("SIGINT", () => gracefulShutdown("SIGINT"));
 }
 
 startServer().catch(err => {
