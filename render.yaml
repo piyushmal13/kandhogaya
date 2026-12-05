@@ -7,6 +7,9 @@ services:
     buildCommand: npm ci && npm run build:render
     startCommand: npm run start:render
     healthCheckPath: /api/health
+    # Secret environment variables (TURSO_*, SUPABASE_*, GROQ_*, GEMINI_*, TELEGRAM_*, etc.)
+    # are uploaded in one batch via Render Environment -> "Add from .env" or Render API
+    # so Blueprint deployment completes without interactive secret form blockers.
     envVars:
       - key: NODE_ENV
         value: production
@@ -18,41 +21,3 @@ services:
         value: "2"
       - key: APP_URL
         value: https://www.ifxtrades.com
-      - key: ADMIN_SECRET_KEY
-        sync: false
-      - key: TURSO_DATABASE_URL
-        sync: false
-      - key: TURSO_AUTH_TOKEN
-        sync: false
-      - key: VITE_SUPABASE_URL
-        sync: false
-      - key: VITE_SUPABASE_ANON_KEY
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
-      - key: SUPABASE_JWT_SECRET
-        sync: false
-      - key: JWT_SECRET
-        sync: false
-      - key: GROQ_API_KEY
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: FINNHUB_API_KEY
-        sync: false
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: TELEGRAM_CHANNEL_ID
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: CRON_SECRET
-        sync: false
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
-      - key: UNSPLASH_ACCESS_KEY
-        sync: false
