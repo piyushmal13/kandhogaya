@@ -1,0 +1,22 @@
+name: Auto-Deploy Cloudflare Pages on main
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  trigger_pages_deploy:
+    name: Trigger Cloudflare Pages Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Cloudflare Pages Deploy Hook
+        env:
+          CF_PAGES_DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$CF_PAGES_DEPLOY_HOOK" ]; then
+            echo "CF_PAGES_DEPLOY_HOOK secret is not set; skipping."
+            exit 0
+          fi
+          curl -sf -X POST "$CF_PAGES_DEPLOY_HOOK" > /dev/null
+          echo "Cloudflare Pages deployment triggered for $GITHUB_SHA"
