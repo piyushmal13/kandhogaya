@@ -15,8 +15,22 @@ const getSupabaseConfig = () => {
       ? (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)
       : undefined;
 
+  const apiBase =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? (import.meta.env.VITE_API_BASE_URL as string | undefined)
+      : undefined;
+
+  // In browser production (split-origin), route Supabase Auth & REST through our
+  // first-party `/sb` reverse proxy (`https://api.ifxtrades.com/sb`) so the
+  // upstream `*.supabase.co` origin is never exposed in client network traffic.
+  const firstPartyProxyUrl =
+    typeof window !== "undefined" && apiBase && apiBase.trim().startsWith("http")
+      ? `${apiBase.trim().replace(/\/+$/, "")}/sb`
+      : undefined;
+
   const injectedUrl =
     (globalThis as any)._SUPABASE_URL ||
+    firstPartyProxyUrl ||
     viteUrl ||
     procEnv.VITE_SUPABASE_URL ||
     procEnv.SUPABASE_URL;

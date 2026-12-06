@@ -40,6 +40,7 @@ import { JournalSyncController } from "./server-api/controllers/JournalSyncContr
 import { TradeShareController } from "./server-api/controllers/TradeShareController";
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
 import { handleImageProxy } from "./server-api/utils/imageProxyHandler";
+import { handleSupabaseProxy } from "./server-api/utils/supabaseProxy";
 import { SubscriptionController } from "./server-api/controllers/SubscriptionController";
 import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
@@ -606,7 +607,8 @@ async function startServer() {
   app.get("/news-sitemap.xml", SeoController.getNewsSitemapXml);
   app.get("/sitemap.xml", SeoController.getSitemapXml);
 
-  app.use("/api", apiRouter);
+  app.all("/sb/*", handleSupabaseProxy);
+app.use("/api", apiRouter);
   app.use(errorHandler);
 
 

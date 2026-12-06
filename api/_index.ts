@@ -45,6 +45,7 @@ import { JournalSyncController } from "../server-api/controllers/JournalSyncCont
 import { TradeShareController } from "../server-api/controllers/TradeShareController";
 import { StrategyBacktestController } from "../server-api/controllers/StrategyBacktestController";
 import { handleImageProxy } from "../server-api/utils/imageProxyHandler";
+import { handleSupabaseProxy } from "../server-api/utils/supabaseProxy";
 import { SubscriptionController } from "../server-api/controllers/SubscriptionController";
 import { BroadcastController } from "../server-api/controllers/BroadcastController";
 import { CustomAlgoProjectController } from "../server-api/controllers/CustomAlgoProjectController";
@@ -149,6 +150,7 @@ app.use(helmet({
 app.use(applyCors);
 app.use(compression());
 app.use(express.json({ limit: "12mb" }));
+app.all("/sb/*", handleSupabaseProxy);
 app.use("/api", globalLimiter);
 app.use("/api", maintenanceGuard);
 
