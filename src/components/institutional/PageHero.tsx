@@ -28,7 +28,7 @@ export const PageHero: React.FC<PageHeroProps> = ({
   metrics,
 }) => {
   return (
-    <section className="relative overflow-hidden border-b border-white/[0.08] bg-gradient-to-b from-[#0B101B] via-[#070A12] to-[#05070B]">
+    <section className="fi-page-hero relative overflow-hidden border-b border-white/[0.08] bg-gradient-to-b from-[#0B101B] via-[#070A12] to-[#05070B]">
       {/* Subtle top satin champagne hairline */}
       <div
         aria-hidden="true"
@@ -44,26 +44,26 @@ export const PageHero: React.FC<PageHeroProps> = ({
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-3xl space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">
+              <span className="fi-hero-eyebrow inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">
                 <span aria-hidden="true" className="inline-block h-[1.5px] w-4 bg-[#D4AF37]/80" />
                 {eyebrow}
               </span>
               {badge}
             </div>
 
-            <h1 className="text-balance text-2xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl">
+            <h1 className="fi-hero-title text-balance text-2xl font-extrabold leading-[1.1] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl">
               {title}
               {accentTitle ? (
                 <>
                   {" "}
-                  <span className="bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#E6C25A] bg-clip-text text-transparent">
+                  <span className="fi-hero-accent bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#E6C25A] bg-clip-text text-transparent">
                     {accentTitle}
                   </span>
                 </>
               ) : null}
             </h1>
 
-            <p className="max-w-2xl text-sm leading-relaxed text-[#D1D5DB] sm:text-[15.5px]">
+            <p className="fi-hero-desc max-w-2xl text-sm leading-relaxed text-[#D1D5DB] sm:text-[15.5px]">
               {description}
             </p>
           </div>
@@ -87,9 +87,9 @@ export const PageHero: React.FC<PageHeroProps> = ({
               return (
                 <div
                   key={metric.label}
-                  className="rounded-xl border border-white/[0.08] bg-[#05070B]/70 px-3.5 py-2.5"
+                  className="fi-hero-metric rounded-xl border border-white/[0.08] bg-[#05070B]/70 px-3.5 py-2.5"
                 >
-                  <div className="text-[11px] font-medium text-[#9CA3AF]">{metric.label}</div>
+                  <div className="fi-hero-metric-label text-[11px] font-medium text-[#9CA3AF]">{metric.label}</div>
                   <div className={`mt-0.5 text-sm font-bold tabular-nums sm:text-base ${toneClass}`}>
                     {metric.value}
                   </div>

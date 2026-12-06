@@ -323,6 +323,37 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     applyDocumentLocale(language);
   }, [language]);
 
+  // Auto-detect visitor language from IP country (/api/geo) when no manual selection or localized URL exists
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (detectLocaleFromPath()) return;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (isLanguageCode(saved)) return;
+    } catch {
+      // ignore storage errors
+    }
+
+    let cancelled = false;
+    fetch("/api/geo", { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: { language?: string } } | null) => {
+        if (cancelled) return;
+        const detected = json?.data?.language;
+        if (isLanguageCode(detected) && detected !== "en") {
+          setLanguageState(detected);
+          applyDocumentLocale(detected);
+        }
+      })
+      .catch(() => {
+        // Keep English / navigator fallback silently
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const handleStorage = (event: StorageEvent) => {

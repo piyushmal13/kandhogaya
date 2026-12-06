@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { getApiBaseUrl } from './installApiBase';
 
 const getSupabaseConfig = () => {
   const isNode = typeof globalThis.process !== 'undefined' && globalThis.process.env;
@@ -16,9 +17,9 @@ const getSupabaseConfig = () => {
       : undefined;
 
   const apiBase =
-    typeof import.meta !== "undefined" && import.meta.env
+    (typeof import.meta !== "undefined" && import.meta.env
       ? (import.meta.env.VITE_API_BASE_URL as string | undefined)
-      : undefined;
+      : undefined) || getApiBaseUrl();
 
   // In browser production (split-origin), route Supabase Auth & REST through our
   // first-party `/sb` reverse proxy (`https://api.ifxtrades.com/sb`) so the

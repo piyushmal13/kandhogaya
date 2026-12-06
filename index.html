@@ -25,23 +25,22 @@
     <script>
       (function () {
         try {
-          var saved = window.localStorage.getItem("ifx_theme_mode");
+          try {
+            window.localStorage.removeItem("ifx_theme_mode");
+            window.localStorage.removeItem("ifx_theme_v1");
+          } catch (_) {}
           var sysDark =
             typeof window.matchMedia === "function"
               ? window.matchMedia("(prefers-color-scheme: dark)").matches
               : true;
-          var resolved =
-            saved === "obsidian" || saved === "pearl"
-              ? saved
-              : sysDark
-                ? "obsidian"
-                : "pearl";
+          var resolved = sysDark ? "obsidian" : "pearl";
           document.documentElement.setAttribute("data-theme", resolved);
           document.documentElement.style.colorScheme = resolved === "obsidian" ? "dark" : "light";
           var meta = document.querySelector('meta[name="theme-color"]:not([media])');
           if (meta) meta.setAttribute("content", resolved === "obsidian" ? "#05070B" : "#F5F7FB");
         } catch (e) {
           document.documentElement.setAttribute("data-theme", "obsidian");
+          document.documentElement.style.colorScheme = "dark";
         }
       })();
     </script>
@@ -224,18 +223,10 @@
         send_page_view: true
       });
     </script>
-    <script>
-      (function () {
-        try {
-          window.localStorage.removeItem("ifx_theme_v1");
-        } catch (_) {}
-        document.documentElement.setAttribute("data-theme", "obsidian");
-      })();
-    </script>
     <style id="ifx-critical-paint">
       html, body { margin: 0; font-family: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
-      html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #06080d; color: #f8fafc; }
-      html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
+      html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #05070b; color: #f8fafc; }
+      html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f7fb; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>
   </head>

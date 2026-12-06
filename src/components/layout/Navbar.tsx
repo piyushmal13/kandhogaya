@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, X, User, LogOut, Search, Globe, Monitor, Moon, Sun } from "lucide-react";
+import { ArrowUpRight, Menu, X, User, LogOut, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { BRANDING } from "../../constants/branding";
 import { useAuth } from "../../contexts/AuthContext";
-import { useLanguage, type LanguageCode } from "../../contexts/LanguageContext";
-import { useTheme } from "../../contexts/ThemeContext";
+import { useLanguage } from "../../contexts/LanguageContext";
 import { useProStatus } from "../../hooks/useProStatus";
 
 const NAV_LINKS = [
@@ -20,8 +20,7 @@ const NAV_LINKS = [
 
 export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
-  const { language, setLanguage, t } = useLanguage();
-  const { mode, resolvedTheme, cycleMode } = useTheme();
+  const { t } = useLanguage();
   const isProMember = useProStatus();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -63,7 +62,15 @@ export const Navbar: React.FC = () => {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
-        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center">
+        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2.5">
+          <img
+            src={BRANDING.logoUrl}
+            alt=""
+            width={36}
+            height={36}
+            decoding="async"
+            className="h-9 w-9 shrink-0 rounded-lg object-contain"
+          />
           <span className="text-lg font-semibold tracking-[-0.02em] text-[#F8FAFC]">
             IFX<span className="text-[#D4AF37]">Trades</span>
           </span>
@@ -91,43 +98,6 @@ export const Navbar: React.FC = () => {
         </nav>
 
         <div className="hidden lg:flex shrink-0 items-center gap-2">
-          <div className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-2.5 text-xs font-medium text-[#F8FAFC]">
-            <Globe className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} />
-            <select
-              aria-label="Select language"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-              className="bg-transparent text-xs font-medium text-[#F8FAFC] focus:outline-none cursor-pointer"
-            >
-              <option value="en" className="bg-[#0B101B] text-[#F8FAFC]">EN</option>
-              <option value="ar" className="bg-[#0B101B] text-[#F8FAFC]">AR</option>
-              <option value="zh-hans" className="bg-[#0B101B] text-[#F8FAFC]">中文</option>
-              <option value="de" className="bg-[#0B101B] text-[#F8FAFC]">DE</option>
-              <option value="fr" className="bg-[#0B101B] text-[#F8FAFC]">FR</option>
-              <option value="es" className="bg-[#0B101B] text-[#F8FAFC]">ES</option>
-              <option value="hi" className="bg-[#0B101B] text-[#F8FAFC]">HI</option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={cycleMode}
-            title={`Theme: ${mode === "system" ? `Auto (${resolvedTheme === "obsidian" ? "Dark" : "Light"})` : mode === "obsidian" ? "Dark Mode" : "Light Mode"} — click to switch`}
-            aria-label={`Theme mode: ${mode}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-2.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] cursor-pointer"
-          >
-            {mode === "system" ? (
-              <Monitor className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
-            ) : mode === "obsidian" ? (
-              <Moon className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
-            ) : (
-              <Sun className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
-            )}
-            <span className="hidden xl:inline">
-              {mode === "system" ? "Auto" : mode === "obsidian" ? "Dark" : "Light"}
-            </span>
-          </button>
-
           <Link
             to="/search"
             aria-label="Search IFXTrades"
@@ -142,14 +112,14 @@ export const Navbar: React.FC = () => {
               {isProMember ? (
                 <Link
                   to="/journal"
-                  className="inline-flex h-9 items-center rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 text-xs font-medium text-[#10B981] transition-colors duration-150 hover:bg-[#10B981]/15"
+                  className="inline-flex h-9 items-center rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3 text-xs font-medium text-[#10B981] transition-colors duration-150 hover:bg-[#10B981]/15 whitespace-nowrap"
                 >
                   Pro Desk
                 </Link>
               ) : (
                 <Link
                   to="/journal?upgrade=pro"
-                  className="fi-btn-gold inline-flex h-9 items-center rounded-lg bg-[#D4AF37] px-3.5 text-xs font-medium text-[#05070B] tabular-nums transition-colors duration-150 hover:bg-[#E6C25A]"
+                  className="fi-btn-gold inline-flex h-9 items-center rounded-lg bg-[#D4AF37] px-3.5 text-xs font-medium text-[#05070B] tabular-nums transition-colors duration-150 hover:bg-[#E6C25A] whitespace-nowrap"
                 >
                   Unlock Pro $10
                 </Link>
@@ -191,7 +161,23 @@ export const Navbar: React.FC = () => {
 
         {/* Mobile Header Controls */}
         <div className="flex items-center gap-2 lg:hidden">
-          {!user && (
+          <Link
+            to="/search"
+            aria-label="Search IFXTrades"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:bg-white/[0.05] hover:text-[#F8FAFC]"
+          >
+            <Search className="h-4 w-4" strokeWidth={1.5} />
+          </Link>
+          {user ? (
+            <Link
+              to="/journal"
+              aria-label="Account Tradebook"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-2.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45"
+            >
+              <User className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
+              <span className="max-w-[76px] truncate">{user.email?.split("@")[0] || "Account"}</span>
+            </Link>
+          ) : (
             <button
               type="button"
               onClick={() => openAuth("signin")}
@@ -245,48 +231,6 @@ export const Navbar: React.FC = () => {
                   </Link>
                 );
               })}
-
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <div className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-2.5">
-                  <span className="flex items-center gap-2 text-xs font-medium text-[#D1D5DB]">
-                    <Globe className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} /> Lang
-                  </span>
-                  <select
-                    aria-label="Mobile select language"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                    className="bg-transparent text-xs font-medium text-[#F8FAFC] focus:outline-none cursor-pointer"
-                  >
-                    <option value="en" className="bg-[#0B101B] text-[#F8FAFC]">EN</option>
-                    <option value="ar" className="bg-[#0B101B] text-[#F8FAFC]">AR</option>
-                    <option value="zh-hans" className="bg-[#0B101B] text-[#F8FAFC]">中文</option>
-                    <option value="de" className="bg-[#0B101B] text-[#F8FAFC]">DE</option>
-                    <option value="fr" className="bg-[#0B101B] text-[#F8FAFC]">FR</option>
-                    <option value="es" className="bg-[#0B101B] text-[#F8FAFC]">ES</option>
-                    <option value="hi" className="bg-[#0B101B] text-[#F8FAFC]">HI</option>
-                  </select>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={cycleMode}
-                  className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-2.5 text-xs font-medium text-[#F8FAFC] cursor-pointer"
-                >
-                  <span className="flex items-center gap-2 text-[#D1D5DB]">
-                    {mode === "system" ? (
-                      <Monitor className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
-                    ) : mode === "obsidian" ? (
-                      <Moon className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
-                    ) : (
-                      <Sun className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
-                    )}
-                    Theme
-                  </span>
-                  <span className="font-semibold text-[#D4AF37]">
-                    {mode === "system" ? "Auto" : mode === "obsidian" ? "Dark" : "Light"}
-                  </span>
-                </button>
-              </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/[0.08] pt-4">
                 {isProMember ? (

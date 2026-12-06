@@ -39,9 +39,9 @@ export const CorporateIntakeWidget = () => {
           system_telemetry: {
             timestamp: new Date().toISOString(),
             userAgent: navigator.userAgent,
-            language: navigator.language
-          }
-        })
+            language: navigator.language,
+          },
+        }),
       });
 
       if (result.success) {
@@ -66,11 +66,11 @@ export const CorporateIntakeWidget = () => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-20 right-3 md:bottom-5 md:right-5 z-30 min-h-[42px] px-3 py-2 bg-[#0E1628]/95 text-[#D4AF37] border border-[#D4AF37]/45 rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.75)] backdrop-blur-md hover:scale-105 active:scale-95 hover:border-[#D4AF37] transition-all flex items-center gap-2 group cursor-pointer"
+        className="fi-concierge-pill fixed bottom-20 right-3 md:bottom-5 md:right-5 z-30 min-h-[42px] px-3.5 py-2 bg-[#0E1628]/95 text-[#D4AF37] border border-[#D4AF37]/45 rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.75)] backdrop-blur-md hover:scale-105 active:scale-95 hover:border-[#D4AF37] transition-all flex items-center gap-2 group cursor-pointer"
         aria-label="Toggle Desk Concierge Intake"
       >
         <HelpCircle className="w-4 h-4 shrink-0" />
-        <span className="hidden md:inline font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC]">
+        <span className="fi-concierge-pill-label hidden md:inline font-mono text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC]">
           Desk Concierge
         </span>
       </button>
@@ -82,16 +82,16 @@ export const CorporateIntakeWidget = () => {
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.96 }}
-            className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-24 sm:right-6 z-50 w-auto sm:w-[380px] max-h-[calc(100dvh-7.5rem)] overflow-y-auto rounded-2xl bg-[#0D121D] border border-[#D4AF37]/30 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+            className="fi-concierge-panel fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-24 sm:right-6 z-50 w-auto sm:w-[380px] max-h-[calc(100dvh-7.5rem)] overflow-y-auto rounded-2xl bg-[#0D121D] border border-[#D4AF37]/30 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
           >
             {/* Header */}
-            <div className="px-5 py-4 bg-[#06080D] border-b border-white/10 flex items-center justify-between">
+            <div className="fi-concierge-band px-5 py-4 bg-[#06080D] border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div>
-                  <h4 className="text-[#F8FAFC] font-bold text-xs uppercase tracking-wider leading-none">
+                  <h4 className="fi-concierge-heading text-[#F8FAFC] font-bold text-xs uppercase tracking-wider leading-none">
                     IFX Desk Intake
                   </h4>
-                  <p className="text-[11px] text-[#CBD5E1] mt-1">
+                  <p className="fi-concierge-copy text-[11px] text-[#CBD5E1] mt-1">
                     Direct quantitative &amp; licensing desk
                   </p>
                 </div>
@@ -104,7 +104,7 @@ export const CorporateIntakeWidget = () => {
                   setIsSuccess(false);
                   setErrorMsg("");
                 }}
-                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-white/5 border border-white/10 text-[#CBD5E1] hover:text-[#F8FAFC] transition-colors"
+                className="fi-concierge-close min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg bg-white/5 border border-white/10 text-[#CBD5E1] hover:text-[#F8FAFC] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -114,7 +114,7 @@ export const CorporateIntakeWidget = () => {
             <div className="p-5">
               {!isSuccess ? (
                 <form onSubmit={handleSubmit} className="space-y-3.5">
-                  <p className="text-xs leading-relaxed text-[#CBD5E1]">
+                  <p className="fi-concierge-copy text-xs leading-relaxed text-[#CBD5E1]">
                     Submit your custom algorithm inquiry, broker integration request, or support question.
                   </p>
 
@@ -179,10 +179,10 @@ export const CorporateIntakeWidget = () => {
                   <div className="w-11 h-11 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] flex items-center justify-center mx-auto">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
-                  <h5 className="text-[#F8FAFC] font-bold text-sm uppercase tracking-wide">
+                  <h5 className="fi-concierge-heading text-[#F8FAFC] font-bold text-sm uppercase tracking-wide">
                     Transmission Logged
                   </h5>
-                  <p className="text-[#CBD5E1] text-xs leading-relaxed">
+                  <p className="fi-concierge-copy text-[#CBD5E1] text-xs leading-relaxed">
                     Your inquiry has been logged and routed to our quantitative operations desk.
                   </p>
                   <button
@@ -197,7 +197,7 @@ export const CorporateIntakeWidget = () => {
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3 bg-[#06080D] border-t border-white/10 text-center flex items-center justify-center gap-2 text-[11px] font-medium text-[#CBD5E1]">
+            <div className="fi-concierge-band fi-concierge-copy px-5 py-3 bg-[#06080D] border-t border-white/10 text-center flex items-center justify-center gap-2 text-[11px] font-medium text-[#CBD5E1]">
               <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
               Non-Custodial Desk Routing
             </div>

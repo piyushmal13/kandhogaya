@@ -22,6 +22,7 @@ import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBe
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 import { useProStatus } from "../hooks/useProStatus";
 import { useLanguage } from "../contexts/LanguageContext";
+import type { MacroNewsArticle, NewsCategory } from "./Intelligence";
 
 const CompetitiveMatrix = lazy(() =>
   import("../components/home/v2/CompetitiveMatrix").then((m) => ({ default: m.CompetitiveMatrix }))
@@ -43,15 +44,122 @@ interface UpcomingRelease {
   scheduled_time?: string;
 }
 
-interface LiveNewsCardItem {
-  id: string;
-  headline: string;
-  summary: string;
-  category: string;
-  impact: "HIGH" | "MEDIUM" | "LOW";
-  source: string;
-  imageUrl?: string;
-  timestamp: string;
+function normalizeHomeNewsCategory(raw: string): NewsCategory {
+  const lower = raw.toLowerCase();
+  if (lower.includes("gold") || lower.includes("xau")) return "gold";
+  if (lower.includes("indic") || lower.includes("spx") || lower.includes("nasdaq") || lower.includes("equit")) return "indices";
+  if (lower.includes("commodit") || lower.includes("oil") || lower.includes("energy") || lower.includes("metal")) return "commodities";
+  if (lower.includes("crypto") || lower.includes("btc") || lower.includes("digital")) return "crypto";
+  if (lower.includes("central_bank") || lower.includes("central bank") || lower.includes("fed") || lower.includes("ecb") || lower.includes("boe")) {
+    return "central_banks";
+  }
+  if (lower.includes("regulat")) return "regulation";
+  if (lower.includes("major") || lower.includes("forex") || lower.includes("fx")) return "majors";
+  return "macro";
+}
+
+function toHomeChartSymbol(symbol: string): string {
+  const clean = symbol.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (clean.includes("XAU") || clean.includes("GOLD")) return "XAUUSD";
+  if (clean.includes("EURUSD")) return "EURUSD";
+  if (clean.includes("GBPUSD")) return "GBPUSD";
+  if (clean.includes("USDJPY")) return "USDJPY";
+  if (clean.includes("BTC")) return "BTCUSD";
+  if (clean.includes("SP500") || clean.includes("SPX") || clean.includes("US500")) return "SPX";
+  return clean || "XAUUSD";
+}
+
+function normalizeHomeNewsItem(raw: unknown, index: number): MacroNewsArticle | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const readStr = (keys: readonly string[], fallback = "") => {
+    for (const k of keys) {
+      const v = obj[k];
+      if (typeof v === "string" && v.trim().length > 0) return v.trim();
+    }
+    return fallback;
+  };
+  const readArr = (keys: readonly string[]) => {
+    for (const k of keys) {
+      const v = obj[k];
+      if (Array.isArray(v)) {
+        return v.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
+      }
+    }
+    return [] as string[];
+  };
+
+  const headline = readStr(["headline", "title", "editorial_headline", "original_title"]);
+  if (!headline) return null;
+
+  const category = normalizeHomeNewsCategory(readStr(["category"], "macro"));
+  const rawImpact = readStr(["impact", "impact_tier"], "MEDIUM").toUpperCase();
+  const impact: MacroNewsArticle["impact"] =
+    rawImpact === "HIGH" || rawImpact === "EXTREME"
+      ? "HIGH"
+      : rawImpact === "LOW"
+      ? "LOW"
+      : "MEDIUM";
+  const rawBias = readStr(["bias", "sentiment"], "NEUTRAL").toUpperCase();
+  const bias: MacroNewsArticle["bias"] =
+    rawBias === "BULLISH" || rawBias === "BEARISH" ? rawBias : "NEUTRAL";
+
+  const relatedSymbols = readArr([
+    "relatedSymbols",
+    "related_symbols",
+    "affected_pairs",
+    "currencies",
+    "instruments",
+    "symbols",
+  ]);
+  const paragraphs = readArr(["paragraphs", "bodyParagraphs"]);
+  const fullBody = readStr(["fullBody", "full_body", "content", "body"]) || undefined;
+  const summary = readStr(["summary", "description", "editorial_summary"], headline);
+  const rawImg = readStr(["imageUrl", "image_url", "thumbnailUrl", "thumbnail_url", "coverImage"]);
+  const imageUrl =
+    rawImg && (rawImg.startsWith("http://") || rawImg.startsWith("https://") || rawImg.startsWith("/"))
+      ? proxyNewsImage(rawImg, category, headline) || getCategoryCoverImage(category, headline)
+      : getCategoryCoverImage(category, headline);
+  const primarySymbol =
+    readStr(["primarySymbol", "primary_symbol"]) ||
+    toHomeChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
+  const seoSlug = readStr(["seoSlug", "seo_slug", "slug"]) || undefined;
+  const faqs = Array.isArray(obj.faqs)
+    ? obj.faqs.filter(
+        (f): f is { question: string; answer: string } =>
+          typeof f === "object" &&
+          f !== null &&
+          typeof (f as Record<string, unknown>).question === "string" &&
+          typeof (f as Record<string, unknown>).answer === "string"
+      )
+    : undefined;
+  const wordCount =
+    typeof obj.wordCount === "number"
+      ? obj.wordCount
+      : typeof obj.word_count === "number"
+      ? obj.word_count
+      : undefined;
+
+  return {
+    id: readStr(["id", "external_id"], `home-news-${index}`),
+    seoSlug,
+    headline,
+    summary,
+    fullBody,
+    paragraphs: paragraphs.length > 0 ? paragraphs : undefined,
+    category,
+    impact,
+    source: "IFXTrades Market Desk",
+    sourceUrl: readStr(["sourceUrl", "source_url", "url"]) || undefined,
+    imageUrl,
+    imageAttribution: readStr(["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
+    timestamp: readStr(["timestamp", "published_at", "created_at"], new Date().toISOString()),
+    relatedSymbols: relatedSymbols.length > 0 ? relatedSymbols : [primarySymbol],
+    primarySymbol,
+    bias,
+    faqs: faqs && faqs.length > 0 ? faqs : undefined,
+    wordCount,
+  };
 }
 
 interface HomeWebinarItem {
@@ -147,16 +255,6 @@ const CUSTOM_ALGO_STEPS = [
   { n: "04", title: "Source delivery", detail: "Get the compiled binary, commented source files, and setup notes." },
 ];
 
-function buildHomeNewsCoverUrl(title: string, category = "macro", source = "IFXTrades Desk"): string {
-  const params = new URLSearchParams({
-    title: (title || "IFXTrades Institutional Briefing").slice(0, 110),
-    category: (category || "macro").replace(/[\s_-]+/g, " ").toUpperCase(),
-    source: source.slice(0, 48),
-    format: "webp",
-  });
-  return resolveApiUrl(`/api/og/blog?${params.toString()}`);
-}
-
 const DEFAULT_FALLBACK_COVER = "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp";
 
 function formatCountdownParts(targetIso?: string) {
@@ -179,17 +277,28 @@ export const Home: React.FC = () => {
   const [cms, setCms] = useState<HomeCmsConfig>(DEFAULT_HOME_CMS);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
   const blogs = getAllMdxBlogs().slice(0, 5);
-  const mdxFallbackNews: LiveNewsCardItem[] = blogs.map((b) => ({
-    id: b.slug,
-    headline: b.title,
-    summary: b.excerpt || b.subtitle || b.title,
-    category: b.category || "macro",
-    impact: "HIGH",
-    source: b.author || "IFXTrades Desk",
-    imageUrl: b.image_url,
-    timestamp: b.published_at || new Date().toISOString(),
-  }));
-  const [newsPreview, setNewsPreview] = useState<LiveNewsCardItem[]>(mdxFallbackNews);
+  const mdxFallbackNews: MacroNewsArticle[] = blogs
+    .map((b, idx) =>
+      normalizeHomeNewsItem(
+        {
+          id: b.slug,
+          seoSlug: b.slug,
+          headline: b.title,
+          summary: b.excerpt || b.subtitle || b.title,
+          fullBody: b.body,
+          category: b.category || "macro",
+          impact: "HIGH",
+          source: b.author || "IFXTrades Desk",
+          imageUrl: b.image_url,
+          timestamp: b.published_at || new Date().toISOString(),
+          relatedSymbols: b.tags.length > 0 ? b.tags : ["XAUUSD", "EURUSD"],
+          bias: "NEUTRAL",
+        },
+        idx
+      )
+    )
+    .filter((item): item is MacroNewsArticle => item !== null);
+  const [newsPreview, setNewsPreview] = useState<MacroNewsArticle[]>(mdxFallbackNews);
   const [featuredWebinar, setFeaturedWebinar] = useState<HomeWebinarItem | null>(null);
   const [, setTick] = useState(0);
 
@@ -218,15 +327,18 @@ export const Home: React.FC = () => {
       })
       .catch(() => { });
 
-    fetch("/api/news?limit=5")
+    fetch(resolveApiUrl("/api/news?limit=5"))
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        const items = Array.isArray(json?.data)
-          ? (json.data as LiveNewsCardItem[])
+        const rawItems = Array.isArray(json?.data)
+          ? json.data
           : Array.isArray(json?.news)
-            ? (json.news as LiveNewsCardItem[])
+            ? json.news
             : [];
-        if (active && items.length > 0) setNewsPreview(items);
+        const normalized = rawItems
+          .map((row: unknown, idx: number) => normalizeHomeNewsItem(row, idx))
+          .filter((item: MacroNewsArticle | null): item is MacroNewsArticle => item !== null);
+        if (active && normalized.length > 0) setNewsPreview(normalized);
       })
       .catch(() => { });
 
@@ -307,19 +419,22 @@ export const Home: React.FC = () => {
                 <div className="grid grid-cols-1 gap-3 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <Link
                     to={isProMember ? "/journal" : cms.primary_cta_url}
-                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#C2972B] px-6 text-sm font-semibold text-[#05070B] shadow-[0_10px_28px_rgba(212,175,55,0.24)] transition hover:brightness-105"
+                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-6 text-sm font-semibold text-[#05070B] shadow-[0_10px_28px_rgba(212,175,55,0.24)] transition hover:bg-[#E6C25A]"
                   >
-                    {isProMember ? "Open Tradebook Pro" : language === "en" ? cms.primary_cta_label : t("cta_request")} <ArrowRight className="h-4 w-4" />
+                    <span className="text-[#05070B]">
+                      {isProMember ? "Open Tradebook Pro" : language === "en" ? cms.primary_cta_label : t("cta_request")}
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-[#05070B]" />
                   </Link>
                   <Link
                     to={cms.secondary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
                     {language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/calendar"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
                     <CalendarDays className="h-4 w-4 text-[#D4AF37]" />
                     Economic Calendar
@@ -372,16 +487,24 @@ export const Home: React.FC = () => {
                 <div className="border-t border-white/[0.08] pt-5">
                   {featuredWebinar ? (
                     <div className="grid items-center gap-4 sm:grid-cols-[165px_1fr]">
-                      <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-[#0D121D]">
+                      <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-[#0D121D] [[data-theme=pearl]_&]:border-slate-200">
                         <img
-                          src={featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url || DEFAULT_FALLBACK_COVER}
+                          src={
+                            proxyNewsImage(
+                              featuredWebinar.cover_image_url || featuredWebinar.webinar_image_url,
+                              "macro",
+                              featuredWebinar.title
+                            ) || DEFAULT_FALLBACK_COVER
+                          }
                           alt={featuredWebinar.title}
+                          loading="eager"
                           onError={(e) => {
+                            e.currentTarget.onerror = null;
                             e.currentTarget.src = DEFAULT_FALLBACK_COVER;
                           }}
                           className="h-full w-full object-cover"
                         />
-                        <span className="absolute left-2 top-2 rounded bg-[#06080D]/90 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                        <span className="fi-btn-gold absolute left-2 top-2 rounded bg-[#D4AF37] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[#05070B]">
                           {featuredWebinar.status === "live" || countdown?.isLiveNow ? "LIVE NOW" : "NEXT SESSION"}
                         </span>
                       </div>
@@ -409,13 +532,13 @@ export const Home: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             to={`/webinars/${featuredWebinar.id}`}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#06080D]"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-[#9A6F0C]/40 [[data-theme=pearl]_&]:bg-amber-50"
                           >
                             {featuredWebinar.status === "live" ? "Join Live" : "Reserve Seat"} <ArrowRight className="h-3 w-3" />
                           </Link>
                           <Link
                             to="/academy"
-                            className="inline-flex h-8 items-center rounded-lg border border-white/15 px-3 font-mono text-[11px] text-[#CBD5E1] transition hover:border-white/30 hover:text-white"
+                            className="inline-flex h-8 items-center rounded-lg border border-white/15 bg-[#0B101B] px-3 font-mono text-[11px] text-[#CBD5E1] transition hover:border-white/30 hover:text-white [[data-theme=pearl]_&]:border-slate-300"
                           >
                             Free Track 01 Course
                           </Link>
@@ -435,13 +558,13 @@ export const Home: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <Link
                           to="/webinars"
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 px-3 font-mono text-[11px] text-[#E2E8F0] hover:border-[#D4AF37]"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-[#0B101B] px-3 font-mono text-[11px] text-[#E2E8F0] hover:border-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
                         >
                           Webinars
                         </Link>
                         <Link
                           to="/academy"
-                          className="inline-flex h-8 items-center rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 font-mono text-[11px] text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D]"
+                          className="inline-flex h-8 items-center rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 font-mono text-[11px] font-semibold text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#05070B] [[data-theme=pearl]_&]:border-[#9A6F0C]/40 [[data-theme=pearl]_&]:bg-amber-50"
                         >
                           Free Track 01
                         </Link>
@@ -457,9 +580,9 @@ export const Home: React.FC = () => {
               <TradebookHeroWidget />
 
               {cms.show_calendar_block && (
-                <div className="rounded-2xl border border-white/10 bg-[#080C14] p-4 sm:p-5">
-                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
-                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-white">
+                <div className="rounded-2xl border border-white/10 bg-[#0B101B] p-4 sm:p-5 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5 [[data-theme=pearl]_&]:border-slate-200">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F8FAFC]">
                       Upcoming Macro Releases
                     </span>
                     <Link
@@ -470,7 +593,7 @@ export const Home: React.FC = () => {
                     </Link>
                   </div>
 
-                  <div className="mt-2 divide-y divide-white/[0.06] text-xs">
+                  <div className="mt-2 divide-y divide-white/[0.06] text-xs [[data-theme=pearl]_&]:divide-slate-200">
                     {calendarPreview.length === 0 ? (
                       <Link to="/calendar" className="block py-3 text-[#D1D5DB] hover:text-[#D4AF37]">
                         See the weekly and monthly economic calendar &rarr;
@@ -491,26 +614,26 @@ export const Home: React.FC = () => {
                           <Link
                             key={ev.id}
                             to={`/calendar/${(ev.currency || "usd").toLowerCase()}`}
-                            className="group flex items-center justify-between gap-3 py-2.5 transition hover:bg-white/[0.02]"
+                            className="group flex items-center justify-between gap-3 py-2.5 transition hover:bg-white/[0.03] [[data-theme=pearl]_&]:hover:bg-slate-50"
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 font-mono text-[10px]">
                                 <span className="font-bold text-[#38BDF8]">{ev.currency}</span>
                                 <span
                                   className={`font-bold uppercase ${ev.impact === "high" || ev.impact === "extreme"
-                                    ? "text-rose-400"
-                                    : "text-amber-300"
+                                    ? "text-rose-400 [[data-theme=pearl]_&]:text-rose-700"
+                                    : "text-amber-300 [[data-theme=pearl]_&]:text-amber-700"
                                     }`}
                                 >
                                   {ev.impact}
                                 </span>
-                                <span className="text-[#CBD5E1]">{formattedTime}</span>
+                                <span className="text-[#9CA3AF]">{formattedTime}</span>
                               </div>
-                              <div className="mt-0.5 truncate font-medium text-[#E2E8F0] group-hover:text-[#D4AF37]">
+                              <div className="mt-0.5 truncate font-medium text-[#F8FAFC] group-hover:text-[#D4AF37]">
                                 {title}
                               </div>
                             </div>
-                            <span className="font-mono text-[10px] text-[#D4AF37] shrink-0">
+                            <span className="font-mono text-[10px] font-semibold text-[#D4AF37] shrink-0">
                               Impact &rarr;
                             </span>
                           </Link>
@@ -528,20 +651,20 @@ export const Home: React.FC = () => {
             SECTION 2: SPONSORED PRODUCT SPOTLIGHT - FREE VS TRADEBOOK PRO ($10/30D)
            ===================================================================== */}
         {cms.show_pro_tradebook_block && (
-          <section className="border-b border-white/[0.10] bg-[#0B1427]/55 px-4 py-10 sm:px-8 lg:px-10">
+          <section className="border-b border-white/[0.10] bg-[#05070B] px-4 py-10 sm:px-8 lg:px-10">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#E0BE53] [[data-theme=pearl]_&]:text-[#7A5404]">
                     Tradebook Pro · $10 per 30 days
                   </div>
-                  <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-3xl">
+                  <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
                     Catch missing stop-losses and tilt trades before they cost you an account
                   </h2>
                 </div>
                 <Link
                   to="/journal"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#E0BE53] hover:underline [[data-theme=pearl]_&]:text-[#7A5404]"
                 >
                   Open Tradebook <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -551,12 +674,14 @@ export const Home: React.FC = () => {
                 {TRADEBOOK_COMPARISON.map((plan) => (
                   <div
                     key={plan.tier}
-                    className={`flex flex-col justify-between rounded-2xl border bg-[#0B101B] p-6 sm:p-8 ${
-                      plan.highlight ? "border-[#D4AF37]/45" : "border-white/[0.10]"
+                    className={`flex flex-col justify-between rounded-2xl border bg-[#0B101B] p-6 sm:p-8 shadow-[var(--shadow-card)] ${
+                      plan.highlight
+                        ? "border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-[#9A6F0C]/45"
+                        : "border-white/[0.10] [[data-theme=pearl]_&]:border-slate-200"
                     }`}
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4">
+                      <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-4 [[data-theme=pearl]_&]:border-slate-200">
                         <div>
                           <div className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
                             {plan.tier}
@@ -587,12 +712,15 @@ export const Home: React.FC = () => {
                         className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-xs font-bold uppercase tracking-wider transition ${
                           plan.highlight
                             ? isProMember
-                              ? "border border-emerald-600/35 bg-emerald-500/15 text-emerald-300"
+                              ? "border border-emerald-600/35 bg-emerald-500/15 text-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:border-emerald-300"
                               : "fi-btn-gold bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
-                            : "border border-white/15 bg-[#121A2B] text-[#F8FAFC] hover:border-[#D4AF37]/50"
+                            : "border border-white/20 bg-[#05070B] text-[#F8FAFC] hover:border-[#D4AF37]/60 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-200"
                         }`}
                       >
-                        {plan.highlight && isProMember ? "PRO DESK ACTIVE · Open Journal" : plan.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
+                        <span className={plan.highlight && !isProMember ? "text-[#05070B]" : ""}>
+                          {plan.highlight && isProMember ? "PRO DESK ACTIVE · Open Journal" : plan.ctaLabel}
+                        </span>
+                        <ArrowRight className={`h-3.5 w-3.5 ${plan.highlight && !isProMember ? "text-[#05070B]" : ""}`} />
                       </Link>
                     </div>
                   </div>
@@ -630,9 +758,9 @@ export const Home: React.FC = () => {
                   <article className="group flex flex-col justify-between lg:col-span-7">
                     <div>
                       <Link
-                        to={`/intelligence/${encodeURIComponent(leadNews.id)}`}
+                        to={`/intelligence/${encodeURIComponent(leadNews.seoSlug || leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="relative block aspect-video w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B]"
+                        className="relative block aspect-video w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200"
                       >
                         <img
                           src={
@@ -655,12 +783,12 @@ export const Home: React.FC = () => {
                       </Link>
                       <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#38BDF8]">
                         <span>{leadNews.category.replace("_", " ")}</span>
-                        <span className="text-white/25">·</span>
+                        <span className="text-[#9CA3AF]">·</span>
                         <span>{leadNews.impact} IMPACT</span>
-                        <span className="text-white/25">·</span>
+                        <span className="text-[#9CA3AF]">·</span>
                         <span className="text-[#D4AF37]">SCENARIO LEVELS</span>
                       </div>
-                      <Link to={`/intelligence/${encodeURIComponent(leadNews.id)}`} state={{ article: leadNews }}>
+                      <Link to={`/intelligence/${encodeURIComponent(leadNews.seoSlug || leadNews.id)}`} state={{ article: leadNews }}>
                         <h3 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E] transition-colors">
                           {leadNews.headline}
                         </h3>
@@ -671,11 +799,12 @@ export const Home: React.FC = () => {
                     </div>
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-2">
                       <Link
-                        to={`/intelligence/${encodeURIComponent(leadNews.id)}`}
+                        to={`/intelligence/${encodeURIComponent(leadNews.seoSlug || leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-5 py-2.5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
+                        className="fi-btn-gold inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-5 py-2.5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
                       >
-                        Read briefing <ArrowRight className="h-3.5 w-3.5" />
+                        <span className="text-[#05070B]">Read briefing</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-[#05070B]" />
                       </Link>
                       <span className="text-xs font-medium text-[#CBD5E1]">IFXTrades Market Desk</span>
                     </div>
@@ -685,9 +814,9 @@ export const Home: React.FC = () => {
                     {secondaryNews.map((item) => (
                       <Link
                         key={item.id}
-                        to={`/intelligence/${encodeURIComponent(item.id)}`}
+                        to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                         state={{ article: item }}
-                        className="group flex items-start gap-4 py-4 transition hover:bg-white/[0.02]"
+                        className="group flex items-start gap-4 py-4 transition hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
                       >
                         <img
                           src={
@@ -704,7 +833,7 @@ export const Home: React.FC = () => {
                               item.headline
                             );
                           }}
-                          className="h-20 w-28 shrink-0 rounded-xl border border-white/[0.08] object-cover bg-[#0B101B]"
+                          className="h-20 w-28 shrink-0 rounded-xl border border-white/[0.08] object-cover bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#38BDF8]">
@@ -738,9 +867,10 @@ export const Home: React.FC = () => {
                   </div>
                   <Link
                     to="/intelligence"
-                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
+                    className="fi-btn-gold inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
                   >
-                    Open Market Wire <ArrowRight className="h-3.5 w-3.5" />
+                    <span className="text-[#05070B]">Open Market Wire</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#05070B]" />
                   </Link>
                 </div>
               )}
@@ -765,7 +895,7 @@ export const Home: React.FC = () => {
                 <Link
                   key={lnk.to}
                   to={lnk.to}
-                  className="rounded-lg border border-white/15 bg-[#0D121D] px-3 py-1.5 font-mono text-xs font-semibold text-[#E2E8F0] transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                  className="rounded-lg border border-white/15 bg-[#0D121D] px-3 py-1.5 font-mono text-xs font-semibold text-[#E2E8F0] transition hover:border-[#D4AF37] hover:text-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
                 >
                   {lnk.label}
                 </Link>
@@ -817,12 +947,17 @@ export const Home: React.FC = () => {
                   to={`/blog/${post.slug}`}
                   className="group flex flex-col"
                 >
-                  <div className="aspect-[1200/630] w-full overflow-hidden rounded-xl bg-[#06080D]">
+                  <div className="aspect-[1200/630] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#06080D] [[data-theme=pearl]_&]:border-slate-200">
                     <img
-                      src={post.image_url || DEFAULT_FALLBACK_COVER}
+                      src={
+                        proxyNewsImage(post.image_url, post.category, post.title) ||
+                        getCategoryCoverImage(post.category, post.title)
+                      }
                       alt={post.title}
+                      loading="lazy"
                       onError={(e) => {
-                        e.currentTarget.src = DEFAULT_FALLBACK_COVER;
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = getCategoryCoverImage(post.category, post.title);
                       }}
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />

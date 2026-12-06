@@ -41,6 +41,7 @@ import { TradeShareController } from "./server-api/controllers/TradeShareControl
 import { StrategyBacktestController } from "./server-api/controllers/StrategyBacktestController";
 import { handleImageProxy } from "./server-api/utils/imageProxyHandler";
 import { handleSupabaseProxy } from "./server-api/utils/supabaseProxy";
+import { handleGeoDetect } from "./server-api/utils/geoLocale";
 import { SubscriptionController } from "./server-api/controllers/SubscriptionController";
 import { CustomAlgoProjectController } from "./server-api/controllers/CustomAlgoProjectController";
 import { BroadcastController } from "./server-api/controllers/BroadcastController";
@@ -69,7 +70,7 @@ async function startServer() {
       directives: {
         ...helmet.contentSecurityPolicy.getDefaultDirectives(),
         "img-src": ["'self'", "data:", "https:", "blob:"],
-        "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com"],
+        "script-src": ["'self'", "'unsafe-inline'", "https://*.supabase.co", "https://www.googletagmanager.com", "https://*.google-analytics.com", "https://static.cloudflareinsights.com"],
         "connect-src": [
           "'self'",
           "https://api.ifxtrades.com",
@@ -110,6 +111,7 @@ async function startServer() {
     return res.status(200).json({ success: true, status: "ok", gateway: "IFXTrades API" });
   });
   apiRouter.get("/img-proxy", handleImageProxy);
+  apiRouter.get("/geo", handleGeoDetect);
 
   // System
   apiRouter.get("/health", (_req, res) => {
@@ -671,6 +673,13 @@ app.use("/api", apiRouter);
 
   const httpServer = app.listen(config.port, "0.0.0.0", () => {
     logger.info(`[IFX SOVEREIGN NODE]: OPERATIONAL ON PORT ${config.port}`);
+    if (config.isProduction) {
+      setTimeout(() => {
+        void import("./server-api/services/freeNewsWireService")
+          .then((m) => m.refreshFreeNewsWire(false))
+          .catch(() => {});
+      }, 15_000).unref();
+    }
   });
 
   const gracefulShutdown = (signal: string) => {

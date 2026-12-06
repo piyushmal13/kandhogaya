@@ -82,8 +82,8 @@ export const EconomicCalendar: React.FC = () => {
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                 sessionInfo.isOverlap
-                  ? "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]"
-                  : "border-white/[0.12] bg-[#0B101B] text-[#D1D5DB]"
+                  ? "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981] [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50"
+                  : "border-white/[0.12] bg-[#0B101B] text-[#D1D5DB] [[data-theme=pearl]_&]:border-slate-300"
               }`}
             >
               <Clock className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
@@ -95,7 +95,7 @@ export const EconomicCalendar: React.FC = () => {
           actions={
             <Link
               to="/intelligence"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/[0.12] bg-[#0B101B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/50 hover:text-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/[0.12] bg-[#0B101B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/50 hover:text-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] [[data-theme=pearl]_&]:border-slate-300"
             >
               Macro News Wire <ArrowRight className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
             </Link>
@@ -111,8 +111,8 @@ export const EconomicCalendar: React.FC = () => {
                     aria-current={isSelected ? "page" : undefined}
                     className={`inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                       isSelected
-                        ? "border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B]"
-                        : "border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                        ? "fi-btn-gold border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B] hover:bg-[#E6C25A]"
+                        : "border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300"
                     }`}
                   >
                     {item.label}
@@ -132,7 +132,7 @@ export const EconomicCalendar: React.FC = () => {
             aria-label="Macro Release Risk Protocol"
             className="grid grid-cols-1 gap-4 md:grid-cols-3"
           >
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
                 <Activity className="h-4 w-4" aria-hidden="true" />
                 <span>Spread &amp; Depth Windows</span>
@@ -143,7 +143,7 @@ export const EconomicCalendar: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#38BDF8]">
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                 <span>Consensus Deviation</span>
@@ -154,7 +154,7 @@ export const EconomicCalendar: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-slate-200">
               <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#10B981]">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Drawdown Protection</span>
@@ -170,7 +170,7 @@ export const EconomicCalendar: React.FC = () => {
           <BrokerSponsorSlot placement="calendar_banner" />
 
           {/* Bottom Context Banner: Connect Calendar to Trading Journal */}
-          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-8 md:flex-row md:items-center">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-8 md:flex-row md:items-center shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-[#9A6F0C]/30">
             <div className="space-y-2 text-left">
               <div className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
                 Execution &amp; Audit Integration
@@ -185,22 +185,22 @@ export const EconomicCalendar: React.FC = () => {
             <div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
               <Link
                 to="/calculators/atr"
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#05070B] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A] md:flex-initial"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#05070B] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A] md:flex-initial [[data-theme=pearl]_&]:border-slate-300"
               >
                 ATR Stop Sizer
               </Link>
               <Link
                 to="/journal"
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] md:flex-initial"
+                className="fi-btn-gold inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] md:flex-initial"
               >
-                <span>Open Tradebook</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <span className="text-[#05070B]">Open Tradebook</span>
+                <ArrowRight className="h-4 w-4 text-[#05070B]" aria-hidden="true" />
               </Link>
             </div>
           </div>
 
           {/* Permanent Compliance Notice */}
-          <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF]">
+          <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF] [[data-theme=pearl]_&]:border-slate-200">
             IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
           </footer>
         </div>

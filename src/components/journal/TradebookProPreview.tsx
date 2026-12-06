@@ -98,10 +98,10 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
   }, [dataset.equity]);
 
   return (
-    <div className="fi-terminal-card rounded-3xl border border-[#D4AF37]/40 bg-gradient-to-br from-[#142038] via-[#10192D] to-[#0B1221] p-5 sm:p-8 shadow-[0_24px_60px_rgba(2,6,23,0.65)] space-y-6">
+    <div className="rounded-3xl border border-[#D4AF37]/40 bg-[#0B101B] p-5 sm:p-8 shadow-[0_24px_60px_rgba(2,6,23,0.65)] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:shadow-[var(--shadow-card)] space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.12] pb-5">
         <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#F3DC8E]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#F3DC8E] [[data-theme=pearl]_&]:border-[#9A6F0C]/35 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#7A5404]">
             <Lock className="h-3.5 w-3.5" /> Interactive Outer Outlook · $1,000+ Value at $10/mo
           </div>
           <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F8FAFC]">{title}</h3>
@@ -110,9 +110,9 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
         <button
           type="button"
           onClick={onUnlockClick}
-          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#B99226] px-6 font-mono text-xs font-extrabold uppercase tracking-wider text-[#070B14] shadow-[0_8px_24px_rgba(212,175,55,0.32)] hover:brightness-110 active:scale-[0.97] transition cursor-pointer"
+          className="fi-btn-gold inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#D4AF37] px-6 font-mono text-xs font-extrabold uppercase tracking-wider text-[#05070B] shadow-[0_8px_24px_rgba(212,175,55,0.32)] hover:bg-[#E6C25A] active:scale-[0.97] transition cursor-pointer"
         >
-          Unlock Full Tradebook ($10 / 30d) <ArrowRight className="h-4 w-4" />
+          <span className="text-[#05070B]">Unlock Full Tradebook ($10 / 30d)</span> <ArrowRight className="h-4 w-4 text-[#05070B]" />
         </button>
       </div>
 
@@ -150,23 +150,23 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
       {/* Visual Telemetry Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Equity Growth SVG Visual */}
-        <div className="lg:col-span-7 rounded-2xl border border-white/[0.14] bg-[#0B1325] p-5 space-y-4">
+        <div className="lg:col-span-7 rounded-2xl border border-white/[0.14] bg-[#0D121D] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-[#E6C86E]">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-[#E6C86E] [[data-theme=pearl]_&]:text-[#7A5404]">
                 Simulated Real-Time Equity Curve Preview
               </div>
-              <div className="mt-0.5 text-lg font-bold text-white flex items-center gap-2">
+              <div className="mt-0.5 text-lg font-bold text-[#F8FAFC] flex flex-wrap items-center gap-2">
                 +$3,840 Net Verified Trajectory
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 font-mono text-[10px] text-emerald-300 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:border-emerald-300 [[data-theme=pearl]_&]:text-emerald-800">
                   Prop Compliant (&lt;4.5% DD)
                 </span>
               </div>
             </div>
-            <TrendingUp className="h-5 w-5 text-emerald-400" />
+            <TrendingUp className="h-5 w-5 text-emerald-400 [[data-theme=pearl]_&]:text-emerald-700" />
           </div>
 
-          <div className="relative h-36 w-full overflow-hidden rounded-xl bg-[#090F1E] border border-white/10 p-2">
+          <div className="relative h-36 w-full overflow-hidden rounded-xl bg-[#06080D] border border-white/10 p-2">
             <svg viewBox="0 0 440 130" className="h-full w-full" preserveAspectRatio="none">
               <defs>
                 <linearGradient id="tbPreviewGrad" x1="0" y1="0" x2="0" y2="1">
@@ -192,12 +192,12 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {[
-              { label: "Win Expectancy", value: dataset.winRate, cls: "text-emerald-300" },
-              { label: "Profit Factor", value: dataset.pf, cls: "text-[#F3DC8E]" },
-              { label: "Peak Drawdown", value: dataset.maxDd, cls: "text-sky-300" },
-              { label: "Tilt Saved / Mo", value: dataset.savedTilt, cls: "text-emerald-400" },
+              { label: "Win Expectancy", value: dataset.winRate, cls: "text-emerald-300 [[data-theme=pearl]_&]:text-emerald-700" },
+              { label: "Profit Factor", value: dataset.pf, cls: "text-[#F3DC8E] [[data-theme=pearl]_&]:text-[#7A5404]" },
+              { label: "Peak Drawdown", value: dataset.maxDd, cls: "text-sky-300 [[data-theme=pearl]_&]:text-sky-700" },
+              { label: "Tilt Saved / Mo", value: dataset.savedTilt, cls: "text-emerald-400 [[data-theme=pearl]_&]:text-emerald-700" },
             ].map((kpi) => (
-              <div key={kpi.label} className="rounded-xl border border-white/10 bg-[#121D34] p-3">
+              <div key={kpi.label} className="rounded-xl border border-white/10 bg-[#0D121D] p-3">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-[#CBD5E1]">{kpi.label}</div>
                 <div className={`mt-1 font-mono text-base font-extrabold ${kpi.cls}`}>{kpi.value}</div>
               </div>
@@ -206,7 +206,7 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
         </div>
 
         {/* Visual Session Heatmap + Feature Matrix */}
-        <div className="lg:col-span-5 rounded-2xl border border-white/[0.14] bg-[#0B1325] p-5 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 rounded-2xl border border-white/[0.14] bg-[#0D121D] p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="font-mono text-[11px] uppercase tracking-wider text-[#38BDF8]">
@@ -247,7 +247,7 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
                 const FIcon = feat.icon;
                 return (
                   <div key={feat.text} className="flex items-center gap-2">
-                    <FIcon className="h-3.5 w-3.5 shrink-0 text-[#E6C86E]" />
+                    <FIcon className="h-3.5 w-3.5 shrink-0 text-[#E6C86E] [[data-theme=pearl]_&]:text-[#7A5404]" />
                     <span className="text-xs text-[#E2E8F0]">{feat.text}</span>
                   </div>
                 );
@@ -257,15 +257,15 @@ export const TradebookProPreview: React.FC<TradebookProPreviewProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.08] px-4 py-3 text-xs">
-        <div className="flex items-center gap-2 text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.08] [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:border-emerald-300 px-4 py-3 text-xs">
+        <div className="flex items-center gap-2 text-emerald-200 [[data-theme=pearl]_&]:text-emerald-900">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 [[data-theme=pearl]_&]:text-emerald-700" />
           <span>100% transparent pricing: $10/30 days or enter a CRM Promo Coupon. Owners &amp; CRM-granted accounts auto-unlock.</span>
         </div>
         <button
           type="button"
           onClick={onUnlockClick}
-          className="shrink-0 font-mono text-xs font-bold uppercase tracking-wider text-[#F3DC8E] hover:underline cursor-pointer text-left"
+          className="shrink-0 font-mono text-xs font-bold uppercase tracking-wider text-[#F3DC8E] [[data-theme=pearl]_&]:text-[#7A5404] hover:underline cursor-pointer text-left"
         >
           Activate $10 Pro Pass &rarr;
         </button>

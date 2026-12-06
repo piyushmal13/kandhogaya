@@ -1456,6 +1456,86 @@ var init_socialMemoryService = __esm({
   }
 });
 
+// src/lib/installApiBase.ts
+function getApiBaseUrl() {
+  const metaEnv = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_API_BASE_URL : void 0;
+  const procEnv = typeof process !== "undefined" && process.env ? process.env.VITE_API_BASE_URL : void 0;
+  const envBase = (metaEnv || procEnv || "").trim().replace(/\/+$/, "");
+  if (envBase)
+    return envBase;
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname.toLowerCase();
+    if (h === "www.ifxtrades.com" || h === "ifxtrades.com" || h.endsWith(".pages.dev")) {
+      return "https://api.ifxtrades.com";
+    }
+  }
+  return "";
+}
+function resolveApiUrl(pathOrUrl) {
+  if (!pathOrUrl)
+    return pathOrUrl;
+  const base = getApiBaseUrl();
+  if (!base)
+    return pathOrUrl;
+  if (pathOrUrl === "/api" || pathOrUrl.startsWith("/api/") || pathOrUrl.startsWith("/api?") || pathOrUrl.startsWith("/go/")) {
+    return `${base}${pathOrUrl}`;
+  }
+  if (typeof window !== "undefined" && pathOrUrl.startsWith(window.location.origin)) {
+    const rel = pathOrUrl.slice(window.location.origin.length);
+    if (rel === "/api" || rel.startsWith("/api/") || rel.startsWith("/api?") || rel.startsWith("/go/")) {
+      return `${base}${rel}`;
+    }
+  }
+  return pathOrUrl;
+}
+function installApiBaseFetch() {
+  if (typeof window === "undefined" || typeof window.fetch !== "function")
+    return;
+  const win = window;
+  if (win[GLOBAL_FLAG])
+    return;
+  const originalFetch = window.fetch.bind(window);
+  win[GLOBAL_FLAG] = true;
+  window.fetch = async (input, init) => {
+    const base = getApiBaseUrl();
+    if (!base) {
+      return originalFetch(input, init);
+    }
+    let targetInput = input;
+    if (typeof input === "string") {
+      targetInput = resolveApiUrl(input);
+    } else if (input instanceof URL) {
+      targetInput = resolveApiUrl(input.toString());
+    } else if (typeof Request !== "undefined" && input instanceof Request) {
+      const rewritten = resolveApiUrl(input.url);
+      if (rewritten !== input.url) {
+        targetInput = new Request(rewritten, input);
+      }
+    }
+    const method = (init?.method || (typeof Request !== "undefined" && targetInput instanceof Request ? targetInput.method : "GET")).toUpperCase();
+    let response = await originalFetch(targetInput, init);
+    if ((method === "GET" || method === "HEAD") && (response.status === 502 || response.status === 503) && !init?.signal?.aborted) {
+      for (const delayMs of [2e3, 5e3]) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        if (init?.signal?.aborted)
+          break;
+        response = await originalFetch(targetInput, init);
+        if (response.status !== 502 && response.status !== 503) {
+          break;
+        }
+      }
+    }
+    return response;
+  };
+}
+var GLOBAL_FLAG;
+var init_installApiBase = __esm({
+  "src/lib/installApiBase.ts"() {
+    GLOBAL_FLAG = "__ifxApiFetchInstalled";
+    installApiBaseFetch();
+  }
+});
+
 // src/lib/supabase.ts
 var supabase_exports2 = {};
 __export(supabase_exports2, {
@@ -1472,12 +1552,13 @@ import { createClient as createClient3 } from "@supabase/supabase-js";
 var getSupabaseConfig, supabaseUrl2, supabaseAnonKey2, BROWSER_SUPABASE_TIMEOUT_MS, browserTimedFetch, supabase, isHealthy, getSupabaseHealth, getFallbackData, publicSupabase, safeQuery2, getSupabasePublicUrl, getAvatarUrl, getProductUrl, getWebinarUrl;
 var init_supabase2 = __esm({
   "src/lib/supabase.ts"() {
+    init_installApiBase();
     getSupabaseConfig = () => {
       const isNode = typeof globalThis.process !== "undefined" && globalThis.process.env;
       const procEnv = isNode ? globalThis.process.env : {};
       const viteUrl = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_SUPABASE_URL : void 0;
       const viteAnonKey = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_SUPABASE_ANON_KEY : void 0;
-      const apiBase = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_API_BASE_URL : void 0;
+      const apiBase = (typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_API_BASE_URL : void 0) || getApiBaseUrl();
       const firstPartyProxyUrl = typeof window !== "undefined" && apiBase && apiBase.trim().startsWith("http") ? `${apiBase.trim().replace(/\/+$/, "")}/sb` : void 0;
       const injectedUrl = globalThis._SUPABASE_URL || firstPartyProxyUrl || viteUrl || procEnv.VITE_SUPABASE_URL || procEnv.SUPABASE_URL;
       const injectedKey = globalThis._SUPABASE_ANON_KEY || viteAnonKey || procEnv.VITE_SUPABASE_ANON_KEY || procEnv.SUPABASE_ANON_KEY;
@@ -1560,19 +1641,19 @@ var init_supabase2 = __esm({
         return getFallbackData(query);
       }
     };
-    getSupabasePublicUrl = (bucket, path9) => {
-      if (!path9)
+    getSupabasePublicUrl = (bucket, path10) => {
+      if (!path10)
         return "";
-      if (path9.startsWith("/"))
-        return path9;
-      if (path9.startsWith("http"))
-        return path9;
+      if (path10.startsWith("/"))
+        return path10;
+      if (path10.startsWith("http"))
+        return path10;
       const bakedUrl = import.meta.env.VITE_SUPABASE_URL || "https://fjvuzgkctuwmkhajmgeo.supabase.co";
-      return `${bakedUrl}/storage/v1/object/public/${bucket}/${path9.replace(/^\/+/, "")}`;
+      return `${bakedUrl}/storage/v1/object/public/${bucket}/${path10.replace(/^\/+/, "")}`;
     };
-    getAvatarUrl = (path9) => getSupabasePublicUrl("avatars", path9);
-    getProductUrl = (path9) => getSupabasePublicUrl("products", path9);
-    getWebinarUrl = (path9) => getSupabasePublicUrl("webinars", path9);
+    getAvatarUrl = (path10) => getSupabasePublicUrl("avatars", path10);
+    getProductUrl = (path10) => getSupabasePublicUrl("products", path10);
+    getWebinarUrl = (path10) => getSupabasePublicUrl("webinars", path10);
   }
 });
 
@@ -6653,7 +6734,7 @@ async function recordServerTelemetry(req, events) {
     const emailRaw = asStr(raw.email, 254);
     const email = emailRaw && emailRaw.includes("@") ? emailRaw.toLowerCase() : null;
     const eventType = (asStr(raw.event_type, 64) || "page_view").replace(/[^a-zA-Z0-9_.:-]/g, "_");
-    const path9 = asStr(raw.path, 300) || "/";
+    const path10 = asStr(raw.path, 300) || "/";
     const ctaLabel = asStr(raw.cta_label, 140);
     const referrer = asStr(raw.referrer, 400) || ctx.referrer;
     const utm = asObj(raw.utm);
@@ -6666,7 +6747,7 @@ async function recordServerTelemetry(req, events) {
       person_id: asStr(raw.person_id, 80),
       email,
       event_type: eventType,
-      path: path9,
+      path: path10,
       referrer,
       cta_label: ctaLabel,
       dwell_ms: asInt(raw.dwell_ms),
@@ -7059,7 +7140,7 @@ var init_TelemetryController = __esm({
             data: {
               events_24h: rows.length,
               unique_visitors_24h: visitors.size,
-              top_paths: Array.from(paths.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path9, hits]) => ({ path: path9, hits })),
+              top_paths: Array.from(paths.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path10, hits]) => ({ path: path10, hits })),
               top_countries: Array.from(countries.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([country, hits]) => ({ country, hits }))
             },
             error: null,
@@ -8103,20 +8184,20 @@ var FORBIDDEN_KEYS = /* @__PURE__ */ new Set([
   "connection_string",
   "private_research_payload"
 ]);
-function assertNoInternalLeakage(data, path9 = "root") {
+function assertNoInternalLeakage(data, path10 = "root") {
   if (data === null || data === void 0 || typeof data !== "object") {
     return;
   }
   if (Array.isArray(data)) {
-    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path9}[${idx}]`));
+    data.forEach((item, idx) => assertNoInternalLeakage(item, `${path10}[${idx}]`));
     return;
   }
   for (const [key, value] of Object.entries(data)) {
     const lowerKey = key.toLowerCase();
     if (FORBIDDEN_KEYS.has(lowerKey) || lowerKey.includes("prompt") || lowerKey.includes("gemini") || lowerKey.includes("secret") || lowerKey.includes("apikey") || lowerKey.includes("api_key") || lowerKey.includes("service_role") || lowerKey.includes("service_key") || lowerKey.includes("quality_gate")) {
-      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path9}.${key}`);
+      throw new Error(`[Security Violation]: Forbidden internal key "${key}" detected at ${path10}.${key}`);
     }
-    assertNoInternalLeakage(value, `${path9}.${key}`);
+    assertNoInternalLeakage(value, `${path10}.${key}`);
   }
 }
 
@@ -8377,8 +8458,8 @@ function createSupabaseMarketStore() {
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SERVICE_KEY || "";
   if (!url || !serviceKey)
     return void 0;
-  const request = async (path9, init = {}) => {
-    const response = await fetch(`${url}/rest/v1/${path9}`, {
+  const request = async (path10, init = {}) => {
+    const response = await fetch(`${url}/rest/v1/${path10}`, {
       ...init,
       headers: {
         apikey: serviceKey,
@@ -16325,40 +16406,33 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
          PRIMARY SEO META \u2014 IFX TRADES\r
          Target: Institutional forex intelligence, quant tradebook & algo engineering\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <title>IFXTrades | Institutional Forex Intelligence &amp; Algorithmic Infrastructure Since 2018</title>\r
-    <meta\r
-      name="description"\r
-      content="Established in 2018. IFXTrades is the global institutional powerhouse for algorithmic forex networks, macro intelligence, and B2B broker growth infrastructure. Deploy automated tradebook risk diaries, zero-password encrypted token gateways, and institutional intelligence."\r
-    />\r
-    <meta\r
-      name="keywords"\r
-      content="IFXTrades, institutional forex intelligence, automated tradebook, algorithmic forex networks, MT5 gateway token bridge, prop-firm safe trading, B2B broker growth, macro volatility terminal, MQL5 quantitative engineering"\r
-    />\r
+    <title>IFXTrades | Tradebook Pro ($10/mo), Macro Intelligence &amp; Quant Software</title>\r
+    <meta name="description" content="Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro &amp; XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers." />\r
+    <meta name="keywords" content="IFXTrades, institutional forex intelligence, Tradebook Pro, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage" />\r
     <meta name="author" content="IFXTrades" />\r
-    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
+    <meta name="robots" content="index,follow" />\r
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F7FB" />\r
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#05070B" />\r
     <meta name="theme-color" content="#05070B" />\r
     <script>\r
       (function () {\r
         try {\r
-          var saved = window.localStorage.getItem("ifx_theme_mode");\r
+          try {\r
+            window.localStorage.removeItem("ifx_theme_mode");\r
+            window.localStorage.removeItem("ifx_theme_v1");\r
+          } catch (_) {}\r
           var sysDark =\r
             typeof window.matchMedia === "function"\r
               ? window.matchMedia("(prefers-color-scheme: dark)").matches\r
               : true;\r
-          var resolved =\r
-            saved === "obsidian" || saved === "pearl"\r
-              ? saved\r
-              : sysDark\r
-                ? "obsidian"\r
-                : "pearl";\r
+          var resolved = sysDark ? "obsidian" : "pearl";\r
           document.documentElement.setAttribute("data-theme", resolved);\r
           document.documentElement.style.colorScheme = resolved === "obsidian" ? "dark" : "light";\r
           var meta = document.querySelector('meta[name="theme-color"]:not([media])');\r
           if (meta) meta.setAttribute("content", resolved === "obsidian" ? "#05070B" : "#F5F7FB");\r
         } catch (e) {\r
           document.documentElement.setAttribute("data-theme", "obsidian");\r
+          document.documentElement.style.colorScheme = "dark";\r
         }\r
       })();\r
     </script>\r
@@ -16379,14 +16453,8 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <meta property="og:locale" content="en_US" />\r
     <meta property="og:locale:alternate" content="en_IN" />\r
     <meta property="og:locale:alternate" content="en_AE" />\r
-    <meta\r
-      property="og:title"\r
-      content="IFXTrades | Institutional Forex Intelligence &amp; Algorithmic Infrastructure"\r
-    />\r
-    <meta\r
-      property="og:description"\r
-      content="The global institutional powerhouse for algorithmic forex networks, macro intelligence, and B2B broker growth infrastructure since 2018."\r
-    />\r
+    <meta property="og:title" content="IFXTrades | Tradebook Pro ($10/mo), Macro Intelligence &amp; Quant Software" />\r
+    <meta property="og:description" content="Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro &amp; XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers." />\r
     <meta property="og:url" content="https://www.ifxtrades.com" />\r
     <meta property="og:image" content="https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" />\r
     <meta property="og:image:width" content="1200" />\r
@@ -16399,23 +16467,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <meta name="twitter:card" content="summary_large_image" />\r
     <meta name="twitter:site" content="@ifxtrades" />\r
     <meta name="twitter:creator" content="@ifxtrades" />\r
-    <meta\r
-      name="twitter:title"\r
-      content="IFXTrades | Tradebook Pro, Macro Intelligence & Quantitative Infrastructure"\r
-    />\r
-    <meta\r
-      name="twitter:description"\r
-      content="Thumb-fast MT5 Tradebook Pro ($10/mo Pro Pass), real-time Macro Intelligence with Desk Scenario Briefings, and institutional broker audits since 2018."\r
-    />\r
+    <meta name="twitter:title" content="IFXTrades | Tradebook Pro ($10/mo), Macro Intelligence &amp; Quant Software" />\r
+    <meta name="twitter:description" content="Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro &amp; XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers." />\r
     <meta name="twitter:image" content="https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" />\r
     <meta name="twitter:image:alt" content="IFXTrades Tradebook Pro & Macro Intelligence Terminal" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          HREFLANG \u2014 Normalized Canonical Targeting (Rewritten per route SSR)\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />\r
-    <link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />\r
-\r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          RESOURCE HINTS \u2014 Performance SEO (Core Web Vitals)\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
@@ -16456,76 +16515,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          JSON-LD STRUCTURED DATA (SEO & SITELINKS)\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <script type="application/ld+json">\r
-    {\r
-      "@context": "https://schema.org",\r
-      "@graph": [\r
-        {\r
-          "@type": "Organization",\r
-          "@id": "https://www.ifxtrades.com/#organization",\r
-          "name": "IFXTrades",\r
-          "alternateName": "IFX Trades",\r
-          "url": "https://www.ifxtrades.com",\r
-          "logo": "https://www.ifxtrades.com/logo.png",\r
-          "image": "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",\r
-          "foundingDate": "2018",\r
-          "description": "Global institutional powerhouse for Tradebook Pro analytics, Macro Intelligence briefings, custom MQL5 algorithms, and B2B broker growth infrastructure.",\r
-          "sameAs": [\r
-            "https://www.trustpilot.com/review/ifxtrades.com",\r
-            "https://www.linkedin.com/company/ifxtrades",\r
-            "https://twitter.com/ifxtrades",\r
-            "https://t.me/ifxtrades_official"\r
-          ]\r
-        },\r
-        {\r
-          "@type": "SoftwareApplication",\r
-          "@id": "https://www.ifxtrades.com/#tradebook",\r
-          "name": "IFX Tradebook Pro & Execution Diary",\r
-          "operatingSystem": "Web Application, iOS/Android PWA, MetaTrader 5 Bridge",\r
-          "applicationCategory": "FinanceApplication",\r
-          "offers": {\r
-            "@type": "Offer",\r
-            "price": "10",\r
-            "priceCurrency": "USD",\r
-            "description": "Systematic MT5 quick-ticket tradebook, behavioral SL loss guardrails, pre-news alerts, and monthly tear-sheets"\r
-          },\r
-          "featureList": [\r
-            "Sub-4.5% Max Drawdown Prop-Safe Mode",\r
-            "15-Minute Pre-News WhatsApp & Telegram Alerts",\r
-            "Zero Master-Password Encrypted Token Bridge",\r
-            "One-Click MT5 Sell / Lot / Buy Quick Ticket"\r
-          ]\r
-        },\r
-        {\r
-          "@type": "WebSite",\r
-          "@id": "https://www.ifxtrades.com/#website",\r
-          "url": "https://www.ifxtrades.com/",\r
-          "name": "IFXTrades",\r
-          "publisher": {\r
-            "@id": "https://www.ifxtrades.com/#organization"\r
-          },\r
-          "potentialAction": {\r
-            "@type": "SearchAction",\r
-            "target": "https://www.ifxtrades.com/search?q={search_term_string}",\r
-            "query-input": "required name=search_term_string"\r
-          }\r
-        },\r
-        {\r
-          "@type": "ItemList",\r
-          "@id": "https://www.ifxtrades.com/#sitelinks",\r
-          "name": "IFXTrades Core Platform Sections",\r
-          "itemListElement": [\r
-            { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },\r
-            { "@type": "SiteNavigationElement", "position": 2, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
-            { "@type": "SiteNavigationElement", "position": 3, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
-            { "@type": "SiteNavigationElement", "position": 4, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
-            { "@type": "SiteNavigationElement", "position": 5, "name": "Trading Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
-            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" }\r
-          ]\r
-        }\r
-      ]\r
-    }\r
-    </script>\r
+    \r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          GOOGLE ANALYTICS \u2014 Measurement & Conversion Tracking  \r
@@ -16541,31 +16531,47 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         send_page_view: true\r
       });\r
     </script>\r
-    <script>\r
-      (function () {\r
-        try {\r
-          window.localStorage.removeItem("ifx_theme_v1");\r
-        } catch (_) {}\r
-        document.documentElement.setAttribute("data-theme", "obsidian");\r
-      })();\r
-    </script>\r
     <style id="ifx-critical-paint">
       html, body { margin: 0; font-family: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif; }
-      html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #06080d; color: #f8fafc; }
-      html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
+      html[data-theme="obsidian"], html[data-theme="obsidian"] body { background-color: #05070b; color: #f8fafc; }
+      html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f7fb; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DLKrxK1Z.js"></script>
+    <script type="module" crossorigin src="/assets/index-CJw2iTSa.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BjjaJft2.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C6CUlt12.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-xBtymDgK.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-C0Gree6i.css">
+      <meta http-equiv="content-language" content="en" />
+    <link rel="alternate" hreflang="en" href="https://www.ifxtrades.com" />
+    <link rel="alternate" hreflang="ar" href="https://www.ifxtrades.com/ar" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://www.ifxtrades.com/zh-hans" />
+    <link rel="alternate" hreflang="de" href="https://www.ifxtrades.com/de" />
+    <link rel="alternate" hreflang="fr" href="https://www.ifxtrades.com/fr" />
+    <link rel="alternate" hreflang="es" href="https://www.ifxtrades.com/es" />
+    <link rel="alternate" hreflang="hi" href="https://www.ifxtrades.com/hi" />
+    <link rel="alternate" hreflang="x-default" href="https://www.ifxtrades.com" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.ifxtrades.com/#organization","name":"IFXTrades","url":"https://www.ifxtrades.com","logo":"https://www.ifxtrades.com/logo.png","description":"Institutional forex intelligence, quantitative market research, trader infrastructure, and broker growth services.","contactPoint":{"@type":"ContactPoint","email":"support@ifxtrades.com","contactType":"customer support","availableLanguage":"English"},"sameAs":["https://www.linkedin.com/company/ifxtrades/","https://t.me/+rg9COtEYk2k3MTll"]},{"@type":"WebSite","@id":"https://www.ifxtrades.com/#website","name":"IFXTrades","url":"https://www.ifxtrades.com","publisher":{"@id":"https://www.ifxtrades.com/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://www.ifxtrades.com/search?q={search_term_string}"},"query-input":"required name=search_term_string"}},{"@type":"ItemList","@id":"https://www.ifxtrades.com/#sitelinks","name":"IFXTrades Core Platforms & Tools","itemListElement":[{"@type":"SiteNavigationElement","position":1,"name":"Tradebook Pro","description":"Automated MT5 execution journal, MAE/MFE forensics, AI execution debriefs, and pre-news risk guardrails.","url":"https://www.ifxtrades.com/journal"},{"@type":"SiteNavigationElement","position":2,"name":"Trading Calculators","description":"Live FX, Gold, Indices & Crypto Perpetuals position size, pip value, margin, and liquidation calculators.","url":"https://www.ifxtrades.com/calculators"},{"@type":"SiteNavigationElement","position":3,"name":"Economic Calendar","description":"Live CPI, FOMC, NFP, ECB, and BoJ high-impact release schedule with real-time countdowns.","url":"https://www.ifxtrades.com/calendar"},{"@type":"SiteNavigationElement","position":4,"name":"Market Intelligence","description":"Live FX, Gold (XAUUSD), Crypto & central bank macro analysis with scenario levels and FAQ briefs.","url":"https://www.ifxtrades.com/intelligence"},{"@type":"SiteNavigationElement","position":5,"name":"Trading Academy","description":"Structured lesson-by-lesson quantitative FX & Gold curriculum free on Track 01.","url":"https://www.ifxtrades.com/academy"},{"@type":"SiteNavigationElement","position":6,"name":"Live Webinars","description":"Sponsored institutional briefings covering central bank policy shifts and systematic execution workshops.","url":"https://www.ifxtrades.com/webinars"},{"@type":"SiteNavigationElement","position":7,"name":"Strategy Risk Auditor","description":"Free MQL4, MQL5, Python, and PineScript risk auditing for prop-firm drawdown compliance.","url":"https://www.ifxtrades.com/auditor"},{"@type":"SiteNavigationElement","position":8,"name":"Custom Algo Engineering","description":"Bespoke client-specified MQL4, MQL5, Python, PineScript, and cTrader software engineering.","url":"https://www.ifxtrades.com/algorithms"}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.ifxtrades.com/"}]}]}</script>
+    <style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:0 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:760px;margin:0 0 20px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}</style>
+      <link rel="canonical" href="https://www.ifxtrades.com" />
   </head>\r
   <body>\r
-    <div id="root"></div>\r\r
+    <div id="root"><main data-ssr-shell="1"><h1>Precision Tradebook Pro, Live Macro Intelligence &amp; Custom Quant Engineering</h1><p>Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro &amp; XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers.</p><section><h2>Core Quantitative Tools & Market Desk</h2><p>Compare regulated execution conditions, analyze live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>
+  <nav aria-label="Primary sections">
+    <a href="/journal">Tradebook Pro ($10/mo)</a>
+    <a href="/calculators">Trading Calculators</a>
+    <a href="/calendar">Economic Calendar</a>
+    <a href="/intelligence">Market Intelligence</a>
+    <a href="/webinars">Live Webinars</a>
+    <a href="/auditor">Strategy Risk Auditor</a>
+    <a href="/algorithms">Custom Algo Engineering</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/partners">Master-IB Partners</a>
+    <a href="/search">Search</a>
+  </nav><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main></div>\r\r
   </body>\r
 </html>\r
 `;
@@ -17229,6 +17235,15 @@ function injectMetaTags(html, reqPath, override) {
 // server-api/controllers/SeoController.ts
 var SITE_ORIGIN = "https://www.ifxtrades.com";
 var HOURS_48_MS = 48 * 60 * 60 * 1e3;
+var LOCALE_HUBS = ["ar", "zh-hans", "de", "fr", "es", "hi"];
+var LOCALE_SUBPATHS = ["", "/intelligence", "/journal", "/calculators", "/academy", "/pricing", "/brokers"];
+function safeDecodeUriComponent(raw) {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
 function escapeXml(value) {
   return String(value || "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
 }
@@ -17273,11 +17288,11 @@ async function pingIndexNowUrls(urls) {
     return { ok: false, count: cleanUrls.length };
   }
 }
-function buildLlmsSummary(full) {
+function buildLlmsSummary(full, recentBriefings = []) {
   const lines = [
     "# IFXTrades \u2014 Quantitative Forex Infrastructure, Tradebook Pro & Market Intelligence",
     "",
-    "> Established 2018. Institutional-grade trading journal software (`Tradebook Pro`), long-form `Market Intelligence` & Desk Scenario Briefings, high-impact economic calendar, bespoke MQL4/MQL5/Python/PineScript/cTrader algo engineering, and verified Tier-1 broker execution benchmarks.",
+    "> Established 2018 (Est. 2018). Institutional-grade trading journal software (`Tradebook Pro`), long-form `Market Intelligence` & Desk Scenario Briefings, high-impact economic calendar, bespoke MQL4/MQL5/Python/PineScript/cTrader algo engineering, and verified Tier-1 broker execution benchmarks.",
     "> Compliance notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.",
     "",
     "## Core Products & Tools",
@@ -17301,8 +17316,19 @@ function buildLlmsSummary(full) {
     `- [BTCUSD Position Size Calculator](${SITE_ORIGIN}/calculators/lot/btcusd)`,
     `- [Prop-Firm Drawdown Survival Calculator](${SITE_ORIGIN}/calculators/drawdown)`,
     `- [USD High-Impact News Calendar](${SITE_ORIGIN}/calendar/usd)`,
-    `- [XAUUSD Gold Catalyst Schedule](${SITE_ORIGIN}/calendar/xau)`
+    `- [XAUUSD Gold Catalyst Schedule](${SITE_ORIGIN}/calendar/xau)`,
+    "",
+    "## Localized Regional Hubs",
+    ...LOCALE_HUBS.map(
+      (loc) => `- [${loc.toUpperCase()} Regional Hub](${SITE_ORIGIN}/${loc}): Localized entry covering [Markets](${SITE_ORIGIN}/${loc}/intelligence), [Tradebook Pro](${SITE_ORIGIN}/${loc}/journal), [Calculators](${SITE_ORIGIN}/${loc}/calculators), [Academy](${SITE_ORIGIN}/${loc}/academy), [Pricing](${SITE_ORIGIN}/${loc}/pricing), and [Brokers](${SITE_ORIGIN}/${loc}/brokers).`
+    )
   ];
+  if (recentBriefings.length > 0) {
+    lines.push("", "## Latest Live Market Briefings");
+    for (const item of recentBriefings) {
+      lines.push(`- [${item.title}](${item.url}) (${item.category})`);
+    }
+  }
   if (full) {
     lines.push(
       "",
@@ -17353,9 +17379,60 @@ function readLocalBlogs() {
 var SeoController = class {
   static async getLlmsTxt(req, res) {
     const isFull = req.path.includes("llms-full");
+    const recentBriefings = [];
+    const seenUrls = /* @__PURE__ */ new Set();
+    try {
+      const [seoOutcome, wireOutcome] = await Promise.race([
+        Promise.allSettled([listPublishedSeoNewsArticles(10), refreshFreeNewsWire(false)]),
+        new Promise(
+          (resolve) => setTimeout(
+            () => resolve([
+              { status: "fulfilled", value: [] },
+              { status: "fulfilled", value: [] }
+            ]),
+            850
+          )
+        )
+      ]);
+      if (seoOutcome.status === "fulfilled") {
+        for (const item of seoOutcome.value) {
+          if (!item.slug || !item.title || containsForbiddenBranding(item.title))
+            continue;
+          const url = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.slug)}`;
+          if (seenUrls.has(url))
+            continue;
+          seenUrls.add(url);
+          recentBriefings.push({
+            title: stripForbiddenTerms(item.title),
+            url,
+            category: (item.category || "macro").replace(/_/g, " ")
+          });
+          if (recentBriefings.length >= 8)
+            break;
+        }
+      }
+      if (recentBriefings.length < 8 && wireOutcome.status === "fulfilled") {
+        for (const wire of wireOutcome.value) {
+          if (!wire.id || !wire.headline || containsForbiddenBranding(wire.headline))
+            continue;
+          const url = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(wire.id)}`;
+          if (seenUrls.has(url))
+            continue;
+          seenUrls.add(url);
+          recentBriefings.push({
+            title: stripForbiddenTerms(wire.headline),
+            url,
+            category: (wire.category || "macro").replace(/_/g, " ")
+          });
+          if (recentBriefings.length >= 8)
+            break;
+        }
+      }
+    } catch {
+    }
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600");
-    res.status(200).send(buildLlmsSummary(isFull));
+    res.setHeader("Cache-Control", "public, max-age=1800, s-maxage=1800");
+    res.status(200).send(buildLlmsSummary(isFull, recentBriefings));
   }
   static async renderPageHtml(req, res) {
     try {
@@ -17363,43 +17440,45 @@ var SeoController = class {
       const cleanPath = (requestedRaw.startsWith("/") ? requestedRaw : `/${requestedRaw}`).split("?")[0].replace(/\/$/, "") || "/";
       const templateHtml = loadHtmlShellTemplate();
       if (cleanPath.startsWith("/intelligence/") && cleanPath.length > "/intelligence/".length) {
-        const idOrSlug = decodeURIComponent(cleanPath.slice("/intelligence/".length));
+        const idOrSlug = safeDecodeUriComponent(cleanPath.slice("/intelligence/".length));
         const seoDoc = await getSeoNewsArticleBySlugOrWireId(idOrSlug).catch(() => null);
-        if (seoDoc) {
+        if (seoDoc && !containsForbiddenBranding(seoDoc.title)) {
           const canonical = `/intelligence/${encodeURIComponent(seoDoc.slug)}`;
+          const rawImg = (seoDoc.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp").trim();
+          const absImg = rawImg.startsWith("http") ? rawImg : `${SITE_ORIGIN}${rawImg.startsWith("/") ? rawImg : `/${rawImg}`}`;
           const schemas = [
             newsArticleSchema({
               id: seoDoc.slug,
               headline: seoDoc.title,
               summary: seoDoc.summary,
               url: `${SITE_ORIGIN}${canonical}`,
-              imageUrl: seoDoc.image_url,
+              imageUrl: absImg,
               publishedAt: seoDoc.published_at,
               section: seoDoc.category
             })
           ];
-          if (seoDoc.faqs.length > 0) {
+          if (Array.isArray(seoDoc.faqs) && seoDoc.faqs.length > 0) {
             schemas.push(faqSchema(seoDoc.faqs));
           }
-          const paragraphsHtml = seoDoc.markdown_body.split(/\n{2,}/).slice(0, 14).map((p) => `<p>${escapeHtml2(p.replace(/^#+\s*/, ""))}</p>`).join("");
+          const paragraphsHtml = (seoDoc.markdown_body || "").split(/\n{2,}/).map((p) => p.trim()).filter((p) => p.length > 20 && !p.startsWith("|")).slice(0, 4).map((p) => `<p>${escapeHtml2(p.replace(/^#+\s*/, ""))}</p>`).join("");
           const rendered2 = injectMetaTags(templateHtml, canonical, {
             title: `${seoDoc.title} | IFXTrades Market Intelligence`,
             description: seoDoc.summary.slice(0, 160),
-            keywords: seoDoc.keywords.join(", "),
+            keywords: (seoDoc.keywords || []).join(", "),
             canonicalPath: canonical,
             ogType: "article",
-            imageUrl: seoDoc.image_url.startsWith("http") ? seoDoc.image_url : `${SITE_ORIGIN}${seoDoc.image_url}`,
+            imageUrl: absImg,
             h1: seoDoc.title,
             extraSchemas: schemas,
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(seoDoc.title)}</h1><p>${escapeHtml2(seoDoc.summary)}</p>${paragraphsHtml}</article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
+            semanticHtml: `<main data-ssr-shell="1"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/intelligence">Markets</a></nav><article><h1>${escapeHtml2(seoDoc.title)}</h1><p>${escapeHtml2(seoDoc.summary)}</p>${paragraphsHtml}</article><footer><p>IFXTrades (Est. 2018) is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
           res.status(200).send(rendered2);
           return;
         }
         const wire = await getWireItemById(idOrSlug).catch(() => null);
-        if (wire) {
+        if (wire && !containsForbiddenBranding(wire.headline)) {
           const canonical = `/intelligence/${encodeURIComponent(wire.id)}`;
           const wireImage = wire.image_url?.startsWith("http") ? wire.image_url : `${SITE_ORIGIN}${wire.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"}`;
           const rendered2 = injectMetaTags(templateHtml, canonical, {
@@ -17420,7 +17499,7 @@ var SeoController = class {
                 section: wire.category
               })
             ],
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml2(wire.headline)}</h1><p>${escapeHtml2(wire.summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
+            semanticHtml: `<main data-ssr-shell="1"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/intelligence">Markets</a></nav><article><h1>${escapeHtml2(wire.headline)}</h1><p>${escapeHtml2(wire.summary)}</p></article><footer><p>IFXTrades (Est. 2018) is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
@@ -17429,7 +17508,7 @@ var SeoController = class {
         }
       }
       if (cleanPath.startsWith("/blog/") && cleanPath.length > "/blog/".length) {
-        const slug = decodeURIComponent(cleanPath.slice("/blog/".length));
+        const slug = safeDecodeUriComponent(cleanPath.slice("/blog/".length));
         const localMatch = readLocalBlogs().find((b) => b.slug === slug);
         if (localMatch) {
           const canonical = `/blog/${encodeURIComponent(localMatch.slug)}`;
@@ -17530,7 +17609,7 @@ var SeoController = class {
         }
       }
       if (cleanPath.startsWith("/webinars/") && cleanPath.length > "/webinars/".length) {
-        const id = decodeURIComponent(cleanPath.slice("/webinars/".length));
+        const id = safeDecodeUriComponent(cleanPath.slice("/webinars/".length));
         try {
           if (supabaseAdmin) {
             const { data: webinar } = await supabaseAdmin.from("webinars").select("id, title, description, date_time, speaker_name, cover_image_url, banner_url, is_paid, price, status").eq("id", id).maybeSingle();
@@ -17568,7 +17647,7 @@ var SeoController = class {
         } catch {
         }
       }
-      const rendered = injectMetaTags(templateHtml, cleanPath);
+      const rendered = cleanPath === "/tradebook" ? injectMetaTags(templateHtml, "/journal", { canonicalPath: "/journal" }) : cleanPath === "/markets" ? injectMetaTags(templateHtml, "/intelligence", { canonicalPath: "/intelligence" }) : injectMetaTags(templateHtml, cleanPath);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
       res.status(200).send(rendered);
@@ -17611,6 +17690,9 @@ var SeoController = class {
         "/calculators/pip",
         "/calculators/margin",
         "/calculators/drawdown",
+        "/calculators/prop",
+        "/calculators/rr",
+        "/calculators/hedge",
         "/calculators/kelly",
         "/calculators/atr",
         "/calculators/compound",
@@ -17645,7 +17727,17 @@ var SeoController = class {
       for (const toolPath of subToolRoutes) {
         pushUrl(toolPath, todayIso, "weekly", "0.85");
       }
+      for (const loc of LOCALE_HUBS) {
+        for (const sub of LOCALE_SUBPATHS) {
+          const locPath = `/${loc}${sub}`;
+          const priority = sub === "" || sub === "/intelligence" || sub === "/journal" ? "0.85" : "0.75";
+          const freq = sub === "/intelligence" ? "hourly" : "daily";
+          pushUrl(locPath, todayIso, freq, priority);
+        }
+      }
       for (const blog of readLocalBlogs()) {
+        if (containsForbiddenBranding(blog.title))
+          continue;
         pushUrl(`/blog/${encodeURIComponent(blog.slug)}`, blog.publishedAt.slice(0, 10), "weekly", "0.8");
       }
       try {
@@ -17674,12 +17766,31 @@ var SeoController = class {
       } catch {
       }
       try {
-        const seoNews = await listPublishedSeoNewsArticles(100);
+        const [seoNews, wireItems] = await Promise.all([
+          listPublishedSeoNewsArticles(100).catch(() => []),
+          Promise.race([
+            refreshFreeNewsWire(false).catch(() => []),
+            new Promise((resolve) => setTimeout(() => resolve([]), 900))
+          ])
+        ]);
+        const seenWireIds = /* @__PURE__ */ new Set();
         for (const item of seoNews) {
-          if (/-\d{12,}$/.test(item.slug))
+          if (!item.slug || /-\d{12,}$/.test(item.slug))
             continue;
+          if (containsForbiddenBranding(item.title))
+            continue;
+          if (item.source_wire_id)
+            seenWireIds.add(item.source_wire_id);
           const iso = Number.isNaN(Date.parse(item.published_at)) ? todayIso : new Date(item.published_at).toISOString().slice(0, 10);
           pushUrl(`/intelligence/${encodeURIComponent(item.slug)}`, iso, "daily", "0.85");
+        }
+        for (const wire of wireItems.slice(0, 30)) {
+          if (!wire.id || seenWireIds.has(wire.id))
+            continue;
+          if (containsForbiddenBranding(wire.headline))
+            continue;
+          const iso = Number.isNaN(Date.parse(wire.published_at || "")) ? todayIso : new Date(wire.published_at).toISOString().slice(0, 10);
+          pushUrl(`/intelligence/${encodeURIComponent(wire.id)}`, iso, "hourly", "0.8");
         }
       } catch {
       }
@@ -17727,11 +17838,14 @@ ${body}
       const cutoffMs = Date.now() - HOURS_48_MS;
       const entries = [];
       const seenLoc = /* @__PURE__ */ new Set();
+      const nowMs = Date.now();
       try {
         const seoNews = await listPublishedSeoNewsArticles(50);
         for (const item of seoNews) {
+          if (containsForbiddenBranding(item.title))
+            continue;
           const ts = Date.parse(item.published_at);
-          if (Number.isNaN(ts) || ts < cutoffMs)
+          if (Number.isNaN(ts) || ts < cutoffMs || ts > nowMs + 30 * 60 * 1e3)
             continue;
           const loc = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.slug)}`;
           if (seenLoc.has(loc))
@@ -17739,7 +17853,7 @@ ${body}
           seenLoc.add(loc);
           entries.push({
             loc,
-            title: item.title,
+            title: stripForbiddenTerms(item.title),
             pubDate: new Date(ts).toISOString(),
             keywords: [item.primary_symbol, item.category, ...item.keywords, "Forex", "Market Intelligence"].filter(Boolean).slice(0, 6).join(", ")
           });
@@ -17749,8 +17863,10 @@ ${body}
       try {
         const items = await refreshFreeNewsWire(false);
         for (const item of items.slice(0, 40)) {
+          if (containsForbiddenBranding(item.headline))
+            continue;
           const ts = Date.parse(item.published_at || "");
-          if (Number.isNaN(ts) || ts < cutoffMs)
+          if (Number.isNaN(ts) || ts < cutoffMs || ts > nowMs + 30 * 60 * 1e3)
             continue;
           const loc = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.id)}`;
           if (seenLoc.has(loc))
@@ -17758,7 +17874,7 @@ ${body}
           seenLoc.add(loc);
           entries.push({
             loc,
-            title: item.headline,
+            title: stripForbiddenTerms(item.headline),
             pubDate: new Date(ts).toISOString(),
             keywords: [...item.currency_exposure || [], item.category, item.primary_symbol, "Forex", "Macro"].filter(Boolean).slice(0, 6).join(", ")
           });
@@ -18984,23 +19100,46 @@ function isAcceptableExternalOrLocalImage(url) {
   }
   return trimmed.startsWith("https://") || trimmed.startsWith("/generated/") || trimmed.startsWith("/api/img-proxy");
 }
-function toProxiedImageUrl(rawUrl) {
-  const trimmed = rawUrl.trim();
-  if (trimmed.startsWith("/"))
-    return trimmed;
-  if (trimmed.startsWith("https://")) {
+function toProxiedImageUrl(rawUrl, category) {
+  let working = rawUrl.trim();
+  if (!working)
+    return "";
+  if (working.startsWith("/api/img-proxy")) {
     try {
-      const parsed = new URL(trimmed);
+      const proxyUrl = new URL(working, "https://www.ifxtrades.com");
+      const inner = proxyUrl.searchParams.get("url");
+      if (inner && /^https:\/\//i.test(inner)) {
+        working = inner;
+      } else {
+        return working;
+      }
+    } catch {
+      return working;
+    }
+  }
+  if (working.startsWith("/"))
+    return working;
+  if (working.startsWith("https://")) {
+    try {
+      const parsed = new URL(working);
       const host = parsed.hostname.toLowerCase();
       if ((host === "ifxtrades.com" || host === "www.ifxtrades.com") && parsed.pathname.startsWith("/generated/")) {
         return `${parsed.pathname}${parsed.search}`;
       }
-      return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`;
+      if (host === "images.unsplash.com") {
+        parsed.searchParams.set("w", "680");
+        parsed.searchParams.set("q", "76");
+        parsed.searchParams.set("auto", "format");
+        parsed.searchParams.set("fit", "crop");
+        return parsed.toString();
+      }
+      const catParam = category ? `&cat=${encodeURIComponent(category)}` : "";
+      return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}${catParam}`;
     } catch {
-      return trimmed;
+      return working;
     }
   }
-  return trimmed;
+  return working;
 }
 function pickLocalCategoryWebp(category, headline, usedUrls) {
   const primary = CATEGORY_WEBP_COVERS2[category] || WEBP_COVER_POOL2[0];
@@ -19152,7 +19291,7 @@ async function resolveImagesForPage(items) {
       const candidate = (item._candidateImageUrl || item.imageUrl || "").trim();
       let finalImageUrl = "";
       if (candidate && isAcceptableExternalOrLocalImage(candidate)) {
-        const proxied = toProxiedImageUrl(candidate);
+        const proxied = toProxiedImageUrl(candidate, item.category);
         if (!usedImageUrls.has(proxied)) {
           usedImageUrls.add(proxied);
           finalImageUrl = proxied;
@@ -19170,7 +19309,7 @@ async function resolveImagesForPage(items) {
           new Promise((resolve) => setTimeout(() => resolve(null), 550))
         ]);
         if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
-          finalImageUrl = toProxiedImageUrl(unsplash.imageUrl);
+          finalImageUrl = toProxiedImageUrl(unsplash.imageUrl, item.category);
           usedImageUrls.add(finalImageUrl);
         }
       }
@@ -19260,7 +19399,7 @@ function mapCanonicalRowToDraftNews(row) {
       imageUrl: "",
       imageAttribution: "",
       attributionNote: "",
-      timestamp: readString(row, "published_at") || (/* @__PURE__ */ new Date()).toISOString(),
+      timestamp: readString(row, "published_at") || (/* @__PURE__ */ new Date(0)).toISOString(),
       relatedSymbols,
       primarySymbol,
       bias: inferBias(headline, summary, readString(row, "bias")),
@@ -19279,7 +19418,7 @@ function mapLegacyRowToDraftNews(row) {
   if (!isMarketRelevantStory(headline, summary)) {
     return null;
   }
-  const timestamp = readString(row, "published_at") || readString(row, "created_at") || (/* @__PURE__ */ new Date()).toISOString();
+  const timestamp = readString(row, "published_at") || readString(row, "created_at") || (/* @__PURE__ */ new Date(0)).toISOString();
   const id = readString(row, "id") || readString(row, "external_id") || `brief-${Buffer.from(`${headline}-${timestamp}`).toString("hex").slice(0, 12)}`;
   const category = normalizeCategory(readString(row, "category") || "macro", headline);
   const relatedSymbols = (() => {
@@ -19341,7 +19480,7 @@ function mapSeoArticleToDraftNews(record) {
     imageUrl: "",
     imageAttribution: "",
     attributionNote: "",
-    timestamp: record.published_at || (/* @__PURE__ */ new Date()).toISOString(),
+    timestamp: record.published_at || (/* @__PURE__ */ new Date(0)).toISOString(),
     relatedSymbols: Array.from(/* @__PURE__ */ new Set([primary, ...(record.keywords || []).slice(0, 3)])),
     primarySymbol: primary,
     bias: record.bias || "NEUTRAL",
@@ -19472,9 +19611,11 @@ var MacroNewsController = class {
       const deduplicated = [];
       const seenHeadlines = /* @__PURE__ */ new Set();
       const seenUrls = /* @__PURE__ */ new Set();
-      combined.sort(
-        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-      );
+      combined.sort((a, b) => {
+        const ta = Date.parse(a.timestamp);
+        const tb = Date.parse(b.timestamp);
+        return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+      });
       for (const item of combined) {
         const headlineKey = item.headline.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 72);
         const urlKey = (item._dedupeUrl || "").trim().toLowerCase();
@@ -23595,7 +23736,7 @@ function applyCors(req, res, next) {
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Content-Type, Authorization, apikey, x-client-info, x-supabase-api-version, prefer, range, x-admin-key, x-request-id, x-cron-secret, x-ifx-sync-token, x-sync-token"
+      "Content-Type, Authorization, apikey, accept-profile, content-profile, x-upsert, x-client-info, x-supabase-api-version, prefer, range, cache-control, pragma, if-none-match, x-admin-key, x-request-id, x-cron-secret, x-ifx-sync-token, x-sync-token"
     );
     res.setHeader("Access-Control-Expose-Headers", "content-range, x-total-count");
     res.setHeader("Access-Control-Max-Age", "86400");
@@ -23667,8 +23808,8 @@ async function checkMaintenanceStatus() {
   return isMaintenanceMode;
 }
 var maintenanceGuard = async (req, res, next) => {
-  const path9 = String(req.path || req.originalUrl || "");
-  if (path9 === "/health" || path9 === "/api/health" || path9.startsWith("/api/health?")) {
+  const path10 = String(req.path || req.originalUrl || "");
+  if (path10 === "/health" || path10 === "/api/health" || path10.startsWith("/api/health?")) {
     return next();
   }
   const maintenanceActive = await checkMaintenanceStatus();
@@ -29662,8 +29803,61 @@ var StrategyBacktestController = class {
 };
 
 // server-api/utils/imageProxyHandler.ts
+import fs4 from "node:fs";
+import path5 from "node:path";
 import dns from "node:dns/promises";
 import net from "node:net";
+var CATEGORY_LOCAL_FALLBACKS = {
+  gold: "fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "institutional-desk-briefing.webp",
+  central_bank: "institutional-desk-briefing.webp",
+  macro: "institutional-desk-briefing.webp",
+  economy: "institutional-desk-briefing.webp",
+  majors: "raw-ecn-spreads-vs-market-maker-books.webp",
+  forex: "raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "prop-firm-drawdown-mathematics.webp",
+  equities: "prop-firm-drawdown-mathematics.webp",
+  regulation: "prop-firm-drawdown-mathematics.webp",
+  crypto: "mql5-tick-slippage-execution-architecture.webp"
+};
+var fallbackBufferCache = /* @__PURE__ */ new Map();
+function serveCategoryFallbackWebp(res, rawCat, seedUrl = "") {
+  const norm = typeof rawCat === "string" ? rawCat.trim().toLowerCase().replace(/[\s-]+/g, "_") : "";
+  const pool = [
+    "institutional-desk-briefing.webp",
+    "fomc-liquidity-gold-execution-mechanics.webp",
+    "raw-ecn-spreads-vs-market-maker-books.webp",
+    "prop-firm-drawdown-mathematics.webp",
+    "mql5-tick-slippage-execution-architecture.webp"
+  ];
+  let file = CATEGORY_LOCAL_FALLBACKS[norm];
+  if (!file && seedUrl) {
+    let h = 0;
+    for (let i = 0; i < seedUrl.length; i += 1)
+      h = h * 31 + seedUrl.charCodeAt(i) >>> 0;
+    file = pool[h % pool.length];
+  }
+  file = file || pool[0];
+  try {
+    let buf = fallbackBufferCache.get(file);
+    if (!buf) {
+      const diskPath = path5.resolve(process.cwd(), "public", "generated", "blogs", file);
+      if (!fs4.existsSync(diskPath))
+        return false;
+      buf = fs4.readFileSync(diskPath);
+      fallbackBufferCache.set(file, buf);
+    }
+    res.setHeader("Content-Type", "image/webp");
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.end(buf);
+    return true;
+  } catch {
+    return false;
+  }
+}
 var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 var MAX_REDIRECT_HOPS = 2;
 var FETCH_TIMEOUT_MS3 = 2600;
@@ -29925,6 +30119,8 @@ async function handleImageProxy(req, res) {
     }
     const payload = await Promise.any(candidates).catch(() => null);
     if (!payload) {
+      if (serveCategoryFallbackWebp(res, req.query.cat, safeUrl.toString()))
+        return;
       res.status(502).end();
       return;
     }
@@ -29934,6 +30130,8 @@ async function handleImageProxy(req, res) {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);
   } catch {
+    if (serveCategoryFallbackWebp(res, req.query.cat))
+      return;
     res.status(502).end();
   }
 }
@@ -29943,10 +30141,13 @@ var ALLOWED_PREFIXES = ["/auth/v1/", "/rest/v1/", "/storage/v1/object/public/"];
 var FORWARD_REQ_HEADERS = [
   "accept",
   "accept-language",
+  "accept-profile",
+  "content-profile",
   "authorization",
   "content-type",
   "prefer",
   "range",
+  "x-upsert",
   "x-client-info",
   "x-supabase-api-version"
 ];
@@ -29994,9 +30195,14 @@ async function handleSupabaseProxy(req, res) {
     headers["apikey"] = anonKey;
   }
   const method = (req.method || "GET").toUpperCase();
+  const contentLength = Number(req.headers["content-length"] || "0");
   let body;
   if (method !== "GET" && method !== "HEAD" && req.body !== void 0) {
-    body = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+    if (typeof req.body === "string") {
+      body = req.body;
+    } else if (Object.keys(req.body).length > 0 || contentLength > 0) {
+      body = JSON.stringify(req.body);
+    }
   }
   try {
     const upstream = await fetch(targetUrl, {
@@ -30830,33 +31036,33 @@ var CustomAlgoProjectController = class {
 };
 
 // server-api/controllers/OgImageController.ts
-import fs5 from "node:fs";
-import path6 from "node:path";
+import fs6 from "node:fs";
+import path7 from "node:path";
 
 // scripts/generate-blog-images.ts
-import fs4 from "node:fs";
-import path5 from "node:path";
+import fs5 from "node:fs";
+import path6 from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import sharp from "sharp";
 var ROOT = process.cwd();
-var OUT_DIR = path5.join(ROOT, "public", "generated", "blogs");
+var OUT_DIR = path6.join(ROOT, "public", "generated", "blogs");
 var FONT_MEMORY_CACHE = /* @__PURE__ */ new Map();
 async function loadFontSafe(relPath) {
-  const filename = path5.basename(relPath);
+  const filename = path6.basename(relPath);
   const cached = FONT_MEMORY_CACHE.get(filename);
   if (cached)
     return cached;
   const candidates = [
-    path5.join(ROOT, "server-api", "assets", "fonts", filename),
-    path5.join(ROOT, relPath),
-    path5.resolve(process.cwd(), "server-api", "assets", "fonts", filename),
-    path5.resolve(process.cwd(), relPath),
-    path5.resolve(process.cwd(), "..", relPath)
+    path6.join(ROOT, "server-api", "assets", "fonts", filename),
+    path6.join(ROOT, relPath),
+    path6.resolve(process.cwd(), "server-api", "assets", "fonts", filename),
+    path6.resolve(process.cwd(), relPath),
+    path6.resolve(process.cwd(), "..", relPath)
   ];
   for (const full of candidates) {
-    if (fs4.existsSync(full)) {
-      const buf2 = fs4.readFileSync(full);
+    if (fs5.existsSync(full)) {
+      const buf2 = fs5.readFileSync(full);
       FONT_MEMORY_CACHE.set(filename, buf2);
       return buf2;
     }
@@ -31097,11 +31303,11 @@ async function renderInstitutionalCard(options) {
   return { svg, png, webp };
 }
 async function runCli() {
-  fs4.mkdirSync(OUT_DIR, { recursive: true });
+  fs5.mkdirSync(OUT_DIR, { recursive: true });
   const posts = readServerMdxBlogs();
   console.log(`[IFX OG Generator] Rendering ${posts.length} institutional MDX covers...`);
   for (const post of posts) {
-    const outFile = path5.join(OUT_DIR, `${post.slug}.webp`);
+    const outFile = path6.join(OUT_DIR, `${post.slug}.webp`);
     const { webp } = await renderInstitutionalCard({
       title: post.title,
       subtitle: post.subtitle || post.excerpt,
@@ -31110,10 +31316,10 @@ async function runCli() {
       readingTime: post.reading_time,
       slug: post.slug
     });
-    fs4.writeFileSync(outFile, webp);
-    console.log(`  [OK] ${path5.relative(ROOT, outFile)} (${(webp.length / 1024).toFixed(1)} KB)`);
+    fs5.writeFileSync(outFile, webp);
+    console.log(`  [OK] ${path6.relative(ROOT, outFile)} (${(webp.length / 1024).toFixed(1)} KB)`);
   }
-  const webinarCoverPath = path5.join(OUT_DIR, "institutional-desk-briefing.webp");
+  const webinarCoverPath = path6.join(OUT_DIR, "institutional-desk-briefing.webp");
   const { webp: webinarCoverWebp } = await renderInstitutionalCard({
     title: "Sunday Live Institutional Macro Breakdown",
     subtitle: "Central Bank Policy Spreads, XAU/USD Liquidity & Crypto Flows",
@@ -31122,8 +31328,8 @@ async function runCli() {
     readingTime: "60 min live",
     symbol: "FX \xB7 XAU \xB7 BTC"
   });
-  fs4.writeFileSync(webinarCoverPath, webinarCoverWebp);
-  console.log(`  [OK] ${path5.relative(ROOT, webinarCoverPath)} (${(webinarCoverWebp.length / 1024).toFixed(1)} KB)`);
+  fs5.writeFileSync(webinarCoverPath, webinarCoverWebp);
+  console.log(`  [OK] ${path6.relative(ROOT, webinarCoverPath)} (${(webinarCoverWebp.length / 1024).toFixed(1)} KB)`);
 }
 var isDirectExecution = process.argv[1] && process.argv[1].includes("generate-blog-images");
 if (isDirectExecution) {
@@ -31140,11 +31346,11 @@ var OgImageController = class {
       const slug = typeof req.query.slug === "string" ? req.query.slug.trim() : "";
       const format = req.query.format === "png" ? "png" : "webp";
       if (slug) {
-        const prebuiltWebp = path6.join(process.cwd(), "public", "generated", "blogs", `${slug}.webp`);
-        if (format === "webp" && fs5.existsSync(prebuiltWebp)) {
+        const prebuiltWebp = path7.join(process.cwd(), "public", "generated", "blogs", `${slug}.webp`);
+        if (format === "webp" && fs6.existsSync(prebuiltWebp)) {
           res.setHeader("Content-Type", "image/webp");
           res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-          res.send(fs5.readFileSync(prebuiltWebp));
+          res.send(fs6.readFileSync(prebuiltWebp));
           return;
         }
       }
@@ -33772,22 +33978,22 @@ var CrmOffloadController = class {
 
 // server-api/controllers/AdminAiOpsController.ts
 init_client();
-import fs7 from "node:fs";
-import path8 from "node:path";
+import fs8 from "node:fs";
+import path9 from "node:path";
 import crypto25 from "node:crypto";
 
 // server-api/services/autoImagePipeline.ts
-import fs6 from "node:fs";
-import path7 from "node:path";
+import fs7 from "node:fs";
+import path8 from "node:path";
 import sharp2 from "sharp";
-var GENERATED_DIR = path7.join(process.cwd(), "public", "generated", "blogs");
+var GENERATED_DIR = path8.join(process.cwd(), "public", "generated", "blogs");
 function safeSlug(raw) {
   return raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 72) || `brief-${Date.now()}`;
 }
 async function generateAutoEditorialWebp(opts) {
   const slug = safeSlug(opts.slug || opts.title);
-  fs6.mkdirSync(GENERATED_DIR, { recursive: true });
-  const outPath = path7.join(GENERATED_DIR, `${slug}.webp`);
+  fs7.mkdirSync(GENERATED_DIR, { recursive: true });
+  const outPath = path8.join(GENERATED_DIR, `${slug}.webp`);
   if (opts.mode === "flux_or_satori") {
     const prompt = `Minimalist dark obsidian financial architecture visualization for "${opts.title}", champagne gold geometric lines, moody studio lighting, zero text, institutional finance editorial`;
     const hfToken = (process.env.HF_API_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
@@ -33808,7 +34014,7 @@ async function generateAutoEditorialWebp(opts) {
         if (hfRes.ok && hfRes.headers.get("content-type")?.includes("image")) {
           const buf = Buffer.from(await hfRes.arrayBuffer());
           const webp = await sharp2(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
-          fs6.writeFileSync(outPath, webp);
+          fs7.writeFileSync(outPath, webp);
           return { publicUrl: `/generated/blogs/${slug}.webp`, source: "huggingface_flux_cached", bytes: webp.length };
         }
       } catch {
@@ -33820,7 +34026,7 @@ async function generateAutoEditorialWebp(opts) {
       if (pRes.ok && pRes.headers.get("content-type")?.includes("image")) {
         const buf = Buffer.from(await pRes.arrayBuffer());
         const webp = await sharp2(buf).resize(1200, 630, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
-        fs6.writeFileSync(outPath, webp);
+        fs7.writeFileSync(outPath, webp);
         return { publicUrl: `/generated/blogs/${slug}.webp`, source: "pollinations_flux_cached", bytes: webp.length };
       }
     } catch {
@@ -33833,7 +34039,7 @@ async function generateAutoEditorialWebp(opts) {
     slug
   });
   const webpBuf = rendered.webp;
-  fs6.writeFileSync(outPath, webpBuf);
+  fs7.writeFileSync(outPath, webpBuf);
   return {
     publicUrl: `/generated/blogs/${slug}.webp`,
     source: "satori_zero_credit_webp",
@@ -33987,8 +34193,8 @@ var AdminAiOpsController = class {
         ];
       }
       const feeds = await getAllRssFeeds();
-      const n8nDir = path8.join(process.cwd(), "n8n");
-      const n8nFiles = fs7.existsSync(n8nDir) ? fs7.readdirSync(n8nDir).filter((f) => f.endsWith(".json")).sort() : [];
+      const n8nDir = path9.join(process.cwd(), "n8n");
+      const n8nFiles = fs8.existsSync(n8nDir) ? fs8.readdirSync(n8nDir).filter((f) => f.endsWith(".json")).sort() : [];
       res.status(200).json({
         success: true,
         data: {
@@ -34450,17 +34656,17 @@ var AdminAiOpsController = class {
   static async downloadN8nWorkflow(req, res) {
     if (!await enforceOpsAccess(req, res, { requireFullAdmin: true }))
       return;
-    const rawName = path8.basename(String(req.params.filename || ""));
+    const rawName = path9.basename(String(req.params.filename || ""));
     if (!rawName.endsWith(".json") || !/^[a-zA-Z0-9_.-]+$/.test(rawName)) {
       res.status(400).json({ success: false, data: null, error: "Invalid workflow filename", meta: {} });
       return;
     }
-    const target = path8.join(process.cwd(), "n8n", rawName);
-    if (!fs7.existsSync(target)) {
+    const target = path9.join(process.cwd(), "n8n", rawName);
+    if (!fs8.existsSync(target)) {
       res.status(404).json({ success: false, data: null, error: "Workflow file not found", meta: {} });
       return;
     }
-    const jsonText = fs7.readFileSync(target, "utf8");
+    const jsonText = fs8.readFileSync(target, "utf8");
     res.setHeader("Content-Type", "application/json");
     res.setHeader("Content-Disposition", `attachment; filename="${rawName}"`);
     res.status(200).send(jsonText);
@@ -40605,6 +40811,154 @@ var AcademyController = class {
   }
 };
 
+// server-api/utils/geoLocale.ts
+var ARABIC_COUNTRIES = /* @__PURE__ */ new Set([
+  "AE",
+  "SA",
+  "EG",
+  "QA",
+  "KW",
+  "OM",
+  "BH",
+  "JO",
+  "LB",
+  "MA",
+  "TN",
+  "DZ",
+  "IQ",
+  "LY",
+  "SD",
+  "YE",
+  "SY",
+  "PS"
+]);
+var CHINESE_COUNTRIES = /* @__PURE__ */ new Set(["CN", "HK", "TW", "MO"]);
+var GERMAN_COUNTRIES = /* @__PURE__ */ new Set(["DE", "AT", "CH", "LI"]);
+var FRENCH_COUNTRIES = /* @__PURE__ */ new Set(["FR", "MC", "LU"]);
+var SPANISH_COUNTRIES = /* @__PURE__ */ new Set([
+  "ES",
+  "MX",
+  "AR",
+  "CO",
+  "CL",
+  "PE",
+  "VE",
+  "EC",
+  "GT",
+  "CU",
+  "BO",
+  "DO",
+  "HN",
+  "PY",
+  "SV",
+  "NI",
+  "CR",
+  "PA",
+  "UY"
+]);
+var HINDI_COUNTRIES = /* @__PURE__ */ new Set(["IN"]);
+var ipCountryCache = /* @__PURE__ */ new Map();
+function mapCountryToLanguage(countryCode) {
+  const code = (countryCode || "").trim().toUpperCase();
+  if (!code || code === "XX" || code === "T1")
+    return "en";
+  if (ARABIC_COUNTRIES.has(code))
+    return "ar";
+  if (CHINESE_COUNTRIES.has(code))
+    return "zh-hans";
+  if (GERMAN_COUNTRIES.has(code))
+    return "de";
+  if (FRENCH_COUNTRIES.has(code))
+    return "fr";
+  if (SPANISH_COUNTRIES.has(code))
+    return "es";
+  if (HINDI_COUNTRIES.has(code))
+    return "hi";
+  return "en";
+}
+function mapAcceptLanguageFallback(header) {
+  if (!header)
+    return "en";
+  const primary = header.split(",")[0]?.trim().toLowerCase() || "";
+  if (primary.startsWith("zh"))
+    return "zh-hans";
+  if (primary.startsWith("ar"))
+    return "ar";
+  if (primary.startsWith("de"))
+    return "de";
+  if (primary.startsWith("fr"))
+    return "fr";
+  if (primary.startsWith("es"))
+    return "es";
+  if (primary.startsWith("hi"))
+    return "hi";
+  return "en";
+}
+function extractClientIp2(req) {
+  const cfIp = typeof req.headers["cf-connecting-ip"] === "string" ? req.headers["cf-connecting-ip"] : "";
+  const xff = typeof req.headers["x-forwarded-for"] === "string" ? req.headers["x-forwarded-for"].split(",")[0] : "";
+  const raw = (cfIp || xff || req.ip || "").trim().replace(/^::ffff:/, "");
+  if (!raw || raw === "127.0.0.1" || raw === "::1" || raw.startsWith("10.") || raw.startsWith("192.168.") || /^172\.(1[6-9]|2\d|3[01])\./.test(raw)) {
+    return "";
+  }
+  return raw;
+}
+async function resolveCountryFromIp(ip) {
+  const cached = ipCountryCache.get(ip);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.country;
+  }
+  try {
+    const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}?fields=country_code,success`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(750)
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const code = json?.success && typeof json.country_code === "string" ? json.country_code.toUpperCase() : "";
+      if (code) {
+        if (ipCountryCache.size > 1e3)
+          ipCountryCache.clear();
+        ipCountryCache.set(ip, { country: code, expiresAt: Date.now() + 6 * 60 * 60 * 1e3 });
+        return code;
+      }
+    }
+  } catch {
+  }
+  return "";
+}
+async function handleGeoDetect(req, res) {
+  try {
+    const edgeCountry = (typeof req.headers["cf-ipcountry"] === "string" && req.headers["cf-ipcountry"] || typeof req.headers["x-vercel-ip-country"] === "string" && req.headers["x-vercel-ip-country"] || typeof req.headers["x-country-code"] === "string" && req.headers["x-country-code"] || "").trim().toUpperCase();
+    let country = edgeCountry && edgeCountry !== "XX" && edgeCountry !== "T1" ? edgeCountry : "";
+    if (!country) {
+      const ip = extractClientIp2(req);
+      if (ip)
+        country = await resolveCountryFromIp(ip);
+    }
+    const language = country ? mapCountryToLanguage(country) : mapAcceptLanguageFallback(
+      typeof req.headers["accept-language"] === "string" ? req.headers["accept-language"] : void 0
+    );
+    res.setHeader("Cache-Control", "private, max-age=1800");
+    res.json({
+      success: true,
+      data: {
+        country: country || "XX",
+        language
+      },
+      error: null,
+      meta: {}
+    });
+  } catch {
+    res.json({
+      success: true,
+      data: { country: "XX", language: "en" },
+      error: null,
+      meta: {}
+    });
+  }
+}
+
 // api/_index.ts
 init_supabase();
 var getEnv = (key, fallback = "") => {
@@ -40675,6 +41029,7 @@ app.get("/api/config", (_req, res) => {
   });
 });
 app.get("/api/img-proxy", handleImageProxy);
+app.get("/api/geo", handleGeoDetect);
 app.get("/api/news", MacroNewsController.getNews);
 app.get("/api/news/:id", MacroNewsController.getNewsById);
 app.get("/api/intelligence/market", IntelligenceController.getMarketQuotes);

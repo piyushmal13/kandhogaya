@@ -4,10 +4,13 @@ const ALLOWED_PREFIXES = ["/auth/v1/", "/rest/v1/", "/storage/v1/object/public/"
 const FORWARD_REQ_HEADERS = [
   "accept",
   "accept-language",
+  "accept-profile",
+  "content-profile",
   "authorization",
   "content-type",
   "prefer",
   "range",
+  "x-upsert",
   "x-client-info",
   "x-supabase-api-version",
 ];
@@ -67,9 +70,14 @@ export async function handleSupabaseProxy(req: Request, res: Response): Promise<
   }
 
   const method = (req.method || "GET").toUpperCase();
+  const contentLength = Number(req.headers["content-length"] || "0");
   let body: string | undefined;
   if (method !== "GET" && method !== "HEAD" && req.body !== undefined) {
-    body = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+    if (typeof req.body === "string") {
+      body = req.body;
+    } else if (Object.keys(req.body as Record<string, unknown>).length > 0 || contentLength > 0) {
+      body = JSON.stringify(req.body);
+    }
   }
 
   try {

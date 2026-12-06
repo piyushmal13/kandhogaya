@@ -223,29 +223,50 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const initializeAuth = async () => {
       try {
-        // Explicit OAuth hash recovery when returning from external IdP (#access_token=...&refresh_token=...)
-        if (typeof window !== "undefined" && window.location.hash.includes("access_token=")) {
-          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-          const accessToken = hashParams.get("access_token");
-          const refreshToken = hashParams.get("refresh_token");
-          if (accessToken && refreshToken) {
-            await withTimeout(
-              supabase.auth.setSession({
-                access_token: accessToken,
-                refresh_token: refreshToken,
-              }),
-              12000,
-              { data: { session: null }, error: null } as any
-            );
-            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+        let recoveredSession: Session | null = null;
+
+        // Explicit OAuth hash or PKCE code recovery when returning from external IdP
+        if (typeof window !== "undefined") {
+          if (window.location.hash.includes("access_token=")) {
+            const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+            const accessToken = hashParams.get("access_token");
+            const refreshToken = hashParams.get("refresh_token") || "";
+            if (accessToken) {
+              const res = await withTimeout(
+                supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken,
+                }),
+                12000,
+                { data: { session: null }, error: null } as any
+              );
+              recoveredSession = (res as any)?.data?.session ?? null;
+              window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+            }
+          } else if (window.location.search.includes("code=")) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const code = urlParams.get("code");
+            if (code) {
+              const res = await withTimeout(
+                supabase.auth.exchangeCodeForSession(code),
+                12000,
+                { data: { session: null }, error: null } as any
+              );
+              recoveredSession = (res as any)?.data?.session ?? null;
+              urlParams.delete("code");
+              const nextQs = urlParams.toString();
+              window.history.replaceState(null, "", `${window.location.pathname}${nextQs ? `?${nextQs}` : ""}`);
+            }
           }
         }
 
-        const { data: { session: currentSession } } = await withTimeout(
-          supabase.auth.getSession(),
-          12000,
-          { data: { session: null } } as any
-        );
+        const { data: { session: currentSession } } = recoveredSession
+          ? { data: { session: recoveredSession } }
+          : await withTimeout(
+              supabase.auth.getSession(),
+              12000,
+              { data: { session: null } } as any
+            );
         
         if (isMountedRef.current) {
           setSession(currentSession);
@@ -260,11 +281,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
           const currentUser = currentSession?.user ?? null;
           setUser(currentUser);
+          setSessionReady(true);
 
           if (currentUser) {
             await fetchUserProfile(currentUser.id, currentUser.email);
           }
-          setSessionReady(true);
           globalThis.dispatchEvent(new Event("supabase:ready"));
         }
       } catch (err) {

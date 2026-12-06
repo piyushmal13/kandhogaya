@@ -3,8 +3,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { injectMetaTags, routeMetaMap } from "../src/utils/seoRoutes";
 import { readServerMdxBlogs } from "../server-api/services/mdxRepository";
-import { articleSchema } from "../src/utils/structuredData";
+import { articleSchema, newsArticleSchema } from "../src/utils/structuredData";
 import { getOffloadClient } from "../src/lib/db/client";
+import { containsForbiddenBranding } from "../server-api/services/validationPipeline";
 
 const SITE_ORIGIN = "https://www.ifxtrades.com";
 
@@ -33,17 +34,17 @@ function writeRouteHtml(distDir: string, routePath: string, html: string): void 
 }
 
 async function fetchPublishedTursoArticles(): Promise<
-  Array<{ slug: string; title: string; summary: string; image_url?: string; category?: string; created_at?: string }>
+  Array<{ slug: string; title: string; summary: string; image_url?: string; category?: string; published_at?: string }>
 > {
   const client = getOffloadClient();
   if (!client) return [];
   try {
     const res = await Promise.race([
       client.execute({
-        sql: `SELECT slug, title, summary, image_url, category, created_at
+        sql: `SELECT slug, title, summary, image_url, category, published_at
               FROM seo_news_articles
               WHERE status = 'published'
-              ORDER BY created_at DESC
+              ORDER BY published_at DESC
               LIMIT 40`,
         args: [],
       }),
@@ -57,9 +58,9 @@ async function fetchPublishedTursoArticles(): Promise<
         summary: String(r.summary || "").trim(),
         image_url: typeof r.image_url === "string" ? r.image_url : undefined,
         category: typeof r.category === "string" ? r.category : undefined,
-        created_at: typeof r.created_at === "string" ? r.created_at : undefined,
+        published_at: typeof r.published_at === "string" ? r.published_at : undefined,
       }))
-      .filter((r) => r.slug && r.title);
+      .filter((r) => r.slug && r.title && !r.slug.includes("/") && !r.slug.includes("..") && !containsForbiddenBranding(r.title));
   } catch {
     return [];
   }
@@ -106,10 +107,15 @@ export async function prerenderDistDirectory(options?: {
     staticCount += 1;
   }
 
-  // Ensure /tradebook alias resolves with Tradebook SEO metadata
+  // Ensure /tradebook and /markets aliases resolve with canonical SEO metadata
   if (!routeMetaMap["/tradebook"]) {
     const tbHtml = injectMetaTags(baseTemplate, "/journal", { canonicalPath: "/journal" });
     writeRouteHtml(distDir, "/tradebook", tbHtml);
+    staticCount += 1;
+  }
+  if (!routeMetaMap["/markets"]) {
+    const mkHtml = injectMetaTags(baseTemplate, "/intelligence", { canonicalPath: "/intelligence" });
+    writeRouteHtml(distDir, "/markets", mkHtml);
     staticCount += 1;
   }
 
@@ -117,6 +123,7 @@ export async function prerenderDistDirectory(options?: {
   const blogs = readServerMdxBlogs();
   let blogCount = 0;
   for (const post of blogs) {
+    if (!post.slug || containsForbiddenBranding(post.title)) continue;
     const routePath = `/blog/${post.slug}`;
     const html = injectMetaTags(baseTemplate, routePath, {
       title: `${post.title} | IFXTrades Research`,
@@ -127,9 +134,9 @@ export async function prerenderDistDirectory(options?: {
       imageUrl: post.image_url?.startsWith("http")
         ? post.image_url
         : `${SITE_ORIGIN}${post.image_url || "/generated/blogs/institutional-desk-briefing.webp"}`,
-      semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(
+      semanticHtml: `<main data-ssr-shell="1"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/blog">Research</a></nav><article><h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(
         post.excerpt || post.subtitle || ""
-      )}</p></article><footer><p>IFXTrades Quantitative Research Desk (Est. 2018)</p></footer></main>`,
+      )}</p></article><footer><p>IFXTrades Quantitative Research Desk (Est. 2018). IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
       extraSchemas: [
         articleSchema({
           title: post.title,
@@ -153,19 +160,32 @@ export async function prerenderDistDirectory(options?: {
     const articles = await fetchPublishedTursoArticles();
     for (const art of articles) {
       const routePath = `/intelligence/${art.slug}`;
-      const html = injectMetaTags(baseTemplate, routePath, {
+      const canonicalPath = `/intelligence/${encodeURIComponent(art.slug)}`;
+      const absImg =
+        art.image_url && art.image_url.startsWith("http")
+          ? art.image_url
+          : `${SITE_ORIGIN}${art.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"}`;
+      const html = injectMetaTags(baseTemplate, canonicalPath, {
         title: `${art.title} | IFXTrades Intelligence`,
         description: art.summary || art.title,
         h1: art.title,
-        canonicalPath: routePath,
+        canonicalPath,
         ogType: "article",
-        imageUrl:
-          art.image_url && art.image_url.startsWith("http")
-            ? art.image_url
-            : `${SITE_ORIGIN}${art.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp"}`,
-        semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(art.title)}</h1><p>${escapeHtml(
+        imageUrl: absImg,
+        semanticHtml: `<main data-ssr-shell="1"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/intelligence">Markets</a></nav><article><h1>${escapeHtml(art.title)}</h1><p>${escapeHtml(
           art.summary || ""
-        )}</p></article><footer><p>IFXTrades Institutional Macro Wire</p></footer></main>`,
+        )}</p></article><footer><p>IFXTrades Institutional Macro Wire (Est. 2018). IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
+        extraSchemas: [
+          newsArticleSchema({
+            id: art.slug,
+            headline: art.title,
+            summary: art.summary || art.title,
+            url: `${SITE_ORIGIN}${canonicalPath}`,
+            imageUrl: absImg,
+            publishedAt: art.published_at || new Date().toISOString(),
+            section: art.category || "macro",
+          }),
+        ],
       });
       writeRouteHtml(distDir, routePath, html);
       newsCount += 1;

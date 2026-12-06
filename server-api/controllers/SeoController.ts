@@ -22,9 +22,20 @@ import {
   articleSchema,
   eventSchema,
 } from "../../src/utils/structuredData";
+import { containsForbiddenBranding, stripForbiddenTerms } from "../services/validationPipeline";
 
 const SITE_ORIGIN = "https://www.ifxtrades.com";
 const HOURS_48_MS = 48 * 60 * 60 * 1000;
+const LOCALE_HUBS = ["ar", "zh-hans", "de", "fr", "es", "hi"] as const;
+const LOCALE_SUBPATHS = ["", "/intelligence", "/journal", "/calculators", "/academy", "/pricing", "/brokers"] as const;
+
+function safeDecodeUriComponent(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
 
 function escapeXml(value: string): string {
   return String(value || "")
@@ -89,11 +100,14 @@ export async function pingIndexNowUrls(urls: string[]): Promise<{ ok: boolean; c
   }
 }
 
-function buildLlmsSummary(full: boolean): string {
+function buildLlmsSummary(
+  full: boolean,
+  recentBriefings: Array<{ title: string; url: string; category: string }> = []
+): string {
   const lines = [
     "# IFXTrades — Quantitative Forex Infrastructure, Tradebook Pro & Market Intelligence",
     "",
-    "> Established 2018. Institutional-grade trading journal software (`Tradebook Pro`), long-form `Market Intelligence` & Desk Scenario Briefings, high-impact economic calendar, bespoke MQL4/MQL5/Python/PineScript/cTrader algo engineering, and verified Tier-1 broker execution benchmarks.",
+    "> Established 2018 (Est. 2018). Institutional-grade trading journal software (`Tradebook Pro`), long-form `Market Intelligence` & Desk Scenario Briefings, high-impact economic calendar, bespoke MQL4/MQL5/Python/PineScript/cTrader algo engineering, and verified Tier-1 broker execution benchmarks.",
     "> Compliance notice: IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.",
     "",
     "## Core Products & Tools",
@@ -118,7 +132,20 @@ function buildLlmsSummary(full: boolean): string {
     `- [Prop-Firm Drawdown Survival Calculator](${SITE_ORIGIN}/calculators/drawdown)`,
     `- [USD High-Impact News Calendar](${SITE_ORIGIN}/calendar/usd)`,
     `- [XAUUSD Gold Catalyst Schedule](${SITE_ORIGIN}/calendar/xau)`,
+    "",
+    "## Localized Regional Hubs",
+    ...LOCALE_HUBS.map(
+      (loc) =>
+        `- [${loc.toUpperCase()} Regional Hub](${SITE_ORIGIN}/${loc}): Localized entry covering [Markets](${SITE_ORIGIN}/${loc}/intelligence), [Tradebook Pro](${SITE_ORIGIN}/${loc}/journal), [Calculators](${SITE_ORIGIN}/${loc}/calculators), [Academy](${SITE_ORIGIN}/${loc}/academy), [Pricing](${SITE_ORIGIN}/${loc}/pricing), and [Brokers](${SITE_ORIGIN}/${loc}/brokers).`
+    ),
   ];
+
+  if (recentBriefings.length > 0) {
+    lines.push("", "## Latest Live Market Briefings");
+    for (const item of recentBriefings) {
+      lines.push(`- [${item.title}](${item.url}) (${item.category})`);
+    }
+  }
 
   if (full) {
     lines.push(
@@ -173,9 +200,60 @@ function readLocalBlogs(): Array<{ slug: string; title: string; summary: string;
 export class SeoController {
   static async getLlmsTxt(req: Request, res: Response): Promise<void> {
     const isFull = req.path.includes("llms-full");
+    const recentBriefings: Array<{ title: string; url: string; category: string }> = [];
+    const seenUrls = new Set<string>();
+
+    try {
+      const [seoOutcome, wireOutcome] = await Promise.race([
+        Promise.allSettled([listPublishedSeoNewsArticles(10), refreshFreeNewsWire(false)]),
+        new Promise<[PromiseSettledResult<never[]>, PromiseSettledResult<never[]>]>((resolve) =>
+          setTimeout(
+            () =>
+              resolve([
+                { status: "fulfilled", value: [] },
+                { status: "fulfilled", value: [] },
+              ]),
+            850
+          )
+        ),
+      ]);
+
+      if (seoOutcome.status === "fulfilled") {
+        for (const item of seoOutcome.value) {
+          if (!item.slug || !item.title || containsForbiddenBranding(item.title)) continue;
+          const url = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.slug)}`;
+          if (seenUrls.has(url)) continue;
+          seenUrls.add(url);
+          recentBriefings.push({
+            title: stripForbiddenTerms(item.title),
+            url,
+            category: (item.category || "macro").replace(/_/g, " "),
+          });
+          if (recentBriefings.length >= 8) break;
+        }
+      }
+
+      if (recentBriefings.length < 8 && wireOutcome.status === "fulfilled") {
+        for (const wire of wireOutcome.value) {
+          if (!wire.id || !wire.headline || containsForbiddenBranding(wire.headline)) continue;
+          const url = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(wire.id)}`;
+          if (seenUrls.has(url)) continue;
+          seenUrls.add(url);
+          recentBriefings.push({
+            title: stripForbiddenTerms(wire.headline),
+            url,
+            category: (wire.category || "macro").replace(/_/g, " "),
+          });
+          if (recentBriefings.length >= 8) break;
+        }
+      }
+    } catch {
+      // Non-fatal: static core summary still returns cleanly
+    }
+
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=3600");
-    res.status(200).send(buildLlmsSummary(isFull));
+    res.setHeader("Cache-Control", "public, max-age=1800, s-maxage=1800");
+    res.status(200).send(buildLlmsSummary(isFull, recentBriefings));
   }
 
   static async renderPageHtml(req: Request, res: Response): Promise<void> {
@@ -190,49 +268,55 @@ export class SeoController {
       const templateHtml = loadHtmlShellTemplate();
 
       if (cleanPath.startsWith("/intelligence/") && cleanPath.length > "/intelligence/".length) {
-        const idOrSlug = decodeURIComponent(cleanPath.slice("/intelligence/".length));
+        const idOrSlug = safeDecodeUriComponent(cleanPath.slice("/intelligence/".length));
         const seoDoc = await getSeoNewsArticleBySlugOrWireId(idOrSlug).catch(() => null);
-        if (seoDoc) {
+        if (seoDoc && !containsForbiddenBranding(seoDoc.title)) {
           const canonical = `/intelligence/${encodeURIComponent(seoDoc.slug)}`;
+          const rawImg = (seoDoc.image_url || "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp").trim();
+          const absImg = rawImg.startsWith("http")
+            ? rawImg
+            : `${SITE_ORIGIN}${rawImg.startsWith("/") ? rawImg : `/${rawImg}`}`;
           const schemas: Record<string, unknown>[] = [
             newsArticleSchema({
               id: seoDoc.slug,
               headline: seoDoc.title,
               summary: seoDoc.summary,
               url: `${SITE_ORIGIN}${canonical}`,
-              imageUrl: seoDoc.image_url,
+              imageUrl: absImg,
               publishedAt: seoDoc.published_at,
               section: seoDoc.category,
             }),
           ];
-          if (seoDoc.faqs.length > 0) {
+          if (Array.isArray(seoDoc.faqs) && seoDoc.faqs.length > 0) {
             schemas.push(faqSchema(seoDoc.faqs));
           }
-          const paragraphsHtml = seoDoc.markdown_body
+          const paragraphsHtml = (seoDoc.markdown_body || "")
             .split(/\n{2,}/)
-            .slice(0, 14)
+            .map((p) => p.trim())
+            .filter((p) => p.length > 20 && !p.startsWith("|"))
+            .slice(0, 4)
             .map((p) => `<p>${escapeHtml(p.replace(/^#+\s*/, ""))}</p>`)
             .join("");
 
           const rendered = injectMetaTags(templateHtml, canonical, {
             title: `${seoDoc.title} | IFXTrades Market Intelligence`,
             description: seoDoc.summary.slice(0, 160),
-            keywords: seoDoc.keywords.join(", "),
+            keywords: (seoDoc.keywords || []).join(", "),
             canonicalPath: canonical,
             ogType: "article",
-            imageUrl: seoDoc.image_url.startsWith("http") ? seoDoc.image_url : `${SITE_ORIGIN}${seoDoc.image_url}`,
+            imageUrl: absImg,
             h1: seoDoc.title,
             extraSchemas: schemas,
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(seoDoc.title)}</h1><p>${escapeHtml(seoDoc.summary)}</p>${paragraphsHtml}</article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
+            semanticHtml: `<main data-ssr-shell="1"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/intelligence">Markets</a></nav><article><h1>${escapeHtml(seoDoc.title)}</h1><p>${escapeHtml(seoDoc.summary)}</p>${paragraphsHtml}</article><footer><p>IFXTrades (Est. 2018) is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+          res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
           res.status(200).send(rendered);
           return;
         }
 
         const wire = await getWireItemById(idOrSlug).catch(() => null);
-        if (wire) {
+        if (wire && !containsForbiddenBranding(wire.headline)) {
           const canonical = `/intelligence/${encodeURIComponent(wire.id)}`;
           const wireImage = wire.image_url?.startsWith("http")
             ? wire.image_url
@@ -255,7 +339,7 @@ export class SeoController {
                 section: wire.category,
               }),
             ],
-            semanticHtml: `<main data-ssr-shell="1"><article><h1>${escapeHtml(wire.headline)}</h1><p>${escapeHtml(wire.summary)}</p></article><footer><p>IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
+            semanticHtml: `<main data-ssr-shell="1"><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/intelligence">Markets</a></nav><article><h1>${escapeHtml(wire.headline)}</h1><p>${escapeHtml(wire.summary)}</p></article><footer><p>IFXTrades (Est. 2018) is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.</p></footer></main>`,
           });
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
@@ -265,7 +349,7 @@ export class SeoController {
       }
 
       if (cleanPath.startsWith("/blog/") && cleanPath.length > "/blog/".length) {
-        const slug = decodeURIComponent(cleanPath.slice("/blog/".length));
+        const slug = safeDecodeUriComponent(cleanPath.slice("/blog/".length));
         const localMatch = readLocalBlogs().find((b) => b.slug === slug);
         if (localMatch) {
           const canonical = `/blog/${encodeURIComponent(localMatch.slug)}`;
@@ -376,7 +460,7 @@ export class SeoController {
       }
 
       if (cleanPath.startsWith("/webinars/") && cleanPath.length > "/webinars/".length) {
-        const id = decodeURIComponent(cleanPath.slice("/webinars/".length));
+        const id = safeDecodeUriComponent(cleanPath.slice("/webinars/".length));
         try {
           if (supabaseAdmin) {
             const { data: webinar } = await supabaseAdmin
@@ -420,7 +504,12 @@ export class SeoController {
         }
       }
 
-      const rendered = injectMetaTags(templateHtml, cleanPath);
+      const rendered =
+        cleanPath === "/tradebook"
+          ? injectMetaTags(templateHtml, "/journal", { canonicalPath: "/journal" })
+          : cleanPath === "/markets"
+          ? injectMetaTags(templateHtml, "/intelligence", { canonicalPath: "/intelligence" })
+          : injectMetaTags(templateHtml, cleanPath);
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300, stale-while-revalidate=3600");
       res.status(200).send(rendered);
@@ -466,6 +555,9 @@ export class SeoController {
         "/calculators/pip",
         "/calculators/margin",
         "/calculators/drawdown",
+        "/calculators/prop",
+        "/calculators/rr",
+        "/calculators/hedge",
         "/calculators/kelly",
         "/calculators/atr",
         "/calculators/compound",
@@ -501,7 +593,18 @@ export class SeoController {
         pushUrl(toolPath, todayIso, "weekly", "0.85");
       }
 
+      // Localized multi-region landing hubs (/ar, /zh-hans, /de, /fr, /es, /hi)
+      for (const loc of LOCALE_HUBS) {
+        for (const sub of LOCALE_SUBPATHS) {
+          const locPath = `/${loc}${sub}`;
+          const priority = sub === "" || sub === "/intelligence" || sub === "/journal" ? "0.85" : "0.75";
+          const freq = sub === "/intelligence" ? "hourly" : "daily";
+          pushUrl(locPath, todayIso, freq, priority);
+        }
+      }
+
       for (const blog of readLocalBlogs()) {
+        if (containsForbiddenBranding(blog.title)) continue;
         pushUrl(`/blog/${encodeURIComponent(blog.slug)}`, blog.publishedAt.slice(0, 10), "weekly", "0.8");
       }
 
@@ -541,11 +644,28 @@ export class SeoController {
       }
 
       try {
-        const seoNews = await listPublishedSeoNewsArticles(100);
+        const [seoNews, wireItems] = await Promise.all([
+          listPublishedSeoNewsArticles(100).catch(() => []),
+          Promise.race([
+            refreshFreeNewsWire(false).catch(() => []),
+            new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 900)),
+          ]),
+        ]);
+        const seenWireIds = new Set<string>();
         for (const item of seoNews) {
-          if (/-\d{12,}$/.test(item.slug)) continue;
+          if (!item.slug || /-\d{12,}$/.test(item.slug)) continue;
+          if (containsForbiddenBranding(item.title)) continue;
+          if (item.source_wire_id) seenWireIds.add(item.source_wire_id);
           const iso = Number.isNaN(Date.parse(item.published_at)) ? todayIso : new Date(item.published_at).toISOString().slice(0, 10);
           pushUrl(`/intelligence/${encodeURIComponent(item.slug)}`, iso, "daily", "0.85");
+        }
+        for (const wire of wireItems.slice(0, 30)) {
+          if (!wire.id || seenWireIds.has(wire.id)) continue;
+          if (containsForbiddenBranding(wire.headline)) continue;
+          const iso = Number.isNaN(Date.parse(wire.published_at || ""))
+            ? todayIso
+            : new Date(wire.published_at).toISOString().slice(0, 10);
+          pushUrl(`/intelligence/${encodeURIComponent(wire.id)}`, iso, "hourly", "0.8");
         }
       } catch {
         // non-fatal
@@ -605,17 +725,19 @@ ${body}
       const seenLoc = new Set<string>();
 
       // 1. Long-form SEO News Desk Briefings published within last 48h
+      const nowMs = Date.now();
       try {
         const seoNews = await listPublishedSeoNewsArticles(50);
         for (const item of seoNews) {
+          if (containsForbiddenBranding(item.title)) continue;
           const ts = Date.parse(item.published_at);
-          if (Number.isNaN(ts) || ts < cutoffMs) continue;
+          if (Number.isNaN(ts) || ts < cutoffMs || ts > nowMs + 30 * 60 * 1000) continue;
           const loc = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.slug)}`;
           if (seenLoc.has(loc)) continue;
           seenLoc.add(loc);
           entries.push({
             loc,
-            title: item.title,
+            title: stripForbiddenTerms(item.title),
             pubDate: new Date(ts).toISOString(),
             keywords: [item.primary_symbol, item.category, ...item.keywords, "Forex", "Market Intelligence"]
               .filter(Boolean)
@@ -631,14 +753,15 @@ ${body}
       try {
         const items = await refreshFreeNewsWire(false);
         for (const item of items.slice(0, 40)) {
+          if (containsForbiddenBranding(item.headline)) continue;
           const ts = Date.parse(item.published_at || "");
-          if (Number.isNaN(ts) || ts < cutoffMs) continue;
+          if (Number.isNaN(ts) || ts < cutoffMs || ts > nowMs + 30 * 60 * 1000) continue;
           const loc = `${SITE_ORIGIN}/intelligence/${encodeURIComponent(item.id)}`;
           if (seenLoc.has(loc)) continue;
           seenLoc.add(loc);
           entries.push({
             loc,
-            title: item.headline,
+            title: stripForbiddenTerms(item.headline),
             pubDate: new Date(ts).toISOString(),
             keywords: [...(item.currency_exposure || []), item.category, item.primary_symbol, "Forex", "Macro"]
               .filter(Boolean)

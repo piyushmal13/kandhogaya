@@ -63,16 +63,16 @@ export const TradebookHeroWidget: React.FC = () => {
   };
 
   return (
-    <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/30 bg-[#0E1525] p-5 sm:p-6">
+    <div className="rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-5 sm:p-6 shadow-[var(--shadow-card)] [[data-theme=pearl]_&]:border-[#9A6F0C]/30">
       {/* Top Product Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5 [[data-theme=pearl]_&]:border-slate-200">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-[#D4AF37]" />
           <span className="text-xs font-semibold tracking-tight text-[#F8FAFC]">
             IFX Tradebook Pro · Execution Journal
           </span>
         </div>
-        <span className="rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#F4DF9B] tabular-nums">
+        <span className="rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#F4DF9B] tabular-nums [[data-theme=pearl]_&]:border-[#9A6F0C]/35 [[data-theme=pearl]_&]:bg-amber-50 [[data-theme=pearl]_&]:text-[#785304]">
           {isProMember ? "PRO ACTIVE" : "2-Ticket Starter · $10 / 30d"}
         </span>
       </div>
@@ -86,8 +86,8 @@ export const TradebookHeroWidget: React.FC = () => {
             onClick={() => setSelectedSymbol(idx)}
             className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition cursor-pointer ${
               selectedSymbol === idx
-                ? "bg-[#D4AF37] text-[#06080D]"
-                : "border border-white/10 bg-[#06080D] text-slate-300 hover:border-[#D4AF37]/40 hover:text-white"
+                ? "fi-btn-gold bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
+                : "border border-white/[0.14] bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC] [[data-theme=pearl]_&]:border-slate-300"
             }`}
           >
             {p.symbol}
@@ -96,32 +96,32 @@ export const TradebookHeroWidget: React.FC = () => {
       </div>
 
       {/* Authentic MT5 1-Click Execution Bar */}
-      <div className="mt-3.5 grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#06080D]">
+      <div className="mt-3.5 grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/15 bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-300">
         <button
           type="button"
           onClick={() => handleQuickLogPreview("SELL")}
-          className="flex flex-col items-center justify-center bg-rose-500/10 py-2.5 px-2 text-rose-300 transition hover:bg-rose-500/20 cursor-pointer"
+          className="flex flex-col items-center justify-center bg-rose-600 py-2.5 px-2 text-[#FFFFFF] transition hover:bg-rose-500 cursor-pointer"
         >
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">SELL MARKET</span>
-          <span className="font-mono text-sm font-bold tabular-nums text-white">{pair.bid}</span>
+          <span className="font-mono text-[9px] font-bold uppercase tracking-widest">SELL MARKET</span>
+          <span className="font-mono text-sm font-bold tabular-nums">{pair.bid}</span>
         </button>
 
-        <div className="flex items-center gap-1 border-x border-white/15 px-2.5">
+        <div className="flex items-center gap-1 border-x border-white/15 bg-[#0B101B] px-2.5 [[data-theme=pearl]_&]:border-slate-300">
           <button
             type="button"
             aria-label="Decrease lot size"
             onClick={() => stepLots(-0.05)}
-            className="h-7 w-7 rounded bg-white/[0.06] font-mono text-sm font-bold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
+            className="h-7 w-7 rounded border border-white/[0.14] bg-[#05070B] font-mono text-sm font-bold text-[#F8FAFC] hover:border-[#D4AF37]/50 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-200"
           > - </button>
           <div className="px-1.5 text-center">
-            <div className="font-mono text-[9px] uppercase text-slate-400">Lots</div>
+            <div className="font-mono text-[9px] uppercase text-[#9CA3AF]">Lots</div>
             <div className="font-mono text-xs font-bold tabular-nums text-[#D4AF37]">{lots.toFixed(2)}</div>
           </div>
           <button
             type="button"
             aria-label="Increase lot size"
             onClick={() => stepLots(0.05)}
-            className="h-7 w-7 rounded bg-white/[0.06] font-mono text-sm font-bold text-slate-200 hover:bg-white/[0.12] cursor-pointer"
+            className="h-7 w-7 rounded border border-white/[0.14] bg-[#05070B] font-mono text-sm font-bold text-[#F8FAFC] hover:border-[#D4AF37]/50 cursor-pointer [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-200"
           >
             +
           </button>
@@ -130,15 +130,15 @@ export const TradebookHeroWidget: React.FC = () => {
         <button
           type="button"
           onClick={() => handleQuickLogPreview("BUY")}
-          className="flex flex-col items-center justify-center bg-emerald-500/10 py-2.5 px-2 text-emerald-300 transition hover:bg-emerald-500/20 cursor-pointer"
+          className="flex flex-col items-center justify-center bg-emerald-600 py-2.5 px-2 text-[#FFFFFF] transition hover:bg-emerald-500 cursor-pointer"
         >
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">BUY MARKET</span>
-          <span className="font-mono text-sm font-bold tabular-nums text-white">{pair.ask}</span>
+          <span className="font-mono text-[9px] font-bold uppercase tracking-widest">BUY MARKET</span>
+          <span className="font-mono text-sm font-bold tabular-nums">{pair.ask}</span>
         </button>
       </div>
 
       {/* Real-Time Guardrail Readout */}
-      <div className="mt-3 rounded-xl border border-white/[0.08] bg-[#131C2E] p-3.5 space-y-1.5">
+      <div className="mt-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 space-y-1.5 [[data-theme=pearl]_&]:border-slate-200">
         {lastSimSide ? (
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-mono text-emerald-400">
@@ -148,15 +148,15 @@ export const TradebookHeroWidget: React.FC = () => {
             <span className="font-mono text-[10px] text-[#38BDF8]">Risk {pair.riskPct}</span>
           </div>
         ) : (
-          <div className="flex items-center justify-between text-xs text-slate-300">
+          <div className="flex items-center justify-between text-xs text-[#D1D5DB]">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
               No-SL &amp; Revenge-Trade Guardrail Active
             </span>
-            <span className="font-mono text-[10px] text-[#10B981]">PROP SAFE</span>
+            <span className="font-mono text-[10px] font-semibold text-[#10B981]">PROP SAFE</span>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#9CA3AF]">
           <span className="inline-flex items-center gap-1">
             <BellRing className="h-3 w-3 text-[#D4AF37]" /> 15m Pre-CPI WhatsApp Alerts
           </span>
@@ -171,7 +171,7 @@ export const TradebookHeroWidget: React.FC = () => {
         {isProMember ? (
           <Link
             to="/journal"
-            className="sm:col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+            className="sm:col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25 [[data-theme=pearl]_&]:bg-emerald-50 [[data-theme=pearl]_&]:border-emerald-300"
           >
             Open Pro Execution Journal <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -181,11 +181,12 @@ export const TradebookHeroWidget: React.FC = () => {
               to="/journal?upgrade=pro"
               className="fi-btn-gold inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 text-xs font-semibold text-[#05070B] transition hover:bg-[#E6C25A]"
             >
-              Unlock Pro · $10/30d <ArrowRight className="h-3.5 w-3.5" />
+              <span className="text-[#05070B]">Unlock Pro · $10/30d</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#05070B]" />
             </Link>
             <Link
               to="/journal"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#131C2E] px-4 text-xs font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/55 hover:bg-[#19243B]"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#05070B] px-4 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/55 hover:bg-[#131C2E] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-200"
             >
               Open 2-Ticket Sandbox
             </Link>

@@ -4,7 +4,6 @@ import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { BRANDING } from "../../constants/branding";
 import { getAttribution } from "../../lib/attribution";
 import { useLanguage, type LanguageCode } from "../../contexts/LanguageContext";
-import { useTheme, type ThemeMode } from "../../contexts/ThemeContext";
 
 interface FooterLink {
   label: string;
@@ -55,21 +54,20 @@ const FOOTER_GROUPS: FooterGroup[] = [
   },
 ];
 
-const LOCALE_OPTIONS: Array<{ code: LanguageCode; label: string; to: string }> = [
-  { code: "en", label: "English", to: "/" },
-  { code: "ar", label: "العربية MENA", to: "/ar" },
-  { code: "zh-hans", label: "简体中文", to: "/zh-hans" },
-  { code: "de", label: "Deutsch", to: "/de" },
-  { code: "fr", label: "Français", to: "/fr" },
-  { code: "es", label: "Español", to: "/es" },
-  { code: "hi", label: "हिन्दी", to: "/hi" },
+const LOCALE_OPTIONS: Array<{ code: LanguageCode; short: string; label: string; to: string }> = [
+  { code: "en", short: "EN", label: "English", to: "/" },
+  { code: "ar", short: "AR", label: "العربية MENA", to: "/ar" },
+  { code: "zh-hans", short: "ZH", label: "简体中文", to: "/zh-hans" },
+  { code: "de", short: "DE", label: "Deutsch", to: "/de" },
+  { code: "fr", short: "FR", label: "Français", to: "/fr" },
+  { code: "es", short: "ES", label: "Español", to: "/es" },
+  { code: "hi", short: "HI", label: "हिन्दी", to: "/hi" },
 ];
 
 export const Footer: React.FC = () => {
   const [subEmail, setSubEmail] = useState("");
   const [subState, setSubState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const { language, setLanguage } = useLanguage();
-  const { mode, setMode } = useTheme();
 
   const handleFooterSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +101,15 @@ export const Footer: React.FC = () => {
       <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
         <div className="grid gap-12 border-b border-white/[0.08] pb-12 lg:grid-cols-[1.35fr_2fr]">
           <div className="max-w-md space-y-4">
-            <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center">
+            <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-2.5">
+              <img
+                src={BRANDING.logoUrl}
+                alt=""
+                width={32}
+                height={32}
+                decoding="async"
+                className="h-8 w-8 shrink-0 rounded-lg object-contain"
+              />
               <span className="text-lg font-semibold tracking-[-0.02em] text-[#F8FAFC]">
                 IFX<span className="text-[#D4AF37]">Trades</span>
               </span>
@@ -182,49 +188,30 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="space-y-4 pt-6 text-xs leading-relaxed text-[#D1D5DB]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[#9CA3AF]">Languages</span>
-              {LOCALE_OPTIONS.map((loc) => (
+          <nav aria-label="Language selector" className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-[#9CA3AF]">Languages</span>
+            {LOCALE_OPTIONS.map((loc) => {
+              const active = language === loc.code;
+              return (
                 <Link
                   key={loc.code}
                   to={loc.to}
+                  aria-current={active ? "true" : undefined}
                   onClick={() => setLanguage(loc.code)}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
-                    language === loc.code
-                      ? "border-[#D4AF37]/45 bg-[#D4AF37]/12 text-[#E6C25A]"
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                    active
+                      ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#E6C25A]"
                       : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
                   }`}
                 >
-                  {loc.label}
+                  <span className="font-mono text-[10px] font-semibold tracking-wider opacity-80">
+                    {loc.short}
+                  </span>
+                  <span>{loc.label}</span>
                 </Link>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-1.5" role="group" aria-label="Color theme mode">
-              <span className="text-xs font-medium text-[#9CA3AF] mr-1">Appearance</span>
-              {(
-                [
-                  { id: "system", label: "Phone Auto" },
-                  { id: "obsidian", label: "Dark" },
-                  { id: "pearl", label: "Light" },
-                ] as ReadonlyArray<{ id: ThemeMode; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setMode(opt.id)}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
-                    mode === opt.id
-                      ? "border-[#D4AF37]/45 bg-[#D4AF37]/12 text-[#E6C25A]"
-                      : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+              );
+            })}
+          </nav>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-[#9CA3AF] tabular-nums">

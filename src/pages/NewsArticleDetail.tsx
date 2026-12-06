@@ -87,6 +87,61 @@ function toChartSymbol(symbol: string): string {
   return clean || "XAUUSD";
 }
 
+function safeDecodeParam(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function toSafeIsoTimestamp(raw: string): string {
+  if (!raw) return new Date().toISOString();
+  const parsed = Date.parse(raw);
+  return Number.isNaN(parsed) ? new Date().toISOString() : new Date(parsed).toISOString();
+}
+
+function formatPublishedDate(ts: unknown): string {
+  if (typeof ts !== "string" || !ts.trim()) return "Recent update";
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "Recent update";
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatRelatedDate(ts: unknown): string {
+  if (typeof ts !== "string" || !ts.trim()) return "Recent";
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "Recent";
+  return d.toLocaleDateString();
+}
+
+class SafeWidgetBoundary extends React.Component<
+  { children: React.ReactNode; fallback?: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode; fallback?: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+  componentDidCatch() {
+    // Non-critical widget isolated from article reader
+  }
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback ?? null;
+    }
+    return this.props.children;
+  }
+}
+
 function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | null {
   if (!isRecord(raw)) return null;
   const headline = readString(raw, ["headline", "title", "editorial_headline", "original_title"]);
@@ -104,14 +159,18 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
   const bias: MacroNewsArticle["bias"] =
     rawBias === "BULLISH" || rawBias === "BEARISH" ? rawBias : "NEUTRAL";
 
-  const relatedSymbols = readStringArray(raw, [
-    "relatedSymbols",
-    "related_symbols",
-    "affected_pairs",
-    "currencies",
-    "instruments",
-    "symbols",
-  ]);
+  const relatedSymbols = Array.from(
+    new Set(
+      readStringArray(raw, [
+        "relatedSymbols",
+        "related_symbols",
+        "affected_pairs",
+        "currencies",
+        "instruments",
+        "symbols",
+      ])
+    )
+  );
   const paragraphs = readStringArray(raw, ["paragraphs", "bodyParagraphs"]);
   const fullBody = readString(raw, ["fullBody", "full_body", "content", "body"]);
   const summary = readString(raw, ["summary", "description", "editorial_summary"], headline);
@@ -127,18 +186,25 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
       : getCategoryCoverImage(category, headline);
 
   const faqsRaw = Array.isArray(raw.faqs)
-    ? raw.faqs.filter(
-        (f): f is { question: string; answer: string } =>
-          isRecord(f) && typeof f.question === "string" && typeof f.answer === "string"
-      )
+    ? raw.faqs
+        .filter(
+          (f): f is { question: string; answer: string } =>
+            isRecord(f) &&
+            typeof f.question === "string" &&
+            f.question.trim().length > 0 &&
+            typeof f.answer === "string" &&
+            f.answer.trim().length > 0
+        )
+        .map((f) => ({ question: f.question.trim(), answer: f.answer.trim() }))
     : undefined;
   const wordCount =
-    typeof raw.wordCount === "number"
+    typeof raw.wordCount === "number" && Number.isFinite(raw.wordCount)
       ? raw.wordCount
-      : typeof raw.word_count === "number"
+      : typeof raw.word_count === "number" && Number.isFinite(raw.word_count)
       ? raw.word_count
       : undefined;
   const seoSlug = readString(raw, ["seoSlug", "seo_slug", "slug"]) || undefined;
+  const timestamp = toSafeIsoTimestamp(readString(raw, ["timestamp", "published_at", "created_at"], ""));
 
   return {
     id: readString(raw, ["id", "external_id"], fallbackId),
@@ -153,7 +219,7 @@ function normalizeArticle(raw: unknown, fallbackId: string): MacroNewsArticle | 
     sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
     imageUrl,
     imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
-    timestamp: readString(raw, ["timestamp", "published_at", "created_at"], new Date().toISOString()),
+    timestamp,
     relatedSymbols,
     primarySymbol,
     bias,
@@ -167,21 +233,25 @@ function isValidHttpUrl(url: string | undefined): url is string {
 }
 
 function parseMarkdownTable(block: string): { headers: string[]; rows: string[][] } | null {
-  const lines = block
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.startsWith("|") && l.includes("|"));
-  if (lines.length < 3) return null;
-  if (!/^\|[\s:|-]+\|$/.test(lines[1].replace(/\s+/g, ""))) return null;
-  const splitRow = (line: string) =>
-    line
-      .replace(/^\|/, "")
-      .replace(/\|$/, "")
-      .split("|")
-      .map((cell) => cell.trim());
-  const headers = splitRow(lines[0]);
-  const rows = lines.slice(2).map(splitRow);
-  return headers.length > 0 ? { headers, rows } : null;
+  try {
+    const lines = block
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith("|") && l.includes("|"));
+    if (lines.length < 3) return null;
+    if (!/^\|[\s:|-]+\|$/.test(lines[1].replace(/\s+/g, ""))) return null;
+    const splitRow = (line: string) =>
+      line
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((cell) => cell.trim());
+    const headers = splitRow(lines[0]);
+    const rows = lines.slice(2).map(splitRow);
+    return headers.length > 0 ? { headers, rows } : null;
+  } catch {
+    return null;
+  }
 }
 
 const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; articleId: string }> = ({
@@ -189,11 +259,15 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
   paragraphs,
   articleId,
 }) => {
-  const hasMarkdownSyntax = /(^|\n)#{2,3}\s+|(^|\n)\|.+\|\s*\n\|[-:\s|]+\|/.test(body);
+  const safeBody = typeof body === "string" ? body : "";
+  const safeParagraphs = Array.isArray(paragraphs)
+    ? paragraphs.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+    : [];
+  const hasMarkdownSyntax = /(^|\n)#{2,3}\s+|(^|\n)\|.+\|\s*\n\|[-:\s|]+\|/.test(safeBody);
   if (!hasMarkdownSyntax) {
     return (
       <div className="space-y-4">
-        {paragraphs.map((paragraph, index) => (
+        {safeParagraphs.map((paragraph, index) => (
           <p key={`${articleId}-p-${index}`} className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">
             {paragraph}
           </p>
@@ -202,7 +276,7 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
     );
   }
 
-  const blocks = body
+  const blocks = safeBody
     .split(/\n{2,}/)
     .map((b) => b.trim())
     .filter(Boolean);
@@ -244,36 +318,44 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
         }
 
         return (
-          <ReactMarkdown
+          <SafeWidgetBoundary
             key={`${articleId}-md-${idx}`}
-            components={{
-              h2: ({ children }) => (
-                <h2 className="mt-6 border-b border-white/[0.08] pb-2 text-lg sm:text-xl font-bold tracking-tight text-[#F8FAFC]">
-                  {children}
-                </h2>
-              ),
-              h3: ({ children }) => (
-                <h3 className="mt-4 text-base font-bold text-[#D4AF37]">{children}</h3>
-              ),
-              p: ({ children }) => (
-                <p className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">{children}</p>
-              ),
-              ul: ({ children }) => (
-                <ul className="list-disc space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ul>
-              ),
-              ol: ({ children }) => (
-                <ol className="list-decimal space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ol>
-              ),
-              strong: ({ children }) => <strong className="font-semibold text-[#F8FAFC]">{children}</strong>,
-              blockquote: ({ children }) => (
-                <blockquote className="rounded-r-xl border-l-2 border-[#D4AF37] bg-[#06080D]/80 px-4 py-3 text-sm italic text-[#CBD5E1]">
-                  {children}
-                </blockquote>
-              ),
-            }}
+            fallback={
+              <p className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">
+                {block.replace(/^#{1,6}\s*/gm, "")}
+              </p>
+            }
           >
-            {block}
-          </ReactMarkdown>
+            <ReactMarkdown
+              components={{
+                h2: ({ children }) => (
+                  <h2 className="mt-6 border-b border-white/[0.08] pb-2 text-lg sm:text-xl font-bold tracking-tight text-[#F8FAFC]">
+                    {children}
+                  </h2>
+                ),
+                h3: ({ children }) => (
+                  <h3 className="mt-4 text-base font-bold text-[#D4AF37]">{children}</h3>
+                ),
+                p: ({ children }) => (
+                  <p className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">{children}</p>
+                ),
+                ul: ({ children }) => (
+                  <ul className="list-disc space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="list-decimal space-y-1.5 pl-5 text-sm sm:text-base text-[#CBD5E1]">{children}</ol>
+                ),
+                strong: ({ children }) => <strong className="font-semibold text-[#F8FAFC]">{children}</strong>,
+                blockquote: ({ children }) => (
+                  <blockquote className="rounded-r-xl border-l-2 border-[#D4AF37] bg-[#06080D]/80 px-4 py-3 text-sm italic text-[#CBD5E1]">
+                    {children}
+                  </blockquote>
+                ),
+              }}
+            >
+              {block}
+            </ReactMarkdown>
+          </SafeWidgetBoundary>
         );
       })}
     </div>
@@ -282,31 +364,47 @@ const StructuredDeskBody: React.FC<{ body: string; paragraphs: string[]; article
 
 export const NewsArticleDetail: React.FC = () => {
   const { id = "" } = useParams<{ id: string }>();
+  const decodedId = useMemo(() => safeDecodeParam(id), [id]);
   const location = useLocation();
   const state = (location.state as LocationState | null) ?? null;
 
-  const [article, setArticle] = useState<MacroNewsArticle | null>(() => state?.article ?? null);
+  const [article, setArticle] = useState<MacroNewsArticle | null>(() =>
+    state?.article ? normalizeArticle(state.article, decodedId || "article") : null
+  );
   const [relatedStories, setRelatedStories] = useState<MacroNewsArticle[]>([]);
-  const [loading, setLoading] = useState<boolean>(() => !state?.article);
+  const [loading, setLoading] = useState<boolean>(() =>
+    !(state?.article && normalizeArticle(state.article, decodedId || "article"))
+  );
   const [copied, setCopied] = useState<boolean>(false);
+  const [enrichedParagraphs, setEnrichedParagraphs] = useState<string[] | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [id]);
+    setEnrichedParagraphs(null);
+  }, [decodedId]);
 
   useEffect(() => {
-    if (state?.article && state.article.id === id) {
-      setArticle(state.article);
-      setLoading(false);
+    if (state?.article) {
+      const normalized = normalizeArticle(state.article, decodedId || "article");
+      if (normalized && (normalized.id === decodedId || normalized.seoSlug === decodedId || !decodedId)) {
+        setArticle(normalized);
+        setLoading(false);
+        return;
+      }
     }
-  }, [id, state]);
+    if (!state?.article) {
+      setArticle(null);
+    }
+  }, [decodedId, state]);
 
   useEffect(() => {
     let active = true;
-    const decodedId = decodeURIComponent(id);
 
     const fetchDetail = async () => {
-      if (!state?.article) setLoading(true);
+      const normalizedFromState = state?.article
+        ? normalizeArticle(state.article, decodedId || "article")
+        : null;
+      if (!normalizedFromState) setLoading(true);
       try {
         // 1. Direct article endpoint
         const res = await fetch(`/api/news/${encodeURIComponent(decodedId)}`, {
@@ -344,23 +442,29 @@ export const NewsArticleDetail: React.FC = () => {
             .filter((item): item is MacroNewsArticle => item !== null);
 
           if (active) {
-            if (!state?.article) {
-              const matched = normalized.find((item) => item.id === decodedId);
+            if (!normalizedFromState) {
+              const matched = normalized.find(
+                (item) => item.id === decodedId || item.seoSlug === decodedId
+              );
               if (matched) {
                 setArticle((prev) => prev ?? matched);
               }
             }
-            setRelatedStories(normalized.filter((item) => item.id !== decodedId).slice(0, 4));
+            setRelatedStories(
+              normalized
+                .filter((item) => item.id !== decodedId && item.seoSlug !== decodedId)
+                .slice(0, 4)
+            );
           }
         }
       } catch {
-        // Preserve state.article if present
+        // Preserve normalized state.article if present
       } finally {
         if (active) setLoading(false);
       }
     };
 
-    if (id) {
+    if (decodedId) {
       void fetchDetail();
     } else {
       setLoading(false);
@@ -369,9 +473,7 @@ export const NewsArticleDetail: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [id, state]);
-
-  const [enrichedParagraphs, setEnrichedParagraphs] = useState<string[] | null>(null);
+  }, [decodedId, state]);
 
   useEffect(() => {
     if (!article || !article.sourceUrl) return;
@@ -406,10 +508,10 @@ export const NewsArticleDetail: React.FC = () => {
     if (enrichedParagraphs && enrichedParagraphs.length > 0) {
       return enrichedParagraphs;
     }
-    if (article.paragraphs && article.paragraphs.length > 0) {
+    if (Array.isArray(article.paragraphs) && article.paragraphs.length > 0) {
       return article.paragraphs;
     }
-    if (article.fullBody) {
+    if (typeof article.fullBody === "string" && article.fullBody.trim()) {
       const cleaned = article.fullBody.replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
       const blocks = cleaned
         .split(/\n{2,}/)
@@ -417,37 +519,60 @@ export const NewsArticleDetail: React.FC = () => {
         .filter(Boolean);
       if (blocks.length > 0) return blocks;
     }
-    return [article.summary];
+    return [article.summary || article.headline];
   }, [article, enrichedParagraphs]);
 
-  const chartSymbol = article ? (article.primarySymbol || toChartSymbol(article.relatedSymbols[0] || "XAUUSD")) : "XAUUSD";
-  const primaryCurrency = article ? (article.relatedSymbols[0] || chartSymbol) : "USD";
+  const safeRelatedSymbols = useMemo(
+    () => (article && Array.isArray(article.relatedSymbols) ? article.relatedSymbols : []),
+    [article]
+  );
+  const safeCategory = article ? article.category || "macro" : "macro";
+  const safeSummary = article ? article.summary || article.headline : "";
+  const chartSymbol = article
+    ? article.primarySymbol || toChartSymbol(safeRelatedSymbols[0] || "XAUUSD")
+    : "XAUUSD";
+  const primaryCurrency = article ? safeRelatedSymbols[0] || chartSymbol : "USD";
 
   const structuredSchemas = useMemo(() => {
     if (!article) return [];
-    const schemas: Record<string, unknown>[] = [
-      newsArticleSchema({
-        id: id || article.id,
-        headline: article.headline,
-        summary: article.summary,
-        url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(article.seoSlug || id || article.id)}`,
-        imageUrl:
-          article.imageUrl ||
-          buildNewsOgFallback(article.headline, article.category, chartSymbol, article.source),
-        publishedAt: article.timestamp,
-        category: article.category,
-      }),
-      breadcrumbSchema([
-        { name: "Home", path: "/" },
-        { name: "Markets", path: "/intelligence" },
-        { name: article.headline.slice(0, 60), path: `/intelligence/${article.seoSlug || id}` },
-      ]),
-    ];
-    if (article.faqs && article.faqs.length > 0) {
-      schemas.push(faqSchema(article.faqs));
+    try {
+      const publishedAt = toSafeIsoTimestamp(article.timestamp || "");
+      const schemas: Record<string, unknown>[] = [
+        newsArticleSchema({
+          id: decodedId || article.id,
+          headline: article.headline,
+          summary: safeSummary,
+          url: `https://www.ifxtrades.com/intelligence/${encodeURIComponent(
+            article.seoSlug || decodedId || article.id
+          )}`,
+          imageUrl:
+            article.imageUrl ||
+            buildNewsOgFallback(article.headline, safeCategory, chartSymbol, article.source),
+          publishedAt,
+          category: safeCategory,
+        }),
+        breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Markets", path: "/intelligence" },
+          {
+            name: article.headline.slice(0, 60),
+            path: `/intelligence/${article.seoSlug || decodedId || article.id}`,
+          },
+        ]),
+      ];
+      if (Array.isArray(article.faqs) && article.faqs.length > 0) {
+        const validFaqs = article.faqs.filter(
+          (f) => f && typeof f.question === "string" && typeof f.answer === "string"
+        );
+        if (validFaqs.length > 0) {
+          schemas.push(faqSchema(validFaqs));
+        }
+      }
+      return schemas;
+    } catch {
+      return [];
     }
-    return schemas;
-  }, [article, chartSymbol, id]);
+  }, [article, chartSymbol, decodedId, safeCategory, safeSummary]);
 
   const handleCopyLink = async () => {
     try {
@@ -461,18 +586,18 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (loading && !article) {
     return (
-      <div className="min-h-screen bg-[#06080D] pt-8 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#05070B] pt-8 pb-20 text-[#F8FAFC]">
         <PageMeta
           title="Loading Market Briefing | IFXTrades"
           description="Loading market briefing from the IFXTrades research desk."
-          path={`/intelligence/${id}`}
+          path={`/intelligence/${decodedId || id}`}
         />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-5">
-            <div className="h-5 w-40 animate-pulse rounded bg-white/10" />
-            <div className="h-10 w-full animate-pulse rounded bg-white/10" />
-            <div className="aspect-video w-full animate-pulse rounded-2xl bg-white/5" />
-            <div className="h-24 w-full animate-pulse rounded bg-white/5" />
+            <div className="h-5 w-40 animate-pulse rounded bg-[#131C2E]" />
+            <div className="h-10 w-full animate-pulse rounded bg-[#131C2E]" />
+            <div className="aspect-video w-full animate-pulse rounded-2xl bg-[#0D121D]" />
+            <div className="h-24 w-full animate-pulse rounded bg-[#0D121D]" />
           </div>
         </div>
       </div>
@@ -481,11 +606,11 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (!article) {
     return (
-      <div className="min-h-screen bg-[#06080D] pt-12 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#05070B] pt-12 pb-20 text-[#F8FAFC]">
         <PageMeta
           title="Briefing Not Found | IFXTrades"
           description="This market briefing could not be found."
-          path={`/intelligence/${id}`}
+          path={`/intelligence/${decodedId || id}`}
           robots="noindex,follow"
         />
         <div className="mx-auto max-w-2xl px-4 text-center">
@@ -495,7 +620,7 @@ export const NewsArticleDetail: React.FC = () => {
           </p>
           <Link
             to="/intelligence"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#05070B] transition hover:bg-[#E6C25A]"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Markets
           </Link>
@@ -504,15 +629,19 @@ export const NewsArticleDetail: React.FC = () => {
     );
   }
 
+  const resolvedHeroSrc =
+    proxyNewsImage(article.imageUrl, safeCategory, article.headline) ||
+    buildNewsOgFallback(article.headline, safeCategory, chartSymbol, article.source);
+
   return (
     <>
       <PageMeta
         title={`${article.headline} | IFXTrades Market Desk`}
-        description={article.summary.slice(0, 155)}
-        path={`/intelligence/${article.seoSlug || id}`}
-        image={article.imageUrl}
+        description={safeSummary.slice(0, 155)}
+        path={`/intelligence/${article.seoSlug || decodedId || article.id}`}
+        image={resolvedHeroSrc}
         type="article"
-        keywords={[article.category, ...article.relatedSymbols, "IFXTrades Market Desk"]}
+        keywords={[safeCategory, ...safeRelatedSymbols, "IFXTrades Market Desk"]}
         structuredData={structuredSchemas}
       />
 
@@ -538,31 +667,24 @@ export const NewsArticleDetail: React.FC = () => {
                 className="max-w-3xl space-y-5"
               >
                 {/* Clean Inline Editorial Metadata */}
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#9CA3AF]">
                   <span className="font-bold uppercase text-[#D4AF37]">
-                    {article.category.replace("_", " ")}
+                    {safeCategory.replace(/_/g, " ")}
                   </span>
                   <span> | </span>
-                  <span className={article.impact === "HIGH" ? "text-rose-400 font-semibold" : "text-slate-300"}>
-                    {article.impact} Impact
+                  <span className={article.impact === "HIGH" ? "text-rose-500 font-semibold" : "text-[#CBD5E1]"}>
+                    {article.impact || "MEDIUM"} Impact
                   </span>
-                  {article.bias !== "NEUTRAL" && (
+                  {article.bias && article.bias !== "NEUTRAL" && (
                     <>
                       <span> | </span>
-                      <span className={article.bias === "BULLISH" ? "text-emerald-400" : "text-rose-400"}>
+                      <span className={article.bias === "BULLISH" ? "text-[#10B981] font-semibold" : "text-rose-500 font-semibold"}>
                         {article.bias} Bias
                       </span>
                     </>
                   )}
                   <span> | </span>
-                  <span>
-                    {new Date(article.timestamp).toLocaleString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
+                  <span>{formatPublishedDate(article.timestamp)}</span>
                 </div>
 
                 {/* Headline */}
@@ -573,31 +695,33 @@ export const NewsArticleDetail: React.FC = () => {
                 {/* Action Strip */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/10 py-3.5">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <ExplainWithAiButton
-                      title={article.headline}
-                      headline={article.headline}
-                      summary={article.summary}
-                      category={article.category}
-                      currency={primaryCurrency}
-                      impact={article.impact}
-                      publishedAt={article.timestamp}
-                      sourceName="IFXTrades Market Desk"
-                      label="Desk Scenario Brief"
-                      size="sm"
-                    />
+                    <SafeWidgetBoundary fallback={null}>
+                      <ExplainWithAiButton
+                        title={article.headline}
+                        headline={article.headline}
+                        summary={safeSummary}
+                        category={safeCategory}
+                        currency={primaryCurrency}
+                        impact={article.impact || "MEDIUM"}
+                        publishedAt={article.timestamp}
+                        sourceName="IFXTrades Market Desk"
+                        label="Desk Scenario Brief"
+                        size="sm"
+                      />
+                    </SafeWidgetBoundary>
                     <button
                       type="button"
                       onClick={() => void handleCopyLink()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0D121D] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/40 hover:text-[#F8FAFC]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#0D121D] px-3 py-1.5 text-xs font-semibold text-[#CBD5E1] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
                     >
                       {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Share2 className="h-3.5 w-3.5" />}
                       {copied ? "Link Copied" : "Share Briefing"}
                     </button>
                   </div>
 
-                  {article.relatedSymbols.length > 0 && (
+                  {safeRelatedSymbols.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {article.relatedSymbols.map((sym) => (
+                      {safeRelatedSymbols.map((sym) => (
                         <span
                           key={sym}
                           className="rounded border border-white/10 bg-[#0D121D] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#CBD5E1]"
@@ -610,17 +734,22 @@ export const NewsArticleDetail: React.FC = () => {
                 </div>
 
                 {/* Editorial Hero Cover */}
-                <figure className="fi-terminal-card group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
+                <figure className="group relative aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D]">
                   <img
-                    src={proxyNewsImage(article.imageUrl)}
+                    src={resolvedHeroSrc}
                     alt={article.headline}
+                    width={1200}
+                    height={630}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-full w-full object-cover"
                     onError={(e) => {
                       const target = e.currentTarget;
                       target.onerror = null;
                       target.src = buildNewsOgFallback(
                         article.headline,
-                        article.category,
+                        safeCategory,
                         chartSymbol,
                         article.source
                       );
@@ -635,7 +764,7 @@ export const NewsArticleDetail: React.FC = () => {
                       <BookOpen className="h-3.5 w-3.5" />
                       {article.wordCount && article.wordCount >= 900 ? "Full Research Briefing" : "Market Briefing"}
                     </span>
-                    <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
+                    <div className="flex items-center gap-3 font-mono text-[10px] text-[#9CA3AF]">
                       {article.wordCount && article.wordCount >= 900 && (
                         <span className="rounded bg-[#10B981]/10 px-2 py-0.5 text-[#10B981]">
                           {article.wordCount.toLocaleString()} words · {Math.max(4, Math.ceil(article.wordCount / 220))} min read
@@ -645,14 +774,26 @@ export const NewsArticleDetail: React.FC = () => {
                     </div>
                   </div>
 
-                  <StructuredDeskBody
-                    body={article.fullBody || readableParagraphs.join("\n\n")}
-                    paragraphs={readableParagraphs}
-                    articleId={article.id}
-                  />
+                  <SafeWidgetBoundary
+                    fallback={
+                      <div className="space-y-4">
+                        {readableParagraphs.map((paragraph, index) => (
+                          <p key={`${article.id}-fb-p-${index}`} className="text-sm sm:text-base leading-[1.78] text-[#CBD5E1]">
+                            {paragraph}
+                          </p>
+                        ))}
+                      </div>
+                    }
+                  >
+                    <StructuredDeskBody
+                      body={article.fullBody || readableParagraphs.join("\n\n")}
+                      paragraphs={readableParagraphs}
+                      articleId={article.id}
+                    />
+                  </SafeWidgetBoundary>
 
                   {/* FAQ Schema Accordion */}
-                  {article.faqs && article.faqs.length > 0 && (
+                  {Array.isArray(article.faqs) && article.faqs.length > 0 && (
                     <section aria-label="Frequently Asked Questions" className="space-y-3 border-t border-white/10 pt-5">
                       <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
                         <HelpCircle className="h-3.5 w-3.5" /> Frequently Asked Questions ({article.faqs.length})
@@ -681,8 +822,8 @@ export const NewsArticleDetail: React.FC = () => {
                     <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
                       Trading Notes &amp; Risk Checklist
                     </div>
-                    <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
-                      {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${article.category} ${article.headline} ${chartSymbol}`) ? (
+                    <ul className="space-y-1.5 text-xs text-[#CBD5E1] list-disc pl-4">
+                      {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${safeCategory} ${article.headline} ${chartSymbol}`) ? (
                         <>
                           <li>Check perpetual funding rates and {primaryCurrency} liquidation clusters before opening leveraged positions.</li>
                           <li>Keep enough isolated margin buffer and account for trading fees around funding resets.</li>
@@ -697,7 +838,9 @@ export const NewsArticleDetail: React.FC = () => {
                   </div>
 
                   {/* Overlapping / Embedded Editorial Partner Banner */}
-                  <BrokerSponsorSlot placement="news_article_inline" className="!my-2" />
+                  <SafeWidgetBoundary fallback={null}>
+                    <BrokerSponsorSlot placement="news_article_inline" className="!my-2" />
+                  </SafeWidgetBoundary>
 
                   {/* Inline Morning Brief & Catalyst Alert Capture */}
                   <InlineArticleSubscribe primarySymbol={chartSymbol} />
@@ -706,12 +849,12 @@ export const NewsArticleDetail: React.FC = () => {
                 {/* Editorial Desk Context & Compliance */}
                 <footer className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-[#9CA3AF]">
                       Published by IFXTrades Research Desk
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
-                    {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${article.category} ${article.headline} ${chartSymbol}`) ? (
+                    {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${safeCategory} ${article.headline} ${chartSymbol}`) ? (
                       <Link
                         to="/calculators/crypto"
                         className="rounded-lg border border-white/10 bg-[#06080D] px-3 py-1.5 font-mono text-[10px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
@@ -739,20 +882,24 @@ export const NewsArticleDetail: React.FC = () => {
                       Log Trade in Tradebook ($10/mo)
                     </Link>
                   </div>
-                  <p className="border-t border-white/10 pt-3 text-[11px] leading-relaxed text-slate-400">
+                  <p className="border-t border-white/10 pt-3 text-[11px] leading-relaxed text-[#9CA3AF]">
                     IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
                   </p>
                 </footer>
 
                 {/* Reader Commentary */}
-                <BlogComments postSlug={`news-${id}`} />
+                <SafeWidgetBoundary fallback={null}>
+                  <BlogComments postSlug={`news-${decodedId || article.id}`} />
+                </SafeWidgetBoundary>
               </motion.article>
             </main>
 
             {/* Right Rail */}
             <aside className="space-y-6 lg:col-span-4">
               <div className="sticky top-24 space-y-6">
-                <BrokerSponsorSlot placement="news_sidebar_rail" />
+                <SafeWidgetBoundary fallback={null}>
+                  <BrokerSponsorSlot placement="news_sidebar_rail" />
+                </SafeWidgetBoundary>
 
                 {/* Related Desk Briefings */}
                 {relatedStories.length > 0 && (
@@ -760,7 +907,7 @@ export const NewsArticleDetail: React.FC = () => {
                     <h3 className="mb-4 border-b border-white/10 pb-3 text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
                       Recent Market Briefings
                     </h3>
-                    <div className="divide-y divide-white/5">
+                    <div className="divide-y divide-white/[0.08]">
                       {relatedStories.map((story) => (
                         <Link
                           key={story.id}
@@ -768,11 +915,13 @@ export const NewsArticleDetail: React.FC = () => {
                           state={{ article: story }}
                           className="group block py-3 first:pt-0 last:pb-0"
                         >
-                          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] text-slate-400">
-                            <span className="uppercase text-[#38BDF8]">{story.category.replace("_", " ")}</span>
-                            <span>{new Date(story.timestamp).toLocaleDateString()}</span>
+                          <div className="mb-1 flex items-center justify-between gap-2 font-mono text-[10px] text-[#9CA3AF]">
+                            <span className="uppercase text-[#38BDF8]">
+                              {(story.category || "macro").replace(/_/g, " ")}
+                            </span>
+                            <span>{formatRelatedDate(story.timestamp)}</span>
                           </div>
-                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37]">
+                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)]">
                             {story.headline}
                           </p>
                         </Link>
@@ -782,7 +931,7 @@ export const NewsArticleDetail: React.FC = () => {
                 )}
 
                 {/* Strategy Risk Auditor Callout */}
-                <div className="fi-terminal-card rounded-2xl border border-[#38BDF8]/30 bg-[#0D121D] p-5">
+                <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#0D121D] p-5">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
                     <ShieldCheck className="h-4 w-4" /> Strategy Risk Check
                   </div>
@@ -794,7 +943,7 @@ export const NewsArticleDetail: React.FC = () => {
                   </p>
                   <Link
                     to="/auditor"
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#F8FAFC]"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold text-[#05070B] transition hover:bg-[#7DD3FC]"
                   >
                     <Zap className="h-3.5 w-3.5" /> Check Strategy Risk <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -847,7 +996,7 @@ function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
   };
 
   return (
-    <div className="rounded-xl border border-[#D4AF37]/30 bg-[#06080D]/85 p-4 sm:p-5">
+    <div className="rounded-xl border border-[#D4AF37]/30 bg-[#06080D]/80 p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
@@ -874,7 +1023,7 @@ function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
             <button
               type="submit"
               disabled={status === "submitting"}
-              className="h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-bold text-[#06080D] hover:bg-[#e6c86e] transition cursor-pointer disabled:opacity-60"
+              className="h-9 shrink-0 rounded-lg bg-[#D4AF37] px-4 text-xs font-bold text-[#05070B] hover:bg-[#E6C25A] transition cursor-pointer disabled:opacity-60"
             >
               {status === "submitting" ? "Joining..." : "Subscribe Free"}
             </button>
@@ -882,7 +1031,7 @@ function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
         )}
       </div>
       {status === "error" && feedback && (
-        <p className="mt-2 text-[11px] text-rose-400">{feedback}</p>
+        <p className="mt-2 text-[11px] text-rose-500">{feedback}</p>
       )}
     </div>
   );

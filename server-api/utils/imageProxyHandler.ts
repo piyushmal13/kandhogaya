@@ -1,6 +1,61 @@
+import fs from "node:fs";
+import path from "node:path";
 import dns from "node:dns/promises";
 import net from "node:net";
 import type { Request, Response } from "express";
+
+const CATEGORY_LOCAL_FALLBACKS: Readonly<Record<string, string>> = {
+  gold: "fomc-liquidity-gold-execution-mechanics.webp",
+  commodities: "fomc-liquidity-gold-execution-mechanics.webp",
+  central_banks: "institutional-desk-briefing.webp",
+  central_bank: "institutional-desk-briefing.webp",
+  macro: "institutional-desk-briefing.webp",
+  economy: "institutional-desk-briefing.webp",
+  majors: "raw-ecn-spreads-vs-market-maker-books.webp",
+  forex: "raw-ecn-spreads-vs-market-maker-books.webp",
+  indices: "prop-firm-drawdown-mathematics.webp",
+  equities: "prop-firm-drawdown-mathematics.webp",
+  regulation: "prop-firm-drawdown-mathematics.webp",
+  crypto: "mql5-tick-slippage-execution-architecture.webp",
+};
+
+const fallbackBufferCache = new Map<string, Buffer>();
+
+function serveCategoryFallbackWebp(res: Response, rawCat: unknown, seedUrl = ""): boolean {
+  const norm = typeof rawCat === "string" ? rawCat.trim().toLowerCase().replace(/[\s-]+/g, "_") : "";
+  const pool = [
+    "institutional-desk-briefing.webp",
+    "fomc-liquidity-gold-execution-mechanics.webp",
+    "raw-ecn-spreads-vs-market-maker-books.webp",
+    "prop-firm-drawdown-mathematics.webp",
+    "mql5-tick-slippage-execution-architecture.webp",
+  ];
+  let file = CATEGORY_LOCAL_FALLBACKS[norm];
+  if (!file && seedUrl) {
+    let h = 0;
+    for (let i = 0; i < seedUrl.length; i += 1) h = (h * 31 + seedUrl.charCodeAt(i)) >>> 0;
+    file = pool[h % pool.length];
+  }
+  file = file || pool[0];
+
+  try {
+    let buf = fallbackBufferCache.get(file);
+    if (!buf) {
+      const diskPath = path.resolve(process.cwd(), "public", "generated", "blogs", file);
+      if (!fs.existsSync(diskPath)) return false;
+      buf = fs.readFileSync(diskPath);
+      fallbackBufferCache.set(file, buf);
+    }
+    res.setHeader("Content-Type", "image/webp");
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.end(buf);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB safety cap
 const MAX_REDIRECT_HOPS = 2;
@@ -303,6 +358,7 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
     const payload = await Promise.any(candidates).catch(() => null);
 
     if (!payload) {
+      if (serveCategoryFallbackWebp(res, req.query.cat, safeUrl.toString())) return;
       res.status(502).end();
       return;
     }
@@ -313,6 +369,7 @@ export async function handleImageProxy(req: Request, res: Response): Promise<voi
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.end(payload.body);
   } catch {
+    if (serveCategoryFallbackWebp(res, req.query.cat)) return;
     res.status(502).end();
   }
 }

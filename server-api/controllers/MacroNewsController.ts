@@ -178,12 +178,28 @@ function isAcceptableExternalOrLocalImage(url: string): boolean {
   );
 }
 
-function toProxiedImageUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
-  if (trimmed.startsWith("/")) return trimmed;
-  if (trimmed.startsWith("https://")) {
+function toProxiedImageUrl(rawUrl: string, category?: MacroNewsCategory): string {
+  let working = rawUrl.trim();
+  if (!working) return "";
+
+  if (working.startsWith("/api/img-proxy")) {
     try {
-      const parsed = new URL(trimmed);
+      const proxyUrl = new URL(working, "https://www.ifxtrades.com");
+      const inner = proxyUrl.searchParams.get("url");
+      if (inner && /^https:\/\//i.test(inner)) {
+        working = inner;
+      } else {
+        return working;
+      }
+    } catch {
+      return working;
+    }
+  }
+
+  if (working.startsWith("/")) return working;
+  if (working.startsWith("https://")) {
+    try {
+      const parsed = new URL(working);
       const host = parsed.hostname.toLowerCase();
       if (
         (host === "ifxtrades.com" || host === "www.ifxtrades.com") &&
@@ -191,12 +207,20 @@ function toProxiedImageUrl(rawUrl: string): string {
       ) {
         return `${parsed.pathname}${parsed.search}`;
       }
-      return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`;
+      if (host === "images.unsplash.com") {
+        parsed.searchParams.set("w", "680");
+        parsed.searchParams.set("q", "76");
+        parsed.searchParams.set("auto", "format");
+        parsed.searchParams.set("fit", "crop");
+        return parsed.toString();
+      }
+      const catParam = category ? `&cat=${encodeURIComponent(category)}` : "";
+      return `/api/img-proxy?url=${encodeURIComponent(parsed.toString())}${catParam}`;
     } catch {
-      return trimmed;
+      return working;
     }
   }
-  return trimmed;
+  return working;
 }
 
 function pickLocalCategoryWebp(
@@ -379,7 +403,7 @@ async function resolveImagesForPage(items: InternalDraftMacroNews[]): Promise<Ma
       let finalImageUrl = "";
 
       if (candidate && isAcceptableExternalOrLocalImage(candidate)) {
-        const proxied = toProxiedImageUrl(candidate);
+        const proxied = toProxiedImageUrl(candidate, item.category);
         if (!usedImageUrls.has(proxied)) {
           usedImageUrls.add(proxied);
           finalImageUrl = proxied;
@@ -398,7 +422,7 @@ async function resolveImagesForPage(items: InternalDraftMacroNews[]): Promise<Ma
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 550)),
         ]);
         if (unsplash?.imageUrl && !unsplash.imageUrl.startsWith("/api/og/blog")) {
-          finalImageUrl = toProxiedImageUrl(unsplash.imageUrl);
+          finalImageUrl = toProxiedImageUrl(unsplash.imageUrl, item.category);
           usedImageUrls.add(finalImageUrl);
         }
       }
@@ -519,7 +543,7 @@ function mapCanonicalRowToDraftNews(
       imageUrl: "",
       imageAttribution: "",
       attributionNote: "",
-      timestamp: readString(row, "published_at") || new Date().toISOString(),
+      timestamp: readString(row, "published_at") || new Date(0).toISOString(),
       relatedSymbols,
       primarySymbol,
       bias: inferBias(headline, summary, readString(row, "bias")),
@@ -548,7 +572,7 @@ function mapLegacyRowToDraftNews(
   }
 
   const timestamp =
-    readString(row, "published_at") || readString(row, "created_at") || new Date().toISOString();
+    readString(row, "published_at") || readString(row, "created_at") || new Date(0).toISOString();
   const id =
     readString(row, "id") ||
     readString(row, "external_id") ||
@@ -623,7 +647,7 @@ function mapSeoArticleToDraftNews(record: SeoNewsArticleRecord): InternalDraftMa
     imageUrl: "",
     imageAttribution: "",
     attributionNote: "",
-    timestamp: record.published_at || new Date().toISOString(),
+    timestamp: record.published_at || new Date(0).toISOString(),
     relatedSymbols: Array.from(new Set([primary, ...(record.keywords || []).slice(0, 3)])),
     primarySymbol: primary,
     bias: record.bias || "NEUTRAL",
@@ -810,9 +834,11 @@ export class MacroNewsController {
       const seenHeadlines = new Set<string>();
       const seenUrls = new Set<string>();
 
-      combined.sort(
-        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-      );
+      combined.sort((a, b) => {
+        const ta = Date.parse(a.timestamp);
+        const tb = Date.parse(b.timestamp);
+        return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+      });
 
       for (const item of combined) {
         const headlineKey = item.headline

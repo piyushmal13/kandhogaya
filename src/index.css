@@ -487,7 +487,7 @@ html[data-theme="obsidian"] {
   border-radius: 0.5rem;
 }
 
-/* ── Dual Institutional Theme: Pearl Light Mode (Phone Light OS / Manual Light) ── */
+/* ── Dual Institutional Theme: Pearl Light Mode (Phone Light OS) ── */
 html[data-theme="pearl"] {
   color-scheme: light;
   --fi-canvas: #f5f7fb;
@@ -497,17 +497,17 @@ html[data-theme="pearl"] {
   --fi-ink-soft: #334155;
   --fi-ink-muted: #475569;
   --fi-border: rgba(15, 23, 42, 0.1);
-  --fi-gold: #9a6f0c;
+  --fi-gold: #7c5806;
 
   --bg-base: #f5f7fb;
   --bg-raised: #ffffff;
   --bg-panel: #f8fafc;
   --bg-card: #ffffff;
 
-  --brand-primary: #9a6f0c;
+  --brand-primary: #7c5806;
   --brand-secondary: #0369a1;
   --brand-accent: #047857;
-  --brand-gold: #b8860b;
+  --brand-gold: #9a6f0c;
 
   --text-primary: #0f172a;
   --text-secondary: #334155;
@@ -544,25 +544,11 @@ html[data-theme="pearl"] .fi-ticker-strip {
   border-bottom: 1px solid rgba(15, 23, 42, 0.09);
 }
 html[data-theme="pearl"] .fi-ticker-sym { color: #0f172a; }
-html[data-theme="pearl"] .fi-ticker-price { color: #9a6f0c; }
+html[data-theme="pearl"] .fi-ticker-price { color: #7c5806; }
 html[data-theme="pearl"] .fi-ticker-up { background: rgba(4, 120, 87, 0.1); color: #047857; }
 html[data-theme="pearl"] .fi-ticker-down { background: rgba(190, 18, 60, 0.1); color: #be123c; }
 html[data-theme="pearl"] .fi-ticker-flat { background: rgba(15, 23, 42, 0.06); color: #334155; }
 html[data-theme="pearl"] .fi-ticker-sep { color: rgba(15, 23, 42, 0.16); }
-
-html[data-theme="pearl"] .fi-navbar {
-  background-color: rgba(255, 255, 255, 0.94) !important;
-  border-color: rgba(15, 23, 42, 0.09) !important;
-}
-html[data-theme="pearl"] .fi-footer {
-  background-color: #ebf0f7 !important;
-  border-color: rgba(15, 23, 42, 0.1) !important;
-}
-html[data-theme="pearl"] .fi-mobile-drawer,
-html[data-theme="pearl"] .fi-mobile-dock {
-  background-color: rgba(255, 255, 255, 0.98) !important;
-  border-color: rgba(15, 23, 42, 0.1) !important;
-}
 
 html[data-theme="pearl"] .glass-panel,
 html[data-theme="pearl"] .glass-card,
@@ -570,38 +556,195 @@ html[data-theme="pearl"] .site-panel {
   background: #ffffff;
   border-color: rgba(15, 23, 42, 0.09);
 }
+html[data-theme="pearl"] .glass-card:hover {
+  background: #ffffff;
+  border-color: rgba(154, 111, 12, 0.45);
+}
 html[data-theme="pearl"] .site-panel-muted {
   background: #ebf0f7;
   border-color: rgba(15, 23, 42, 0.09);
+}
+html[data-theme="pearl"] .site-pill {
+  background: #ffffff;
+  border-color: rgba(154, 111, 12, 0.35);
+  color: #7c5806;
+}
+html[data-theme="pearl"] .site-pill:hover {
+  background: #f8fafc;
+  border-color: rgba(154, 111, 12, 0.55);
+}
+html[data-theme="pearl"] .text-shimmer {
+  color: #0f172a;
+}
+html[data-theme="pearl"] .text-gradient-gold,
+html[data-theme="pearl"] .text-gradient-hero,
+html[data-theme="pearl"] .site-title-gradient {
+  color: #7c5806;
+}
+html[data-theme="pearl"] .text-gradient-emerald {
+  color: #047857;
 }
 
 /* Automatic high-contrast Pearl surface & typography adaptation inside .site-shell */
 html[data-theme="pearl"] .site-shell {
   color: #0f172a;
 }
-html[data-theme="pearl"] .site-shell .bg-\[\#05070B\],
-html[data-theme="pearl"] .site-shell .bg-\[\#05070B\]\/95,
-html[data-theme="pearl"] .site-shell .bg-\[\#05070B\]\/90,
-html[data-theme="pearl"] .site-shell .bg-\[\#05070B\]\/80,
-html[data-theme="pearl"] .site-shell .bg-\[\#06080D\],
-html[data-theme="pearl"] .site-shell .bg-\[\#06080D\]\/80,
-html[data-theme="pearl"] .site-shell .bg-\[\#070A12\],
-html[data-theme="pearl"] .site-shell .bg-\[\#090D16\],
-html[data-theme="pearl"] .site-shell .bg-\[\#090F1E\] {
+
+/* Base / canvas dark surfaces -> soft pearl alabaster (#f8fafc) */
+html[data-theme="pearl"] .site-shell :is(
+  [class^="bg-[#010203]" i], [class*=" bg-[#010203]" i],
+  [class^="bg-[#010204]" i], [class*=" bg-[#010204]" i],
+  [class^="bg-[#020202]" i], [class*=" bg-[#020202]" i],
+  [class^="bg-[#020203]" i], [class*=" bg-[#020203]" i],
+  [class^="bg-[#02050A]" i], [class*=" bg-[#02050A]" i],
+  [class^="bg-[#030406]" i], [class*=" bg-[#030406]" i],
+  [class^="bg-[#030508]" i], [class*=" bg-[#030508]" i],
+  [class^="bg-[#03060C]" i], [class*=" bg-[#03060C]" i],
+  [class^="bg-[#040507]" i], [class*=" bg-[#040507]" i],
+  [class^="bg-[#040711]" i], [class*=" bg-[#040711]" i],
+  [class^="bg-[#050608]" i], [class*=" bg-[#050608]" i],
+  [class^="bg-[#05060B]" i], [class*=" bg-[#05060B]" i],
+  [class^="bg-[#050709]" i], [class*=" bg-[#050709]" i],
+  [class^="bg-[#05070A]" i], [class*=" bg-[#05070A]" i],
+  [class^="bg-[#05070B]" i], [class*=" bg-[#05070B]" i],
+  [class^="bg-[#05080F]" i], [class*=" bg-[#05080F]" i],
+  [class^="bg-[#050B14]" i], [class*=" bg-[#050B14]" i],
+  [class^="bg-[#06080D]" i], [class*=" bg-[#06080D]" i],
+  [class^="bg-[#070A0F]" i], [class*=" bg-[#070A0F]" i],
+  [class^="bg-[#070A12]" i], [class*=" bg-[#070A12]" i],
+  [class^="bg-[#070B14]" i], [class*=" bg-[#070B14]" i],
+  [class^="bg-[#070C17]" i], [class*=" bg-[#070C17]" i],
+  [class^="bg-[#080A0D]" i], [class*=" bg-[#080A0D]" i],
+  [class^="bg-[#080B12]" i], [class*=" bg-[#080B12]" i],
+  [class^="bg-[#080C14]" i], [class*=" bg-[#080C14]" i],
+  [class^="bg-[#080D17]" i], [class*=" bg-[#080D17]" i],
+  [class^="bg-[#080F1E]" i], [class*=" bg-[#080F1E]" i],
+  [class^="bg-[#090D15]" i], [class*=" bg-[#090D15]" i],
+  [class^="bg-[#090D16]" i], [class*=" bg-[#090D16]" i],
+  [class^="bg-[#090F1E]" i], [class*=" bg-[#090F1E]" i],
+  [class^="bg-[#091321]" i], [class*=" bg-[#091321]" i],
+  [class^="bg-[#0A0A0A]" i], [class*=" bg-[#0A0A0A]" i],
+  [class^="bg-[#0A0C0F]" i], [class*=" bg-[#0A0C0F]" i],
+  [class^="bg-[#0A0D14]" i], [class*=" bg-[#0A0D14]" i],
+  [class^="bg-[#0A0D1A]" i], [class*=" bg-[#0A0D1A]" i],
+  [class^="bg-[#0A0E17]" i], [class*=" bg-[#0A0E17]" i],
+  [class^="bg-[#0A0F18]" i], [class*=" bg-[#0A0F18]" i],
+  [class^="bg-[#0A1118]" i], [class*=" bg-[#0A1118]" i],
+  [class^="bg-[#0A1120]" i], [class*=" bg-[#0A1120]" i],
+  [class^="bg-[#0C0D10]" i], [class*=" bg-[#0C0D10]" i]
+) {
   background-color: #f8fafc !important;
 }
-html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\],
-html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\]\/60,
-html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\]\/55,
-html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\]\/50,
-html[data-theme="pearl"] .site-shell .bg-\[\#0D121D\],
-html[data-theme="pearl"] .site-shell .bg-\[\#0E1628\],
-html[data-theme="pearl"] .site-shell .bg-\[\#131B2C\],
-html[data-theme="pearl"] .site-shell .bg-\[\#131C2E\] {
+
+html[data-theme="pearl"] .site-shell :is(
+  [class^="bg-black"],
+  [class*=" bg-black"]
+):not(.fixed):not(.inset-0) {
+  background-color: #f8fafc !important;
+}
+
+/* Elevated cards, panels, pills & inputs -> crisp architectural white (#ffffff) */
+html[data-theme="pearl"] .site-shell :is(
+  [class^="bg-[#0B101A]" i], [class*=" bg-[#0B101A]" i],
+  [class^="bg-[#0B101B]" i], [class*=" bg-[#0B101B]" i],
+  [class^="bg-[#0B1221]" i], [class*=" bg-[#0B1221]" i],
+  [class^="bg-[#0B1222]" i], [class*=" bg-[#0B1222]" i],
+  [class^="bg-[#0B1325]" i], [class*=" bg-[#0B1325]" i],
+  [class^="bg-[#0B1427]" i], [class*=" bg-[#0B1427]" i],
+  [class^="bg-[#0C1426]" i], [class*=" bg-[#0C1426]" i],
+  [class^="bg-[#0D121D]" i], [class*=" bg-[#0D121D]" i],
+  [class^="bg-[#0D192B]" i], [class*=" bg-[#0D192B]" i],
+  [class^="bg-[#0E1115]" i], [class*=" bg-[#0E1115]" i],
+  [class^="bg-[#0E142B]" i], [class*=" bg-[#0E142B]" i],
+  [class^="bg-[#0E1525]" i], [class*=" bg-[#0E1525]" i],
+  [class^="bg-[#0E1628]" i], [class*=" bg-[#0E1628]" i],
+  [class^="bg-[#0F1624]" i], [class*=" bg-[#0F1624]" i],
+  [class^="bg-[#111726]" i], [class*=" bg-[#111726]" i],
+  [class^="bg-[#111827]" i], [class*=" bg-[#111827]" i],
+  [class^="bg-[#121824]" i], [class*=" bg-[#121824]" i],
+  [class^="bg-[#121927]" i], [class*=" bg-[#121927]" i],
+  [class^="bg-[#121A2B]" i], [class*=" bg-[#121A2B]" i],
+  [class^="bg-[#121D34]" i], [class*=" bg-[#121D34]" i],
+  [class^="bg-[#131B2C]" i], [class*=" bg-[#131B2C]" i],
+  [class^="bg-[#131C2E]" i], [class*=" bg-[#131C2E]" i],
+  [class^="bg-[#131C30]" i], [class*=" bg-[#131C30]" i],
+  [class^="bg-[#141008]" i], [class*=" bg-[#141008]" i],
+  [class^="bg-[#14223D]" i], [class*=" bg-[#14223D]" i],
+  [class^="bg-[#160B0F]" i], [class*=" bg-[#160B0F]" i],
+  [class^="bg-[#161F33]" i], [class*=" bg-[#161F33]" i],
+  [class^="bg-[#17212B]" i], [class*=" bg-[#17212B]" i],
+  [class^="bg-[#19243B]" i], [class*=" bg-[#19243B]" i],
+  [class^="bg-zinc-900"], [class*=" bg-zinc-900"],
+  [class^="bg-zinc-950"], [class*=" bg-zinc-950"],
+  [class^="bg-slate-800"], [class*=" bg-slate-800"]
+) {
   background-color: #ffffff !important;
   border-color: rgba(15, 23, 42, 0.12);
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 }
+
+/* Subtle translucent white surfaces & hover states on light cards */
+html[data-theme="pearl"] .site-shell :is(
+  .bg-white\/\[0\.01\],
+  .bg-white\/\[0\.015\],
+  .bg-white\/\[0\.02\],
+  .bg-white\/\[0\.025\],
+  .bg-white\/\[0\.03\],
+  .bg-white\/\[0\.035\],
+  .bg-white\/\[0\.04\],
+  .bg-white\/\[0\.05\],
+  .bg-white\/\[0\.06\],
+  .bg-white\/\[0\.07\],
+  .bg-white\/\[0\.08\],
+  .bg-white\/5
+) {
+  background-color: rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .bg-white\/\[0\.1\],
+  .bg-white\/\[0\.12\],
+  .bg-white\/10,
+  .bg-white\/15,
+  .bg-white\/20
+) {
+  background-color: rgba(15, 23, 42, 0.07) !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .bg-white\/25,
+  .bg-white\/45,
+  .bg-white\/50
+):not(.inset-0) {
+  background-color: rgba(15, 23, 42, 0.2) !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .hover\:bg-white\/\[0\.02\]:hover,
+  .hover\:bg-white\/\[0\.035\]:hover,
+  .hover\:bg-white\/\[0\.05\]:hover,
+  .hover\:bg-white\/\[0\.06\]:hover,
+  .hover\:bg-white\/\[0\.07\]:hover,
+  .hover\:bg-white\/\[0\.08\]:hover,
+  .hover\:bg-white\/\[0\.12\]:hover,
+  .hover\:bg-white\/5:hover,
+  .hover\:bg-white\/10:hover,
+  .hover\:bg-white\/20:hover,
+  .hover\:bg-\[\#05070B\]:hover,
+  .hover\:bg-\[\#06080D\]:hover,
+  .hover\:bg-\[\#0D121D\]:hover,
+  .hover\:bg-\[\#0E142B\]:hover,
+  .hover\:bg-\[\#0F1624\]:hover,
+  .hover\:bg-\[\#111726\]:hover,
+  .hover\:bg-\[\#121824\]:hover,
+  .hover\:bg-\[\#121927\]:hover,
+  .hover\:bg-\[\#121A2B\]:hover,
+  .hover\:bg-\[\#121A2B\]\/60:hover,
+  .hover\:bg-\[\#19243B\]:hover
+) {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+}
+
 html[data-theme="pearl"] .site-shell input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="pearl"] .site-shell select,
 html[data-theme="pearl"] .site-shell textarea {
@@ -614,99 +757,368 @@ html[data-theme="pearl"] .site-shell input::placeholder,
 html[data-theme="pearl"] .site-shell textarea::placeholder {
   color: #64748b !important;
 }
-/* Protect colored action buttons (SELL red, BUY green, Gold CTA) from white/light overrides */
-html[data-theme="pearl"] .site-shell .bg-rose-600 {
+
+/* Dark gradient panels/cards (preserve photo .inset-0 scrims) */
+html[data-theme="pearl"] .site-shell :is(
+  .from-\[\#0B101B\],
+  .via-\[\#070A12\],
+  .to-\[\#05070B\],
+  .from-\[\#0D121D\],
+  .from-\[\#080D18\],
+  .from-\[\#06080D\],
+  .from-\[\#101725\],
+  .from-\[\#142038\]
+):not(.inset-0):not(.inset-y-0) {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%) !important;
+}
+
+/* Text gradient headings inside Pearl Light mode */
+html[data-theme="pearl"] .site-shell .bg-clip-text.from-\[\#F8FAFC\] {
+  background-image: linear-gradient(90deg, #0f172a 0%, #9a6f0c 50%, #0f172a 100%) !important;
+}
+html[data-theme="pearl"] .site-shell .bg-clip-text.from-\[\#F3DC8E\] {
+  background-image: linear-gradient(90deg, #9a6f0c 0%, #78350f 100%) !important;
+}
+
+/* Borders & dividers */
+html[data-theme="pearl"] .site-shell :is(
+  .border-white\/\[0\.03\],
+  .border-white\/\[0\.04\],
+  .border-white\/\[0\.05\],
+  .border-white\/\[0\.06\],
+  .border-white\/\[0\.07\],
+  .border-white\/\[0\.08\],
+  .border-white\/\[0\.09\],
+  .border-white\/\[0\.10\],
+  .border-white\/\[0\.12\],
+  .border-white\/\[0\.14\],
+  .border-white\/\[0\.15\],
+  .border-white\/\[0\.18\],
+  .border-white\/5,
+  .border-white\/10,
+  .border-white\/15,
+  .border-white\/20,
+  .divide-white\/5,
+  .divide-white\/10,
+  .divide-white\/\[0\.06\],
+  .divide-white\/\[0\.07\],
+  .divide-white\/\[0\.08\]
+) {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+/* High-contrast Pearl typography */
+html[data-theme="pearl"] .site-shell :is(
+  .text-\[\#F8FAFC\],
+  .text-\[\#F8FAFC\]\/90,
+  .text-\[\#f4f2ec\],
+  .text-\[\#F5F0E6\],
+  .text-white
+) {
+  color: #0f172a !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .text-\[\#D1D5DB\],
+  .text-\[\#CBD5E1\],
+  .text-\[\#CBD5E1\]\/80,
+  .text-\[\#CBD5E1\]\/75,
+  .text-\[\#CBD5E1\]\/70,
+  .text-\[\#E2E8F0\],
+  .text-\[\#E0F2FE\],
+  .text-slate-200,
+  .text-slate-300,
+  .text-white\/80,
+  .text-white\/90
+) {
+  color: #334155 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .text-\[\#9CA3AF\],
+  .text-\[\#94A3B8\],
+  .text-\[\#94A3B8\]\/80,
+  .text-\[\#8A9AAB\],
+  .text-\[\#CBD5E1\]\/40,
+  .text-\[\#CBD5E1\]\/50,
+  .text-\[\#CBD5E1\]\/60,
+  .text-slate-400,
+  .text-slate-500,
+  .text-gray-300,
+  .text-gray-400,
+  .text-white\/30,
+  .text-white\/40,
+  .text-white\/50,
+  .text-white\/60,
+  .text-white\/70
+) {
+  color: #475569 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .text-\[\#D4AF37\],
+  .text-\[\#D4AF37\]\/80,
+  .text-\[\#D4AF37\]\/90,
+  .text-\[\#E6C25A\],
+  .text-\[\#E6C86E\],
+  .text-\[\#E8CC91\],
+  .text-\[\#F3DC8E\],
+  .text-\[\#F4DF9B\],
+  .text-\[\#D6B46A\],
+  .text-\[\#c6ad70\],
+  .text-amber-200,
+  .text-amber-300,
+  .text-amber-400,
+  .text-amber-500
+) {
+  color: #7c5806 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .text-\[\#38BDF8\],
+  .text-\[\#00A3FF\],
+  .text-\[\#00E5FF\],
+  .text-sky-200,
+  .text-sky-300,
+  .text-sky-400,
+  .text-cyan-300,
+  .text-cyan-400,
+  .text-cyan-500,
+  .text-blue-300,
+  .text-blue-400
+) {
+  color: #0369a1 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .text-\[\#10B981\],
+  .text-\[\#34D399\],
+  .text-\[\#58F2B6\],
+  .text-\[\#00B67A\],
+  .text-emerald-200,
+  .text-emerald-300,
+  .text-emerald-400,
+  .text-emerald-500
+) {
+  color: #047857 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .text-\[\#EF4444\],
+  .text-rose-200,
+  .text-rose-300,
+  .text-rose-400,
+  .text-rose-500,
+  .text-red-300,
+  .text-red-400,
+  .text-red-500
+) {
+  color: #be123c !important;
+}
+
+/* Hover text contrast preservation in Pearl Light mode */
+html[data-theme="pearl"] .site-shell :is(
+  .hover\:text-\[\#F8FAFC\]:hover,
+  .hover\:text-white:hover,
+  .hover\:text-slate-300:hover,
+  .hover\:text-gray-300:hover
+) {
+  color: #0f172a !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .hover\:text-gray-500:hover,
+  .hover\:text-zinc-400:hover
+) {
+  color: #334155 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .hover\:text-\[\#D4AF37\]:hover,
+  .hover\:text-\[\#E6C25A\]:hover,
+  .hover\:text-\[\#E8CC91\]:hover,
+  .hover\:text-\[\#F3DC8E\]:hover,
+  .hover\:text-\[\#c6ad70\]:hover,
+  .hover\:text-amber-400:hover,
+  .hover\:text-amber-500:hover
+) {
+  color: #7c5806 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .hover\:text-\[\#38BDF8\]:hover,
+  .hover\:text-\[\#00E5FF\]:hover
+) {
+  color: #0369a1 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .hover\:text-emerald-400:hover,
+  .hover\:text-emerald-500:hover
+) {
+  color: #047857 !important;
+}
+
+html[data-theme="pearl"] .site-shell :is(
+  .hover\:border-white\/10:hover,
+  .hover\:border-white\/20:hover,
+  .hover\:border-white\/25:hover
+) {
+  border-color: rgba(15, 23, 42, 0.24) !important;
+}
+
+/* Protect semantic colored action buttons (SELL red, BUY green, brand buttons, Gold CTAs) */
+html[data-theme="pearl"] .site-shell :is(.bg-rose-600, .bg-rose-500, .bg-red-600) {
   background-color: #e11d48 !important;
   color: #ffffff !important;
 }
-html[data-theme="pearl"] .site-shell .bg-emerald-600 {
+html[data-theme="pearl"] .site-shell :is(.bg-emerald-600, .bg-emerald-500) {
   background-color: #059669 !important;
   color: #ffffff !important;
 }
-html[data-theme="pearl"] .site-shell .bg-rose-600 *,
-html[data-theme="pearl"] .site-shell .bg-emerald-600 * {
+html[data-theme="pearl"] .site-shell :is(
+  .bg-rose-600, .bg-rose-500, .bg-red-600,
+  .bg-emerald-600, .bg-emerald-500,
+  .bg-blue-600, .bg-indigo-600,
+  .bg-\[\#0071e3\], .bg-\[\#008BE3\], .bg-\[\#00B67A\], .bg-\[\#0A66C2\]
+),
+html[data-theme="pearl"] .site-shell :is(
+  .bg-rose-600, .bg-rose-500, .bg-red-600,
+  .bg-emerald-600, .bg-emerald-500,
+  .bg-blue-600, .bg-indigo-600,
+  .bg-\[\#0071e3\], .bg-\[\#008BE3\], .bg-\[\#00B67A\], .bg-\[\#0A66C2\]
+) * {
   color: #ffffff !important;
 }
-html[data-theme="pearl"] .site-shell .from-\[\#0B101B\],
-html[data-theme="pearl"] .site-shell .via-\[\#070A12\],
-html[data-theme="pearl"] .site-shell .to-\[\#05070B\] {
-  background-image: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%) !important;
-}
-html[data-theme="pearl"] .site-shell .border-white\/\[0\.06\],
-html[data-theme="pearl"] .site-shell .border-white\/\[0\.07\],
-html[data-theme="pearl"] .site-shell .border-white\/\[0\.08\],
-html[data-theme="pearl"] .site-shell .border-white\/\[0\.09\],
-html[data-theme="pearl"] .site-shell .border-white\/\[0\.10\],
-html[data-theme="pearl"] .site-shell .border-white\/\[0\.12\],
-html[data-theme="pearl"] .site-shell .border-white\/\[0\.14\],
-html[data-theme="pearl"] .site-shell .border-white\/10,
-html[data-theme="pearl"] .site-shell .border-white\/15,
-html[data-theme="pearl"] .site-shell .border-white\/20,
-html[data-theme="pearl"] .site-shell .divide-white\/\[0\.06\],
-html[data-theme="pearl"] .site-shell .divide-white\/\[0\.07\],
-html[data-theme="pearl"] .site-shell .divide-white\/\[0\.08\] {
-  border-color: rgba(15, 23, 42, 0.1) !important;
-}
-html[data-theme="pearl"] .site-shell .text-\[\#F8FAFC\],
-html[data-theme="pearl"] .site-shell .text-white {
-  color: #0f172a !important;
-}
-html[data-theme="pearl"] .site-shell .text-\[\#D1D5DB\],
-html[data-theme="pearl"] .site-shell .text-\[\#CBD5E1\],
-html[data-theme="pearl"] .site-shell .text-\[\#E2E8F0\],
-html[data-theme="pearl"] .site-shell .text-slate-200,
-html[data-theme="pearl"] .site-shell .text-slate-300 {
-  color: #334155 !important;
-}
-html[data-theme="pearl"] .site-shell .text-\[\#9CA3AF\],
-html[data-theme="pearl"] .site-shell .text-\[\#94A3B8\],
-html[data-theme="pearl"] .site-shell .text-slate-400,
-html[data-theme="pearl"] .site-shell .text-white\/40,
-html[data-theme="pearl"] .site-shell .text-white\/50,
-html[data-theme="pearl"] .site-shell .text-white\/60,
-html[data-theme="pearl"] .site-shell .text-white\/70 {
-  color: #475569 !important;
-}
-html[data-theme="pearl"] .site-shell .text-\[\#D4AF37\],
-html[data-theme="pearl"] .site-shell .text-\[\#E6C25A\],
-html[data-theme="pearl"] .site-shell .text-\[\#F3DC8E\] {
-  color: #9a6f0c !important;
-}
-html[data-theme="pearl"] .site-shell .text-\[\#38BDF8\] {
-  color: #0369a1 !important;
-}
-html[data-theme="pearl"] .site-shell .text-\[\#10B981\],
-html[data-theme="pearl"] .site-shell .text-emerald-300,
-html[data-theme="pearl"] .site-shell .text-emerald-400 {
-  color: #047857 !important;
-}
-html[data-theme="pearl"] .site-shell .fi-btn-gold,
-html[data-theme="pearl"] .site-shell .bg-\[\#D4AF37\] {
+
+.site-shell :is(
+  a.from-\[\#D4AF37\]:not(.bg-clip-text),
+  button.from-\[\#D4AF37\]:not(.bg-clip-text),
+  a.from-\[\#F3DC8E\]:not(.bg-clip-text),
+  button.from-\[\#F3DC8E\]:not(.bg-clip-text)
+) {
   background-color: #d4af37 !important;
   color: #05070b !important;
 }
-html[data-theme="pearl"] .site-shell .fi-btn-gold * ,
-html[data-theme="pearl"] .site-shell .bg-\[\#D4AF37\] * {
+
+html[data-theme="pearl"] .site-shell :is(
+  .fi-btn-gold,
+  .bg-\[\#D4AF37\],
+  .bg-\[\#E6C25A\],
+  .hover\:bg-\[\#D4AF37\]:hover
+) {
+  background-color: #d4af37 !important;
   color: #05070b !important;
 }
-/* Protect explicit dark terminal showcases inside light mode */
+html[data-theme="pearl"] .site-shell :is(
+  .fi-btn-gold,
+  .bg-\[\#D4AF37\],
+  .bg-\[\#E6C25A\],
+  .hover\:bg-\[\#D4AF37\]:hover,
+  a.from-\[\#D4AF37\]:not(.bg-clip-text),
+  button.from-\[\#D4AF37\]:not(.bg-clip-text),
+  a.from-\[\#F3DC8E\]:not(.bg-clip-text),
+  button.from-\[\#F3DC8E\]:not(.bg-clip-text)
+) * {
+  color: #05070b !important;
+}
+
+/* Interactive terminal showcase cards adapt cleanly to Pearl Light mode */
 html[data-theme="pearl"] .site-shell .fi-terminal-card {
-  background: linear-gradient(155deg, #0b101b 0%, #05070b 100%) !important;
-  border-color: rgba(212, 175, 55, 0.35) !important;
-  color: #f8fafc !important;
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
 }
-html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#F8FAFC\],
-html[data-theme="pearl"] .site-shell .fi-terminal-card .text-white {
-  color: #f8fafc !important;
+
+/* Navbar, Footer, Drawer, Hero & Concierge component-specific Pearl overrides */
+html[data-theme="pearl"] .fi-navbar,
+html[data-theme="pearl"] .site-shell .fi-navbar {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
 }
-html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#D1D5DB\],
-html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#CBD5E1\] {
-  color: #cbd5e1 !important;
+html[data-theme="pearl"] .fi-footer,
+html[data-theme="pearl"] .site-shell .fi-footer {
+  background-color: #ebf0f7 !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
 }
-html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#D4AF37\],
-html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#F3DC8E\] {
-  color: #f3dc8e !important;
+html[data-theme="pearl"] .fi-mobile-drawer,
+html[data-theme="pearl"] .fi-mobile-dock,
+html[data-theme="pearl"] .site-shell .fi-mobile-drawer,
+html[data-theme="pearl"] .site-shell .fi-mobile-dock {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
 }
+
+html[data-theme="pearl"] .fi-page-hero,
+html[data-theme="pearl"] .site-shell .fi-page-hero {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+html[data-theme="pearl"] .fi-hero-eyebrow,
+html[data-theme="pearl"] .site-shell .fi-hero-eyebrow {
+  color: #7c5806 !important;
+}
+html[data-theme="pearl"] .fi-hero-title,
+html[data-theme="pearl"] .site-shell .fi-hero-title {
+  color: #0f172a !important;
+}
+html[data-theme="pearl"] .fi-hero-accent,
+html[data-theme="pearl"] .site-shell .fi-hero-accent {
+  background-image: linear-gradient(90deg, #9a6f0c 0%, #78350f 100%) !important;
+}
+html[data-theme="pearl"] .fi-hero-desc,
+html[data-theme="pearl"] .site-shell .fi-hero-desc {
+  color: #334155 !important;
+}
+html[data-theme="pearl"] .fi-hero-metric,
+html[data-theme="pearl"] .site-shell .fi-hero-metric {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.11) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+}
+html[data-theme="pearl"] .fi-hero-metric-label,
+html[data-theme="pearl"] .site-shell .fi-hero-metric-label {
+  color: #475569 !important;
+}
+
+html[data-theme="pearl"] .fi-concierge-pill,
+html[data-theme="pearl"] .site-shell .fi-concierge-pill {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(154, 111, 12, 0.4) !important;
+  color: #7c5806 !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
+}
+html[data-theme="pearl"] .fi-concierge-pill-label,
+html[data-theme="pearl"] .site-shell .fi-concierge-pill-label {
+  color: #0f172a !important;
+}
+html[data-theme="pearl"] .fi-concierge-panel,
+html[data-theme="pearl"] .site-shell .fi-concierge-panel {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16) !important;
+}
+html[data-theme="pearl"] .fi-concierge-band,
+html[data-theme="pearl"] .site-shell .fi-concierge-band {
+  background-color: #f8fafc !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+html[data-theme="pearl"] .fi-concierge-heading,
+html[data-theme="pearl"] .site-shell .fi-concierge-heading {
+  color: #0f172a !important;
+}
+html[data-theme="pearl"] .fi-concierge-copy,
+html[data-theme="pearl"] .site-shell .fi-concierge-copy {
+  color: #334155 !important;
+}
+html[data-theme="pearl"] .fi-concierge-close,
+html[data-theme="pearl"] .site-shell .fi-concierge-close {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #334155 !important;
+}
+
 html[data-theme="pearl"] .site-shell .ifx-prose,
 html[data-theme="pearl"] .site-shell .ifx-prose p,
 html[data-theme="pearl"] .site-shell .ifx-prose li,
@@ -722,7 +1134,7 @@ html[data-theme="pearl"] .site-shell .ifx-prose strong {
   color: #0f172a !important;
 }
 html[data-theme="pearl"] .site-shell .ifx-prose a {
-  color: #9a6f0c !important;
+  color: #7c5806 !important;
 }
 html[data-theme="pearl"] .site-shell .ifx-prose code {
   background: #ebf0f7;
@@ -732,6 +1144,15 @@ html[data-theme="pearl"] .site-shell .ifx-prose code {
 html[data-theme="pearl"] .fi-skeleton-shell {
   background-color: #f5f7fb;
   color: #0f172a;
+}
+html[data-theme="pearl"] .skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.05) 25%,
+    rgba(154, 111, 12, 0.14) 50%,
+    rgba(15, 23, 42, 0.05) 75%
+  );
+  background-size: 200% 100%;
 }
 
 /* ── Reduced Motion Support ── */

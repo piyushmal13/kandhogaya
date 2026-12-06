@@ -63,17 +63,28 @@ export function proxyNewsImage(
     return category || seedHeadline ? getCategoryCoverImage(category, seedHeadline) : "";
   }
 
-  // Already local (/generated/..., /api/img-proxy?..., /assets/...) or inline data URI
-  if (trimmed.startsWith("/api/img-proxy")) {
-    return resolveApiUrl(trimmed);
+  // Unwrap already-proxied URLs so trusted CDNs load directly & failed proxies receive category fallback context
+  let working = trimmed;
+  if (working.startsWith("/api/img-proxy")) {
+    try {
+      const proxyUrl = new URL(working, "https://api.ifxtrades.com");
+      const inner = proxyUrl.searchParams.get("url");
+      if (inner && /^https:\/\//i.test(inner)) {
+        working = inner;
+      } else {
+        return resolveApiUrl(working);
+      }
+    } catch {
+      return resolveApiUrl(working);
+    }
   }
-  if (trimmed.startsWith("/") || trimmed.startsWith("data:image/")) {
-    return trimmed;
+  if (working.startsWith("/") || working.startsWith("data:image/")) {
+    return working;
   }
 
   let parsed: URL;
   try {
-    parsed = new URL(trimmed);
+    parsed = new URL(working);
   } catch {
     return getCategoryCoverImage(category, seedHeadline);
   }
@@ -103,11 +114,13 @@ export function proxyNewsImage(
 
   // Serve Unsplash CDN natively with responsive sizing for instant mobile load
   if (host === "images.unsplash.com") {
-    parsed.searchParams.set("w", "760");
-    parsed.searchParams.set("q", "78");
+    parsed.searchParams.set("w", "680");
+    parsed.searchParams.set("q", "76");
     parsed.searchParams.set("auto", "format");
+    parsed.searchParams.set("fit", "crop");
     return parsed.toString();
   }
 
-  return resolveApiUrl(`/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`);
+  const catParam = category ? `&cat=${encodeURIComponent(category)}` : "";
+  return resolveApiUrl(`/api/img-proxy?url=${encodeURIComponent(parsed.toString())}${catParam}`);
 }

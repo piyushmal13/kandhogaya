@@ -217,7 +217,7 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
     sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
     imageUrl: normalizeImageUrl(rawImage, category, headline),
     imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
-    timestamp: readString(raw, ["timestamp", "published_at", "created_at"], new Date().toISOString()),
+    timestamp: readString(raw, ["timestamp", "published_at", "created_at"], ""),
     relatedSymbols,
     primarySymbol,
     bias,
@@ -607,14 +607,14 @@ export const Intelligence: React.FC = () => {
   const renderImpactBadge = (impact: MacroNewsArticle["impact"]) => {
     if (impact === "HIGH") {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-300">
+        <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/50 bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
           <Flame className="h-3 w-3" aria-hidden="true" /> High Impact
         </span>
       );
     }
     if (impact === "MEDIUM") {
       return (
-        <span className="inline-flex items-center rounded-md border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+        <span className="inline-flex items-center rounded-md border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
           Medium Impact
         </span>
       );
@@ -636,7 +636,7 @@ export const Intelligence: React.FC = () => {
     }
     if (bias === "BEARISH") {
       return (
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-400">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500">
           <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" /> Bearish
         </span>
       );
@@ -694,8 +694,8 @@ export const Intelligence: React.FC = () => {
               aria-pressed={squawkEnabled}
               className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                 squawkEnabled
-                  ? "border-[#D4AF37] bg-[#D4AF37] text-[#05070B]"
-                  : "border-white/[0.14] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                  ? "border-[#D4AF37] bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
+                  : "border-white/[0.14] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
               }`}
               title="Audible alert chime when a new high-impact breaking wire headline arrives"
             >
@@ -723,8 +723,8 @@ export const Intelligence: React.FC = () => {
                     onClick={() => setActiveFilter(tab.id)}
                     className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                       isActive
-                        ? "bg-[#D4AF37] font-bold text-[#05070B] shadow-sm shadow-[#D4AF37]/25"
-                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                        ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B] shadow-sm shadow-[#D4AF37]/25 hover:bg-[#E6C25A]"
+                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
                     }`}
                   >
                     {tab.label}
@@ -740,7 +740,7 @@ export const Intelligence: React.FC = () => {
           <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
             <div className="flex flex-wrap items-center gap-2">
               {([
-                { id: "all", label: "All Coverage" },
+                { id: "all", label: "All Saved News" },
                 { id: "latest", label: "Latest (12h)" },
                 { id: "archive", label: "Historical Archive" },
               ] as const).map((w) => {
@@ -753,8 +753,8 @@ export const Intelligence: React.FC = () => {
                     onClick={() => setWindowMode(w.id)}
                     className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                       activeWin
-                        ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B]"
-                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                        ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B] hover:bg-[#E6C25A]"
+                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
                     }`}
                   >
                     <Archive className="h-3.5 w-3.5" aria-hidden="true" />
@@ -816,7 +816,7 @@ export const Intelligence: React.FC = () => {
                       setSearchQuery("");
                     }}
                     aria-label="Clear search query"
-                    className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] hover:text-[#F8FAFC]"
+                    className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] hover:text-[var(--fi-ink)]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -824,7 +824,7 @@ export const Intelligence: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="min-h-[38px] shrink-0 cursor-pointer rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-4 text-xs font-bold uppercase tracking-wider text-[#E6C25A] transition hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                className="min-h-[38px] shrink-0 cursor-pointer rounded-xl border border-[#D4AF37] bg-[#D4AF37] px-4 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
               >
                 Filter
               </button>
@@ -833,7 +833,7 @@ export const Intelligence: React.FC = () => {
                   type="button"
                   onClick={resetAllFilters}
                   title="Reset all filters"
-                  className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                  className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-ink)]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Reset</span>
@@ -882,6 +882,8 @@ export const Intelligence: React.FC = () => {
                       <img
                         src={leadStory.imageUrl}
                         alt={leadStory.headline}
+                        width={1200}
+                        height={675}
                         loading="eager"
                         decoding="async"
                         fetchPriority="high"
@@ -908,7 +910,7 @@ export const Intelligence: React.FC = () => {
                         <span className="font-semibold text-[#D4AF37]">IFXTrades Market Desk</span>
                         <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
                         <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
-                          {leadStory.category.replace("_", " ")}
+                          {(leadStory.category || "macro").replace(/_/g, " ")}
                         </span>
                         <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#9CA3AF] tabular-nums">
@@ -924,7 +926,7 @@ export const Intelligence: React.FC = () => {
                       state={{ article: leadStory }}
                       className="block"
                     >
-                      <h2 className="text-balance text-2xl font-extrabold leading-[1.2] tracking-tight text-[#F8FAFC] transition group-hover:text-[#E6C25A] sm:text-3xl">
+                      <h2 className="text-balance text-2xl font-extrabold leading-[1.2] tracking-tight text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)] sm:text-3xl">
                         {leadStory.headline}
                       </h2>
                     </Link>
@@ -952,7 +954,7 @@ export const Intelligence: React.FC = () => {
                           headline={leadStory.headline}
                           summary={leadStory.summary}
                           category={leadStory.category}
-                          currency={leadStory.primarySymbol || leadStory.relatedSymbols[0] || "USD"}
+                          currency={leadStory.primarySymbol || (Array.isArray(leadStory.relatedSymbols) ? leadStory.relatedSymbols[0] : undefined) || "USD"}
                           impact={leadStory.impact}
                           publishedAt={leadStory.timestamp}
                           sourceName="IFXTrades Market Desk"
@@ -962,7 +964,7 @@ export const Intelligence: React.FC = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {leadStory.relatedSymbols.slice(0, 4).map((sym) => (
+                        {(Array.isArray(leadStory.relatedSymbols) ? leadStory.relatedSymbols : []).slice(0, 4).map((sym) => (
                           <span
                             key={sym}
                             className="rounded-md border border-white/[0.10] bg-[#05070B] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB]"
@@ -991,7 +993,9 @@ export const Intelligence: React.FC = () => {
                             <img
                               src={item.imageUrl}
                               alt={item.headline}
-                              loading={idx < 3 ? "eager" : "lazy"}
+                              width={640}
+                              height={360}
+                              loading={idx < 8 ? "eager" : "lazy"}
                               decoding="async"
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                               onError={(e) => {
@@ -1008,7 +1012,7 @@ export const Intelligence: React.FC = () => {
                                 <div className="flex flex-wrap items-center gap-2">
                                   {renderImpactBadge(item.impact)}
                                   <span className="rounded-md border border-white/[0.08] bg-[#05070B] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
-                                    {item.category.replace("_", " ")}
+                                    {(item.category || "macro").replace(/_/g, " ")}
                                   </span>
                                   <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
                                     {formatRelativeOrDate(item.timestamp)}
@@ -1022,7 +1026,7 @@ export const Intelligence: React.FC = () => {
                                 state={{ article: item }}
                                 className="block"
                               >
-                                <h3 className="text-lg font-bold leading-[1.3] text-[#F8FAFC] transition group-hover:text-[#E6C25A]">
+                                <h3 className="text-lg font-bold leading-[1.3] text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)]">
                                   {item.headline}
                                 </h3>
                               </Link>
@@ -1037,7 +1041,7 @@ export const Intelligence: React.FC = () => {
                                 <Link
                                   to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                                   state={{ article: item }}
-                                  className="inline-flex min-h-[32px] items-center gap-1 text-xs font-bold text-[#D4AF37] hover:text-[#E6C25A] hover:underline"
+                                  className="inline-flex min-h-[32px] items-center gap-1 text-xs font-bold text-[#D4AF37] hover:text-[var(--fi-gold)] hover:underline"
                                 >
                                   <span>
                                     {item.wordCount && item.wordCount >= 900
@@ -1051,7 +1055,7 @@ export const Intelligence: React.FC = () => {
                                   headline={item.headline}
                                   summary={item.summary}
                                   category={item.category}
-                                  currency={item.primarySymbol || item.relatedSymbols[0] || "USD"}
+                                  currency={item.primarySymbol || (Array.isArray(item.relatedSymbols) ? item.relatedSymbols[0] : undefined) || "USD"}
                                   impact={item.impact}
                                   publishedAt={item.timestamp}
                                   sourceName="IFXTrades Market Desk"
@@ -1082,7 +1086,7 @@ export const Intelligence: React.FC = () => {
                     type="button"
                     disabled={loadingMore}
                     onClick={() => void fetchNews(activeFilter, windowMode, searchQuery, offset, true)}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#0B101B] px-6 py-2.5 font-mono text-xs font-bold text-[#F8FAFC] tabular-nums transition hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#05070B] disabled:opacity-50"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#D4AF37]/55 bg-[#0B101B] px-6 py-2.5 font-mono text-xs font-bold text-[#F8FAFC] tabular-nums transition hover:border-[#D4AF37] hover:text-[var(--fi-gold)] disabled:opacity-50"
                   >
                     <Archive className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
                     <span>
@@ -1121,13 +1125,13 @@ export const Intelligence: React.FC = () => {
                       </button>
                       <Link
                         to="/calendar"
-                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A]"
+                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-gold)]"
                       >
                         Economic Calendar
                       </Link>
                       <Link
                         to="/blog"
-                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A]"
+                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/60 hover:text-[var(--fi-gold)]"
                       >
                         Research Archive
                       </Link>
@@ -1157,7 +1161,10 @@ export const Intelligence: React.FC = () => {
                               <img
                                 src={fb.imageUrl}
                                 alt={fb.headline}
-                                loading="lazy"
+                                width={640}
+                                height={360}
+                                loading="eager"
+                                decoding="async"
                                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                 onError={(e) => {
                                   const target = e.currentTarget;
@@ -1172,7 +1179,7 @@ export const Intelligence: React.FC = () => {
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="rounded bg-[#05070B] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#38BDF8]">
-                                  {fb.category.replace("_", " ")}
+                                  {(fb.category || "macro").replace(/_/g, " ")}
                                 </span>
                                 {renderImpactBadge(fb.impact)}
                               </div>
@@ -1181,7 +1188,7 @@ export const Intelligence: React.FC = () => {
                                 state={{ article: fb }}
                                 className="block"
                               >
-                                <h4 className="text-sm font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#E6C25A]">
+                                <h4 className="text-sm font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[var(--fi-gold)]">
                                   {fb.headline}
                                 </h4>
                               </Link>
@@ -1217,59 +1224,65 @@ export const Intelligence: React.FC = () => {
                       Upcoming Releases
                     </h2>
                   </div>
-                  <Link to="/calendar" className="text-xs font-semibold text-[#D4AF37] hover:text-[#E6C25A] hover:underline">
+                  <Link to="/calendar" className="text-xs font-semibold text-[#D4AF37] hover:text-[var(--fi-gold)] hover:underline">
                     Full Calendar &rarr;
                   </Link>
                 </div>
 
                 {upcomingEvents.length > 0 ? (
                   <div className="divide-y divide-white/[0.08]">
-                    {upcomingEvents.map((ev) => (
-                      <div key={ev.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded border border-white/[0.10] bg-[#05070B] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC]">
-                              {ev.currency}
-                            </span>
-                            <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                                ev.impact === "high"
-                                  ? "bg-rose-500/15 text-rose-300"
-                                  : ev.impact === "medium"
-                                  ? "bg-amber-500/15 text-amber-300"
-                                  : "bg-[#38BDF8]/15 text-[#38BDF8]"
-                              }`}
-                            >
-                              {ev.impact}
+                    {upcomingEvents.map((ev) => {
+                      const schedDate = new Date(ev.scheduledAt);
+                      const timeText = Number.isNaN(schedDate.getTime())
+                        ? "Scheduled"
+                        : schedDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      return (
+                        <div key={ev.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded border border-white/[0.10] bg-[#05070B] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC]">
+                                {ev.currency}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                                  ev.impact === "high"
+                                    ? "bg-rose-600 text-white"
+                                    : ev.impact === "medium"
+                                    ? "bg-[#D4AF37]/15 text-[#D4AF37]"
+                                    : "bg-[#38BDF8]/15 text-[#38BDF8]"
+                                }`}
+                              >
+                                {ev.impact}
+                              </span>
+                            </div>
+                            <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+                              {timeText}
                             </span>
                           </div>
-                          <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
-                            {new Date(ev.scheduledAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                          </span>
-                        </div>
 
-                        <p className="text-xs font-semibold leading-snug text-[#F8FAFC]">{ev.title}</p>
+                          <p className="text-xs font-semibold leading-snug text-[#F8FAFC]">{ev.title}</p>
 
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-3 font-mono text-[11px] text-[#D1D5DB] tabular-nums">
-                            <span>Fcst: {ev.forecast || " - "}</span>
-                            <span className="text-[#9CA3AF]">Prev: {ev.previous || " - "}</span>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-3 font-mono text-[11px] text-[#D1D5DB] tabular-nums">
+                              <span>Fcst: {ev.forecast || " - "}</span>
+                              <span className="text-[#9CA3AF]">Prev: {ev.previous || " - "}</span>
+                            </div>
+                            <ExplainWithAiButton
+                              title={ev.title}
+                              eventName={ev.title}
+                              currency={ev.currency}
+                              impact={ev.impact}
+                              forecast={ev.forecast}
+                              previous={ev.previous}
+                              actual={ev.actual}
+                              scheduledTime={ev.scheduledAt}
+                              label="Scenario Brief"
+                              size="xs"
+                            />
                           </div>
-                          <ExplainWithAiButton
-                            title={ev.title}
-                            eventName={ev.title}
-                            currency={ev.currency}
-                            impact={ev.impact}
-                            forecast={ev.forecast}
-                            previous={ev.previous}
-                            actual={ev.actual}
-                            scheduledTime={ev.scheduledAt}
-                            label="Scenario Brief"
-                            size="xs"
-                          />
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-xs leading-relaxed text-[#D1D5DB]">
@@ -1299,7 +1312,7 @@ export const Intelligence: React.FC = () => {
                 </p>
                 <Link
                   to="/blog"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37] hover:text-[#E6C25A] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37] hover:text-[var(--fi-gold)] hover:underline"
                 >
                   <span>Open Research Hub</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

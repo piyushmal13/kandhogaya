@@ -3,32 +3,25 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 export type ThemeMode = "system" | "obsidian" | "pearl";
 export type ResolvedTheme = "obsidian" | "pearl";
 
-interface ThemeContextValue {
+export interface ThemeContextValue {
   mode: ThemeMode;
   resolvedTheme: ResolvedTheme;
+  theme: ResolvedTheme;
   setMode: (next: ThemeMode) => void;
+  setTheme: (next: ThemeMode) => void;
   cycleMode: () => void;
 }
 
-const THEME_STORAGE_KEY = "ifx_theme_mode";
+const STALE_THEME_KEYS = ["ifx_theme_mode", "ifx_theme_v1"] as const;
 
 const ThemeContext = createContext<ThemeContextValue>({
   mode: "system",
   resolvedTheme: "obsidian",
+  theme: "obsidian",
   setMode: () => {},
+  setTheme: () => {},
   cycleMode: () => {},
 });
-
-function readStoredMode(): ThemeMode {
-  if (typeof window === "undefined") return "system";
-  try {
-    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === "obsidian" || raw === "pearl" || raw === "system") return raw;
-  } catch {
-    // ignore storage errors
-  }
-  return "system";
-}
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -41,17 +34,24 @@ function applyThemeToDom(resolved: ResolvedTheme) {
   if (typeof document === "undefined") return;
   document.documentElement.setAttribute("data-theme", resolved);
   document.documentElement.style.colorScheme = resolved === "obsidian" ? "dark" : "light";
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const themeMeta = document.querySelector('meta[name="theme-color"]:not([media])');
   if (themeMeta) {
     themeMeta.setAttribute("content", resolved === "obsidian" ? "#05070B" : "#F5F7FB");
   }
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [mode, setModeState] = useState<ThemeMode>(() => readStoredMode());
-  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => getSystemTheme());
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => getSystemTheme());
 
-  const resolvedTheme: ResolvedTheme = mode === "system" ? systemTheme : mode;
+  useEffect(() => {
+    try {
+      for (const key of STALE_THEME_KEYS) {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     applyThemeToDom(resolvedTheme);
@@ -61,9 +61,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = (ev: MediaQueryListEvent) => {
-      setSystemTheme(ev.matches ? "obsidian" : "pearl");
+      setResolvedTheme(ev.matches ? "obsidian" : "pearl");
     };
-    setSystemTheme(mq.matches ? "obsidian" : "pearl");
+    setResolvedTheme(mq.matches ? "obsidian" : "pearl");
     if (typeof mq.addEventListener === "function") {
       mq.addEventListener("change", handleChange);
       return () => mq.removeEventListener("change", handleChange);
@@ -72,22 +72,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => mq.removeListener(handleChange);
   }, []);
 
-  const setMode = useCallback((next: ThemeMode) => {
-    setModeState(next);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+  // Theme stays locked to device OS dark/light preference.
+  const noopSetMode = useCallback((_next: ThemeMode) => {}, []);
+  const noopCycleMode = useCallback(() => {}, []);
 
-  const cycleMode = useCallback(() => {
-    setMode(mode === "system" ? "obsidian" : mode === "obsidian" ? "pearl" : "system");
-  }, [mode, setMode]);
-
-  const value = useMemo(
-    () => ({ mode, resolvedTheme, setMode, cycleMode }),
-    [mode, resolvedTheme, setMode, cycleMode]
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      mode: "system",
+      resolvedTheme,
+      theme: resolvedTheme,
+      setMode: noopSetMode,
+      setTheme: noopSetMode,
+      cycleMode: noopCycleMode,
+    }),
+    [resolvedTheme, noopSetMode, noopCycleMode]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
