@@ -10380,7 +10380,7 @@ var IGNORED_IMAGE_SUBSTRINGS = [
 function normalizeApostrophes(text2) {
   return text2.replace(/[\u2018\u2019\u02BC\u0060\u00B4]/g, "'");
 }
-var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|dear abby|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating|dating app|tinder|bumble|hinge|relationship advice|love life|murdered|homicide|shooting at|shot at|stabbed|serial killer|true crime|violent crime|robbery at|carjacking|kidnapped|celebrity|celebrities|tabloid|paparazzi|gossip|red carpet|kardashian|real housewives|bachelor|bachelorette|love island|reality tv|reality show|american idol|survivor|big brother|dancing with the stars|horoscope|astrology|zodiac|recipe|recipes|cooking|air fryer|cocktail|restaurant review|food trend|premier league|champions league|championship league|bundesliga|serie a|la liga|ligue 1|world cup|uefa|fifa|nfl|nba|wnba|mlb|nhl|ncaa|ipl|cricket|formula 1|f1 race|ufc|boxing match|wimbledon|pga tour|olympics|playoffs|touchdown|quarterback|bollywood|hollywood|oscars|academy awards|golden globes|grammy|emmy|bafta|met gala|cannes|movie trailer|official trailer|teaser trailer|box office|top \d+ movies|top \d+ shows|netflix|disney\+|hulu|prime video|apple tv\+|streaming show|season finale|episode recap|album review|concert tour|fashion week|runway|beauty|skincare|makeup|hairstyle|weight loss|diet plan|workout routine|video game|gaming deal|real estate listing|dream home|home decor|interior design|travel destination|beach resort|vacation deal|hotel deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
+var OFF_TOPIC_NEWS_REGEX = /\b(explosion at|car bomb|bomb attack|bombing|bombed|suicide (?:attack|bomb|bomber)|terror(?:ist|ism)? attack|militant(?:s)?|insurgent(?:s)?|gunmen|hostage|airstrike|shelling|massacre|gold mine attack|miners? killed|miners? trapped|killed in (?:attack|blast|crash|shooting)|plane crash|train derail|fatal crash|wildfire|earthquake kills|school in|flogging of|buying a new (?:bmw|car|truck|suv|vehicle)|i'm in my \d+s|i am in my \d+s|my (?:husband|wife|partner|spouse|dad|mom|mother|father|sister|brother)|housing cost|moneyist|dear penny|dear abby|social security benefit|student loan|credit card debt|car payment|renting vs buying|dating|dating app|tinder|bumble|hinge|relationship advice|love life|murdered|homicide|shooting at|shot at|stabbed|serial killer|true crime|violent crime|robbery at|carjacking|kidnapped|celebrity|celebrities|tabloid|paparazzi|gossip|red carpet|kardashian|real housewives|bachelor|bachelorette|love island|reality tv|reality show|american idol|survivor|big brother|dancing with the stars|horoscope|astrology|zodiac|recipe|recipes|cooking|air fryer|cocktail|restaurant review|food trend|premier league|champions league|championship league|bundesliga|serie a|la liga|ligue 1|world cup|uefa|fifa|nfl|nba|wnba|mlb|nhl|ncaa|ipl|cricket|formula 1|f1 race|ufc|boxing match|wimbledon|pga tour|olympics|playoffs|touchdown|quarterback|bollywood|hollywood|oscars|academy awards|golden globes|grammy|emmy|bafta|met gala|cannes|movie trailer|official trailer|teaser trailer|box office|top \d+ movies|top \d+ shows|netflix|disney\+|hulu|prime video|apple tv\+|streaming show|season finale|episode recap|album review|concert tour|fashion week|runway|beauty|skincare|makeup|hairstyle|weight loss|diet plan|workout routine|video game|gaming deal|real estate listing|dream home|home decor|interior design|travel destination|beach resort|vacation deal|hotel deal|luxury yacht|celebrity home|millionaire lifestyle|retirement plan for fun)\b/i;
 var MARKET_RELEVANCE_REGEX = /\b(fx|forex|currency|currencies|exchange rate|dollar|dxy|usd|eur|euro|eurozone|gbp|pound|sterling|yen|jpy|aud|aussie|cad|loonie|chf|franc|nzd|cnh|cny|yuan|gold|xau|xauusd|silver|xag|bullion|copper|platinum|oil|crude|brent|wti|opec|natural gas|lng|commodity|commodities|fed|fomc|powell|ecb|lagarde|boe|bailey|boj|ueda|rba|bullock|boc|macklem|snb|pboc|bis|imf|central bank|monetary policy|policy rate|interest rate|rate hike|rate cut|rate decision|basis points|bps|hawkish|dovish|quantitative tightening|quantitative easing|balance sheet|inflation|deflation|stagflation|cpi|ppi|pce|gdp|payroll|payrolls|nfp|unemployment|jobless|jobs report|pmi|ism|retail sales|yield|yields|treasury|treasuries|bond|bonds|bund|gilt|jgb|credit spread|sovereign debt|fiscal|deficit|stocks|equities|s&p|spx|nasdaq|ndx|dow|russell|dax|ftse|nikkei|hang seng|stoxx|vix|earnings|guidance|semiconductor|bitcoin|btc|ethereum|eth|solana|sol|ripple|xrp|crypto|cryptocurrency|blockchain|defi|binance|coinbase|stablecoin|tether|usdt|usdc|etf|sec|cftc|fca|esma|mica|regulation|regulatory|tariff|tariffs|sanctions|trade balance|liquidity|volatility|market|markets|economy|economic|financial|bank|banking)\b/i;
 function isMarketRelevantStory(headline, summary, _sourceName = "") {
   const combined = normalizeApostrophes(`${headline} ${summary}`);
@@ -16113,8 +16113,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     />\r
     <meta name="author" content="IFXTrades" />\r
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F6FB" />\r
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090F1E" />\r
+    <meta name="theme-color" content="#05070B" />\r
     <meta name="apple-mobile-web-app-capable" content="yes" />\r
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\r
     <meta name="apple-mobile-web-app-title" content="IFX Tradebook" />\r
@@ -16298,11 +16297,8 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       (function () {\r
         try {\r
           window.localStorage.removeItem("ifx_theme_v1");\r
-          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;\r
-          document.documentElement.setAttribute("data-theme", dark ? "obsidian" : "pearl");\r
-        } catch (_) {\r
-          document.documentElement.setAttribute("data-theme", "pearl");\r
-        }\r
+        } catch (_) {}\r
+        document.documentElement.setAttribute("data-theme", "obsidian");\r
       })();\r
     </script>\r
     <style id="ifx-critical-paint">
@@ -16311,14 +16307,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Cf2NNknN.js"></script>
+    <script type="module" crossorigin src="/assets/index-CbenjZKb.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CpNkBwsX.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-LNslds0-.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CKcIeAkH.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-pVTYRsM_.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -23351,8 +23347,9 @@ function applyCors(req, res, next) {
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Content-Type, Authorization, x-admin-key, x-request-id, x-cron-secret"
+      "Content-Type, Authorization, apikey, x-client-info, x-supabase-api-version, prefer, range, x-admin-key, x-request-id, x-cron-secret, x-ifx-sync-token, x-sync-token"
     );
+    res.setHeader("Access-Control-Expose-Headers", "content-range, x-total-count");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
   if (req.method === "OPTIONS") {

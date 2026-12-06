@@ -82,7 +82,7 @@ const MobileBottomDock: React.FC = () => {
   return (
     <nav
       aria-label="Quick mobile dock"
-      className="fi-mobile-dock fixed bottom-0 inset-x-0 z-40 flex h-14 items-center justify-around border-t border-slate-200/90 bg-white/95 px-2 shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur-xl md:hidden"
+      className="fi-mobile-dock fixed bottom-0 inset-x-0 z-40 flex h-14 items-center justify-around border-t border-[#D4AF37]/25 bg-[#06080D]/95 px-2 shadow-[0_-8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl md:hidden"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -93,7 +93,7 @@ const MobileBottomDock: React.FC = () => {
             to={item.to}
             aria-current={active ? "page" : undefined}
             className={`flex min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg py-1 transition-colors ${
-              active ? "text-[#B48216]" : "text-[#475569] hover:text-[#0F172A]"
+              active ? "text-[#D4AF37]" : "text-[#CBD5E1] hover:text-[#F8FAFC]"
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -116,25 +116,15 @@ interface EmergencyBannerState {
 
 export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   const host = typeof window !== "undefined" ? window.location.hostname : "";
-  const shouldLoadSpeedInsights =
-    host === "ifxtrades.com" || host === "www.ifxtrades.com" || host.endsWith(".vercel.app");
+  const shouldLoadSpeedInsights = host.endsWith(".vercel.app");
 
   const [emergencyBanner, setEmergencyBanner] = useState<EmergencyBannerState | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-      document.documentElement.setAttribute("data-theme", "pearl");
-      return;
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", "obsidian");
     }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = (matches: boolean) => {
-      document.documentElement.setAttribute("data-theme", matches ? "obsidian" : "pearl");
-    };
-    sync(mq.matches);
-    const listener = (event: MediaQueryListEvent) => sync(event.matches);
-    mq.addEventListener("change", listener);
-    return () => mq.removeEventListener("change", listener);
   }, []);
 
   useEffect(() => {

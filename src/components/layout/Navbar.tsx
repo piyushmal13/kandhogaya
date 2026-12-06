@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { name: "Tradebook", tKey: "nav_tradebook", path: "/journal" },
   { name: "Calculators", tKey: "nav_calculators", path: "/calculators" },
   { name: "Algos", tKey: "nav_algos", path: "/algorithms" },
-  { name: "Academy", tKey: "nav_research", path: "/academy" },
+  { name: "Courses", tKey: "nav_academy", path: "/academy" },
   { name: "Webinars", tKey: "nav_webinars", path: "/webinars" },
   { name: "Pricing", tKey: "nav_pricing", path: "/pricing" },
 ];
@@ -42,18 +42,18 @@ export const Navbar: React.FC = () => {
     <header
       className={`fi-navbar fixed inset-x-0 z-40 border-b transition-[top,background-color,border-color] duration-200 ${
         scrolled
-          ? "top-0 bg-[#06080D]/95 border-[#D4AF37]/25 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl"
-          : "top-8 bg-[#06080D]/90 border-white/10 backdrop-blur-lg"
+          ? "top-0 bg-[#05070B]/95 border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+          : "top-8 bg-[#05070B]/90 border-white/[0.07] backdrop-blur-lg"
       }`}
     >
-      <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex h-[64px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center">
           <span className="text-lg font-extrabold tracking-[-0.03em] text-[#F8FAFC]">
             IFX<span className="text-[#D4AF37]">Trades</span>
           </span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-0.5" aria-label="Main navigation">
+        <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
           {NAV_LINKS.map((item) => {
             const active =
               location.pathname === item.path ||
@@ -72,10 +72,10 @@ export const Navbar: React.FC = () => {
                 key={item.path}
                 to={item.path}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors whitespace-nowrap ${
+                className={`rounded-full px-3 py-1.5 text-[13.5px] font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? "bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/50"
-                    : "text-[#CBD5E1] hover:bg-white/10 hover:text-[#F8FAFC]"
+                    ? "bg-[#D4AF37]/15 text-[#F3DC8E] border border-[#D4AF37]/45"
+                    : "text-[#D1D5DB] hover:bg-white/[0.06] hover:text-[#F8FAFC]"
                 }`}
               >
                 {displayLabel}
@@ -84,31 +84,31 @@ export const Navbar: React.FC = () => {
           })}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2">
-          <div className="inline-flex h-9 items-center gap-1 rounded-full border border-white/15 bg-[#0D121D] px-2.5 text-xs font-semibold text-[#F8FAFC]">
+        <div className="hidden lg:flex shrink-0 items-center gap-2">
+          <div className="inline-flex h-9 items-center gap-1 rounded-full border border-white/10 bg-[#0B101B] px-2.5 text-xs font-medium text-[#F8FAFC]">
             <Globe className="h-3.5 w-3.5 text-[#D4AF37]" />
             <select
               aria-label="Select language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-              className="bg-transparent text-xs font-semibold text-[#F8FAFC] focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs font-medium text-[#F8FAFC] focus:outline-none cursor-pointer"
             >
-              <option value="en" className="bg-[#0D121D] text-[#F8FAFC]">EN</option>
-              <option value="ar" className="bg-[#0D121D] text-[#F8FAFC]">AR</option>
-              <option value="zh-hans" className="bg-[#0D121D] text-[#F8FAFC]">中文</option>
-              <option value="de" className="bg-[#0D121D] text-[#F8FAFC]">DE</option>
-              <option value="fr" className="bg-[#0D121D] text-[#F8FAFC]">FR</option>
-              <option value="es" className="bg-[#0D121D] text-[#F8FAFC]">ES</option>
-              <option value="hi" className="bg-[#0D121D] text-[#F8FAFC]">HI</option>
+              <option value="en" className="bg-[#0B101B] text-[#F8FAFC]">EN</option>
+              <option value="ar" className="bg-[#0B101B] text-[#F8FAFC]">AR</option>
+              <option value="zh-hans" className="bg-[#0B101B] text-[#F8FAFC]">中文</option>
+              <option value="de" className="bg-[#0B101B] text-[#F8FAFC]">DE</option>
+              <option value="fr" className="bg-[#0B101B] text-[#F8FAFC]">FR</option>
+              <option value="es" className="bg-[#0B101B] text-[#F8FAFC]">ES</option>
+              <option value="hi" className="bg-[#0B101B] text-[#F8FAFC]">HI</option>
             </select>
           </div>
           <Link
             to="/search"
             aria-label="Search IFXTrades"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#0D121D] px-3.5 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/60 hover:bg-white/10 transition"
+            className="inline-flex h-9 w-9 xl:w-auto items-center justify-center gap-1.5 rounded-full border border-white/10 bg-[#0B101B] xl:px-3.5 text-xs font-medium text-[#F8FAFC] hover:border-[#D4AF37]/50 hover:bg-white/[0.06] transition"
           >
             <Search className="h-3.5 w-3.5 text-[#D4AF37]" />
-            <span>Search</span>
+            <span className="hidden xl:inline">Search</span>
           </Link>
           {user ? (
             <>

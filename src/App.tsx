@@ -208,20 +208,13 @@ export default function App() {
     void hydrateSiteTrackingFromConfig();
     void import("./lib/webMcp").then(({ registerWebMcpTools }) => registerWebMcpTools());
 
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    if (typeof window === "undefined") return;
     try {
       window.localStorage.removeItem("ifx_theme_v1");
     } catch {
       // ignore storage errors
     }
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const syncTheme = (matches: boolean) => {
-      document.documentElement.setAttribute("data-theme", matches ? "obsidian" : "pearl");
-    };
-    syncTheme(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => syncTheme(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    document.documentElement.setAttribute("data-theme", "obsidian");
   }, []);
 
   return (

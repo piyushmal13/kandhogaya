@@ -289,79 +289,79 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             HERO: DUAL CLIENT FUNNEL + INTERACTIVE MT5 TRADEBOOK PRO SHOWCASE
            ===================================================================== */}
-        <section className="border-b border-white/[0.10] bg-transparent">
-          <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-7 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-10 lg:px-10 lg:py-12">
-            {/* Left Column: Clear Positioning, Audience Flow Switcher & Webinar Spotlight */}
+        <section className="border-b border-white/[0.08] bg-transparent">
+          <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:items-start lg:gap-12 lg:px-10 lg:py-14">
+            {/* Left Column: Clear Positioning, Capabilities Strip & Webinar Spotlight */}
             <div className="flex flex-col justify-between gap-8">
               <div className="space-y-5">
-                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  {language === "en" ? cms.hero_eyebrow : t("badge_research")} | Est. 2018
-                </div>
+                <p className="text-xs font-medium tracking-wide text-[#D4AF37]">
+                  {language === "en" ? `${cms.hero_eyebrow} · Est. 2018` : `${t("badge_research")} · Est. 2018`}
+                </p>
 
-                <h1 className="max-w-xl text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[44px]">
+                <h1 className="max-w-xl text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[46px]">
                   {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
                 </h1>
-                <p className="max-w-lg text-[15px] leading-relaxed text-[#CBD5E1]">
+                <p className="max-w-lg text-[15px] leading-relaxed text-[#D1D5DB]">
                   {language === "en" ? cms.hero_subtitle : t("hero_sub")}
                 </p>
-                <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center">
+                <div className="grid grid-cols-1 gap-3 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <Link
                     to={isProMember ? "/journal" : cms.primary_cta_url}
-                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.28)] transition hover:brightness-105"
+                    className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F3DC8E] via-[#D4AF37] to-[#C2972B] px-6 text-sm font-semibold text-[#05070B] shadow-[0_10px_28px_rgba(212,175,55,0.24)] transition hover:brightness-105"
                   >
-                    {isProMember ? "Open Tradebook Pro" : language === "en" ? cms.primary_cta_label : t("cta_request")} <ArrowRight className="h-3.5 w-3.5" />
+                    {isProMember ? "Open Tradebook Pro" : language === "en" ? cms.primary_cta_label : t("cta_request")} <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to={cms.secondary_cta_url}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#121D34]/90 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-100 transition hover:border-[#D4AF37]/60"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
                   >
-                    {language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    {language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-4 w-4 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/calendar"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#121D34]/90 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-100 transition hover:border-[#D4AF37]/60"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
                   >
-                    <CalendarDays className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    <CalendarDays className="h-4 w-4 text-[#D4AF37]" />
                     Economic Calendar
                   </Link>
                 </div>
 
-                {/* Clear Visual 3-Step Trader Architecture Explainer */}
-                <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-3">
+                {/* Hairline Architectural Workflow Strip */}
+                <div className="grid grid-cols-1 gap-4 border-t border-white/[0.08] pt-5 sm:grid-cols-3 sm:gap-0">
                   <Link
                     to="/journal"
-                    className="group rounded-xl border border-white/10 bg-[#0D121D] p-3 transition hover:border-[#D4AF37]/50"
+                    className="group sm:pr-5 transition-colors"
                   >
-                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-[#D4AF37]">
-                      <span>01 · Connect Desk</span>
-                      <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#D4AF37]">
+                      <span>MT5 &amp; Tradebook</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
-                    <p className="mt-1 text-xs font-medium text-slate-200 leading-snug">
-                      Sync MT5 or log FX, Gold &amp; Crypto Perps fills in seconds.
+                    <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
+                      Read-only sync &amp; instant FX, Gold &amp; Crypto logging.
                     </p>
                   </Link>
                   <Link
                     to="/calculators/crypto"
-                    className="group rounded-xl border border-white/10 bg-[#0D121D] p-3 transition hover:border-[#D4AF37]/50"
+                    className="group sm:border-l sm:border-white/[0.08] sm:px-5 transition-colors"
                   >
-                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-[#38BDF8]">
-                      <span>02 · Size &amp; Audit</span>
-                      <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                    <div className="flex items-center justify-between text-xs font-semibold text-[#38BDF8]">
+                      <span>Pre-Trade Risk Audit</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
-                    <p className="mt-1 text-xs font-medium text-slate-200 leading-snug">
-                      Check exact lots, crypto liquidation &amp; prop DD rules pre-entry.
+                    <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
+                      Exact lot sizing, liquidation buffers &amp; drawdown gates.
                     </p>
                   </Link>
                   <Link
                     to="/intelligence"
-                    className="group rounded-xl border border-white/10 bg-[#0D121D] p-3 transition hover:border-[#D4AF37]/50"
+                    className="group sm:border-l sm:border-white/[0.08] sm:pl-5 transition-colors"
                   >
-                    <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-emerald-400">
-                      <span>03 · Execute Wire</span>
-                      <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                    <div className="flex items-center justify-between text-xs font-semibold text-emerald-400">
+                      <span>24/7 Macro Wire</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
-                    <p className="mt-1 text-xs font-medium text-slate-200 leading-snug">
-                      Trade CPI, FOMC &amp; BTC flows using live desk scenario tables.
+                    <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
+                      Live CPI, FOMC &amp; Gold flows with scenario tables.
                     </p>
                   </Link>
                 </div>
@@ -606,22 +606,22 @@ export const Home: React.FC = () => {
             SECTION 3: EDITORIAL MARKET INTELLIGENCE & DESK SCENARIO ENGINE
            ===================================================================== */}
         {cms.show_ai_briefings_block && (
-          <section className="border-b border-white/[0.10] bg-transparent px-4 py-10 sm:px-8 lg:px-10">
+          <section className="border-b border-white/[0.08] bg-transparent px-4 py-14 sm:px-8 lg:px-10">
             <div className="mx-auto max-w-[1440px] space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
-                  <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                    <Radio className="h-3.5 w-3.5" /> Macro Intelligence &amp; Desk Scenario Briefs
-                  </div>
-                  <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-3xl">
+                  <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
                     Real-time Gold, FX &amp; Macro Research Briefings
                   </h2>
+                  <p className="mt-1.5 text-sm text-[#D1D5DB]">
+                    Live institutional news wire with asset bias levels and high-impact macro scenarios.
+                  </p>
                 </div>
                 <Link
                   to="/intelligence"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D4AF37] hover:text-[#F3DC8E] transition-colors"
                 >
-                  Open Market Intelligence <ArrowRight className="h-3.5 w-3.5" />
+                  Open Market Intelligence <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
@@ -632,7 +632,7 @@ export const Home: React.FC = () => {
                       <Link
                         to={`/intelligence/${encodeURIComponent(leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="relative block aspect-video w-full overflow-hidden rounded-xl bg-[#0D121D]"
+                        className="relative block aspect-video w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B]"
                       >
                         <img
                           src={
@@ -653,19 +653,19 @@ export const Home: React.FC = () => {
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                       </Link>
-                      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#38BDF8] uppercase">
+                      <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-[#38BDF8]">
                         <span>{leadNews.category.replace("_", " ")}</span>
-                        <span> | </span>
+                        <span className="text-white/25">·</span>
                         <span>{leadNews.impact} IMPACT</span>
-                        <span> | </span>
+                        <span className="text-white/25">·</span>
                         <span className="text-[#D4AF37]">DESK SCENARIO READY</span>
                       </div>
                       <Link to={`/intelligence/${encodeURIComponent(leadNews.id)}`} state={{ article: leadNews }}>
-                        <h3 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug text-white group-hover:text-[#D4AF37]">
+                        <h3 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E] transition-colors">
                           {leadNews.headline}
                         </h3>
                       </Link>
-                      <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-slate-300">
+                      <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-[#D1D5DB]">
                         {leadNews.summary}
                       </p>
                     </div>
@@ -673,11 +673,11 @@ export const Home: React.FC = () => {
                       <Link
                         to={`/intelligence/${encodeURIComponent(leadNews.id)}`}
                         state={{ article: leadNews }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2 font-mono text-xs font-bold text-[#06080D] hover:bg-[#e6c86e]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-5 py-2.5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
                       >
                         Read Full Briefing <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
-                      <span className="font-mono text-xs text-slate-400">IFXTrades Market Desk</span>
+                      <span className="text-xs font-medium text-[#9CA3AF]">IFXTrades Market Desk</span>
                     </div>
                   </article>
 
@@ -704,17 +704,17 @@ export const Home: React.FC = () => {
                               item.headline
                             );
                           }}
-                          className="h-20 w-28 shrink-0 rounded-lg object-cover bg-[#0C1426]"
+                          className="h-20 w-28 shrink-0 rounded-xl border border-white/[0.08] object-cover bg-[#0B101B]"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="font-mono text-[10px] uppercase text-[#38BDF8]">
-                            {item.category.replace("_", " ")} | {item.impact}
+                          <div className="font-mono text-[10px] font-semibold uppercase tracking-wide text-[#38BDF8]">
+                            {item.category.replace("_", " ")} · {item.impact}
                           </div>
-                          <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
+                          <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E] transition-colors">
                             {item.headline}
                           </h3>
-                          <div className="mt-1 font-mono text-[10px] text-slate-500">
-                            Desk Scenario Brief &rarr;
+                          <div className="mt-1 text-xs font-medium text-[#9CA3AF]">
+                            Read scenario brief &rarr;
                           </div>
                         </div>
                       </Link>
@@ -722,10 +722,26 @@ export const Home: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="grid gap-4 md:grid-cols-4">
-                  {[0, 1, 2, 3].map((idx) => (
-                    <div key={idx} className="h-44 animate-pulse rounded-xl border border-white/10 bg-[#0D121D]" />
-                  ))}
+                <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 sm:flex-row sm:items-center">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/30 bg-[#05070B] text-[#D4AF37]">
+                      <Radio className="h-5 w-5 animate-pulse" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-semibold text-[#F8FAFC]">
+                        Syncing Live Gold, FX &amp; Central Bank Wire
+                      </h3>
+                      <p className="mt-0.5 text-sm text-[#D1D5DB]">
+                        Pulling latest verified headlines and real-time cover media from the IFXTrades desk feed.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    to="/intelligence"
+                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
+                  >
+                    Open Market Wire <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               )}
 
@@ -780,17 +796,17 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 6: RESEARCH & ACADEMY PLAYBOOKS
            ===================================================================== */}
-        <section className="border-b border-white/[0.10] bg-[#0B1427]/55 px-4 py-10 sm:px-8 lg:px-10">
+        <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-14 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-              <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-                Research &amp; Quantitative Playbooks
+              <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
+                Quantitative Courses &amp; Playbooks
               </h2>
               <Link
                 to="/academy#research-briefs"
-                className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D4AF37] hover:text-[#F3DC8E] transition-colors"
               >
-                Open Research &amp; Academy <ArrowRight className="h-3.5 w-3.5" />
+                Open Courses Hub <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
@@ -837,28 +853,25 @@ export const Home: React.FC = () => {
         {/* =====================================================================
             SECTION 7: COMPACT STRATEGY INTAKE FORM
            ===================================================================== */}
-        <section id="project-review" className="bg-transparent px-4 py-10 sm:px-8 lg:px-10">
-          <div className="mx-auto grid max-w-[1440px] gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+        <section id="project-review" className="bg-transparent px-4 py-14 sm:px-8 lg:px-10">
+          <div className="mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="space-y-4">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                Bespoke Algo Engineering
-              </div>
-              <h2 className="text-xl font-bold tracking-tight text-white sm:text-3xl">
+              <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
                 Custom MQL4, MQL5, Python &amp; Pine systems.
               </h2>
-              <p className="text-xs sm:text-sm leading-6 text-slate-400">
-                Explicit rule engineering with full source code handover.
+              <p className="text-sm leading-6 text-[#D1D5DB]">
+                Explicit rule engineering built to your exact execution constraints, delivered with documented source code.
               </p>
 
               <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
                 {CUSTOM_ALGO_STEPS.map((step) => (
-                  <div key={step.n} className="flex items-baseline gap-3 py-2.5">
-                    <span className="font-mono text-[10px] font-bold text-[#D4AF37] shrink-0">
+                  <div key={step.n} className="flex items-baseline gap-3 py-3">
+                    <span className="font-mono text-xs font-semibold text-[#D4AF37] tabular-nums shrink-0">
                       {step.n}
                     </span>
-                    <div className="text-xs">
-                      <span className="font-semibold text-white">{step.title}</span>
-                      <span className="text-slate-400"> - {step.detail}</span>
+                    <div className="text-sm">
+                      <span className="font-semibold text-[#F8FAFC]">{step.title}</span>
+                      <span className="text-[#D1D5DB]"> — {step.detail}</span>
                     </div>
                   </div>
                 ))}

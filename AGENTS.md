@@ -31,12 +31,12 @@ Never market or mention "get-rich-quick" black-box proprietary trading bots:
 
 ---
 
-## 4. Visual Design System (Quiet Luxury Obsidian & Champagne Gold)
-- **Primary Background:** `#06080D` (Deep Obsidian Black)
-- **Elevated Surfaces / Bento Cards:** `#0D121D` (Deep Navy Slate) with `1px solid rgba(212, 175, 55, 0.25)` borders and subtle champagne gold glow.
-- **Primary Accent / CTAs:** `#D4AF37` (Metallic Champagne Gold) with `#06080D` high-contrast dark text on primary buttons.
-- **Telemetry / Data Accents:** `#38BDF8` (Crisp Ice Blue) & `#10B981` (Emerald for verified/safe telemetry).
-- **Typography:** `#F8FAFC` (Pure Alabaster White) for headings, `#CBD5E1` (Crisp Silver) for body text. Zero low-contrast gray text.
+## 4. Visual Design System (Sovereign Carbon Obsidian & Champagne Gold)
+- **Primary Canvas:** `#05070B` (Deep Carbon Obsidian — calm, glare-free institutional matte backdrop with zero noisy graph-grid clutter)
+- **Elevated Architectural Surfaces:** `#0B101B` (Matte Slate Vault) with crisp `1px solid rgba(255, 255, 255, 0.08)` hairline separation and interactive `rgba(212, 175, 55, 0.45)` champagne focus states
+- **Primary Accent / CTAs:** `#D4AF37` to `#E6C25A` (Satin Champagne Gold) with `#05070B` high-contrast ink on primary buttons
+- **Telemetry / Data Accents:** `#38BDF8` (Crisp Ice Blue) & `#10B981` (Emerald for verified telemetry), with `tabular-nums` reserved strictly for numeric data, pricing, and countdowns
+- **Typography Hierarchy:** `#F8FAFC` (Alabaster White) headings (`Plus Jakarta Sans`), `#D1D5DB` (High-Contrast Platinum Silver) body copy (`>= 4.5:1` contrast). Clean human scannability without decorative uppercase monospace noise or empty box clutter.
 
 ---
 

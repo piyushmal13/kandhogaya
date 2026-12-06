@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
 /* ── IFX Trades: Input Snap (mechanical switch feel) ── */
-/* Targets all form controls for instant, snappy feedback */
+/* Targets interactive controls without triggering layout transitions */
 input, textarea, select, button {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
 input:focus, textarea:focus, select:focus {
   outline: 2px solid rgba(212,175,55,0.65);
@@ -327,55 +330,56 @@ body {
     100% { transform: translateX(100%); }
   }
 
-  /* ── Gradient text helpers ── */
+  /* ── Gradient text helpers (Obsidian & Champagne Gold) ── */
   .text-gradient-emerald {
-    background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+    background: linear-gradient(135deg, #10B981, #D4AF37);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .text-gradient-gold {
-    background: linear-gradient(135deg, #EAF2F8, #00A3FF, #005FB3);
+    background: linear-gradient(135deg, #F8FAFC, #D4AF37, #E6C86E);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
   .text-gradient-hero {
-    background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 50%, #EC4899 100%);
+    background: linear-gradient(110deg, #F8FAFC 0%, #D4AF37 58%, #F3DC8E 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
-  /* ── Neon glow button helpers ── */
+  /* ── Institutional gold glow button helpers ── */
   .neon-glow-emerald {
-    box-shadow: 0 0 20px rgba(59,130,246,0.25),
-                0 0 40px rgba(59,130,246,0.12),
-                inset 0 1px 0 rgba(255,255,255,0.15);
+    box-shadow: 0 0 20px rgba(212,175,55,0.22),
+                0 0 40px rgba(212,175,55,0.1),
+                inset 0 1px 0 rgba(255,255,255,0.12);
   }
   .neon-glow-emerald:hover {
-    box-shadow: 0 0 40px rgba(59,130,246,0.45),
-                0 0 80px rgba(59,130,246,0.2),
-                inset 0 1px 0 rgba(255,255,255,0.2);
+    box-shadow: 0 0 36px rgba(212,175,55,0.38),
+                0 0 70px rgba(212,175,55,0.16),
+                inset 0 1px 0 rgba(255,255,255,0.18);
   }
 
-  /* ── Site pill / badge (Institutional Vault Style) ── */
+  /* ── Site pill / badge (Obsidian & Champagne Gold Vault Style) ── */
   .site-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.75rem;
     padding: 0.625rem 1.5rem;
-    border-radius: 4px;
-    background: #fef9ec;
-    border: 1px solid rgba(124, 88, 6, 0.25);
-    box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.08);
-    color: #7c5806;
+    border-radius: 9999px;
+    background: rgba(212, 175, 55, 0.1);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    box-shadow: 0 8px 20px -8px rgba(6, 8, 13, 0.55);
+    color: #F3DC8E;
     font-family: var(--font-mono);
-    font-size: 0.6rem;
+    font-size: 0.625rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.3em;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    letter-spacing: 0.25em;
+    transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
   }
@@ -655,99 +659,47 @@ body {
   }
 }
 
-/* IFXTrades Unified Fintech Design System — Pearl Platinum (Default) & Obsidian Desk */
+/* IFXTrades Institutional Design System — Quiet Luxury Obsidian (#06080D) & Champagne Gold (#D4AF37) */
 :root,
-html[data-theme="pearl"] {
-  color-scheme: light;
-  --fi-canvas: #f3f6fb;
-  --fi-surface: #ffffff;
-  --fi-surface-soft: #e9eff8;
-  --fi-ink: #0f172a;
-  --fi-ink-soft: #334155;
-  --fi-ink-muted: #64748b;
-  --fi-border: rgba(15, 23, 42, 0.1);
-  --fi-gold: #b8860b;
-  --bg-base: #f3f6fb;
-  --bg-raised: #ffffff;
-  --bg-panel: #f8fafc;
-  --bg-card: #ffffff;
-  --brand-primary: #b8860b;
-  --brand-secondary: #0284c7;
-  --brand-accent: #059669;
-  --brand-gold: #d4af37;
-  --grad-royale: linear-gradient(120deg, #0f172a 0%, #b8860b 65%, #d4af37 100%);
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --border-subtle: rgba(15, 23, 42, 0.09);
-  --border-default: rgba(184, 134, 11, 0.28);
-  --border-emphasis: rgba(184, 134, 11, 0.5);
-  --border-glow: rgba(184, 134, 11, 0.35);
-  --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.06);
-  --shadow-float: 0 16px 36px rgba(15, 23, 42, 0.09);
-  --shadow-glow-emerald: 0 0 0 1px rgba(212, 175, 55, 0.24), 0 18px 40px rgba(212, 175, 55, 0.12);
-  --ifx-bg: #f3f6fb;
-  --ifx-surface: #ffffff;
-  --ifx-surface-elevated: #f8fafc;
-  --ifx-text: #0f172a;
-  --ifx-text-soft: #334155;
-  --ifx-text-muted: #475569;
-  --ifx-brand: #b8860b;
-  --ifx-brand-strong: #d4af37;
-  --radius-card: 16px;
-  --radius-panel: 16px;
-}
-
 html[data-theme="obsidian"] {
   color-scheme: dark;
-  --fi-canvas: #090f1e;
-  --fi-surface: #121d34;
-  --fi-surface-soft: #182542;
+  --fi-canvas: #05070b;
+  --fi-surface: #0b101b;
+  --fi-surface-soft: #121a2b;
   --fi-ink: #f8fafc;
-  --fi-ink-soft: #e2e8f0;
-  --fi-ink-muted: #94a3b8;
-  --fi-border: rgba(255, 255, 255, 0.12);
+  --fi-ink-soft: #d1d5db;
+  --fi-ink-muted: #9ca3af;
+  --fi-border: rgba(255, 255, 255, 0.08);
   --fi-gold: #d4af37;
-  --bg-base: #090f1e;
-  --bg-raised: #121d34;
-  --bg-panel: #152036;
-  --bg-card: #121d34;
+  --bg-base: #05070b;
+  --bg-raised: #0b101b;
+  --bg-panel: #0f1624;
+  --bg-card: #0b101b;
+  --brand-primary: #d4af37;
+  --brand-secondary: #38bdf8;
+  --brand-accent: #10b981;
+  --brand-gold: #d4af37;
+  --grad-royale: linear-gradient(120deg, #05070b 0%, #b8860b 65%, #e6c25a 100%);
   --text-primary: #f8fafc;
-  --text-secondary: #e2e8f0;
-  --text-muted: #94a3b8;
-  --ifx-bg: #090f1e;
-  --ifx-surface: #121d34;
-  --ifx-surface-elevated: #182542;
+  --text-secondary: #d1d5db;
+  --text-muted: #9ca3af;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(212, 175, 55, 0.25);
+  --border-emphasis: rgba(212, 175, 55, 0.5);
+  --border-glow: rgba(212, 175, 55, 0.35);
+  --shadow-card: 0 14px 34px rgba(0, 0, 0, 0.48);
+  --shadow-float: 0 20px 44px rgba(0, 0, 0, 0.6);
+  --shadow-glow-emerald: 0 0 0 1px rgba(212, 175, 55, 0.25), 0 18px 40px rgba(212, 175, 55, 0.12);
+  --ifx-bg: #05070b;
+  --ifx-surface: #0b101b;
+  --ifx-surface-elevated: #121a2b;
   --ifx-text: #f8fafc;
-  --ifx-text-soft: #e2e8f0;
-  --ifx-text-muted: #cbd5e1;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="pearl"]) {
-    color-scheme: dark;
-    --fi-canvas: #090f1e;
-    --fi-surface: #121d34;
-    --fi-surface-soft: #182542;
-    --fi-ink: #f8fafc;
-    --fi-ink-soft: #e2e8f0;
-    --fi-ink-muted: #94a3b8;
-    --fi-border: rgba(255, 255, 255, 0.12);
-    --fi-gold: #d4af37;
-    --bg-base: #090f1e;
-    --bg-raised: #121d34;
-    --bg-panel: #152036;
-    --bg-card: #121d34;
-    --text-primary: #f8fafc;
-    --text-secondary: #e2e8f0;
-    --text-muted: #94a3b8;
-    --ifx-bg: #090f1e;
-    --ifx-surface: #121d34;
-    --ifx-surface-elevated: #182542;
-    --ifx-text: #f8fafc;
-    --ifx-text-soft: #e2e8f0;
-    --ifx-text-muted: #cbd5e1;
-  }
+  --ifx-text-soft: #d1d5db;
+  --ifx-text-muted: #9ca3af;
+  --ifx-brand: #d4af37;
+  --ifx-brand-strong: #f3dc8e;
+  --radius-card: 16px;
+  --radius-panel: 16px;
 }
 
 html {
@@ -778,15 +730,13 @@ html:not([data-theme="obsidian"]) .fi-backdrop-grid {
 }
 html[data-theme="obsidian"] .fi-backdrop-glow {
   background:
-    radial-gradient(circle at 15% 0%, rgba(212, 175, 55, 0.12), transparent 45%),
-    radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.1), transparent 48%),
-    linear-gradient(180deg, #0d1528 0%, #090f1e 50%, #0c1324 100%);
+    radial-gradient(ellipse 68% 42% at 14% 0%, rgba(212, 175, 55, 0.085), transparent 60%),
+    radial-gradient(ellipse 56% 38% at 86% 8%, rgba(56, 189, 248, 0.055), transparent 60%),
+    linear-gradient(180deg, #070a11 0%, #05070b 52%, #06090f 100%);
 }
 html[data-theme="obsidian"] .fi-backdrop-grid {
-  opacity: 0.045;
-  background-image:
-    linear-gradient(to right, rgba(226, 232, 240, 0.45) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(226, 232, 240, 0.45) 1px, transparent 1px);
+  opacity: 0;
+  background-image: none;
 }
 
 ::selection {

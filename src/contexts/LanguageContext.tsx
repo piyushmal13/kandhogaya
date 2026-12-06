@@ -44,7 +44,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_ecosystem: "Ecosystem",
     nav_webinars: "Webinars",
     nav_market: "Marketplace",
-    nav_research: "Research",
+    nav_research: "Courses",
+    nav_academy: "Courses",
     nav_about: "About",
     portal: "Portal",
     payment_notice: "Automated USDT/USDC crypto checkout & verified CRM coupon codes — instant 30-day rolling unlock"
@@ -62,7 +63,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_ecosystem: "النظام البيئي",
     nav_webinars: "الندوات المباشرة",
     nav_market: "الخوارزميات",
-    nav_research: "الأبحاث",
+    nav_research: "الدورات",
+    nav_academy: "الدورات",
     nav_about: "من نحن",
     portal: "البوابة",
     payment_notice: "دفع تلقائي بعملات USDT/USDC أو عبر أكواد تفعيل CRM المعتمدة — وصول فوري لمدة 30 يوماً"
@@ -80,7 +82,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_ecosystem: "生态矩阵",
     nav_webinars: "周末直播",
     nav_market: "定制算法",
-    nav_research: "学院研究",
+    nav_research: "量化课程",
+    nav_academy: "量化课程",
     nav_about: "关于我们",
     portal: "终端入口",
     payment_notice: "支持 USDT/USDC 链上自动结算与认证 CRM 优惠码 — 即时开通 30 天专业权限"
@@ -98,7 +101,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_ecosystem: "Ökosystem",
     nav_webinars: "Webinare",
     nav_market: "Algorithmen",
-    nav_research: "Forschung",
+    nav_research: "Kurse",
+    nav_academy: "Kurse",
     nav_about: "Über uns",
     portal: "Portal",
     payment_notice: "Automatisierte USDT/USDC-Krypto-Abrechnung & verifizierte CRM-Gutscheincodes — sofortige 30-Tage-Freischaltung"
@@ -116,7 +120,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_ecosystem: "Écosystème",
     nav_webinars: "Webinaires",
     nav_market: "Algorithmes",
-    nav_research: "Recherche",
+    nav_research: "Cours",
+    nav_academy: "Cours",
     nav_about: "À Propos",
     portal: "Portail",
     payment_notice: "Paiement automatisé USDT/USDC et codes partenaires CRM vérifiés — accès immédiat de 30 jours"
@@ -134,7 +139,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_ecosystem: "Ecosistema",
     nav_webinars: "Webinarios",
     nav_market: "Algoritmos",
-    nav_research: "Investigación",
+    nav_research: "Cursos",
+    nav_academy: "Cursos",
     nav_about: "Nosotros",
     portal: "Portal",
     payment_notice: "Checkout automatizado USDT/USDC y códigos verificados CRM — activación inmediata por 30 días"
@@ -152,7 +158,8 @@ const translations: Record<LanguageCode, Record<string, string>> = {
     nav_ecosystem: "इकोसिस्टम",
     nav_webinars: "वेबिनार",
     nav_market: "एल्गोरिदम",
-    nav_research: "अनुसंधान",
+    nav_research: "कोर्स",
+    nav_academy: "कोर्स",
     nav_about: "हमारे बारे में",
     portal: "पोर्टल",
     payment_notice: "स्वचालित USDT/USDC क्रिप्टो चेकआउट और सत्यापित CRM कूपन कोड — 30-दिवसीय तत्काल एक्सेस"

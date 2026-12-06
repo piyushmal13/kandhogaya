@@ -19,8 +19,7 @@
     />
     <meta name="author" content="IFXTrades" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F6FB" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090F1E" />
+    <meta name="theme-color" content="#05070B" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="IFX Tradebook" />
@@ -204,11 +203,8 @@
       (function () {
         try {
           window.localStorage.removeItem("ifx_theme_v1");
-          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-          document.documentElement.setAttribute("data-theme", dark ? "obsidian" : "pearl");
-        } catch (_) {
-          document.documentElement.setAttribute("data-theme", "pearl");
-        }
+        } catch (_) {}
+        document.documentElement.setAttribute("data-theme", "obsidian");
       })();
     </script>
     <style id="ifx-critical-paint">
