@@ -23,6 +23,7 @@ import { ExplainWithAiButton } from "../components/intelligence/AiEventExplainer
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { proxyNewsImage, getCategoryCoverImage } from "../utils/newsImageProxy";
 import { getAttribution } from "../lib/attribution";
+import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 
 function buildNewsOgFallback(
   _headline: string,
@@ -316,6 +317,30 @@ export const Intelligence: React.FC = () => {
           .map((row, idx) => normalizeNewsItem(row, pageOffset + idx))
           .filter((item): item is MacroNewsArticle => item !== null);
 
+        if (normalized.length === 0 && !append && cat === "all" && !q.trim()) {
+          const mdxSeed = getAllMdxBlogs()
+            .map((b, idx) =>
+              normalizeNewsItem(
+                {
+                  id: b.slug,
+                  headline: b.title,
+                  summary: b.excerpt || b.subtitle || b.title,
+                  category: b.category || "macro",
+                  impact: "HIGH",
+                  source: b.author || "IFXTrades Desk",
+                  imageUrl: b.image_url,
+                  timestamp: b.published_at || new Date().toISOString(),
+                },
+                idx
+              )
+            )
+            .filter((item): item is MacroNewsArticle => item !== null);
+          setNews(mdxSeed);
+          setArchiveTotal(mdxSeed.length);
+          setHasMoreArchive(false);
+          return;
+        }
+
         const metaObj = isRecord(json) && isRecord(json.meta) ? json.meta : {};
         setHasMoreArchive(Boolean(metaObj.hasMore));
         setArchiveTotal(typeof metaObj.total === "number" ? metaObj.total : normalized.length);
@@ -327,7 +352,27 @@ export const Intelligence: React.FC = () => {
           return [...prev, ...normalized.filter((n) => !existingIds.has(n.id))];
         });
       } catch {
-        if (!append) setNews([]);
+        if (!append) {
+          const mdxSeed = getAllMdxBlogs()
+            .map((b, idx) =>
+              normalizeNewsItem(
+                {
+                  id: b.slug,
+                  headline: b.title,
+                  summary: b.excerpt || b.subtitle || b.title,
+                  category: b.category || "macro",
+                  impact: "HIGH",
+                  source: b.author || "IFXTrades Desk",
+                  imageUrl: b.image_url,
+                  timestamp: b.published_at || new Date().toISOString(),
+                },
+                idx
+              )
+            )
+            .filter((item): item is MacroNewsArticle => item !== null);
+          setNews(mdxSeed);
+          setArchiveTotal(mdxSeed.length);
+        }
       } finally {
         setIsLoading(false);
         setLoadingMore(false);

@@ -21,6 +21,7 @@ import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
 import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBento";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 import { useProStatus } from "../hooks/useProStatus";
+import { useLanguage } from "../contexts/LanguageContext";
 
 const CompetitiveMatrix = lazy(() =>
   import("../components/home/v2/CompetitiveMatrix").then((m) => ({ default: m.CompetitiveMatrix }))
@@ -174,13 +175,23 @@ function formatCountdownParts(targetIso?: string) {
 
 export const Home: React.FC = () => {
   const isProMember = useProStatus();
+  const { language, t } = useLanguage();
   const [cms, setCms] = useState<HomeCmsConfig>(DEFAULT_HOME_CMS);
   const [calendarPreview, setCalendarPreview] = useState<UpcomingRelease[]>([]);
-  const [newsPreview, setNewsPreview] = useState<LiveNewsCardItem[]>([]);
+  const blogs = getAllMdxBlogs().slice(0, 5);
+  const mdxFallbackNews: LiveNewsCardItem[] = blogs.map((b) => ({
+    id: b.slug,
+    headline: b.title,
+    summary: b.excerpt || b.subtitle || b.title,
+    category: b.category || "macro",
+    impact: "HIGH",
+    source: b.author || "IFXTrades Desk",
+    imageUrl: b.image_url,
+    timestamp: b.published_at || new Date().toISOString(),
+  }));
+  const [newsPreview, setNewsPreview] = useState<LiveNewsCardItem[]>(mdxFallbackNews);
   const [featuredWebinar, setFeaturedWebinar] = useState<HomeWebinarItem | null>(null);
   const [, setTick] = useState(0);
-
-  const blogs = getAllMdxBlogs().slice(0, 3);
 
   useEffect(() => {
     let active = true;
@@ -215,7 +226,7 @@ export const Home: React.FC = () => {
           : Array.isArray(json?.news)
             ? (json.news as LiveNewsCardItem[])
             : [];
-        if (active) setNewsPreview(items);
+        if (active && items.length > 0) setNewsPreview(items);
       })
       .catch(() => { });
 
@@ -284,27 +295,27 @@ export const Home: React.FC = () => {
             <div className="flex flex-col justify-between gap-8">
               <div className="space-y-5">
                 <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  {cms.hero_eyebrow} | Est. 2018
+                  {language === "en" ? cms.hero_eyebrow : t("badge_research")} | Est. 2018
                 </div>
 
                 <h1 className="max-w-xl text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl lg:text-[44px]">
-                  {cms.hero_title}
+                  {language === "en" ? cms.hero_title : `${t("hero_world_class")} ${t("hero_inst_fx")} ${t("hero_macro")}`}
                 </h1>
                 <p className="max-w-lg text-[15px] leading-relaxed text-[#CBD5E1]">
-                  {cms.hero_subtitle}
+                  {language === "en" ? cms.hero_subtitle : t("hero_sub")}
                 </p>
                 <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <Link
                     to={isProMember ? "/journal" : cms.primary_cta_url}
                     className="fi-btn-gold inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-6 font-mono text-xs font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_8px_24px_rgba(212,175,55,0.28)] transition hover:brightness-105"
                   >
-                    {isProMember ? "Open Tradebook Pro" : cms.primary_cta_label} <ArrowRight className="h-3.5 w-3.5" />
+                    {isProMember ? "Open Tradebook Pro" : language === "en" ? cms.primary_cta_label : t("cta_request")} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                   <Link
                     to={cms.secondary_cta_url}
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#121D34]/90 px-5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-100 transition hover:border-[#D4AF37]/60"
                   >
-                    {cms.secondary_cta_label} <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    {language === "en" ? cms.secondary_cta_label : t("cta_results")} <ArrowUpRight className="h-3.5 w-3.5 text-[#D4AF37]" />
                   </Link>
                   <Link
                     to="/calendar"

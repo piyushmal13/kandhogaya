@@ -46,8 +46,9 @@ export function applyCors(req: Request, res: Response, next: NextFunction): void
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
     res.setHeader(
       "Access-Control-Allow-Headers",
-      "Content-Type, Authorization, x-admin-key, x-request-id, x-cron-secret"
+      "Content-Type, Authorization, apikey, x-client-info, x-supabase-api-version, prefer, range, x-admin-key, x-request-id, x-cron-secret, x-ifx-sync-token, x-sync-token"
     );
+    res.setHeader("Access-Control-Expose-Headers", "content-range, x-total-count");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
 

@@ -223,9 +223,27 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const initializeAuth = async () => {
       try {
+        // Explicit OAuth hash recovery when returning from external IdP (#access_token=...&refresh_token=...)
+        if (typeof window !== "undefined" && window.location.hash.includes("access_token=")) {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+          const accessToken = hashParams.get("access_token");
+          const refreshToken = hashParams.get("refresh_token");
+          if (accessToken && refreshToken) {
+            await withTimeout(
+              supabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken,
+              }),
+              12000,
+              { data: { session: null }, error: null } as any
+            );
+            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+          }
+        }
+
         const { data: { session: currentSession } } = await withTimeout(
           supabase.auth.getSession(),
-          4000,
+          12000,
           { data: { session: null } } as any
         );
         

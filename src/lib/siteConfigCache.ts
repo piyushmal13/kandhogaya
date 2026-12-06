@@ -38,12 +38,31 @@ export async function fetchPublicSiteConfigShared(): Promise<Record<string, any>
   return inflightSiteConfig;
 }
 
+const DEFAULT_RECURRING_WEBINAR = {
+  id: "f1000000-0000-0000-0000-000000000001",
+  title: "Sunday Live Institutional Macro Breakdown: FX Yields, XAU/USD & Crypto Flows",
+  slug: "institutional-fx-crypto-macro-briefing",
+  summary:
+    "Weekly macroeconomic briefing dissecting Fed rate path expectations, CFTC COT positioning, Crypto ETF basis flows, and hard <4.5% drawdown risk controls.",
+  status: "upcoming",
+  cadence: "weekend",
+  scheduled_at: new Date(Date.now() + 36 * 3600 * 1000).toISOString(),
+  duration_mins: 60,
+  speaker_name: "IFXTrades Quantitative Macro Desk",
+  speaker_role: "Institutional Risk & Macro Research",
+  cover_image_url: "/generated/blogs/institutional-desk-briefing.webp",
+  sponsor_brand_name: "IFXTrades Institutional Partners",
+  is_published: true,
+  featured_on_home: true,
+};
+
 export async function fetchPublicWebinarsShared(): Promise<any[]> {
   if (cachedWebinars && Date.now() - cachedWebinarsAt < TTL_MS) {
     return cachedWebinars;
   }
   if (inflightWebinars) {
-    return (await inflightWebinars) || [];
+    const res = await inflightWebinars;
+    return res && res.length > 0 ? res : [DEFAULT_RECURRING_WEBINAR];
   }
 
   inflightWebinars = fetch("/api/webinars", {
@@ -60,7 +79,7 @@ export async function fetchPublicWebinarsShared(): Promise<any[]> {
         : json && typeof json === "object" && Array.isArray(json.data)
           ? json.data
           : null;
-      if (rows) {
+      if (rows && rows.length > 0) {
         cachedWebinars = rows;
         cachedWebinarsAt = Date.now();
         return rows;
@@ -72,5 +91,6 @@ export async function fetchPublicWebinarsShared(): Promise<any[]> {
       inflightWebinars = null;
     });
 
-  return (await inflightWebinars) || [];
+  const liveRows = await inflightWebinars;
+  return liveRows && liveRows.length > 0 ? liveRows : [DEFAULT_RECURRING_WEBINAR];
 }
