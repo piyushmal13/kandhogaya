@@ -1,6 +1,9 @@
 -- Performance indexes for 10,000+ concurrent user telemetry, CRM v2, and content lookups
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
+ALTER TABLE IF EXISTS crm_intake ADD COLUMN IF NOT EXISTS visitor_id TEXT;
+ALTER TABLE IF EXISTS crm_persons ADD COLUMN IF NOT EXISTS visitor_id TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_crm_intake_visitor_id
   ON crm_intake (visitor_id)
   WHERE visitor_id IS NOT NULL;
