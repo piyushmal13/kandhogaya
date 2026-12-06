@@ -1,4 +1,4 @@
-import { proxyToApiOrigin, type PagesProxyEnv } from "../../_shared/proxyOrigin";
+import { proxyToApiOrigin, type PagesProxyEnv } from "../_shared/proxyOrigin";
 
 export const onRequest = async (context: {
   request: Request;
