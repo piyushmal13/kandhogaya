@@ -27,6 +27,7 @@ import { TradeExecution, calculatePerformanceMetrics, PerformanceMetrics } from 
 import { useAuth } from "../contexts/AuthContext";
 import { fetchOrCreateDefaultAccount, updateAccount, fetchTrades, bulkUpsertTrades, createTrade, updateTrade, deleteTrade, fetchLogbookEntries, upsertLogbookEntry, deleteLogbookEntry, type JournalTrade, type JournalTradeInput, type JournalLogbookEntry, type JournalLogbookInput } from "../services/journalService";
 import { parseMt5Report } from "../utils/mt5Parser";
+import { TradebookTour, getTradebookTourStorageKey } from "../components/journal/TradebookTour";
 import {
   calculateJournalAnalytics,
   computeAdvancedJournalStats,
@@ -121,6 +122,19 @@ const MAX_DEMO_TRADES = 5;
 
 export const TradingJournal: React.FC = () => {
   const { user, userProfile, access } = useAuth();
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const done = localStorage.getItem(getTradebookTourStorageKey(user?.id));
+      if (!done) {
+        const t = setTimeout(() => setTourOpen(true), 600);
+        return () => clearTimeout(t);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [user?.id]);
   const [trades, setTrades] = useState<JournalTrade[]>([]);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
@@ -1175,6 +1189,7 @@ export const TradingJournal: React.FC = () => {
             </button>
             <button
               type="button"
+              data-tour="tb-export-share"
               onClick={() => {
                 if (!proUnlocked) {
                   setProShowcaseOpen(true);
@@ -1214,6 +1229,7 @@ export const TradingJournal: React.FC = () => {
             </button>
             <button
               type="button"
+              data-tour="tb-mt5-sync"
               onClick={() => {
                 if (!proUnlocked) {
                   setProShowcaseOpen(true);
@@ -1274,17 +1290,21 @@ export const TradingJournal: React.FC = () => {
         )}
 
         {/* Mobile-First Pre-Trade Institutional Risk Sizer + MT5 One-Click Ticket */}
-        <PositionSizerBar
-          accountBalance={startingBalance}
-          dailyRemainingUsd={Math.max(0, (startingBalance * deskRules.maxDailyLossPct) / 100 - Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd))}
-          onApplyToTicket={openPreFilledTrade}
-        />
+        <div data-tour="tb-risk-sizer">
+          <PositionSizerBar
+            accountBalance={startingBalance}
+            dailyRemainingUsd={Math.max(0, (startingBalance * deskRules.maxDailyLossPct) / 100 - Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd))}
+            onApplyToTicket={openPreFilledTrade}
+          />
+        </div>
 
-        <Mt5QuickTicket
-          onQuickLog={handleQuickTicketLog}
-          freeLimitReached={!proUnlocked && trades.length >= MAX_DEMO_TRADES}
-          onUpgradeClick={() => setProShowcaseOpen(true)}
-        />
+        <div data-tour="tb-log-trade">
+          <Mt5QuickTicket
+            onQuickLog={handleQuickTicketLog}
+            freeLimitReached={!proUnlocked && trades.length >= MAX_DEMO_TRADES}
+            onUpgradeClick={() => setProShowcaseOpen(true)}
+          />
+        </div>
 
         {/* Transparent Account Sync Status & Strict $10 Pro Entitlement Strip */}
         {!proUnlocked ? (
@@ -1687,6 +1707,7 @@ export const TradingJournal: React.FC = () => {
             Pre-Warnings, Fixtures &amp; Mistakes
           </button>
           <button
+            data-tour="tb-analytics"
             onClick={() => setActiveTab('analytics')}
             className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'analytics'
               ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
@@ -2393,6 +2414,12 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
 
         {/* Native Disclosed Broker Partner Card */}
         <BrokerSponsorSlot placement="journal_sidebar_card" />
+
+        <TradebookTour
+          userId={user?.id}
+          open={tourOpen}
+          onClose={() => setTourOpen(false)}
+        />
 
       </div>
     </div>
