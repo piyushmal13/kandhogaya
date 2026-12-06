@@ -370,13 +370,15 @@ html[data-theme="obsidian"] {
   .mobile-text-clamp { @apply text-2xl sm:text-4xl md:text-7xl; }
 }
 
+.site-shell .text-white\/30,
 .site-shell .text-white\/40,
 .site-shell .text-white\/50,
 .site-shell .text-slate-500 {
-  color: #9ca3af;
+  color: #cbd5e1;
 }
 .site-shell .text-white\/60,
-.site-shell .text-white\/70 {
+.site-shell .text-white\/70,
+.site-shell .text-slate-400 {
   color: #d1d5db;
 }
 
@@ -586,7 +588,7 @@ html[data-theme="pearl"] .site-shell .bg-\[\#06080D\]\/80,
 html[data-theme="pearl"] .site-shell .bg-\[\#070A12\],
 html[data-theme="pearl"] .site-shell .bg-\[\#090D16\],
 html[data-theme="pearl"] .site-shell .bg-\[\#090F1E\] {
-  background-color: #f5f7fb !important;
+  background-color: #f8fafc !important;
 }
 html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\],
 html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\]\/60,
@@ -597,7 +599,33 @@ html[data-theme="pearl"] .site-shell .bg-\[\#0E1628\],
 html[data-theme="pearl"] .site-shell .bg-\[\#131B2C\],
 html[data-theme="pearl"] .site-shell .bg-\[\#131C2E\] {
   background-color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+html[data-theme="pearl"] .site-shell input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="pearl"] .site-shell select,
+html[data-theme="pearl"] .site-shell textarea {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+  color-scheme: light;
+}
+html[data-theme="pearl"] .site-shell input::placeholder,
+html[data-theme="pearl"] .site-shell textarea::placeholder {
+  color: #64748b !important;
+}
+/* Protect colored action buttons (SELL red, BUY green, Gold CTA) from white/light overrides */
+html[data-theme="pearl"] .site-shell .bg-rose-600 {
+  background-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+html[data-theme="pearl"] .site-shell .bg-emerald-600 {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+}
+html[data-theme="pearl"] .site-shell .bg-rose-600 *,
+html[data-theme="pearl"] .site-shell .bg-emerald-600 * {
+  color: #ffffff !important;
 }
 html[data-theme="pearl"] .site-shell .from-\[\#0B101B\],
 html[data-theme="pearl"] .site-shell .via-\[\#070A12\],

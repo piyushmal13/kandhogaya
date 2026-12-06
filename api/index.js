@@ -16555,14 +16555,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CLbMx_Ky.js"></script>
+    <script type="module" crossorigin src="/assets/index-DLKrxK1Z.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BjjaJft2.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-bxXd8ISn.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-xBtymDgK.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r

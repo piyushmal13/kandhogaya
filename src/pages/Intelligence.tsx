@@ -271,6 +271,7 @@ function buildFallbackDeskBriefings(): MacroNewsArticle[] {
       primarySymbol: "XAUUSD",
       bias: "NEUTRAL",
       timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+      imageUrl: "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
       wordCount: 920,
     },
     {
@@ -284,6 +285,7 @@ function buildFallbackDeskBriefings(): MacroNewsArticle[] {
       primarySymbol: "EURUSD",
       bias: "NEUTRAL",
       timestamp: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+      imageUrl: "/generated/blogs/institutional-desk-briefing.webp",
       wordCount: 980,
     },
     {
@@ -297,6 +299,7 @@ function buildFallbackDeskBriefings(): MacroNewsArticle[] {
       primarySymbol: "SPX",
       bias: "NEUTRAL",
       timestamp: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
+      imageUrl: "/generated/blogs/prop-firm-drawdown-mathematics.webp",
       wordCount: 740,
     },
   ];
@@ -308,12 +311,16 @@ function buildFallbackDeskBriefings(): MacroNewsArticle[] {
   const validMdx = mdxRows.filter((item): item is MacroNewsArticle => item !== null);
   const seen = new Set<string>();
   const combined: MacroNewsArticle[] = [];
-  for (const item of [...validMdx, ...curatedNormalized]) {
+  for (const item of [...curatedNormalized, ...validMdx]) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
     combined.push(item);
   }
-  return combined;
+  return combined.sort((a, b) => {
+    const ta = Date.parse(a.timestamp);
+    const tb = Date.parse(b.timestamp);
+    return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+  });
 }
 
 function formatRelativeOrDate(value: string): string {
@@ -458,7 +465,12 @@ export const Intelligence: React.FC = () => {
 
         const normalized = rows
           .map((row, idx) => normalizeNewsItem(row, pageOffset + idx))
-          .filter((item): item is MacroNewsArticle => item !== null);
+          .filter((item): item is MacroNewsArticle => item !== null)
+          .sort((a, b) => {
+            const ta = Date.parse(a.timestamp);
+            const tb = Date.parse(b.timestamp);
+            return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
+          });
 
         if (normalized.length === 0 && !append && cat === "all" && !q.trim()) {
           setNews(fallbackBriefings);

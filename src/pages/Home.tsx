@@ -547,12 +547,12 @@ export const Home: React.FC = () => {
                 </Link>
               </div>
 
-              <div className="grid gap-10 border-t border-white/[0.08] pt-8 md:grid-cols-2 md:gap-12">
+              <div className="grid gap-6 pt-2 md:grid-cols-2">
                 {TRADEBOOK_COMPARISON.map((plan) => (
                   <div
                     key={plan.tier}
-                    className={`flex flex-col justify-between ${
-                      plan.highlight ? "md:border-l md:border-white/[0.08] md:pl-10" : ""
+                    className={`flex flex-col justify-between rounded-2xl border bg-[#0B101B] p-6 sm:p-8 ${
+                      plan.highlight ? "border-[#D4AF37]/45" : "border-white/[0.10]"
                     }`}
                   >
                     <div>
@@ -561,13 +561,13 @@ export const Home: React.FC = () => {
                           <div className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
                             {plan.tier}
                           </div>
-                          <div className="mt-1 text-xl font-semibold text-white">
+                          <div className="mt-1 text-xl font-semibold text-[#F8FAFC]">
                             {plan.highlight ? "MT5 sync and risk guardrails" : "Browser and mobile sandbox"}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <span className="font-mono text-3xl font-black text-white tabular-nums">{plan.price}</span>
-                          <span className="block font-mono text-[11px] text-[#CBD5E1]">{plan.cadence}</span>
+                          <span className="font-mono text-3xl font-black text-[#F8FAFC] tabular-nums">{plan.price}</span>
+                          <span className="block font-mono text-[11px] text-[#D1D5DB]">{plan.cadence}</span>
                         </div>
                       </div>
 
@@ -584,12 +584,12 @@ export const Home: React.FC = () => {
                     <div className="mt-7">
                       <Link
                         to={plan.highlight && isProMember ? "/journal" : plan.ctaTo}
-                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-lg px-6 font-mono text-xs font-bold uppercase tracking-wider transition ${
+                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-xs font-bold uppercase tracking-wider transition ${
                           plan.highlight
                             ? isProMember
-                              ? "border border-emerald-600/35 bg-emerald-50 text-emerald-700"
-                              : "bg-[#D4AF37] text-[#06080D] hover:bg-[#e6c86e]"
-                            : "border border-white/15 bg-white/[0.04] text-white hover:border-[#D4AF37]/50"
+                              ? "border border-emerald-600/35 bg-emerald-500/15 text-emerald-300"
+                              : "fi-btn-gold bg-[#D4AF37] text-[#05070B] hover:bg-[#E6C25A]"
+                            : "border border-white/15 bg-[#121A2B] text-[#F8FAFC] hover:border-[#D4AF37]/50"
                         }`}
                       >
                         {plan.highlight && isProMember ? "PRO DESK ACTIVE · Open Journal" : plan.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />

@@ -267,11 +267,11 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
                 setShowSuggestions(true);
               }}
               placeholder="XAU, EUR, NVDA, AAPL..."
-              className="h-12 w-full rounded-xl border border-white/15 bg-[#06080D] pl-9 pr-3 font-mono text-base sm:text-sm font-bold uppercase text-white focus:border-[#D4AF37] focus:outline-none"
+              className="h-12 w-full rounded-xl border border-white/20 bg-[#111827] pl-9 pr-3 font-mono text-base sm:text-sm font-bold uppercase text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:outline-none"
             />
           </div>
           {showSuggestions && (normalizedQuery.length > 0 || suggestions.length > 0) && (
-            <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-white/15 bg-[#06080D] p-1 shadow-2xl">
+            <div className="fi-terminal-card absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-white/20 bg-[#0B101B] p-1 shadow-2xl">
               {normalizedQuery.length >= 2 && !KNOWN_SYMBOLS.includes(normalizedQuery) && (
                 <button
                   type="button"
@@ -327,22 +327,22 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
           <span className="block font-mono text-[10px] uppercase text-slate-400 mb-1">
             One-Click Execution Bar
           </span>
-          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/20 bg-[#06080D]">
+          <div className="grid grid-cols-[1fr_auto_1fr] items-stretch overflow-hidden rounded-xl border border-white/20 bg-[#0B101B]">
             <button
               type="button"
               disabled={disabled || submittingSide !== null}
               onClick={() => void handleTrigger("SELL")}
-              className="flex h-12 items-center justify-center bg-rose-500/20 px-2 font-mono text-sm font-black uppercase tracking-wider text-rose-300 transition hover:bg-rose-500 hover:text-white active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              className="flex h-12 items-center justify-center bg-rose-600 px-2 font-mono text-sm font-black uppercase tracking-wider text-white transition hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               {submittingSide === "SELL" ? "Logging..." : "SELL"}
             </button>
 
-            <div className="flex items-center border-x border-white/15 bg-[#0D121D] px-1">
+            <div className="flex items-center border-x border-white/15 bg-[#111827] px-1">
               <button
                 type="button"
                 aria-label="Decrease lot size"
                 onClick={() => adjustLots(-0.01)}
-                className="flex h-10 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="flex h-10 w-8 items-center justify-center rounded text-[#F8FAFC] hover:bg-white/10 cursor-pointer"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -359,7 +359,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
                 type="button"
                 aria-label="Increase lot size"
                 onClick={() => adjustLots(0.01)}
-                className="flex h-10 w-8 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="flex h-10 w-8 items-center justify-center rounded text-[#F8FAFC] hover:bg-white/10 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -369,7 +369,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
               type="button"
               disabled={disabled || submittingSide !== null}
               onClick={() => void handleTrigger("BUY")}
-              className="flex h-12 items-center justify-center bg-emerald-500/20 px-2 font-mono text-sm font-black uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500 hover:text-white active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              className="flex h-12 items-center justify-center bg-emerald-600 px-2 font-mono text-sm font-black uppercase tracking-wider text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               {submittingSide === "BUY" ? "Logging..." : "BUY"}
             </button>
@@ -390,27 +390,27 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
       </div>
 
       <div className={`${showDetails ? "grid" : "hidden sm:grid"} grid-cols-2 gap-2.5 sm:grid-cols-4`}>
-        <label className="font-mono text-[10px] uppercase text-slate-400">
+        <label className="font-mono text-[10px] font-semibold uppercase text-[#CBD5E1]">
           Entry
           <input
             type="number"
             step="any"
             value={openPrice}
             onChange={(e) => setOpenPrice(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+            className="mt-1 h-9 w-full rounded-lg border border-white/20 bg-[#111827] px-2.5 text-xs font-semibold text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none"
           />
         </label>
-        <label className="font-mono text-[10px] uppercase text-slate-400">
+        <label className="font-mono text-[10px] font-semibold uppercase text-[#CBD5E1]">
           Exit
           <input
             type="number"
             step="any"
             value={closePrice}
             onChange={(e) => setClosePrice(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+            className="mt-1 h-9 w-full rounded-lg border border-white/20 bg-[#111827] px-2.5 text-xs font-semibold text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none"
           />
         </label>
-        <label className="font-mono text-[10px] uppercase text-slate-400">
+        <label className="font-mono text-[10px] font-semibold uppercase text-[#CBD5E1]">
           Realized P&amp;L ($)
           <input
             type="number"
@@ -420,10 +420,10 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
               setPnl(e.target.value);
               setPnlTouched(true);
             }}
-            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-base sm:text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+            className="mt-1 h-9 w-full rounded-lg border border-white/20 bg-[#111827] px-2.5 text-base sm:text-xs font-semibold text-[#F8FAFC] focus:border-[#D4AF37] focus:outline-none"
           />
         </label>
-        <label className="font-mono text-[10px] uppercase text-slate-400">
+        <label className="font-mono text-[10px] font-semibold uppercase text-[#CBD5E1]">
           Stop Loss (SL)
           <input
             type="number"
@@ -431,7 +431,7 @@ export const Mt5QuickTicket: React.FC<Mt5QuickTicketProps> = ({
             placeholder="Optional"
             value={stopLoss}
             onChange={(e) => setStopLoss(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-[#06080D] px-2.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+            className="mt-1 h-9 w-full rounded-lg border border-white/20 bg-[#111827] px-2.5 text-xs font-semibold text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:outline-none"
           />
         </label>
       </div>
