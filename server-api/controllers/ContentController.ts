@@ -117,6 +117,7 @@ export const ContentController = {
 
       await RedisService.set(cacheKey, merged, 60);
 
+      res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=900');
       res.set('X-Cache', 'MISS');
       res.json(merged);
     } catch (err: any) {
@@ -200,6 +201,7 @@ export const ContentController = {
   getProducts: async (req: Request, res: Response, next: NextFunction) => {
     try {
       const products = await ContentService.getProducts();
+      res.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=900');
       res.json(products);
     } catch (err: any) {
       logger.error({ err: err.message }, "ContentController.getProducts Failure");

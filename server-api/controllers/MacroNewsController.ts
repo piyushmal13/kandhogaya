@@ -929,7 +929,11 @@ export class MacroNewsController {
       // 1. Check live news wire cache / persistent archive next & expand thin stubs automatically
       const wireItem = await getWireItemById(rawId).catch(() => null);
       if (wireItem) {
-        const enrichedRecord = await ensureRichBriefingForWireItem(wireItem).catch(() => null);
+        const enrichPromise = ensureRichBriefingForWireItem(wireItem).catch(() => null);
+        const enrichedRecord = await Promise.race([
+          enrichPromise,
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+        ]);
         const draft = enrichedRecord
           ? mapSeoArticleToDraftNews(enrichedRecord)
           : mapWireItemToDraftNews(wireItem);

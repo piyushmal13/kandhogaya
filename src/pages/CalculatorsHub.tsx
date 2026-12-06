@@ -456,8 +456,8 @@ export const CalculatorsHub: React.FC = () => {
                     <div className="text-4xl sm:text-5xl font-black text-white font-mono tracking-tight mt-1">
                       {lotResult.lotSize} <span className="text-lg text-[#D4AF37]">Lots</span>
                     </div>
-                    <div className="text-xs text-slate-400 font-mono mt-1">
-                      Units: {(lotResult.lotSize * 100000).toLocaleString()} base currency
+                    <div className="text-xs text-[#CBD5E1] font-mono mt-1">
+                      Units: {(lotResult.lotSize * activeSpec.contractSize).toLocaleString()} {activeSpec.symbol}
                     </div>
                   </div>
 

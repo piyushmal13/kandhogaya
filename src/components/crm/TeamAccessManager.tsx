@@ -15,6 +15,10 @@ export interface StaffSeatRecord {
 const ROLE_PERMISSION_PRESETS: Record<string, string[]> = {
   OWNER: ["all"],
   ADMIN: ["all"],
+  COO: ["dashboard", "leads", "sponsors", "analytics", "ai_ops", "broadcast", "webinars", "coupons"],
+  OPERATIONS: ["dashboard", "leads", "sponsors", "webinars", "coupons", "analytics"],
+  BUSINESS_HEAD: ["dashboard", "sponsors", "leads", "algos", "analytics", "coupons"],
+  GROWTH_MANAGER: ["dashboard", "leads", "sponsors", "broadcast", "blogs", "analytics", "webinars"],
   SALES: ["dashboard", "leads", "algos"],
   MARKETING: ["dashboard", "sponsors", "leads", "webinars", "broadcast"],
   DESIGNER: ["dashboard", "sponsors", "webinars", "blogs"],

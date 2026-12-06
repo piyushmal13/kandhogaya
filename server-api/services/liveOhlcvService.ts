@@ -139,10 +139,12 @@ const BOARD_SYMBOLS: readonly string[] = [
 ];
 
 const candlesCache = new Map<string, CachedCandlesEntry>();
+const candlesInFlight = new Map<string, Promise<LiveCandlesResult>>();
 let boardCache: { items: SpotSummary[]; cachedAt: number } = {
   items: [],
   cachedAt: 0,
 };
+let boardInFlight: Promise<SpotSummary[]> | null = null;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -588,43 +590,57 @@ export async function getLiveCandles(
     return cached.result;
   }
 
-  let liveData: { source: string; candles: OhlcvCandle[]; spot: SpotSummary | null } | null =
-    null;
+  const existingInFlight = candlesInFlight.get(cacheKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
 
-  if (mapping.provider === "binance") {
-    liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
-    if (!liveData) {
-      // Fallback to Yahoo crypto ticker if Binance regional mirror is blocked
+  const loadPromise = (async (): Promise<LiveCandlesResult> => {
+    let liveData: { source: string; candles: OhlcvCandle[]; spot: SpotSummary | null } | null =
+      null;
+
+    if (mapping.provider === "binance") {
+      liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
+      if (!liveData) {
+        // Fallback to Yahoo crypto ticker if Binance regional mirror is blocked
+        liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
+      }
+    } else {
       liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
     }
-  } else {
-    liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
-  }
 
-  if (liveData) {
-    const result: LiveCandlesResult = {
+    if (liveData) {
+      const result: LiveCandlesResult = {
+        symbol: mapping.canonical,
+        timeframe: tf,
+        source: liveData.source,
+        candles: liveData.candles,
+        spot: liveData.spot,
+      };
+      setBoundedCandlesCache(cacheKey, result);
+      return result;
+    }
+
+    // Return stale cached candles safely if upstream experienced a transient blip
+    if (cached) {
+      return cached.result;
+    }
+
+    return {
       symbol: mapping.canonical,
       timeframe: tf,
-      source: liveData.source,
-      candles: liveData.candles,
-      spot: liveData.spot,
+      source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
+      candles: [],
+      spot: null,
     };
-    setBoundedCandlesCache(cacheKey, result);
-    return result;
-  }
+  })();
 
-  // Return stale cached candles safely if upstream experienced a transient blip
-  if (cached) {
-    return cached.result;
+  candlesInFlight.set(cacheKey, loadPromise);
+  try {
+    return await loadPromise;
+  } finally {
+    candlesInFlight.delete(cacheKey);
   }
-
-  return {
-    symbol: mapping.canonical,
-    timeframe: tf,
-    source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
-    candles: [],
-    spot: null,
-  };
 }
 
 async function fetchBinanceBatchSpots(): Promise<Map<string, SpotSummary>> {
@@ -694,50 +710,62 @@ export async function getLiveMultiAssetBoard(): Promise<SpotSummary[]> {
     return boardCache.items;
   }
 
-  const [binanceBatchResult, yahooResults] = await Promise.all([
-    fetchBinanceBatchSpots(),
-    Promise.allSettled(
-      BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
-        const res = await getLiveCandles(sym, "1d", 10);
-        return res.spot;
-      })
-    ),
-  ]);
-
-  const spotBySymbol = new Map<string, SpotSummary>(binanceBatchResult);
-
-  for (const res of yahooResults) {
-    if (res.status === "fulfilled" && res.value) {
-      spotBySymbol.set(res.value.symbol, res.value);
-    }
+  if (boardInFlight) {
+    return boardInFlight;
   }
 
-  // Fill any missing crypto tickers from Yahoo Finance fallback if Binance batch failed
-  const missingCrypto = BOARD_SYMBOLS.filter(
-    (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
-  );
-  if (missingCrypto.length > 0) {
-    const cryptoFallbacks = await Promise.allSettled(
-      missingCrypto.map(async (sym) => {
-        const res = await getLiveCandles(sym, "1d", 10);
-        return res.spot;
-      })
-    );
-    for (const res of cryptoFallbacks) {
+  boardInFlight = (async (): Promise<SpotSummary[]> => {
+    const [binanceBatchResult, yahooResults] = await Promise.all([
+      fetchBinanceBatchSpots(),
+      Promise.allSettled(
+        BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
+          const res = await getLiveCandles(sym, "1d", 10);
+          return res.spot;
+        })
+      ),
+    ]);
+
+    const spotBySymbol = new Map<string, SpotSummary>(binanceBatchResult);
+
+    for (const res of yahooResults) {
       if (res.status === "fulfilled" && res.value) {
         spotBySymbol.set(res.value.symbol, res.value);
       }
     }
+
+    // Fill any missing crypto tickers from Yahoo Finance fallback if Binance batch failed
+    const missingCrypto = BOARD_SYMBOLS.filter(
+      (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
+    );
+    if (missingCrypto.length > 0) {
+      const cryptoFallbacks = await Promise.allSettled(
+        missingCrypto.map(async (sym) => {
+          const res = await getLiveCandles(sym, "1d", 10);
+          return res.spot;
+        })
+      );
+      for (const res of cryptoFallbacks) {
+        if (res.status === "fulfilled" && res.value) {
+          spotBySymbol.set(res.value.symbol, res.value);
+        }
+      }
+    }
+
+    const ordered = BOARD_SYMBOLS.map((sym) => spotBySymbol.get(sym)).filter(
+      (item): item is SpotSummary => Boolean(item)
+    );
+
+    if (ordered.length > 0) {
+      boardCache = { items: ordered, cachedAt: Date.now() };
+      return ordered;
+    }
+
+    return boardCache.items;
+  })();
+
+  try {
+    return await boardInFlight;
+  } finally {
+    boardInFlight = null;
   }
-
-  const ordered = BOARD_SYMBOLS.map((sym) => spotBySymbol.get(sym)).filter(
-    (item): item is SpotSummary => Boolean(item)
-  );
-
-  if (ordered.length > 0) {
-    boardCache = { items: ordered, cachedAt: Date.now() };
-    return ordered;
-  }
-
-  return boardCache.items;
 }

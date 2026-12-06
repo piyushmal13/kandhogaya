@@ -295,7 +295,8 @@ export function calculateInstrumentMargin(opts: {
   leverage: number;
 }): { notionalUsd: number; requiredMarginUsd: number } {
   const spec = getInstrumentSpec(opts.symbol);
-  const effectivePrice = spec.assetClass === "fx_jpy" ? 1 : opts.price || 1;
+  const isUsdBase = spec.symbol.toUpperCase().startsWith("USD");
+  const effectivePrice = spec.assetClass === "fx_jpy" || isUsdBase ? 1 : opts.price || 1;
   const notionalUsd = opts.lots * spec.contractSize * effectivePrice;
   const requiredMarginUsd = opts.leverage > 0 ? notionalUsd / opts.leverage : notionalUsd;
   return {

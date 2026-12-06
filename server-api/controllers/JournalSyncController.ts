@@ -108,13 +108,16 @@ export class JournalSyncController {
    */
   static async ingestMt5(req: Request, res: Response): Promise<void> {
     try {
-      const token = (req.headers['x-ifx-sync-token'] as string) ||
+      const token =
+        (req.headers['x-ifx-sync-token'] as string) ||
+        (req.headers['x-sync-token'] as string) ||
         (req.query.token as string) ||
-        req.body?.token;
+        req.body?.token ||
+        req.body?.sync_token;
 
       let userId = (req as any).user?.id || (req as any).user?.sub;
       if (!userId && token) {
-        userId = verifySyncToken(token);
+        userId = verifySyncToken(String(token).trim());
       }
 
       if (!userId) {
@@ -127,93 +130,32 @@ export class JournalSyncController {
         return;
       }
 
-      const {
-        ticket,
-        symbol,
-        direction,
-        lots,
-        open_price,
-        close_price,
-        stop_loss,
-        take_profit,
-        pnl,
-        commission = 0,
-        swap = 0,
-        open_time,
-        close_time,
-        high_during_trade,
-        low_during_trade,
-        mae_pips,
-        mfe_pips,
-        spread_at_entry,
-        entry_slippage_pips,
-        exit_slippage_pips,
-        execution_latency_ms,
-        notes
-      } = req.body || {};
-
-      if (!symbol || typeof symbol !== 'string') {
-        res.status(400).json({ success: false, data: null, error: 'Symbol is required', meta: {} });
+      const rawList = Array.isArray(req.body?.trades) ? req.body.trades : [req.body || {}];
+      if (rawList.length === 0) {
+        res.status(400).json({ success: false, data: null, error: 'At least one trade payload is required', meta: {} });
         return;
       }
 
-      const cleanDirection = String(direction || '').toUpperCase();
-      if (cleanDirection !== 'BUY' && cleanDirection !== 'SELL') {
-        res.status(400).json({ success: false, data: null, error: 'Direction must be BUY or SELL', meta: {} });
-        return;
+      const isBatch = Array.isArray(req.body?.trades);
+      if (!isBatch) {
+        const { symbol, direction, lots } = rawList[0] || {};
+        if (!symbol || typeof symbol !== 'string') {
+          res.status(400).json({ success: false, data: null, error: 'Symbol is required', meta: {} });
+          return;
+        }
+        const cleanDirection = String(direction || '').toUpperCase();
+        if (cleanDirection !== 'BUY' && cleanDirection !== 'SELL') {
+          res.status(400).json({ success: false, data: null, error: 'Direction must be BUY or SELL', meta: {} });
+          return;
+        }
+        const parsedLots = Number(lots);
+        if (!Number.isFinite(parsedLots) || parsedLots <= 0) {
+          res.status(400).json({ success: false, data: null, error: 'Valid volume in lots (> 0) required', meta: {} });
+          return;
+        }
       }
 
-      const parsedLots = Number(lots);
-      if (!Number.isFinite(parsedLots) || parsedLots <= 0) {
-        res.status(400).json({ success: false, data: null, error: 'Valid volume in lots (> 0) required', meta: {} });
-        return;
-      }
-
-      const parsedOpenPrice = Number(open_price);
-      const parsedClosePrice = close_price !== undefined ? Number(close_price) : parsedOpenPrice;
-      const parsedPnl = pnl !== undefined ? Number(pnl) : 0;
-      const parsedSl = stop_loss !== undefined && stop_loss !== null ? Number(stop_loss) : null;
-      const parsedTp = take_profit !== undefined && take_profit !== null ? Number(take_profit) : null;
-
-      const nowIso = new Date().toISOString();
-      const tradeOpenTime = open_time ? new Date(open_time).toISOString() : nowIso;
-      const tradeCloseTime = close_time ? new Date(close_time).toISOString() : nowIso;
-      const cleanTicket = ticket ? String(ticket).trim() : `EA-${Date.now().toString().slice(-6)}`;
-
-      // Execute Quant Forensics computation
-      const tradeInput: TradeForensicInput = {
-        symbol: symbol.toUpperCase().replace(/\s+/g, ''),
-        direction: cleanDirection as 'BUY' | 'SELL',
-        lots: parsedLots,
-        open_time: tradeOpenTime,
-        close_time: tradeCloseTime,
-        open_price: parsedOpenPrice,
-        close_price: parsedClosePrice,
-        stop_loss: parsedSl,
-        take_profit: parsedTp,
-        pnl: parsedPnl,
-        high_during_trade: high_during_trade != null ? Number(high_during_trade) : null,
-        low_during_trade: low_during_trade != null ? Number(low_during_trade) : null
-      };
-
-      const forensics = computeQuantForensics(tradeInput);
-
-      // Prefer true tick-level excursions from MT5 EA if transmitted
-      const realMae = mae_pips !== undefined && mae_pips !== null ? Number(mae_pips) : forensics.mae_pips;
-      const realMfe = mfe_pips !== undefined && mfe_pips !== null ? Number(mfe_pips) : forensics.mfe_pips;
-      const spreadAtEntry = spread_at_entry !== undefined ? Number(spread_at_entry) : 0;
-      const entrySlippage = entry_slippage_pips !== undefined ? Number(entry_slippage_pips) : 0;
-      const exitSlippage = exit_slippage_pips !== undefined ? Number(exit_slippage_pips) : 0;
-      const execLatency = execution_latency_ms !== undefined ? Number(execution_latency_ms) : 0;
-      const captureRatio = realMfe > 0.0001 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
-
-      // Generate verification HMAC hash
-      const verificationHash = crypto
-        .createHmac('sha256', getSyncSecret() || 'ifx_sovereign_journal_default_key')
-        .update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`)
-        .digest('hex');
-
-      // Check or create account
+      // Check or create account once for single or batch sync
       const { data: accounts } = await supabaseAdmin
         .from('journal_accounts')
         .select('id')
@@ -235,55 +177,128 @@ export class JournalSyncController {
         accountId = newAcc?.id;
       }
 
-      // Idempotent upsert on (user_id, account_id, ticket_number)
-      let recordId: string | null = null;
-      if (accountId) {
-        const { data: upserted } = await supabaseAdmin
-          .from('journal_trades')
-          .upsert(
-            {
-              account_id: accountId,
-              user_id: userId,
-              ticket_number: cleanTicket,
-              symbol: tradeInput.symbol,
-              direction: cleanDirection,
-              lots: parsedLots,
-              open_time: tradeOpenTime,
-              close_time: tradeCloseTime,
-              open_price: parsedOpenPrice,
-              close_price: parsedClosePrice,
-              stop_loss: parsedSl,
-              take_profit: parsedTp,
-              pnl: parsedPnl,
-              pips: forensics.pips,
-              mae_pips: realMae,
-              mfe_pips: realMfe,
-              entry_slippage_pips: entrySlippage,
-              exit_slippage_pips: exitSlippage,
-              spread_at_entry: spreadAtEntry,
-              execution_latency_ms: execLatency,
-              capture_efficiency_ratio: captureRatio,
-              session_window: forensics.session_window,
-              volatility_regime: forensics.volatility_regime,
-              tilt_score: forensics.tilt_score,
-              rule_adherence_flags: forensics.rule_adherence_flags,
-              verification_hash: verificationHash,
-              is_verified: true,
-              commission: Number(commission) || 0,
-              swap: Number(swap) || 0,
-              notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? '[ALERT: Missing SL Violation]' : null)
-            },
-            { onConflict: 'user_id,account_id,ticket_number' }
-          )
-          .select('id')
-          .single();
+      const results: Array<Record<string, unknown>> = [];
+      let skipped = 0;
 
-        recordId = upserted?.id || null;
-      }
+      for (const item of rawList) {
+        const {
+          ticket,
+          symbol,
+          direction,
+          lots,
+          open_price,
+          close_price,
+          stop_loss,
+          take_profit,
+          pnl,
+          commission = 0,
+          swap = 0,
+          open_time,
+          close_time,
+          high_during_trade,
+          low_during_trade,
+          mae_pips,
+          mfe_pips,
+          spread_at_entry,
+          entry_slippage_pips,
+          exit_slippage_pips,
+          execution_latency_ms,
+          notes
+        } = item || {};
 
-      res.status(200).json({
-        success: true,
-        data: {
+        const cleanDirection = String(direction || '').toUpperCase();
+        const parsedLots = Number(lots);
+        if (!symbol || typeof symbol !== 'string' || (cleanDirection !== 'BUY' && cleanDirection !== 'SELL') || !Number.isFinite(parsedLots) || parsedLots <= 0) {
+          skipped += 1;
+          continue;
+        }
+
+        const parsedOpenPrice = Number(open_price ?? 0);
+        const parsedClosePrice = close_price !== undefined ? Number(close_price) : parsedOpenPrice;
+        const parsedPnl = pnl !== undefined ? Number(pnl) : 0;
+        const parsedSl = stop_loss !== undefined && stop_loss !== null ? Number(stop_loss) : null;
+        const parsedTp = take_profit !== undefined && take_profit !== null ? Number(take_profit) : null;
+
+        const nowIso = new Date().toISOString();
+        const tradeOpenTime = open_time ? new Date(open_time).toISOString() : nowIso;
+        const tradeCloseTime = close_time ? new Date(close_time).toISOString() : nowIso;
+        const cleanTicket = ticket ? String(ticket).trim() : `EA-${Date.now().toString().slice(-6)}`;
+
+        const tradeInput: TradeForensicInput = {
+          symbol: symbol.toUpperCase().replace(/\s+/g, ''),
+          direction: cleanDirection as 'BUY' | 'SELL',
+          lots: parsedLots,
+          open_time: tradeOpenTime,
+          close_time: tradeCloseTime,
+          open_price: parsedOpenPrice,
+          close_price: parsedClosePrice,
+          stop_loss: parsedSl,
+          take_profit: parsedTp,
+          pnl: parsedPnl,
+          high_during_trade: high_during_trade != null ? Number(high_during_trade) : null,
+          low_during_trade: low_during_trade != null ? Number(low_during_trade) : null
+        };
+
+        const forensics = computeQuantForensics(tradeInput);
+        const realMae = mae_pips !== undefined && mae_pips !== null ? Number(mae_pips) : forensics.mae_pips;
+        const realMfe = mfe_pips !== undefined && mfe_pips !== null ? Number(mfe_pips) : forensics.mfe_pips;
+        const spreadAtEntry = spread_at_entry !== undefined ? Number(spread_at_entry) : 0;
+        const entrySlippage = entry_slippage_pips !== undefined ? Number(entry_slippage_pips) : 0;
+        const exitSlippage = exit_slippage_pips !== undefined ? Number(exit_slippage_pips) : 0;
+        const execLatency = execution_latency_ms !== undefined ? Number(execution_latency_ms) : 0;
+        const captureRatio = realMfe > 0.0001 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
+
+        const verificationHash = crypto
+          .createHmac('sha256', getSyncSecret() || 'ifx_sovereign_journal_default_key')
+          .update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`)
+          .digest('hex');
+
+        let recordId: string | null = null;
+        if (accountId) {
+          const { data: upserted } = await supabaseAdmin
+            .from('journal_trades')
+            .upsert(
+              {
+                account_id: accountId,
+                user_id: userId,
+                ticket_number: cleanTicket,
+                symbol: tradeInput.symbol,
+                direction: cleanDirection,
+                lots: parsedLots,
+                open_time: tradeOpenTime,
+                close_time: tradeCloseTime,
+                open_price: parsedOpenPrice,
+                close_price: parsedClosePrice,
+                stop_loss: parsedSl,
+                take_profit: parsedTp,
+                pnl: parsedPnl,
+                pips: forensics.pips,
+                mae_pips: realMae,
+                mfe_pips: realMfe,
+                entry_slippage_pips: entrySlippage,
+                exit_slippage_pips: exitSlippage,
+                spread_at_entry: spreadAtEntry,
+                execution_latency_ms: execLatency,
+                capture_efficiency_ratio: captureRatio,
+                session_window: forensics.session_window,
+                volatility_regime: forensics.volatility_regime,
+                tilt_score: forensics.tilt_score,
+                rule_adherence_flags: forensics.rule_adherence_flags,
+                verification_hash: verificationHash,
+                is_verified: true,
+                commission: Number(commission) || 0,
+                swap: Number(swap) || 0,
+                notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? '[ALERT: Missing SL Violation]' : null)
+              },
+              { onConflict: 'user_id,account_id,ticket_number' }
+            )
+            .select('id')
+            .single();
+
+          recordId = upserted?.id || null;
+        }
+
+        results.push({
           id: recordId,
           ticket: cleanTicket,
           symbol: tradeInput.symbol,
@@ -301,10 +316,29 @@ export class JournalSyncController {
           rule_adherence_flags: forensics.rule_adherence_flags,
           verification_hash: verificationHash,
           recorded_at: nowIso
-        },
+        });
+      }
+
+      if (isBatch) {
+        res.status(200).json({
+          success: true,
+          data: {
+            inserted: results.length,
+            skipped,
+            trades: results,
+          },
+          error: null,
+          meta: { mode: 'mt4_mt5_batch_sync' },
+        });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
+        data: results[0],
         error: null,
         meta: {
-          execution_guard: forensics.rule_adherence_flags.no_sl_violation ? 'VIOLATION' : 'PASSED',
+          execution_guard: (results[0]?.rule_adherence_flags as Record<string, unknown> | undefined)?.no_sl_violation ? 'VIOLATION' : 'PASSED',
           is_idempotent: true
         }
       });

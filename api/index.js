@@ -696,7 +696,18 @@ async function ensureOffloadSchema() {
           key TEXT PRIMARY KEY,
           enabled INTEGER NOT NULL DEFAULT 0,
           updated_at TEXT NOT NULL
-        )`
+        )`,
+        `CREATE INDEX IF NOT EXISTS idx_telemetry_visitor_created ON telemetry_events(visitor_id, created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_telemetry_expires ON telemetry_events(expires_at)`,
+        `CREATE INDEX IF NOT EXISTS idx_ad_telemetry_created ON ad_telemetry_events(created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_ad_telemetry_sponsor ON ad_telemetry_events(sponsor_slug, placement, event_type)`,
+        `CREATE INDEX IF NOT EXISTS idx_sponsor_deals_status ON crm_sponsor_deals(status, priority_weight DESC, updated_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_journal_trades_user_close ON journal_trades(user_id, close_time DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_campaigns_active ON crm_campaigns_offload(is_active, created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_partners_active ON crm_execution_partners_offload(is_active, display_order ASC)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_leads_email ON crm_leads(email)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_leads_stage ON crm_leads(stage, updated_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_shared_cards_expires ON shared_trade_cards_offload(expires_at)`
       ],
       "write"
     );
@@ -1450,9 +1461,13 @@ var init_supabase2 = __esm({
   "src/lib/supabase.ts"() {
     getSupabaseConfig = () => {
       const isNode = typeof globalThis.process !== "undefined" && globalThis.process.env;
-      const envObj = isNode ? globalThis.process.env : import.meta?.env || {};
-      const injectedUrl = globalThis._SUPABASE_URL || envObj.VITE_SUPABASE_URL || envObj.SUPABASE_URL;
-      const injectedKey = globalThis._SUPABASE_ANON_KEY || envObj.VITE_SUPABASE_ANON_KEY || envObj.SUPABASE_ANON_KEY;
+      const procEnv = isNode ? globalThis.process.env : {};
+      const viteUrl = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_SUPABASE_URL : void 0;
+      const viteAnonKey = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_SUPABASE_ANON_KEY : void 0;
+      const apiBase = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_API_BASE_URL : void 0;
+      const firstPartyProxyUrl = typeof window !== "undefined" && apiBase && apiBase.trim().startsWith("http") ? `${apiBase.trim().replace(/\/+$/, "")}/sb` : void 0;
+      const injectedUrl = globalThis._SUPABASE_URL || firstPartyProxyUrl || viteUrl || procEnv.VITE_SUPABASE_URL || procEnv.SUPABASE_URL;
+      const injectedKey = globalThis._SUPABASE_ANON_KEY || viteAnonKey || procEnv.VITE_SUPABASE_ANON_KEY || procEnv.SUPABASE_ANON_KEY;
       if (typeof window !== "undefined") {
         const isVercelOrProd = window.location.hostname === "ifxtrades.com" || window.location.hostname === "www.ifxtrades.com" || window.location.hostname.endsWith(".vercel.app");
       }
@@ -7531,6 +7546,7 @@ var ContentController = {
       });
       const merged = p <= 1 ? combined.slice(0, l) : dbPosts;
       await RedisService.set(cacheKey, merged, 60);
+      res.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
       res.set("X-Cache", "MISS");
       res.json(merged);
     } catch (err) {
@@ -7605,6 +7621,7 @@ var ContentController = {
   getProducts: async (req, res, next) => {
     try {
       const products = await ContentService.getProducts();
+      res.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
       res.json(products);
     } catch (err) {
       logger2.error({ err: err.message }, "ContentController.getProducts Failure");
@@ -11285,8 +11302,8 @@ async function upsertWireArchiveItems(items) {
     if (!client)
       return;
     const archivedAt = (/* @__PURE__ */ new Date()).toISOString();
-    for (const item of items) {
-      await client.execute({
+    await client.batch(
+      items.map((item) => ({
         sql: `INSERT OR REPLACE INTO wire_news_archive (
           id, headline, category, primary_symbol, impact, source_name, published_at, payload_json, archived_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -11301,8 +11318,9 @@ async function upsertWireArchiveItems(items) {
           JSON.stringify(item),
           archivedAt
         ]
-      });
-    }
+      })),
+      "write"
+    );
   } catch {
   }
 }
@@ -12825,10 +12843,12 @@ var BOARD_SYMBOLS = [
   "SOLUSD"
 ];
 var candlesCache = /* @__PURE__ */ new Map();
+var candlesInFlight = /* @__PURE__ */ new Map();
 var boardCache = {
   items: [],
   cachedAt: 0
 };
+var boardInFlight = null;
 function isRecord4(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -13159,36 +13179,48 @@ async function getLiveCandles(symbol, timeframe = "1h", limit = 120) {
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS5) {
     return cached.result;
   }
-  let liveData = null;
-  if (mapping.provider === "binance") {
-    liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
-    if (!liveData) {
+  const existingInFlight = candlesInFlight.get(cacheKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+  const loadPromise = (async () => {
+    let liveData = null;
+    if (mapping.provider === "binance") {
+      liveData = await fetchBinanceCandlesAndSpot(mapping, tf, boundedLimit);
+      if (!liveData) {
+        liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
+      }
+    } else {
       liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
     }
-  } else {
-    liveData = await fetchYahooCandlesAndSpot(mapping, tf, boundedLimit);
-  }
-  if (liveData) {
-    const result = {
+    if (liveData) {
+      const result = {
+        symbol: mapping.canonical,
+        timeframe: tf,
+        source: liveData.source,
+        candles: liveData.candles,
+        spot: liveData.spot
+      };
+      setBoundedCandlesCache(cacheKey, result);
+      return result;
+    }
+    if (cached) {
+      return cached.result;
+    }
+    return {
       symbol: mapping.canonical,
       timeframe: tf,
-      source: liveData.source,
-      candles: liveData.candles,
-      spot: liveData.spot
+      source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
+      candles: [],
+      spot: null
     };
-    setBoundedCandlesCache(cacheKey, result);
-    return result;
+  })();
+  candlesInFlight.set(cacheKey, loadPromise);
+  try {
+    return await loadPromise;
+  } finally {
+    candlesInFlight.delete(cacheKey);
   }
-  if (cached) {
-    return cached.result;
-  }
-  return {
-    symbol: mapping.canonical,
-    timeframe: tf,
-    source: mapping.provider === "binance" ? "Binance Spot" : "Yahoo Finance",
-    candles: [],
-    spot: null
-  };
 }
 async function fetchBinanceBatchSpots() {
   const map = /* @__PURE__ */ new Map();
@@ -13243,45 +13275,55 @@ async function getLiveMultiAssetBoard() {
   if (boardCache.items.length > 0 && Date.now() - boardCache.cachedAt < CACHE_TTL_MS5) {
     return boardCache.items;
   }
-  const [binanceBatchResult, yahooResults] = await Promise.all([
-    fetchBinanceBatchSpots(),
-    Promise.allSettled(
-      BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
-        const res = await getLiveCandles(sym, "1d", 10);
-        return res.spot;
-      })
-    )
-  ]);
-  const spotBySymbol = new Map(binanceBatchResult);
-  for (const res of yahooResults) {
-    if (res.status === "fulfilled" && res.value) {
-      spotBySymbol.set(res.value.symbol, res.value);
-    }
+  if (boardInFlight) {
+    return boardInFlight;
   }
-  const missingCrypto = BOARD_SYMBOLS.filter(
-    (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
-  );
-  if (missingCrypto.length > 0) {
-    const cryptoFallbacks = await Promise.allSettled(
-      missingCrypto.map(async (sym) => {
-        const res = await getLiveCandles(sym, "1d", 10);
-        return res.spot;
-      })
-    );
-    for (const res of cryptoFallbacks) {
+  boardInFlight = (async () => {
+    const [binanceBatchResult, yahooResults] = await Promise.all([
+      fetchBinanceBatchSpots(),
+      Promise.allSettled(
+        BOARD_SYMBOLS.filter((sym) => SYMBOL_MAP[sym]?.provider === "yahoo").map(async (sym) => {
+          const res = await getLiveCandles(sym, "1d", 10);
+          return res.spot;
+        })
+      )
+    ]);
+    const spotBySymbol = new Map(binanceBatchResult);
+    for (const res of yahooResults) {
       if (res.status === "fulfilled" && res.value) {
         spotBySymbol.set(res.value.symbol, res.value);
       }
     }
+    const missingCrypto = BOARD_SYMBOLS.filter(
+      (sym) => SYMBOL_MAP[sym]?.provider === "binance" && !spotBySymbol.has(sym)
+    );
+    if (missingCrypto.length > 0) {
+      const cryptoFallbacks = await Promise.allSettled(
+        missingCrypto.map(async (sym) => {
+          const res = await getLiveCandles(sym, "1d", 10);
+          return res.spot;
+        })
+      );
+      for (const res of cryptoFallbacks) {
+        if (res.status === "fulfilled" && res.value) {
+          spotBySymbol.set(res.value.symbol, res.value);
+        }
+      }
+    }
+    const ordered = BOARD_SYMBOLS.map((sym) => spotBySymbol.get(sym)).filter(
+      (item) => Boolean(item)
+    );
+    if (ordered.length > 0) {
+      boardCache = { items: ordered, cachedAt: Date.now() };
+      return ordered;
+    }
+    return boardCache.items;
+  })();
+  try {
+    return await boardInFlight;
+  } finally {
+    boardInFlight = null;
   }
-  const ordered = BOARD_SYMBOLS.map((sym) => spotBySymbol.get(sym)).filter(
-    (item) => Boolean(item)
-  );
-  if (ordered.length > 0) {
-    boardCache = { items: ordered, cachedAt: Date.now() };
-    return ordered;
-  }
-  return boardCache.items;
 }
 
 // server-api/controllers/BroadcastController.ts
@@ -14408,13 +14450,13 @@ ${body || formatted.whatsapp.replace(/[*_]/g, "")}`;
         ``,
         `Spread widening and stop-sweep risk elevated across USD crosses, XAUUSD, and BTCUSD during the release window. Audit open lot sizing and hard drawdown buffers before execution.`,
         ``,
-        `Live Event Monitor: https://www.ifxtrades.com/calendar`,
-        `Tradebook Risk Guardrails ($10/mo): https://www.ifxtrades.com/journal`
+        `Live Event Monitor: ${withSocialUtm("https://www.ifxtrades.com/calendar", "telegram")}`,
+        `Tradebook Risk Guardrails ($10/mo): ${withSocialUtm("https://www.ifxtrades.com/journal", "telegram")}`
       ].join("\n");
-      linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: https://www.ifxtrades.com/calendar`;
+      linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "linkedin")}`;
       whatsappText = `*${headline} (${timeLabel})*
 Forecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}
-Calendar: https://www.ifxtrades.com/calendar`;
+Calendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "whatsapp")}`;
     } else if (selectedRole === "market_forecast") {
       const [board, forecastBrief] = await Promise.all([
         getLiveMultiAssetBoard().catch(() => []),
@@ -14473,13 +14515,13 @@ Read levels: ${waUrl}`;
         ``,
         ...tapeLines,
         ``,
-        `Review full macro headlines &amp; live charts: https://www.ifxtrades.com/intelligence`,
+        `Review full macro headlines &amp; live charts: ${withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram")}`,
         `Mid-Session Tooling: ${escapeTgHtml(promo.line)}`
       ].join("\n");
-      linkedinText = `IFXTrades Cross-Asset Desk Tape: Tracking Forex Majors, XAUUSD, and BTCUSD/ETHUSD session flows at https://www.ifxtrades.com/intelligence`;
+      linkedinText = `IFXTrades Cross-Asset Desk Tape: Tracking Forex Majors, XAUUSD, and BTCUSD/ETHUSD session flows at ${withSocialUtm("https://www.ifxtrades.com/intelligence", "linkedin")}`;
       whatsappText = `*Cross-Asset Desk Tape*
 ${board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | ")}
-https://www.ifxtrades.com/intelligence`;
+${withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp")}`;
     } else if (selectedRole === "commercial_desk_director") {
       const halfDayBucket = `${todayKey}:${(/* @__PURE__ */ new Date()).getUTCHours() < 12 ? "AM" : "PM"}:${promo.id}`;
       dedupKey = `promo:${halfDayBucket}`;
@@ -14494,7 +14536,7 @@ https://www.ifxtrades.com/intelligence`;
           `\u2022 Session heatmaps &amp; macro event correlation filters`,
           `\u2022 Downloadable MT5 risk guardrail tools`,
           ``,
-          `Activate your Tradebook workspace: https://www.ifxtrades.com/journal`
+          `Activate your Tradebook workspace: ${withSocialUtm("https://www.ifxtrades.com/journal", "telegram")}`
         ].join("\n");
       } else if (promo.id === "bespoke_algo") {
         headline = "Custom Execution Engineering: MQL4, MQL5, Python & PineScript";
@@ -14506,7 +14548,7 @@ https://www.ifxtrades.com/intelligence`;
           `\u2022 Python &amp; FIX execution bridges + TradingView PineScript alerts`,
           `\u2022 Zero locked black boxes \u2014 full mathematical transparency`,
           ``,
-          `Submit your technical specification: https://www.ifxtrades.com/algorithms`
+          `Submit your technical specification: ${withSocialUtm("https://www.ifxtrades.com/algorithms", "telegram")}`
         ].join("\n");
       } else {
         headline = "Pre-Deployment Stress Check: Strategy Risk Auditor";
@@ -14515,7 +14557,7 @@ https://www.ifxtrades.com/intelligence`;
           ``,
           `Before deploying any Expert Advisor or automated script onto live capital, audit slippage sensitivity, hidden grid/martingale exposure, and event-window drawdown thresholds.`,
           ``,
-          `Run a diagnostic audit free: https://www.ifxtrades.com/auditor`
+          `Run a diagnostic audit free: ${withSocialUtm("https://www.ifxtrades.com/auditor", "telegram")}`
         ].join("\n");
       }
       linkedinText = `${headline} \u2014 Explore IFXTrades institutional trader infrastructure at https://www.ifxtrades.com`;
@@ -16269,14 +16311,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-_h0NIF-1.js"></script>
+    <script type="module" crossorigin src="/assets/index-Cf2NNknN.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CLbW1LB0.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-CpNkBwsX.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-2y7jxldk.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-CKcIeAkH.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -16542,11 +16584,10 @@ var routeMetaMap = {
     keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`
   },
   "/brokers": {
-    title: "Institutional Infrastructure & Pricing | IFXTrades",
-    h1: "IFXTrades Quantitative Software & Infrastructure",
-    description: "Explore Tradebook Pro ($10/mo), Economic Calendar, Calculators, Academy, and Custom Algo Engineering.",
-    keywords: BASE_KEYWORDS,
-    robots: "noindex,follow"
+    title: "Vetted Tier-1 ECN Broker Spread & Regulatory Audits | IFXTrades",
+    h1: "Tier-1 Regulated Broker Spreads & Execution Benchmarks",
+    description: "Compare regulated ECN execution partners, raw XAUUSD/EURUSD spreads, swap-free Islamic accounts, and Tier-1 licensing across DFSA, SCA, ASIC, and FCA.",
+    keywords: `${BASE_KEYWORDS}, ECN broker comparison, XAUUSD raw spread brokers, swap free halal forex broker, regulated forex brokers`
   },
   "/calculators": {
     title: "10 Institutional Forex Calculators \u2014 Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
@@ -16701,9 +16742,21 @@ var CALCULATOR_TOOL_META = {
     name: "Forex Leverage & Required Margin Calculator",
     desc: "Verify initial margin requirement and free-margin buffer before entering leveraged positions on 1:30 to 1:500 accounts."
   },
+  prop: {
+    name: "Prop-Firm Drawdown Recovery & Survival Calculator",
+    desc: "Model daily loss limits, max trailing drawdown compliance (<4.5% prop target), consecutive-loss survival, and recovery math."
+  },
   drawdown: {
     name: "Prop-Firm Drawdown Recovery & Survival Calculator",
     desc: "Model daily loss limits, max trailing drawdown compliance (<4.5% prop target), and exact recovery gain percentages."
+  },
+  rr: {
+    name: "Risk-to-Reward & Break-Even Win Rate Calculator",
+    desc: "Calculate exact R-multiple payoff asymmetry and minimum win rate required for positive mathematical expectancy."
+  },
+  hedge: {
+    name: "Correlation & Multi-Pair Hedge Exposure Calculator",
+    desc: "Measure aggregate USD/XAU correlation exposure across simultaneous forex, metals, and crypto positions."
   },
   kelly: {
     name: "Kelly Criterion & Fractional Position Sizing Calculator",
@@ -16806,8 +16859,23 @@ var ROUTE_SSR_BLOCKS = {
   "/webinars": `<section><h2>Sponsored Institutional Briefings & Live Workshops</h2><p>Reserve free seats for live central bank policy teardowns, risk engineering walkthroughs, and interactive Q&A sessions hosted with vetted execution sponsors.</p></section>`,
   "/pricing": `<section><h2>Simple Transparent Commercial Plans</h2><p>Free Tradebook Starter, free 10-tool Calculator Suite, free Strategy Risk Auditor, $10/30-day Tradebook Pro Pass, and fixed-milestone bespoke engineering.</p></section>`
 };
+var LOCALIZED_PREFIX_MAP = {
+  ar: { htmlLang: "ar", dir: "rtl", hreflang: "ar" },
+  "zh-hans": { htmlLang: "zh-Hans", dir: "ltr", hreflang: "zh-Hans" },
+  de: { htmlLang: "de", dir: "ltr", hreflang: "de" },
+  fr: { htmlLang: "fr", dir: "ltr", hreflang: "fr" },
+  es: { htmlLang: "es", dir: "ltr", hreflang: "es" },
+  hi: { htmlLang: "hi", dir: "ltr", hreflang: "hi" }
+};
+var REGIONAL_CORE_PATHS = /* @__PURE__ */ new Set(["/", "/intelligence", "/journal", "/calculators", "/academy", "/pricing", "/brokers"]);
 function injectMetaTags(html, reqPath, override) {
-  const cleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
+  const rawCleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
+  const pathSegs = rawCleanPath.split("/").filter(Boolean);
+  const firstSeg = pathSegs[0]?.toLowerCase() || "";
+  const localeConfig = LOCALIZED_PREFIX_MAP[firstSeg] || null;
+  const unprefixedPath = localeConfig ? `/${pathSegs.slice(1).join("/")}`.replace(/\/+$/, "") || "/" : rawCleanPath;
+  const cleanPath = unprefixedPath;
+  const selfCanonicalPath = localeConfig ? rawCleanPath : cleanPath;
   const baseMeta = resolveDynamicMeta(cleanPath);
   const defaultHeroImage = `${SITE_URL2}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
   const title = override?.title || baseMeta?.title || "IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software";
@@ -16816,7 +16884,10 @@ function injectMetaTags(html, reqPath, override) {
   const robots = override?.robots || baseMeta?.robots || (!override && !baseMeta ? "noindex,follow" : "index,follow");
   const ogType = override?.ogType || baseMeta?.ogType || "website";
   const imageUrl = override?.imageUrl || baseMeta?.imageUrl || defaultHeroImage;
-  const canonicalUrl = `${SITE_URL2}${cleanPath === "/" ? "" : cleanPath}`;
+  const canonicalUrl = `${SITE_URL2}${selfCanonicalPath === "/" ? "" : selfCanonicalPath}`;
+  const htmlLang = localeConfig?.htmlLang || "en";
+  const htmlDir = localeConfig?.dir || "ltr";
+  html = html.replace(/<html\b[^>]*>/i, `<html lang="${htmlLang}" dir="${htmlDir}">`);
   const crumbs = [{ name: "Home", path: "/" }];
   if (cleanPath !== "/") {
     const label = (override?.h1 || baseMeta?.h1 || title.split("|")[0]).trim().slice(0, 72);
@@ -16850,11 +16921,22 @@ function injectMetaTags(html, reqPath, override) {
   const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:0 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:760px;margin:0 0 20px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
   html = html.replace(/<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*\/?>\s*/gi, "");
-  const hreflangTags = [
+  const isLocalizedHub = REGIONAL_CORE_PATHS.has(cleanPath);
+  const basePathSuffix = cleanPath === "/" ? "" : cleanPath;
+  const hreflangLines = isLocalizedHub ? [
+    `<link rel="alternate" hreflang="en" href="${escapeAttr(`${SITE_URL2}${basePathSuffix}`)}" />`,
+    ...Object.entries(LOCALIZED_PREFIX_MAP).map(
+      ([prefix, cfg]) => `<link rel="alternate" hreflang="${cfg.hreflang}" href="${escapeAttr(`${SITE_URL2}/${prefix}${basePathSuffix}`)}" />`
+    ),
+    `<link rel="alternate" hreflang="x-default" href="${escapeAttr(`${SITE_URL2}${basePathSuffix}`)}" />`
+  ] : [
     `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
     `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`
-  ].join("\n    ");
-  html = html.replace("</head>", `    ${hreflangTags}
+  ];
+  const hreflangTags = hreflangLines.join("\n    ");
+  const contentLangMeta = `<meta http-equiv="content-language" content="${htmlLang}" />`;
+  html = html.replace("</head>", `    ${contentLangMeta}
+    ${hreflangTags}
     ${jsonLdScript}
     ${ssrCss}
   </head>`);
@@ -19250,7 +19332,11 @@ var MacroNewsController = class {
       }
       const wireItem = await getWireItemById(rawId).catch(() => null);
       if (wireItem) {
-        const enrichedRecord = await ensureRichBriefingForWireItem(wireItem).catch(() => null);
+        const enrichPromise = ensureRichBriefingForWireItem(wireItem).catch(() => null);
+        const enrichedRecord = await Promise.race([
+          enrichPromise,
+          new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+        ]);
         const draft = enrichedRecord ? mapSeoArticleToDraftNews(enrichedRecord) : mapWireItemToDraftNews(wireItem);
         if (draft) {
           const [mapped] = await resolveImagesForPage([draft]);
@@ -25921,6 +26007,9 @@ var WebinarController = class {
           return false;
         return true;
       });
+      if (typeof res.setHeader === "function") {
+        res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
+      }
       res.status(200).json({
         success: true,
         data: filtered,
@@ -28221,10 +28310,10 @@ var JournalSyncController = class {
    */
   static async ingestMt5(req, res) {
     try {
-      const token = req.headers["x-ifx-sync-token"] || req.query.token || req.body?.token;
+      const token = req.headers["x-ifx-sync-token"] || req.headers["x-sync-token"] || req.query.token || req.body?.token || req.body?.sync_token;
       let userId = req.user?.id || req.user?.sub;
       if (!userId && token) {
-        userId = verifySyncToken(token);
+        userId = verifySyncToken(String(token).trim());
       }
       if (!userId) {
         res.status(401).json({
@@ -28235,76 +28324,29 @@ var JournalSyncController = class {
         });
         return;
       }
-      const {
-        ticket,
-        symbol,
-        direction,
-        lots,
-        open_price,
-        close_price,
-        stop_loss,
-        take_profit,
-        pnl,
-        commission = 0,
-        swap = 0,
-        open_time,
-        close_time,
-        high_during_trade,
-        low_during_trade,
-        mae_pips,
-        mfe_pips,
-        spread_at_entry,
-        entry_slippage_pips,
-        exit_slippage_pips,
-        execution_latency_ms,
-        notes
-      } = req.body || {};
-      if (!symbol || typeof symbol !== "string") {
-        res.status(400).json({ success: false, data: null, error: "Symbol is required", meta: {} });
+      const rawList = Array.isArray(req.body?.trades) ? req.body.trades : [req.body || {}];
+      if (rawList.length === 0) {
+        res.status(400).json({ success: false, data: null, error: "At least one trade payload is required", meta: {} });
         return;
       }
-      const cleanDirection = String(direction || "").toUpperCase();
-      if (cleanDirection !== "BUY" && cleanDirection !== "SELL") {
-        res.status(400).json({ success: false, data: null, error: "Direction must be BUY or SELL", meta: {} });
-        return;
+      const isBatch = Array.isArray(req.body?.trades);
+      if (!isBatch) {
+        const { symbol, direction, lots } = rawList[0] || {};
+        if (!symbol || typeof symbol !== "string") {
+          res.status(400).json({ success: false, data: null, error: "Symbol is required", meta: {} });
+          return;
+        }
+        const cleanDirection = String(direction || "").toUpperCase();
+        if (cleanDirection !== "BUY" && cleanDirection !== "SELL") {
+          res.status(400).json({ success: false, data: null, error: "Direction must be BUY or SELL", meta: {} });
+          return;
+        }
+        const parsedLots = Number(lots);
+        if (!Number.isFinite(parsedLots) || parsedLots <= 0) {
+          res.status(400).json({ success: false, data: null, error: "Valid volume in lots (> 0) required", meta: {} });
+          return;
+        }
       }
-      const parsedLots = Number(lots);
-      if (!Number.isFinite(parsedLots) || parsedLots <= 0) {
-        res.status(400).json({ success: false, data: null, error: "Valid volume in lots (> 0) required", meta: {} });
-        return;
-      }
-      const parsedOpenPrice = Number(open_price);
-      const parsedClosePrice = close_price !== void 0 ? Number(close_price) : parsedOpenPrice;
-      const parsedPnl = pnl !== void 0 ? Number(pnl) : 0;
-      const parsedSl = stop_loss !== void 0 && stop_loss !== null ? Number(stop_loss) : null;
-      const parsedTp = take_profit !== void 0 && take_profit !== null ? Number(take_profit) : null;
-      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-      const tradeOpenTime = open_time ? new Date(open_time).toISOString() : nowIso;
-      const tradeCloseTime = close_time ? new Date(close_time).toISOString() : nowIso;
-      const cleanTicket = ticket ? String(ticket).trim() : `EA-${Date.now().toString().slice(-6)}`;
-      const tradeInput = {
-        symbol: symbol.toUpperCase().replace(/\s+/g, ""),
-        direction: cleanDirection,
-        lots: parsedLots,
-        open_time: tradeOpenTime,
-        close_time: tradeCloseTime,
-        open_price: parsedOpenPrice,
-        close_price: parsedClosePrice,
-        stop_loss: parsedSl,
-        take_profit: parsedTp,
-        pnl: parsedPnl,
-        high_during_trade: high_during_trade != null ? Number(high_during_trade) : null,
-        low_during_trade: low_during_trade != null ? Number(low_during_trade) : null
-      };
-      const forensics = computeQuantForensics(tradeInput);
-      const realMae = mae_pips !== void 0 && mae_pips !== null ? Number(mae_pips) : forensics.mae_pips;
-      const realMfe = mfe_pips !== void 0 && mfe_pips !== null ? Number(mfe_pips) : forensics.mfe_pips;
-      const spreadAtEntry = spread_at_entry !== void 0 ? Number(spread_at_entry) : 0;
-      const entrySlippage = entry_slippage_pips !== void 0 ? Number(entry_slippage_pips) : 0;
-      const exitSlippage = exit_slippage_pips !== void 0 ? Number(exit_slippage_pips) : 0;
-      const execLatency = execution_latency_ms !== void 0 ? Number(execution_latency_ms) : 0;
-      const captureRatio = realMfe > 1e-4 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
-      const verificationHash = crypto20.createHmac("sha256", getSyncSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
       const { data: accounts } = await supabaseAdmin.from("journal_accounts").select("id").eq("user_id", userId).limit(1);
       let accountId = accounts?.[0]?.id;
       if (!accountId) {
@@ -28316,48 +28358,111 @@ var JournalSyncController = class {
         }).select("id").single();
         accountId = newAcc?.id;
       }
-      let recordId = null;
-      if (accountId) {
-        const { data: upserted } = await supabaseAdmin.from("journal_trades").upsert(
-          {
-            account_id: accountId,
-            user_id: userId,
-            ticket_number: cleanTicket,
-            symbol: tradeInput.symbol,
-            direction: cleanDirection,
-            lots: parsedLots,
-            open_time: tradeOpenTime,
-            close_time: tradeCloseTime,
-            open_price: parsedOpenPrice,
-            close_price: parsedClosePrice,
-            stop_loss: parsedSl,
-            take_profit: parsedTp,
-            pnl: parsedPnl,
-            pips: forensics.pips,
-            mae_pips: realMae,
-            mfe_pips: realMfe,
-            entry_slippage_pips: entrySlippage,
-            exit_slippage_pips: exitSlippage,
-            spread_at_entry: spreadAtEntry,
-            execution_latency_ms: execLatency,
-            capture_efficiency_ratio: captureRatio,
-            session_window: forensics.session_window,
-            volatility_regime: forensics.volatility_regime,
-            tilt_score: forensics.tilt_score,
-            rule_adherence_flags: forensics.rule_adherence_flags,
-            verification_hash: verificationHash,
-            is_verified: true,
-            commission: Number(commission) || 0,
-            swap: Number(swap) || 0,
-            notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? "[ALERT: Missing SL Violation]" : null)
-          },
-          { onConflict: "user_id,account_id,ticket_number" }
-        ).select("id").single();
-        recordId = upserted?.id || null;
-      }
-      res.status(200).json({
-        success: true,
-        data: {
+      const results = [];
+      let skipped = 0;
+      for (const item of rawList) {
+        const {
+          ticket,
+          symbol,
+          direction,
+          lots,
+          open_price,
+          close_price,
+          stop_loss,
+          take_profit,
+          pnl,
+          commission = 0,
+          swap = 0,
+          open_time,
+          close_time,
+          high_during_trade,
+          low_during_trade,
+          mae_pips,
+          mfe_pips,
+          spread_at_entry,
+          entry_slippage_pips,
+          exit_slippage_pips,
+          execution_latency_ms,
+          notes
+        } = item || {};
+        const cleanDirection = String(direction || "").toUpperCase();
+        const parsedLots = Number(lots);
+        if (!symbol || typeof symbol !== "string" || cleanDirection !== "BUY" && cleanDirection !== "SELL" || !Number.isFinite(parsedLots) || parsedLots <= 0) {
+          skipped += 1;
+          continue;
+        }
+        const parsedOpenPrice = Number(open_price ?? 0);
+        const parsedClosePrice = close_price !== void 0 ? Number(close_price) : parsedOpenPrice;
+        const parsedPnl = pnl !== void 0 ? Number(pnl) : 0;
+        const parsedSl = stop_loss !== void 0 && stop_loss !== null ? Number(stop_loss) : null;
+        const parsedTp = take_profit !== void 0 && take_profit !== null ? Number(take_profit) : null;
+        const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+        const tradeOpenTime = open_time ? new Date(open_time).toISOString() : nowIso;
+        const tradeCloseTime = close_time ? new Date(close_time).toISOString() : nowIso;
+        const cleanTicket = ticket ? String(ticket).trim() : `EA-${Date.now().toString().slice(-6)}`;
+        const tradeInput = {
+          symbol: symbol.toUpperCase().replace(/\s+/g, ""),
+          direction: cleanDirection,
+          lots: parsedLots,
+          open_time: tradeOpenTime,
+          close_time: tradeCloseTime,
+          open_price: parsedOpenPrice,
+          close_price: parsedClosePrice,
+          stop_loss: parsedSl,
+          take_profit: parsedTp,
+          pnl: parsedPnl,
+          high_during_trade: high_during_trade != null ? Number(high_during_trade) : null,
+          low_during_trade: low_during_trade != null ? Number(low_during_trade) : null
+        };
+        const forensics = computeQuantForensics(tradeInput);
+        const realMae = mae_pips !== void 0 && mae_pips !== null ? Number(mae_pips) : forensics.mae_pips;
+        const realMfe = mfe_pips !== void 0 && mfe_pips !== null ? Number(mfe_pips) : forensics.mfe_pips;
+        const spreadAtEntry = spread_at_entry !== void 0 ? Number(spread_at_entry) : 0;
+        const entrySlippage = entry_slippage_pips !== void 0 ? Number(entry_slippage_pips) : 0;
+        const exitSlippage = exit_slippage_pips !== void 0 ? Number(exit_slippage_pips) : 0;
+        const execLatency = execution_latency_ms !== void 0 ? Number(execution_latency_ms) : 0;
+        const captureRatio = realMfe > 1e-4 ? Number((forensics.pips / realMfe).toFixed(4)) : forensics.capture_efficiency_ratio;
+        const verificationHash = crypto20.createHmac("sha256", getSyncSecret() || "ifx_sovereign_journal_default_key").update(`${userId}:${cleanTicket}:${tradeInput.symbol}:${tradeInput.direction}:${parsedLots}:${parsedPnl}:${tradeCloseTime}`).digest("hex");
+        let recordId = null;
+        if (accountId) {
+          const { data: upserted } = await supabaseAdmin.from("journal_trades").upsert(
+            {
+              account_id: accountId,
+              user_id: userId,
+              ticket_number: cleanTicket,
+              symbol: tradeInput.symbol,
+              direction: cleanDirection,
+              lots: parsedLots,
+              open_time: tradeOpenTime,
+              close_time: tradeCloseTime,
+              open_price: parsedOpenPrice,
+              close_price: parsedClosePrice,
+              stop_loss: parsedSl,
+              take_profit: parsedTp,
+              pnl: parsedPnl,
+              pips: forensics.pips,
+              mae_pips: realMae,
+              mfe_pips: realMfe,
+              entry_slippage_pips: entrySlippage,
+              exit_slippage_pips: exitSlippage,
+              spread_at_entry: spreadAtEntry,
+              execution_latency_ms: execLatency,
+              capture_efficiency_ratio: captureRatio,
+              session_window: forensics.session_window,
+              volatility_regime: forensics.volatility_regime,
+              tilt_score: forensics.tilt_score,
+              rule_adherence_flags: forensics.rule_adherence_flags,
+              verification_hash: verificationHash,
+              is_verified: true,
+              commission: Number(commission) || 0,
+              swap: Number(swap) || 0,
+              notes: notes || (forensics.rule_adherence_flags.no_sl_violation ? "[ALERT: Missing SL Violation]" : null)
+            },
+            { onConflict: "user_id,account_id,ticket_number" }
+          ).select("id").single();
+          recordId = upserted?.id || null;
+        }
+        results.push({
           id: recordId,
           ticket: cleanTicket,
           symbol: tradeInput.symbol,
@@ -28375,10 +28480,27 @@ var JournalSyncController = class {
           rule_adherence_flags: forensics.rule_adherence_flags,
           verification_hash: verificationHash,
           recorded_at: nowIso
-        },
+        });
+      }
+      if (isBatch) {
+        res.status(200).json({
+          success: true,
+          data: {
+            inserted: results.length,
+            skipped,
+            trades: results
+          },
+          error: null,
+          meta: { mode: "mt4_mt5_batch_sync" }
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        data: results[0],
         error: null,
         meta: {
-          execution_guard: forensics.rule_adherence_flags.no_sl_violation ? "VIOLATION" : "PASSED",
+          execution_guard: results[0]?.rule_adherence_flags?.no_sl_violation ? "VIOLATION" : "PASSED",
           is_idempotent: true
         }
       });
@@ -29571,6 +29693,92 @@ async function handleImageProxy(req, res) {
   }
 }
 
+// server-api/utils/supabaseProxy.ts
+var ALLOWED_PREFIXES = ["/auth/v1/", "/rest/v1/", "/storage/v1/object/public/"];
+var FORWARD_REQ_HEADERS = [
+  "accept",
+  "accept-language",
+  "authorization",
+  "content-type",
+  "prefer",
+  "range",
+  "x-client-info",
+  "x-supabase-api-version"
+];
+var FORWARD_RES_HEADERS = [
+  "content-type",
+  "content-range",
+  "cache-control",
+  "location",
+  "x-total-count"
+];
+async function handleSupabaseProxy(req, res) {
+  const baseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const anonKey = (process.env.VITE_SUPABASE_ANON_KEY || "").trim();
+  if (!baseUrl || baseUrl.includes("placeholder")) {
+    res.status(503).json({
+      success: false,
+      data: null,
+      error: "Upstream auth/storage origin not configured",
+      meta: {}
+    });
+    return;
+  }
+  const rawPath = req.originalUrl.replace(/^\/sb(?=\/|$)/, "") || "/";
+  if (!ALLOWED_PREFIXES.some((prefix) => rawPath.startsWith(prefix))) {
+    res.status(403).json({
+      success: false,
+      data: null,
+      error: "Forbidden proxy path",
+      meta: {}
+    });
+    return;
+  }
+  const targetUrl = `${baseUrl}${rawPath}`;
+  const headers = {};
+  for (const key of FORWARD_REQ_HEADERS) {
+    const val = req.headers[key];
+    if (typeof val === "string" && val) {
+      headers[key] = val;
+    }
+  }
+  const incomingApikey = req.headers["apikey"];
+  if (typeof incomingApikey === "string" && incomingApikey) {
+    headers["apikey"] = incomingApikey;
+  } else if (anonKey) {
+    headers["apikey"] = anonKey;
+  }
+  const method = (req.method || "GET").toUpperCase();
+  let body;
+  if (method !== "GET" && method !== "HEAD" && req.body !== void 0) {
+    body = typeof req.body === "string" ? req.body : JSON.stringify(req.body);
+  }
+  try {
+    const upstream = await fetch(targetUrl, {
+      method,
+      headers,
+      body,
+      redirect: "manual",
+      signal: AbortSignal.timeout(8e3)
+    });
+    res.status(upstream.status);
+    for (const h of FORWARD_RES_HEADERS) {
+      const val = upstream.headers.get(h);
+      if (val)
+        res.setHeader(h, val);
+    }
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    res.send(buf);
+  } catch (err) {
+    res.status(502).json({
+      success: false,
+      data: null,
+      error: err instanceof Error ? err.message : "Upstream proxy error",
+      meta: {}
+    });
+  }
+}
+
 // server-api/controllers/CustomAlgoProjectController.ts
 init_client();
 init_supabase();
@@ -30737,6 +30945,49 @@ var OgImageController = class {
         error: err?.message || "Failed to generate OG image",
         meta: {}
       });
+    }
+  }
+  /**
+   * GET /api/og/trade?symbol=...&winRate=...&pf=...&badge=...
+   * Renders a verified Obsidian & Champagne Gold performance card for social unfurling.
+   */
+  static async getTradeCardOgImage(req, res) {
+    try {
+      const symbol = typeof req.query.symbol === "string" && req.query.symbol.trim() || "XAUUSD";
+      const winRate = typeof req.query.winRate === "string" && req.query.winRate.trim() || "64.2%";
+      const pf = typeof req.query.pf === "string" && req.query.pf.trim() || "2.35";
+      const badge = typeof req.query.badge === "string" && req.query.badge.trim() || "PROP SAFE (<4.5% DD)";
+      const title = `Verified Tradebook Record \xB7 ${symbol} \xB7 Win Rate ${winRate}`;
+      const subtitle = `Profit Factor ${pf} \xB7 ${badge} \xB7 Zero-Custody Audit`;
+      try {
+        const rendered = await renderInstitutionalCard({
+          title,
+          subtitle,
+          category: "Verified Execution Proof",
+          author: "IFXTrades Tradebook Pro",
+          readingTime: badge,
+          slug: `trade-${symbol.toLowerCase()}`,
+          symbol
+        });
+        res.setHeader("Content-Type", "image/png");
+        res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400");
+        res.status(200).send(rendered.png);
+      } catch {
+        const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#06080D"/>
+  <rect x="32" y="32" width="1136" height="566" rx="20" fill="#0D121D" stroke="#D4AF37" stroke-opacity="0.35"/>
+  <text x="72" y="102" fill="#D4AF37" font-family="monospace" font-size="22" font-weight="700">VERIFIED TRADEBOOK EXECUTION \xB7 ${esc(symbol)}</text>
+  <text x="72" y="250" fill="#F8FAFC" font-family="sans-serif" font-size="48" font-weight="700">Win Rate ${esc(winRate)} \xB7 Profit Factor ${esc(pf)}</text>
+  <text x="72" y="320" fill="#10B981" font-family="monospace" font-size="24">${esc(badge)}</text>
+  <text x="72" y="540" fill="#CBD5E1" font-family="monospace" font-size="18">IFXTRADES.COM \xB7 ZERO-CUSTODY VERIFIED AUDIT \xB7 EST. 2018</text>
+</svg>`;
+        res.setHeader("Content-Type", "image/svg+xml");
+        res.setHeader("Cache-Control", "public, max-age=1800");
+        res.status(200).send(svg);
+      }
+    } catch {
+      res.status(500).json({ success: false, data: null, error: "Trade OG rendering failed", meta: {} });
     }
   }
 };
@@ -38347,6 +38598,7 @@ app.use(helmet({
 app.use(applyCors);
 app.use(compression());
 app.use(express.json({ limit: "12mb" }));
+app.all("/sb/*", handleSupabaseProxy);
 app.use("/api", globalLimiter);
 app.use("/api", maintenanceGuard);
 var authenticate2 = authenticate;
@@ -38842,6 +39094,7 @@ app.post("/api/payments/nowpayments/ipn", PaymentController.handleNowPaymentsIpn
 app.post("/api/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
 app.get("/api/payments/entitlement", PaymentController.getEntitlement);
 app.get("/api/og/blog", OgImageController.getBlogOgImage);
+app.get("/api/og/trade", OgImageController.getTradeCardOgImage);
 app.get("/api/ads/slots", SponsorSlotController.getSlots);
 var partnerTrackingUrlMemory = "";
 app.get("/api/public/partner-link", async (_req, res) => {

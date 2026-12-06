@@ -1141,7 +1141,7 @@ export class BroadcastController {
     const adaptiveStrategy = selectAdaptiveHookStrategy(socialMemory);
     const dispatchId = crypto.randomBytes(6).toString("hex");
     const campaignTag = `soc_${dispatchId}`;
-    const withSocialUtm = (baseUrl: string, platform: "telegram" | "whatsapp") => {
+    const withSocialUtm = (baseUrl: string, platform: "telegram" | "whatsapp" | "linkedin") => {
       const sep = baseUrl.includes("?") ? "&" : "?";
       return `${baseUrl}${sep}utm_source=${platform}&utm_medium=community&utm_campaign=${campaignTag}`;
     };
@@ -1271,11 +1271,11 @@ export class BroadcastController {
         ``,
         `Spread widening and stop-sweep risk elevated across USD crosses, XAUUSD, and BTCUSD during the release window. Audit open lot sizing and hard drawdown buffers before execution.`,
         ``,
-        `Live Event Monitor: https://www.ifxtrades.com/calendar`,
-        `Tradebook Risk Guardrails ($10/mo): https://www.ifxtrades.com/journal`,
+        `Live Event Monitor: ${withSocialUtm("https://www.ifxtrades.com/calendar", "telegram")}`,
+        `Tradebook Risk Guardrails ($10/mo): ${withSocialUtm("https://www.ifxtrades.com/journal", "telegram")}`,
       ].join("\n");
-      linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: https://www.ifxtrades.com/calendar`;
-      whatsappText = `*${headline} (${timeLabel})*\nForecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}\nCalendar: https://www.ifxtrades.com/calendar`;
+      linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "linkedin")}`;
+      whatsappText = `*${headline} (${timeLabel})*\nForecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}\nCalendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "whatsapp")}`;
     } else if (selectedRole === "market_forecast") {
       const [board, forecastBrief] = await Promise.all([
         getLiveMultiAssetBoard().catch(() => []),
@@ -1337,11 +1337,11 @@ export class BroadcastController {
         ``,
         ...tapeLines,
         ``,
-        `Review full macro headlines &amp; live charts: https://www.ifxtrades.com/intelligence`,
+        `Review full macro headlines &amp; live charts: ${withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram")}`,
         `Mid-Session Tooling: ${escapeTgHtml(promo.line)}`,
       ].join("\n");
-      linkedinText = `IFXTrades Cross-Asset Desk Tape: Tracking Forex Majors, XAUUSD, and BTCUSD/ETHUSD session flows at https://www.ifxtrades.com/intelligence`;
-      whatsappText = `*Cross-Asset Desk Tape*\n${board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | ")}\nhttps://www.ifxtrades.com/intelligence`;
+      linkedinText = `IFXTrades Cross-Asset Desk Tape: Tracking Forex Majors, XAUUSD, and BTCUSD/ETHUSD session flows at ${withSocialUtm("https://www.ifxtrades.com/intelligence", "linkedin")}`;
+      whatsappText = `*Cross-Asset Desk Tape*\n${board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | ")}\n${withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp")}`;
     } else if (selectedRole === "commercial_desk_director") {
       const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${promo.id}`;
       dedupKey = `promo:${halfDayBucket}`;
@@ -1356,7 +1356,7 @@ export class BroadcastController {
           `• Session heatmaps &amp; macro event correlation filters`,
           `• Downloadable MT5 risk guardrail tools`,
           ``,
-          `Activate your Tradebook workspace: https://www.ifxtrades.com/journal`,
+          `Activate your Tradebook workspace: ${withSocialUtm("https://www.ifxtrades.com/journal", "telegram")}`,
         ].join("\n");
       } else if (promo.id === "bespoke_algo") {
         headline = "Custom Execution Engineering: MQL4, MQL5, Python & PineScript";
@@ -1368,7 +1368,7 @@ export class BroadcastController {
           `• Python &amp; FIX execution bridges + TradingView PineScript alerts`,
           `• Zero locked black boxes — full mathematical transparency`,
           ``,
-          `Submit your technical specification: https://www.ifxtrades.com/algorithms`,
+          `Submit your technical specification: ${withSocialUtm("https://www.ifxtrades.com/algorithms", "telegram")}`,
         ].join("\n");
       } else {
         headline = "Pre-Deployment Stress Check: Strategy Risk Auditor";
@@ -1377,7 +1377,7 @@ export class BroadcastController {
           ``,
           `Before deploying any Expert Advisor or automated script onto live capital, audit slippage sensitivity, hidden grid/martingale exposure, and event-window drawdown thresholds.`,
           ``,
-          `Run a diagnostic audit free: https://www.ifxtrades.com/auditor`,
+          `Run a diagnostic audit free: ${withSocialUtm("https://www.ifxtrades.com/auditor", "telegram")}`,
         ].join("\n");
       }
       linkedinText = `${headline} — Explore IFXTrades institutional trader infrastructure at https://www.ifxtrades.com`;

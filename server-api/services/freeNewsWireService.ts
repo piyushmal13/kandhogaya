@@ -1519,8 +1519,8 @@ async function upsertWireArchiveItems(items: WireItem[]): Promise<void> {
     const client = await ensureWireArchiveTable();
     if (!client) return;
     const archivedAt = new Date().toISOString();
-    for (const item of items) {
-      await client.execute({
+    await client.batch(
+      items.map((item) => ({
         sql: `INSERT OR REPLACE INTO wire_news_archive (
           id, headline, category, primary_symbol, impact, source_name, published_at, payload_json, archived_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1535,8 +1535,9 @@ async function upsertWireArchiveItems(items: WireItem[]): Promise<void> {
           JSON.stringify(item),
           archivedAt,
         ],
-      });
-    }
+      })),
+      "write"
+    );
   } catch {
     // Archive upsert is best-effort and never blocks live wire delivery
   }

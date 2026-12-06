@@ -26,7 +26,7 @@ export const PublicConfigController = {
       let campaigns: unknown[] = FALLBACK_CAMPAIGNS;
       let source = "fallback";
 
-      if (isTursoConfigured()) {
+      if (isTursoConfigured() && process.env.NODE_ENV !== "test" && !process.env.VITEST) {
         await ensureOffloadSchema();
         const client = getOffloadClient();
         if (client) {

@@ -359,6 +359,7 @@ async function startServer() {
   apiRouter.post("/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
   apiRouter.get("/payments/entitlement", PaymentController.getEntitlement);
   apiRouter.get("/og/blog", OgImageController.getBlogOgImage);
+apiRouter.get("/og/trade", OgImageController.getTradeCardOgImage);
   apiRouter.get("/ads/slots", SponsorSlotController.getSlots);
   apiRouter.post("/ads/telemetry", SponsorSlotController.recordTelemetry);
   apiRouter.get("/ads/telemetry/summary", SponsorSlotController.getTelemetrySummary);

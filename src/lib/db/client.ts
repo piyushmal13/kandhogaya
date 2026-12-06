@@ -251,6 +251,17 @@ export async function ensureOffloadSchema(): Promise<boolean> {
           enabled INTEGER NOT NULL DEFAULT 0,
           updated_at TEXT NOT NULL
         )`,
+        `CREATE INDEX IF NOT EXISTS idx_telemetry_visitor_created ON telemetry_events(visitor_id, created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_telemetry_expires ON telemetry_events(expires_at)`,
+        `CREATE INDEX IF NOT EXISTS idx_ad_telemetry_created ON ad_telemetry_events(created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_ad_telemetry_sponsor ON ad_telemetry_events(sponsor_slug, placement, event_type)`,
+        `CREATE INDEX IF NOT EXISTS idx_sponsor_deals_status ON crm_sponsor_deals(status, priority_weight DESC, updated_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_journal_trades_user_close ON journal_trades(user_id, close_time DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_campaigns_active ON crm_campaigns_offload(is_active, created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_partners_active ON crm_execution_partners_offload(is_active, display_order ASC)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_leads_email ON crm_leads(email)`,
+        `CREATE INDEX IF NOT EXISTS idx_crm_leads_stage ON crm_leads(stage, updated_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_shared_cards_expires ON shared_trade_cards_offload(expires_at)`,
       ],
       "write"
     );

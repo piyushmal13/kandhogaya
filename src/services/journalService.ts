@@ -26,7 +26,7 @@ export type JournalTradeInput = Omit<TradeExecution, "id"> & { ticket?: string; 
 type TradeInput = JournalTradeInput;
 
 const accountColumns = "id,user_id,account_name,currency,starting_balance,created_at";
-const tradeColumns = "id,account_id,user_id,ticket_number,symbol,direction,lots,open_time,close_time,open_price,close_price,stop_loss,take_profit,pnl,commission,swap,account_currency,setup_tag,notes";
+const tradeColumns = "id,account_id,user_id,ticket_number,symbol,direction,lots,open_time,close_time,open_price,close_price,stop_loss,take_profit,pnl,commission,swap,account_currency,setup_tag,notes,pips,mae_pips,mfe_pips,spread_at_entry,entry_slippage_pips,exit_slippage_pips,execution_latency_ms,capture_efficiency_ratio,session_window,tilt_score";
 
 async function requireUserId(): Promise<string> {
   const { data, error } = await supabase.auth.getUser();

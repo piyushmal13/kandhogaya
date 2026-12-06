@@ -307,7 +307,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 // 3. Telemetry: Track the conversion
                 tracker.track("referral_resolved", { code: refCode, agent_id: codeData.user_id });
                 
-                // Clear to prevent multi-attribution
+                // Preserve first-touch referral code for downstream checkout & IB attribution
+                localStorage.setItem('ifx_referred_by_code', refCode);
                 localStorage.removeItem('ifx_referral_code');
               }
             } catch (err) {

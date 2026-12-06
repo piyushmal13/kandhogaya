@@ -740,6 +740,7 @@ app.post("/api/payments/nowpayments/ipn", PaymentController.handleNowPaymentsIpn
 app.post("/api/payments/verify-crypto", sensitiveLimiter, PaymentController.verifyCryptoTx);
 app.get("/api/payments/entitlement", PaymentController.getEntitlement);
 app.get("/api/og/blog", OgImageController.getBlogOgImage);
+app.get("/api/og/trade", OgImageController.getTradeCardOgImage);
 app.get("/api/ads/slots", SponsorSlotController.getSlots);
 let partnerTrackingUrlMemory = "";
 app.get("/api/public/partner-link", async (_req: Request, res: Response) => {

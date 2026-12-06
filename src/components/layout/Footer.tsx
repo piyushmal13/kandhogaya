@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { BRANDING } from "../../constants/branding";
 import { getAttribution } from "../../lib/attribution";
+import { useLanguage, type LanguageCode } from "../../contexts/LanguageContext";
 
 interface FooterLink {
   label: string;
@@ -56,6 +57,7 @@ const FOOTER_GROUPS: FooterGroup[] = [
 export const Footer: React.FC = () => {
   const [subEmail, setSubEmail] = useState("");
   const [subState, setSubState] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const { language, setLanguage } = useLanguage();
 
   const handleFooterSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,6 +166,31 @@ export const Footer: React.FC = () => {
       </div>
 
       <div className="space-y-3 pt-5 text-xs leading-6 text-[#475569]">
+        <div className="flex flex-wrap items-center gap-2 pb-2 text-[11px]">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Regions &amp; Languages:</span>
+          {([
+            { code: "en", label: "English", to: "/" },
+            { code: "ar", label: "العربية MENA", to: "/ar" },
+            { code: "zh-hans", label: "简体中文", to: "/zh-hans" },
+            { code: "de", label: "Deutsch", to: "/de" },
+            { code: "fr", label: "Français", to: "/fr" },
+            { code: "es", label: "Español", to: "/es" },
+            { code: "hi", label: "हिन्दी", to: "/hi" },
+          ] as Array<{ code: LanguageCode; label: string; to: string }>).map((loc) => (
+            <Link
+              key={loc.code}
+              to={loc.to}
+              onClick={() => setLanguage(loc.code)}
+              className={`rounded-md border px-2 py-0.5 font-medium transition-colors ${
+                language === loc.code
+                  ? "border-[#D4AF37] text-[#B48216] bg-[#D4AF37]/10"
+                  : "border-slate-300/60 text-[#0F172A] hover:border-[#D4AF37] hover:text-[#B48216]"
+              }`}
+            >
+              {loc.label}
+            </Link>
+          ))}
+        </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span>
             &copy; {new Date().getFullYear()} IFXTrades | Financial technology &amp; research publisher (non-broker). Est. 2018.

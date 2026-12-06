@@ -70,12 +70,11 @@ export const routeMetaMap: Record<string, RouteMeta> = {
     keywords: `${BASE_KEYWORDS}, forex economic calendar, high impact news calendar, NFP CPI schedule`,
   },
   "/brokers": {
-    title: "Institutional Infrastructure & Pricing | IFXTrades",
-    h1: "IFXTrades Quantitative Software & Infrastructure",
+    title: "Vetted Tier-1 ECN Broker Spread & Regulatory Audits | IFXTrades",
+    h1: "Tier-1 Regulated Broker Spreads & Execution Benchmarks",
     description:
-      "Explore Tradebook Pro ($10/mo), Economic Calendar, Calculators, Academy, and Custom Algo Engineering.",
-    keywords: BASE_KEYWORDS,
-    robots: "noindex,follow",
+      "Compare regulated ECN execution partners, raw XAUUSD/EURUSD spreads, swap-free Islamic accounts, and Tier-1 licensing across DFSA, SCA, ASIC, and FCA.",
+    keywords: `${BASE_KEYWORDS}, ECN broker comparison, XAUUSD raw spread brokers, swap free halal forex broker, regulated forex brokers`,
   },
   "/calculators": {
     title: "10 Institutional Forex Calculators — Position Size, Pip Value, Margin & Prop Risk | IFXTrades",
@@ -255,9 +254,21 @@ const CALCULATOR_TOOL_META: Record<string, { name: string; desc: string }> = {
     name: "Forex Leverage & Required Margin Calculator",
     desc: "Verify initial margin requirement and free-margin buffer before entering leveraged positions on 1:30 to 1:500 accounts.",
   },
+  prop: {
+    name: "Prop-Firm Drawdown Recovery & Survival Calculator",
+    desc: "Model daily loss limits, max trailing drawdown compliance (<4.5% prop target), consecutive-loss survival, and recovery math.",
+  },
   drawdown: {
     name: "Prop-Firm Drawdown Recovery & Survival Calculator",
     desc: "Model daily loss limits, max trailing drawdown compliance (<4.5% prop target), and exact recovery gain percentages.",
+  },
+  rr: {
+    name: "Risk-to-Reward & Break-Even Win Rate Calculator",
+    desc: "Calculate exact R-multiple payoff asymmetry and minimum win rate required for positive mathematical expectancy.",
+  },
+  hedge: {
+    name: "Correlation & Multi-Pair Hedge Exposure Calculator",
+    desc: "Measure aggregate USD/XAU correlation exposure across simultaneous forex, metals, and crypto positions.",
   },
   kelly: {
     name: "Kelly Criterion & Fractional Position Sizing Calculator",
@@ -367,12 +378,32 @@ const ROUTE_SSR_BLOCKS: Record<string, string> = {
  * Injects per-route metadata, clean JSON-LD Sitelinks graph, canonical tags,
  * dynamic hreflang tags, and styled semantic pre-render HTML into the HTML document.
  */
+const LOCALIZED_PREFIX_MAP: Record<string, { htmlLang: string; dir: "ltr" | "rtl"; hreflang: string }> = {
+  ar: { htmlLang: "ar", dir: "rtl", hreflang: "ar" },
+  "zh-hans": { htmlLang: "zh-Hans", dir: "ltr", hreflang: "zh-Hans" },
+  de: { htmlLang: "de", dir: "ltr", hreflang: "de" },
+  fr: { htmlLang: "fr", dir: "ltr", hreflang: "fr" },
+  es: { htmlLang: "es", dir: "ltr", hreflang: "es" },
+  hi: { htmlLang: "hi", dir: "ltr", hreflang: "hi" },
+};
+
+const REGIONAL_CORE_PATHS = new Set(["/", "/intelligence", "/journal", "/calculators", "/academy", "/pricing", "/brokers"]);
+
 export function injectMetaTags(
   html: string,
   reqPath: string,
   override?: DynamicSeoOverride
 ): string {
-  const cleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
+  const rawCleanPath = (override?.canonicalPath || reqPath).split("?")[0].replace(/\/$/, "") || "/";
+  const pathSegs = rawCleanPath.split("/").filter(Boolean);
+  const firstSeg = pathSegs[0]?.toLowerCase() || "";
+  const localeConfig = LOCALIZED_PREFIX_MAP[firstSeg] || null;
+  const unprefixedPath = localeConfig
+    ? `/${pathSegs.slice(1).join("/")}`.replace(/\/+$/, "") || "/"
+    : rawCleanPath;
+
+  const cleanPath = unprefixedPath;
+  const selfCanonicalPath = localeConfig ? rawCleanPath : cleanPath;
   const baseMeta = resolveDynamicMeta(cleanPath);
   const defaultHeroImage = `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
 
@@ -385,7 +416,10 @@ export function injectMetaTags(
   const robots = override?.robots || baseMeta?.robots || (!override && !baseMeta ? "noindex,follow" : "index,follow");
   const ogType = override?.ogType || baseMeta?.ogType || "website";
   const imageUrl = override?.imageUrl || baseMeta?.imageUrl || defaultHeroImage;
-  const canonicalUrl = `${SITE_URL}${cleanPath === "/" ? "" : cleanPath}`;
+  const canonicalUrl = `${SITE_URL}${selfCanonicalPath === "/" ? "" : selfCanonicalPath}`;
+  const htmlLang = localeConfig?.htmlLang || "en";
+  const htmlDir = localeConfig?.dir || "ltr";
+  html = html.replace(/<html\b[^>]*>/i, `<html lang="${htmlLang}" dir="${htmlDir}">`);
 
   const crumbs = [{ name: "Home", path: "/" }];
   if (cleanPath !== "/") {
@@ -426,11 +460,24 @@ export function injectMetaTags(
   const ssrCss = `<style>main[data-ssr-shell="1"]{max-width:1120px;margin:0 auto;padding:104px 24px 64px;font-family:Inter,"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;color:#0f172a;line-height:1.6;}html[data-theme="obsidian"] main[data-ssr-shell="1"]{color:#f8fafc;}main[data-ssr-shell="1"] h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 12px;}main[data-ssr-shell="1"] h2{font-size:18px;font-weight:700;margin:0 0 8px;}main[data-ssr-shell="1"] p{color:#475569;max-width:760px;margin:0 0 20px;}html[data-theme="obsidian"] main[data-ssr-shell="1"] p{color:#cbd5e1;}main[data-ssr-shell="1"] nav{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;}main[data-ssr-shell="1"] nav a{padding:7px 13px;border-radius:10px;border:1px solid rgba(148,163,184,0.32);text-decoration:none;font-size:13px;font-weight:600;color:inherit;}main[data-ssr-shell="1"] footer{margin-top:32px;padding-top:16px;border-top:1px solid rgba(148,163,184,0.28);font-size:12px;color:#64748b;}</style>`;
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
   html = html.replace(/<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*\/?>\s*/gi, "");
-  const hreflangTags = [
-    `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
-    `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`,
-  ].join("\n    ");
-  html = html.replace("</head>", `    ${hreflangTags}\n    ${jsonLdScript}\n    ${ssrCss}\n  </head>`);
+  const isLocalizedHub = REGIONAL_CORE_PATHS.has(cleanPath);
+  const basePathSuffix = cleanPath === "/" ? "" : cleanPath;
+  const hreflangLines = isLocalizedHub
+    ? [
+        `<link rel="alternate" hreflang="en" href="${escapeAttr(`${SITE_URL}${basePathSuffix}`)}" />`,
+        ...Object.entries(LOCALIZED_PREFIX_MAP).map(
+          ([prefix, cfg]) =>
+            `<link rel="alternate" hreflang="${cfg.hreflang}" href="${escapeAttr(`${SITE_URL}/${prefix}${basePathSuffix}`)}" />`
+        ),
+        `<link rel="alternate" hreflang="x-default" href="${escapeAttr(`${SITE_URL}${basePathSuffix}`)}" />`,
+      ]
+    : [
+        `<link rel="alternate" hreflang="en" href="${escapeAttr(canonicalUrl)}" />`,
+        `<link rel="alternate" hreflang="x-default" href="${escapeAttr(canonicalUrl)}" />`,
+      ];
+  const hreflangTags = hreflangLines.join("\n    ");
+  const contentLangMeta = `<meta http-equiv="content-language" content="${htmlLang}" />`;
+  html = html.replace("</head>", `    ${contentLangMeta}\n    ${hreflangTags}\n    ${jsonLdScript}\n    ${ssrCss}\n  </head>`);
 
   const safeTitle = escapeHtml(title);
   const safeAttrTitle = escapeAttr(title);

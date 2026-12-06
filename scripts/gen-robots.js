@@ -5,6 +5,10 @@ const ROBOTS_TXT = `User-agent: *
 Allow: /
 Allow: /api/og/
 Allow: /api/img-proxy
+Allow: /api/news
+Allow: /api/intelligence/
+Allow: /api/search
+Allow: /pricing.md
 Disallow: /admin
 Disallow: /crm
 Disallow: /dashboard
@@ -21,6 +25,15 @@ Allow: /
 User-agent: Applebot
 Allow: /
 
+User-agent: Baiduspider
+Allow: /
+
+User-agent: Yandex
+Allow: /
+
+User-agent: Yeti
+Allow: /
+
 User-agent: GPTBot
 Allow: /
 
@@ -33,7 +46,16 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
+User-agent: Perplexity-User
+Allow: /
+
 User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
 Allow: /
 
 User-agent: Claude-Web
@@ -43,6 +65,9 @@ User-agent: Google-Extended
 Allow: /
 
 User-agent: meta-externalagent
+Allow: /
+
+User-agent: meta-webindexer
 Allow: /
 
 Sitemap: https://www.ifxtrades.com/sitemap.xml

@@ -75,7 +75,9 @@ export const TradebookTour: React.FC<TradebookTourProps> = ({ userId, open, onCl
     if (!open || !current) return;
     const el = document.querySelector(current.selector) as HTMLElement | null;
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (typeof el.scrollIntoView === "function") {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
       el.classList.add("ring-2", "ring-[#D4AF37]", "ring-offset-2", "ring-offset-[#06080D]", "rounded-xl");
     }
     return () => {

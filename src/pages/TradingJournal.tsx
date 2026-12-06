@@ -516,19 +516,26 @@ export const TradingJournal: React.FC = () => {
       })
       .catch(error => { if (active) setJournalError(error instanceof Error ? error.message : "Unable to load your journal."); })
       .finally(() => { if (active) setJournalLoading(false); });
-    const pollInterval =
-      proUnlocked && user && accountId
-        ? window.setInterval(() => {
-            void fetchTrades(accountId).then((rows) => {
-              if (active && Array.isArray(rows)) setTrades(rows);
-            }).catch(() => {});
-          }, 30_000)
-        : null;
     return () => {
       active = false;
-      if (pollInterval) window.clearInterval(pollInterval);
     };
-  }, [user?.id, userProfile?.isPro, proUnlocked, demoMode, accountId]);
+  }, [user?.id, userProfile?.isPro, proUnlocked, demoMode]);
+
+  useEffect(() => {
+    if (!proUnlocked || !user || !accountId) return;
+    let active = true;
+    const pollInterval = window.setInterval(() => {
+      void fetchTrades(accountId)
+        .then((rows) => {
+          if (active && Array.isArray(rows)) setTrades(rows);
+        })
+        .catch(() => {});
+    }, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(pollInterval);
+    };
+  }, [proUnlocked, user?.id, accountId]);
 
   const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
     if (!proUnlocked && trades.length >= MAX_DEMO_TRADES) {

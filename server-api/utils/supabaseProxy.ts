@@ -78,6 +78,7 @@ export async function handleSupabaseProxy(req: Request, res: Response): Promise<
       headers,
       body,
       redirect: "manual",
+      signal: AbortSignal.timeout(8000),
     });
 
     res.status(upstream.status);

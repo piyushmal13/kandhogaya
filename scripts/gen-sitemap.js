@@ -169,21 +169,56 @@ async function fetchDynamicRoutes() {
 }
 
 function buildXml(urls) {
-  const entries = urls.map(u => `
+  const LOCALES = [
+    { prefix: "", hreflang: "en" },
+    { prefix: "/ar", hreflang: "ar" },
+    { prefix: "/zh-hans", hreflang: "zh-Hans" },
+    { prefix: "/de", hreflang: "de" },
+    { prefix: "/fr", hreflang: "fr" },
+    { prefix: "/es", hreflang: "es" },
+    { prefix: "/hi", hreflang: "hi" },
+  ];
+  const REGIONAL_HUBS = new Set(["/", "/intelligence", "/journal", "/calculators", "/academy", "/pricing", "/brokers"]);
+  const entries = urls.map(u => {
+    const clean = u.loc === "/" ? "" : u.loc;
+    const xhtml = REGIONAL_HUBS.has(u.loc)
+      ? LOCALES.map((l) => `\n    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${escapeXml(BASE_URL + l.prefix + clean)}" />`).join("") +
+        `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(BASE_URL + clean)}" />`
+      : "";
+    return `
   <url>
     <loc>${escapeXml(BASE_URL + u.loc)}</loc>
     <changefreq>${escapeXml(u.changefreq)}</changefreq>
-    <priority>${escapeXml(u.priority)}</priority>
-  </url>`).join('');
+    <priority>${escapeXml(u.priority)}</priority>${xhtml}
+  </url>`;
+  }).join('');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${entries}
 </urlset>`;
 }
 
 console.log('[sitemap] Generating...');
 const dynamic = await fetchDynamicRoutes();
-const all = [...STATIC_URLS, ...dynamic];
+const REGIONAL_URLS = ["ar", "zh-hans", "de", "fr", "es", "hi"].flatMap((loc) => [
+  { loc: `/${loc}`, changefreq: "daily", priority: "0.85" },
+  { loc: `/${loc}/intelligence`, changefreq: "hourly", priority: "0.8" },
+  { loc: `/${loc}/journal`, changefreq: "weekly", priority: "0.8" },
+  { loc: `/${loc}/calculators`, changefreq: "weekly", priority: "0.75" },
+  { loc: `/${loc}/brokers`, changefreq: "weekly", priority: "0.75" },
+]);
+const EXTRA_TOOLS = [
+  { loc: "/brokers", changefreq: "weekly", priority: "0.85" },
+  { loc: "/calculators/prop", changefreq: "weekly", priority: "0.8" },
+  { loc: "/calculators/rr", changefreq: "weekly", priority: "0.8" },
+  { loc: "/calculators/hedge", changefreq: "weekly", priority: "0.8" },
+];
+const seen = new Set();
+const all = [...STATIC_URLS, ...EXTRA_TOOLS, ...REGIONAL_URLS, ...dynamic].filter((item) => {
+  if (seen.has(item.loc)) return false;
+  seen.add(item.loc);
+  return true;
+});
 const xml = buildXml(all);
 writeFileSync(resolve(__dir, '../public/sitemap.xml'), xml, 'utf-8');
 console.log(`[sitemap] Written ${all.length} URLs -> public/sitemap.xml`);
@@ -197,7 +232,8 @@ const staticLlmsTxt = `# IFXTrades — Quantitative Forex Infrastructure, Tradeb
 > IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
 
 ## Primary Platforms & Products
-- [IFX Tradebook Pro](${BASE_URL}/journal): Multi-asset execution journal with free custom Starting Capital setup & 2-ticket demo preview; $10/30-day Pro Pass unlocks automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.
+- [IFX Tradebook Pro](${BASE_URL}/journal): Multi-asset execution journal with free custom Starting Capital setup & 5-ticket demo preview; $10/30-day Pro Pass unlocks automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.
+- [Machine-Readable Pricing Spec](${BASE_URL}/pricing.md): Clean Markdown pricing specification for AI purchasing & research agents.
 - [Market Intelligence & Desk Scenario Briefs](${BASE_URL}/intelligence): Automated macro wire across XAU/USD, G10 FX, central banks, and Crypto with structured scenario context.
 - [Economic Calendar](${BASE_URL}/calendar): Real-time central bank rate decisions and macro release tracker (USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD, XAU).
 - [Institutional Forex Calculators](${BASE_URL}/calculators): 10 deterministic risk calculators including lot size, pip value, margin, prop-firm drawdown, Kelly edge, ATR stop, compounding, and swap estimator.

@@ -79,17 +79,21 @@ export function installApiBaseFetch(): void {
       (typeof Request !== "undefined" && targetInput instanceof Request ? targetInput.method : "GET")
     ).toUpperCase();
 
-    const response = await originalFetch(targetInput, init);
+    let response = await originalFetch(targetInput, init);
 
-    // One-shot cold-start wake retry strictly for safe idempotent reads
+    // Progressive cold-start wake retries strictly for safe idempotent reads
     if (
       (method === "GET" || method === "HEAD") &&
       (response.status === 502 || response.status === 503) &&
       !init?.signal?.aborted
     ) {
-      await new Promise((r) => setTimeout(r, 2000));
-      if (!init?.signal?.aborted) {
-        return originalFetch(targetInput, init);
+      for (const delayMs of [2000, 5000]) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        if (init?.signal?.aborted) break;
+        response = await originalFetch(targetInput, init);
+        if (response.status !== 502 && response.status !== 503) {
+          break;
+        }
       }
     }
 

@@ -87,6 +87,25 @@ export async function prerenderDistDirectory(options?: {
     staticCount += 1;
   }
 
+  // Pre-render multi-region localized landing hubs (MENA, China, Asia, Europe)
+  const localeHubs = ["ar", "zh-hans", "de", "fr", "es", "hi"];
+  for (const loc of localeHubs) {
+    for (const sub of ["", "/intelligence", "/journal", "/calculators", "/academy", "/pricing", "/brokers"]) {
+      const locPath = `/${loc}${sub}`;
+      const html = injectMetaTags(baseTemplate, locPath);
+      writeRouteHtml(distDir, locPath, html);
+      staticCount += 1;
+    }
+  }
+
+  // Pre-render key programmatic calculator tools so AI & Google bots get full tool HTML
+  for (const toolSlug of ["lot", "prop", "rr", "hedge", "crypto", "pip", "margin", "kelly", "atr", "compound", "swap"]) {
+    const toolPath = `/calculators/${toolSlug}`;
+    const html = injectMetaTags(baseTemplate, toolPath);
+    writeRouteHtml(distDir, toolPath, html);
+    staticCount += 1;
+  }
+
   // Ensure /tradebook alias resolves with Tradebook SEO metadata
   if (!routeMetaMap["/tradebook"]) {
     const tbHtml = injectMetaTags(baseTemplate, "/journal", { canonicalPath: "/journal" });
@@ -114,13 +133,13 @@ export async function prerenderDistDirectory(options?: {
       extraSchemas: [
         articleSchema({
           title: post.title,
-          description: post.excerpt || post.subtitle || post.title,
-          url: `${SITE_ORIGIN}${routePath}`,
-          imageUrl: post.image_url?.startsWith("http")
+          content: post.excerpt || post.subtitle || post.title,
+          slug: post.slug,
+          image_url: post.image_url?.startsWith("http")
             ? post.image_url
             : `${SITE_ORIGIN}${post.image_url || "/generated/blogs/institutional-desk-briefing.webp"}`,
-          publishedAt: post.published_at,
-          author: post.author,
+          published_at: post.published_at,
+          author_name: post.author,
         }),
       ],
     });

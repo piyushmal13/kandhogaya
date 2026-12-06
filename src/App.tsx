@@ -37,6 +37,7 @@ const EconomicCalendar = lazy(() => import("./pages/EconomicCalendar").then(m =>
 const CalculatorsHub = lazy(() => import("./pages/CalculatorsHub").then(m => ({ default: m.CalculatorsHub })));
 const Community = lazy(() => import("./pages/Community").then(m => ({ default: m.Community })));
 const Partners = lazy(() => import("./pages/Partners").then(m => ({ default: m.Partners })));
+const Brokers = lazy(() => import("./pages/Brokers").then(m => ({ default: m.Brokers })));
 const Academy = lazy(() => import("./pages/Academy").then(m => ({ default: m.Academy })));
 const Algorithms = lazy(() => import("./pages/Algorithms").then(m => ({ default: m.Algorithms })));
 const CustomRequestTerminal = lazy(() => import("./pages/CustomRequestTerminal").then(m => ({ default: m.CustomRequestTerminal })));
@@ -101,8 +102,21 @@ const AnimatedRoutes = () => {
               <Route path="/academy" element={<Academy />} />
 
               {/* Institutional Desk & Custom Algo Engineering */}
-              <Route path="/brokers" element={<Navigate to="/pricing" replace />} />
-              <Route path="/brokers/compare/:comparison" element={<Navigate to="/pricing" replace />} />
+              <Route path="/brokers" element={<Brokers />} />
+              <Route path="/brokers/compare/:comparison" element={<Brokers />} />
+
+              {/* Multi-Region Localized Landing Hubs (MENA, China, Asia, Europe) */}
+              {["ar", "zh-hans", "de", "fr", "es", "hi"].map((locale) => (
+                <React.Fragment key={locale}>
+                  <Route path={`/${locale}`} element={<Home />} />
+                  <Route path={`/${locale}/intelligence`} element={<Intelligence />} />
+                  <Route path={`/${locale}/journal`} element={<TradingJournal />} />
+                  <Route path={`/${locale}/calculators`} element={<CalculatorsHub />} />
+                  <Route path={`/${locale}/academy`} element={<Academy />} />
+                  <Route path={`/${locale}/pricing`} element={<Pricing />} />
+                  <Route path={`/${locale}/brokers`} element={<Brokers />} />
+                </React.Fragment>
+              ))}
               <Route path="/partners" element={<Partners />} />
               <Route path="/algorithms" element={<Algorithms />} />
               <Route path="/auditor" element={<Auditor />} />
