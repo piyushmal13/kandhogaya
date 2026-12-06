@@ -906,6 +906,7 @@ app.post("/api/broadcast/dispatch", BroadcastController.dispatch);
 app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
 app.get("/api/broadcast/telegram-team", BroadcastController.getTeamHistory);
 app.post("/api/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
+app.post("/api/broadcast/telegram-pin-welcome", BroadcastController.pinWelcomeGuide);
 app.post("/api/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
 app.get("/api/broadcast/promos", BroadcastController.listPromos);
 app.post("/api/broadcast/promos", BroadcastController.createPromo);

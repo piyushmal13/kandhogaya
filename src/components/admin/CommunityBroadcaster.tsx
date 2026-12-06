@@ -82,7 +82,7 @@ export const CommunityBroadcaster: React.FC = () => {
   const [generatingAi, setGeneratingAi] = useState(false);
   const [priority, setPriority] = useState<"HIGH" | "MEDIUM" | "LOW">("HIGH");
   const [teamRole, setTeamRole] = useState<
-    "auto" | "news_wire_editor" | "market_forecast" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director"
+    "auto" | "news_wire_editor" | "market_forecast" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director" | "growth_poll_strategist"
   >("auto");
   const [runningTeam, setRunningTeam] = useState(false);
   const [tgTargetInput, setTgTargetInput] = useState("");
@@ -553,6 +553,35 @@ export const CommunityBroadcaster: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  onClick={async () => {
+                    setRunningTeam(true);
+                    setFeedback(null);
+                    try {
+                      const res = await fetch("/api/broadcast/telegram-pin-welcome", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", ...getAdminAuthHeaders() },
+                      });
+                      const json = await res.json();
+                      setFeedback({
+                        type: json?.data?.sent ? "success" : "error",
+                        message: json?.data?.sent
+                          ? `CEO Desk Welcome Hub posted (${json.data.pinned ? "and pinned!" : "enable Pin Messages permission to auto-pin"}).`
+                          : json?.data?.error || json?.error || "Failed pinning Welcome Hub.",
+                      });
+                    } catch (e: any) {
+                      setFeedback({ type: "error", message: e?.message || "Network error pinning Welcome Hub." });
+                    } finally {
+                      setRunningTeam(false);
+                    }
+                  }}
+                  disabled={runningTeam}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-2 text-[11px] font-mono font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25 disabled:opacity-50 cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Pin Welcome Hub</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => void handleRunTelegramTeam()}
                   disabled={runningTeam}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#06080D] hover:bg-[#e5c452] disabled:opacity-50 cursor-pointer"
@@ -609,7 +638,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
               {([
                 { id: "auto", label: "Auto Cycle" },
                 { id: "news_wire_editor", label: "News Headline" },
@@ -617,6 +646,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 { id: "calendar_risk_officer", label: "Calendar T-15m" },
                 { id: "multi_market_pulse", label: "FX / XAU / Crypto" },
                 { id: "commercial_desk_director", label: "Tradebook & EA" },
+                { id: "growth_poll_strategist", label: "Engage Poll" },
               ] as const).map((r) => (
                 <button
                   key={r.id}
@@ -1061,8 +1091,8 @@ export const CommunityBroadcaster: React.FC = () => {
                     <span>Just now</span>
                   </div>
                   <div
-                    className="whitespace-pre-wrap text-[11px] text-slate-200"
-                    dangerouslySetInnerHTML={{ __html: previewTelegram.replace(/<a /g, '<a class="text-[#38BDF8] underline" ') }}
+                    className="whitespace-pre-wrap text-[11px] text-slate-200 [&_b]:font-bold [&_b]:text-white [&_code]:rounded [&_code]:bg-black/30 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[#38BDF8] [&_blockquote]:my-1.5 [&_blockquote]:border-l-2 [&_blockquote]:border-[#38BDF8] [&_blockquote]:bg-white/[0.04] [&_blockquote]:px-2.5 [&_blockquote]:py-1.5 [&_blockquote]:rounded-r"
+                    dangerouslySetInnerHTML={{ __html: previewTelegram.replace(/<a /g, '<a class="text-[#38BDF8] underline font-semibold" ') }}
                   />
                 </div>
               </div>

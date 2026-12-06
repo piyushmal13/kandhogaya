@@ -329,6 +329,7 @@ async function startServer() {
   apiRouter.post("/broadcast/generate-ai-brief", BroadcastController.generateAiBrief);
   apiRouter.get("/broadcast/telegram-team", BroadcastController.getTeamHistory);
   apiRouter.post("/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
+  apiRouter.post("/broadcast/telegram-pin-welcome", BroadcastController.pinWelcomeGuide);
   apiRouter.post("/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
   apiRouter.get("/broadcast/promos", BroadcastController.listPromos);
   apiRouter.post("/broadcast/promos", BroadcastController.createPromo);
@@ -679,6 +680,15 @@ app.use("/api", apiRouter);
           .then((m) => m.refreshFreeNewsWire(false))
           .catch(() => {});
       }, 15_000).unref();
+
+      if (process.env.TELEGRAM_BOT_TOKEN && process.env.BROADCAST_AUTO_LIVE !== "false") {
+        setTimeout(() => {
+          void BroadcastController.runAutonomousSchedulerTick();
+        }, 60_000).unref();
+        setInterval(() => {
+          void BroadcastController.runAutonomousSchedulerTick();
+        }, 45 * 60 * 1000).unref();
+      }
     }
   });
 

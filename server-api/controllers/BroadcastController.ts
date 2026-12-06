@@ -17,6 +17,23 @@ import {
   type SocialHookStyle,
   type SocialDispatchMemoryRecord,
 } from "../services/socialMemoryService";
+import { applyHumanizerPass } from "../utils/humanizerPass";
+import {
+  attachUtm,
+  buildWelcomeHubPost,
+  dispatchRichTelegram,
+  dispatchTelegramPoll,
+  escapeTgHtml,
+  formatCalendarAlertTelegramHtml,
+  formatCommercialSpotlightTelegramHtml,
+  formatCrossAssetPulseTelegramHtml,
+  formatNewsWireTelegramHtml,
+  formatSessionForecastTelegramHtml,
+  pinTelegramMessage,
+  sanitizeTelegramHtml,
+  selectRotationPoll,
+  type TelegramInlineButton,
+} from "../services/telegramFormatter";
 
 export interface BroadcastPayload {
   channel: "ALL" | "TELEGRAM" | "WHATSAPP" | "LINKEDIN" | "SOCIAL" | "POSTIZ";
@@ -104,13 +121,33 @@ export type TelegramTeamRole =
   | "market_forecast"
   | "calendar_risk_officer"
   | "multi_market_pulse"
-  | "commercial_desk_director";
+  | "commercial_desk_director"
+  | "growth_poll_strategist";
 
-function escapeTgHtml(raw: string): string {
-  return raw
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+function resolveActiveTradingSessionLabel(): string {
+  const hour = new Date().getUTCHours();
+  if (hour >= 12 && hour < 16) return "London / NY Overlap";
+  if (hour >= 7 && hour < 12) return "London Morning Session";
+  if (hour >= 16 && hour < 21) return "New York Session";
+  if (hour >= 0 && hour < 7) return "Tokyo / APAC Session";
+  return "Global Transition Window";
+}
+
+function resolvePublicTelegramPhotoUrl(rawUrl?: string | null, category?: string | null): string | undefined {
+  const candidate = (rawUrl || "").trim();
+  if (/^https:\/\//i.test(candidate) && !candidate.includes("localhost") && !candidate.includes("127.0.0.1")) {
+    return candidate;
+  }
+  const catMap: Record<string, string> = {
+    gold: "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    commodities: "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+    crypto: "https://www.ifxtrades.com/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+    majors: "https://www.ifxtrades.com/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+    forex: "https://www.ifxtrades.com/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+    indices: "https://www.ifxtrades.com/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  };
+  const key = (category || "").trim().toLowerCase();
+  return catMap[key] || "https://www.ifxtrades.com/generated/blogs/institutional-desk-briefing.webp";
 }
 
 async function ensureTelegramTeamTable() {
@@ -488,10 +525,23 @@ export class BroadcastController {
     });
 
     if (type === "daily_brief") {
-      const headline = options.headline || "IFX DESK — INSTITUTIONAL MARKET BRIEFING";
-      const customBody = options.body || "Focus on scheduled central bank policy releases, G10 yield differentials, and spread hygiene across London and New York session overlaps.";
+      const headline = options.headline || "IFX DESK · INSTITUTIONAL MARKET BRIEFING";
+      const customBody =
+        options.body ||
+        "Liquidity concentrates around scheduled central bank policy releases, G10 yield differentials, and London–New York session overlaps.";
 
-      const telegram = `<b>${headline}</b>\n<i>${todayStr} | IFXTrades Market Desk</i>\n\n${customBody}\n\n<b>Risk Note:</b> Maintain hard stop-losses and check high-impact economic release times before sizing.\n\n<a href="https://www.ifxtrades.com/intelligence">Live Macro Intelligence</a> | <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`;
+      const telegram = sanitizeTelegramHtml(
+        [
+          `📈 <b>${escapeTgHtml(headline)}</b>`,
+          `<i>${escapeTgHtml(todayStr)} · IFXTrades Market Desk</i>`,
+          ``,
+          escapeTgHtml(customBody),
+          ``,
+          `<blockquote><b>Desk Risk Protocol:</b> Verify economic release times, size from ATR stop distance, and protect daily drawdown thresholds.</blockquote>`,
+          ``,
+          `<a href="https://www.ifxtrades.com/intelligence">Live Macro Desk</a>  |  <a href="https://www.ifxtrades.com/calendar">Economic Calendar</a>`,
+        ].join("\n")
+      );
 
       const whatsapp = `*${headline}*\n_${todayStr} | IFXTrades Market Desk_\n\n${customBody}\n\n*Risk Note:* Verify economic calendar releases and preserve hard daily drawdown limits.\n\n*Macro Intelligence:* https://www.ifxtrades.com/intelligence\n*Tradebook:* https://www.ifxtrades.com/journal`;
 
@@ -501,12 +551,22 @@ export class BroadcastController {
     }
 
     if (type === "tradebook_spotlight") {
-      const headline = options.headline || "STOP LOSING $1,000+ TO REPEAT NO-SL & TILT MISTAKES";
+      const headline = options.headline || "ELIMINATE NO-SL & TILT LEAKAGE WITH TRADEBOOK PRO ($10/30D)";
       const customBody =
         options.body ||
-        "IFX Tradebook Pro gives you thumb-fast MT5-style execution logging, Read-Only MT5 Investor Bridge & Gateway EA sync, automated stop-loss guardrails, monthly performance tear-sheets, and WhatsApp/Telegram alerts — $10 per 30 days (2-ticket demo preview included).";
+        "IFX Tradebook Pro pairs fast execution logging with Read-Only MT5 sync, automatic No-SL warnings, and pre-news risk alerts ($10 per 30 days, 2-ticket demo included).";
 
-      const telegram = `<b>[TRADEBOOK BRIEF] ${headline}</b>\n\n${customBody}\n\n- Encrypted MT5 Sync\n- Pre-News WhatsApp/Telegram Alerts\n- Prop-Firm Drawdown Guardrails\n\nLink: <a href="https://www.ifxtrades.com/journal">Explore Tradebook Pro Now</a>`;
+      const telegram = sanitizeTelegramHtml(
+        [
+          `📒 <b>TRADEBOOK SPOTLIGHT · ${escapeTgHtml(headline)}</b>`,
+          ``,
+          escapeTgHtml(customBody),
+          ``,
+          `<blockquote expandable>• Encrypted Read-Only MT5 &amp; Gateway Sync\n• Automated No-SL &amp; Prop Drawdown Warnings\n• <code>15m</code> Pre-News Volatility Alerts &amp; Tear Sheets</blockquote>`,
+          ``,
+          `<a href="https://www.ifxtrades.com/journal">Open 2-Ticket Free Demo &rarr;</a>`,
+        ].join("\n")
+      );
 
       const whatsapp = `*[TRADEBOOK BRIEF] ${headline}*\n\n${customBody}\n\n- Read-Only MT5 Sync + 2-Ticket Demo\n- Pre-News Catalyst Alerts (15m early)\n- $10/30d Pro Pass\n\n*Open Tradebook Pro:* https://www.ifxtrades.com/journal`;
 
@@ -517,11 +577,26 @@ export class BroadcastController {
 
     if (type === "macro_alert") {
       const headline = options.headline || options.macroItem?.headline || "HIGH-IMPACT MACRO INTELLIGENCE ALERT";
-      const body = options.body || options.macroItem?.summary || "Central bank rate policy divergence and yield curve shifts prompt elevated volatility across G10 currencies and XAUUSD.";
+      const body =
+        options.body ||
+        options.macroItem?.summary ||
+        "Central bank policy divergence and yield curve repricing elevate intraday volatility across G10 currencies and XAUUSD.";
       const bias = options.macroItem?.bias || "NEUTRAL";
       const symbols = options.macroItem?.relatedSymbols ? options.macroItem.relatedSymbols.join(", ") : "XAU/USD, EUR/USD, DXY";
 
-      const telegram = `<b>[MACRO BRIEF] ${headline}</b>\n\n<b>Asset Impact:</b> <code>${symbols}</code>\n<b>Bias:</b> <b>${bias}</b>\n\n${body}\n\n<b>Execution Buffer:</b> Volatility spikes expected around upcoming release windows. Widen slippage tolerance or stay flat during the event.\n\nLink: <a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief</a>`;
+      const telegram = sanitizeTelegramHtml(
+        [
+          `🚨 <b>MACRO BRIEF · ${escapeTgHtml(headline)}</b>`,
+          ``,
+          `<b>Assets:</b> <code>${escapeTgHtml(symbols)}</code>  |  <b>Bias:</b> <b>${escapeTgHtml(bias)}</b>`,
+          ``,
+          escapeTgHtml(body),
+          ``,
+          `<blockquote expandable><b>Execution Buffer:</b> Spread widening likely into active liquidity windows. Wait for top-of-book depth to normalize before market entries.</blockquote>`,
+          ``,
+          `<a href="https://www.ifxtrades.com/intelligence">Open Desk Scenario Brief &rarr;</a>`,
+        ].join("\n")
+      );
 
       const whatsapp = `*[MACRO BRIEF] ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n*Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n*Open Macro Intelligence:* https://www.ifxtrades.com/intelligence`;
 
@@ -531,10 +606,23 @@ export class BroadcastController {
     }
 
     if (type === "calendar_alert") {
-      const headline = options.headline || "TODAY'S TIER-1 ECONOMIC CATALYSTS";
-      const body = options.body || "• 13:30 UTC: US Non-Farm Payrolls & Unemployment Rate (USD)\n• 14:45 UTC: Global S&P Services PMI (USD, EUR)\n• 18:00 UTC: FOMC Member Speech & Policy Guidance";
+      const headline = options.headline || "UPCOMING TIER-1 ECONOMIC CATALYSTS";
+      const body =
+        options.body ||
+        "• 13:30 UTC: US Non-Farm Payrolls & Unemployment Rate (USD)\n• 14:45 UTC: Global S&P Services PMI (USD, EUR)\n• 18:00 UTC: Central Bank Policy Commentary";
 
-      const telegram = `<b>[CALENDAR MATRIX] ${headline}</b>\n<i>Economic Calendar Risk Matrix</i>\n\n${body}\n\n<b>Prop Firm Warning:</b> News-trading restrictions may apply during Tier-1 events. Check challenge rules before executing within 2 minutes of the release.\n\nLink: <a href="https://www.ifxtrades.com/calendar">View Live Economic Calendar & Countdowns</a>`;
+      const telegram = sanitizeTelegramHtml(
+        [
+          `⏱️ <b>CALENDAR MATRIX · ${escapeTgHtml(headline)}</b>`,
+          `<i>Scheduled Macroeconomic Release Schedule</i>`,
+          ``,
+          escapeTgHtml(body),
+          ``,
+          `<blockquote><b>Prop Risk Protocol:</b> Check funded challenge news rules before executing within <code>2 minutes</code> of Tier-1 prints.</blockquote>`,
+          ``,
+          `<a href="https://www.ifxtrades.com/calendar">Open Live Economic Calendar &rarr;</a>`,
+        ].join("\n")
+      );
 
       const whatsapp = `*[CALENDAR MATRIX] ${headline}*\n_Economic Calendar Risk Matrix_\n\n${body}\n\n*Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.\n\n*Full Live Calendar:* https://www.ifxtrades.com/calendar`;
 
@@ -547,10 +635,22 @@ export class BroadcastController {
     }
 
     if (type === "webinar_alert") {
-      const headline = options.headline || "LIVE SUNDAY MASTERCLASS & SPONSORED WEBINAR";
-      const body = options.body || "Join the IFXTrades desk alongside our vetted institutional broker partners for a 60-minute deep-dive into Liquidity Sweeps, Central Bank Policy Sentiment, and Systematic Risk Architecture.";
+      const headline = options.headline || "LIVE SUNDAY BRIEFING & SPONSORED WORKSHOP";
+      const body =
+        options.body ||
+        "Join the IFXTrades desk for a 60-minute institutional session covering liquidity sweeps, central bank yields, and prop-firm drawdown control.";
 
-      const telegram = `<b>[WEBINAR BRIEF] ${headline}</b>\n\n${body}\n\n<b>Free Trader Access:</b> 100% Free sponsored session.\n\nLink: <a href="https://www.ifxtrades.com/webinars">Reserve Your Free Seat Now</a>`;
+      const telegram = sanitizeTelegramHtml(
+        [
+          `🎥 <b>LIVE WEBINAR · ${escapeTgHtml(headline)}</b>`,
+          ``,
+          escapeTgHtml(body),
+          ``,
+          `<blockquote><b>Access:</b> Free open-seat trader registration · Live Q&amp;A + Replay Archive included.</blockquote>`,
+          ``,
+          `<a href="https://www.ifxtrades.com/webinars">Reserve Your Free Seat &rarr;</a>`,
+        ].join("\n")
+      );
 
       const whatsapp = `*[WEBINAR BRIEF] ${headline}*\n\n${body}\n\n*Free Trader Access:* Sponsored by Tier-1 Broker Partners.\n\n*1-Click Free Registration:* https://www.ifxtrades.com/webinars`;
 
@@ -563,11 +663,19 @@ export class BroadcastController {
     }
 
     // Default: Custom
-    const headline = options.headline || "IFXTRADES COMMUNITY ANNOUNCEMENT";
-    const body = options.body || "Important desk update from the IFXTrades quantitative trading group.";
+    const headline = options.headline || "IFXTRADES DESK ANNOUNCEMENT";
+    const body = options.body || "Desk notice from the IFXTrades quantitative research group.";
     const cta = options.cta_url || "https://www.ifxtrades.com";
 
-    const telegram = `<b>[DESK NOTICE] ${headline}</b>\n\n${body}\n\nLink: <a href="${cta}">Access IFXTrades Workspace</a>`;
+    const telegram = sanitizeTelegramHtml(
+      [
+        `📌 <b>${escapeTgHtml(headline)}</b>`,
+        ``,
+        escapeTgHtml(body),
+        ``,
+        `<a href="${cta}">Open IFXTrades Desk &rarr;</a>`,
+      ].join("\n")
+    );
     const whatsapp = `*[DESK NOTICE] ${headline}*\n\n${body}\n\n*Learn More:* ${cta}`;
 
     return {
@@ -636,19 +744,57 @@ export class BroadcastController {
           : resolvedTarget.chatId
         : fallbackDisplay;
 
-      // Check last dispatched broadcast from notification_queue
+      // Check last dispatched broadcast (admin queue + social memory when configured; readSupabase fallback otherwise)
       let lastBroadcast: any = null;
-      try {
-        const { supabase: readSupabase } = await import("../../src/lib/supabase");
-        const { data } = await readSupabase
-          .from("notification_queue")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .single();
-        if (data) lastBroadcast = data;
-      } catch {
-        // Table fallback
+      if (hasValidTokenFormat) {
+        try {
+          if (supabase) {
+            const { data } = await supabase
+              .from("notification_queue")
+              .select("*")
+              .order("created_at", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (data) lastBroadcast = data;
+          }
+        } catch {
+          // Table fallback
+        }
+        if (!lastBroadcast) {
+          try {
+            const mem = await readSocialMemory();
+            const latest = mem.find((m) => m.telegram_sent || m.whatsapp_sent);
+            if (latest) {
+              lastBroadcast = {
+                id: latest.id,
+                channel: "TELEGRAM",
+                status: "SENT",
+                sent_at: latest.sent_at,
+                created_at: latest.sent_at,
+                payload: {
+                  role: latest.role,
+                  headline: latest.headline,
+                  asset_scope: latest.asset_scope,
+                },
+              };
+            }
+          } catch {
+            // non-fatal
+          }
+        }
+      } else {
+        try {
+          const { supabase: readSupabase } = await import("../../src/lib/supabase");
+          const resQ = await readSupabase
+            ?.from?.("notification_queue")
+            ?.select?.("*")
+            ?.order?.("created_at", { ascending: false })
+            ?.limit?.(1)
+            ?.single?.();
+          if (resQ?.data) lastBroadcast = resQ.data;
+        } catch {
+          // non-fatal
+        }
       }
 
       res.status(200).json({
@@ -842,39 +988,31 @@ export class BroadcastController {
             };
           } else {
 
-          try {
-            const tgRes = await fetch(`https://api.telegram.org/bot${cleanToken}/sendMessage`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                chat_id: finalChatId,
-                text: formatted.telegram,
-                parse_mode: "HTML",
-                disable_web_page_preview: false
-              }),
-              signal: AbortSignal.timeout(6000)
+            const dispatchCta = (cta_url || "").trim() || (type === "calendar_alert"
+              ? "https://www.ifxtrades.com/calendar"
+              : type === "webinar_alert"
+                ? "https://www.ifxtrades.com/webinars"
+                : type === "tradebook_spotlight"
+                  ? "https://www.ifxtrades.com/journal"
+                  : "https://www.ifxtrades.com/intelligence");
+            const tgOutcome = await dispatchRichTelegram({
+              botToken: cleanToken,
+              chatId: finalChatId,
+              html: formatted.telegram,
+              buttons: [
+                [
+                  { text: "Open Desk Workspace", url: dispatchCta },
+                  { text: "Live Macro Wire", url: "https://www.ifxtrades.com/intelligence" },
+                ],
+              ],
             });
-            const tgJson: any = await tgRes.json();
-            if (tgJson.ok) {
-              results.telegram = {
-                sent: true,
-                message_id: String(tgJson.result?.message_id),
-                target: finalChatId
-              };
-            } else {
-              results.telegram = {
-                sent: false,
-                error: `${tgJson.description || "Telegram API rejected message"}. (Target: ${finalChatId}). If targeting a group, ensure @Ifxreal_bot is added as Administrator to your group with 'Post Messages' permission.`,
-                target: finalChatId
-              };
-            }
-          } catch (err: any) {
-            results.telegram = {
-              sent: false,
-              error: err.message || "Telegram network dispatch failed",
-              target: finalChatId
-            };
-          }
+            results.telegram = tgOutcome.sent
+              ? { sent: true, message_id: tgOutcome.message_id, target: tgOutcome.target }
+              : {
+                  sent: false,
+                  error: `${tgOutcome.error || "Telegram API rejected message"}. If targeting a group, ensure @Ifxreal_bot is added as Administrator with 'Post Messages' permission.`,
+                  target: tgOutcome.target,
+                };
           }
         } else if (n8nWebhook) {
           // Dispatch via n8n automation webhook bridge
@@ -1362,7 +1500,44 @@ export class BroadcastController {
       return !recentKeys.has(`wire:${item.id}`) && !dupCheck.duplicate;
     });
 
-    // 3. Determine role (includes dedicated Market Forecast + News + Multi-Market Pulse + Promos)
+    // 3. CEO Cadence & Anti-Spam Reach Governor (active in automatic scheduled runs)
+    if (!force && !dryRun) {
+      const sentRecords = socialMemory.filter((m) => m.telegram_sent);
+      const todaySentCount = sentRecords.filter((m) => String(m.sent_at || "").startsWith(todayKey)).length;
+      const latestSentMs = sentRecords[0]?.sent_at ? Date.parse(sentRecords[0].sent_at) : 0;
+      const minsSinceLast = Number.isFinite(latestSentMs) && latestSentMs > 0
+        ? Math.round((nowMs - latestSentMs) / 60000)
+        : 9999;
+
+      const isImminentHighCal = Boolean(urgentCalendarEvent && urgentCalendarEvent.minsAway <= 45);
+      if (todaySentCount >= 12 && !isImminentHighCal) {
+        return {
+          role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+          dedup_key: `cap:${todayKey}`,
+          asset_scope: "ALL",
+          headline: "Daily reach protection cap reached",
+          telegram_html: "",
+          dispatched: false,
+          skipped_duplicate: false,
+          telegram: { skipped: "daily_reach_cap", today_sent: todaySentCount },
+        };
+      }
+      const requiredCooldownMins = isImminentHighCal ? 15 : 40;
+      if (minsSinceLast < requiredCooldownMins) {
+        return {
+          role: requestedRole === "auto" ? "news_wire_editor" : requestedRole,
+          dedup_key: `cooldown:${todayKey}:${Math.floor(nowMs / (requiredCooldownMins * 60000))}`,
+          asset_scope: "ALL",
+          headline: `Cadence cooldown (${minsSinceLast}m/${requiredCooldownMins}m)`,
+          telegram_html: "",
+          dispatched: false,
+          skipped_duplicate: false,
+          telegram: { skipped: "cadence_cooldown", mins_since_last: minsSinceLast },
+        };
+      }
+    }
+
+    // 4. Determine CEO Orchestrator Team Role across 6 specialists
     let selectedRole: Exclude<TelegramTeamRole, "auto"> = "news_wire_editor";
     if (requestedRole !== "auto") {
       selectedRole = requestedRole;
@@ -1375,23 +1550,80 @@ export class BroadcastController {
     } else if (lastRole === "market_forecast") {
       selectedRole = "multi_market_pulse";
     } else if (lastRole === "multi_market_pulse") {
+      const sentToday = socialMemory.filter((m) => m.telegram_sent && String(m.sent_at || "").startsWith(todayKey));
+      const hasPollToday = sentToday.some((m) => m.role === "growth_poll_strategist");
+      selectedRole = !hasPollToday ? "growth_poll_strategist" : "commercial_desk_director";
+    } else if (lastRole === "growth_poll_strategist") {
       selectedRole = "commercial_desk_director";
     } else {
       selectedRole = cleanWire.length > 0 ? "news_wire_editor" : "market_forecast";
     }
 
+    const activeSessionLabel = resolveActiveTradingSessionLabel();
     const promoPool = [
       {
         id: "tradebook_pro",
-        line: `Journal live FX, Gold & Crypto execution automatically with IFX Tradebook Pro ($10/mo): https://www.ifxtrades.com/journal`,
+        tag: "TRADEBOOK PRO ($10/30D)",
+        headline: "Eliminate No-SL & Revenge-Trade Bleed Across MT5 Accounts",
+        hookLine:
+          "Connect any MT5 terminal via encrypted Read-Only Investor Bridge and flag unhedged drawdown exposure before it blows funded evaluations.",
+        bullets: [
+          "Instant MT5 quick-ticket tradebook + Read-Only Investor Bridge sync",
+          "Automated No-SL & daily loss guardrail warnings (<4.5% prop-safe)",
+          "15-minute pre-news catalyst alerts + free 2-ticket sandbox",
+        ],
+        ctaText: "Try 2-Ticket Free Demo",
+        ctaUrl: withSocialUtm("https://www.ifxtrades.com/journal", "telegram"),
+        secondaryText: "Compare Plans",
+        secondaryUrl: withSocialUtm("https://www.ifxtrades.com/pricing", "telegram"),
       },
       {
         id: "bespoke_algo",
-        line: `Need custom MQL4, MQL5, Python, or PineScript execution logic built cleanly to your rules? Request an engineering scope: https://www.ifxtrades.com/algorithms`,
+        tag: "CUSTOM ALGO ENGINEERING",
+        headline: "White-Box MQL4, MQL5, Python & PineScript Delivery",
+        hookLine:
+          "Turn your verified trading rules into inspectable production code with 100% source ownership, spread filters, and calendar lockouts.",
+        bullets: [
+          "MQL4 / MQL5 Expert Advisors & cTrader FIX bridges built to spec",
+          "Strict high-impact news pause & max-spread safety throttles",
+          "Full transparent source code — zero locked black boxes",
+        ],
+        ctaText: "Request Algo Scope",
+        ctaUrl: withSocialUtm("https://www.ifxtrades.com/algorithms", "telegram"),
+        secondaryText: "Free Risk Auditor",
+        secondaryUrl: withSocialUtm("https://www.ifxtrades.com/auditor", "telegram"),
       },
       {
         id: "risk_auditor",
-        line: `Audit strategy drawdown, news exposure, and slippage stress before funding live capital: https://www.ifxtrades.com/auditor`,
+        tag: "FREE STRATEGY AUDITOR",
+        headline: "Stress-Test Any EA Before Risking Funded Capital",
+        hookLine:
+          "Paste MQL4, MQL5, Python, or PineScript logic for an automated audit covering martingale traps, news spikes, and <4.5% drawdown limits.",
+        bullets: [
+          "Detects hidden grid sizing and uncapped drawdown loops",
+          "Evaluates spread & CPI/NFP slippage sensitivity",
+          "100% Free with zero account credentials required",
+        ],
+        ctaText: "Audit Code Free",
+        ctaUrl: withSocialUtm("https://www.ifxtrades.com/auditor", "telegram"),
+        secondaryText: "Free Academy Track 01",
+        secondaryUrl: withSocialUtm("https://www.ifxtrades.com/academy", "telegram"),
+      },
+      {
+        id: "academy_and_webinars",
+        tag: "QUANT ACADEMY & LIVE WEBINARS",
+        headline: "Structured Execution Mechanics & Sunday Macro Briefings",
+        hookLine:
+          "Master session liquidity sweeps, non-Gaussian position sizing, and Tier-1 broker spread math across 6 interactive modules.",
+        bullets: [
+          "Track 01 Courses 100% Free across FX, Gold & Crypto Perps",
+          "Sunday Live Macro Webinars + archived breakdown replays",
+          "Direct 10-module FX, Gold & Liquidation Calculator Suite",
+        ],
+        ctaText: "Open Free Courses",
+        ctaUrl: withSocialUtm("https://www.ifxtrades.com/academy", "telegram"),
+        secondaryText: "Live Webinars",
+        secondaryUrl: withSocialUtm("https://www.ifxtrades.com/webinars", "telegram"),
       },
     ];
     const promo = promoPool[Math.floor(Date.now() / (1000 * 60 * 30)) % promoPool.length];
@@ -1402,8 +1634,25 @@ export class BroadcastController {
     let htmlBody = "";
     let linkedinText = "";
     let whatsappText = "";
+    let telegramButtons: TelegramInlineButton[][] | undefined;
+    let telegramPhotoUrl: string | undefined;
+    let pollPayload: { question: string; options: string[] } | null = null;
 
-    if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
+    if (selectedRole === "growth_poll_strategist") {
+      const selectedPoll = selectRotationPoll(recentKeys, todayKey);
+      dedupKey = `poll:${selectedPoll.key}:${todayKey}`;
+      assetScope = "COMMUNITY_POLL";
+      headline = selectedPoll.headline;
+      pollPayload = {
+        question: selectedPoll.question,
+        options: selectedPoll.options,
+      };
+      htmlBody = sanitizeTelegramHtml(
+        `📊 <b>${escapeTgHtml(selectedPoll.headline)}</b>\n\n${escapeTgHtml(selectedPoll.question)}\n\n${selectedPoll.options.map((o) => `• ${escapeTgHtml(o)}`).join("\n")}`
+      );
+      linkedinText = `${selectedPoll.question} — Weigh in at https://www.ifxtrades.com/intelligence`;
+      whatsappText = `*${selectedPoll.headline}*\n${selectedPoll.question}\n${selectedPoll.options.map((o, i) => `${i + 1}. ${o}`).join("\n")}`;
+    } else if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
       dedupKey = `cal:${urgentCalendarEvent.id}:${todayKey}`;
       assetScope = urgentCalendarEvent.currency || "USD";
       headline = `${urgentCalendarEvent.currency} Volatility Alert: ${urgentCalendarEvent.title}`;
@@ -1411,17 +1660,18 @@ export class BroadcastController {
         urgentCalendarEvent.minsAway <= 0
           ? "RELEASING NOW"
           : `T-${urgentCalendarEvent.minsAway}m`;
-      htmlBody = [
-        `<b>MACRO CALENDAR ALERT · ${escapeTgHtml(urgentCalendarEvent.currency)} (${escapeTgHtml(timeLabel)})</b>`,
-        ``,
-        `<b>Event:</b> ${escapeTgHtml(urgentCalendarEvent.title)} (${escapeTgHtml(urgentCalendarEvent.country)})`,
-        `<b>Consensus:</b> ${escapeTgHtml(urgentCalendarEvent.forecast || "Pending")} | <b>Prior:</b> ${escapeTgHtml(urgentCalendarEvent.previous || "N/A")}`,
-        ``,
-        `Spread widening and stop-sweep risk elevated across USD crosses, XAUUSD, and BTCUSD during the release window. Audit open lot sizing and hard drawdown buffers before execution.`,
-        ``,
-        `Live Event Monitor: ${withSocialUtm("https://www.ifxtrades.com/calendar", "telegram")}`,
-        `Tradebook Risk Guardrails ($10/mo): ${withSocialUtm("https://www.ifxtrades.com/journal", "telegram")}`,
-      ].join("\n");
+      const formattedCal = formatCalendarAlertTelegramHtml({
+        currency: urgentCalendarEvent.currency,
+        country: urgentCalendarEvent.country,
+        title: urgentCalendarEvent.title,
+        timeLabel,
+        forecast: urgentCalendarEvent.forecast,
+        previous: urgentCalendarEvent.previous,
+        calendarUrl: withSocialUtm("https://www.ifxtrades.com/calendar", "telegram"),
+        journalUrl: withSocialUtm("https://www.ifxtrades.com/journal", "telegram"),
+      });
+      htmlBody = formattedCal.html;
+      telegramButtons = formattedCal.buttons;
       linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "linkedin")}`;
       whatsappText = `*${headline} (${timeLabel})*\nForecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}\nCalendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "whatsapp")}`;
     } else if (selectedRole === "market_forecast") {
@@ -1430,138 +1680,120 @@ export class BroadcastController {
         generateHumanDeskBrief(
           adaptiveStrategy.escalateIntensity
             ? "High-conviction FX Majors, XAUUSD Gold & BTCUSD directional liquidity scenarios and invalidation levels"
-            : "Session Market Forecast for EURUSD, XAUUSD, GBPUSD, USDJPY & BTCUSD"
+            : `${activeSessionLabel} Market Forecast for EURUSD, XAUUSD, GBPUSD, USDJPY & BTCUSD`
         ),
       ]);
       const bucket = `${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 120))}`;
       dedupKey = `forecast:${bucket}`;
       assetScope = "FX_GOLD_MACRO_FORECAST";
-      headline = sanitizeEditorialText(forecastBrief.headline || "Session Market Forecast: EURUSD, XAUUSD & DXY Scenario Levels", 180);
-      const boardSummary = board.slice(0, 4).map((s) => {
-        const px = s.price >= 100 ? s.price.toFixed(2) : s.price.toFixed(4);
-        const sign = s.changePct >= 0 ? "+" : "";
-        return `• <b>${escapeTgHtml(s.symbol)}</b>: ${px} (${sign}${s.changePct.toFixed(2)}%)`;
+      const rawForecastTitle = sanitizeEditorialText(forecastBrief.headline || "Session Market Forecast: EURUSD, XAUUSD & DXY Levels", 96);
+      headline = applyHumanizerPass(rawForecastTitle).cleanedText || rawForecastTitle;
+      const formattedForecast = formatSessionForecastTelegramHtml({
+        sessionLabel: activeSessionLabel,
+        headline,
+        leadCommentary: forecastBrief.telegram_lead || headline,
+        scenarioWatch: `${forecastBrief.telegram_scenario}\n• Risk Watch: ${forecastBrief.telegram_risk_note}`,
+        quotes: board.slice(0, 5).map((s) => ({
+          symbol: s.symbol,
+          price: s.price,
+          changePct: s.changePct,
+        })),
+        intelligenceUrl: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram"),
+        calculatorUrl: withSocialUtm("https://www.ifxtrades.com/calculators", "telegram"),
       });
-      const tgUrl = withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram");
-      const waUrl = withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp");
-      const hookPrefix = adaptiveStrategy.escalateIntensity
-        ? "HIGH-CONVICTION SESSION FORECAST"
-        : "INSTITUTIONAL MARKET FORECAST";
-      htmlBody = [
-        `<b>${hookPrefix} · ${escapeTgHtml(headline)}</b>`,
-        ``,
-        ...(boardSummary.length > 0 ? boardSummary : []),
-        ``,
-        forecastBrief.telegram_html,
-        ``,
-        `Full Desk Scenario Brief: ${tgUrl}`,
-        `${escapeTgHtml(promo.line)}`,
-      ]
-        .filter(Boolean)
-        .join("\n");
+      htmlBody = formattedForecast.html;
+      telegramButtons = formattedForecast.buttons;
       linkedinText = `${headline}\n\n${forecastBrief.linkedin_text}`;
-      whatsappText = `*${hookPrefix}*\n*${headline}*\n${forecastBrief.whatsapp_text}\n\nRead levels: ${waUrl}`;
+      whatsappText = `*${activeSessionLabel.toUpperCase()} FORECAST*\n*${headline}*\n${forecastBrief.whatsapp_text}\n\nRead levels: ${withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp")}`;
     } else if (selectedRole === "multi_market_pulse") {
       const board = await getLiveMultiAssetBoard().catch(() => []);
       const hourBucket = new Date().toISOString().slice(0, 13);
       dedupKey = `pulse:${hourBucket}`;
       assetScope = "FX_XAU_CRYPTO";
-      headline = "Forex, Gold & Crypto Majors Session Tape";
-      const rows = board.slice(0, 6).map((s) => {
-        const sign = s.changePct >= 0 ? "+" : "";
-        const formattedPrice = s.price >= 100 ? s.price.toFixed(2) : s.price.toFixed(4);
-        return `• <b>${escapeTgHtml(s.symbol)}</b>: ${formattedPrice} (${sign}${s.changePct.toFixed(2)}%)`;
+      headline = `${activeSessionLabel}: Cross-Asset Liquidity Tape`;
+      const formattedPulse = formatCrossAssetPulseTelegramHtml({
+        sessionLabel: activeSessionLabel,
+        quotes: board.slice(0, 6).map((s) => ({
+          symbol: s.symbol,
+          price: s.price,
+          changePct: s.changePct,
+        })),
+        intelligenceUrl: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram"),
+        journalUrl: withSocialUtm("https://www.ifxtrades.com/journal", "telegram"),
       });
-      const tapeLines =
-        rows.length > 0
-          ? rows
-          : [
-              "• <b>EURUSD / GBPUSD / USDJPY</b>: Live London-NY liquidity tracking DXY & Treasury yields.",
-              "• <b>XAUUSD (Gold)</b>: Tracking real-yield momentum and central bank demand.",
-              "• <b>BTCUSD / ETHUSD</b>: Watching institutional spot inflows and macro dollar sensitivity.",
-            ];
-      htmlBody = [
-        `<b>CROSS-ASSET DESK TAPE · FOREX, GOLD &amp; CRYPTO</b>`,
-        ``,
-        ...tapeLines,
-        ``,
-        `Review full macro headlines &amp; live charts: ${withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram")}`,
-        `Mid-Session Tooling: ${escapeTgHtml(promo.line)}`,
-      ].join("\n");
-      linkedinText = `IFXTrades Cross-Asset Desk Tape: Tracking Forex Majors, XAUUSD, and BTCUSD/ETHUSD session flows at ${withSocialUtm("https://www.ifxtrades.com/intelligence", "linkedin")}`;
+      htmlBody = formattedPulse.html;
+      telegramButtons = formattedPulse.buttons;
+      linkedinText = `IFXTrades Cross-Asset Desk Tape (${activeSessionLabel}): Tracking FX Majors, XAUUSD & BTCUSD/ETHUSD at ${withSocialUtm("https://www.ifxtrades.com/intelligence", "linkedin")}`;
       whatsappText = `*Cross-Asset Desk Tape*\n${board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | ")}\n${withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp")}`;
     } else if (selectedRole === "commercial_desk_director") {
       const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${promo.id}`;
       dedupKey = `promo:${halfDayBucket}`;
       assetScope = "TRADEBOOK_AND_ALGO";
-      if (promo.id === "tradebook_pro") {
-        headline = "Desk Discipline: Automated MT5 Tradebook Pro ($10/mo)";
-        htmlBody = [
-          `<b>DESK INFRASTRUCTURE · IFX TRADEBOOK PRO ($10/mo)</b>`,
-          ``,
-          `Connect your MT5 account via encrypted Read-Only Investor Bridge and eliminate emotional sizing errors across Forex, Gold, and Crypto accounts:`,
-          `• Live expectancy, Sharpe &amp; drawdown diagnostics`,
-          `• Session heatmaps &amp; macro event correlation filters`,
-          `• Downloadable MT5 risk guardrail tools`,
-          ``,
-          `Activate your Tradebook workspace: ${withSocialUtm("https://www.ifxtrades.com/journal", "telegram")}`,
-        ].join("\n");
-      } else if (promo.id === "bespoke_algo") {
-        headline = "Custom Execution Engineering: MQL4, MQL5, Python & PineScript";
-        htmlBody = [
-          `<b>CUSTOM ALGO &amp; EA ENGINEERING · WHITE-BOX DELIVERY</b>`,
-          ``,
-          `Turn your verified discretionary or systematic playbook into clean, inspectable production code with full source ownership:`,
-          `• MQL4 / MQL5 Expert Advisors with strict spread &amp; news filters`,
-          `• Python &amp; FIX execution bridges + TradingView PineScript alerts`,
-          `• Zero locked black boxes — full mathematical transparency`,
-          ``,
-          `Submit your technical specification: ${withSocialUtm("https://www.ifxtrades.com/algorithms", "telegram")}`,
-        ].join("\n");
-      } else {
-        headline = "Pre-Deployment Stress Check: Strategy Risk Auditor";
-        htmlBody = [
-          `<b>STRATEGY RISK AUDITOR · PRE-FUNDING CHECKLIST</b>`,
-          ``,
-          `Before deploying any Expert Advisor or automated script onto live capital, audit slippage sensitivity, hidden grid/martingale exposure, and event-window drawdown thresholds.`,
-          ``,
-          `Run a diagnostic audit free: ${withSocialUtm("https://www.ifxtrades.com/auditor", "telegram")}`,
-        ].join("\n");
-      }
-      linkedinText = `${headline} — Explore IFXTrades institutional trader infrastructure at https://www.ifxtrades.com`;
-      whatsappText = `*${headline}*\n${promo.line}`;
+      headline = promo.headline;
+      const formattedPromo = formatCommercialSpotlightTelegramHtml({
+        tag: promo.tag,
+        headline: promo.headline,
+        hookLine: promo.hookLine,
+        bullets: promo.bullets,
+        ctaText: promo.ctaText,
+        ctaUrl: promo.ctaUrl,
+        secondaryCtaText: promo.secondaryText,
+        secondaryCtaUrl: promo.secondaryUrl,
+      });
+      htmlBody = formattedPromo.html;
+      telegramButtons = formattedPromo.buttons;
+      linkedinText = `${headline} — ${promo.hookLine} ${promo.ctaUrl}`;
+      whatsappText = `*${headline}*\n${promo.hookLine}\n${promo.ctaUrl}`;
     } else {
       const topWire = cleanWire[0];
       if (topWire) {
         dedupKey = `wire:${topWire.id}`;
         assetScope = topWire.primary_symbol || "MACRO";
-        headline = toSingleLineSeriousHeadline(topWire.headline, 122);
+        const rawWireTitle = toSingleLineSeriousHeadline(topWire.headline, 110);
+        headline = applyHumanizerPass(rawWireTitle).cleanedText || rawWireTitle;
         const impactTag = (topWire.impact || "high").toUpperCase();
-        const briefSummary = sanitizeEditorialText(
+        const rawBriefSummary = sanitizeEditorialText(
           topWire.summary && topWire.summary.trim().length > 32
             ? topWire.summary
             : `${topWire.headline}. Desk tracking liquidity sensitivity and yield spillover across ${assetScope}.`,
-          340
+          320
         );
+        const briefSummary = applyHumanizerPass(rawBriefSummary).cleanedText || rawBriefSummary;
         const articleBaseUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
         const tgUrl = withSocialUtm(articleBaseUrl, "telegram");
         const waUrl = withSocialUtm(articleBaseUrl, "whatsapp");
-        const urgentPrefix =
-          impactTag === "HIGH" || adaptiveStrategy.escalateIntensity ? "🚨" : "⚡";
-        htmlBody = [
-          `${urgentPrefix} <b>${escapeTgHtml(assetScope)} | ${escapeTgHtml(impactTag)}: ${escapeTgHtml(headline)}</b>`,
-          ``,
-          `${escapeTgHtml(briefSummary)}`,
-          ``,
-          `<i>${escapeTgHtml(topWire.source_name || "IFX Macro Wire")}</i> · <a href="${tgUrl}">Full Desk Brief &rarr;</a>`,
-        ].join("\n");
+        const calUrl = withSocialUtm("https://www.ifxtrades.com/calendar", "telegram");
+
+        const formattedWire = formatNewsWireTelegramHtml({
+          assetScope,
+          impact: impactTag,
+          headline,
+          summary: briefSummary,
+          takeaways: (topWire.paragraphs || [])
+            .map((p) => sanitizeEditorialText(p, 140))
+            .filter((p) => p.length > 35 && !p.startsWith(briefSummary.slice(0, 30)))
+            .slice(0, 2),
+          riskBuffer: `Check ${assetScope} spread width around active session overlap before sizing.`,
+          articleUrl: tgUrl,
+          calendarUrl: calUrl,
+        });
+        htmlBody = formattedWire.html;
+        telegramButtons = formattedWire.buttons;
+        telegramPhotoUrl = impactTag === "HIGH" ? resolvePublicTelegramPhotoUrl(topWire.image_url, topWire.category) : undefined;
         linkedinText = `${headline}\n\n${briefSummary}\n\nRead briefing: ${articleBaseUrl}`;
         whatsappText = `*${assetScope} [${impactTag}]: ${headline}*\n\n${briefSummary}\n\nFull Brief: ${waUrl}`;
       } else {
         const brief = await generateHumanDeskBrief("Forex Majors, XAUUSD Gold & Crypto BTC/ETH Market Briefing");
         dedupKey = `brief:${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 90))}`;
-        headline = sanitizeEditorialText(brief.headline, 180);
-        htmlBody = `${brief.telegram_html}\n\n${escapeTgHtml(promo.line)}`;
+        const rawBriefHead = sanitizeEditorialText(brief.headline, 120);
+        headline = applyHumanizerPass(rawBriefHead).cleanedText || rawBriefHead;
+        htmlBody = brief.telegram_html;
+        telegramButtons = [
+          [
+            { text: "Open Macro Intelligence", url: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram") },
+            { text: "Try Tradebook Demo", url: promo.ctaUrl },
+          ],
+        ];
         linkedinText = brief.linkedin_text;
         whatsappText = brief.whatsapp_text;
       }
@@ -1586,7 +1818,12 @@ export class BroadcastController {
       };
     }
 
-    const tgResult = await sendDirectTelegramHtml(htmlBody);
+    const tgResult = pollPayload
+      ? await sendDirectTelegramPoll(pollPayload.question, pollPayload.options)
+      : await sendDirectTelegramHtml(htmlBody, {
+          photoUrl: telegramPhotoUrl,
+          buttons: telegramButtons,
+        });
     const n8nWebhook = (process.env.N8N_WEBHOOK_URL || "").trim();
     let n8nRelay: Record<string, unknown> | undefined;
     if (n8nWebhook) {
@@ -1710,6 +1947,7 @@ export class BroadcastController {
         "calendar_risk_officer",
         "multi_market_pulse",
         "commercial_desk_director",
+        "growth_poll_strategist",
       ];
       const role: TelegramTeamRole = allowedRoles.includes(rawRole as TelegramTeamRole)
         ? (rawRole as TelegramTeamRole)
@@ -1787,6 +2025,7 @@ export class BroadcastController {
         "calendar_risk_officer",
         "multi_market_pulse",
         "commercial_desk_director",
+        "growth_poll_strategist",
       ].includes(rawRole)
         ? (rawRole as TelegramTeamRole)
         : "auto";
@@ -1806,8 +2045,8 @@ export class BroadcastController {
           if (promo.status !== "queued") return promo;
           const schedMs = promo.scheduled_at ? Date.parse(promo.scheduled_at) : 0;
           if (schedMs && Number.isFinite(schedMs) && schedMs > nowMs) return promo;
-          const html = buildPromoTelegramHtml(promo);
-          const sendRes = await sendDirectTelegramHtml(html);
+          const promoBuilt = buildPromoTelegramPayload(promo);
+          const sendRes = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
           if (sendRes.sent) promosDispatched += 1;
           return {
             ...promo,
@@ -1967,7 +2206,8 @@ export class BroadcastController {
       };
 
       if (sendNow) {
-        const resTg = await sendDirectTelegramHtml(buildPromoTelegramHtml(promo));
+        const promoBuilt = buildPromoTelegramPayload(promo);
+        const resTg = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
         promo.status = resTg.sent ? "sent" : "failed";
         promo.sent_at = resTg.sent ? new Date().toISOString() : null;
         promo.message_id = resTg.message_id || null;
@@ -1992,22 +2232,147 @@ export class BroadcastController {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting promo", meta: {} });
     }
   }
+
+  /**
+   * POST /api/broadcast/telegram-pin-welcome
+   * Dispatches and pins the structured CEO Execution Desk welcome hub into the target Telegram group.
+   */
+  static async pinWelcomeGuide(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+      if (!token || !token.includes(":")) {
+        res.status(400).json({ success: false, data: null, error: "TELEGRAM_BOT_TOKEN is not configured", meta: {} });
+        return;
+      }
+      const welcome = buildWelcomeHubPost("https://www.ifxtrades.com");
+      const sent = await sendDirectTelegramHtml(welcome.html, { buttons: welcome.buttons });
+      let pinned = false;
+      if (sent.sent && sent.message_id && sent.target) {
+        pinned = await pinTelegramMessage(token, sent.target, sent.message_id);
+      }
+      res.status(200).json({
+        success: true,
+        data: {
+          sent: sent.sent,
+          pinned,
+          message_id: sent.message_id || null,
+          target: sent.target || null,
+          error: sent.error || null,
+        },
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed posting and pinning welcome guide",
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * Safe autonomous scheduler tick invoked by Express production worker loop (`server.ts`).
+   * Enforces saved CRM auto_live settings, cadence cooldowns, and daily caps cleanly.
+   */
+  static async runAutonomousSchedulerTick(): Promise<void> {
+    try {
+      const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+      if (!token || !token.includes(":")) return;
+      if (process.env.BROADCAST_KILL_SWITCH === "true" || process.env.IFX_GLOBAL_KILL_SWITCH === "true") {
+        return;
+      }
+      const saved = await readSavedTelegramSettings();
+      if (process.env.BROADCAST_AUTO_LIVE === "false" || !saved.auto_live) return;
+
+      await BroadcastController.executeTelegramTeamCycle({
+        role: "auto",
+        force: false,
+        respectAutoSetting: true,
+      });
+
+      const promoQueue = await readPromoQueue();
+      const nowMs = Date.now();
+      let dirty = false;
+      const nextQueue = await Promise.all(
+        promoQueue.map(async (promo) => {
+          if (promo.status !== "queued") return promo;
+          const schedMs = promo.scheduled_at ? Date.parse(promo.scheduled_at) : 0;
+          if (schedMs && Number.isFinite(schedMs) && schedMs > nowMs) return promo;
+          dirty = true;
+          const built = buildPromoTelegramPayload(promo);
+          const sentRes = await sendDirectTelegramHtml(built.html, { buttons: built.buttons });
+          return {
+            ...promo,
+            status: sentRes.sent ? ("sent" as const) : ("failed" as const),
+            sent_at: sentRes.sent ? new Date().toISOString() : null,
+            message_id: sentRes.message_id || null,
+          };
+        })
+      );
+      if (dirty) {
+        await writePromoQueue(nextQueue);
+      }
+    } catch {
+      // Background tick never throws unhandled exceptions
+    }
+  }
 }
 
-function buildPromoTelegramHtml(promo: ScheduledTelegramPromo): string {
+function buildPromoTelegramPayload(promo: ScheduledTelegramPromo): {
+  html: string;
+  buttons: TelegramInlineButton[][];
+} {
   const safeHref = promo.link_url.includes("t.me/")
     ? promo.link_url
-    : `${promo.link_url}${promo.link_url.includes("?") ? "&" : "?"}utm_source=telegram&utm_medium=community&utm_campaign=custom_promo`;
-  return [
-    `<b>${escapeTgHtml(promo.headline)}</b>`,
-    ``,
-    `${escapeTgHtml(promo.body)}`,
-    ``,
-    `<a href="${safeHref}">${escapeTgHtml(promo.cta_label || "Open Link")} &rarr;</a>`,
-  ].join("\n");
+    : attachUtm(promo.link_url, "custom_promo", "community");
+  const html = sanitizeTelegramHtml(
+    [
+      `📌 <b>${escapeTgHtml(promo.headline)}</b>`,
+      ``,
+      escapeTgHtml(promo.body),
+      ``,
+      `<i>IFXTrades Official Community Desk</i>`,
+    ].join("\n")
+  );
+  return {
+    html,
+    buttons: [[{ text: promo.cta_label || "Open Link", url: safeHref }]],
+  };
 }
 
-async function sendDirectTelegramHtml(html: string): Promise<{
+async function sendDirectTelegramPoll(
+  question: string,
+  options: string[]
+): Promise<{
+  sent: boolean;
+  message_id?: string;
+  target?: string;
+  error?: string;
+}> {
+  const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
+  if (!tgToken) {
+    return { sent: false, error: "TELEGRAM_BOT_TOKEN is not configured" };
+  }
+  const resolved = await resolveTelegramChatId(tgToken);
+  const finalChatId = resolved.chatId;
+  if (!finalChatId || finalChatId.startsWith("http")) {
+    return { sent: false, target: finalChatId, error: "Telegram group ID not resolved yet." };
+  }
+  return dispatchTelegramPoll({
+    botToken: tgToken,
+    chatId: finalChatId,
+    question,
+    options,
+  });
+}
+
+async function sendDirectTelegramHtml(
+  html: string,
+  options?: { photoUrl?: string; buttons?: TelegramInlineButton[][] }
+): Promise<{
   sent: boolean;
   message_id?: string;
   target?: string;
@@ -2026,38 +2391,13 @@ async function sendDirectTelegramHtml(html: string): Promise<{
       error: "Telegram group ID not resolved yet. Use Autonomous Telegram setup in CRM to Detect Group or paste a t.me/c/... message link.",
     };
   }
-  try {
-    const tgRes = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: finalChatId,
-        text: html,
-        parse_mode: "HTML",
-        disable_web_page_preview: false,
-      }),
-      signal: AbortSignal.timeout(7000),
-    });
-    const tgJson: any = await tgRes.json();
-    if (tgJson.ok) {
-      return {
-        sent: true,
-        message_id: String(tgJson.result?.message_id || ""),
-        target: finalChatId,
-      };
-    }
-    return {
-      sent: false,
-      target: finalChatId,
-      error: `${tgJson.description || "Telegram API rejected message"} (Target: ${finalChatId})`,
-    };
-  } catch (err: any) {
-    return {
-      sent: false,
-      target: finalChatId,
-      error: err?.message || "Telegram network dispatch failed",
-    };
-  }
+  return dispatchRichTelegram({
+    botToken: tgToken,
+    chatId: finalChatId,
+    html,
+    photoUrl: options?.photoUrl,
+    buttons: options?.buttons,
+  });
 }
 
 async function fetchTelegramMemberCount(): Promise<number | null> {

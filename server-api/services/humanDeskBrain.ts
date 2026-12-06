@@ -7,9 +7,14 @@
 import { refreshFreeNewsWire } from "./freeNewsWireService";
 import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websiteAdapter";
 import { runFreeAiWaterfall } from "./freeAiWaterfall";
+import { applyHumanizerPass } from "../utils/humanizerPass";
+import { escapeTgHtml, sanitizeTelegramHtml } from "./telegramFormatter";
 
 export interface SynthesizedDeskBrief {
   headline: string;
+  telegram_lead: string;
+  telegram_scenario: string;
+  telegram_risk_note: string;
   telegram_html: string;
   whatsapp_text: string;
   linkedin_text: string;
@@ -24,27 +29,38 @@ function deterministicHumanBrief(opts: {
   summary: string;
   upcomingEvent?: string;
 }): SynthesizedDeskBrief {
-  const cleanSummary = opts.summary.slice(0, 220);
+  const leadRaw = opts.summary.replace(/\s+/g, " ").trim().slice(0, 260);
+  const telegramLead = applyHumanizerPass(leadRaw || opts.topHeadline).cleanedText || opts.topHeadline;
   const calendarNote = opts.upcomingEvent
-    ? `Calendar Watch: ${opts.upcomingEvent} ahead — expect wider spreads and slippage around publication.`
-    : "Monitor London-NY overlap top-of-book depth and avoid chasing initial spread spikes.";
+    ? `Next scheduled catalyst: ${opts.upcomingEvent}. Liquidity thins ahead of the print and widens XAUUSD and G10 spreads.`
+    : "Watch London-NY overlap top-of-book depth and avoid market orders into initial spread expansion.";
+  const scenarioText = opts.upcomingEvent
+    ? `Monitor DXY and US 10Y yields into ${opts.upcomingEvent}; fade initial stop-sweeps only after 15m close confirms direction.`
+    : `Track XAUUSD and EURUSD session highs/lows alongside US Treasury yield direction before scaling size.`;
+
+  const html = sanitizeTelegramHtml(
+    [
+      `📈 <b>${escapeTgHtml(opts.topHeadline)}</b>`,
+      ``,
+      escapeTgHtml(telegramLead),
+      ``,
+      `<blockquote expandable><b>Session Scenarios &amp; Risk</b>\n• ${escapeTgHtml(scenarioText)}\n• ${escapeTgHtml(calendarNote)}</blockquote>`,
+      ``,
+      `<i>IFXTrades Market Desk · Informational research only.</i>`,
+    ].join("\n")
+  );
 
   return {
     headline: opts.topHeadline,
-    telegram_html: [
-      `<b>IFX Desk Briefing</b>`,
-      ``,
-      `<b>${opts.topHeadline}</b>`,
-      cleanSummary,
-      ``,
-      `<i>Risk Protocol:</i> ${calendarNote}`,
-      `<i>Informational research only. Not investment advice.</i>`,
-    ].join("\n"),
+    telegram_lead: telegramLead,
+    telegram_scenario: scenarioText,
+    telegram_risk_note: calendarNote,
+    telegram_html: html,
     whatsapp_text: [
       `*IFX Desk Briefing*`,
       ``,
       `*${opts.topHeadline}*`,
-      cleanSummary,
+      telegramLead,
       ``,
       `*Risk Note:* ${calendarNote}`,
       `Full research archive: https://www.ifxtrades.com/intelligence`,
@@ -52,9 +68,9 @@ function deterministicHumanBrief(opts: {
     linkedin_text: [
       `${opts.topHeadline}`,
       ``,
-      `${cleanSummary}`,
+      `${telegramLead}`,
       ``,
-      `Desk Perspective: ${calendarNote} Consistent execution depends more on sizing discipline around macro policy windows than predicting headline ticks.`,
+      `${calendarNote} Sizing around scheduled macro windows matters more than guessing the first headline tick.`,
       ``,
       `Full macro desk wire & economic calendar: https://www.ifxtrades.com/intelligence`,
       ``,
@@ -93,44 +109,65 @@ export async function generateHumanDeskBrief(topicHint?: string): Promise<Synthe
     upcomingEvent: upcomingLabel,
   });
 
-  const prompt = `You are a senior institutional FX & macro desk editor writing brief market updates for professional traders.
-STRICT RULES:
-- Sound like an experienced human macro strategist (Bloomberg / FT desk tone), NEVER like an AI bot or marketer.
-- NO emojis overload, NO "delve", NO "game-changer", NO "guaranteed profits", NO buy/sell signal commands.
-- Always state one concrete execution risk principle (spread widening, drawdown cap, or sizing around event time).
-- Do NOT include external publisher source attributions, Ref links, or personal bylines.
+  const prompt = `You are a senior institutional FX, Gold (XAUUSD) & Crypto desk strategist writing a direct trader briefing.
+STRICT WRITING & HUMANIZER RULES:
+- Plain, concrete, experienced trader-to-trader voice (Reuters / institutional desk style). State what happened and what traders are watching first.
+- BANNED PATTERNS: Never write "It's not X, it's Y", "Not just X, but Y", "This is not X", "In reality", "That is the real win", "delve", "game-changer", "crucial", "navigate", "pivotal", forced 3-item lists, excessive em-dashes, or buy/sell trade signals.
+- Do NOT include external publisher attribution names, author names, or bare links inside sentences.
 
 DATA CONTEXT:
 Topic Focus: ${topicHint?.trim() || leadItem.headline}
-Summary: ${leadItem.summary}
-Upcoming High-Impact Release: ${upcomingLabel || "Standard London/NY session flow"}
+Verified Summary: ${leadItem.summary}
+Upcoming High-Impact Release: ${upcomingLabel || "London / New York overlap liquidity window"}
 
-Return ONLY valid JSON:
+Return ONLY valid JSON matching these keys:
 {
-  "headline": "concise factual headline under 95 chars",
-  "whatsapp_text": "short concise update for trader WhatsApp group (max 500 chars)",
-  "linkedin_text": "thoughtful 3-paragraph institutional LinkedIn post with source URL & 4 hashtags",
-  "telegram_summary": "concise 2-sentence macro summary for Telegram"
+  "headline": "sharp factual headline under 92 characters (no trailing period)",
+  "telegram_lead": "2 concrete sentences explaining what moved pricing and why it matters right now",
+  "telegram_scenario": "1-2 short scenario notes covering key drivers or invalidation levels across FX/Gold/Crypto",
+  "telegram_risk_note": "1 specific risk management guardrail on spread width, stop placement, or event timing",
+  "whatsapp_text": "concise trader WhatsApp update (max 480 chars)",
+  "linkedin_text": "3 short institutional LinkedIn paragraphs ending with https://www.ifxtrades.com/intelligence and 4 hashtags"
 }`;
 
   const waterfallResult = await runFreeAiWaterfall({
-    systemPrompt: "You are a senior institutional FX & macro desk editor. Return strict valid JSON only.",
+    systemPrompt: "You are an institutional FX & macro desk editor. Output strict valid JSON only with zero AI clichés.",
     userPrompt: prompt,
-    temperature: 0.35,
-    maxTokens: 900,
+    temperature: 0.3,
+    maxTokens: 1000,
     jsonMode: true,
+    agentRole: "news_wire_editor",
   });
 
   if (waterfallResult?.text) {
     try {
       const cleaned = waterfallResult.text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
       const parsed = JSON.parse(cleaned);
-      if (parsed?.headline && parsed?.whatsapp_text && parsed?.linkedin_text) {
+      if (parsed?.headline && parsed?.telegram_lead) {
+        const headline = (applyHumanizerPass(String(parsed.headline)).cleanedText || String(parsed.headline)).slice(0, 96);
+        const lead = applyHumanizerPass(String(parsed.telegram_lead)).cleanedText || String(parsed.telegram_lead);
+        const scenario = applyHumanizerPass(String(parsed.telegram_scenario || fallback.telegram_scenario)).cleanedText || fallback.telegram_scenario;
+        const risk = applyHumanizerPass(String(parsed.telegram_risk_note || fallback.telegram_risk_note)).cleanedText || fallback.telegram_risk_note;
+        const telegramHtml = sanitizeTelegramHtml(
+          [
+            `📈 <b>${escapeTgHtml(headline)}</b>`,
+            ``,
+            escapeTgHtml(lead),
+            ``,
+            `<blockquote expandable><b>Desk Scenarios &amp; Risk</b>\n• ${escapeTgHtml(scenario)}\n• ${escapeTgHtml(risk)}</blockquote>`,
+            ``,
+            `<i>IFXTrades Market Desk · Informational research only.</i>`,
+          ].join("\n")
+        );
+
         return {
-          headline: parsed.headline,
-          telegram_html: `<b>${parsed.headline}</b>\n\n${parsed.telegram_summary || leadItem.summary}\n\n<i>Informational research only.</i>`,
-          whatsapp_text: parsed.whatsapp_text,
-          linkedin_text: parsed.linkedin_text,
+          headline,
+          telegram_lead: lead,
+          telegram_scenario: scenario,
+          telegram_risk_note: risk,
+          telegram_html: telegramHtml,
+          whatsapp_text: applyHumanizerPass(String(parsed.whatsapp_text || fallback.whatsapp_text)).cleanedText || fallback.whatsapp_text,
+          linkedin_text: applyHumanizerPass(String(parsed.linkedin_text || fallback.linkedin_text)).cleanedText || fallback.linkedin_text,
           model_used: waterfallResult.provider,
           source_urls: [leadItem.source_url],
         };
