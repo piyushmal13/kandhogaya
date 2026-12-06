@@ -415,26 +415,27 @@ export const Academy: React.FC = () => {
         title={
           location.pathname === "/research"
             ? "Quantitative Macro Research Briefs & Desk Library | IFXTrades"
-            : "Research & Academy - Free Trading Manual & Quant Desk | IFXTrades"
+            : "Courses & Trading Manual | Free FX, Crypto & Quant Curriculum | IFXTrades"
         }
-        description="Complete zero-to-mastery Free Track 01 trading manual (6 structured 1-hour lessons), quantitative research briefs, prop drawdown math, and live session briefings."
+        description="Start with Track 01 free: 6 one-hour courses covering FX mechanics, crypto perpetuals, session liquidity, drawdown math, macro catalysts, and systematic execution."
         path={location.pathname === "/research" ? "/research" : "/academy"}
         keywords={[
-          "IFXTrades research and academy",
-          "forex trading manual",
+          "IFXTrades courses",
+          "forex trading courses",
+          "trading manual",
           "macro quantitative research",
           "position sizing curriculum",
           "order flow training",
-          "MQL5 execution manual",
+          "MQL5 execution course",
         ]}
       />
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
         <PageHero
-          eyebrow="Research & Academy | Open Desk Manual"
-          title="Zero-to-Mastery Trading Manual"
-          accentTitle="& Quantitative Research"
-          description="Track 01 is free in full — 6 one-hour lessons covering market mechanics, session liquidity, drawdown survival, macro catalysts, and systematic execution."
+          eyebrow="Courses & Research | Open Manual"
+          title="Trading Courses &"
+          accentTitle="Quantitative Manual"
+          description="Track 01 is completely free: 6 one-hour lessons covering market mechanics, session liquidity, drawdown limits, macro catalysts, and execution rules."
           actions={
             <div className="flex flex-wrap items-center gap-2.5">
               <a
@@ -463,7 +464,7 @@ export const Academy: React.FC = () => {
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
-                Cohort Classroom ({ACADEMY_TRACKS.length} Tracks)
+                Course Tracks ({ACADEMY_TRACKS.length} Tracks)
               </button>
               <button
                 type="button"
@@ -474,7 +475,7 @@ export const Academy: React.FC = () => {
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
-                6-Week Cohort Roadmap
+                6-Week Study Plan
               </button>
               <button
                 type="button"
@@ -485,7 +486,7 @@ export const Academy: React.FC = () => {
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
-                Desk Glossary Flashcards ({INSTITUTIONAL_GLOSSARY_FLASHCARDS.length})
+                Glossary Flashcards ({INSTITUTIONAL_GLOSSARY_FLASHCARDS.length})
               </button>
               <button
                 type="button"
@@ -496,7 +497,7 @@ export const Academy: React.FC = () => {
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
-                Quantitative Research Desk ({researchPosts.length || "Archive"})
+                Research Briefs ({researchPosts.length || "Archive"})
               </button>
             </div>
           }
@@ -510,10 +511,10 @@ export const Academy: React.FC = () => {
                 <Sparkles className="h-3 w-3" /> {cohortData?.cohort_id || "COHORT-2026-Q4"}
               </span>
               <div className="text-xs text-[#E2E8F0]">
-                <strong className="text-white">{cohortData?.cohort_name || "Institutional FX, Crypto Perps & Quant Risk Cohort"}</strong>
+                <strong className="text-white">{cohortData?.cohort_name || "FX, Crypto Perps & Quantitative Risk Course"}</strong>
                 <div className="font-mono text-[10px] text-[#38BDF8] mt-0.5">
-                  Next Live Lab: {cohortData?.next_live_lab?.title || "Sunday Macro & Order Flow Lab"} ·{" "}
-                  {cohortData?.stats?.enrolled_learners ?? 0} Active Cohort Learners
+                  Next Live Session: {cohortData?.next_live_lab?.title || "Sunday Macro & Order Flow Lab"} ·{" "}
+                  {cohortData?.stats?.enrolled_learners ?? 0} Active Learners
                 </div>
               </div>
             </div>
@@ -529,7 +530,7 @@ export const Academy: React.FC = () => {
                 {streakStats.study_minutes}m · {streakStats.xp_points} XP
               </div>
               {/* Mini 14-Day Habit Heatmap Dots */}
-              <div className="hidden sm:flex items-center gap-1 rounded-xl border border-white/10 bg-[#0D121D] px-2.5 py-1.5" title="14-Day Cohort Study Streak Heatmap">
+              <div className="hidden sm:flex items-center gap-1 rounded-xl border border-white/10 bg-[#0D121D] px-2.5 py-1.5" title="14-Day Course Study Streak">
                 {Array.from({ length: 14 }, (_, idx) => {
                   const d = new Date(Date.now() - (13 - idx) * 86_400_000).toISOString().slice(0, 10);
                   const active = streakStats.active_dates.includes(d) || idx === 13;
@@ -551,10 +552,10 @@ export const Academy: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37] flex items-center gap-1.5">
-                  <Layers className="h-3.5 w-3.5" /> Live Synchronized Cohort Syllabus
+                  <Layers className="h-3.5 w-3.5" /> 6-Week Course Syllabus
                 </div>
                 <h2 className="text-2xl font-black text-white mt-1">
-                  6-Week Institutional Execution &amp; Prop Survival Curriculum
+                  Weekly Execution &amp; Prop Risk Curriculum
                 </h2>
               </div>
               <button
@@ -562,7 +563,7 @@ export const Academy: React.FC = () => {
                 onClick={() => setHubSection("manual")}
                 className="rounded-xl bg-[#D4AF37] px-4 py-2 font-mono text-xs font-black uppercase text-[#06080D] hover:brightness-110 cursor-pointer"
               >
-                Enter Classroom &rarr;
+                Open Courses &rarr;
               </button>
             </div>
 
@@ -578,7 +579,7 @@ export const Academy: React.FC = () => {
                     </div>
                     <h3 className="text-sm font-bold text-white leading-snug">{wk.title}</h3>
                     <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                      <strong className="text-emerald-300">Capstone Deliverable:</strong> {wk.deliverable}
+                      <strong className="text-emerald-300">Week Deliverable:</strong> {wk.deliverable}
                     </p>
                   </div>
                   <button
@@ -591,7 +592,7 @@ export const Academy: React.FC = () => {
                     }}
                     className="inline-flex items-center justify-between rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 font-mono text-[11px] font-semibold text-white hover:border-[#D4AF37] cursor-pointer"
                   >
-                    <span>Open Week 0{wk.week} Modules</span>
+                    <span>Open Week 0{wk.week} Lessons</span>
                     <ArrowRight className="h-3.5 w-3.5 text-[#D4AF37]" />
                   </button>
                 </div>
@@ -605,10 +606,10 @@ export const Academy: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8]">
-                  Institutional Desk Terminology &amp; Equations
+                  Trading Terms &amp; Formulas
                 </div>
                 <h2 className="text-2xl font-black text-white mt-1">
-                  FX, Crypto Derivatives, Macro &amp; Quant Glossary Cards
+                  FX, Crypto, Macro &amp; Risk Flashcards
                 </h2>
               </div>
               <div className="flex flex-wrap gap-1.5 font-mono text-xs">
@@ -657,10 +658,10 @@ export const Academy: React.FC = () => {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#38BDF8]">
-                  Deep-Dive Playbooks &amp; Notes
+                  Desk Playbooks &amp; Notes
                 </div>
                 <h2 className="mt-1 text-xl sm:text-2xl font-bold text-white">
-                  Quantitative Research Publications
+                  Research Briefs &amp; Playbooks
                 </h2>
               </div>
               <Link
@@ -672,10 +673,10 @@ export const Academy: React.FC = () => {
             </div>
 
             {researchLoading ? (
-              <div className="py-10 font-mono text-xs text-slate-400">Loading research publications...</div>
+              <div className="py-10 font-mono text-xs text-slate-400">Loading research briefs...</div>
             ) : researchPosts.length === 0 ? (
               <div className="border-t border-white/10 py-8 text-sm text-slate-400">
-                No long-form briefs loaded yet. Visit <Link to="/intelligence" className="text-[#D4AF37] underline">Markets &amp; News</Link> for live daily coverage.
+                No research briefs loaded yet. Visit <Link to="/intelligence" className="text-[#D4AF37] underline">Markets</Link> for today&apos;s coverage.
               </div>
             ) : (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -721,17 +722,17 @@ export const Academy: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">
-                University-Grade 5-Track Curriculum | 15 Desk Disciplines
+                5-Track Course Curriculum | 15 Core Topics
               </span>
               <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight mt-1">
-                FX, Crypto Perps &amp; Quantitative Risk Training
+                FX, Crypto &amp; Quantitative Risk Courses
               </h2>
               <button
                 type="button"
                 onClick={() => setShowFacultyChairs((prev) => !prev)}
                 className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0D121D] px-3 py-1 font-mono text-[11px] font-semibold text-[#D4AF37] hover:border-[#D4AF37]/50 cursor-pointer"
               >
-                {showFacultyChairs ? "Hide 15 Faculty Chairs" : "Inspect 15 Quantitative Faculty Chairs"}
+                {showFacultyChairs ? "Hide 15 Curriculum Chairs" : "View 15 Curriculum Chairs"}
               </button>
             </div>
 
@@ -754,7 +755,7 @@ export const Academy: React.FC = () => {
           {showFacultyChairs && (
             <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-4 sm:p-5">
               <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8] mb-2.5">
-                Institutional Faculty Chairs (Anonymous Open-Source Research Governance)
+                Course Subject Areas
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {FACULTY_CHAIRS_15.map((chair, idx) => (
@@ -840,7 +841,7 @@ export const Academy: React.FC = () => {
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 border border-[#D4AF37]/40 text-[#D4AF37] text-xs font-bold uppercase tracking-wider cursor-pointer shrink-0"
                 >
                   <Award className="w-4 h-4" />
-                  Claim Completion Certificate
+                  Get Completion Certificate
                 </button>
               )}
             </div>
@@ -856,7 +857,7 @@ export const Academy: React.FC = () => {
                     Open &amp; Link a Partner Trading Account
                   </h4>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Open an account through our partner link, then submit your account ID below for CRM verification to unlock Tracks 02-05 at zero course fee.
+                    Open an account through our partner link and submit your account ID below. Once verified, Tracks 02 to 05 unlock with no course fee.
                   </p>
                   <a
                     href={partnerUrl}
@@ -869,7 +870,7 @@ export const Academy: React.FC = () => {
 
                   {partnerSubmitted ? (
                     <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
-                      Partner account submitted to CRM. Tracks 02-05 unlocked for this session.
+                      Partner account submitted for verification. Tracks 02 to 05 are unlocked for this session.
                     </div>
                   ) : (
                     <form onSubmit={handlePartnerUnlockSubmit} className="space-y-3 pt-2">
@@ -911,23 +912,23 @@ export const Academy: React.FC = () => {
                     Option 02 | Direct Course Enrollment
                   </div>
                   <h4 className="text-lg font-bold text-white">
-                    Full 5-Track Academy Pass - $99 One-Time
+                    Full 5-Track Course Pass ($99 One-Time)
                   </h4>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Prefer to keep your existing broker? Unlock Tracks 02-05 directly with one-time tuition, including all MQL5 risk snippets and completion certificates.
+                    Keep your current broker and unlock Tracks 02 to 05 with one payment, including MQL5 risk templates and completion certificates.
                   </p>
                   <button
                     type="button"
                     onClick={() =>
                       setModalPlan({
-                        plan: "IFXTrades Full 5-Track Academy Pass",
+                        plan: "IFXTrades Full 5-Track Course Pass",
                         amount: 99,
                         productId: "academy_full_99",
                       })
                     }
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] text-xs font-black uppercase tracking-wider cursor-pointer"
                   >
-                    Enroll for $99 <ArrowRight className="w-4 h-4" />
+                    Unlock All Tracks ($99) <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -975,7 +976,7 @@ export const Academy: React.FC = () => {
                     {/* Desktop Lesson Index Rail */}
                     <aside className="hidden lg:flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-[#06080D] p-3">
                       <div className="px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Sequential Modules ({activeTrack.lessons.length})
+                        Course Lessons ({activeTrack.lessons.length})
                       </div>
                       {activeTrack.lessons.map((lesson, idx) => {
                         const active = lesson.id === currentLesson.id;
@@ -1020,7 +1021,7 @@ export const Academy: React.FC = () => {
                             <span>{currentLesson.duration}</span>
                           </div>
                           <div className="font-mono text-[10px] uppercase tracking-wider text-[#38BDF8]">
-                            Chair: {currentLesson.facultyChair}
+                            Focus: {currentLesson.facultyChair}
                           </div>
                           <h4 className="text-lg sm:text-xl font-bold text-white leading-snug">
                             {currentLesson.title}
@@ -1052,7 +1053,7 @@ export const Academy: React.FC = () => {
                       {currentLesson.keyTakeaways && currentLesson.keyTakeaways.length > 0 && (
                         <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 space-y-2">
                           <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-                            Core Institutional Takeaways
+                            Lesson Takeaways
                           </div>
                           <ul className="space-y-1.5 text-xs text-slate-200">
                             {currentLesson.keyTakeaways.map((tk) => (
@@ -1074,7 +1075,7 @@ export const Academy: React.FC = () => {
                       {currentLesson.references?.length > 0 && (
                         <div className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-2">
                           <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8]">
-                            Primary Open-Access Institutional Reading
+                            Further Reading
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {currentLesson.references.map((ref) => (
@@ -1102,10 +1103,10 @@ export const Academy: React.FC = () => {
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                             <div>
                               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D4AF37]">
-                                <HelpCircle className="w-4 h-4" /> End-of-Lesson Assessment ({currentLesson.mcqs.length} MCQs)
+                                <HelpCircle className="w-4 h-4" /> Lesson Check ({currentLesson.mcqs.length} Questions)
                               </span>
                               <p className="text-[11px] text-slate-400 mt-0.5">
-                                Score at least 2/{currentLesson.mcqs.length} to log module mastery automatically.
+                                Score at least 2 of {currentLesson.mcqs.length} to mark this lesson complete.
                               </p>
                             </div>
                             {mcqScores[currentLesson.id] && (
@@ -1187,7 +1188,7 @@ export const Academy: React.FC = () => {
                               }}
                               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#e6c86e] cursor-pointer"
                             >
-                              Check Answers &amp; Grade Module
+                              Check Answers
                             </button>
 
                             <button
@@ -1197,7 +1198,7 @@ export const Academy: React.FC = () => {
                               }
                               className="text-[11px] font-mono text-[#D4AF37] underline cursor-pointer"
                             >
-                              {showAnswer ? "Hide Worked Summary" : "Show Worked Checkpoint Note"}
+                              {showAnswer ? "Hide Answer Note" : "Show Answer Note"}
                             </button>
                           </div>
 
@@ -1244,7 +1245,7 @@ export const Academy: React.FC = () => {
                             onClick={() => setCertificateTrack(activeTrack)}
                             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 font-mono text-xs font-bold uppercase tracking-wider text-emerald-400 transition hover:bg-emerald-500/25 cursor-pointer"
                           >
-                            <Award className="h-4 w-4" /> Claim Track Certificate
+                            <Award className="h-4 w-4" /> Get Track Certificate
                           </button>
                         )}
                       </div>
@@ -1267,20 +1268,20 @@ export const Academy: React.FC = () => {
                 </div>
 
                 <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
-                  Sunday Live Institutional <br />
-                  <span className="text-[#D4AF37]">Macro &amp; FX Desk Briefing</span>
+                  Sunday Live Macro &amp; <br />
+                  <span className="text-[#D4AF37]">FX Desk Briefing</span>
                 </h2>
 
                 <p className="text-xs sm:text-sm text-slate-300 mt-4 leading-relaxed font-sans">
-                  Join our macro strategists live before the Asian and London sessions open. We review upcoming Tier-1 economic catalysts, COT positioning reports, bond yields, and key market structure levels.
+                  Join our desk live before the Asian and London sessions open. We walk through upcoming economic releases, weekly COT positioning, bond yields, and main price levels for the week.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
                   {[
-                    "Federal Reserve & ECB Rate Path Scenarios",
-                    "COT Institutional Positioning Breakdown",
-                    "XAUUSD Liquidity Pools & Session Levels",
-                    "Live Q&A with Quantitative System Architects",
+                    "Fed and ECB rate outlook",
+                    "Weekly COT positioning data",
+                    "XAUUSD and major pair session levels",
+                    "Live Q&A on setups and risk rules",
                   ].map((feat, i) => (
                     <div key={i} className="flex items-center gap-2 text-xs text-slate-300">
                       <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
@@ -1310,7 +1311,7 @@ export const Academy: React.FC = () => {
                   <div>
                     <h3 className="text-lg font-bold text-white">Reserve Your Free Seat</h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      No spam. Only calendar invites and live session recordings.
+                      We send the calendar invite and session recording directly to your inbox.
                     </p>
 
                     <form onSubmit={handleWebinarRegister} className="mt-5 space-y-4">
@@ -1343,7 +1344,7 @@ export const Academy: React.FC = () => {
                       </button>
 
                       <p className="text-[10px] text-slate-500 text-center">
-                        Strictly educational. We never solicit client deposits or sell signals.
+                        Educational session only. IFXTrades does not manage accounts or sell trade signals.
                       </p>
                     </form>
                   </div>
@@ -1359,24 +1360,24 @@ export const Academy: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-8">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] text-xs font-black uppercase tracking-wider mb-4">
-                  <BookOpen className="w-3.5 h-3.5" /> Entry Pass
+                  <BookOpen className="w-3.5 h-3.5" /> Starter &amp; Pro Pass
                 </div>
 
                 <h2 className="text-2xl sm:text-4xl font-black uppercase text-white tracking-tight leading-snug">
-                  The Global Trader's Survival Manual (Vol. 1) <br />
-                  <span className="text-[#D4AF37]">+ 30-Day Private App Pass</span>
+                  Global Trader&apos;s Survival Manual (Vol. 1) <br />
+                  <span className="text-[#D4AF37]">+ 30-Day Tradebook Pro Pass</span>
                 </h2>
 
                 <p className="text-sm text-slate-300 mt-4 leading-relaxed font-sans max-w-2xl">
-                  The one-time $10 learning pass provides access to the listed manual and digital learning resources.
+                  Get the survival manual, MQL5 risk templates, and 30 days of full Tradebook Pro access for $10.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
                   {[
-                    "Trading and market-structure learning manual",
-                    "Digital learning-resource access",
-                    "Ready-to-Compile MQL5 ATR Risk Snippets",
-                    "Direct Invitation to Closed Discord Desk",
+                    "Complete market-structure and risk manual",
+                    "30 days of full Tradebook Pro access",
+                    "Ready-to-compile MQL5 ATR risk snippets",
+                    "Invite to the private member Discord",
                   ].map((item, idx) => (
                     <div key={idx} className="flex items-center gap-2 text-xs text-slate-200">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -1389,13 +1390,13 @@ export const Academy: React.FC = () => {
               <div className="lg:col-span-4 text-center lg:text-right">
                 <div className="inline-block bg-[#06080D] border border-white/10 rounded-2xl p-6 text-center w-full max-w-xs">
                   <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">
-                    30-Day Pro Subscription
+                    30-Day Pro Pass
                   </div>
                   <div className="text-4xl font-mono font-black text-white mt-1">
                     $10 <span className="text-xs font-sans text-slate-400 font-normal">/ 30 days</span>
                   </div>
                   <div className="text-[11px] text-emerald-400 font-semibold mt-1">
-                    Auto-expires after 30 days | Promo coupons accepted
+                    30-day access | Crypto &amp; coupon codes accepted
                   </div>
 
                   {isProMember ? (
@@ -1410,7 +1411,7 @@ export const Academy: React.FC = () => {
                       type="button"
                       onClick={() =>
                         setModalPlan({
-                          plan: "Institutional Survival Manual & Tradebook Pass",
+                          plan: "Survival Manual & Tradebook Pro Pass",
                           amount: 10,
                           productId: "tradebook_10_pass",
                         })
@@ -1422,7 +1423,7 @@ export const Academy: React.FC = () => {
                   )}
 
                   <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-slate-400">
-                    <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> Instant Webhook &amp; Download Delivery
+                    <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> Instant download and pass activation
                   </div>
                 </div>
               </div>

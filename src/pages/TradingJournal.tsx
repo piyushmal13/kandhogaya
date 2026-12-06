@@ -1136,19 +1136,19 @@ export const TradingJournal: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-[#CBD5E1] pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
+    <div className="min-h-screen bg-[#05070B] pb-16 text-[#D1D5DB] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC]">
       <PageHero
         eyebrow="Tradebook & Risk Diary"
         title="Tradebook"
-        accentTitle="performance & review"
+        accentTitle="Performance & Review"
         description="Review execution history, audit MAE/MFE risk exposure, and import MT4/MT5 statements. Every summary calculates directly from verified entries."
         actions={
-          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+          <div className="flex flex-wrap items-center gap-2">
             {!user && (
               <button
                 type="button"
                 onClick={() => setDemoMode((v) => !v)}
-                className={`px-3.5 py-2.5 rounded-xl border font-bold text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
+                className={`min-h-[40px] cursor-pointer rounded-xl border px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
                   demoMode
                     ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
                     : "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8] hover:bg-[#38BDF8]/20"
@@ -1161,27 +1161,27 @@ export const TradingJournal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setProShowcaseOpen(true)}
-                className="px-3.5 py-2.5 rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/[0.12] text-[#F8FAFC] font-bold text-[11px] uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+                className="min-h-[40px] cursor-pointer rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
               >
                 Upgrade Pro ($10/mo)
               </button>
             ) : (
               <>
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                  <ShieldCheck className="h-3.5 w-3.5" /> PRO DESK ACTIVE
+                <span className="hidden items-center gap-1.5 rounded-xl border border-[#10B981]/40 bg-[#10B981]/15 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981] sm:inline-flex">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> PRO DESK ACTIVE
                 </span>
                 <button
                   type="button"
                   disabled={reportSending}
                   onClick={() => void handleSendMonthlyReport()}
-                  className="px-3.5 py-2.5 rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/[0.1] text-[#F8FAFC] font-bold text-[11px] uppercase tracking-wider hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer disabled:opacity-50"
+                  className="min-h-[40px] cursor-pointer rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B] disabled:opacity-50"
                 >
                   {reportSending ? "Sending Report..." : "Email Report"}
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3.5 py-2.5 rounded-xl border border-white/20 bg-[#0E1628] text-slate-100 font-bold text-[11px] uppercase tracking-wider hover:border-[#D4AF37] cursor-pointer"
+                  className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#0B101B] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
                 >
                   Print Tear Sheet
                 </button>
@@ -1190,7 +1190,7 @@ export const TradingJournal: React.FC = () => {
             <button
               type="button"
               onClick={() => openTradeForm()}
-              className="px-3.5 py-2.5 rounded-xl border border-white/20 bg-[#0E1628] text-slate-100 font-bold text-[11px] uppercase tracking-wider hover:border-[#D4AF37]/50 cursor-pointer"
+              className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#0B101B] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
             >
               Add Trade
             </button>
@@ -1203,7 +1203,22 @@ export const TradingJournal: React.FC = () => {
                   return;
                 }
                 if (!trades.length) return;
-                const headers = ["Ticket", "Symbol", "Side", "Lots", "OpenTime", "CloseTime", "OpenPrice", "ClosePrice", "StopLoss", "TakeProfit", "PnL", "Commission", "Swap", "Tag"];
+                const headers = [
+                  "Ticket",
+                  "Symbol",
+                  "Side",
+                  "Lots",
+                  "OpenTime",
+                  "CloseTime",
+                  "OpenPrice",
+                  "ClosePrice",
+                  "StopLoss",
+                  "TakeProfit",
+                  "PnL",
+                  "Commission",
+                  "Swap",
+                  "Tag",
+                ];
                 const rows = trades.map((t) => [
                   t.ticket || t.id || "",
                   t.symbol,
@@ -1229,10 +1244,14 @@ export const TradingJournal: React.FC = () => {
                 a.click();
                 URL.revokeObjectURL(url);
               }}
-              className="px-3.5 py-2.5 rounded-xl border border-white/20 bg-[#0E1628] text-slate-100 font-bold text-[11px] uppercase tracking-wider hover:border-[#D4AF37]/50 cursor-pointer flex items-center gap-1.5"
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.14] bg-[#0B101B] px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
             >
-              {proUnlocked ? <Download className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />}
-              Export CSV
+              {proUnlocked ? (
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+              )}
+              <span>Export CSV</span>
             </button>
             <button
               type="button"
@@ -1244,25 +1263,31 @@ export const TradingJournal: React.FC = () => {
                 }
                 setStatementImportOpen(true);
               }}
-              className="fi-btn-gold px-3.5 py-2.5 rounded-xl bg-[#D4AF37] bg-gradient-to-r from-[#F3DC8E] to-[#D4AF37] hover:brightness-110 text-[#070B14] font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E6C25A] px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-[#05070B] transition hover:brightness-105"
             >
-              {proUnlocked ? <Upload className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-              Import MT4/5
+              {proUnlocked ? (
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>Import MT4/5</span>
             </button>
           </div>
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 sm:space-y-8">
-
+      <div className="mx-auto max-w-7xl space-y-6 px-4 pt-6 sm:space-y-8 sm:px-6 lg:px-8">
         {/* Compact App Shortcut Install Popup (Mobile & Desktop) */}
         {!installDismissed && (
-          <div className="rounded-xl border border-[#D4AF37]/30 bg-[#0D121D] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start sm:items-center gap-2.5">
-              <Smartphone className="h-4 w-4 text-[#D4AF37] shrink-0 mt-0.5 sm:mt-0" />
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#D4AF37]/30 bg-[#0B101B] px-4 py-3 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-2.5 sm:items-center">
+              <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37] sm:mt-0" aria-hidden="true" />
               <div className="text-xs">
-                <span className="font-semibold text-white">Install IFX Tradebook App Shortcut</span>
-                <span className="text-slate-400"> - Add to your phone Home Screen for 1-tap MT5 quick logging.</span>
+                <span className="font-semibold text-[#F8FAFC]">Install IFX Tradebook App Shortcut</span>
+                <span className="text-[#9CA3AF]">
+                  {" "}
+                  — Add to your phone Home Screen for 1-tap MT5 quick logging.
+                </span>
                 {showIosGuide && (
                   <p className="mt-1 font-mono text-[11px] text-[#38BDF8]">
                     On iPhone/Safari: tap Share (□↑) &rarr; &quot;Add to Home Screen&quot;. On Android/Chrome: tap browser menu &rarr; &quot;Install App&quot;.
@@ -1270,11 +1295,11 @@ export const TradingJournal: React.FC = () => {
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => void handleInstallShortcut()}
-                className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#F8FAFC] hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+                className="min-h-[34px] cursor-pointer rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#F8FAFC] transition hover:bg-[#D4AF37] hover:text-[#05070B]"
               >
                 Install App
               </button>
@@ -1288,7 +1313,7 @@ export const TradingJournal: React.FC = () => {
                     // ignore
                   }
                 }}
-                className="font-mono text-[11px] text-slate-400 hover:text-white px-2 cursor-pointer"
+                className="min-h-[34px] cursor-pointer px-2 font-mono text-[11px] text-[#9CA3AF] hover:text-[#F8FAFC]"
               >
                 Dismiss
               </button>
@@ -1300,7 +1325,11 @@ export const TradingJournal: React.FC = () => {
         <div data-tour="tb-risk-sizer">
           <PositionSizerBar
             accountBalance={startingBalance}
-            dailyRemainingUsd={Math.max(0, (startingBalance * deskRules.maxDailyLossPct) / 100 - Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd))}
+            dailyRemainingUsd={Math.max(
+              0,
+              (startingBalance * deskRules.maxDailyLossPct) / 100 -
+                Math.max(0, -diagnostics.circuitBreaker.todayPnlUsd)
+            )}
             onApplyToTicket={openPreFilledTrade}
           />
         </div>
@@ -1315,65 +1344,84 @@ export const TradingJournal: React.FC = () => {
 
         {/* Transparent Account Sync Status & Strict $10 Pro Entitlement Strip */}
         {!proUnlocked ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-y border-white/[0.12] py-3.5 text-xs">
-            <div className="flex flex-wrap items-center gap-3 text-[#E2E8F0]">
-              <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold ${user ? "text-emerald-300" : "text-[#38BDF8]"}`}>
-                <ShieldCheck className="h-3.5 w-3.5" />
+          <div className="flex flex-col justify-between gap-3 border-y border-white/[0.08] py-3.5 text-xs sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-3 text-[#D1D5DB]">
+              <span
+                className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tabular-nums ${
+                  user ? "text-[#10B981]" : "text-[#38BDF8]"
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 {user
                   ? `Signed in (${user.email}) · Demo Quota (${Math.min(trades.length, MAX_DEMO_TRADES)}/${MAX_DEMO_TRADES} Demo Tickets)`
                   : `Outside Demo Mode (${Math.min(trades.length, MAX_DEMO_TRADES)}/${MAX_DEMO_TRADES} Demo Tickets)`}
               </span>
-              <span className="text-slate-500"> | </span>
-              <span className="text-[#CBD5E1]">Full execution analytics, MT5 Investor/Webhook auto-sync, custom-pair intelligence &amp; risk lockouts require $10/30d Pro Pass.</span>
+              <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
+              <span className="text-[#D1D5DB]">
+                Full execution analytics, MT5 Investor/Webhook auto-sync, custom-pair intelligence &amp; risk lockouts require $10/30d Pro Pass.
+              </span>
             </div>
             <button
               type="button"
               onClick={() => setProShowcaseOpen(true)}
-              className="shrink-0 font-mono text-xs font-bold text-[#F3DC8E] hover:underline cursor-pointer text-left sm:text-right"
+              className="shrink-0 cursor-pointer text-left font-mono text-xs font-bold text-[#E6C25A] hover:underline sm:text-right"
             >
               Unlock All Features ($10/30d) &rarr;
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSaveProAlerts} className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.04] p-4 space-y-3">
+          <form
+            onSubmit={handleSaveProAlerts}
+            className="space-y-3 rounded-xl border border-[#10B981]/30 bg-[#0B101B] p-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                <BellRing className="h-4 w-4" /> Pro High-Impact Catalyst Alerts (WhatsApp &amp; Telegram)
+              <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+                <BellRing className="h-4 w-4" aria-hidden="true" />
+                <span>Pro High-Impact Catalyst Alerts (WhatsApp &amp; Telegram)</span>
               </div>
-              <span className="font-mono text-[10px] text-slate-400">Sent 15m before CPI, FOMC &amp; NFP</span>
+              <span className="font-mono text-[11px] text-[#9CA3AF]">
+                Sent 15m before CPI, FOMC &amp; NFP
+              </span>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-4">
               <input
                 type="email"
                 required
+                aria-label="Pro Alert Email"
                 placeholder="Pro Email"
                 value={alertEmail}
                 onChange={(e) => setAlertEmail(e.target.value)}
-                className="h-9 rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white"
+                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
               />
               <input
                 type="text"
+                aria-label="WhatsApp Number"
                 placeholder="WhatsApp (+1...)"
                 value={alertWhatsApp}
                 onChange={(e) => setAlertWhatsApp(e.target.value)}
-                className="h-9 rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white"
+                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
               />
               <input
                 type="text"
+                aria-label="Telegram Handle"
                 placeholder="Telegram (@handle)"
                 value={alertTelegram}
                 onChange={(e) => setAlertTelegram(e.target.value)}
-                className="h-9 rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white"
+                className="min-h-[40px] rounded-lg border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={alertSaving}
-                className="h-9 rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase text-[#06080D] hover:bg-[#E5C665] disabled:opacity-50 cursor-pointer"
+                className="min-h-[40px] cursor-pointer rounded-lg bg-[#D4AF37] px-4 font-mono text-xs font-bold uppercase text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
               >
                 {alertSaving ? "Saving..." : "Save Alert Channels"}
               </button>
             </div>
-            {alertMsg && <p className="font-mono text-[11px] text-emerald-300">{alertMsg}</p>}
+            {alertMsg && (
+              <p role="status" className="font-mono text-xs text-[#10B981]">
+                {alertMsg}
+              </p>
+            )}
           </form>
         )}
 
@@ -1381,18 +1429,20 @@ export const TradingJournal: React.FC = () => {
         {!user && demoMode && (
           <div
             role="note"
-            className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-200"
+            className="flex flex-col justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200 sm:flex-row sm:items-center"
           >
             <div>
-              <span className="font-mono font-bold uppercase tracking-wider">DEMO SAMPLE DATA (NON-PERSISTED)</span>
-              <p className="mt-0.5 text-slate-200">
+              <span className="font-mono font-bold uppercase tracking-wider text-amber-300">
+                DEMO SAMPLE DATA (NON-PERSISTED)
+              </span>
+              <p className="mt-0.5 text-[#D1D5DB]">
                 Inspecting synthetic executions so you can test Bad-Day Pre-Warnings, Overtrade Lockouts, Fixtures, and Per-Trade Interrogation before signing in.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setDemoMode(false)}
-              className="shrink-0 rounded-lg border border-amber-400/40 bg-black/30 px-3 py-1.5 font-mono text-[10px] font-bold uppercase text-amber-200 hover:text-white"
+              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-amber-400/40 bg-[#05070B]/80 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-amber-200 transition hover:text-[#F8FAFC]"
             >
               Exit Demo &amp; Clear
             </button>
@@ -1401,28 +1451,42 @@ export const TradingJournal: React.FC = () => {
 
         {/* Prop-Firm Challenge Readiness Scorecard (Pro-Only) */}
         {proUnlocked && trades.length > 0 && (
-          <div className="fi-terminal-card rounded-2xl border border-white/[0.10] bg-[#0D121D] px-4 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-4 font-mono text-xs sm:grid-cols-4">
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Prop 10% Max DD Check</div>
-              <div className={`mt-1 font-bold ${metrics.maxDrawdownPercent < 10 ? "text-emerald-400" : "text-rose-400"}`}>
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Prop 10% Max DD Check</div>
+              <div
+                className={`mt-1 font-bold tabular-nums ${
+                  metrics.maxDrawdownPercent < 10 ? "text-[#10B981]" : "text-rose-400"
+                }`}
+              >
                 {metrics.maxDrawdownPercent.toFixed(2)}% · {metrics.maxDrawdownPercent < 10 ? "PASS" : "BREACH"}
               </div>
             </div>
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Expectancy / Trade</div>
-              <div className={`mt-1 font-bold ${metrics.expectancy >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                {metrics.expectancy >= 0 ? `+$${metrics.expectancy.toFixed(2)}` : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Expectancy / Trade</div>
+              <div
+                className={`mt-1 font-bold tabular-nums ${
+                  metrics.expectancy >= 0 ? "text-[#10B981]" : "text-rose-400"
+                }`}
+              >
+                {metrics.expectancy >= 0
+                  ? `+$${metrics.expectancy.toFixed(2)}`
+                  : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
               </div>
             </div>
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Profit Factor</div>
-              <div className="mt-1 font-bold text-[#F3DC8E]">
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Profit Factor</div>
+              <div className="mt-1 font-bold text-[#E6C25A] tabular-nums">
                 {Number.isFinite(metrics.profitFactor) ? metrics.profitFactor.toFixed(2) : "∞"}
               </div>
             </div>
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">No-SL Compliance</div>
-              <div className={`mt-1 font-bold ${noSlTradesCount === 0 ? "text-emerald-400" : "text-amber-300"}`}>
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">No-SL Compliance</div>
+              <div
+                className={`mt-1 font-bold tabular-nums ${
+                  noSlTradesCount === 0 ? "text-[#10B981]" : "text-amber-300"
+                }`}
+              >
                 {noSlTradesCount === 0 ? "100% Protected" : `${noSlTradesCount} Unprotected`}
               </div>
             </div>
@@ -1433,111 +1497,175 @@ export const TradingJournal: React.FC = () => {
         {diagnostics.preWarnings.length > 0 && diagnostics.preWarnings[0].severity !== "CLEAR" && (
           <div
             role="status"
-            className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+            className={`flex flex-col justify-between gap-3 rounded-xl border p-4 text-xs sm:flex-row sm:items-center ${
               diagnostics.circuitBreaker.isLockedOut
                 ? "border-rose-500/50 bg-rose-500/10 text-rose-200"
                 : "border-amber-500/40 bg-amber-500/10 text-amber-200"
             }`}
           >
             <div>
-              <div className="font-mono text-[10px] font-bold uppercase tracking-wider">
+              <div className="font-mono text-[11px] font-bold uppercase tracking-wider">
                 {diagnostics.preWarnings[0].title}
               </div>
-              <p className="mt-0.5 text-slate-200">{diagnostics.preWarnings[0].detail}</p>
+              <p className="mt-0.5 text-[#F8FAFC]">{diagnostics.preWarnings[0].detail}</p>
             </div>
             <button
               type="button"
               onClick={() => setActiveTab("diagnostics")}
-              className="shrink-0 rounded-lg border border-white/20 bg-black/30 px-3 py-1.5 font-mono text-[10px] font-bold uppercase text-white hover:border-[#D4AF37]"
+              className="min-h-[36px] shrink-0 cursor-pointer rounded-lg border border-white/[0.18] bg-[#05070B]/80 px-3 py-1.5 font-mono text-[11px] font-bold uppercase text-[#F8FAFC] transition hover:border-[#D4AF37]"
             >
               Inspect Pre-Warnings &amp; Fixtures
             </button>
           </div>
         )}
 
-        <section className="rounded-xl border border-white/[0.08] bg-[#0D121D] p-4 sm:p-5">
+        <section className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 sm:p-5">
           <div className="mb-4">
-            <h2 className="text-lg font-semibold text-white">Trade performance</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
+            <h2 className="text-lg font-bold text-[#F8FAFC]">Trade Performance</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#9CA3AF]">
               Calculated from the journal records currently loaded. Imported statements and manually entered trades remain your source records.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border border-white/10 bg-[#06080D] p-3 text-center font-mono text-xs">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Stop-loss compliance</div>
-              <div className={`mt-1 text-base font-bold ${Number(noSlComplianceRate) >= 95 ? "text-emerald-400" : "text-rose-400"}`}>{noSlComplianceRate}%</div>
-              <div className="text-[10px] text-slate-500">Trades with a stop loss</div>
-            </div>
-            <div className="rounded-lg border border-white/10 bg-[#06080D] p-3 text-center font-mono text-xs">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Expectancy</div>
-              <div className="mt-1 text-base font-bold text-[#D4AF37]">
-                {metrics.expectancy >= 0 ? `+$${metrics.expectancy.toFixed(2)}` : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
+            <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 text-center font-mono text-xs">
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Stop-loss compliance</div>
+              <div
+                className={`mt-1 text-lg font-bold tabular-nums ${
+                  Number(noSlComplianceRate) >= 95 ? "text-[#10B981]" : "text-rose-400"
+                }`}
+              >
+                {noSlComplianceRate}%
               </div>
-              <div className="text-[10px] text-slate-500">Average per trade</div>
+              <div className="text-[11px] text-[#9CA3AF]">Trades with a stop loss</div>
             </div>
-            <div className="rounded-lg border border-white/10 bg-[#06080D] p-3 text-center font-mono text-xs">
-              <div className="text-[10px] uppercase tracking-wider text-slate-400">Long / short win rate</div>
-              <div className="mt-1 text-base font-bold text-slate-200">{longWinRate}% / {shortWinRate}%</div>
-              <div className="text-[10px] text-slate-500">Based on loaded records</div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 text-center font-mono text-xs">
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Expectancy</div>
+              <div className="mt-1 text-lg font-bold text-[#D4AF37] tabular-nums">
+                {metrics.expectancy >= 0
+                  ? `+$${metrics.expectancy.toFixed(2)}`
+                  : `-$${Math.abs(metrics.expectancy).toFixed(2)}`}
+              </div>
+              <div className="text-[11px] text-[#9CA3AF]">Average per trade</div>
+            </div>
+            <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 text-center font-mono text-xs">
+              <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Long / short win rate</div>
+              <div className="mt-1 text-lg font-bold text-[#F8FAFC] tabular-nums">
+                {longWinRate}% / {shortWinRate}%
+              </div>
+              <div className="text-[11px] text-[#9CA3AF]">Based on loaded records</div>
             </div>
           </div>
         </section>
 
-        {journalLoading && <div className="rounded-xl border border-white/10 bg-[#0D121D] p-4 text-xs text-white/55">Loading persisted journal records...</div>}
-        {journalError && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-xs text-rose-300">{journalError}</div>}
+        {journalLoading && (
+          <div className="space-y-4" aria-busy="true" aria-label="Loading journal records">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((k) => (
+                <div key={k} className="space-y-2 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+                  <div className="h-3 w-24 animate-pulse rounded bg-[#131C2E]" />
+                  <div className="h-7 w-28 animate-pulse rounded bg-[#131C2E]" />
+                  <div className="h-3 w-20 animate-pulse rounded bg-[#131C2E]" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {journalError && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+              <span>{journalError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setJournalError(null)}
+              className="cursor-pointer font-mono text-[11px] font-semibold text-rose-200 hover:text-[#F8FAFC]"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* Import Notification Banner */}
         {importNotice && (
-          <div className="p-4 rounded-xl bg-[#0D121D] border border-[#D4AF37]/40 flex items-center justify-between gap-4 text-xs font-mono text-white">
+          <div
+            role="status"
+            className="flex items-center justify-between gap-4 rounded-xl border border-[#D4AF37]/40 bg-[#0B101B] p-4 font-mono text-xs text-[#F8FAFC]"
+          >
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
               <span>{importNotice}</span>
             </div>
-            <button onClick={() => setImportNotice(null)} className="text-white/40 hover:text-white cursor-pointer">Dismiss</button>
+            <button
+              type="button"
+              onClick={() => setImportNotice(null)}
+              className="cursor-pointer text-[#9CA3AF] hover:text-[#F8FAFC]"
+            >
+              Dismiss
+            </button>
           </div>
         )}
 
         {/* No-SL Risk Guard & Tilt Telemetry Banner */}
         {activeAlerts.length > 0 && (
-          <div role="region" aria-label="Risk Guard Telemetry" className="p-4 sm:p-5 rounded-2xl bg-[#0D121D] border border-rose-500/40 shadow-xl shadow-rose-950/20 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-rose-500/20 pb-3">
+          <div
+            role="region"
+            aria-label="Risk Guard Telemetry"
+            className="space-y-3 rounded-2xl border border-rose-500/40 bg-[#0B101B] p-4 shadow-xl shadow-rose-950/20 sm:p-5"
+          >
+            <div className="flex flex-col justify-between gap-3 border-b border-rose-500/20 pb-3 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 inline-block" />
-                <span className="text-xs font-mono font-bold tracking-widest uppercase text-rose-400">
-                  REAL-TIME RISK GUARD: {riskEvaluation.tradesWithoutStopLoss > 0 ? "NO-SL EXPOSURE DETECTED" : "ELEVATED RISK LEVEL"}
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-rose-500" aria-hidden="true" />
+                <span className="font-mono text-xs font-bold uppercase tracking-widest text-rose-400">
+                  REAL-TIME RISK GUARD:{" "}
+                  {riskEvaluation.tradesWithoutStopLoss > 0 ? "NO-SL EXPOSURE DETECTED" : "ELEVATED RISK LEVEL"}
                 </span>
                 {riskEvaluation.tradesWithoutStopLoss > 0 && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 font-mono border border-rose-500/30">
-                    {riskEvaluation.tradesWithoutStopLoss} No-SL Position{riskEvaluation.tradesWithoutStopLoss > 1 ? "s" : ""}
+                  <span className="rounded-full border border-rose-500/35 bg-rose-500/10 px-2.5 py-0.5 font-mono text-[11px] text-rose-300 tabular-nums">
+                    {riskEvaluation.tradesWithoutStopLoss} No-SL Position
+                    {riskEvaluation.tradesWithoutStopLoss > 1 ? "s" : ""}
                   </span>
                 )}
                 {riskEvaluation.hasTiltAlert && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 font-mono border border-amber-500/30">
+                  <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 font-mono text-[11px] text-amber-300 tabular-nums">
                     Tilt Guard Active ({riskEvaluation.consecutiveLosses} Losses)
                   </span>
                 )}
               </div>
-              <div className="text-[11px] font-mono text-slate-400">
+              <div className="font-mono text-xs text-[#9CA3AF]">
                 Non-Custodial Client Evaluation | Zero VPS
               </div>
             </div>
 
             <div className="space-y-2">
-              {activeAlerts.slice(0, 4).map(alert => (
-                <div key={alert.id} className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-rose-500/5 border border-rose-500/20 text-xs">
+              {activeAlerts.slice(0, 4).map((alert) => (
+                <div
+                  key={alert.id}
+                  className="flex items-start justify-between gap-3 rounded-lg border border-rose-500/20 bg-rose-500/[0.06] p-2.5 text-xs"
+                >
                   <div className="flex items-start gap-2.5">
-                    <AlertTriangle className={`w-4 h-4 mt-0.5 shrink-0 ${alert.severity === "CRITICAL" ? "text-rose-400" : "text-amber-400"}`} />
+                    <AlertTriangle
+                      aria-hidden="true"
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        alert.severity === "CRITICAL" ? "text-rose-400" : "text-amber-400"
+                      }`}
+                    />
                     <div>
                       <p className="font-semibold text-rose-200">{alert.message}</p>
-                      <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                        {alert.symbol ? `Symbol: ${alert.symbol} | ` : ""}{alert.ticket ? `Ticket: ${alert.ticket} | ` : ""}Severity: {alert.severity}
+                      <p className="mt-0.5 font-mono text-[11px] text-[#9CA3AF]">
+                        {alert.symbol ? `Symbol: ${alert.symbol} | ` : ""}
+                        {alert.ticket ? `Ticket: ${alert.ticket} | ` : ""}Severity: {alert.severity}
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setDismissedAlerts(prev => ({ ...prev, [alert.id]: true }))}
-                    className="text-[10px] font-mono text-slate-500 hover:text-white shrink-0 px-2 py-1 rounded hover:bg-white/5 cursor-pointer"
+                    onClick={() => setDismissedAlerts((prev) => ({ ...prev, [alert.id]: true }))}
+                    className="shrink-0 cursor-pointer rounded px-2 py-1 font-mono text-[11px] text-[#D1D5DB] transition hover:bg-[#121A2B] hover:text-[#F8FAFC]"
                   >
                     Acknowledge
                   </button>
@@ -1548,10 +1676,28 @@ export const TradingJournal: React.FC = () => {
         )}
 
         {tradeModalOpen && (
-          <div role="dialog" aria-modal="true" aria-labelledby="trade-form-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-            <form onSubmit={handleTradeSave} className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between"><h2 id="trade-form-title" className="text-lg font-bold text-white">{editingTrade ? "Edit Trade" : "Add Manual Trade"}</h2>
-                <button type="button" onClick={() => setTradeModalOpen(false)} className="text-white/60 hover:text-white">Close</button></div>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="trade-form-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070B]/85 p-4 backdrop-blur-md"
+          >
+            <form
+              onSubmit={handleTradeSave}
+              className="max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-6 shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+                <h2 id="trade-form-title" className="text-lg font-bold text-[#F8FAFC]">
+                  {editingTrade ? "Edit Trade" : "Add Manual Trade"}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setTradeModalOpen(false)}
+                  className="min-h-[36px] cursor-pointer rounded-lg border border-white/[0.12] bg-[#05070B] px-3 py-1 text-xs font-semibold text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC]"
+                >
+                  Close
+                </button>
+              </div>
               {!editingTrade && diagnostics.circuitBreaker.isLockedOut && (
                 <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-xs text-rose-200">
                   <strong className="font-mono uppercase">Anti-Overtrade Warning:</strong>{" "}
@@ -1559,38 +1705,199 @@ export const TradingJournal: React.FC = () => {
                 </div>
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <label className="text-xs text-white/70">Ticket (optional)<input value={tradeDraft.ticket} onChange={e => setTradeDraft({ ...tradeDraft, ticket: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Symbol<input required value={tradeDraft.symbol} onChange={e => setTradeDraft({ ...tradeDraft, symbol: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Direction<select value={tradeDraft.direction} onChange={e => setTradeDraft({ ...tradeDraft, direction: e.target.value as "BUY" | "SELL" })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white"><option value="BUY">BUY</option><option value="SELL">SELL</option></select></label>
-                <label className="text-xs text-white/70">Lots<input required type="number" min="0.0001" step="any" value={tradeDraft.lots} onChange={e => setTradeDraft({ ...tradeDraft, lots: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Open Time<input required type="datetime-local" value={tradeDraft.openTime} onChange={e => setTradeDraft({ ...tradeDraft, openTime: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Close Time<input required type="datetime-local" value={tradeDraft.closeTime} onChange={e => setTradeDraft({ ...tradeDraft, closeTime: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Open Price<input required type="number" min="0.00000001" step="any" value={tradeDraft.openPrice} onChange={e => setTradeDraft({ ...tradeDraft, openPrice: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Close Price<input required type="number" min="0.00000001" step="any" value={tradeDraft.closePrice} onChange={e => setTradeDraft({ ...tradeDraft, closePrice: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Realized P&amp;L<input required type="number" step="any" value={tradeDraft.pnl} onChange={e => setTradeDraft({ ...tradeDraft, pnl: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Commission<input type="number" step="any" value={tradeDraft.commission} onChange={e => setTradeDraft({ ...tradeDraft, commission: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Swap<input type="number" step="any" value={tradeDraft.swap} onChange={e => setTradeDraft({ ...tradeDraft, swap: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Stop Loss (optional)<input type="number" step="any" value={tradeDraft.stopLoss} onChange={e => setTradeDraft({ ...tradeDraft, stopLoss: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Take Profit (optional)<input type="number" step="any" value={tradeDraft.takeProfit} onChange={e => setTradeDraft({ ...tradeDraft, takeProfit: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Strategy Tag<input value={tradeDraft.tag} onChange={e => setTradeDraft({ ...tradeDraft, tag: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70 sm:col-span-2">Strategy Notes<textarea rows={2} value={tradeDraft.notes} onChange={e => setTradeDraft({ ...tradeDraft, notes: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Ticket (optional)
+                  <input
+                    value={tradeDraft.ticket}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, ticket: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Symbol
+                  <input
+                    required
+                    value={tradeDraft.symbol}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, symbol: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm uppercase text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Direction
+                  <select
+                    value={tradeDraft.direction}
+                    onChange={(e) =>
+                      setTradeDraft({ ...tradeDraft, direction: e.target.value as "BUY" | "SELL" })
+                    }
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  >
+                    <option className="bg-[#0B101B] text-[#F8FAFC]" value="BUY">BUY</option>
+                    <option className="bg-[#0B101B] text-[#F8FAFC]" value="SELL">SELL</option>
+                  </select>
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Lots
+                  <input
+                    required
+                    type="number"
+                    min="0.0001"
+                    step="any"
+                    value={tradeDraft.lots}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, lots: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Open Time
+                  <input
+                    required
+                    type="datetime-local"
+                    value={tradeDraft.openTime}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, openTime: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Close Time
+                  <input
+                    required
+                    type="datetime-local"
+                    value={tradeDraft.closeTime}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, closeTime: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Open Price
+                  <input
+                    required
+                    type="number"
+                    min="0.00000001"
+                    step="any"
+                    value={tradeDraft.openPrice}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, openPrice: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Close Price
+                  <input
+                    required
+                    type="number"
+                    min="0.00000001"
+                    step="any"
+                    value={tradeDraft.closePrice}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, closePrice: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Realized P&amp;L
+                  <input
+                    required
+                    type="number"
+                    step="any"
+                    value={tradeDraft.pnl}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, pnl: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Commission
+                  <input
+                    type="number"
+                    step="any"
+                    value={tradeDraft.commission}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, commission: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Swap
+                  <input
+                    type="number"
+                    step="any"
+                    value={tradeDraft.swap}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, swap: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Stop Loss (optional)
+                  <input
+                    type="number"
+                    step="any"
+                    value={tradeDraft.stopLoss}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, stopLoss: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Take Profit (optional)
+                  <input
+                    type="number"
+                    step="any"
+                    value={tradeDraft.takeProfit}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, takeProfit: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 font-mono text-sm text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB]">
+                  Strategy Tag
+                  <input
+                    value={tradeDraft.tag}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, tag: e.target.value })}
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="text-xs font-medium text-[#D1D5DB] sm:col-span-2">
+                  Strategy Notes
+                  <textarea
+                    rows={2}
+                    value={tradeDraft.notes}
+                    onChange={(e) => setTradeDraft({ ...tradeDraft, notes: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
               </div>
-              <div className="flex justify-end gap-3"><button type="button" onClick={() => setTradeModalOpen(false)} disabled={tradeMutationLoading} className="rounded-lg border border-white/20 px-4 py-2 text-xs text-white">Cancel</button>
-                <button type="submit" disabled={tradeMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2 text-xs font-bold text-black disabled:opacity-50">{tradeMutationLoading ? "Saving..." : editingTrade ? "Update Trade" : "Save Trade"}</button></div>
+              <div className="flex justify-end gap-3 border-t border-white/[0.08] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setTradeModalOpen(false)}
+                  disabled={tradeMutationLoading}
+                  className="min-h-[40px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={tradeMutationLoading}
+                  className="min-h-[40px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
+                >
+                  {tradeMutationLoading ? "Saving..." : editingTrade ? "Update Trade" : "Save Trade"}
+                </button>
+              </div>
             </form>
           </div>
         )}
 
         {/* 4-KPI Summary Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-1">
-            <div className="text-[11px] font-mono uppercase text-white/40">Net Realized P&amp;L</div>
-            <div className={`text-2xl font-black font-mono ${metrics.netRealizedPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {metrics.netRealizedPnL >= 0 ? `+$${metrics.netRealizedPnL.toFixed(2)}` : `-$${Math.abs(metrics.netRealizedPnL).toFixed(2)}`}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Net Realized P&amp;L</div>
+            <div
+              className={`font-mono text-2xl font-black tabular-nums ${
+                metrics.netRealizedPnL >= 0 ? "text-[#10B981]" : "text-rose-400"
+              }`}
+            >
+              {metrics.netRealizedPnL >= 0
+                ? `+$${metrics.netRealizedPnL.toFixed(2)}`
+                : `-$${Math.abs(metrics.netRealizedPnL).toFixed(2)}`}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <div className="text-[10px] text-white/50 font-mono">
-                Starting Capital: <span className="text-[#F8FAFC] font-bold">${metrics.startingBalance.toLocaleString()}</span>
+              <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+                Starting Capital:{" "}
+                <span className="font-bold text-[#F8FAFC]">${metrics.startingBalance.toLocaleString()}</span>
               </div>
               <button
                 type="button"
@@ -1598,20 +1905,20 @@ export const TradingJournal: React.FC = () => {
                   setCapitalDraft(String(startingBalance));
                   setEditingCapital((prev) => !prev);
                 }}
-                className="text-[10px] font-mono font-bold text-[#D4AF37] hover:underline cursor-pointer"
+                className="cursor-pointer font-mono text-[11px] font-bold text-[#D4AF37] hover:underline"
               >
                 {editingCapital ? "Close" : "Set Capital"}
               </button>
             </div>
             {editingCapital && (
-              <div className="mt-2 space-y-2 rounded-xl border border-[#D4AF37]/30 bg-[#06080D] p-2.5">
+              <div className="mt-2 space-y-2 rounded-xl border border-[#D4AF37]/30 bg-[#05070B] p-2.5">
                 <div className="flex flex-wrap gap-1">
                   {[1000, 10000, 50000, 100000].map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setCapitalDraft(String(preset))}
-                      className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#CBD5E1] hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                      className="cursor-pointer rounded border border-white/[0.12] bg-[#0B101B] px-2 py-0.5 font-mono text-[11px] text-[#D1D5DB] tabular-nums hover:border-[#D4AF37] hover:text-[#D4AF37]"
                     >
                       ${(preset / 1000).toFixed(0)}k
                     </button>
@@ -1625,7 +1932,7 @@ export const TradingJournal: React.FC = () => {
                     value={capitalDraft}
                     onChange={(e) => setCapitalDraft(e.target.value)}
                     aria-label="Starting Capital USD"
-                    className="w-full rounded-lg border border-white/15 bg-[#0D121D] px-2 py-1 font-mono text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                    className="min-h-[34px] w-full rounded-lg border border-white/[0.12] bg-[#0B101B] px-2.5 py-1 font-mono text-xs text-[#F8FAFC] tabular-nums focus:border-[#D4AF37] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -1650,7 +1957,7 @@ export const TradingJournal: React.FC = () => {
                       setCapitalSaving(false);
                       setEditingCapital(false);
                     }}
-                    className="shrink-0 rounded-lg bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-black text-[#06080D] hover:brightness-110 disabled:opacity-50"
+                    className="min-h-[34px] shrink-0 cursor-pointer rounded-lg bg-[#D4AF37] px-3 py-1 font-mono text-[11px] font-black text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
                   >
                     {capitalSaving ? "..." : "Save"}
                   </button>
@@ -1659,266 +1966,315 @@ export const TradingJournal: React.FC = () => {
             )}
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-1">
-            <div className="text-[11px] font-mono uppercase text-white/40">Win Rate</div>
-            <div className="text-2xl font-black font-mono text-[#D4AF37]">
+          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Win Rate</div>
+            <div className="font-mono text-2xl font-black text-[#D4AF37] tabular-nums">
               {metrics.winRate}%
             </div>
-            <div className="text-[10px] text-white/50 font-mono">{metrics.winningTrades}W / {metrics.losingTrades}L ({metrics.totalTrades} Total)</div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-1">
-            <div className="text-[11px] font-mono uppercase text-white/40">Profit Factor</div>
-            <div className="text-2xl font-black font-mono text-white">
-              {metrics.profitFactor === Infinity ? '100% Win' : metrics.profitFactor.toFixed(2)}
+            <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+              {metrics.winningTrades}W / {metrics.losingTrades}L ({metrics.totalTrades} Total)
             </div>
-            <div className="text-[10px] text-white/50 font-mono">Gross Win: ${metrics.totalGrossProfit.toFixed(0)}</div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-1">
-            <div className="text-[11px] font-mono uppercase text-white/40">Max Drawdown</div>
-            <div className="text-2xl font-black font-mono text-rose-400">
+          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Profit Factor</div>
+            <div className="font-mono text-2xl font-black text-[#F8FAFC] tabular-nums">
+              {metrics.profitFactor === Infinity ? "100% Win" : metrics.profitFactor.toFixed(2)}
+            </div>
+            <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+              Gross Win: ${metrics.totalGrossProfit.toFixed(0)}
+            </div>
+          </div>
+
+          <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+            <div className="font-mono text-[11px] uppercase tracking-wider text-[#9CA3AF]">Max Drawdown</div>
+            <div className="font-mono text-2xl font-black text-rose-400 tabular-nums">
               {metrics.maxDrawdownPercent}%
             </div>
-            <div className="text-[10px] text-white/50 font-mono">-${metrics.maxDrawdownDollar.toFixed(2)} Peak-to-Valley</div>
+            <div className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+              -${metrics.maxDrawdownDollar.toFixed(2)} Peak-to-Valley
+            </div>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex flex-wrap border-b border-white/[0.08] gap-4 sm:gap-6">
-          <button
-            onClick={() => setActiveTab('log')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'log'
-              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-              : 'text-white/50 hover:text-white'
-              }`}
-          >
-            Trade Execution Log ({trades.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('playbooks')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'playbooks'
-              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-              : 'text-white/50 hover:text-white'
-              }`}
-          >
-            Playbooks &amp; R-Stats
-          </button>
-          <button
-            onClick={() => setActiveTab('diagnostics')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'diagnostics'
-              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-              : 'text-white/50 hover:text-white'
-              }`}
-          >
-            Pre-Warnings, Fixtures &amp; Mistakes
-          </button>
-          <button
-            data-tour="tb-analytics"
-            onClick={() => setActiveTab('analytics')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'analytics'
-              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-              : 'text-white/50 hover:text-white'
-              }`}
-          >
-            Equity &amp; Drawdown Analytics
-          </button>
-          <button
-            onClick={() => setActiveTab('calendar')}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'calendar'
-              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-              : 'text-white/50 hover:text-white'
-              }`}
-          >
-            Daily P&amp;L Calendar
-          </button>
-          <button
-            onClick={() => setActiveTab("logbook")}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'logbook'
-              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-              : 'text-white/50 hover:text-white'
-              }`}
-          >
-            Traders Logbook
-          </button>
-          <button
-            onClick={() => setActiveTab("import")}
-            className={`pb-3 text-xs uppercase tracking-wider font-bold transition-all cursor-pointer ${activeTab === 'import'
-              ? 'border-b-2 border-[#D4AF37] text-[#D4AF37]'
-              : 'text-white/50 hover:text-white'
-              }`}
-          >
-            MT5/MT4 Statement &amp; EA Webhook Sync
-          </button>
-        </div>
+        <nav
+          aria-label="Tradebook Workspace Tabs"
+          className="flex flex-wrap gap-3 border-b border-white/[0.08] sm:gap-6"
+        >
+          {[
+            { id: "log", label: `Trade Execution Log (${trades.length})` },
+            { id: "playbooks", label: "Playbooks & R-Stats" },
+            { id: "diagnostics", label: "Pre-Warnings, Fixtures & Mistakes" },
+            { id: "analytics", label: "Equity & Drawdown Analytics", tour: "tb-analytics" },
+            { id: "calendar", label: "Daily P&L Calendar" },
+            { id: "logbook", label: "Traders Logbook" },
+            { id: "import", label: "MT5/MT4 Statement & EA Webhook Sync" },
+          ].map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={isActive}
+                data-tour={tab.tour}
+                onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                className={`min-h-[40px] cursor-pointer pb-3 text-xs font-bold uppercase tracking-wider transition ${
+                  isActive
+                    ? "border-b-2 border-[#D4AF37] text-[#D4AF37]"
+                    : "text-[#9CA3AF] hover:text-[#F8FAFC]"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
 
         {/* Tab Content: Execution Log */}
-        {activeTab === 'log' && (() => {
-          const isCryptoSymbol = (s: string) => /(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|ADA|USDT|CRYPTO)/i.test(s);
-          const isIndexSymbol = (s: string) => /(US30|NAS100|SPX|NDX|GER40|UK100|NIFTY|BANKNIFTY|JP225)/i.test(s);
-          const isFxOrCommodity = (s: string) =>
-            /^(EUR|GBP|AUD|NZD|USD|CAD|CHF){2}$/i.test(s) || /(XAU|XAG|OIL|WTI|XTI|NATGAS)/i.test(s);
-          const isStockSymbol = (s: string) => !isCryptoSymbol(s) && !isIndexSymbol(s) && !isFxOrCommodity(s);
-          const cryptoTrades = trades.filter((t) => isCryptoSymbol(t.symbol));
-          const stockTrades = trades.filter((t) => isStockSymbol(t.symbol));
-          const cryptoPnl = cryptoTrades.reduce((acc, t) => acc + t.pnl, 0);
-          const filteredTrades = trades.filter((t) => {
-            if (assetFilter === "CRYPTO") return isCryptoSymbol(t.symbol);
-            if (assetFilter === "INDICES") return isIndexSymbol(t.symbol);
-            if (assetFilter === "STOCKS") return isStockSymbol(t.symbol);
-            if (assetFilter === "FX_GOLD") return isFxOrCommodity(t.symbol);
-            return true;
-          });
-          return (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/[0.10] bg-[#0D121D] px-4 py-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {([
-                  { id: "ALL", label: `All Executions (${trades.length})` },
-                  { id: "FX_GOLD", label: "FX & Commodities" },
-                  { id: "INDICES", label: "Indices" },
-                  { id: "STOCKS", label: `Global Stocks (${stockTrades.length})` },
-                  { id: "CRYPTO", label: `Crypto Spot & Perps (${cryptoTrades.length})` },
-                ] as const).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setAssetFilter(tab.id)}
-                    className={`rounded-full px-3 py-1 font-mono text-[11px] font-semibold transition cursor-pointer ${
-                      assetFilter === tab.id
-                        ? "bg-[#D4AF37] font-bold text-[#070B14]"
-                        : "border border-white/15 bg-[#06080D] text-slate-300 hover:border-[#D4AF37]/50"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
-                <span className="text-slate-400">
-                  Crypto P&amp;L:{" "}
-                  <strong className={cryptoPnl >= 0 ? "text-emerald-400" : "text-rose-400"}>
-                    {cryptoPnl >= 0 ? `+$${cryptoPnl.toFixed(2)}` : `-$${Math.abs(cryptoPnl).toFixed(2)}`}
-                  </strong>
-                </span>
-                <a
-                  href="/calculators/crypto"
-                  className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-1 text-[10px] font-bold text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#070B14]"
-                >
-                  Open Crypto Perps Sizer &rarr;
-                </a>
-              </div>
-            </div>
+        {activeTab === "log" &&
+          (() => {
+            const isCryptoSymbol = (s: string) =>
+              /(BTC|ETH|SOL|XRP|BNB|DOGE|AVAX|ADA|USDT|CRYPTO)/i.test(s);
+            const isIndexSymbol = (s: string) =>
+              /(US30|NAS100|SPX|NDX|GER40|UK100|NIFTY|BANKNIFTY|JP225)/i.test(s);
+            const isFxOrCommodity = (s: string) =>
+              /^(EUR|GBP|AUD|NZD|USD|CAD|CHF){2}$/i.test(s) || /(XAU|XAG|OIL|WTI|XTI|NATGAS)/i.test(s);
+            const isStockSymbol = (s: string) =>
+              !isCryptoSymbol(s) && !isIndexSymbol(s) && !isFxOrCommodity(s);
+            const cryptoTrades = trades.filter((t) => isCryptoSymbol(t.symbol));
+            const stockTrades = trades.filter((t) => isStockSymbol(t.symbol));
+            const cryptoPnl = cryptoTrades.reduce((acc, t) => acc + t.pnl, 0);
+            const filteredTrades = trades.filter((t) => {
+              if (assetFilter === "CRYPTO") return isCryptoSymbol(t.symbol);
+              if (assetFilter === "INDICES") return isIndexSymbol(t.symbol);
+              if (assetFilter === "STOCKS") return isStockSymbol(t.symbol);
+              if (assetFilter === "FX_GOLD") return isFxOrCommodity(t.symbol);
+              return true;
+            });
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] px-4 py-3 sm:flex-row sm:items-center">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {([
+                      { id: "ALL", label: `All Executions (${trades.length})` },
+                      { id: "FX_GOLD", label: "FX & Commodities" },
+                      { id: "INDICES", label: "Indices" },
+                      { id: "STOCKS", label: `Global Stocks (${stockTrades.length})` },
+                      { id: "CRYPTO", label: `Crypto Spot & Perps (${cryptoTrades.length})` },
+                    ] as const).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={assetFilter === tab.id}
+                        onClick={() => setAssetFilter(tab.id)}
+                        className={`min-h-[34px] cursor-pointer rounded-full px-3 py-1 font-mono text-[11px] font-semibold tabular-nums transition ${
+                          assetFilter === tab.id
+                            ? "bg-[#D4AF37] font-bold text-[#05070B]"
+                            : "border border-white/[0.12] bg-[#05070B] text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+                    <span className="text-[#9CA3AF]">
+                      Crypto P&amp;L:{" "}
+                      <strong
+                        className={`tabular-nums ${
+                          cryptoPnl >= 0 ? "text-[#10B981]" : "text-rose-400"
+                        }`}
+                      >
+                        {cryptoPnl >= 0 ? `+$${cryptoPnl.toFixed(2)}` : `-$${Math.abs(cryptoPnl).toFixed(2)}`}
+                      </strong>
+                    </span>
+                    <a
+                      href="/calculators/crypto"
+                      className="rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#05070B]"
+                    >
+                      Open Crypto Perps Sizer &rarr;
+                    </a>
+                  </div>
+                </div>
 
-          <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] overflow-hidden shadow-2xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs font-mono">
-                <thead className="bg-[#06080D]/80 border-b border-white/[0.08] text-white/40 uppercase text-[10px]">
-                  <tr>
-                    <th className="py-3 px-4">Ticket</th>
-                    <th className="py-3 px-4">Symbol</th>
-                    <th className="py-3 px-4">Side</th>
-                    <th className="py-3 px-4">Lots / Qty</th>
-                    <th className="py-3 px-4">Open Price</th>
-                    <th className="py-3 px-4">Close Price</th>
-                    <th className="py-3 px-4">R-Multiple</th>
-                    <th className="py-3 px-4 text-right">Realized P&amp;L</th>
-                    <th className="py-3 px-4">Strategy Notes</th>
-                    <th className="py-3 px-4">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.04]">
-                  {filteredTrades.length === 0 ? (
-                    <tr><td colSpan={10} className="py-14 px-6 text-center"><div className="text-sm font-bold text-white">No executions recorded</div><p className="mt-2 text-xs text-white/45">Your verified FX, Gold &amp; Crypto trades will appear here after you add an execution or import a broker statement.</p></td></tr>
-                  ) : filteredTrades.map((t, idx) => (
-                    <tr key={t.ticket || idx} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3 px-4 text-white/40">#{t.ticket || idx + 1}</td>
-                      <td className="py-3 px-4 font-bold text-white">{t.symbol}</td>
-                      <td className="py-3 px-4">
-                        <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${t.direction === 'BUY' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'}`}>
-                          {t.direction}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-white/80">{t.lots.toFixed(2)}</td>
-                      <td className="py-3 px-4 text-white/60">{t.openPrice.toFixed(4)}</td>
-                      <td className="py-3 px-4 text-white/60">{t.closePrice.toFixed(4)}</td>
-                      <td className="py-3 px-4">
-                        {(() => {
-                          const rVal = computeTradeRMultiple(t, startingBalance);
-                          return (
-                            <span className={`font-bold ${rVal >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
-                              {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      <td className={`py-3 px-4 text-right font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
-                      </td>
-                      <td className="py-3 px-4 text-white/50 text-[11px] truncate max-w-xs">{t.notes || ' - '}</td>
-                      <td className="py-3 px-4 whitespace-nowrap space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => setReplayingTrade(t)}
-                          className="text-emerald-400 hover:underline"
-                          aria-label={"Replay chart " + t.symbol}
-                        >
-                          Replay Chart
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setInterrogatingItem({ trade: t, key: getTradeKey(t, idx) })}
-                          className="text-[#38BDF8] hover:underline"
-                          aria-label={"Audit trade " + t.symbol}
-                        >
-                          {interrogations[getTradeKey(t, idx)] ? `Score ${interrogations[getTradeKey(t, idx)].disciplineScore}` : "Ask Trade"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleShareTrade(t)}
-                          disabled={sharingTradeId === t.id}
-                          className="text-[#10B981] hover:underline flex items-center gap-1"
-                          aria-label={"Share verified card for " + t.symbol}
-                        >
-                          <Share2 className="w-3 h-3" />
-                          {sharingTradeId === t.id ? "Sharing..." : "Share"}
-                        </button>
-                        <button type="button" onClick={() => openTradeForm(t)} className="text-[#D4AF37] hover:underline" aria-label={"Edit trade " + t.symbol}>Edit</button>
-                        <button type="button" onClick={() => void handleTradeDelete(t)} disabled={deletingTradeId === t.id} className="text-rose-400 hover:underline disabled:opacity-50" aria-label={"Delete trade " + t.symbol}>{deletingTradeId === t.id ? "Deleting..." : "Delete"}</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          </div>
-          );
-        })()}
+                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] shadow-2xl">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left font-mono text-xs">
+                      <thead className="border-b border-white/[0.08] bg-[#05070B] text-[10px] uppercase text-[#9CA3AF]">
+                        <tr>
+                          <th className="px-4 py-3">Ticket</th>
+                          <th className="px-4 py-3">Symbol</th>
+                          <th className="px-4 py-3">Side</th>
+                          <th className="px-4 py-3">Lots / Qty</th>
+                          <th className="px-4 py-3">Open Price</th>
+                          <th className="px-4 py-3">Close Price</th>
+                          <th className="px-4 py-3">R-Multiple</th>
+                          <th className="px-4 py-3 text-right">Realized P&amp;L</th>
+                          <th className="px-4 py-3">Strategy Notes</th>
+                          <th className="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.06] tabular-nums">
+                        {filteredTrades.length === 0 ? (
+                          <tr>
+                            <td colSpan={10} className="px-6 py-14 text-center">
+                              <BookOpen className="mx-auto mb-3 h-7 w-7 text-[#D4AF37]" aria-hidden="true" />
+                              <div className="text-sm font-bold text-[#F8FAFC]">
+                                {assetFilter === "ALL"
+                                  ? "No executions recorded"
+                                  : `No ${assetFilter.replace("_", " ")} executions found`}
+                              </div>
+                              <p className="mx-auto mt-1.5 max-w-md font-sans text-xs text-[#D1D5DB]">
+                                Add a manual execution, inspect the interactive sample ledger, or import your broker HTML/XML/CSV statement.
+                              </p>
+                              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openTradeForm()}
+                                  className="min-h-[38px] cursor-pointer rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] hover:bg-[#E6C25A]"
+                                >
+                                  Add First Trade
+                                </button>
+                                {!user && !demoMode && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDemoMode(true)}
+                                    className="min-h-[38px] cursor-pointer rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#38BDF8] hover:bg-[#38BDF8]/20"
+                                  >
+                                    Load Sample Ledger
+                                  </button>
+                                )}
+                                {assetFilter !== "ALL" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setAssetFilter("ALL")}
+                                    className="min-h-[38px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50"
+                                  >
+                                    Reset Filter
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredTrades.map((t, idx) => (
+                            <tr key={t.ticket || idx} className="transition-colors hover:bg-[#121A2B]/60">
+                              <td className="px-4 py-3 text-[#9CA3AF]">#{t.ticket || idx + 1}</td>
+                              <td className="px-4 py-3 font-bold text-[#F8FAFC]">{t.symbol}</td>
+                              <td className="px-4 py-3">
+                                <span
+                                  className={`rounded px-2 py-0.5 text-[10px] font-black uppercase ${
+                                    t.direction === "BUY"
+                                      ? "border border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]"
+                                      : "border border-rose-500/35 bg-rose-500/10 text-rose-400"
+                                  }`}
+                                >
+                                  {t.direction}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-[#F8FAFC]">{t.lots.toFixed(2)}</td>
+                              <td className="px-4 py-3 text-[#D1D5DB]">{t.openPrice.toFixed(4)}</td>
+                              <td className="px-4 py-3 text-[#D1D5DB]">{t.closePrice.toFixed(4)}</td>
+                              <td className="px-4 py-3">
+                                {(() => {
+                                  const rVal = computeTradeRMultiple(t, startingBalance);
+                                  return (
+                                    <span className={`font-bold ${rVal >= 0 ? "text-[#10B981]" : "text-rose-400"}`}>
+                                      {rVal >= 0 ? `+${rVal}R` : `${rVal}R`}
+                                    </span>
+                                  );
+                                })()}
+                              </td>
+                              <td
+                                className={`px-4 py-3 text-right font-bold ${
+                                  t.pnl >= 0 ? "text-[#10B981]" : "text-rose-400"
+                                }`}
+                              >
+                                {t.pnl >= 0 ? `+$${t.pnl.toFixed(2)}` : `-$${Math.abs(t.pnl).toFixed(2)}`}
+                              </td>
+                              <td className="max-w-xs truncate px-4 py-3 font-sans text-xs text-[#D1D5DB]">
+                                {t.notes || " — "}
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <div className="flex items-center justify-end gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => setReplayingTrade(t)}
+                                    className="cursor-pointer text-[#10B981] hover:underline"
+                                    aria-label={"Replay chart " + t.symbol}
+                                  >
+                                    Replay
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setInterrogatingItem({ trade: t, key: getTradeKey(t, idx) })}
+                                    className="cursor-pointer text-[#38BDF8] hover:underline"
+                                    aria-label={"Audit trade " + t.symbol}
+                                  >
+                                    {interrogations[getTradeKey(t, idx)]
+                                      ? `Score ${interrogations[getTradeKey(t, idx)].disciplineScore}`
+                                      : "Ask Trade"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleShareTrade(t)}
+                                    disabled={sharingTradeId === t.id}
+                                    className="inline-flex cursor-pointer items-center gap-1 text-[#10B981] hover:underline disabled:opacity-50"
+                                    aria-label={"Share verified card for " + t.symbol}
+                                  >
+                                    <Share2 className="h-3 w-3" aria-hidden="true" />
+                                    <span>{sharingTradeId === t.id ? "Sharing..." : "Share"}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openTradeForm(t)}
+                                    className="cursor-pointer text-[#D4AF37] hover:underline"
+                                    aria-label={"Edit trade " + t.symbol}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleTradeDelete(t)}
+                                    disabled={deletingTradeId === t.id}
+                                    className="cursor-pointer text-rose-400 hover:underline disabled:opacity-50"
+                                    aria-label={"Delete trade " + t.symbol}
+                                  >
+                                    {deletingTradeId === t.id ? "Deleting..." : "Delete"}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
         {/* Interactive Outer Visual Preview when Free/Demo */}
         {!proUnlocked && activeTab === "log" && (
-          <TradebookProPreview
-            compact
-            onUnlockClick={() => setProShowcaseOpen(true)}
-          />
+          <TradebookProPreview compact onUnlockClick={() => setProShowcaseOpen(true)} />
         )}
 
         {/* Tab Content: Playbooks, SQN, Sharpe/Sortino & R-Distribution */}
-        {activeTab === "playbooks" && (
-          !hasProDeskView ? (
+        {activeTab === "playbooks" &&
+          (!hasProDeskView ? (
             <TradebookProPreview
               title="Pro Playbook Attribution, SQN, Sharpe/Sortino & R-Distribution"
               onUnlockClick={() => setProShowcaseOpen(true)}
             />
           ) : (
             <PlaybookMatrixPanel stats={advancedStats} />
-          )
-        )}
+          ))}
 
         {/* Tab Content: Pre-Warnings, Fixtures & Mistake Diagnostics */}
-        {activeTab === 'diagnostics' && (
-          !hasProDeskView ? (
+        {activeTab === "diagnostics" &&
+          (!hasProDeskView ? (
             <TradebookProPreview
               title="Pro Behavioral Guardrails, Pre-Warnings & Tilt Lockout"
               onUnlockClick={() => setProShowcaseOpen(true)}
@@ -1932,329 +2288,501 @@ export const TradingJournal: React.FC = () => {
               onUpdateRules={updateDeskRules}
               onSelectTradeToInterrogate={(t, key) => setInterrogatingItem({ trade: t, key })}
             />
-          )
-        )}
+          ))}
 
         {/* Tab Content: Analytics, Quant Optimizer, Killzone Leakage & Monte Carlo */}
-        {activeTab === 'analytics' && (
-          !hasProDeskView ? (
+        {activeTab === "analytics" &&
+          (!hasProDeskView ? (
             <TradebookProPreview
               title="Pro Equity Curve, MAE/MFE Optimizer & Killzone Edge Matrix"
               onUnlockClick={() => setProShowcaseOpen(true)}
             />
           ) : (
-          <div className="space-y-6">
-            <EquityDrawdownCharts analytics={analytics} />
+            <div className="space-y-6">
+              <EquityDrawdownCharts analytics={analytics} />
 
-            <MonteCarloSimulator startingBalance={startingBalance} trades={trades} />
+              <MonteCarloSimulator startingBalance={startingBalance} trades={trades} />
 
-            {/* Merged Sovereign Quant Diagnostics */}
-            <MaeMfeOptimizer
-              recommendedSlPips={quantForensics.recommendedSlPips}
-              recommendedTpPips={quantForensics.recommendedTpPips}
-              baselineExpectancyPips={quantForensics.baselineExpectancyPips}
-              optimizedExpectancyPips={quantForensics.optimizedExpectancyPips}
-              edgeImprovementPct={quantForensics.edgeImprovementPct}
-              sampleSize={trades.length}
-              scenarios={quantForensics.scenarios}
-            />
+              <MaeMfeOptimizer
+                recommendedSlPips={quantForensics.recommendedSlPips}
+                recommendedTpPips={quantForensics.recommendedTpPips}
+                baselineExpectancyPips={quantForensics.baselineExpectancyPips}
+                optimizedExpectancyPips={quantForensics.optimizedExpectancyPips}
+                edgeImprovementPct={quantForensics.edgeImprovementPct}
+                sampleSize={trades.length}
+                scenarios={quantForensics.scenarios}
+              />
 
-            <KillzoneLeakageMatrix
-              costOfTiltUsd={quantForensics.tiltLossUsd}
-              tiltTradeCount={quantForensics.tiltCount}
-              totalTrades={trades.length}
-              sessions={quantForensics.sessions}
-            />
+              <KillzoneLeakageMatrix
+                costOfTiltUsd={quantForensics.tiltLossUsd}
+                tiltTradeCount={quantForensics.tiltCount}
+                totalTrades={trades.length}
+                sessions={quantForensics.sessions}
+              />
 
-            {/* 30/Month Quant Desk AI Debrief Panel */}
-            <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
-                <div>
-                  <div className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
-                    <BarChart3 className="h-3.5 w-3.5" /> Monthly Quant Risk Debrief ({debriefCountMonth}/30 Used This Month)
+              {/* 30/Month Quant Desk AI Debrief Panel */}
+              <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+                  <div>
+                    <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[#D4AF37] tabular-nums">
+                      <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Monthly Quant Risk Debrief ({debriefCountMonth}/30 Used This Month)</span>
+                    </div>
+                    <h3 className="mt-1 text-base font-bold text-[#F8FAFC]">
+                      Audit Prop-Firm Viability (<span className="text-[#10B981]">&lt;4.5% DD</span>) &amp; Edge Expectancy
+                    </h3>
                   </div>
-                  <h3 className="mt-1 text-base font-bold text-white">
-                    Audit Prop-Firm Viability (<span className="text-emerald-400">&lt;4.5% DD</span>) &amp; Edge Expectancy
-                  </h3>
+                  <button
+                    type="button"
+                    disabled={aiDebriefLoading || debriefCountMonth >= 30 || trades.length === 0}
+                    onClick={() => void handleRunAiDebrief()}
+                    className="min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
+                  >
+                    {aiDebriefLoading
+                      ? "Auditing..."
+                      : debriefCountMonth >= 30
+                      ? "30/30 Quota Used"
+                      : "Run Desk Audit Debrief"}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={aiDebriefLoading || debriefCountMonth >= 30 || trades.length === 0}
-                  onClick={() => void handleRunAiDebrief()}
-                  className="rounded-xl bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-[#06080D] transition hover:bg-[#e6c86e] disabled:opacity-50 cursor-pointer"
-                >
-                  {aiDebriefLoading ? "Auditing..." : debriefCountMonth >= 30 ? "30/30 Quota Used" : "Run Desk Audit Debrief"}
-                </button>
+                {aiDebriefReport && (
+                  <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums sm:grid-cols-4">
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3">
+                      <div className="text-[11px] text-[#9CA3AF]">Desk Grade</div>
+                      <div className="mt-1 font-bold text-[#D4AF37]">{aiDebriefReport.deskRating}</div>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3">
+                      <div className="text-[11px] text-[#9CA3AF]">Prop Survival</div>
+                      <div
+                        className={`mt-1 font-bold ${
+                          aiDebriefReport.isPropFirmViable ? "text-[#10B981]" : "text-rose-400"
+                        }`}
+                      >
+                        {aiDebriefReport.isPropFirmViable ? "COMPLIANT" : "AT RISK"}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3">
+                      <div className="text-[11px] text-[#9CA3AF]">Profit Factor</div>
+                      <div className="mt-1 font-bold text-[#F8FAFC]">{aiDebriefReport.profitFactor}</div>
+                    </div>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#05070B] p-3">
+                      <div className="text-[11px] text-[#9CA3AF]">Expectancy / Trade</div>
+                      <div
+                        className={`mt-1 font-bold ${
+                          aiDebriefReport.expectancy >= 0 ? "text-[#10B981]" : "text-rose-400"
+                        }`}
+                      >
+                        ${aiDebriefReport.expectancy.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-              {aiDebriefReport && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
-                  <div className="rounded-xl border border-white/10 bg-[#06080D] p-3">
-                    <div className="text-[10px] text-slate-400">Desk Grade</div>
-                    <div className="mt-1 font-bold text-[#D4AF37]">{aiDebriefReport.deskRating}</div>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-[#06080D] p-3">
-                    <div className="text-[10px] text-slate-400">Prop Survival</div>
-                    <div className={`mt-1 font-bold ${aiDebriefReport.isPropFirmViable ? "text-emerald-400" : "text-rose-400"}`}>
-                      {aiDebriefReport.isPropFirmViable ? "COMPLIANT" : "AT RISK"}
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-[#06080D] p-3">
-                    <div className="text-[10px] text-slate-400">Profit Factor</div>
-                    <div className="mt-1 font-bold text-white">{aiDebriefReport.profitFactor}</div>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-[#06080D] p-3">
-                    <div className="text-[10px] text-slate-400">Expectancy / Trade</div>
-                    <div className={`mt-1 font-bold ${aiDebriefReport.expectancy >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
-                      ${aiDebriefReport.expectancy.toFixed(2)}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
 
-            <div className="p-6 rounded-2xl bg-[#0D121D] border border-white/[0.08] space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white">Equity Curve Simulation</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
-                  <thead className="bg-[#06080D]/80 border-b border-white/[0.08] text-white/40 uppercase text-[10px]">
-                    <tr>
-                      <th className="py-2.5 px-3">Step</th>
-                      <th className="py-2.5 px-3">Symbol</th>
-                      <th className="py-2.5 px-3">Trade PnL</th>
-                      <th className="py-2.5 px-3">Account Balance</th>
-                      <th className="py-2.5 px-3">Running Peak</th>
-                      <th className="py-2.5 px-3 text-right">Drawdown %</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/[0.04]">
-                    {metrics.equityCurve.map((point) => (
-                      <tr key={point.step} className="hover:bg-white/[0.02]">
-                        <td className="py-2.5 px-3 text-white/40">Step {point.step}</td>
-                        <td className="py-2.5 px-3 text-white font-bold">{point.symbol || 'Initial'}</td>
-                        <td className={`py-2.5 px-3 font-bold ${point.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {point.pnl === 0 ? '$0.00' : point.pnl > 0 ? `+$${point.pnl.toFixed(2)}` : `-$${Math.abs(point.pnl).toFixed(2)}`}
-                        </td>
-                        <td className="py-2.5 px-3 text-white">${point.balance.toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-white/50">${point.peak.toFixed(2)}</td>
-                        <td className="py-2.5 px-3 text-right text-rose-400">{point.drawdownPercent.toFixed(2)}%</td>
+              <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                  Equity Curve Simulation
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left font-mono text-xs">
+                    <thead className="border-b border-white/[0.08] bg-[#05070B] text-[10px] uppercase text-[#9CA3AF]">
+                      <tr>
+                        <th className="px-3 py-2.5">Step</th>
+                        <th className="px-3 py-2.5">Symbol</th>
+                        <th className="px-3 py-2.5">Trade PnL</th>
+                        <th className="px-3 py-2.5">Account Balance</th>
+                        <th className="px-3 py-2.5">Running Peak</th>
+                        <th className="px-3 py-2.5 text-right">Drawdown %</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06] tabular-nums">
+                      {metrics.equityCurve.map((point) => (
+                        <tr key={point.step} className="hover:bg-[#121A2B]/60">
+                          <td className="px-3 py-2.5 text-[#9CA3AF]">Step {point.step}</td>
+                          <td className="px-3 py-2.5 font-bold text-[#F8FAFC]">
+                            {point.symbol || "Initial"}
+                          </td>
+                          <td
+                            className={`px-3 py-2.5 font-bold ${
+                              point.pnl >= 0 ? "text-[#10B981]" : "text-rose-400"
+                            }`}
+                          >
+                            {point.pnl === 0
+                              ? "$0.00"
+                              : point.pnl > 0
+                              ? `+$${point.pnl.toFixed(2)}`
+                              : `-$${Math.abs(point.pnl).toFixed(2)}`}
+                          </td>
+                          <td className="px-3 py-2.5 text-[#F8FAFC]">${point.balance.toFixed(2)}</td>
+                          <td className="px-3 py-2.5 text-[#D1D5DB]">${point.peak.toFixed(2)}</td>
+                          <td className="px-3 py-2.5 text-right text-rose-400">
+                            {point.drawdownPercent.toFixed(2)}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
-          </div>
-          )
-        )}
+          ))}
 
         {/* Tab Content: Daily PnL Calendar */}
-        {activeTab === 'calendar' && (
-          !hasProDeskView ? (
+        {activeTab === "calendar" &&
+          (!hasProDeskView ? (
             <TradebookProPreview
               title="Pro Daily Realized P&L Heatmap Calendar"
               onUnlockClick={() => setProShowcaseOpen(true)}
             />
           ) : (
             <MonthlyCalendarGrid trades={trades} />
-          )
-        )}
+          ))}
 
-        {activeTab === "logbook" && (
-          !hasProDeskView ? (
+        {activeTab === "logbook" &&
+          (!hasProDeskView ? (
             <TradebookProPreview
               title="Pro Traders' Psychological Logbook & Pre/Post Market Desk Reviews"
               onUnlockClick={() => setProShowcaseOpen(true)}
             />
           ) : (
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-            <form onSubmit={handleLogbookSave} className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-6 space-y-4">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-white">{editingLogbook ? "Update session review" : "Traders' Logbook"}</h2>
-                <p className="mt-1 text-xs text-white/45">Private to your account. Record session notes, mindset and reviews.</p>
-              </div>
-              {logbookError && <div role="alert" className="rounded-lg border border-rose-500/30 p-3 text-xs text-rose-300">{logbookError}</div>}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="text-xs text-white/70">Entry Date<input required type="date" value={logbookDraft.entryDate} onChange={e => setLogbookDraft({ ...logbookDraft, entryDate: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-                <label className="text-xs text-white/70">Session<select value={logbookDraft.sessionName} onChange={e => setLogbookDraft({ ...logbookDraft, sessionName: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white"><option>General</option><option>Asia</option><option>London</option><option>New York</option><option>London / New York overlap</option></select></label>
-              </div>
-              <label className="block text-xs text-white/70">Psychological Tags (comma separated)<input value={logbookDraft.tags} onChange={e => setLogbookDraft({ ...logbookDraft, tags: e.target.value })} placeholder="disciplined, patient, FOMO" className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-              <label className="block text-xs text-white/70">Session Notes<textarea rows={3} value={logbookDraft.notes} onChange={e => setLogbookDraft({ ...logbookDraft, notes: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-              <label className="block text-xs text-white/70">Pre-Market Review<textarea rows={2} value={logbookDraft.preMarketReview} onChange={e => setLogbookDraft({ ...logbookDraft, preMarketReview: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-              <label className="block text-xs text-white/70">Post-Market Review<textarea rows={2} value={logbookDraft.postMarketReview} onChange={e => setLogbookDraft({ ...logbookDraft, postMarketReview: e.target.value })} className="mt-1 w-full rounded-lg border border-white/15 bg-[#06080D] p-2 text-white" /></label>
-              <div className="flex flex-wrap gap-3">
-                <button type="submit" disabled={logbookMutationLoading} className="rounded-lg bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-black disabled:opacity-50">{logbookMutationLoading ? "Saving..." : editingLogbook ? "Update Logbook Entry" : "Save Logbook Entry"}</button>
-                {editingLogbook && <button type="button" onClick={() => openLogbookEntry()} className="rounded-lg border border-white/20 px-4 py-2.5 text-xs text-white">New Entry</button>}
-              </div>
-            </form>
-            <section className="rounded-2xl border border-white/[0.08] bg-[#0D121D] p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-white">Saved Session Entries</h2>
-                {logbookLoading && <span className="text-[10px] text-white/40">Loading...</span>}
-              </div>
-              {logbookEntries.length === 0
-                ? <p className="rounded-xl border border-white/10 p-5 text-xs text-white/45">No Logbook entries yet. Your saved session reviews will appear here.</p>
-                : <div className="space-y-3">{logbookEntries.map(entry => (
-                  <article key={entry.id} className="rounded-xl border border-white/10 bg-[#06080D] p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-bold text-white">{entry.entry_date} | {entry.session_name}</div>
-                        {entry.psychological_tags.length > 0 && <div className="mt-1 flex flex-wrap gap-1">{entry.psychological_tags.map(tag => <span key={tag} className="rounded bg-[#D4AF37]/10 px-2 py-0.5 text-[10px] text-[#D4AF37]">{tag}</span>)}</div>}
-                      </div>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => openLogbookEntry(entry)} className="text-xs text-[#D4AF37]">Edit</button>
-                        <button type="button" onClick={() => void handleLogbookDelete(entry)} disabled={deletingLogbookId === entry.id} className="text-xs text-rose-400 disabled:opacity-50">{deletingLogbookId === entry.id ? "Deleting..." : "Delete"}</button>
-                      </div>
-                    </div>
-                    {entry.session_notes && <p className="whitespace-pre-wrap text-xs text-white/70">{entry.session_notes}</p>}
-                    {entry.pre_market_review && <p className="text-[11px] text-white/45"><strong>Pre-market:</strong> {entry.pre_market_review}</p>}
-                    {entry.post_market_review && <p className="text-[11px] text-white/45"><strong>Post-market:</strong> {entry.post_market_review}</p>}
-                  </article>
-                ))}</div>}
-            </section>
-          </div>
-          )
-        )}
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <form
+                onSubmit={handleLogbookSave}
+                className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6"
+              >
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                    {editingLogbook ? "Update Session Review" : "Traders' Logbook"}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#9CA3AF]">
+                    Private to your account. Record session notes, mindset, and desk reviews.
+                  </p>
+                </div>
+                {logbookError && (
+                  <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+                    {logbookError}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-medium text-[#D1D5DB]">
+                    Entry Date
+                    <input
+                      required
+                      type="date"
+                      value={logbookDraft.entryDate}
+                      onChange={(e) => setLogbookDraft({ ...logbookDraft, entryDate: e.target.value })}
+                      className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    />
+                  </label>
+                  <label className="text-xs font-medium text-[#D1D5DB]">
+                    Session
+                    <select
+                      value={logbookDraft.sessionName}
+                      onChange={(e) => setLogbookDraft({ ...logbookDraft, sessionName: e.target.value })}
+                      className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                    >
+                      <option className="bg-[#0B101B] text-[#F8FAFC]">General</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC]">Asia</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC]">London</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC]">New York</option>
+                      <option className="bg-[#0B101B] text-[#F8FAFC]">London / New York overlap</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="block text-xs font-medium text-[#D1D5DB]">
+                  Psychological Tags (comma separated)
+                  <input
+                    value={logbookDraft.tags}
+                    onChange={(e) => setLogbookDraft({ ...logbookDraft, tags: e.target.value })}
+                    placeholder="disciplined, patient, FOMO"
+                    className="mt-1 min-h-[42px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-medium text-[#D1D5DB]">
+                  Session Notes
+                  <textarea
+                    rows={3}
+                    value={logbookDraft.notes}
+                    onChange={(e) => setLogbookDraft({ ...logbookDraft, notes: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-medium text-[#D1D5DB]">
+                  Pre-Market Review
+                  <textarea
+                    rows={2}
+                    value={logbookDraft.preMarketReview}
+                    onChange={(e) => setLogbookDraft({ ...logbookDraft, preMarketReview: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <label className="block text-xs font-medium text-[#D1D5DB]">
+                  Post-Market Review
+                  <textarea
+                    rows={2}
+                    value={logbookDraft.postMarketReview}
+                    onChange={(e) => setLogbookDraft({ ...logbookDraft, postMarketReview: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 py-2 text-sm text-[#F8FAFC] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="submit"
+                    disabled={logbookMutationLoading}
+                    className="min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] disabled:opacity-50"
+                  >
+                    {logbookMutationLoading
+                      ? "Saving..."
+                      : editingLogbook
+                      ? "Update Logbook Entry"
+                      : "Save Logbook Entry"}
+                  </button>
+                  {editingLogbook && (
+                    <button
+                      type="button"
+                      onClick={() => openLogbookEntry()}
+                      className="min-h-[42px] cursor-pointer rounded-xl border border-white/[0.14] bg-[#05070B] px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] hover:border-[#D4AF37]/50"
+                    >
+                      New Entry
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+                    Saved Session Entries
+                  </h2>
+                  {logbookLoading && <span className="text-xs text-[#9CA3AF]">Loading...</span>}
+                </div>
+                {logbookEntries.length === 0 ? (
+                  <p className="rounded-xl border border-white/[0.08] bg-[#05070B] p-5 text-xs text-[#D1D5DB]">
+                    No Logbook entries yet. Your saved session reviews will appear here.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {logbookEntries.map((entry) => (
+                      <article
+                        key={entry.id}
+                        className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-bold text-[#F8FAFC] tabular-nums">
+                              {entry.entry_date} | {entry.session_name}
+                            </div>
+                            {entry.psychological_tags.length > 0 && (
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                {entry.psychological_tags.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="rounded border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-0.5 text-[11px] font-medium text-[#D4AF37]"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex gap-3">
+                            <button
+                              type="button"
+                              onClick={() => openLogbookEntry(entry)}
+                              className="cursor-pointer text-xs font-semibold text-[#D4AF37] hover:underline"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleLogbookDelete(entry)}
+                              disabled={deletingLogbookId === entry.id}
+                              className="cursor-pointer text-xs font-semibold text-rose-400 hover:underline disabled:opacity-50"
+                            >
+                              {deletingLogbookId === entry.id ? "Deleting..." : "Delete"}
+                            </button>
+                          </div>
+                        </div>
+                        {entry.session_notes && (
+                          <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#D1D5DB]">
+                            {entry.session_notes}
+                          </p>
+                        )}
+                        {entry.pre_market_review && (
+                          <p className="text-xs text-[#9CA3AF]">
+                            <strong className="text-[#D1D5DB]">Pre-market:</strong> {entry.pre_market_review}
+                          </p>
+                        )}
+                        {entry.post_market_review && (
+                          <p className="text-xs text-[#9CA3AF]">
+                            <strong className="text-[#D1D5DB]">Post-market:</strong> {entry.post_market_review}
+                          </p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          ))}
 
         {/* Tab Content: Pro-Only MT4/MT5 Sync & Statement Import */}
-        {activeTab === 'import' && (
-          !proUnlocked ? (
+        {activeTab === "import" &&
+          (!proUnlocked ? (
             <TradebookProPreview
               onUnlockClick={() => setProShowcaseOpen(true)}
               title="MT4 / MT5 / Python Sync & Statement Importer"
             />
           ) : (
-          <div className="space-y-8">
-            <Mt5BridgePanel
-              proUnlocked={proUnlocked}
-              onRequirePro={() => setProShowcaseOpen(true)}
-              userEmail={user?.email}
-            />
-            {/* 1. Real MT5/MT4 Detailed Report & Statement Importer */}
-            <div className="rounded-2xl bg-[#0D121D] border border-[#D4AF37]/30 p-6 sm:p-8 space-y-6 shadow-2xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-widest">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    Broker Statement Importer
+            <div className="space-y-8">
+              <Mt5BridgePanel
+                proUnlocked={proUnlocked}
+                onRequirePro={() => setProShowcaseOpen(true)}
+                userEmail={user?.email}
+              />
+
+              <div className="space-y-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 shadow-2xl sm:p-8">
+                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#D4AF37]">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                      <span>Broker Statement Importer</span>
+                    </div>
+                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC]">
+                      Import Real MT5 / MT4 Closed Executions
+                    </h2>
+                    <p className="text-xs text-[#D1D5DB]">
+                      Upload your exported statement report from MetaTrader 5, MetaTrader 4, or cTrader. Automatically parses tickets, open/close fills, swaps, and runs the No-SL Risk Guard audit.
+                    </p>
                   </div>
-                  <h2 className="text-xl font-black text-white uppercase tracking-tight">
-                    Import Real MT5 / MT4 Closed Executions
-                  </h2>
-                  <p className="text-xs text-white/50">
-                    Upload your actual exported statement report from MetaTrader 5, MetaTrader 4, or cTrader. Automatically parses tickets, open/close fills, swaps, and runs the No-SL Risk Guard audit.
-                  </p>
-                </div>
-                <div className="px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[11px] font-bold flex items-center gap-2">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  Parser Active (XML, HTML, CSV)
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setStatementImportOpen(true)}
-                className="w-full flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-white/20 hover:border-[#D4AF37] bg-[#06080D]/60 hover:bg-[#06080D] transition-all cursor-pointer group"
-              >
-                <Upload className="w-8 h-8 text-white/40 group-hover:text-[#D4AF37] mb-3 transition-colors" />
-                <span className="text-sm font-bold text-white group-hover:text-[#D4AF37] transition-colors">
-                  Open Statement Import Preview (Verify Before Saving)
-                </span>
-                <span className="text-[11px] text-white/40 font-mono mt-1">
-                  Accepts .html, .htm, .xml, and .csv broker trade reports with live preview &amp; deduplication
-                </span>
-              </button>
-
-              <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 text-xs font-mono text-white/60 space-y-1">
-                <span className="text-[#D4AF37] font-bold uppercase tracking-wider block">
-                  How to export from MetaTrader:
-                </span>
-                <span>Open MT5/MT4 &gt; Go to <strong>History</strong> tab &gt; Right-click anywhere &gt; Select <strong>Report &gt; HTML or XML or CSV</strong>.</span>
-              </div>
-            </div>
-
-            {/* 2. Real-Time Webhook Token & Instant EA Transmission */}
-            <div className="rounded-2xl bg-[#0D121D] border border-white/[0.08] p-6 sm:p-8 space-y-6 shadow-2xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 font-mono text-[10px] font-bold uppercase tracking-widest">
-                    <Activity className="w-3.5 h-3.5 text-sky-400" />
-                    Zero-VPS Real-Time Webhook
+                  <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2 font-mono text-[11px] font-bold text-[#10B981]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" aria-hidden="true" />
+                    <span>Parser Active (XML, HTML, CSV)</span>
                   </div>
-                  <h2 className="text-xl font-black text-white uppercase tracking-tight">
-                    Live Trade Sync via Webhook Token
-                  </h2>
-                  <p className="text-xs text-white/50">
-                    Push live executions directly from your terminal or expert advisor into your Tradebook without sharing investor passwords or maintaining external VPS servers.
-                  </p>
                 </div>
+
                 <button
                   type="button"
-                  onClick={handleGenerateSyncToken}
-                  disabled={tokenLoading}
-                  className="px-5 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-mono text-xs font-bold uppercase tracking-wider transition-all shadow-md cursor-pointer disabled:opacity-50 shrink-0"
+                  onClick={() => setStatementImportOpen(true)}
+                  className="group flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/[0.16] bg-[#05070B] p-8 transition-all hover:border-[#D4AF37] hover:bg-[#05070B]"
                 >
-                  {tokenLoading ? "Generating..." : syncToken ? "Regenerate Token" : "Generate Sync Token"}
+                  <Upload
+                    className="mb-3 h-8 w-8 text-[#9CA3AF] transition-colors group-hover:text-[#D4AF37]"
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm font-bold text-[#F8FAFC] transition-colors group-hover:text-[#D4AF37]">
+                    Open Statement Import Preview (Verify Before Saving)
+                  </span>
+                  <span className="mt-1 font-mono text-xs text-[#9CA3AF]">
+                    Accepts .html, .htm, .xml, and .csv broker trade reports with live preview &amp; deduplication
+                  </span>
                 </button>
-              </div>
 
-              {/* Downloadable IFXTradesGateway v2.50 EA Bridge Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#38BDF8]/25 bg-[#06080D] p-4">
-                <div>
-                  <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                    IFXTradesGateway.mq5 v2.50 (UTC Normalized + Daily Loss Circuit Breaker)
-                  </div>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Compile inside MetaEditor, paste your Sync Token, and enforce real-time daily drawdown &amp; dynamic lot caps directly inside MT5.
-                  </p>
+                <div className="space-y-1 rounded-xl border border-white/[0.08] bg-[#05070B] p-4 font-mono text-xs text-[#D1D5DB]">
+                  <span className="block font-bold uppercase tracking-wider text-[#D4AF37]">
+                    How to export from MetaTrader:
+                  </span>
+                  <span>
+                    Open MT5/MT4 &gt; Go to <strong className="text-[#F8FAFC]">History</strong> tab &gt; Right-click anywhere &gt; Select{" "}
+                    <strong className="text-[#F8FAFC]">Report &gt; HTML or XML or CSV</strong>.
+                  </span>
                 </div>
-                <a
-                  href="/downloads/IFXTradesGateway.mq5"
-                  download="IFXTradesGateway.mq5"
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 font-mono text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#06080D]"
-                >
-                  <Download className="h-3.5 w-3.5" /> Download Gateway EA v2.50 (.mq5)
-                </a>
               </div>
 
-              {syncToken ? (
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Personal Webhook URL &amp; Header</label>
-                    <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#06080D] border border-white/10 font-mono text-xs">
-                      <span className="text-sky-400 font-bold">POST</span>
-                      <span className="text-white/80 select-all truncate">https://www.ifxtrades.com/api/journal/push-trade</span>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(`https://www.ifxtrades.com/api/journal/push-trade?token=${syncToken}`, "token")}
-                        className="ml-auto text-xs text-[#D4AF37] hover:underline shrink-0"
-                      >
-                        {copiedCode === "token" ? "Copied URL!" : "Copy Full URL"}
-                      </button>
+              <div className="space-y-6 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 shadow-2xl sm:p-8">
+                <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-center">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[#38BDF8]">
+                      <Activity className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
+                      <span>Zero-VPS Real-Time Webhook</span>
                     </div>
+                    <h2 className="text-xl font-black uppercase tracking-tight text-[#F8FAFC]">
+                      Live Trade Sync via Webhook Token
+                    </h2>
+                    <p className="text-xs text-[#D1D5DB]">
+                      Push live executions directly from your terminal or expert advisor into your Tradebook without sharing investor passwords or maintaining external VPS servers.
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleGenerateSyncToken}
+                    disabled={tokenLoading}
+                    className="min-h-[42px] shrink-0 cursor-pointer rounded-xl bg-[#D4AF37] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[#05070B] shadow-md transition hover:bg-[#E6C25A] disabled:opacity-50"
+                  >
+                    {tokenLoading ? "Generating..." : syncToken ? "Regenerate Token" : "Generate Sync Token"}
+                  </button>
+                </div>
 
+                {/* Downloadable IFXTradesGateway v2.50 EA Bridge Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#38BDF8]/30 bg-[#05070B] p-4">
                   <div>
-                    <label className="block text-xs font-mono text-white/50 uppercase mb-2">Sync Token (Secret)</label>
-                    <div className="flex items-center gap-3 p-3.5 rounded-xl bg-[#06080D] border border-white/10 font-mono text-xs">
-                      <span className="text-emerald-400 font-bold truncate select-all">{syncToken}</span>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(syncToken, "token")}
-                        className="ml-auto text-xs text-[#D4AF37] hover:underline shrink-0"
-                      >
-                        {copiedCode === "token" ? "Copied Token!" : "Copy Token"}
-                      </button>
+                    <div className="font-mono text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
+                      IFXTradesGateway.mq5 v2.50 (UTC Normalized + Daily Loss Circuit Breaker)
                     </div>
+                    <p className="mt-1 text-xs text-[#D1D5DB]">
+                      Compile inside MetaEditor, paste your Sync Token, and enforce real-time daily drawdown &amp; dynamic lot caps directly inside MT5.
+                    </p>
                   </div>
+                  <a
+                    href="/downloads/IFXTradesGateway.mq5"
+                    download="IFXTradesGateway.mq5"
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-2 font-mono text-xs font-bold text-[#38BDF8] transition hover:bg-[#38BDF8] hover:text-[#05070B]"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Download Gateway EA v2.50 (.mq5)</span>
+                  </a>
+                </div>
 
-                  {/* Code Snippets for MQL5 & Python */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                    <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-mono font-bold text-white uppercase">MQL5 EA Snippet (OnTradeTransaction)</span>
+                {syncToken ? (
+                  <div className="space-y-4">
+                    <div>
+                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF]">
+                        Personal Webhook URL &amp; Header
+                      </span>
+                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 font-mono text-xs">
+                        <span className="font-bold text-[#38BDF8]">POST</span>
+                        <span className="select-all truncate text-[#F8FAFC]">
+                          https://www.ifxtrades.com/api/journal/push-trade
+                        </span>
                         <button
                           type="button"
-                          onClick={() => copyToClipboard(`void OnTradeTransaction(const MqlTradeTransaction& trans, const MqlTradeRequest& req, const MqlTradeResult& res) {
+                          onClick={() =>
+                            copyToClipboard(`https://www.ifxtrades.com/api/journal/push-trade?token=${syncToken}`, "token")
+                          }
+                          className="ml-auto shrink-0 cursor-pointer text-xs font-semibold text-[#D4AF37] hover:underline"
+                        >
+                          {copiedCode === "token" ? "Copied URL!" : "Copy Full URL"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="mb-2 block font-mono text-xs uppercase text-[#9CA3AF]">
+                        Sync Token (Secret)
+                      </span>
+                      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-3.5 font-mono text-xs">
+                        <span className="select-all truncate font-bold text-[#10B981]">{syncToken}</span>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(syncToken, "token")}
+                          className="ml-auto shrink-0 cursor-pointer text-xs font-semibold text-[#D4AF37] hover:underline"
+                        >
+                          {copiedCode === "token" ? "Copied Token!" : "Copy Token"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
+                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC]">
+                            MQL5 EA Snippet (OnTradeTransaction)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyToClipboard(
+                                `void OnTradeTransaction(const MqlTradeTransaction& trans, const MqlTradeRequest& req, const MqlTradeResult& res) {
    if(trans.type == TRADE_TRANSACTION_DEAL_ADD) {
       long deal_entry = HistoryDealGetInteger(trans.deal, DEAL_ENTRY);
       if(deal_entry == DEAL_ENTRY_OUT) {
@@ -2265,26 +2793,33 @@ export const TradingJournal: React.FC = () => {
          WebRequest("POST", "https://www.ifxtrades.com/api/journal/push-trade", headers, 3000, post, res_data, headers);
       }
    }
-}`, "mql5")}
-                          className="text-[11px] font-mono text-[#D4AF37] hover:underline"
-                        >
-                          {copiedCode === "mql5" ? "Copied!" : "Copy MQL5"}
-                        </button>
-                      </div>
-                      <pre className="text-[10px] font-mono text-white/50 p-2.5 rounded bg-black/40 overflow-x-auto max-h-36">
-                        {`void OnTradeTransaction(const MqlTradeTransaction& trans...) {
+}`,
+                                "mql5"
+                              )
+                            }
+                            className="cursor-pointer font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline"
+                          >
+                            {copiedCode === "mql5" ? "Copied!" : "Copy MQL5"}
+                          </button>
+                        </div>
+                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.06] bg-[#0B101B] p-2.5 font-mono text-[11px] text-[#D1D5DB]">
+                          {`void OnTradeTransaction(const MqlTradeTransaction& trans...) {
    // Instant HTTP push to IFX Tradebook
    WebRequest("POST", "https://www.ifxtrades.com/api/journal/push-trade"...);
 }`}
-                      </pre>
-                    </div>
+                        </pre>
+                      </div>
 
-                    <div className="p-4 rounded-xl bg-[#06080D] border border-white/10 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-mono font-bold text-white uppercase">Python Bridge Snippet</span>
-                        <button
-                          type="button"
-                          onClick={() => copyToClipboard(`import requests
+                      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#05070B] p-4">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono text-xs font-bold uppercase text-[#F8FAFC]">
+                            Python Bridge Snippet
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyToClipboard(
+                                `import requests
 res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
     "token": "${syncToken}",
     "ticket": "1049281",
@@ -2296,43 +2831,44 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
     "stop_loss": 2678.00,
     "pnl": 1270.00
 })
-print(res.json())`, "python")}
-                          className="text-[11px] font-mono text-[#D4AF37] hover:underline"
-                        >
-                          {copiedCode === "python" ? "Copied!" : "Copy Python"}
-                        </button>
-                      </div>
-                      <pre className="text-[10px] font-mono text-white/50 p-2.5 rounded bg-black/40 overflow-x-auto max-h-36">
-                        {`import requests
+print(res.json())`,
+                                "python"
+                              )
+                            }
+                            className="cursor-pointer font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline"
+                          >
+                            {copiedCode === "python" ? "Copied!" : "Copy Python"}
+                          </button>
+                        </div>
+                        <pre className="max-h-36 overflow-x-auto rounded-lg border border-white/[0.06] bg-[#0B101B] p-2.5 font-mono text-[11px] text-[#D1D5DB]">
+                          {`import requests
 res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
     "token": "${syncToken.slice(0, 16)}...",
     "ticket": "1049281",
     "symbol": "XAUUSD", "direction": "BUY", "lots": 1.0, ...
 })`}
-                      </pre>
+                        </pre>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="p-6 rounded-xl bg-[#06080D] border border-white/10 text-center space-y-3">
-                  <p className="text-xs text-white/60 max-w-md mx-auto">
-                    Sign in to generate your unique, encrypted Tradebook Sync Token. Configure your MT5 Expert Advisor to transmit trade events automatically.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleGenerateSyncToken}
-                    disabled={tokenLoading}
-                    className="px-6 py-2.5 rounded-xl bg-[#D4AF37] text-[#06080D] font-mono text-xs font-black uppercase tracking-wider hover:bg-[#e6c86e] transition-all cursor-pointer shadow-lg"
-                  >
-                    Generate Personal Webhook Token
-                  </button>
-                </div>
-              )}
+                ) : (
+                  <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#05070B] p-6 text-center">
+                    <p className="mx-auto max-w-md text-xs leading-relaxed text-[#D1D5DB]">
+                      Sign in to generate your unique, encrypted Tradebook Sync Token. Configure your MT5 Expert Advisor to transmit trade events automatically.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleGenerateSyncToken}
+                      disabled={tokenLoading}
+                      className="min-h-[42px] cursor-pointer rounded-xl bg-[#D4AF37] px-6 py-2.5 font-mono text-xs font-black uppercase tracking-wider text-[#05070B] shadow-lg transition hover:bg-[#E6C25A]"
+                    >
+                      Generate Personal Webhook Token
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-          )
-        )}
-
+          ))}
 
         {/* Statement Import Modal with Preview and Risk Guard */}
         <StatementImportModal
@@ -2345,7 +2881,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
             setImportNotice(`Import complete: ${result.inserted} trades saved, ${result.skipped} duplicate(s) skipped.`);
             const refreshed = await fetchTrades(accountId || undefined);
             setTrades(refreshed);
-            setActiveTab('log');
+            setActiveTab("log");
           }}
         />
 
@@ -2362,16 +2898,20 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
 
         {/* Interactive Lightweight-Charts Trade Execution Replay Modal */}
         {replayingTrade && (
-          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-            <div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 sm:p-6 space-y-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070B]/85 p-4 backdrop-blur-md"
+          >
+            <div className="max-h-[92vh] w-full max-w-5xl space-y-4 overflow-y-auto rounded-2xl border border-[#D4AF37]/35 bg-[#0B101B] p-5 shadow-2xl sm:p-6">
               <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <h3 className="font-mono text-sm font-bold uppercase text-white">
+                <h3 className="font-mono text-sm font-bold uppercase text-[#F8FAFC]">
                   Execution Chart Replay | {replayingTrade.symbol} ({replayingTrade.direction})
                 </h3>
                 <button
                   type="button"
                   onClick={() => setReplayingTrade(null)}
-                  className="rounded-lg border border-white/15 px-3 py-1 font-mono text-xs text-slate-300 hover:text-white"
+                  className="min-h-[34px] cursor-pointer rounded-lg border border-white/[0.14] bg-[#05070B] px-3 py-1 font-mono text-xs font-semibold text-[#D1D5DB] hover:border-[#D4AF37]/50 hover:text-[#F8FAFC]"
                 >
                   Close
                 </button>
@@ -2396,7 +2936,7 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
           </div>
         )}
 
-        {/* Step 1: Behavioral Cost & Pro Value Showcase &rarr; Step 2: Checkout */}
+        {/* Step 1: Behavioral Cost & Pro Value Showcase -> Step 2: Checkout */}
         {proShowcaseOpen && (
           <ProUpgradeModal
             localTradeCount={trades.length}
@@ -2422,12 +2962,16 @@ res = requests.post("https://www.ifxtrades.com/api/journal/push-trade", json={
         {/* Native Disclosed Broker Partner Card */}
         <BrokerSponsorSlot placement="journal_sidebar_card" />
 
+        {/* Permanent Compliance Disclaimer */}
+        <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF]">
+          IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+        </footer>
+
         <TradebookTour
           userId={user?.id}
           open={tourOpen}
           onClose={() => setTourOpen(false)}
         />
-
       </div>
     </div>
   );

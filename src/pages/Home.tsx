@@ -85,11 +85,11 @@ interface HomeCmsConfig {
 }
 
 const DEFAULT_HOME_CMS: HomeCmsConfig = {
-  hero_eyebrow: "Institutional Desk Infrastructure",
-  hero_title: "Precision Tradebook Pro, Live Macro Intelligence & Custom Desk Systems.",
+  hero_eyebrow: "Trading systems & macro desk",
+  hero_title: "Tradebook Pro, live macro news, and custom MT5 software.",
   hero_subtitle:
-    "Sync MT5 accounts via encrypted Read-Only Investor Bridge or Gateway EA, catch high-impact CPI/FOMC catalysts early, and stop drawdown leaks before they breach your account.",
-  primary_cta_label: "Unlock Tradebook Pro ($10)",
+    "Connect MT5 over an encrypted read-only investor bridge or Gateway EA. Spot CPI and FOMC risk windows ahead of time and catch stop-loss or tilt leaks before they cost you an account.",
+  primary_cta_label: "Open Tradebook Pro ($10)",
   primary_cta_url: "/journal",
   secondary_cta_label: "Macro Intelligence",
   secondary_cta_url: "/intelligence",
@@ -101,17 +101,17 @@ const DEFAULT_HOME_CMS: HomeCmsConfig = {
 
 const TRADEBOOK_COMPARISON = [
   {
-    tier: "Outer Showcase & 2-Ticket Demo",
+    tier: "Browser Sandbox",
     price: "$0",
-    cadence: "Max 2 Demo Tickets",
+    cadence: "2 demo tickets",
     highlight: false,
     features: [
-      "Full animated Tradebook Pro telemetry preview",
-      "Thumb-first MT5 SELL / Lots / BUY quick ticket (2 demo fills)",
-      "Fast custom pair & symbol search across FX, Gold & Crypto",
-      "Installable Mobile Home Screen Shortcut (PWA)",
+      "Interactive Tradebook Pro workspace preview",
+      "Quick SELL / Lots / BUY order ticket (2 demo fills)",
+      "Symbol search across FX, gold, and crypto pairs",
+      "Installable mobile home-screen web app (PWA)",
     ],
-    ctaLabel: "Try 2-Ticket Demo",
+    ctaLabel: "Try 2-ticket demo",
     ctaTo: "/journal",
   },
   {
@@ -120,12 +120,12 @@ const TRADEBOOK_COMPARISON = [
     cadence: "per 30 days",
     highlight: true,
     features: [
-      "AES-256-GCM Read-Only MT5 Investor Bridge + Gateway v2.50 EA sync",
-      "MAE/MFE edge profiler, Killzone session heatmaps & custom analytics",
-      "Real-time No-SL & tilt guardrails saving $1,000+ in leaks",
-      "Automated monthly performance tear-sheet & economic calendar alerts",
+      "AES-256-GCM read-only MT5 investor bridge and Gateway v2.50 EA sync",
+      "MAE/MFE excursion profiling and session heatmaps",
+      "Real-time missing-stop and tilt alerts to catch drawdown leaks early",
+      "Monthly performance tear-sheet and scheduled macro release alerts",
     ],
-    ctaLabel: "Unlock Pro Pass ($10/mo)",
+    ctaLabel: "Open Tradebook Pro ($10/mo)",
     ctaTo: "/journal?upgrade=pro",
   },
 ];
@@ -141,10 +141,10 @@ const PAIR_CALCULATOR_LINKS = [
 ];
 
 const CUSTOM_ALGO_STEPS = [
-  { n: "01", title: "Submit rule spec", detail: "Outline entries, exits, and risk constraints." },
-  { n: "02", title: "Edge-case review", detail: "Lock spread gates and invalidation triggers." },
-  { n: "03", title: "Fixed quote", detail: "Clear deliverables before coding starts." },
-  { n: "04", title: "Source handover", detail: "Compiled binary plus clean documented code." },
+  { n: "01", title: "Send your rules", detail: "List entries, exits, lot sizing, and risk limits." },
+  { n: "02", title: "Check edge cases", detail: "Confirm spread filters, session hours, and invalidation rules." },
+  { n: "03", title: "Written quote", detail: "Approve the technical spec, timeline, and test criteria first." },
+  { n: "04", title: "Source delivery", detail: "Get the compiled binary, commented source files, and setup notes." },
 ];
 
 function buildHomeNewsCoverUrl(title: string, category = "macro", source = "IFXTrades Desk"): string {
@@ -268,8 +268,8 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="IFXTrades - Tradebook Pro, Macro Intelligence & Quant Infrastructure"
-        description="Log MT5 trades fast with Tradebook Pro ($10/mo), read institutional Market Intelligence with Desk Scenario Briefings, track CPI/FOMC catalysts, use pro calculators, or commission custom algos."
+        title="IFXTrades | Tradebook Pro, Macro Briefings & Custom MT5 Software"
+        description="Connect MT5 accounts to Tradebook Pro ($10/30 days), track CPI and FOMC catalysts, read macro scenario notes, and commission custom trading software."
         path="/"
         keywords={[
           "IFXTrades",
@@ -337,7 +337,7 @@ export const Home: React.FC = () => {
                       <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
                     <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
-                      Read-only sync &amp; instant FX, Gold &amp; Crypto logging.
+                      Read-only sync and fast logging for FX, gold, and crypto trades.
                     </p>
                   </Link>
                   <Link
@@ -349,7 +349,7 @@ export const Home: React.FC = () => {
                       <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
                     <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
-                      Exact lot sizing, liquidation buffers &amp; drawdown gates.
+                      Position sizing, liquidation buffers, and prop-firm drawdown limits.
                     </p>
                   </Link>
                   <Link
@@ -361,7 +361,7 @@ export const Home: React.FC = () => {
                       <ArrowUpRight className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100" />
                     </div>
                     <p className="mt-1 text-[13px] leading-snug text-[#D1D5DB]">
-                      Live CPI, FOMC &amp; Gold flows with scenario tables.
+                      CPI, FOMC, and gold order-flow updates with scenario levels.
                     </p>
                   </Link>
                 </div>
@@ -415,9 +415,9 @@ export const Home: React.FC = () => {
                           </Link>
                           <Link
                             to="/academy"
-                            className="inline-flex h-8 items-center rounded-lg border border-white/15 px-3 font-mono text-[11px] text-slate-300 transition hover:border-white/30 hover:text-white"
+                            className="inline-flex h-8 items-center rounded-lg border border-white/15 px-3 font-mono text-[11px] text-[#CBD5E1] transition hover:border-white/30 hover:text-white"
                           >
-                            Free Track 01 Manual
+                            Free Track 01 Course
                           </Link>
                         </div>
                       </div>
@@ -426,16 +426,16 @@ export const Home: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="font-mono text-[10px] uppercase tracking-wider text-[#D4AF37]">
-                          Live Desk Briefings
+                          Live Webinars
                         </div>
                         <p className="mt-0.5 text-xs text-[#E2E8F0]">
-                          Weekly macro &amp; prop risk breakdowns run live with partner brokers. Explore Free Track 01 anytime.
+                          Weekly macro and prop-firm risk sessions with partner brokers. Track 01 courses are free anytime.
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
                         <Link
                           to="/webinars"
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 px-3 font-mono text-[11px] text-slate-200 hover:border-[#D4AF37]"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 px-3 font-mono text-[11px] text-[#E2E8F0] hover:border-[#D4AF37]"
                         >
                           Webinars
                         </Link>
@@ -460,7 +460,7 @@ export const Home: React.FC = () => {
                 <div className="rounded-2xl border border-white/10 bg-[#080C14] p-4 sm:p-5">
                   <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
                     <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-white">
-                      High-Volatility Catalysts Ahead
+                      Upcoming Macro Releases
                     </span>
                     <Link
                       to="/calendar"
@@ -472,8 +472,8 @@ export const Home: React.FC = () => {
 
                   <div className="mt-2 divide-y divide-white/[0.06] text-xs">
                     {calendarPreview.length === 0 ? (
-                      <Link to="/calendar" className="block py-3 text-slate-400 hover:text-[#D4AF37]">
-                        View weekly &amp; monthly macro catalyst schedule &rarr;
+                      <Link to="/calendar" className="block py-3 text-[#D1D5DB] hover:text-[#D4AF37]">
+                        See the weekly and monthly economic calendar &rarr;
                       </Link>
                     ) : (
                       calendarPreview.map((ev) => {
@@ -504,9 +504,9 @@ export const Home: React.FC = () => {
                                 >
                                   {ev.impact}
                                 </span>
-                                <span className="text-slate-400">{formattedTime}</span>
+                                <span className="text-[#CBD5E1]">{formattedTime}</span>
                               </div>
-                              <div className="mt-0.5 truncate font-medium text-slate-200 group-hover:text-[#D4AF37]">
+                              <div className="mt-0.5 truncate font-medium text-[#E2E8F0] group-hover:text-[#D4AF37]">
                                 {title}
                               </div>
                             </div>
@@ -533,17 +533,17 @@ export const Home: React.FC = () => {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-                    Flagship Execution Diary · Strict Pro $10 / 30d
+                    Tradebook Pro · $10 per 30 days
                   </div>
                   <h2 className="mt-1.5 text-xl font-bold tracking-tight text-white sm:text-3xl">
-                    Built to save $1,000+ in repeated SL &amp; tilt mistakes
+                    Catch missing stop-losses and tilt trades before they cost you an account
                   </h2>
                 </div>
                 <Link
                   to="/journal"
                   className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
                 >
-                  Open Live Tradebook <ArrowRight className="h-3.5 w-3.5" />
+                  Open Tradebook <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
@@ -562,18 +562,18 @@ export const Home: React.FC = () => {
                             {plan.tier}
                           </div>
                           <div className="mt-1 text-xl font-semibold text-white">
-                            {plan.highlight ? "Full Guardrail & EA Automation" : "Instant Browser & Mobile Sandbox"}
+                            {plan.highlight ? "MT5 sync and risk guardrails" : "Browser and mobile sandbox"}
                           </div>
                         </div>
                         <div className="text-right shrink-0">
                           <span className="font-mono text-3xl font-black text-white tabular-nums">{plan.price}</span>
-                          <span className="block font-mono text-[11px] text-slate-400">{plan.cadence}</span>
+                          <span className="block font-mono text-[11px] text-[#CBD5E1]">{plan.cadence}</span>
                         </div>
                       </div>
 
                       <div className="mt-5 space-y-3">
                         {plan.features.map((feat) => (
-                          <div key={feat} className="flex items-start gap-2.5 text-sm text-slate-300">
+                          <div key={feat} className="flex items-start gap-2.5 text-sm text-[#D1D5DB]">
                             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                             <span>{feat}</span>
                           </div>
@@ -611,10 +611,10 @@ export const Home: React.FC = () => {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                 <div>
                   <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
-                    Real-time Gold, FX &amp; Macro Research Briefings
+                    Gold, FX, and macro briefings
                   </h2>
                   <p className="mt-1.5 text-sm text-[#D1D5DB]">
-                    Live institutional news wire with asset bias levels and high-impact macro scenarios.
+                    Live wire coverage with asset bias levels and scheduled catalyst scenarios.
                   </p>
                 </div>
                 <Link
@@ -658,7 +658,7 @@ export const Home: React.FC = () => {
                         <span className="text-white/25">·</span>
                         <span>{leadNews.impact} IMPACT</span>
                         <span className="text-white/25">·</span>
-                        <span className="text-[#D4AF37]">DESK SCENARIO READY</span>
+                        <span className="text-[#D4AF37]">SCENARIO LEVELS</span>
                       </div>
                       <Link to={`/intelligence/${encodeURIComponent(leadNews.id)}`} state={{ article: leadNews }}>
                         <h3 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E] transition-colors">
@@ -675,9 +675,9 @@ export const Home: React.FC = () => {
                         state={{ article: leadNews }}
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] px-5 py-2.5 text-xs font-semibold text-[#05070B] hover:bg-[#E6C25A] transition-colors"
                       >
-                        Read Full Briefing <ArrowRight className="h-3.5 w-3.5" />
+                        Read briefing <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
-                      <span className="text-xs font-medium text-[#9CA3AF]">IFXTrades Market Desk</span>
+                      <span className="text-xs font-medium text-[#CBD5E1]">IFXTrades Market Desk</span>
                     </div>
                   </article>
 
@@ -713,8 +713,8 @@ export const Home: React.FC = () => {
                           <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E] transition-colors">
                             {item.headline}
                           </h3>
-                          <div className="mt-1 text-xs font-medium text-[#9CA3AF]">
-                            Read scenario brief &rarr;
+                          <div className="mt-1 text-xs font-medium text-[#CBD5E1]">
+                            Read scenario &rarr;
                           </div>
                         </div>
                       </Link>
@@ -729,10 +729,10 @@ export const Home: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="text-base font-semibold text-[#F8FAFC]">
-                        Syncing Live Gold, FX &amp; Central Bank Wire
+                        Syncing gold, FX, and central bank headlines
                       </h3>
                       <p className="mt-0.5 text-sm text-[#D1D5DB]">
-                        Pulling latest verified headlines and real-time cover media from the IFXTrades desk feed.
+                        Loading recent articles and cover images from the desk wire.
                       </p>
                     </div>
                   </div>
@@ -758,24 +758,24 @@ export const Home: React.FC = () => {
         <div className="border-b border-white/[0.10] bg-transparent px-4 py-4 sm:px-8 lg:px-10">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Quick Risk Calculators:
+              <span className="mr-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#CBD5E1]">
+                Risk Calculators:
               </span>
               {PAIR_CALCULATOR_LINKS.map((lnk) => (
                 <Link
                   key={lnk.to}
                   to={lnk.to}
-                  className="rounded-lg border border-white/15 bg-[#0D121D] px-3 py-1.5 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
+                  className="rounded-lg border border-white/15 bg-[#0D121D] px-3 py-1.5 font-mono text-xs font-semibold text-[#E2E8F0] transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
                 >
                   {lnk.label}
                 </Link>
               ))}
             </div>
             <div className="flex items-center gap-4 font-mono text-xs font-semibold">
-              <Link to="/community" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#D4AF37]">
-                <MessageSquare className="h-3.5 w-3.5" /> Community Desk
+              <Link to="/community" className="inline-flex items-center gap-1.5 text-[#D1D5DB] hover:text-[#D4AF37]">
+                <MessageSquare className="h-3.5 w-3.5" /> Community
               </Link>
-              <Link to="/webinars" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-[#D4AF37]">
+              <Link to="/webinars" className="inline-flex items-center gap-1.5 text-[#D1D5DB] hover:text-[#D4AF37]">
                 <Video className="h-3.5 w-3.5" /> Webinars
               </Link>
             </div>
@@ -794,19 +794,19 @@ export const Home: React.FC = () => {
         </Suspense>
 
         {/* =====================================================================
-            SECTION 6: RESEARCH & ACADEMY PLAYBOOKS
+            SECTION 6: COURSES & PLAYBOOKS
            ===================================================================== */}
         <section className="border-b border-white/[0.08] bg-[#0B101B]/55 px-4 py-14 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-[1440px] space-y-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
-                Quantitative Courses &amp; Playbooks
+                Trading courses and playbooks
               </h2>
               <Link
                 to="/academy#research-briefs"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D4AF37] hover:text-[#F3DC8E] transition-colors"
               >
-                Open Courses Hub <ArrowRight className="h-4 w-4" />
+                Browse all courses <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
@@ -831,13 +831,13 @@ export const Home: React.FC = () => {
                     <div>
                       <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
                         <span className="font-semibold text-[#38BDF8]">{post.category}</span>
-                        <span className="text-slate-400">{post.reading_time}</span>
+                        <span className="text-[#CBD5E1]">{post.reading_time}</span>
                       </div>
                       <h3 className="mt-2 text-lg font-semibold leading-snug text-white group-hover:text-[#D4AF37]">
                         {post.title}
                       </h3>
                     </div>
-                    <div className="mt-3 flex items-center justify-between font-mono text-xs text-slate-400">
+                    <div className="mt-3 flex items-center justify-between font-mono text-xs text-[#CBD5E1]">
                       <span>{post.author}</span>
                       <span className="inline-flex items-center gap-1 text-[#D4AF37]">
                         Read <BookOpen className="h-3.5 w-3.5" />
@@ -857,10 +857,10 @@ export const Home: React.FC = () => {
           <div className="mx-auto grid max-w-[1440px] gap-10 lg:grid-cols-[0.9fr_1.1fr]">
             <div className="space-y-4">
               <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
-                Custom MQL4, MQL5, Python &amp; Pine systems.
+                Custom MQL4, MQL5, Python, and Pine software
               </h2>
               <p className="text-sm leading-6 text-[#D1D5DB]">
-                Explicit rule engineering built to your exact execution constraints, delivered with documented source code.
+                We code your entry, sizing, and risk rules for your broker environment and hand over documented source files.
               </p>
 
               <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
@@ -870,8 +870,8 @@ export const Home: React.FC = () => {
                       {step.n}
                     </span>
                     <div className="text-sm">
-                      <span className="font-semibold text-[#F8FAFC]">{step.title}</span>
-                      <span className="text-[#D1D5DB]"> — {step.detail}</span>
+                      <span className="font-semibold text-[#F8FAFC]">{step.title}: </span>
+                      <span className="text-[#D1D5DB]">{step.detail}</span>
                     </div>
                   </div>
                 ))}

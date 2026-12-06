@@ -16307,14 +16307,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-CbenjZKb.js"></script>
+    <script type="module" crossorigin src="/assets/index-CGhx5dlN.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-LNslds0-.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-VL5idI9G.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-pVTYRsM_.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-D83Ejiht.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r

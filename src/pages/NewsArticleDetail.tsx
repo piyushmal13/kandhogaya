@@ -439,7 +439,7 @@ export const NewsArticleDetail: React.FC = () => {
       }),
       breadcrumbSchema([
         { name: "Home", path: "/" },
-        { name: "Market Intelligence", path: "/intelligence" },
+        { name: "Markets", path: "/intelligence" },
         { name: article.headline.slice(0, 60), path: `/intelligence/${article.seoSlug || id}` },
       ]),
     ];
@@ -464,7 +464,7 @@ export const NewsArticleDetail: React.FC = () => {
       <div className="min-h-screen bg-[#06080D] pt-8 pb-20 text-[#F8FAFC]">
         <PageMeta
           title="Loading Market Briefing | IFXTrades"
-          description="Loading market intelligence briefing from the IFXTrades Market Desk."
+          description="Loading market briefing from the IFXTrades research desk."
           path={`/intelligence/${id}`}
         />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -483,21 +483,21 @@ export const NewsArticleDetail: React.FC = () => {
     return (
       <div className="min-h-screen bg-[#06080D] pt-12 pb-20 text-[#F8FAFC]">
         <PageMeta
-          title="Briefing Unavailable | IFXTrades"
+          title="Briefing Not Found | IFXTrades"
           description="This market briefing could not be found."
           path={`/intelligence/${id}`}
           robots="noindex,follow"
         />
         <div className="mx-auto max-w-2xl px-4 text-center">
-          <h1 className="text-2xl font-bold text-[#F8FAFC]">Market Briefing Unavailable</h1>
+          <h1 className="text-2xl font-bold text-[#F8FAFC]">Briefing Not Found</h1>
           <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
-            The requested briefing may have expired from the active wire cache. Return to the live market intelligence feed to browse current releases.
+            This market briefing may have expired or moved. Go back to Markets to read the latest updates.
           </p>
           <Link
             to="/intelligence"
             className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
           >
-            <ArrowLeft className="h-4 w-4" /> Return to Market Wire
+            <ArrowLeft className="h-4 w-4" /> Back to Markets
           </Link>
         </div>
       </div>
@@ -524,7 +524,7 @@ export const NewsArticleDetail: React.FC = () => {
               to="/intelligence"
               className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Market Wire
+              <ArrowLeft className="h-3.5 w-3.5" /> Markets
             </Link>
           </div>
 
@@ -544,13 +544,13 @@ export const NewsArticleDetail: React.FC = () => {
                   </span>
                   <span> | </span>
                   <span className={article.impact === "HIGH" ? "text-rose-400 font-semibold" : "text-slate-300"}>
-                    {article.impact} Volatility
+                    {article.impact} Impact
                   </span>
                   {article.bias !== "NEUTRAL" && (
                     <>
                       <span> | </span>
                       <span className={article.bias === "BULLISH" ? "text-emerald-400" : "text-rose-400"}>
-                        {article.bias} Skew
+                        {article.bias} Bias
                       </span>
                     </>
                   )}
@@ -633,7 +633,7 @@ export const NewsArticleDetail: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                     <span className="inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#D4AF37]">
                       <BookOpen className="h-3.5 w-3.5" />
-                      {article.wordCount && article.wordCount >= 900 ? "Full Institutional Research Briefing" : "Market Desk Briefing"}
+                      {article.wordCount && article.wordCount >= 900 ? "Full Research Briefing" : "Market Briefing"}
                     </span>
                     <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
                       {article.wordCount && article.wordCount >= 900 && (
@@ -676,21 +676,21 @@ export const NewsArticleDetail: React.FC = () => {
                     </section>
                   )}
 
-                  {/* Key Desk Takeaways */}
+                  {/* Trading Notes & Risk Checklist */}
                   <div className="rounded-xl border border-white/10 bg-[#06080D]/80 p-4 space-y-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                      Desk Implications &amp; Risk Checklist
+                      Trading Notes &amp; Risk Checklist
                     </div>
                     <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
                       {/BTC|ETH|SOL|XRP|BNB|CRYPTO|BITCOIN|ETHEREUM|SOLANA/i.test(`${article.category} ${article.headline} ${chartSymbol}`) ? (
                         <>
-                          <li>Track perpetual funding rates and {primaryCurrency} open-interest liquidation bands before entering leveraged trades.</li>
-                          <li>Verify isolated margin buffer and fee impact around volatile funding intervals.</li>
+                          <li>Check perpetual funding rates and {primaryCurrency} liquidation clusters before opening leveraged positions.</li>
+                          <li>Keep enough isolated margin buffer and account for trading fees around funding resets.</li>
                         </>
                       ) : (
                         <>
-                          <li>Watch {primaryCurrency} liquidity around London/NY session overlaps for headline follow-through.</li>
-                          <li>Size lots strictly against ATR stop distance and cap per-trade equity exposure ahead of scheduled data releases.</li>
+                          <li>Watch {primaryCurrency} liquidity around the London and New York session overlap for follow-through.</li>
+                          <li>Size positions from your ATR stop distance and cap risk per trade ahead of scheduled data releases.</li>
                         </>
                       )}
                     </ul>
@@ -707,7 +707,7 @@ export const NewsArticleDetail: React.FC = () => {
                 <footer className="space-y-3 rounded-2xl border border-white/10 bg-[#0D121D] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-[10px] text-slate-400">
-                      Editorial Desk: IFXTrades Market Research
+                      Published by IFXTrades Research Desk
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
@@ -736,7 +736,7 @@ export const NewsArticleDetail: React.FC = () => {
                       to="/journal"
                       className="rounded-lg border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-3 py-1.5 font-mono text-[10px] font-semibold text-[#D4AF37] hover:bg-[#D4AF37]/20"
                     >
-                      Log Setup in Tradebook Pro ($10/mo)
+                      Log Trade in Tradebook ($10/mo)
                     </Link>
                   </div>
                   <p className="border-t border-white/10 pt-3 text-[11px] leading-relaxed text-slate-400">
@@ -758,7 +758,7 @@ export const NewsArticleDetail: React.FC = () => {
                 {relatedStories.length > 0 && (
                   <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5">
                     <h3 className="mb-4 border-b border-white/10 pb-3 text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
-                      Latest Desk Briefings
+                      Recent Market Briefings
                     </h3>
                     <div className="divide-y divide-white/5">
                       {relatedStories.map((story) => (
@@ -784,19 +784,19 @@ export const NewsArticleDetail: React.FC = () => {
                 {/* Strategy Risk Auditor Callout */}
                 <div className="fi-terminal-card rounded-2xl border border-[#38BDF8]/30 bg-[#0D121D] p-5">
                   <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                    <ShieldCheck className="h-4 w-4" /> Automated Risk Guard
+                    <ShieldCheck className="h-4 w-4" /> Strategy Risk Check
                   </div>
                   <h3 className="mt-2.5 text-base font-bold text-[#F8FAFC]">
-                    Protect Strategies Ahead of Releases
+                    Check Your Strategy Before Major Releases
                   </h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
-                    Audit your MQL5 or Pine Script rules for drawdown caps (&lt;4.5%) and high-impact news pause windows.
+                    Scan MQL5 or Pine Script code for 4.5% drawdown limits and high-impact news pause filters.
                   </p>
                   <Link
                     to="/auditor"
                     className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#F8FAFC]"
                   >
-                    <Zap className="h-3.5 w-3.5" /> Run Strategy Audit <ArrowRight className="h-3.5 w-3.5" />
+                    <Zap className="h-3.5 w-3.5" /> Check Strategy Risk <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>
@@ -834,7 +834,7 @@ function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success) {
         setStatus("done");
-        setFeedback(`Subscribed for ${primarySymbol} & daily macro desk briefings.`);
+        setFeedback(`Subscribed for ${primarySymbol} and daily market briefings.`);
         setEmail("");
       } else {
         setStatus("error");
@@ -851,10 +851,10 @@ function InlineArticleSubscribe({ primarySymbol }: { primarySymbol: string }) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
-            Daily Morning Brief &amp; Catalyst Alerts — Free
+            Free Daily Morning Brief &amp; Catalyst Alerts
           </div>
           <p className="mt-1 text-xs text-[#CBD5E1]">
-            Receive institutional {primarySymbol}, Gold, and central bank scenario levels before London &amp; NY open.
+            Get {primarySymbol}, Gold, and central bank levels in your inbox before London and New York open.
           </p>
         </div>
         {status === "done" ? (

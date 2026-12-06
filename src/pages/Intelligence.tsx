@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Archive,
@@ -7,14 +7,17 @@ import {
   Clock,
   Filter,
   Flame,
+  Minus,
   Newspaper,
+  RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   TrendingDown,
   TrendingUp,
-  Minus,
   Volume2,
   VolumeX,
+  X,
   Zap,
 } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
@@ -26,17 +29,31 @@ import { getAttribution } from "../lib/attribution";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 
 function buildNewsOgFallback(
-  _headline: string,
+  headline: string,
   category: string,
-  _symbol = "MACRO",
-  _source = "IFXTrades Desk"
 ): string {
-  return getCategoryCoverImage(category, _headline);
+  return getCategoryCoverImage(category, headline);
 }
 
-export type NewsCategory = | "gold" | "majors" | "indices" | "commodities" | "crypto" | "central_banks" | "macro" | "regulation";
+export type NewsCategory =
+  | "gold"
+  | "majors"
+  | "indices"
+  | "commodities"
+  | "crypto"
+  | "central_banks"
+  | "macro"
+  | "regulation";
 
-export type CategoryFilter = | "all" | "majors" | "gold" | "indices" | "commodities" | "crypto" | "central_banks" | "high_impact";
+export type CategoryFilter =
+  | "all"
+  | "majors"
+  | "gold"
+  | "indices"
+  | "commodities"
+  | "crypto"
+  | "central_banks"
+  | "high_impact";
 
 export interface MacroNewsArticle {
   id: string;
@@ -111,8 +128,6 @@ function normalizeImageUrl(
   raw: string | undefined,
   category: NewsCategory,
   headline: string,
-  _primarySymbol: string,
-  _source: string
 ): string {
   if (
     raw &&
@@ -164,7 +179,9 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
   const fullBody = readString(raw, ["fullBody", "full_body", "content", "body"]);
   const summary = readString(raw, ["summary", "description", "editorial_summary"], headline);
   const rawImage = readString(raw, ["imageUrl", "image_url", "thumbnailUrl", "thumbnail_url", "coverImage"]);
-  const primarySymbol = readString(raw, ["primarySymbol", "primary_symbol"]) || toChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
+  const primarySymbol =
+    readString(raw, ["primarySymbol", "primary_symbol"]) ||
+    toChartSymbol(relatedSymbols[0] || (category === "gold" ? "XAUUSD" : "EURUSD"));
 
   const faqsRaw = Array.isArray(raw.faqs)
     ? raw.faqs.filter(
@@ -172,8 +189,18 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
           isRecord(f) && typeof f.question === "string" && typeof f.answer === "string"
       )
     : undefined;
-  const wordCount = typeof raw.wordCount === "number" ? raw.wordCount : typeof raw.word_count === "number" ? raw.word_count : undefined;
-  const qualityScore = typeof raw.qualityScore === "number" ? raw.qualityScore : typeof raw.quality_score === "number" ? raw.quality_score : undefined;
+  const wordCount =
+    typeof raw.wordCount === "number"
+      ? raw.wordCount
+      : typeof raw.word_count === "number"
+      ? raw.word_count
+      : undefined;
+  const qualityScore =
+    typeof raw.qualityScore === "number"
+      ? raw.qualityScore
+      : typeof raw.quality_score === "number"
+      ? raw.quality_score
+      : undefined;
   const seoSlug = readString(raw, ["seoSlug", "seo_slug", "slug"]) || undefined;
 
   const sourceName = "IFXTrades Market Desk";
@@ -188,7 +215,7 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
     impact,
     source: sourceName,
     sourceUrl: readString(raw, ["sourceUrl", "source_url", "url"]) || undefined,
-    imageUrl: normalizeImageUrl(rawImage, category, headline, primarySymbol, sourceName),
+    imageUrl: normalizeImageUrl(rawImage, category, headline),
     imageAttribution: readString(raw, ["imageAttribution", "image_attribution", "photoCredit"]) || undefined,
     timestamp: readString(raw, ["timestamp", "published_at", "created_at"], new Date().toISOString()),
     relatedSymbols,
@@ -198,6 +225,95 @@ function normalizeNewsItem(raw: unknown, index: number): MacroNewsArticle | null
     wordCount,
     qualityScore,
   };
+}
+
+function buildFallbackDeskBriefings(): MacroNewsArticle[] {
+  const mdxRows = getAllMdxBlogs().map((b, idx) => {
+    const inferredCat = b.tags.some((t) => /xau|gold/i.test(t))
+      ? "gold"
+      : b.tags.some((t) => /fomc|fed|macro/i.test(t))
+      ? "central_banks"
+      : b.tags.some((t) => /ecn|spread|fx/i.test(t))
+      ? "majors"
+      : b.tags.some((t) => /btc|crypto/i.test(t))
+      ? "crypto"
+      : b.category || "macro";
+
+    return normalizeNewsItem(
+      {
+        id: b.slug,
+        seoSlug: b.slug,
+        headline: b.title,
+        summary: b.subtitle || b.excerpt || b.title,
+        fullBody: b.body,
+        category: inferredCat,
+        impact: idx < 2 ? "HIGH" : "MEDIUM",
+        source: "IFXTrades Market Desk",
+        imageUrl: b.image_url,
+        timestamp: b.published_at || new Date().toISOString(),
+        relatedSymbols: b.tags.length > 0 ? b.tags : ["XAUUSD", "EURUSD"],
+        bias: "NEUTRAL",
+        wordCount: b.body ? b.body.split(/\s+/).length : 850,
+      },
+      idx
+    );
+  });
+
+  const curatedDeskSeeds: Array<Record<string, unknown>> = [
+    {
+      id: "desk-xau-real-yields",
+      headline: "Spot Gold (XAU/USD) Liquidity Regimes Around Real Yield Repricing",
+      summary:
+        "Institutional desk scenarios examining US 10Y TIPS real yields, London AM/PM fixing depth, and volatility-normalized stop sizing on XAU/USD.",
+      category: "gold",
+      impact: "HIGH",
+      relatedSymbols: ["XAUUSD", "DXY", "US10Y"],
+      primarySymbol: "XAUUSD",
+      bias: "NEUTRAL",
+      timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+      wordCount: 920,
+    },
+    {
+      id: "desk-g10-rate-path",
+      headline: "G10 Central Bank Policy Divergence: FOMC, ECB & BoJ Rate Expectations",
+      summary:
+        "Mapping front-end OIS swap pricing against EUR/USD and USD/JPY cross-currency basis ahead of scheduled rate decisions.",
+      category: "central_banks",
+      impact: "HIGH",
+      relatedSymbols: ["EURUSD", "USDJPY", "GBPUSD"],
+      primarySymbol: "EURUSD",
+      bias: "NEUTRAL",
+      timestamp: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+      wordCount: 980,
+    },
+    {
+      id: "desk-indices-vol-regime",
+      headline: "US Cash Open Index Liquidity & Volatility Clustering Across SPX & NAS100",
+      summary:
+        "Empirical breakdown of 15-minute opening range expansion, macro release sensitivity, and intraday drawdown guardrails for index futures.",
+      category: "indices",
+      impact: "MEDIUM",
+      relatedSymbols: ["SPX", "NAS100", "VIX"],
+      primarySymbol: "SPX",
+      bias: "NEUTRAL",
+      timestamp: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
+      wordCount: 740,
+    },
+  ];
+
+  const curatedNormalized = curatedDeskSeeds
+    .map((seed, idx) => normalizeNewsItem(seed, 100 + idx))
+    .filter((item): item is MacroNewsArticle => item !== null);
+
+  const validMdx = mdxRows.filter((item): item is MacroNewsArticle => item !== null);
+  const seen = new Set<string>();
+  const combined: MacroNewsArticle[] = [];
+  for (const item of [...validMdx, ...curatedNormalized]) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    combined.push(item);
+  }
+  return combined;
 }
 
 function formatRelativeOrDate(value: string): string {
@@ -239,7 +355,9 @@ function getLiveGlobalSessionStatus(): { label: string; highlight: boolean } {
 
 function playSquawkAlertTone() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     [880, 1174.66].forEach((freq, i) => {
@@ -262,7 +380,7 @@ function playSquawkAlertTone() {
 export const Intelligence: React.FC = () => {
   const [news, setNews] = useState<MacroNewsArticle[]>([]);
   const [squawkEnabled, setSquawkEnabled] = useState<boolean>(false);
-  const lastAlertIdRef = React.useRef<string | null>(null);
+  const lastAlertIdRef = useRef<string | null>(null);
   const sessionStatus = useMemo(() => getLiveGlobalSessionStatus(), []);
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
   const [windowMode, setWindowMode] = useState<"all" | "latest" | "archive">("all");
@@ -273,8 +391,33 @@ export const Intelligence: React.FC = () => {
   const [archiveTotal, setArchiveTotal] = useState<number>(0);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-
+  const [usingFallbackArchive, setUsingFallbackArchive] = useState<boolean>(false);
   const [upcomingEvents, setUpcomingEvents] = useState<UpcomingCalendarRelease[]>([]);
+
+  const fallbackBriefings = useMemo(() => buildFallbackDeskBriefings(), []);
+
+  const resetAllFilters = useCallback(() => {
+    setActiveFilter("all");
+    setWindowMode("all");
+    setSearchInput("");
+    setSearchQuery("");
+  }, []);
+
+  const filterFallbackPool = useCallback(
+    (cat: CategoryFilter, q: string) => {
+      const queryLower = q.trim().toLowerCase();
+      return fallbackBriefings.filter((item) => {
+        if (cat === "high_impact" && item.impact !== "HIGH") return false;
+        if (cat !== "all" && cat !== "high_impact" && item.category !== cat) return false;
+        if (queryLower) {
+          const hay = `${item.headline} ${item.summary} ${item.category} ${item.relatedSymbols.join(" ")}`.toLowerCase();
+          return hay.includes(queryLower);
+        }
+        return true;
+      });
+    },
+    [fallbackBriefings]
+  );
 
   const fetchNews = useCallback(
     async (
@@ -318,26 +461,10 @@ export const Intelligence: React.FC = () => {
           .filter((item): item is MacroNewsArticle => item !== null);
 
         if (normalized.length === 0 && !append && cat === "all" && !q.trim()) {
-          const mdxSeed = getAllMdxBlogs()
-            .map((b, idx) =>
-              normalizeNewsItem(
-                {
-                  id: b.slug,
-                  headline: b.title,
-                  summary: b.excerpt || b.subtitle || b.title,
-                  category: b.category || "macro",
-                  impact: "HIGH",
-                  source: b.author || "IFXTrades Desk",
-                  imageUrl: b.image_url,
-                  timestamp: b.published_at || new Date().toISOString(),
-                },
-                idx
-              )
-            )
-            .filter((item): item is MacroNewsArticle => item !== null);
-          setNews(mdxSeed);
-          setArchiveTotal(mdxSeed.length);
+          setNews(fallbackBriefings);
+          setArchiveTotal(fallbackBriefings.length);
           setHasMoreArchive(false);
+          setUsingFallbackArchive(true);
           return;
         }
 
@@ -345,6 +472,7 @@ export const Intelligence: React.FC = () => {
         setHasMoreArchive(Boolean(metaObj.hasMore));
         setArchiveTotal(typeof metaObj.total === "number" ? metaObj.total : normalized.length);
         setOffset(pageOffset + normalized.length);
+        setUsingFallbackArchive(false);
 
         setNews((prev) => {
           if (!append) return normalized;
@@ -353,32 +481,18 @@ export const Intelligence: React.FC = () => {
         });
       } catch {
         if (!append) {
-          const mdxSeed = getAllMdxBlogs()
-            .map((b, idx) =>
-              normalizeNewsItem(
-                {
-                  id: b.slug,
-                  headline: b.title,
-                  summary: b.excerpt || b.subtitle || b.title,
-                  category: b.category || "macro",
-                  impact: "HIGH",
-                  source: b.author || "IFXTrades Desk",
-                  imageUrl: b.image_url,
-                  timestamp: b.published_at || new Date().toISOString(),
-                },
-                idx
-              )
-            )
-            .filter((item): item is MacroNewsArticle => item !== null);
-          setNews(mdxSeed);
-          setArchiveTotal(mdxSeed.length);
+          const matchedFallback = filterFallbackPool(cat, q);
+          setNews(matchedFallback);
+          setArchiveTotal(matchedFallback.length);
+          setHasMoreArchive(false);
+          setUsingFallbackArchive(true);
         }
       } finally {
         setIsLoading(false);
         setLoadingMore(false);
       }
     },
-    []
+    [fallbackBriefings, filterFallbackPool]
   );
 
   const fetchCalendarPreview = useCallback(async () => {
@@ -430,7 +544,9 @@ export const Intelligence: React.FC = () => {
         .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
 
       const prioritized = upcoming.filter((ev) => ev.impact === "high");
-      const previewList = (prioritized.length > 0 ? prioritized : upcoming.length > 0 ? upcoming : normalized).slice(0, 5);
+      const previewList = (
+        prioritized.length > 0 ? prioritized : upcoming.length > 0 ? upcoming : normalized
+      ).slice(0, 5);
       setUpcomingEvents(previewList);
     } catch {
       setUpcomingEvents([]);
@@ -471,27 +587,28 @@ export const Intelligence: React.FC = () => {
   }, [squawkEnabled, activeFilter, windowMode, searchQuery, fetchNews]);
 
   const filteredNews = news;
-
   const leadStory = filteredNews[0] || null;
   const streamItems = filteredNews.length > 1 ? filteredNews.slice(1) : [];
+  const activeTabLabel = CATEGORY_TABS.find((t) => t.id === activeFilter)?.label || "All Coverage";
+  const hasNarrowFilter = activeFilter !== "all" || windowMode !== "all" || searchQuery.trim().length > 0;
 
   const renderImpactBadge = (impact: MacroNewsArticle["impact"]) => {
     if (impact === "HIGH") {
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-rose-300">
-          <Flame className="h-3 w-3" /> High Impact
+        <span className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-300">
+          <Flame className="h-3 w-3" aria-hidden="true" /> High Impact
         </span>
       );
     }
     if (impact === "MEDIUM") {
       return (
-        <span className="inline-flex items-center rounded border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
-          Medium
+        <span className="inline-flex items-center rounded-md border border-amber-500/35 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+          Medium Impact
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center rounded border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+      <span className="inline-flex items-center rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
         Desk Brief
       </span>
     );
@@ -500,21 +617,21 @@ export const Intelligence: React.FC = () => {
   const renderBiasBadge = (bias: MacroNewsArticle["bias"]) => {
     if (bias === "BULLISH") {
       return (
-        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#10B981]">
-          <TrendingUp className="h-3.5 w-3.5" /> Bullish
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#10B981]">
+          <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Bullish
         </span>
       );
     }
     if (bias === "BEARISH") {
       return (
-        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-rose-400">
-          <TrendingDown className="h-3.5 w-3.5" /> Bearish
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-400">
+          <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" /> Bearish
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#CBD5E1]">
-        <Minus className="h-3.5 w-3.5" /> Neutral
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D1D5DB]">
+        <Minus className="h-3.5 w-3.5 text-[#9CA3AF]" aria-hidden="true" /> Neutral
       </span>
     );
   };
@@ -534,145 +651,222 @@ export const Intelligence: React.FC = () => {
         ]}
       />
 
-      <div className="min-h-screen bg-transparent pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#05070B] pb-20 text-[#F8FAFC] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC]">
         <PageHero
           eyebrow="Markets & Macro Desk"
           title="Market Intelligence"
           accentTitle="Desk"
           description="Real-time Gold (XAU/USD), FX, commodities & central bank research briefings with Desk Scenario Levels."
+          badge={
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                sessionStatus.highlight
+                  ? "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]"
+                  : "border-white/[0.12] bg-[#0B101B] text-[#D1D5DB]"
+              }`}
+            >
+              {sessionStatus.label}
+            </span>
+          }
+          actions={
+            <button
+              type="button"
+              onClick={() => {
+                const next = !squawkEnabled;
+                setSquawkEnabled(next);
+                if (next) {
+                  playSquawkAlertTone();
+                  if (news[0]?.id) lastAlertIdRef.current = news[0].id;
+                }
+              }}
+              aria-pressed={squawkEnabled}
+              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-wider transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                squawkEnabled
+                  ? "border-[#D4AF37] bg-[#D4AF37] text-[#05070B]"
+                  : "border-white/[0.14] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+              }`}
+              title="Audible alert chime when a new high-impact breaking wire headline arrives"
+            >
+              {squawkEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>Squawk {squawkEnabled ? "ON" : "OFF"}</span>
+            </button>
+          }
           bottomSlot={
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                <span className="mr-1 inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
-                  <Filter className="h-3.5 w-3.5" /> Desk:
-                </span>
-                {CATEGORY_TABS.map((tab) => {
-                  const isActive = activeFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveFilter(tab.id)}
-                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                        isActive
-                          ? "bg-[#D4AF37] font-bold text-[#06080D] shadow-sm shadow-[#D4AF37]/20"
-                          : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  {([
-                    { id: "all", label: "All Saved News" },
-                    { id: "latest", label: "Latest (12h)" },
-                    { id: "archive", label: "Historical Archive" },
-                  ] as const).map((w) => {
-                    const activeWin = windowMode === w.id;
-                    return (
-                      <button
-                        key={w.id}
-                        type="button"
-                        onClick={() => setWindowMode(w.id)}
-                        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 font-mono text-xs font-semibold transition cursor-pointer ${
-                          activeWin
-                            ? "border border-[#D4AF37] bg-[#D4AF37] text-[#06080D] font-bold shadow-sm"
-                            : "border border-white/15 bg-[#0D121D] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
-                        }`}
-                      >
-                        <Archive className="h-3.5 w-3.5" /> {w.label}
-                      </button>
-                    );
-                  })}
-                  <span className="ml-1 font-mono text-[11px] text-[#94A3B8]">
-                    {archiveTotal} indexed brief{archiveTotal === 1 ? "" : "s"}
-                  </span>
-                  <span
-                    className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${
-                      sessionStatus.highlight
-                        ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                        : "border-white/15 bg-white/5 text-slate-300"
-                    }`}
-                  >
-                    {sessionStatus.label}
-                  </span>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Asset Coverage Filter">
+              <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                <Filter className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                Desk:
+              </span>
+              {CATEGORY_TABS.map((tab) => {
+                const isActive = activeFilter === tab.id;
+                return (
                   <button
+                    key={tab.id}
                     type="button"
-                    onClick={() => {
-                      const next = !squawkEnabled;
-                      setSquawkEnabled(next);
-                      if (next) {
-                        playSquawkAlertTone();
-                        if (news[0]?.id) lastAlertIdRef.current = news[0].id;
-                      }
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[10px] font-bold transition cursor-pointer ${
-                      squawkEnabled
-                        ? "border-[#D4AF37]/50 bg-[#D4AF37]/15 text-[#D4AF37]"
-                        : "border-white/15 bg-[#0D121D] text-slate-300 hover:border-[#D4AF37]/40"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveFilter(tab.id)}
+                    className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                      isActive
+                        ? "bg-[#D4AF37] font-bold text-[#05070B] shadow-sm shadow-[#D4AF37]/25"
+                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
                     }`}
-                    title="Audible alert chime when a new high-impact breaking wire headline arrives"
                   >
-                    {squawkEnabled ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
-                    Squawk {squawkEnabled ? "ON" : "OFF"}
+                    {tab.label}
                   </button>
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setSearchQuery(searchInput.trim());
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <div className="relative flex-1 sm:w-64">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
-                    <input
-                      type="text"
-                      value={searchInput}
-                      onChange={(e) => setSearchInput(e.target.value)}
-                      placeholder="Search archive: XAUUSD, FOMC, CPI..."
-                      className="h-9 w-full rounded-lg border border-white/15 bg-[#0D121D] pr-3 pl-8 text-xs text-white placeholder:text-[#94A3B8] focus:border-[#D4AF37] focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="h-9 shrink-0 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-4 font-mono text-xs font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] transition cursor-pointer"
-                  >
-                    Filter
-                  </button>
-                </form>
-              </div>
+                );
+              })}
             </div>
           }
         />
 
-        {/* Main 2/3 News + 1/3 Investing.com Rail */}
+        {/* Sticky Clean Search & Window Control Strip */}
+        <div className="sticky top-[96px] z-20 border-b border-white/[0.08] bg-[#05070B]/95 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div className="flex flex-wrap items-center gap-2">
+              {([
+                { id: "all", label: "All Coverage" },
+                { id: "latest", label: "Latest (12h)" },
+                { id: "archive", label: "Historical Archive" },
+              ] as const).map((w) => {
+                const activeWin = windowMode === w.id;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    aria-pressed={activeWin}
+                    onClick={() => setWindowMode(w.id)}
+                    className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                      activeWin
+                        ? "border border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B]"
+                        : "border border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                    }`}
+                  >
+                    <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{w.label}</span>
+                  </button>
+                );
+              })}
+
+              <span className="ml-1 font-mono text-xs text-[#9CA3AF] tabular-nums">
+                {archiveTotal} indexed brief{archiveTotal === 1 ? "" : "s"}
+              </span>
+
+              {usingFallbackArchive && (
+                <button
+                  type="button"
+                  onClick={() => void fetchNews(activeFilter, windowMode, searchQuery, 0, false)}
+                  className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 text-[11px] font-semibold text-[#38BDF8] transition hover:border-[#38BDF8]/60"
+                >
+                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  <span>Desk Archive · Retry Live</span>
+                </button>
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setSearchQuery(searchInput.trim());
+              }}
+              className="flex w-full items-center gap-2 lg:w-auto"
+            >
+              <div className="relative flex-1 sm:w-72">
+                <label htmlFor="intel-archive-search" className="sr-only">
+                  Search market briefings
+                </label>
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]"
+                  aria-hidden="true"
+                />
+                <input
+                  id="intel-archive-search"
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSearchInput(val);
+                    if (val === "" && searchQuery !== "") {
+                      setSearchQuery("");
+                    }
+                  }}
+                  placeholder="Search XAUUSD, FOMC, CPI, EURUSD..."
+                  className="min-h-[38px] w-full rounded-xl border border-white/[0.12] bg-[#0B101B] pr-8 pl-9 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput("");
+                      setSearchQuery("");
+                    }}
+                    aria-label="Clear search query"
+                    className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] hover:text-[#F8FAFC]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                className="min-h-[38px] shrink-0 cursor-pointer rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-4 text-xs font-bold uppercase tracking-wider text-[#E6C25A] transition hover:bg-[#D4AF37] hover:text-[#05070B] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+              >
+                Filter
+              </button>
+              {hasNarrowFilter && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  title="Reset all filters"
+                  className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B101B] px-3 text-xs font-semibold text-[#D1D5DB] transition hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+              )}
+            </form>
+          </div>
+        </div>
+
+        {/* Main 2/3 News + 1/3 Macro Rail */}
         <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left 2/3 Column */}
             <div className="space-y-6 lg:col-span-8">
-              {/* Hero Lead Breaking Story */}
+              {/* Loading Skeleton State */}
               {isLoading && !leadStory ? (
-                <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0D121D] p-6">
-                  <div className="aspect-video w-full animate-pulse rounded-xl bg-white/5" />
-                  <div className="mt-5 h-7 w-3/4 animate-pulse rounded bg-white/5" />
-                  <div className="mt-3 h-4 w-full animate-pulse rounded bg-white/5" />
+                <div className="space-y-6" aria-busy="true" aria-label="Loading market briefings">
+                  <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6">
+                    <div className="aspect-video w-full animate-pulse rounded-xl bg-[#131C2E]" />
+                    <div className="mt-5 h-7 w-3/4 animate-pulse rounded-lg bg-[#131C2E]" />
+                    <div className="mt-3 h-4 w-full animate-pulse rounded bg-[#131C2E]" />
+                    <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-[#131C2E]" />
+                  </div>
+                  {[1, 2, 3].map((rowKey) => (
+                    <div
+                      key={rowKey}
+                      className="flex flex-col gap-5 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 sm:flex-row"
+                    >
+                      <div className="aspect-video w-full shrink-0 animate-pulse rounded-xl bg-[#131C2E] sm:w-56" />
+                      <div className="flex-1 space-y-3">
+                        <div className="h-4 w-1/3 animate-pulse rounded bg-[#131C2E]" />
+                        <div className="h-6 w-5/6 animate-pulse rounded bg-[#131C2E]" />
+                        <div className="h-4 w-full animate-pulse rounded bg-[#131C2E]" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : leadStory ? (
-                <article
-                  className="group overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0E1628] shadow-xl transition hover:border-[#D4AF37]/55"
-                >
+                <article className="group scroll-mt-40 overflow-hidden rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] shadow-2xl transition hover:border-[#D4AF37]/55">
                   <Link
                     to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
                     state={{ article: leadStory }}
-                    className="block"
+                    className="block focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
                   >
-                    <div className="relative aspect-video w-full overflow-hidden bg-[#06080D]">
+                    <div className="relative aspect-video w-full overflow-hidden bg-[#05070B]">
                       <img
                         src={leadStory.imageUrl}
                         alt={leadStory.headline}
@@ -680,21 +874,15 @@ export const Intelligence: React.FC = () => {
                         decoding="async"
                         fetchPriority="high"
                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
-                        
                         onError={(e) => {
                           const target = e.currentTarget;
                           target.onerror = null;
-                          target.src = buildNewsOgFallback(
-                            leadStory.headline,
-                            leadStory.category,
-                            leadStory.primarySymbol,
-                            leadStory.source
-                          );
+                          target.src = buildNewsOgFallback(leadStory.headline, leadStory.category);
                         }}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0D121D] via-[#0D121D]/30 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B101B] via-[#0B101B]/35 to-transparent" />
                       <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-[#D4AF37] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#06080D]">
+                        <span className="rounded-md bg-[#D4AF37] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#05070B]">
                           Lead Briefing
                         </span>
                         {renderImpactBadge(leadStory.impact)}
@@ -702,45 +890,51 @@ export const Intelligence: React.FC = () => {
                     </div>
                   </Link>
 
-                  <div className="p-6 sm:p-7">
+                  <div className="p-6 sm:p-8">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5 text-xs">
                         <span className="font-semibold text-[#D4AF37]">IFXTrades Market Desk</span>
-                        <span className="text-slate-600"> | </span>
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-[#38BDF8]">
+                        <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
                           {leadStory.category.replace("_", " ")}
                         </span>
-                        <span className="text-slate-600"> | </span>
-                        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
-                          <Clock className="h-3 w-3" /> {formatRelativeOrDate(leadStory.timestamp)}
+                        <span className="text-[#9CA3AF]" aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#9CA3AF] tabular-nums">
+                          <Clock className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
+                          {formatRelativeOrDate(leadStory.timestamp)}
                         </span>
                       </div>
                       {renderBiasBadge(leadStory.bias)}
                     </div>
 
-                      <Link
-                        to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
-                        state={{ article: leadStory }}
-                        className="block"
-                      >
-                        <h2 className="text-2xl font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37] sm:text-3xl">
-                          {leadStory.headline}
-                        </h2>
-                      </Link>
+                    <Link
+                      to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
+                      state={{ article: leadStory }}
+                      className="block"
+                    >
+                      <h2 className="text-balance text-2xl font-extrabold leading-[1.2] tracking-tight text-[#F8FAFC] transition group-hover:text-[#E6C25A] sm:text-3xl">
+                        {leadStory.headline}
+                      </h2>
+                    </Link>
 
-                      <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1] sm:text-base">
-                        {leadStory.summary}
-                      </p>
+                    <p className="mt-3 max-w-[68ch] text-sm leading-[1.7] text-[#D1D5DB] sm:text-[15.5px]">
+                      {leadStory.summary}
+                    </p>
 
-                      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
-                            state={{ article: leadStory }}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#06080D] transition hover:bg-[#e6c86e]"
-                          >
-                            {leadStory.wordCount && leadStory.wordCount >= 900 ? "Read Full Research Brief" : "Read Briefing"} <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Link
+                          to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
+                          state={{ article: leadStory }}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
+                        >
+                          <span>
+                            {leadStory.wordCount && leadStory.wordCount >= 900
+                              ? "Read Full Research Brief"
+                              : "Read Briefing"}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
                         <ExplainWithAiButton
                           title={leadStory.headline}
                           headline={leadStory.headline}
@@ -759,7 +953,7 @@ export const Intelligence: React.FC = () => {
                         {leadStory.relatedSymbols.slice(0, 4).map((sym) => (
                           <span
                             key={sym}
-                            className="rounded border border-white/10 bg-[#06080D] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#CBD5E1]"
+                            className="rounded-md border border-white/[0.10] bg-[#05070B] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#D1D5DB]"
                           >
                             {sym}
                           </span>
@@ -770,36 +964,28 @@ export const Intelligence: React.FC = () => {
                 </article>
               ) : null}
 
-              {/* News Stream (Open Editorial Rows) */}
+              {/* News Stream (Clean Institutional Editorial Rows) */}
               {streamItems.length > 0 && (
-                <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
+                <div className="space-y-4">
                   {streamItems.map((item, idx) => (
                     <React.Fragment key={item.id}>
-                      <article
-                        className="group py-6"
-                      >
+                      <article className="group rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 transition hover:border-[#D4AF37]/35 sm:p-5">
                         <div className="flex flex-col gap-5 sm:flex-row">
                           <Link
                             to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                             state={{ article: item }}
-                            className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-[#06080D] sm:w-56"
+                            className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#05070B] sm:w-56"
                           >
                             <img
                               src={item.imageUrl}
                               alt={item.headline}
-                              loading="eager"
+                              loading={idx < 3 ? "eager" : "lazy"}
                               decoding="async"
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                              
                               onError={(e) => {
                                 const target = e.currentTarget;
                                 target.onerror = null;
-                                target.src = buildNewsOgFallback(
-                                  item.headline,
-                                  item.category,
-                                  item.primarySymbol,
-                                  item.source
-                                );
+                                target.src = buildNewsOgFallback(item.headline, item.category);
                               }}
                             />
                           </Link>
@@ -809,10 +995,10 @@ export const Intelligence: React.FC = () => {
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                   {renderImpactBadge(item.impact)}
-                                  <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8]">
+                                  <span className="rounded-md border border-white/[0.08] bg-[#05070B] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#38BDF8]">
                                     {item.category.replace("_", " ")}
                                   </span>
-                                  <span className="font-mono text-[11px] text-slate-400">
+                                  <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
                                     {formatRelativeOrDate(item.timestamp)}
                                   </span>
                                 </div>
@@ -824,24 +1010,29 @@ export const Intelligence: React.FC = () => {
                                 state={{ article: item }}
                                 className="block"
                               >
-                                <h3 className="text-lg font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#D4AF37]">
+                                <h3 className="text-lg font-bold leading-[1.3] text-[#F8FAFC] transition group-hover:text-[#E6C25A]">
                                   {item.headline}
                                 </h3>
                               </Link>
 
-                              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#CBD5E1]">
+                              <p className="mt-2 line-clamp-3 text-sm leading-[1.65] text-[#D1D5DB]">
                                 {item.summary}
                               </p>
                             </div>
 
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
                               <div className="flex flex-wrap items-center gap-2.5">
                                 <Link
                                   to={`/intelligence/${encodeURIComponent(item.seoSlug || item.id)}`}
                                   state={{ article: item }}
-                                  className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
+                                  className="inline-flex min-h-[32px] items-center gap-1 text-xs font-bold text-[#D4AF37] hover:text-[#E6C25A] hover:underline"
                                 >
-                                  {item.wordCount && item.wordCount >= 900 ? `Read Full Research Brief (${Math.max(4, Math.ceil(item.wordCount / 220))}m)` : "Read Briefing"} <ArrowRight className="h-3.5 w-3.5" />
+                                  <span>
+                                    {item.wordCount && item.wordCount >= 900
+                                      ? `Read Full Brief (${Math.max(4, Math.ceil(item.wordCount / 220))}m)`
+                                      : "Read Briefing"}
+                                  </span>
+                                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                 </Link>
                                 <ExplainWithAiButton
                                   title={item.headline}
@@ -857,7 +1048,7 @@ export const Intelligence: React.FC = () => {
                                 />
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#9CA3AF]">
                                 <span>IFXTrades Market Desk</span>
                               </div>
                             </div>
@@ -879,86 +1070,168 @@ export const Intelligence: React.FC = () => {
                     type="button"
                     disabled={loadingMore}
                     onClick={() => void fetchNews(activeFilter, windowMode, searchQuery, offset, true)}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#121D34] px-6 py-2.5 font-mono text-xs font-bold text-[#F8FAFC] transition hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#06080D] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#0B101B] px-6 py-2.5 font-mono text-xs font-bold text-[#F8FAFC] tabular-nums transition hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#05070B] disabled:opacity-50"
                   >
-                    <Archive className="h-3.5 w-3.5 text-[#D4AF37]" />
-                    {loadingMore ? "Loading Older Briefings..." : `Load Older Archived Briefings (${news.length} / ${archiveTotal})`}
+                    <Archive className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+                    <span>
+                      {loadingMore
+                        ? "Loading Older Briefings..."
+                        : `Load Older Archived Briefings (${news.length} / ${archiveTotal})`}
+                    </span>
                   </button>
                 </div>
               )}
 
+              {/* Narrow Query / Empty Filter State + Instant Fallback Briefing Showcase */}
               {!isLoading && filteredNews.length === 0 && (
-                <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#0E1628] px-6 py-12 text-center space-y-4">
-                  <Newspaper className="mx-auto h-8 w-8 text-[#D4AF37]" />
-                  <h2 className="text-base sm:text-lg font-bold text-[#F8FAFC]">No briefings match this desk filter right now</h2>
-                  <p className="mx-auto max-w-lg text-sm text-[#CBD5E1]">
-                    Switch to All Coverage or explore the live Economic Calendar and Research Archive while new institutional releases publish.
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                    {activeFilter !== "all" && (
+                <div className="space-y-6">
+                  <div className="space-y-4 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] px-6 py-10 text-center">
+                    <Newspaper className="mx-auto h-8 w-8 text-[#D4AF37]" aria-hidden="true" />
+                    <div className="space-y-1.5">
+                      <h2 className="text-lg font-bold text-[#F8FAFC] sm:text-xl">
+                        No live wire items match{" "}
+                        <span className="text-[#D4AF37]">
+                          {searchQuery ? `“${searchQuery}”` : activeTabLabel}
+                        </span>
+                      </h2>
+                      <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#D1D5DB]">
+                        Reset filters for full institutional coverage, or explore our evergreen desk research briefings directly below while new live wire headlines publish.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                       <button
                         type="button"
-                        onClick={() => setActiveFilter("all")}
-                        className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-5 py-2 text-xs font-bold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-[#06080D] cursor-pointer"
+                        onClick={resetAllFilters}
+                        className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A]"
                       >
-                        Show All Coverage
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Show All Coverage</span>
                       </button>
-                    )}
-                    <Link
-                      to="/calendar"
-                      className="rounded-full bg-[#D4AF37] px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91]"
-                    >
-                      Economic Calendar
-                    </Link>
-                    <Link
-                      to="/blog"
-                      className="rounded-full border border-white/20 bg-[#06080D]/60 px-5 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-white hover:border-[#D4AF37]/50"
-                    >
-                      Research Archive
-                    </Link>
+                      <Link
+                        to="/calendar"
+                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A]"
+                      >
+                        Economic Calendar
+                      </Link>
+                      <Link
+                        to="/blog"
+                        className="inline-flex min-h-[42px] items-center rounded-xl border border-white/[0.14] bg-[#05070B] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A]"
+                      >
+                        Research Archive
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Instant Fallback Briefing Showcase */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#D4AF37]">
+                        Featured Institutional Desk Briefings
+                      </h3>
+                      <span className="text-xs text-[#9CA3AF]">Always Available</span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      {fallbackBriefings.slice(0, 4).map((fb) => (
+                        <article
+                          key={fb.id}
+                          className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] transition hover:border-[#D4AF37]/40"
+                        >
+                          <Link
+                            to={`/intelligence/${encodeURIComponent(fb.seoSlug || fb.id)}`}
+                            state={{ article: fb }}
+                            className="block"
+                          >
+                            <div className="relative aspect-video w-full overflow-hidden bg-[#05070B]">
+                              <img
+                                src={fb.imageUrl}
+                                alt={fb.headline}
+                                loading="lazy"
+                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                onError={(e) => {
+                                  const target = e.currentTarget;
+                                  target.onerror = null;
+                                  target.src = buildNewsOgFallback(fb.headline, fb.category);
+                                }}
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#0B101B] via-transparent to-transparent" />
+                            </div>
+                          </Link>
+                          <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="rounded bg-[#05070B] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#38BDF8]">
+                                  {fb.category.replace("_", " ")}
+                                </span>
+                                {renderImpactBadge(fb.impact)}
+                              </div>
+                              <Link
+                                to={`/intelligence/${encodeURIComponent(fb.seoSlug || fb.id)}`}
+                                state={{ article: fb }}
+                                className="block"
+                              >
+                                <h4 className="text-sm font-bold leading-snug text-[#F8FAFC] transition group-hover:text-[#E6C25A]">
+                                  {fb.headline}
+                                </h4>
+                              </Link>
+                              <p className="line-clamp-2 text-xs leading-relaxed text-[#D1D5DB]">
+                                {fb.summary}
+                              </p>
+                            </div>
+                            <Link
+                              to={`/intelligence/${encodeURIComponent(fb.seoSlug || fb.id)}`}
+                              state={{ article: fb }}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
+                            >
+                              <span>Open Desk Briefing</span>
+                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Right 1/3 Investing.com Rail */}
+            {/* Right 1/3 Macro Rail */}
             <aside className="space-y-6 lg:col-span-4">
               {/* Upcoming High-Impact Releases Preview */}
-              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5">
-                <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+                <div className="mb-4 flex items-center justify-between border-b border-white/[0.08] pb-3">
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-[#D4AF37]" />
+                    <Calendar className="h-4 w-4 text-[#D4AF37]" aria-hidden="true" />
                     <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
                       Upcoming Releases
                     </h2>
                   </div>
-                  <Link to="/calendar" className="font-mono text-[11px] font-semibold text-[#D4AF37] hover:underline">
+                  <Link to="/calendar" className="text-xs font-semibold text-[#D4AF37] hover:text-[#E6C25A] hover:underline">
                     Full Calendar &rarr;
                   </Link>
                 </div>
 
                 {upcomingEvents.length > 0 ? (
-                  <div className="divide-y divide-white/5">
+                  <div className="divide-y divide-white/[0.08]">
                     {upcomingEvents.map((ev) => (
                       <div key={ev.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC]">
+                            <span className="rounded border border-white/[0.10] bg-[#05070B] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#F8FAFC]">
                               {ev.currency}
                             </span>
                             <span
-                              className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
                                 ev.impact === "high"
                                   ? "bg-rose-500/15 text-rose-300"
                                   : ev.impact === "medium"
                                   ? "bg-amber-500/15 text-amber-300"
-                                  : "bg-sky-500/15 text-sky-300"
+                                  : "bg-[#38BDF8]/15 text-[#38BDF8]"
                               }`}
                             >
                               {ev.impact}
                             </span>
                           </div>
-                          <span className="font-mono text-[11px] tabular-nums text-slate-400">
+                          <span className="font-mono text-[11px] text-[#9CA3AF] tabular-nums">
                             {new Date(ev.scheduledAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                           </span>
                         </div>
@@ -966,9 +1239,9 @@ export const Intelligence: React.FC = () => {
                         <p className="text-xs font-semibold leading-snug text-[#F8FAFC]">{ev.title}</p>
 
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-3 font-mono text-[10px] tabular-nums text-[#CBD5E1]">
+                          <div className="flex items-center gap-3 font-mono text-[11px] text-[#D1D5DB] tabular-nums">
                             <span>Fcst: {ev.forecast || " - "}</span>
-                            <span className="text-slate-400">Prev: {ev.previous || " - "}</span>
+                            <span className="text-[#9CA3AF]">Prev: {ev.previous || " - "}</span>
                           </div>
                           <ExplainWithAiButton
                             title={ev.title}
@@ -987,9 +1260,9 @@ export const Intelligence: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs leading-relaxed text-[#CBD5E1]">
+                  <p className="text-xs leading-relaxed text-[#D1D5DB]">
                     Scheduled macro releases appear here when the economic calendar feed syncs.{" "}
-                    <Link to="/calendar" className="text-[#D4AF37] hover:underline">
+                    <Link to="/calendar" className="font-semibold text-[#D4AF37] hover:underline">
                       Open economic calendar
                     </Link>
                     .
@@ -1004,45 +1277,48 @@ export const Intelligence: React.FC = () => {
               <BrokerSponsorSlot placement="news_sidebar_rail" />
 
               {/* Research & Quantitative Playbooks Link Card */}
-              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5 space-y-3">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+              <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
                   Research &amp; Briefings
                 </div>
                 <h3 className="text-base font-bold text-[#F8FAFC]">Deep Macro Studies</h3>
-                <p className="text-xs leading-relaxed text-[#CBD5E1]">
+                <p className="text-xs leading-relaxed text-[#D1D5DB]">
                   Read full institutional research publications, central bank balance-sheet breakdowns, and drawdown frameworks.
                 </p>
                 <Link
                   to="/blog"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#D4AF37] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4AF37] hover:text-[#E6C25A] hover:underline"
                 >
-                  Open Research Hub <ArrowRight className="h-3.5 w-3.5" />
+                  <span>Open Research Hub</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
 
               {/* Strategy Risk Auditor Card */}
-              <div className="rounded-2xl border border-[#38BDF8]/25 bg-gradient-to-br from-[#0D121D] to-[#081322] p-5">
-                <span className="inline-flex items-center rounded border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
+              <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#0B101B] p-5">
+                <span className="inline-flex items-center rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#38BDF8]">
                   Free Risk Audit
                 </span>
                 <h3 className="mt-3 text-base font-bold text-[#F8FAFC]">Strategy Risk Auditor</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#D1D5DB]">
                   Audit MQL5 or Pine Script code for prop-firm drawdown compliance (&lt;4.5%), macro event pauses, and spread slippage protection.
                 </p>
                 <Link
                   to="/auditor"
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold text-[#06080D] transition hover:bg-[#F8FAFC]"
+                  className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#38BDF8] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#7DD3FC] focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
                 >
-                  <Zap className="h-3.5 w-3.5" /> Audit Strategy Free
+                  <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Audit Strategy Free</span>
                 </Link>
               </div>
 
               {/* Source & Compliance Note */}
-              <div className="rounded-2xl border border-white/10 bg-[#0D121D] p-5">
-                <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
-                  <ShieldCheck className="h-4 w-4" /> Research &amp; Compliance Disclosure
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>Research &amp; Compliance Disclosure</span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#CBD5E1]">
+                <p className="mt-2 text-xs leading-relaxed text-[#D1D5DB]">
                   IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
                 </p>
               </div>
@@ -1094,16 +1370,19 @@ function IntelligenceNewsletterCard() {
   };
 
   return (
-    <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/30 bg-[#0D121D] p-5 space-y-3">
-      <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#D4AF37]">
+    <div className="space-y-3 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-5">
+      <div className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
         Daily Institutional Brief — Free
       </div>
       <h3 className="text-base font-bold text-[#F8FAFC]">Morning Macro &amp; Catalyst Alerts</h3>
-      <p className="text-xs leading-relaxed text-[#CBD5E1]">
+      <p className="text-xs leading-relaxed text-[#D1D5DB]">
         Get pre-London XAUUSD, EURUSD &amp; central bank risk scenarios delivered to your inbox before market open.
       </p>
       {status === "done" ? (
-        <div className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-2.5 text-xs font-semibold text-[#10B981]">
+        <div
+          role="status"
+          className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 px-3 py-2.5 text-xs font-semibold text-[#10B981]"
+        >
           {message}
         </div>
       ) : (
@@ -1112,29 +1391,38 @@ function IntelligenceNewsletterCard() {
             value={segment}
             onChange={(e) => setSegment(e.target.value)}
             aria-label="Briefing Focus"
-            className="h-9 w-full rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+            className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] [color-scheme:dark] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
           >
-            <option value="FX & Gold Desk">FX &amp; Gold Desk</option>
-            <option value="Algo & EA Engineering">Algo &amp; EA Engineering</option>
-            <option value="Sponsored Live Webinars">Sponsored Live Webinars</option>
+            <option className="bg-[#0B101B] text-[#F8FAFC]" value="FX & Gold Desk">
+              FX &amp; Gold Desk
+            </option>
+            <option className="bg-[#0B101B] text-[#F8FAFC]" value="Algo & EA Engineering">
+              Algo &amp; EA Engineering
+            </option>
+            <option className="bg-[#0B101B] text-[#F8FAFC]" value="Sponsored Live Webinars">
+              Sponsored Live Webinars
+            </option>
           </select>
           <input
             type="email"
             required
+            aria-label="Email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@domain.com"
-            className="h-9 w-full rounded-lg border border-white/15 bg-[#06080D] px-3 text-xs text-white placeholder:text-slate-400 focus:border-[#D4AF37] focus:outline-none"
+            className="min-h-[40px] w-full rounded-xl border border-white/[0.12] bg-[#05070B] px-3 text-xs text-[#F8FAFC] placeholder:text-[#9CA3AF] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/25 focus:outline-none"
           />
           <button
             type="submit"
             disabled={status === "submitting"}
-            className="h-9 w-full rounded-xl bg-[#D4AF37] px-4 text-xs font-bold text-[#06080D] hover:bg-[#e6c86e] transition cursor-pointer disabled:opacity-60"
+            className="min-h-[40px] w-full cursor-pointer rounded-xl bg-[#D4AF37] px-4 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] disabled:opacity-60"
           >
             {status === "submitting" ? "Subscribing..." : "Subscribe Free"}
           </button>
           {status === "error" && message && (
-            <p className="text-[11px] text-rose-400">{message}</p>
+            <p role="alert" className="text-xs text-rose-400">
+              {message}
+            </p>
           )}
         </form>
       )}

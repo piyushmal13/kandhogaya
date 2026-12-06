@@ -185,7 +185,7 @@ export const Auditor: React.FC = () => {
       // Deterministic fallback response if server call unavailable
       setAuditResult({
         success: true,
-        modelUsed: "IFX Client-Side Deterministic Static Auditor",
+        modelUsed: "IFX Static Risk Auditor",
         scorecard: {
           propFirmSurvivalScore: code.includes("Multiplier") || code.includes("* 2") ? 36 : 88,
           isPropFirmSafe: !(code.includes("Multiplier") || code.includes("* 2")),
@@ -198,30 +198,30 @@ export const Auditor: React.FC = () => {
           {
             severity: "CRITICAL",
             title: "Exponential Martingale Multiplier Detected",
-            description: "Scaling trade volume by 2.0x during drawdown guarantees capital breach on prop firm 4.5% daily loss rules."
+            description: "Doubling lot sizes during a losing streak will quickly break a 4.5% daily drawdown limit."
           },
           {
             severity: "CRITICAL",
             title: "Missing Hard Terminal Stop Loss",
-            description: "Orders are dispatched with zero SL parameter, exposing entire account balance to flash liquidity voids."
+            description: "Orders open without a stop loss, leaving the account exposed to sudden price spikes."
           }
         ] : [
           {
             severity: "NOTICE",
             title: "Controlled Risk Profile",
-            description: "Strategy incorporates ATR position sizing and spread bounds."
+            description: "The strategy uses ATR position sizing and checks spread limits before entering."
           }
         ],
         institutionalFixes: [
           {
-            title: "Switch to Constant Fractional Volatility Sizing",
-            recommendation: "Replace lot multipliers with ATR risk sizing (max 0.5% balance risk per trade).",
+            title: "Switch to Fixed Fractional Volatility Sizing",
+            recommendation: "Replace lot multipliers with ATR-based position sizing capped at 0.5% account risk per trade.",
             codeSnippet: "double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * 0.005;\ndouble atr = iATR(_Symbol, _Period, 14, 0);\ndouble lotSize = MathMin(MaxLot, riskAmount / (atr * 100000));"
           }
         ],
         executiveSummary: code.includes("Multiplier")
-          ? "CRITICAL WARNING: Strategy exhibits fatal martingale doubling characteristics that will immediately fail prop-firm evaluations."
-          : "PASSED: Strategy respects institutional risk boundaries and conforms to prop-firm maximum drawdown limits."
+          ? "High Risk: This code doubles position sizes during drawdowns, which breaks standard prop-firm daily loss rules."
+          : "Passed: This code caps risk per trade, uses hard stop losses, and stays inside standard prop-firm drawdown limits."
       });
     } finally {
       setIsAuditing(false);
@@ -317,8 +317,8 @@ export const Auditor: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Institutional Strategy Backtester & Risk Auditor | IFXTrades"
-        description="Simulate quantitative trading rules against authentic historical OHLCV market candles. Zero fake data. Verified prop-firm drawdown survival scoring and MQL5 AST auditor."
+        title="Strategy Backtester & Risk Auditor | IFXTrades"
+        description="Test trading rules against historical market candles and scan MQL5 or Pine Script code for drawdown risks, missing stop losses, and news slippage."
         path="/auditor"
         keywords={[
           "forex strategy backtester",
@@ -326,19 +326,19 @@ export const Auditor: React.FC = () => {
           "prop firm drawdown checker",
           "MQL5 code auditor",
           "Pine Script risk scanner",
-          "deterministic quant backtester"
+          "strategy risk auditor"
         ]}
       />
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
         <PageHero
-          eyebrow="Quantitative Research Desk"
+          eyebrow="Strategy Risk Tools"
           title="Strategy Backtester &"
-          accentTitle="Prop-Firm Risk Auditor"
-          description="Simulate quantitative rules candle-by-candle against historical OHLCV prices. Verify prop-firm survival (<4.5% drawdown) and inspect AST vulnerabilities before risking live capital."
+          accentTitle="Risk Auditor"
+          description="Test plain-English trading rules on historical candles, or scan MQL5 and Pine Script code for drawdown limits (<4.5%) before risking capital."
           badge={
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-              <Code2 className="w-3 h-3" /> OHLCV &amp; AST Ready
+              <Code2 className="w-3 h-3" /> Historical Candles &amp; Code Scan
             </span>
           }
           bottomSlot={
@@ -353,7 +353,7 @@ export const Auditor: React.FC = () => {
                 }`}
               >
                 <BarChart3 className="w-4 h-4" />
-                Strategy Backtester &amp; Simulator
+                Strategy Backtester
               </button>
               <button
                 type="button"
@@ -365,7 +365,7 @@ export const Auditor: React.FC = () => {
                 }`}
               >
                 <Code2 className="w-4 h-4" />
-                MQL5 &amp; Pine Script Code Auditor
+                MQL5 &amp; Pine Script Auditor
               </button>
             </div>
           }
@@ -380,16 +380,16 @@ export const Auditor: React.FC = () => {
             <div className="mb-8 p-5 rounded-2xl bg-gradient-to-r from-[#0D121D] via-[#08101C] to-[#0D121D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#D4AF37] font-mono text-[10px] font-bold uppercase tracking-wider">
-                  <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> $0/mo Free Forever | No Subscription Lock-In
+                  <ShieldCheck className="w-3 h-3 text-[#D4AF37]" /> Free Forever | No Sign-Up Required
                 </div>
-                <h3 className="text-base font-bold text-white">Why Pro Traders Choose IFXTrades Over Retail Paid Tools</h3>
+                <h3 className="text-base font-bold text-white">Free Historical Backtesting and Code Checks</h3>
                 <p className="text-xs text-slate-300 max-w-3xl">
-                  Comparable retail trade journals and backtest add-ons typically charge $39 to $99/month for basic metrics. IFXTrades delivers deterministic candle playback, prop-firm survival compliance (&lt;4.5% daily drawdown), and automated AST code auditing 100% free with complete client-side data privacy.
+                  Most retail backtesting add-ons charge $39 to $99 a month for basic rule tests. Here you can run candle-by-candle simulations, check 4.5% daily drawdown limits, and scan MQL5 or Pine Script code for free without uploading private strategies to third-party servers.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0 font-mono text-xs">
                 <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/30">
-                  Save $480+/Year
+                  $0 Forever
                 </span>
               </div>
             </div>
@@ -400,17 +400,17 @@ export const Auditor: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-white/5 pb-3">
                   <div className="flex items-center gap-2">
                     <Zap className="w-4 h-4 text-[#D4AF37]" />
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Strategy Definition</span>
+                    <span className="text-xs font-bold text-white uppercase tracking-wider">Strategy Rules</span>
                   </div>
                   <span className="text-[10px] font-mono text-[#38BDF8] uppercase tracking-wider">
-                    Zero Synthetic Data
+                    Historical Candles
                   </span>
                 </div>
 
                 {/* Preset Chips */}
                 <div>
                   <label className="block text-[11px] text-slate-400 font-semibold mb-2 uppercase tracking-wider">
-                    Quick Preset Blueprints:
+                    Try an Example Strategy:
                   </label>
                   <div className="flex flex-wrap gap-2">
                     {STRATEGY_PRESETS.map((p) => (
@@ -472,18 +472,18 @@ export const Auditor: React.FC = () => {
                 {/* Natural Language Prompt Input */}
                 <div>
                   <label className="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
-                    Plain-English Strategy Rules
+                    Describe Your Trading Rules
                   </label>
                   <textarea
                     value={strategyPrompt}
                     onChange={(e) => setStrategyPrompt(e.target.value)}
                     rows={6}
-                    placeholder="Describe your strategy: entry criteria, stop loss in pips, take profit, session filter, and risk percent..."
+                    placeholder="Write your entry trigger, stop loss in pips, take profit, session window, and risk per trade..."
                     className="w-full bg-[#06080D] border border-white/10 rounded-xl p-3.5 font-sans text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37] leading-relaxed resize-y"
                   />
                   <div className="flex items-center gap-1.5 mt-2 text-[10px] text-slate-400">
                     <Info className="w-3 h-3 text-sky-400 shrink-0" />
-                    <span>The parser extracts symbols, triggers, Stop Loss, Take Profit, and risk sizing.</span>
+                    <span>Include your pair, entry trigger, stop loss, take profit, and risk percentage per trade.</span>
                   </div>
                 </div>
 
@@ -501,12 +501,12 @@ export const Auditor: React.FC = () => {
                   {isSimulating ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      Simulating Historical OHLCV Bars...
+                      Testing Historical Candles...
                     </>
                   ) : (
                     <>
                       <Zap className="w-4 h-4" />
-                      Run Quantitative Backtest &amp; Audit
+                      Run Backtest &amp; Risk Check
                     </>
                   )}
                 </button>
@@ -720,12 +720,12 @@ export const Auditor: React.FC = () => {
 
                     {/* Bottom CTA to Bespoke Engineering */}
                     <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                      <span className="text-slate-400">Want this exact logic engineered into a compiled MQL5 EA?</span>
+                      <span className="text-slate-400">Need this strategy built as an MQL5 or Pine Script file?</span>
                       <Link
                         to="/algorithms"
                         className="inline-flex items-center gap-1.5 font-bold text-[#D4AF37] hover:underline"
                       >
-                        Bespoke Algo Engineering <ArrowRight className="w-3.5 h-3.5" />
+                        Custom Algo Engineering <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </div>
@@ -734,22 +734,22 @@ export const Auditor: React.FC = () => {
                     <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-[#D4AF37] mx-auto">
                       <BarChart3 className="w-7 h-7" />
                     </div>
-                    <h3 className="text-base font-bold text-white">Awaiting Strategy Backtest</h3>
+                    <h3 className="text-base font-bold text-white">Ready to Test Your Strategy</h3>
                     <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                      Select one of our institutional presets on the left or type your own custom strategy rules, then click{" "}
-                      <strong>Run Quantitative Backtest &amp; Audit</strong> to simulate against real historical market bars.
+                      Pick an example on the left or write your own entry, stop-loss, and risk rules, then click{" "}
+                      <strong>Run Backtest &amp; Risk Check</strong> to test them on historical prices.
                     </p>
                     <div className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-lg mx-auto text-left text-xs text-slate-300">
                       <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Verification 01</div>
-                        <div className="font-bold text-white mt-0.5">Real OHLCV Candles</div>
+                        <div className="text-[10px] text-slate-500 uppercase">Step 01</div>
+                        <div className="font-bold text-white mt-0.5">Historical Candles</div>
                       </div>
                       <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Verification 02</div>
-                        <div className="font-bold text-white mt-0.5">&lt;4.5% Drawdown Rule</div>
+                        <div className="text-[10px] text-slate-500 uppercase">Step 02</div>
+                        <div className="font-bold text-white mt-0.5">4.5% Drawdown Check</div>
                       </div>
                       <div className="p-3 bg-[#06080D] rounded-xl border border-white/5">
-                        <div className="text-[10px] text-slate-500 uppercase">Verification 03</div>
+                        <div className="text-[10px] text-slate-500 uppercase">Step 03</div>
                         <div className="font-bold text-white mt-0.5">Expectancy (R) Math</div>
                       </div>
                     </div>
@@ -771,12 +771,12 @@ export const Auditor: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
                   <div className="flex items-center gap-2">
                     <Code2 className="w-4 h-4 text-[#D4AF37]" />
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Source Code Input</span>
+                    <span className="text-xs font-bold text-white uppercase tracking-wider">Paste Strategy Code</span>
                   </div>
 
                   {/* Templates Selector */}
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-slate-400">Load Sample:</span>
+                    <span className="text-slate-400">Load Example:</span>
                     <button
                       onClick={() => {
                         setCode(SAMPLE_MARTINGALE_CODE);
@@ -784,7 +784,7 @@ export const Auditor: React.FC = () => {
                       }}
                       className="px-2.5 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-[10px] uppercase cursor-pointer"
                     >
-                      High-Risk Martingale
+                      Martingale Risk Example
                     </button>
                     <button
                       onClick={() => {
@@ -793,7 +793,7 @@ export const Auditor: React.FC = () => {
                       }}
                       className="px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[10px] uppercase cursor-pointer"
                     >
-                      Safe ATR Scalper
+                      ATR Stop-Loss Example
                     </button>
                   </div>
                 </div>
@@ -817,7 +817,7 @@ export const Auditor: React.FC = () => {
 
                   <div>
                     <label className="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">
-                      Target Framework
+                      Account Rules
                     </label>
                     <select
                       value={targetAccount}
@@ -837,7 +837,7 @@ export const Auditor: React.FC = () => {
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     rows={16}
-                    placeholder="// Paste your MQL5 or Pine Script code here..."
+                    placeholder="// Paste your MQL5, Pine Script, or Python strategy code here..."
                     className="w-full bg-[#06080D] border border-white/10 rounded-xl p-4 font-mono text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37] leading-relaxed resize-y"
                     spellCheck={false}
                   />
@@ -845,7 +845,7 @@ export const Auditor: React.FC = () => {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                   <span className="text-[11px] text-slate-400">
-                    Runs zero-storage security audits. Your proprietary algorithms are never retained.
+                    Code stays in this check only and is not saved or shared.
                   </span>
 
                   <button
@@ -855,11 +855,11 @@ export const Auditor: React.FC = () => {
                   >
                     {isAuditing ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Scanning Risk AST...
+                        <RefreshCw className="w-4 h-4 animate-spin" /> Scanning Code...
                       </>
                     ) : (
                       <>
-                        <Zap className="w-4 h-4" /> Run Quantitative Audit
+                        <Zap className="w-4 h-4" /> Scan Code for Risk
                       </>
                     )}
                   </button>
@@ -873,7 +873,7 @@ export const Auditor: React.FC = () => {
                     <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
                       <div>
                         <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
-                          Evaluation Engine
+                          Audit Method
                         </span>
                         <h4 className="text-xs font-bold text-slate-300">{auditResult.modelUsed}</h4>
                       </div>
@@ -893,7 +893,7 @@ export const Auditor: React.FC = () => {
                         <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
                           Survival Score
                         </div>
-                        <div className="text-xs text-slate-500">Based on &lt;4.5% drawdown rules</div>
+                        <div className="text-xs text-slate-500">Checks against 4.5% daily loss rules</div>
                       </div>
                       <div className="text-right">
                         <span
@@ -909,7 +909,7 @@ export const Auditor: React.FC = () => {
                     {/* Metrics Grid */}
                     <div className="grid grid-cols-2 gap-3 mb-6">
                       <div className="bg-[#06080D] p-3 rounded-lg border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">Spread Fragility</div>
+                        <div className="text-[10px] text-slate-400 uppercase">Spread Sensitivity</div>
                         <div
                           className={`text-xs font-mono font-bold mt-1 ${auditResult.scorecard.spreadSlippageSensitivity === "LOW"
                               ? "text-emerald-400"
@@ -921,7 +921,7 @@ export const Auditor: React.FC = () => {
                       </div>
 
                       <div className="bg-[#06080D] p-3 rounded-lg border border-white/5">
-                        <div className="text-[10px] text-slate-400 uppercase">News Exposure</div>
+                        <div className="text-[10px] text-slate-400 uppercase">News Risk</div>
                         <div
                           className={`text-xs font-mono font-bold mt-1 ${auditResult.scorecard.newsSpikeExposure === "GUARDED" ||
                               auditResult.scorecard.newsSpikeExposure === "MINIMAL"
@@ -943,7 +943,7 @@ export const Auditor: React.FC = () => {
                     {auditResult.vulnerabilities.length > 0 && (
                       <div className="space-y-3 mb-6">
                         <h5 className="text-xs font-black uppercase text-white tracking-wider flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Detected Vulnerabilities (
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> Risk Issues Found (
                           {auditResult.vulnerabilities.length})
                         </h5>
                         {auditResult.vulnerabilities.map((v, idx) => (
@@ -969,7 +969,7 @@ export const Auditor: React.FC = () => {
                     {auditResult.institutionalFixes.length > 0 && (
                       <div className="space-y-3">
                         <h5 className="text-xs font-black uppercase text-[#D4AF37] tracking-wider flex items-center gap-1.5">
-                          <ShieldCheck className="w-3.5 h-3.5" /> Institutional Code Fixes
+                          <ShieldCheck className="w-3.5 h-3.5" /> Suggested Code Fixes
                         </h5>
                         {auditResult.institutionalFixes.map((f, idx) => (
                           <div key={idx} className="bg-[#06080D] border border-[#D4AF37]/30 rounded-xl p-3.5">
@@ -1001,13 +1001,13 @@ export const Auditor: React.FC = () => {
                     {/* Bottom Promo */}
                     <div className="mt-6 pt-5 border-t border-white/10 text-center">
                       <p className="text-xs text-slate-400">
-                        Want an algorithm built with these institutional safeguards already hardcoded?
+                        Want a custom algorithm built with these risk checks included from day one?
                       </p>
                       <Link
                         to="/algorithms"
                         className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#D4AF37] hover:underline"
                       >
-                        Explore Algo Engineering <ArrowRight className="w-3 h-3" />
+                        Explore Custom Algo Builds <ArrowRight className="w-3 h-3" />
                       </Link>
                     </div>
                   </div>
@@ -1016,22 +1016,22 @@ export const Auditor: React.FC = () => {
                     <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 mx-auto mb-4">
                       <Code2 className="w-7 h-7 text-[#D4AF37]" />
                     </div>
-                    <h4 className="text-base font-bold text-white">Awaiting Source Code</h4>
+                    <h4 className="text-base font-bold text-white">Paste Your Code to Start</h4>
                     <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                      Paste your MQL5 or Pine Script code on the left, then click <strong>Run Quantitative Audit</strong>.
+                      Paste MQL5, Pine Script, or Python code on the left, then click <strong>Scan Code for Risk</strong>.
                     </p>
                     <div className="mt-6 space-y-2 text-left bg-[#06080D] p-4 rounded-xl border border-white/5 text-xs text-slate-300">
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Prop-Firm Maximum Daily Drawdown verification</span>
+                        <span>Checks daily drawdown limits (&lt;4.5%)</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Martingale grid doubling detection</span>
+                        <span>Flags martingale and grid lot doubling</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>Spread and macro news slippage protection</span>
+                        <span>Checks spread limits and news pause filters</span>
                       </div>
                     </div>
                   </div>

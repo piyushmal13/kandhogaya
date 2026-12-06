@@ -1,11 +1,34 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { Activity, ArrowRight, Clock, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { CalendarWidget } from "../components/calendar/CalendarWidget";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { breadcrumbSchema } from "../utils/structuredData";
+
+function formatUtcClock(): string {
+  const now = new Date();
+  return `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")} UTC`;
+}
+
+function getActiveDeskSession(): { label: string; isOverlap: boolean } {
+  const hour = new Date().getUTCHours();
+  if (hour >= 12 && hour < 16) return { label: "London / New York Overlap", isOverlap: true };
+  if (hour >= 7 && hour < 16) return { label: "London Session Active", isOverlap: false };
+  if (hour >= 13 && hour < 21) return { label: "New York Session Active", isOverlap: false };
+  if (hour >= 0 && hour < 9) return { label: "Tokyo / APAC Session", isOverlap: false };
+  return { label: "Rollover Liquidity Window", isOverlap: false };
+}
+
+const CURRENCY_FILTERS = [
+  { code: "ALL", label: "All Currencies", to: "/calendar" },
+  { code: "USD", label: "USD Releases", to: "/calendar/usd" },
+  { code: "EUR", label: "EUR Releases", to: "/calendar/eur" },
+  { code: "GBP", label: "GBP Releases", to: "/calendar/gbp" },
+  { code: "JPY", label: "JPY Releases", to: "/calendar/jpy" },
+  { code: "XAU", label: "XAU Gold", to: "/calendar/xau" },
+] as const;
 
 export const EconomicCalendar: React.FC = () => {
   const { currency } = useParams<{ currency?: string }>();
@@ -14,6 +37,16 @@ export const EconomicCalendar: React.FC = () => {
   const seoTitle = activeCurrency
     ? `${activeCurrency} Economic Calendar & Central Bank Releases | IFXTrades`
     : "Economic Calendar & Market Events | IFXTrades";
+
+  const [utcTime, setUtcTime] = useState<string>(() => formatUtcClock());
+  const sessionInfo = getActiveDeskSession();
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setUtcTime(formatUtcClock());
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <>
@@ -30,7 +63,7 @@ export const EconomicCalendar: React.FC = () => {
           "high impact news calendar",
           "central bank rate decisions",
           "NFP release schedule",
-          "CPI volatility calendar"
+          "CPI volatility calendar",
         ]}
         structuredData={breadcrumbSchema([
           { name: "Home", path: "/" },
@@ -39,65 +72,137 @@ export const EconomicCalendar: React.FC = () => {
         ])}
       />
 
-      <div className="min-h-screen bg-transparent text-[#CBD5E1] pb-16 selection:bg-[#D4AF37]/30 selection:text-white">
+      <div className="min-h-screen bg-[#05070B] pb-20 text-[#D1D5DB] selection:bg-[#D4AF37]/30 selection:text-[#F8FAFC]">
         <PageHero
           eyebrow="Macro Economic Desk"
           title={activeCurrency ? `${activeCurrency} Economic` : "Economic"}
-          accentTitle="calendar & releases"
-          description="Review scheduled economic releases across major currencies. Event details and consensus readings appear live when provided by the market wire feed."
+          accentTitle="Calendar & Releases"
+          description="Track scheduled G10 macroeconomic releases, central bank policy decisions, consensus expectations, and volatility windows in real time."
+          badge={
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                sessionInfo.isOverlap
+                  ? "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]"
+                  : "border-white/[0.12] bg-[#0B101B] text-[#D1D5DB]"
+              }`}
+            >
+              <Clock className="h-3 w-3 text-[#D4AF37]" aria-hidden="true" />
+              <span>{utcTime}</span>
+              <span className="text-[#9CA3AF]">·</span>
+              <span>{sessionInfo.label}</span>
+            </span>
+          }
+          actions={
+            <Link
+              to="/intelligence"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/[0.12] bg-[#0B101B] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition hover:border-[#D4AF37]/50 hover:text-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+            >
+              Macro News Wire <ArrowRight className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
+            </Link>
+          }
           bottomSlot={
-            <div className="flex flex-wrap gap-2">
-              {[
-                { code: "ALL", to: "/calendar" },
-                { code: "USD", to: "/calendar/usd" },
-                { code: "EUR", to: "/calendar/eur" },
-                { code: "GBP", to: "/calendar/gbp" },
-                { code: "JPY", to: "/calendar/jpy" },
-                { code: "XAU", to: "/calendar/xau" },
-              ].map((item) => (
-                <Link
-                  key={item.code}
-                  to={item.to}
-                  className={`rounded-full border px-3 py-1 font-mono text-[11px] font-semibold transition ${
-                    (activeCurrency || "ALL") === item.code
-                      ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
-                      : "border-white/[0.14] bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/40 hover:text-white"
-                  }`}
-                >
-                  {item.code} Releases
-                </Link>
-              ))}
-            </div>
+            <nav aria-label="Currency release filters" className="flex flex-wrap items-center gap-2">
+              {CURRENCY_FILTERS.map((item) => {
+                const isSelected = (activeCurrency || "ALL") === item.code;
+                return (
+                  <Link
+                    key={item.code}
+                    to={item.to}
+                    aria-current={isSelected ? "page" : undefined}
+                    className={`inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#D4AF37] ${
+                      isSelected
+                        ? "border-[#D4AF37] bg-[#D4AF37] font-bold text-[#05070B]"
+                        : "border-white/[0.10] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           }
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 sm:space-y-8">
-
+        <div className="mx-auto max-w-7xl space-y-8 px-4 pt-8 sm:px-6 lg:px-8">
           {/* Main Live Calendar Widget */}
           <CalendarWidget initialCurrency={activeCurrency} />
+
+          {/* Institutional Release Protocol Strip */}
+          <section
+            aria-label="Macro Release Risk Protocol"
+            className="grid grid-cols-1 gap-4 md:grid-cols-3"
+          >
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#D4AF37]">
+                <Activity className="h-4 w-4" aria-hidden="true" />
+                <span>Spread &amp; Depth Windows</span>
+              </div>
+              <h2 className="text-sm font-bold text-[#F8FAFC]">Pre-Release Liquidity Protocol</h2>
+              <p className="text-xs leading-relaxed text-[#D1D5DB]">
+                Tier-1 venues commonly widen spreads ahead of high-impact FOMC, CPI, and NFP prints. Adjust stop buffers mathematically using the ATR Volatility Sizer before event timestamps.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#38BDF8]">
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                <span>Consensus Deviation</span>
+              </div>
+              <h2 className="text-sm font-bold text-[#F8FAFC]">Actual vs. Forecast Variance</h2>
+              <p className="text-xs leading-relaxed text-[#D1D5DB]">
+                Sustained directional trend shifts occur when actual prints diverge materially from prior revisions and market consensus—not solely from headline direction alone.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 space-y-2">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#10B981]">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Drawdown Protection</span>
+              </div>
+              <h2 className="text-sm font-bold text-[#F8FAFC]">Daily Exposure Guardrails</h2>
+              <p className="text-xs leading-relaxed text-[#D1D5DB]">
+                Review your historical win rate on event days inside Tradebook Diagnostics before committing full standard lot sizing ahead of scheduled central bank statements.
+              </p>
+            </div>
+          </section>
 
           {/* Sponsored Calendar Placement */}
           <BrokerSponsorSlot placement="calendar_banner" />
 
           {/* Bottom Context Banner: Connect Calendar to Trading Journal */}
-          <div className="p-8 rounded-2xl bg-gradient-to-r from-[#0D121D] to-[#06080D] border border-[#D4AF37]/30 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-2 text-center md:text-left">
-              <h3 className="text-lg font-bold text-white">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#D4AF37]/30 bg-[#0B101B] p-6 sm:p-8 md:flex-row md:items-center">
+            <div className="space-y-2 text-left">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
+                Execution &amp; Audit Integration
+              </div>
+              <h3 className="text-lg font-bold text-[#F8FAFC] sm:text-xl">
                 Log Your Trades Around Macro News Releases
               </h3>
-              <p className="text-xs text-white/60 max-w-xl">
-                Record your trades around scheduled releases and review your own execution notes in the IFXTrades journal.
+              <p className="max-w-xl text-sm leading-relaxed text-[#D1D5DB]">
+                Tag trades against scheduled releases, audit slippage variance, and review execution discipline inside the IFXTrades Tradebook.
               </p>
             </div>
-            <Link
-              to="/journal"
-              className="px-6 py-3 rounded-xl bg-[#D4AF37] hover:bg-[#e6c86e] text-[#06080D] font-bold text-xs uppercase tracking-widest transition-all shadow-lg shadow-[#D4AF37]/20 flex items-center gap-2 cursor-pointer shrink-0"
-            >
-              Open Tradebook
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
+              <Link
+                to="/calculators/atr"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-[#05070B] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/45 hover:text-[#E6C25A] md:flex-initial"
+              >
+                ATR Stop Sizer
+              </Link>
+              <Link
+                to="/journal"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-bold uppercase tracking-wider text-[#05070B] transition hover:bg-[#E6C25A] focus-visible:outline-2 focus-visible:outline-[#D4AF37] md:flex-initial"
+              >
+                <span>Open Tradebook</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
+          {/* Permanent Compliance Notice */}
+          <footer className="rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5 text-center text-xs leading-relaxed text-[#9CA3AF]">
+            IFXTrades is a financial technology, quantitative market research, and broker marketing infrastructure platform. We do not hold client funds, execute retail orders, or act as a broker-dealer.
+          </footer>
         </div>
       </div>
     </>

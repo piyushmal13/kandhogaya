@@ -41,22 +41,22 @@ export const PLATFORMS = [
   { id: "TradingView", label: "TradingView (PineScript v5/v6)" },
   { id: "Python", label: "Python (AsyncIO / ccxt / pandas-ta)" },
   { id: "cTrader", label: "cTrader (C# .NET)" },
-  { id: "FIX API", label: "Custom FIX API / Institutional Bridge" },
-  { id: "Other", label: "Other Execution Framework" },
+  { id: "FIX API", label: "Custom FIX API" },
+  { id: "Other", label: "Other platform" },
 ];
 
 export const MARKETS = [
-  { id: "Forex", label: "Forex (Majors, Minors & Crosses)" },
+  { id: "Forex", label: "Forex (Majors & Crosses)" },
   { id: "Commodities", label: "Commodities (XAUUSD, Oil, Metals)" },
   { id: "Indices", label: "Equity Indices (US30, NAS100, DAX)" },
-  { id: "Crypto", label: "Crypto Assets (BTC, ETH, Derivatives)" },
-  { id: "Multi-asset", label: "Multi-Asset Execution" },
+  { id: "Crypto", label: "Crypto (BTC, ETH, Perps)" },
+  { id: "Multi-asset", label: "Multi-Asset" },
 ];
 
 export const TIMELINES = [
-  { id: "Flexible", label: "Flexible (Quality & rigor first)" },
-  { id: "1-2 weeks", label: "1-2 Weeks (Standard milestone)" },
-  { id: "2-4 weeks", label: "2-4 Weeks (Complex multi-asset logic)" },
+  { id: "Flexible", label: "Flexible (No fixed deadline)" },
+  { id: "1-2 weeks", label: "1 to 2 weeks (Standard build)" },
+  { id: "2-4 weeks", label: "2 to 4 weeks (Multi-asset or complex logic)" },
   { id: "Urgent", label: "Urgent (Fixed desk deadline)" },
 ];
 
@@ -139,17 +139,17 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
 
     // Client-side validation
     if (!formData.name.trim() || formData.name.trim().length < 2) {
-      setErrorMsg("Please enter your name (minimum 2 characters).");
+      setErrorMsg("Enter your name (at least 2 characters).");
       return;
     }
 
     if (!formData.email.trim() || !formData.email.includes("@")) {
-      setErrorMsg("Please provide a valid business or contact email address.");
+      setErrorMsg("Enter a valid email address.");
       return;
     }
 
     if (!formData.project_summary.trim() || formData.project_summary.trim().length < 20) {
-      setErrorMsg("Please provide a summary of your strategy rules (minimum 20 characters).");
+      setErrorMsg("Describe your strategy rules in at least 20 characters.");
       return;
     }
 
@@ -170,10 +170,10 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
       if (!response.ok || !data?.success) {
         if (response.status === 409) {
           setErrorMsg(
-            "Conflict: This submission key was previously used for a different payload. Click below to generate a new key and resubmit."
+            "Conflict: this submission key was already used for a different request. Generate a new key below and retry."
           );
         } else {
-          setErrorMsg(data?.error || "Submission failed. Please check your network and try again.");
+          setErrorMsg(data?.error || "Submission failed. Check your connection and try again.");
         }
         return;
       }
@@ -190,7 +190,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
       }
     } catch (err: any) {
       setErrorMsg(
-        "Network connection interrupted. Your draft and submission key have been preserved. You can safely retry without duplicate records."
+        "Connection interrupted. Your draft and submission key are saved, so you can retry without creating a duplicate."
       );
     } finally {
       setIsSubmitting(false);
@@ -203,9 +203,9 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-[#10B981]/10 text-[#10B981]">
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Project Review Enquiry Received</h3>
-        <p className="mt-2 text-sm text-[#CBD5E1] max-w-lg mx-auto leading-relaxed">
-          Your trading algorithm requirements have been durably logged in our project intake register.
+        <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Project enquiry received</h3>
+        <p className="mt-2 text-sm text-[#D1D5DB] max-w-lg mx-auto leading-relaxed">
+          Your strategy brief is logged in our engineering queue.
         </p>
 
         {/* Reference Block */}
@@ -216,7 +216,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
             type="button"
             onClick={handleCopyRef}
             aria-label="Copy project reference"
-            className="flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs text-slate-300 hover:border-[#D4AF37] hover:text-[#D4AF37] transition"
+            className="flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs text-[#CBD5E1] hover:border-[#D4AF37] hover:text-[#D4AF37] transition"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-[#10B981]" /> : <Copy className="h-3.5 w-3.5" />}
             <span>{copied ? "Copied" : "Copy"}</span>
@@ -224,15 +224,15 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
         </div>
 
         {/* Handover Notice */}
-        <div className="mt-8 rounded-xl border border-white/10 bg-[#06080D]/60 p-5 text-left text-xs text-slate-300 space-y-2 max-w-xl mx-auto">
+        <div className="mt-8 rounded-xl border border-white/10 bg-[#06080D]/60 p-5 text-left text-xs text-[#D1D5DB] space-y-2 max-w-xl mx-auto">
           <div className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-2">
             <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
             What happens next:
           </div>
-          <ol className="list-decimal pl-4 space-y-1.5 text-slate-400">
-            <li>Our engineering desk reviews your logic, platform targets, and indicators.</li>
-            <li>We draft a written technical scope and agree on verification test criteria.</li>
-            <li>You receive an itemized quote with explicit deliverables before any coding begins.</li>
+          <ol className="list-decimal pl-4 space-y-1.5 text-[#CBD5E1]">
+            <li>An engineer reviews your entry logic, target platform, and indicators.</li>
+            <li>We draft a written technical scope and agree on acceptance tests.</li>
+            <li>You receive an itemized fixed quote before any coding begins.</li>
           </ol>
         </div>
 
@@ -240,7 +240,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
           <button
             type="button"
             onClick={handleReset}
-            className="font-mono text-xs text-slate-400 hover:text-white underline underline-offset-4"
+            className="font-mono text-xs text-[#CBD5E1] hover:text-white underline underline-offset-4"
           >
             Submit another project enquiry
           </button>
@@ -252,9 +252,9 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
   return (
     <div className={`rounded-2xl border border-white/10 bg-[#0D121D] relative overflow-hidden ${compact ? "p-4 sm:p-6" : "p-5 sm:p-8"}`}>
       {/* Compact Security Policy Note */}
-      <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#D4AF37]/20 bg-[#D4AF37]/[0.05] px-3 py-2 text-[11px] text-[#CBD5E1]">
+      <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#D4AF37]/20 bg-[#D4AF37]/[0.05] px-3 py-2 text-[11px] text-[#D1D5DB]">
         <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#D4AF37]" />
-        <span>Share rules only - never broker passwords or API secret keys.</span>
+        <span>Share strategy rules only. Never paste broker passwords or API keys.</span>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
@@ -273,7 +273,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
               value={formData.name}
               onChange={(e) => updateField("name", e.target.value)}
               placeholder="Your name"
-              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-3 text-sm text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
+              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-3 text-sm text-white placeholder-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
             />
           </div>
 
@@ -291,7 +291,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
               value={formData.email}
               onChange={(e) => updateField("email", e.target.value)}
               placeholder="you@desk.com"
-              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-3 text-sm text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
+              className="w-full h-10 rounded-lg border border-white/10 bg-[#06080D] px-3 text-sm text-white placeholder-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
             />
           </div>
         </div>
@@ -358,10 +358,10 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
         {/* Project Summary */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="algo-intake-summary" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+            <label htmlFor="algo-intake-summary" className="block text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
               Strategy Rules <span className="text-[#D4AF37]">*</span>
             </label>
-            <span className="text-[10px] text-slate-500 font-mono">
+            <span className="text-[10px] text-[#CBD5E1] font-mono">
               {formData.project_summary.length} / 5000
             </span>
           </div>
@@ -374,14 +374,14 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
             maxLength={5000}
             value={formData.project_summary}
             onChange={(e) => updateField("project_summary", e.target.value)}
-            placeholder="Entry rules, SL/TP logic, session filters..."
-            className="w-full rounded-lg border border-white/10 bg-[#06080D] p-3 text-sm text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37] leading-relaxed"
+            placeholder="Entry triggers, stop-loss/take-profit rules, position sizing, session hours..."
+            className="w-full rounded-lg border border-white/10 bg-[#06080D] p-3 text-sm text-white placeholder-slate-400 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37] leading-relaxed"
           />
         </div>
 
         {/* Error / Conflict Banner */}
         {errorMsg && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+          <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
             <div className="flex-1 space-y-1">
               <p>{errorMsg}</p>
@@ -391,7 +391,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
                   onClick={() => updateField("client_submission_key", crypto.randomUUID())}
                   className="font-bold underline text-white hover:text-[#D4AF37] block mt-1"
                 >
-                  Regenerate unique submission key and retry
+                  Generate new submission key and retry
                 </button>
               )}
             </div>
@@ -412,7 +412,7 @@ export const ProjectReviewIntake: React.FC<{ compact?: boolean }> = ({ compact =
               </>
             ) : (
               <>
-                <span>Request Project Review</span>
+                <span>Request project review</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </>
             )}

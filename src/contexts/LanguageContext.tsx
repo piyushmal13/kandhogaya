@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 export type LanguageCode = "en" | "ar" | "zh-hans" | "de" | "fr" | "es" | "hi";
 
@@ -21,6 +29,33 @@ export const LOCALE_LABELS: Record<LanguageCode, string> = {
   hi: "हिन्दी (India)",
 };
 
+export type TranslationDictionary = {
+  hero_world_class: string;
+  hero_inst_fx: string;
+  hero_macro: string;
+  hero_sub: string;
+  badge_research: string;
+  cta_request: string;
+  cta_results: string;
+  cta_explore: string;
+  nav_home: string;
+  nav_ecosystem: string;
+  nav_market: string;
+  nav_calendar: string;
+  nav_tradebook: string;
+  nav_calculators: string;
+  nav_algos: string;
+  nav_academy: string;
+  nav_research: string;
+  nav_webinars: string;
+  nav_pricing: string;
+  nav_about: string;
+  portal: string;
+  payment_notice: string;
+};
+
+export type TranslationKey = keyof TranslationDictionary;
+
 interface LanguageContextProps {
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
@@ -30,141 +65,196 @@ interface LanguageContextProps {
 
 const LanguageContext = createContext<LanguageContextProps | null>(null);
 
-const translations: Record<LanguageCode, Record<string, string>> = {
+const translations: Record<LanguageCode, TranslationDictionary> = {
   en: {
-    hero_world_class: "World-Class",
+    hero_world_class: "Precision Tradebook,",
     hero_inst_fx: "Institutional FX",
     hero_macro: "& Macro.",
-    hero_sub: "Build, audit, and run transparent systematic Expert Advisors (EAs) and quantitative risk workflows. Deploy client-owned MQL4/MQL5, Python, or PineScript logic on your own MT5 or broker environment with deterministic execution guardrails.",
-    badge_research: "Institutional Research Desk",
+    hero_sub:
+      "Build, audit, and run transparent MQL4, MQL5, Python, and PineScript rules on your own MT5 or broker account, with read-only execution sync and strict drawdown limits.",
+    badge_research: "Institutional Desk Infrastructure",
     cta_request: "Unlock Tradebook Pro ($10/mo)",
-    cta_results: "Explore Macro Desk",
+    cta_results: "Macro Intelligence",
     cta_explore: "Explore",
     nav_home: "Home",
     nav_ecosystem: "Ecosystem",
-    nav_webinars: "Webinars",
-    nav_market: "Marketplace",
-    nav_research: "Courses",
+    nav_market: "Markets",
+    nav_calendar: "Calendar",
+    nav_tradebook: "Tradebook",
+    nav_calculators: "Calculators",
+    nav_algos: "Algos",
     nav_academy: "Courses",
+    nav_research: "Courses",
+    nav_webinars: "Webinars",
+    nav_pricing: "Pricing",
     nav_about: "About",
     portal: "Portal",
-    payment_notice: "Automated USDT/USDC crypto checkout & verified CRM coupon codes — instant 30-day rolling unlock"
+    payment_notice:
+      "Automated USDT/USDC crypto checkout and verified CRM coupon codes for instant 30-day access",
   },
   ar: {
-    hero_world_class: "معايير عالمية",
+    hero_world_class: "سجل تداول دقيق،",
     hero_inst_fx: "الفوركس المؤسسي",
     hero_macro: "والتحليل الكلي.",
-    hero_sub: "صمّم وراجع وشغّل خوارزميات تداول شفافة (MQL4/MQL5 وPython وPineScript) وسير عمل إدارة المخاطر الكمي مباشرة ضمن بيئة MT5 والوسيط المرخص الخاصة بك مع ضوابط حماية السحب.",
-    badge_research: "مكتب الأبحاث الكمي المؤسسي",
-    cta_request: "افتح Tradebook Pro ($10/شهرياً)",
+    hero_sub:
+      "صمّم وراجع وشغّل قواعد MQL4 وMQL5 وPython وPineScript بشفافية على حساب MT5 أو الوسيط الخاص بك، مع مزامنة للقراءة فقط وضوابط صارمة للسحب.",
+    badge_research: "بنية التحليل والتداول المؤسسي",
+    cta_request: "تفعيل Tradebook Pro ($10/شهرياً)",
     cta_results: "استكشف مكتب الماكرو",
     cta_explore: "استكشف",
     nav_home: "الرئيسية",
     nav_ecosystem: "النظام البيئي",
-    nav_webinars: "الندوات المباشرة",
-    nav_market: "الخوارزميات",
-    nav_research: "الدورات",
+    nav_market: "الأسواق",
+    nav_calendar: "التقويم",
+    nav_tradebook: "سجل التداول",
+    nav_calculators: "الحاسبات",
+    nav_algos: "الخوارزميات",
     nav_academy: "الدورات",
+    nav_research: "الدورات",
+    nav_webinars: "الندوات",
+    nav_pricing: "الأسعار",
     nav_about: "من نحن",
     portal: "البوابة",
-    payment_notice: "دفع تلقائي بعملات USDT/USDC أو عبر أكواد تفعيل CRM المعتمدة — وصول فوري لمدة 30 يوماً"
+    payment_notice:
+      "دفع تلقائي بعملات USDT/USDC أو عبر أكواد تفعيل CRM المعتمدة لوصول فوري لمدة 30 يوماً",
   },
   "zh-hans": {
-    hero_world_class: "机构级标准",
-    hero_inst_fx: "全球外汇黄金",
-    hero_macro: "与宏观量化。",
-    hero_sub: "构建、审计并运行透明的白盒量化策略 (MQL4/MQL5、Python、PineScript) 与风险控制系统，直接在您自己的 MT5 与受监管经纪商账户中执行确定性风控护栏。",
+    hero_world_class: "精准交易账本，",
+    hero_inst_fx: "机构外汇黄金",
+    hero_macro: "与宏观情报。",
+    hero_sub:
+      "在您自己的 MT5 与受监管经纪商账户中构建、审计并运行透明的 MQL4、MQL5、Python 与 PineScript 策略，配合只读执行同步与严格回撤风控。",
     badge_research: "机构宏观与量化研究台",
-    cta_request: "解锁 Tradebook Pro ($10/月)",
-    cta_results: "探索宏观情报台",
+    cta_request: "开通 Tradebook Pro ($10/月)",
+    cta_results: "探索宏观情报",
     cta_explore: "探索工具",
     nav_home: "首页",
     nav_ecosystem: "生态矩阵",
-    nav_webinars: "周末直播",
-    nav_market: "定制算法",
-    nav_research: "量化课程",
+    nav_market: "市场情报",
+    nav_calendar: "财经日历",
+    nav_tradebook: "交易账本",
+    nav_calculators: "计算工具",
+    nav_algos: "定制算法",
     nav_academy: "量化课程",
+    nav_research: "量化课程",
+    nav_webinars: "直播讲座",
+    nav_pricing: "方案定价",
     nav_about: "关于我们",
     portal: "终端入口",
-    payment_notice: "支持 USDT/USDC 链上自动结算与认证 CRM 优惠码 — 即时开通 30 天专业权限"
+    payment_notice:
+      "支持 USDT/USDC 自动结算与认证 CRM 优惠码，即时开通 30 天使用权限",
   },
   de: {
-    hero_world_class: "Weltklasse",
-    hero_inst_fx: "Institutionelles FX",
+    hero_world_class: "Präzises Tradebook,",
+    hero_inst_fx: "institutionelles FX",
     hero_macro: "& Makro.",
-    hero_sub: "Entwickeln, prüfen und betreiben Sie transparente systematische Expert Advisors (MQL4/MQL5, Python, PineScript) und quantitative Risiko-Workflows direkt in Ihrer eigenen MT5-Brokerumgebung.",
+    hero_sub:
+      "Erstellen, prüfen und betreiben Sie transparente MQL4-, MQL5-, Python- und PineScript-Regeln auf Ihrem eigenen MT5- oder Broker-Konto, mit schreibgeschützter Synchronisierung und klaren Drawdown-Grenzen.",
     badge_research: "Institutioneller Research Desk",
     cta_request: "Tradebook Pro freischalten ($10/Monat)",
-    cta_results: "Makro Desk ansehen",
+    cta_results: "Makro-Desk öffnen",
     cta_explore: "Erkunden",
     nav_home: "Startseite",
     nav_ecosystem: "Ökosystem",
-    nav_webinars: "Webinare",
-    nav_market: "Algorithmen",
-    nav_research: "Kurse",
+    nav_market: "Märkte",
+    nav_calendar: "Kalender",
+    nav_tradebook: "Tradebook",
+    nav_calculators: "Rechner",
+    nav_algos: "Algos",
     nav_academy: "Kurse",
+    nav_research: "Kurse",
+    nav_webinars: "Webinare",
+    nav_pricing: "Preise",
     nav_about: "Über uns",
     portal: "Portal",
-    payment_notice: "Automatisierte USDT/USDC-Krypto-Abrechnung & verifizierte CRM-Gutscheincodes — sofortige 30-Tage-Freischaltung"
+    payment_notice:
+      "Automatisierte USDT/USDC-Zahlung und verifizierte CRM-Gutscheincodes für sofortige 30-Tage-Freischaltung",
   },
   fr: {
-    hero_world_class: "Classe Mondiale",
-    hero_inst_fx: "FX Institutionnel",
+    hero_world_class: "Tradebook précis,",
+    hero_inst_fx: "FX institutionnel",
     hero_macro: "& Macro.",
-    hero_sub: "Concevez, auditez et déployez des Expert Advisors transparents (MQL4/MQL5, Python, PineScript) et des outils de gestion quantitative du risque directement sur votre environnement MT5 et courtier régulé.",
+    hero_sub:
+      "Concevez, auditez et exécutez des règles transparentes en MQL4, MQL5, Python et PineScript sur votre propre compte MT5 ou courtier régulé, avec synchronisation en lecture seule et limites strictes de drawdown.",
     badge_research: "Bureau de Recherche Quantitative",
     cta_request: "Activer Tradebook Pro ($10/mois)",
     cta_results: "Explorer le Desk Macro",
     cta_explore: "Explorer",
     nav_home: "Accueil",
     nav_ecosystem: "Écosystème",
-    nav_webinars: "Webinaires",
-    nav_market: "Algorithmes",
-    nav_research: "Cours",
+    nav_market: "Marchés",
+    nav_calendar: "Calendrier",
+    nav_tradebook: "Tradebook",
+    nav_calculators: "Calculateurs",
+    nav_algos: "Algos",
     nav_academy: "Cours",
-    nav_about: "À Propos",
+    nav_research: "Cours",
+    nav_webinars: "Webinaires",
+    nav_pricing: "Tarifs",
+    nav_about: "À propos",
     portal: "Portail",
-    payment_notice: "Paiement automatisé USDT/USDC et codes partenaires CRM vérifiés — accès immédiat de 30 jours"
+    payment_notice:
+      "Paiement automatisé en USDT/USDC et codes CRM vérifiés pour un accès immédiat de 30 jours",
   },
   es: {
-    hero_world_class: "Clase Mundial",
-    hero_inst_fx: "FX Institucional",
+    hero_world_class: "Tradebook preciso,",
+    hero_inst_fx: "FX institucional",
     hero_macro: "y Macro.",
-    hero_sub: "Diseñe, audite y opere Expert Advisors transparentes (MQL4/MQL5, Python, PineScript) y flujos cuantitativos de control de riesgo directamente en su propio entorno MT5 y bróker regulado.",
+    hero_sub:
+      "Diseñe, audite y opere reglas transparentes en MQL4, MQL5, Python y PineScript en su propia cuenta MT5 o bróker regulado, con sincronización de solo lectura y límites claros de drawdown.",
     badge_research: "Mesa de Análisis Cuantitativo",
     cta_request: "Activar Tradebook Pro ($10/mes)",
     cta_results: "Explorar Mesa Macro",
     cta_explore: "Explorar",
     nav_home: "Inicio",
     nav_ecosystem: "Ecosistema",
-    nav_webinars: "Webinarios",
-    nav_market: "Algoritmos",
-    nav_research: "Cursos",
+    nav_market: "Mercados",
+    nav_calendar: "Calendario",
+    nav_tradebook: "Tradebook",
+    nav_calculators: "Calculadoras",
+    nav_algos: "Algos",
     nav_academy: "Cursos",
+    nav_research: "Cursos",
+    nav_webinars: "Webinarios",
+    nav_pricing: "Precios",
     nav_about: "Nosotros",
     portal: "Portal",
-    payment_notice: "Checkout automatizado USDT/USDC y códigos verificados CRM — activación inmediata por 30 días"
+    payment_notice:
+      "Pago automatizado con USDT/USDC y códigos CRM verificados para acceso inmediato por 30 días",
   },
   hi: {
-    hero_world_class: "विश्व-स्तरीय",
+    hero_world_class: "सटीक ट्रेडबुक,",
     hero_inst_fx: "संस्थागत FX",
     hero_macro: "और मैक्रो।",
-    hero_sub: "अपने स्वयं के MT5 और विनियमित ब्रोकर वातावरण पर पारदर्शी MQL4/MQL5, Python और PineScript सिस्टेमेटिक रणनीतियाँ तथा सख्त ड्रॉडाउन जोखिम नियंत्रण वर्कफ़्लो तैयार और ऑडिट करें।",
+    hero_sub:
+      "अपने स्वयं के MT5 या विनियमित ब्रोकर खाते पर पारदर्शी MQL4, MQL5, Python और PineScript नियम बनाएं, ऑडिट करें और चलाएं, रीड-ओनली सिंक और सख्त ड्रॉडाउन सीमाओं के साथ।",
     badge_research: "संस्थागत क्वांट अनुसंधान डेस्क",
     cta_request: "Tradebook Pro अनलॉक करें ($10/माह)",
     cta_results: "मैक्रो डेस्क देखें",
-    cta_explore: "एक्सप्लोर करें",
+    cta_explore: "देखें",
     nav_home: "होम",
     nav_ecosystem: "इकोसिस्टम",
-    nav_webinars: "वेबिनार",
-    nav_market: "एल्गोरिदम",
-    nav_research: "कोर्स",
+    nav_market: "बाज़ार",
+    nav_calendar: "कैलेंडर",
+    nav_tradebook: "ट्रेडबुक",
+    nav_calculators: "कैलकुलेटर",
+    nav_algos: "एल्गो",
     nav_academy: "कोर्स",
+    nav_research: "कोर्स",
+    nav_webinars: "वेबिनार",
+    nav_pricing: "कीमतें",
     nav_about: "हमारे बारे में",
     portal: "पोर्टल",
-    payment_notice: "स्वचालित USDT/USDC क्रिप्टो चेकआउट और सत्यापित CRM कूपन कोड — 30-दिवसीय तत्काल एक्सेस"
-  }
+    payment_notice:
+      "स्वचालित USDT/USDC क्रिप्टो पेमेंट और सत्यापित CRM कूपन कोड से 30 दिनों की तुरंत सुविधा",
+  },
 };
+
+const STORAGE_KEY = "ifx_locale";
+
+function isLanguageCode(value: string | null | undefined): value is LanguageCode {
+  return Boolean(value && Object.prototype.hasOwnProperty.call(translations, value));
+}
 
 function detectLocaleFromPath(): LanguageCode | null {
   if (typeof window === "undefined") return null;
@@ -175,14 +265,20 @@ function detectLocaleFromPath(): LanguageCode | null {
   return null;
 }
 
+function applyDocumentLocale(lang: LanguageCode) {
+  if (typeof document === "undefined") return;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.documentElement.lang = lang === "zh-hans" ? "zh-Hans" : lang;
+}
+
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguageState] = useState<LanguageCode>(() => {
     const pathLocale = detectLocaleFromPath();
     if (pathLocale) return pathLocale;
 
     try {
-      const saved = localStorage.getItem("ifx_locale") as LanguageCode;
-      if (saved && translations[saved]) return saved;
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (isLanguageCode(saved)) return saved;
     } catch {
       // ignore storage errors
     }
@@ -190,37 +286,76 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     if (typeof navigator !== "undefined" && navigator.language) {
       const lower = navigator.language.toLowerCase();
       if (lower.startsWith("zh")) return "zh-hans";
-      const two = lower.slice(0, 2) as LanguageCode;
-      if (two && translations[two]) return two;
+      const two = lower.slice(0, 2);
+      if (isLanguageCode(two)) return two;
     }
 
     return "en";
   });
 
-  const setLanguage = (lang: LanguageCode) => {
-    if (translations[lang]) {
-      setLanguageState(lang);
-      try {
-        localStorage.setItem("ifx_locale", lang);
-      } catch {
-        // ignore storage errors
-      }
+  const setLanguage = useCallback((lang: LanguageCode) => {
+    if (!isLanguageCode(lang)) return;
+    setLanguageState(lang);
+    applyDocumentLocale(lang);
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // ignore storage errors
     }
-  };
+  }, []);
 
-  const t = (key: string): string => {
-    return translations[language]?.[key] ?? translations["en"]?.[key] ?? key;
-  };
+  const t = useCallback(
+    (key: string): string => {
+      const activeTable: Record<string, string> = translations[language];
+      const englishTable: Record<string, string> = translations.en;
+      const activeVal = activeTable[key];
+      if (typeof activeVal === "string" && activeVal.length > 0) return activeVal;
+      const fallbackVal = englishTable[key];
+      if (typeof fallbackVal === "string" && fallbackVal.length > 0) return fallbackVal;
+      return key;
+    },
+    [language]
+  );
 
   const isRtl = language === "ar";
 
   useEffect(() => {
-    document.documentElement.dir = isRtl ? "rtl" : "ltr";
-    document.documentElement.lang = language === "zh-hans" ? "zh-Hans" : language;
-  }, [language, isRtl]);
+    applyDocumentLocale(language);
+  }, [language]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY && isLanguageCode(event.newValue)) {
+        setLanguageState(event.newValue);
+      }
+    };
+    const handlePopState = () => {
+      const pathLocale = detectLocaleFromPath();
+      if (pathLocale) {
+        setLanguageState(pathLocale);
+        try {
+          localStorage.setItem(STORAGE_KEY, pathLocale);
+        } catch {
+          // ignore storage errors
+        }
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  const contextValue = useMemo<LanguageContextProps>(
+    () => ({ language, setLanguage, t, isRtl }),
+    [language, setLanguage, t, isRtl]
+  );
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, isRtl }}>
+    <LanguageContext.Provider value={contextValue}>
       {children}
     </LanguageContext.Provider>
   );

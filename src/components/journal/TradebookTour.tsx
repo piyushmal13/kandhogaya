@@ -13,47 +13,55 @@ const TOUR_STEPS: TradebookTourStep[] = [
   {
     id: "log-trade",
     selector: '[data-tour="tb-log-trade"]',
-    badge: "Step 1 of 5 · Execution Entry",
-    title: "Log Your Trade in Seconds",
+    badge: "Step 1 of 5 · Log a Trade",
+    title: "Record your first trade here",
     description:
-      "Start here: use the 1-tap Quick Ticket (or Add Trade) to record symbol, direction, lot size, Stop-Loss, Take-Profit, and setup tag directly into your ledger.",
+      "Start with the Quick Ticket or Add Trade button. Pick your pair, buy or sell, lot size, stop-loss, and take-profit, then tag the setup so you remember why you took it.",
   },
   {
     id: "risk-sizer",
     selector: '[data-tour="tb-risk-sizer"]',
     badge: "Step 2 of 5 · Position Sizing",
-    title: "Size Your Position Before Entering",
+    title: "Calculate your lot size before entering",
     description:
-      "Set your account risk %, stop-loss distance, and instrument to compute exact lot size while staying safely inside your daily drawdown buffer.",
+      "Enter your stop distance and how much of your account you want to risk. Tradebook gives you the right lot size so one bad trade never breaks your daily drawdown limit.",
   },
   {
     id: "analytics",
     selector: '[data-tour="tb-analytics"]',
-    badge: "Step 3 of 5 · Visual Edge Audit",
-    title: "Deep Visual Performance Analytics",
+    badge: "Step 3 of 5 · Performance Review",
+    title: "Spot what works in your trading",
     description:
-      "Switch to Analytics to inspect your equity curve, drawdown depth, MAE/MFE efficiency, Monte Carlo risk cone, and session leakage in clear, plain-English metrics.",
+      "Open Analytics to check your equity curve, deepest drawdown, and which sessions or setups make money. You can also see how far trades run in your favor before you exit.",
   },
   {
     id: "mt5-sync",
     selector: '[data-tour="tb-mt5-sync"]',
-    badge: "Step 4 of 5 · Live MT4 / MT5 Sync",
-    title: "Connect Live MT4/MT5 & Guardrails",
+    badge: "Step 4 of 5 · MT4 / MT5 Sync",
+    title: "Connect MT4 or MT5 automatically",
     description:
-      "Import broker HTML/CSV statements or connect your live MT4/MT5 terminal via the EA Bridge (WebRequest + sync token) to auto-log executions and catch missing stop-losses.",
+      "Upload a broker CSV or HTML statement, or connect your MT4 or MT5 terminal with the read-only EA bridge. Closed trades sync in automatically and warn you if a stop-loss is missing.",
   },
   {
     id: "export-share",
     selector: '[data-tour="tb-export-share"]',
-    badge: "Step 5 of 5 · Authentic Proof",
-    title: "Export & Share Verified History",
+    badge: "Step 5 of 5 · Export & Share",
+    title: "Export your log or share a trade card",
     description:
-      "Download your authentic execution history as CSV or generate a verified trade card link backed strictly by real logged trades.",
+      "Download your trade history as a CSV anytime, or create a share link for any trade backed directly by your logged fills.",
   },
 ];
 
 export function getTradebookTourStorageKey(userId?: string | null): string {
   return `ifx_tradebook_tour_v1_done:${userId || "guest"}`;
+}
+
+function markTourCompleted(userId?: string | null) {
+  try {
+    localStorage.setItem(getTradebookTourStorageKey(userId), "1");
+  } catch {
+    // ignore storage errors
+  }
 }
 
 interface TradebookTourProps {
@@ -91,7 +99,7 @@ export const TradebookTour: React.FC<TradebookTourProps> = ({ userId, open, onCl
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        localStorage.setItem(getTradebookTourStorageKey(userId), "1");
+        markTourCompleted(userId);
         onClose();
       }
     };
@@ -102,7 +110,7 @@ export const TradebookTour: React.FC<TradebookTourProps> = ({ userId, open, onCl
   if (!open || !current) return null;
 
   const finishOrSkip = () => {
-    localStorage.setItem(getTradebookTourStorageKey(userId), "1");
+    markTourCompleted(userId);
     onClose();
   };
 

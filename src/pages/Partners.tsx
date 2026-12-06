@@ -98,8 +98,8 @@ export const Partners: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="Global Influencer & Master-IB Partner Portal | IFXTrades"
-        description="Partner with IFXTrades. Monetize your trading community with institutional MQL5 algorithms, co-branded tools, and high-volume partner broker rebates. Calculate your revenue potential."
+        title="Introducing Broker & Partner Program | IFXTrades"
+        description="Partner with IFXTrades. Connect your trading community with Tradebook Pro, risk auditing tools, and tiered partner broker rebates. Estimate your monthly volume."
         path="/partners"
         keywords={[
           "forex master IB program",
@@ -112,17 +112,17 @@ export const Partners: React.FC = () => {
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC] pb-24">
         <PageHero
-          eyebrow="Global Partner Network"
-          title="Scale Your Trading Community."
-          accentTitle="Capture High-Volume Rebates."
-          description="Equip your audience with institutional quantitative research, prop-safe MT5 risk tools, and earn up to $8/lot in automated monthly partner rebates."
+          eyebrow="Partner & IB Network"
+          title="Partner tools and"
+          accentTitle="volume rebates for IBs."
+          description="Give your traders Tradebook Pro risk guardrails and strategy auditing, and earn up to $8 per standard lot across partner broker accounts."
           actions={
             <div className="flex flex-wrap gap-2.5">
               <a
                 href="#calculator"
                 className="inline-flex h-10 items-center gap-2 rounded-full bg-[#D4AF37] px-5 font-mono text-xs font-bold uppercase tracking-wider text-[#06080D] hover:bg-[#E8CC91] transition shadow-lg shadow-[#D4AF37]/20"
               >
-                <DollarSign className="w-4 h-4" /> Calculate Earnings
+                <DollarSign className="w-4 h-4" /> Estimate Rebates
               </a>
               <a
                 href="#apply-form"
@@ -138,12 +138,12 @@ export const Partners: React.FC = () => {
         <section id="calculator" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="bg-[#0E1628] border border-[#D4AF37]/30 rounded-3xl p-6 sm:p-10 relative overflow-hidden">
             <div className="max-w-2xl mb-8">
-              <span className="font-mono text-[11px] font-bold uppercase text-[#D4AF37] tracking-[0.2em]">Live Revenue Projection</span>
+              <span className="font-mono text-[11px] font-bold uppercase text-[#D4AF37] tracking-[0.2em]">Rebate Estimator</span>
               <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
-                Sub-IB &amp; Creator Earnings Calculator
+                IB &amp; Creator Rebate Calculator
               </h2>
-              <p className="text-xs sm:text-sm text-[#CBD5E1] mt-2">
-                Estimate monthly and annual partner revenue based on active referred traders and execution volume.
+              <p className="text-xs sm:text-sm text-[#D1D5DB] mt-2">
+                Model monthly and annual payouts from active referred traders, monthly lot volume, and sub-IB overrides.
               </p>
             </div>
 
@@ -156,14 +156,14 @@ export const Partners: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPartnerMode("ib")}
-                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white"}`}
+                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-[#CBD5E1] hover:text-white"}`}
                     >
                       Direct Introducing Broker
                     </button>
                     <button
                       type="button"
                       onClick={() => setPartnerMode("master_ib")}
-                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "master_ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-slate-400 hover:text-white"}`}
+                      className={`px-3 py-1.5 rounded-md font-bold transition ${partnerMode === "master_ib" ? "bg-[#D4AF37] text-[#06080D]" : "text-[#CBD5E1] hover:text-white"}`}
                     >
                       Master IB (+Sub-IB Override)
                     </button>
@@ -183,7 +183,7 @@ export const Partners: React.FC = () => {
                 {partnerMode === "master_ib" && (
                   <div>
                     <div className="flex justify-between items-center mb-2">
-                      <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                      <label className="text-xs font-bold text-[#E2E8F0] uppercase tracking-wider">
                         Sub-IB Desk Nodes ($2/lot override)
                       </label>
                       <span className="text-lg font-mono font-black text-emerald-400">{subIbsCount} Sub-IBs</span>
@@ -203,7 +203,7 @@ export const Partners: React.FC = () => {
                 {/* Slider 1: Active Traders */}
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    <label className="text-xs font-bold text-[#E2E8F0] uppercase tracking-wider">
                       Active Referred Traders
                     </label>
                     <span className="text-lg font-mono font-black text-[#D4AF37]">{activeTraders} Traders</span>
@@ -217,7 +217,7 @@ export const Partners: React.FC = () => {
                     onChange={(e) => setActiveTraders(Number(e.target.value))}
                     className="w-full accent-[#D4AF37] cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                  <div className="flex justify-between text-[10px] text-[#CBD5E1] mt-1">
                     <span>5 Traders</span>
                     <span>150 Traders</span>
                     <span>300+ Traders</span>
@@ -227,7 +227,7 @@ export const Partners: React.FC = () => {
                 {/* Slider 2: Monthly Lots per Trader */}
                 <div>
                   <div className="flex justify-between items-center mb-2">
-                    <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    <label className="text-xs font-bold text-[#E2E8F0] uppercase tracking-wider">
                       Average Monthly Volume / Trader
                     </label>
                     <span className="text-lg font-mono font-black text-[#38BDF8]">{avgLots} Lots / Mo</span>
@@ -241,7 +241,7 @@ export const Partners: React.FC = () => {
                     onChange={(e) => setAvgLots(Number(e.target.value))}
                     className="w-full accent-[#38BDF8] cursor-pointer"
                   />
-                  <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                  <div className="flex justify-between text-[10px] text-[#CBD5E1] mt-1">
                     <span>5 Lots</span>
                     <span>50 Lots</span>
                     <span>100 Lots</span>
@@ -250,14 +250,14 @@ export const Partners: React.FC = () => {
 
                 {/* Rebate Tier Selection */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-[#E2E8F0] uppercase tracking-wider mb-2">
                     Rebate Allocation Tier
                   </label>
                   <div className="grid grid-cols-3 gap-3">
                     {[
-                      { rate: 4, tier: "Standard Tier ($4/lot)" },
-                      { rate: 6, tier: "Pro IB Tier ($6/lot)" },
-                      { rate: 8, tier: "Institutional Tier ($8/lot)" }
+                      { rate: 4, tier: "Standard ($4/lot)" },
+                      { rate: 6, tier: "Pro IB ($6/lot)" },
+                      { rate: 8, tier: "Master ($8/lot)" }
                     ].map((t) => (
                       <button
                         key={t.rate}
@@ -265,7 +265,7 @@ export const Partners: React.FC = () => {
                         onClick={() => setRebatePerLot(t.rate)}
                         className={`py-2 px-3 rounded-xl text-xs font-bold uppercase transition-all ${rebatePerLot === t.rate
                             ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20 font-black"
-                            : "bg-[#0D121D] text-slate-400 border border-white/10 hover:border-white/20"
+                            : "bg-[#0D121D] text-[#CBD5E1] border border-white/10 hover:border-white/20"
                           }`}
                       >
                         {t.tier}
@@ -277,7 +277,7 @@ export const Partners: React.FC = () => {
 
               {/* Output Card */}
               <div className="fi-terminal-card lg:col-span-5 bg-gradient-to-br from-[#06080D] to-[#0A1628] border border-white/10 rounded-2xl p-6 sm:p-8 text-center">
-                <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Total Monthly Volume</div>
+                <div className="text-xs text-[#CBD5E1] uppercase tracking-wider font-semibold">Total Monthly Volume</div>
                 <div className="text-xl font-mono font-bold text-slate-200 mt-1">
                   {totalLots.toLocaleString()} Lots / Month
                 </div>
@@ -286,12 +286,12 @@ export const Partners: React.FC = () => {
                   <div className="text-xs text-[#D4AF37] uppercase tracking-wider font-bold">Estimated Monthly Rebates</div>
                   <div className="text-4xl sm:text-5xl font-mono font-black text-white mt-2">
                     ${monthlyEarnings.toLocaleString()}
-                    <span className="text-sm font-sans text-slate-400 font-normal"> / mo</span>
+                    <span className="text-sm font-sans text-[#CBD5E1] font-normal"> / mo</span>
                   </div>
                 </div>
 
                 <div className="bg-white/5 rounded-xl p-4 border border-white/5">
-                  <div className="text-[11px] text-slate-400 uppercase">Annualized Revenue Potential</div>
+                  <div className="text-[11px] text-[#CBD5E1] uppercase">Annualized Payout Estimate</div>
                   <div className="text-2xl font-mono font-black text-emerald-400 mt-1">
                     ${annualEarnings.toLocaleString()} / year
                   </div>
@@ -301,11 +301,11 @@ export const Partners: React.FC = () => {
                   href="#apply-form"
                   className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all"
                 >
-                  Lock In Your Partner Tier <ArrowRight className="w-3.5 h-3.5" />
+                  Apply for Partner Tier <ArrowRight className="w-3.5 h-3.5" />
                 </a>
 
                 <div className="mt-4 rounded-xl border border-white/10 bg-[#06080D] p-3 text-left font-mono text-[10px]">
-                  <div className="text-slate-400 uppercase mb-1">Instant Co-Branded Funnel Tag Preview</div>
+                  <div className="text-[#CBD5E1] uppercase mb-1">Referral Link Preview</div>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
@@ -327,12 +327,12 @@ export const Partners: React.FC = () => {
         {/* Section 2: Partner Growth Toolkit */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/5">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Partner Technology Ecosystem</span>
-            <h2 className="text-2xl sm:text-3xl font-black uppercase text-white tracking-tight mt-1">
-              What IFXTrades Provides Partners
+            <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Partner Infrastructure</span>
+            <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight mt-1">
+              What partners get
             </h2>
-            <p className="text-xs sm:text-sm text-slate-400 mt-2">
-              Everything you need to convert and retain institutional and prop-firm traders.
+            <p className="text-xs sm:text-sm text-[#D1D5DB] mt-2">
+              Tools that keep referred traders active longer instead of blowing accounts in week one.
             </p>
           </div>
 
@@ -341,9 +341,9 @@ export const Partners: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] flex items-center justify-center mb-4">
                 <Code2 className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-white">Co-Branded Algorithmic Tools</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Offer your followers co-branded versions of the Strategy Auditor and White-Box Algo Suite. Traders open accounts through your partner link to unlock access.
+              <h3 className="text-base font-bold text-white">Co-Branded Tools</h3>
+              <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+                Share co-branded access to the Strategy Risk Auditor and custom algo intake. Traders verify their account through your referral tag.
               </p>
             </div>
 
@@ -351,9 +351,9 @@ export const Partners: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center mb-4">
                 <BarChart3 className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-white">3.4x Higher Retention</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Because our systematic risk guardrails enforce a strict &lt;4.2% drawdown ceiling and news circuit breakers, traders avoid rapid account blowups, generating sustainable lot rebates.
+              <h3 className="text-base font-bold text-white">Longer Account Survival</h3>
+              <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+                Missing stop-loss alerts and daily drawdown caps in Tradebook Pro help referred traders keep risk contained, which keeps monthly lot volume steady.
               </p>
             </div>
 
@@ -361,9 +361,9 @@ export const Partners: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4">
                 <Share2 className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-bold text-white">Zero-Clawback Daily Settlement</h3>
-              <p className="text-xs text-slate-400 mt-2 leading-relaxed">
-                Direct broker tracking with zero clawbacks or minimum withdrawal thresholds. Receive your rebate distributions daily directly to your USDT or bank account.
+              <h3 className="text-base font-bold text-white">Direct Daily Payouts</h3>
+              <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+                Partner broker tracking logs attributed lots with no clawbacks or high withdrawal minimums. Settle payouts in USDT or by bank wire.
               </p>
             </div>
           </div>
@@ -382,20 +382,20 @@ export const Partners: React.FC = () => {
                 <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
                   <Check className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-bold text-white">Partner Application Received</h3>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Our Partnerships Lead will review your community metrics and reach out via email within 12 hours with your co-branded partner link and commission contract.
+                <h3 className="text-xl font-bold text-white">Application received</h3>
+                <p className="text-xs text-[#D1D5DB] mt-2 leading-relaxed">
+                  Our partner desk will review your channel details and email your tracking link and rebate terms within one business day.
                 </p>
               </div>
             ) : (
               <div>
                 <div className="text-center mb-8">
-                  <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Fast-Track Application</span>
-                  <h3 className="text-2xl font-black uppercase text-white mt-1">
-                    Apply for the Master-IB Network
+                  <span className="text-xs font-black uppercase text-[#D4AF37] tracking-[0.2em]">Partner Intake</span>
+                  <h3 className="text-2xl font-bold text-white mt-1">
+                    Apply as an IB or Master IB
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Direct access to Tier-1 broker rebate agreements and institutional algo licenses.
+                  <p className="text-xs text-[#D1D5DB] mt-1">
+                    Request tiered broker rebate schedules and co-branded Tradebook access for your community.
                   </p>
                 </div>
 
@@ -407,29 +407,29 @@ export const Partners: React.FC = () => {
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Full Name / Principal
+                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                        Full Name
                       </label>
                       <input
                         type="text"
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        placeholder="Alex Vance"
+                        placeholder="Your full name"
                         className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Business Email
+                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                        Work Email
                       </label>
                       <input
                         type="email"
                         required
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="alex@tradingdesk.com"
+                        placeholder="you@company.com"
                         className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
                       />
                     </div>
@@ -437,8 +437,8 @@ export const Partners: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Primary Channel / Community URL
+                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                        Channel or Community URL
                       </label>
                       <input
                         type="text"
@@ -450,31 +450,31 @@ export const Partners: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                        Community Audience Size
+                      <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                        Audience Size
                       </label>
                       <select
                         value={formData.audienceSize}
                         onChange={(e) => setFormData({ ...formData, audienceSize: e.target.value })}
                         className="w-full bg-[#06080D] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
                       >
-                        <option value="1k-5k">1,000 - 5,000 Traders</option>
-                        <option value="5k-25k">5,000 - 25,000 Traders</option>
-                        <option value="25k-100k">25,000 - 100,000 Traders</option>
+                        <option value="1k-5k">1,000 to 5,000 Traders</option>
+                        <option value="5k-25k">5,000 to 25,000 Traders</option>
+                        <option value="25k-100k">25,000 to 100,000 Traders</option>
                         <option value="100k+">100,000+ Traders</option>
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-slate-400 uppercase font-semibold mb-1">
-                      Trading Focus / Notes
+                    <label className="block text-[11px] text-[#CBD5E1] uppercase font-semibold mb-1">
+                      Markets &amp; Notes
                     </label>
                     <textarea
                       rows={3}
                       value={formData.notes}
                       onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                      placeholder="Tell us about your trader base (Gold, Crypto, Prop-firm challenges, Forex)..."
+                      placeholder="Markets you cover (gold, FX, crypto, prop-firm prep)..."
                       className="w-full bg-[#06080D] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#D4AF37]"
                     />
                   </div>
@@ -484,7 +484,7 @@ export const Partners: React.FC = () => {
                     disabled={isSubmitting}
                     className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#D4AF37] hover:bg-white text-[#06080D] font-black text-xs uppercase tracking-wider transition-all disabled:opacity-50"
                   >
-                    {isSubmitting ? "Submitting Partner Request..." : "Submit Partner Application"}
+                    {isSubmitting ? "Submitting..." : "Submit Partner Application"}
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </form>

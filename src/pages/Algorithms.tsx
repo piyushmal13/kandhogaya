@@ -25,11 +25,11 @@ export const Algorithms: React.FC = () => {
     <>
       <PageMeta
         title="Custom Trading Algorithm Development | IFXTrades"
-        description="Have a trading strategy with rules you can explain? IFXTrades builds custom trading software around your requirements. Transparent process, written scope, and test criteria before development starts."
+        description="If you can write down the rules of your strategy, IFXTrades builds custom white-box trading software around your spec, with agreed deliverables and test criteria upfront."
         path="/algorithms"
         keywords={[
           "custom trading algorithm development",
-          "bespoke algo engineering",
+          "custom algo engineering",
           "MQL5 development",
           "MQL4 expert advisor",
           "PineScript strategy",
@@ -44,8 +44,8 @@ export const Algorithms: React.FC = () => {
         <PageHero
           eyebrow="Custom Software Development"
           title="Custom trading"
-          accentTitle="algorithm development"
-          description="Have a trading strategy with rules you can explain? IFXTrades builds custom white-box trading software around your specifications, with agreed platform, deliverables, and test criteria before development starts."
+          accentTitle="algorithm builds"
+          description="If you can write down the rules of your strategy, we can code the software. You sign off on the platform, technical spec, deliverables, and test checks before any coding starts."
           actions={
             <button
               type="button"
@@ -61,13 +61,13 @@ export const Algorithms: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-2xl mb-10">
             <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-2 font-bold">
-              Engineering Lifecycle
+              How a build runs
             </h2>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Five steps from concept to production
+              Five steps from rules to code
             </h3>
-            <p className="text-sm text-[#CBD5E1] mt-2">
-              Every custom engagement follows a clear, milestone-driven protocol with zero ambiguous handoffs.
+            <p className="text-sm text-[#D1D5DB] mt-2">
+              Every custom project moves through five documented stages so scope and execution behavior stay clear from day one.
             </p>
           </div>
 
@@ -76,27 +76,27 @@ export const Algorithms: React.FC = () => {
               {
                 step: "01",
                 title: "Request a review",
-                desc: "Submit your execution platform, markets traded, and high-level strategy overview."
+                desc: "Share your target platform, markets traded, and core entry and exit logic."
               },
               {
                 step: "02",
                 title: "Clarify the rules",
-                desc: "We verify indicators, entry/exit triggers, position sizing logic, and session filters."
+                desc: "We confirm indicators, position sizing, session filters, and disconnect or spread checks."
               },
               {
                 step: "03",
                 title: "Scope & quote",
-                desc: "Approve a written technical specification, fixed project quote, and test criteria."
+                desc: "You approve a written specification, a fixed price, and the acceptance test checks."
               },
               {
                 step: "04",
                 title: "Build and test",
-                desc: "Engineered cleanly with robust error handling and verified against defined test benchmarks."
+                desc: "We write the software with error and reconnect handling, then verify it against the agreed tests."
               },
               {
                 step: "05",
                 title: "Handover",
-                desc: "Receive complete source code, compiled binaries, installation steps, and test notes."
+                desc: "You receive the full source code, compiled binaries, setup instructions, and test logs."
               }
             ].map((s) => (
               <div
@@ -106,7 +106,7 @@ export const Algorithms: React.FC = () => {
                 <div>
                   <span className="text-xs font-mono font-bold text-[#D4AF37] mb-2 block">{s.step}</span>
                   <h4 className="text-base font-bold text-white mb-2">{s.title}</h4>
-                  <p className="text-xs text-[#CBD5E1] leading-relaxed">{s.desc}</p>
+                  <p className="text-xs text-[#D1D5DB] leading-relaxed">{s.desc}</p>
                 </div>
               </div>
             ))}
@@ -117,10 +117,10 @@ export const Algorithms: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-white/[0.08]">
           <div className="max-w-2xl mb-10">
             <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-2 font-bold">
-              Clear Outcomes
+              Deliverables
             </h2>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Four concrete project deliverables
+              What you receive
             </h3>
           </div>
 
@@ -129,9 +129,9 @@ export const Algorithms: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] flex items-center justify-center mb-4">
                 <FileText className="w-5 h-5" />
               </div>
-              <h4 className="text-base font-bold text-white mb-2">Written Scope</h4>
-              <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Full technical specification detailing execution triggers, risk caps, configurable inputs, and edge-case handling.
+              <h4 className="text-base font-bold text-white mb-2">Written scope</h4>
+              <p className="text-xs text-[#D1D5DB] leading-relaxed">
+                A technical spec covering order triggers, risk caps, input parameters, and edge-case rules.
               </p>
             </div>
 
@@ -139,9 +139,9 @@ export const Algorithms: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
-              <h4 className="text-base font-bold text-white mb-2">Agreed Test Criteria</h4>
-              <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Explicit acceptance benchmarks across spread tolerance, slippage limits, and market session edge conditions.
+              <h4 className="text-base font-bold text-white mb-2">Agreed test criteria</h4>
+              <p className="text-xs text-[#D1D5DB] leading-relaxed">
+                Written pass/fail checks for spread limits, slippage behavior, and session boundaries.
               </p>
             </div>
 
@@ -149,9 +149,9 @@ export const Algorithms: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 text-[#38BDF8] flex items-center justify-center mb-4">
                 <Code2 className="w-5 h-5" />
               </div>
-              <h4 className="text-base font-bold text-white mb-2">Software Deliverables</h4>
-              <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Production-ready, thoroughly commented source code and compiled executable files ready for deployment.
+              <h4 className="text-base font-bold text-white mb-2">Source &amp; binaries</h4>
+              <p className="text-xs text-[#D1D5DB] leading-relaxed">
+                Commented source code and compiled files ready to install on your terminal or server.
               </p>
             </div>
 
@@ -159,9 +159,9 @@ export const Algorithms: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center mb-4">
                 <BookOpen className="w-5 h-5" />
               </div>
-              <h4 className="text-base font-bold text-white mb-2">Handover Documentation</h4>
-              <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                Comprehensive setup guide, runtime configuration instructions, and verified test results for your records.
+              <h4 className="text-base font-bold text-white mb-2">Setup &amp; test notes</h4>
+              <p className="text-xs text-[#D1D5DB] leading-relaxed">
+                Installation instructions, parameter reference, and verified test run output for your records.
               </p>
             </div>
           </div>
@@ -171,10 +171,10 @@ export const Algorithms: React.FC = () => {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-white/[0.08]">
           <div className="max-w-2xl mb-8">
             <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-[#38BDF8] mb-2 font-bold">
-              Engineering Stack
+              Supported Stack
             </h2>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Supported Platforms &amp; Execution Frameworks
+              Platforms and protocols we build for
             </h3>
           </div>
 
@@ -205,13 +205,13 @@ export const Algorithms: React.FC = () => {
         <section id="project-review" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="mb-8">
             <h2 className="text-xs font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-2 font-bold">
-              Initiate Project
+              Start a Project
             </h2>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Request a project review
             </h3>
-            <p className="text-sm text-[#CBD5E1] mt-2 max-w-xl">
-              Tell us about your strategy logic, markets, and preferred execution platform. A lead engineer will review and respond with scoping questions.
+            <p className="text-sm text-[#D1D5DB] mt-2 max-w-xl">
+              Tell us your strategy rules, markets, and platform. An engineer will review the brief and reply with scoping questions.
             </p>
           </div>
 

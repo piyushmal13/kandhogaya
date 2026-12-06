@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, ExternalLink, ShieldCheck, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Star } from "lucide-react";
 
 interface VerifiedTraderReview {
   id: string;
@@ -101,7 +101,10 @@ const VERIFIED_REVIEWS: VerifiedTraderReview[] = [
   },
 ];
 
-const TrustpilotStars: React.FC<{ rating: number; size?: "sm" | "md" }> = ({ rating, size = "sm" }) => {
+const TrustpilotStars: React.FC<{ rating: number; size?: "sm" | "md" }> = ({
+  rating,
+  size = "sm",
+}) => {
   const full = Math.floor(rating);
   const partial = rating - full > 0;
   const dim = size === "md" ? "h-5 w-5" : "h-4 w-4";
@@ -114,8 +117,8 @@ const TrustpilotStars: React.FC<{ rating: number; size?: "sm" | "md" }> = ({ rat
         return (
           <span
             key={idx}
-            className={`relative inline-flex ${dim} items-center justify-center rounded-[3px] overflow-hidden ${
-              isFull ? "bg-[#00B67A]" : "bg-slate-600/80"
+            className={`relative inline-flex ${dim} items-center justify-center overflow-hidden rounded-[3px] ${
+              isFull ? "bg-[#00B67A]" : "bg-white/10"
             }`}
           >
             {isHalf && (
@@ -195,7 +198,10 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
   const cardsToShow = useMemo(() => {
     if (visibleReviews.length === 0) return [];
     const count = Math.min(3, visibleReviews.length);
-    return Array.from({ length: count }, (_, offset) => visibleReviews[(activeIndex + offset) % visibleReviews.length]);
+    return Array.from(
+      { length: count },
+      (_, offset) => visibleReviews[(activeIndex + offset) % visibleReviews.length]
+    );
   }, [visibleReviews, activeIndex]);
 
   const stepPrev = () => {
@@ -210,46 +216,45 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
     <section
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="border-b border-white/[0.10] bg-[#0B1427]/65 backdrop-blur-sm px-4 py-14 sm:px-8 lg:px-10"
+      className="border-b border-white/[0.08] bg-transparent px-4 py-16 sm:px-8 lg:px-10"
     >
       <div className="mx-auto max-w-[1440px] space-y-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#00B67A]" /> Public Client Reviews
-            </div>
-            <h2 className="text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-3xl">
-              Transparent Trader Reviews &amp; Trustpilot Score
+          <div className="max-w-2xl space-y-2">
+            <p className="text-xs font-medium text-[#D4AF37]">
+              Verified client feedback
+            </p>
+            <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
+              Transparent trader reviews and Trustpilot score
             </h2>
-            <p className="text-sm leading-relaxed text-[#CBD5E1]">
+            <p className="text-sm leading-relaxed text-[#D1D5DB]">
               Client perspectives across Tradebook Pro, structured courses, and white-box MQL5 engineering engagements.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#00B67A]/35 bg-[#121D34]/95 px-5 py-4 shadow-[0_12px_32px_rgba(0,182,122,0.10)]">
+          <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.08] bg-[#0B101B] p-5">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-black uppercase tracking-wider text-white">
-                  Trustpilot Reviews
+                <span className="text-sm font-medium text-[#F8FAFC]">
+                  Trustpilot
                 </span>
                 {tpLive.total_reviews !== null && tpLive.total_reviews > 0 && (
-                  <span className="rounded bg-[#00B67A]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#00B67A]">
-                    {tpLive.total_reviews} Reviews
+                  <span className="font-mono text-xs text-[#10B981] tabular-nums">
+                    {tpLive.total_reviews} reviews
                   </span>
                 )}
               </div>
               {typeof tpLive.display_score === "number" && tpLive.display_score > 0 ? (
                 <div className="flex items-center gap-2.5">
                   <TrustpilotStars rating={tpLive.display_score} size="md" />
-                  <span className="font-mono text-xl font-black text-white tabular-nums">
-                    {tpLive.display_score.toFixed(1)} <span className="text-xs font-medium text-[#CBD5E1]">/ 5.0</span>
+                  <span className="font-mono text-xl font-semibold text-[#F8FAFC] tabular-nums">
+                    {tpLive.display_score.toFixed(1)}{" "}
+                    <span className="text-xs font-normal text-[#9CA3AF]">/ 5.0</span>
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-xs font-bold text-[#CBD5E1]">
-                    {tpLive.rating_label || "Verified Profile"} · Check live score on Trustpilot
-                  </span>
+                <div className="text-xs text-[#D1D5DB]">
+                  {tpLive.rating_label || "Verified profile"} · Check live score on Trustpilot
                 </div>
               )}
             </div>
@@ -259,24 +264,26 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
                 href={tpLive.profile_url || "https://www.trustpilot.com/review/ifxtrades.com"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#00B67A]/50 bg-[#00B67A]/15 px-4 font-mono text-[11px] font-bold text-white transition hover:bg-[#00B67A] hover:text-[#06080D]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#10B981]/35 bg-[#10B981]/10 px-3.5 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:bg-[#10B981] hover:text-[#05070B]"
               >
-                Inspect Live on Trustpilot <ExternalLink className="h-3 w-3" />
+                <span>Inspect live on Trustpilot</span>
+                <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
               </a>
               <a
                 href={tpLive.evaluate_url || "https://www.trustpilot.com/evaluate/ifxtrades.com"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-4 font-mono text-[11px] font-bold text-[#CBD5E1] transition hover:border-[#D4AF37] hover:text-white"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.12] bg-[#05070B] px-3.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
               >
-                Write a Review <ExternalLink className="h-3 w-3" />
+                <span>Write a review</span>
+                <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
               </a>
             </div>
           </div>
         </div>
 
-        {/* Filter Pills + Carousel Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Filter Controls + Carousel Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {(["All", "Tradebook Pro", "Academy & Courses", "Prop & Algo"] as const).map((tab) => {
               const active = filter === tab;
@@ -285,10 +292,10 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
                   key={tab}
                   type="button"
                   onClick={() => setFilter(tab)}
-                  className={`rounded-full px-4 py-1.5 font-mono text-[11px] font-bold transition cursor-pointer ${
+                  className={`rounded-lg px-4 py-2 text-xs font-medium transition-colors duration-150 cursor-pointer ${
                     active
-                      ? "bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] text-[#090F1E] shadow-[0_6px_18px_rgba(212,175,55,0.28)]"
-                      : "border border-white/15 bg-[#121D34]/90 text-[#CBD5E1] hover:border-[#D4AF37]/45 hover:text-white"
+                      ? "bg-[#D4AF37] text-[#05070B]"
+                      : "border border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
                   }`}
                 >
                   {tab}
@@ -302,9 +309,9 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
               type="button"
               onClick={stepPrev}
               aria-label="Previous review slide"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#121D34]/90 text-[#CBD5E1] hover:border-[#D4AF37]/60 hover:text-white cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] cursor-pointer"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
             </button>
             <div className="flex items-center gap-1.5 px-1">
               {visibleReviews.map((rev, idx) => (
@@ -313,7 +320,7 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
                   type="button"
                   onClick={() => setActiveIndex(idx)}
                   aria-label={`Show review ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                  className={`h-2 rounded-full transition-[width,background-color] duration-150 cursor-pointer ${
                     idx === activeIndex ? "w-5 bg-[#D4AF37]" : "w-2 bg-white/25 hover:bg-white/45"
                   }`}
                 />
@@ -323,58 +330,62 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
               type="button"
               onClick={stepNext}
               aria-label="Next review slide"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#121D34]/90 text-[#CBD5E1] hover:border-[#D4AF37]/60 hover:text-white cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] cursor-pointer"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>
 
-        {/* Auto-Rotating Review Carousel Strip */}
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {/* Review Carousel Strip */}
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {cardsToShow.map((rev, idx) => (
             <article
               key={`${rev.id}-${idx}`}
-              className={`flex flex-col justify-between rounded-2xl border border-white/[0.12] bg-[#121D34]/90 p-5 shadow-lg transition hover:border-[#D4AF37]/40 ${
+              className={`flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-6 transition-colors duration-150 hover:border-[#D4AF37]/45 ${
                 idx === 1 ? "hidden md:flex" : idx === 2 ? "hidden xl:flex" : "flex"
               }`}
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <TrustpilotStars rating={rev.rating} />
-                  <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#38BDF8]">
+                  <span className="text-xs text-[#9CA3AF]">
                     {rev.category}
                   </span>
                 </div>
-                <h3 className="text-base font-bold leading-snug text-[#F8FAFC]">{rev.title}</h3>
-                <p className="text-xs sm:text-sm leading-relaxed text-[#CBD5E1]">"{rev.quote}"</p>
+                <h3 className="text-base font-medium leading-snug text-[#F8FAFC]">
+                  {rev.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-[#D1D5DB]">
+                  "{rev.quote}"
+                </p>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-white/[0.08] pt-3 text-[11px]">
+              <div className="mt-6 flex items-center justify-between border-t border-white/[0.08] pt-4 text-xs">
                 <div>
-                  <div className="font-bold text-white">{rev.author}</div>
-                  <div className="font-mono text-[10px] text-[#94A3B8]">{rev.deskFocus}</div>
+                  <div className="font-medium text-[#F8FAFC]">{rev.author}</div>
+                  <div className="text-[#9CA3AF]">{rev.deskFocus}</div>
                 </div>
-                <span className="font-mono text-[10px] text-[#94A3B8]">{rev.dateLabel}</span>
+                <span className="text-[#9CA3AF] tabular-nums">{rev.dateLabel}</span>
               </div>
             </article>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#121D34]/75 px-5 py-3.5 text-xs">
-          <span className="text-[#CBD5E1]">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#0B101B] p-5 text-xs">
+          <span className="text-sm text-[#D1D5DB]">
             Explore Tradebook Pro with 2 free demo tickets or run a complimentary rule check on your script.
           </span>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/journal"
-              className="fi-btn-gold inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-4 py-1.5 font-mono text-[11px] font-bold text-[#090F1E]"
+              className="fi-btn-gold inline-flex h-9 items-center rounded-lg bg-[#D4AF37] px-4 text-xs font-medium text-[#05070B] transition-colors duration-150 hover:bg-[#E6C25A]"
             >
               Open Tradebook Pro
             </Link>
             <Link
               to="/academy"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-4 py-1.5 font-mono text-[11px] font-semibold text-[#F8FAFC] hover:border-[#D4AF37]"
+              className="inline-flex h-9 items-center rounded-lg border border-white/[0.12] bg-[#05070B] px-4 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45"
             >
               Start Free Track 01
             </Link>

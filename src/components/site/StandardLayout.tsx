@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Home, Newspaper, BookOpenCheck, Calculator, Search, AlertTriangle, ArrowUpRight, X } from "lucide-react";
+import {
+  Home,
+  Newspaper,
+  BookOpenCheck,
+  Calculator,
+  Search,
+  AlertTriangle,
+  ArrowUpRight,
+  X,
+} from "lucide-react";
 import { Navbar } from "../layout/Navbar";
 import { Footer } from "../layout/Footer";
 import { LiveMacroTicker } from "../layout/LiveMacroTicker";
@@ -41,7 +50,8 @@ export const TelemetryBeacon: React.FC = () => {
       const text = (actionable.textContent || "").trim().replace(/\s+/g, " ").slice(0, 72);
       if (!explicit && !text && !href) return;
 
-      const isOutbound = href.startsWith("/go/") || (href.startsWith("http") && !href.includes(window.location.host));
+      const isOutbound =
+        href.startsWith("/go/") || (href.startsWith("http") && !href.includes(window.location.host));
       void tracker.track(isOutbound ? "outbound_click" : "cta_click", {
         path: window.location.pathname,
         cta_label: explicit || text || href,
@@ -73,16 +83,31 @@ const MobileBottomDock: React.FC = () => {
   const { pathname } = useLocation();
   const items = [
     { label: "Home", to: "/", icon: Home, match: (p: string) => p === "/" },
-    { label: "Intel", to: "/intelligence", icon: Newspaper, match: (p: string) => p.startsWith("/intelligence") || p.startsWith("/calendar") },
-    { label: "Tradebook", to: "/journal", icon: BookOpenCheck, match: (p: string) => p.startsWith("/journal") },
-    { label: "Tools", to: "/calculators", icon: Calculator, match: (p: string) => p.startsWith("/calculators") || p.startsWith("/auditor") },
+    {
+      label: "Intel",
+      to: "/intelligence",
+      icon: Newspaper,
+      match: (p: string) => p.startsWith("/intelligence") || p.startsWith("/calendar"),
+    },
+    {
+      label: "Tradebook",
+      to: "/journal",
+      icon: BookOpenCheck,
+      match: (p: string) => p.startsWith("/journal"),
+    },
+    {
+      label: "Tools",
+      to: "/calculators",
+      icon: Calculator,
+      match: (p: string) => p.startsWith("/calculators") || p.startsWith("/auditor"),
+    },
     { label: "Search", to: "/search", icon: Search, match: (p: string) => p.startsWith("/search") },
   ];
 
   return (
     <nav
       aria-label="Quick mobile dock"
-      className="fi-mobile-dock fixed bottom-0 inset-x-0 z-40 flex h-14 items-center justify-around border-t border-[#D4AF37]/25 bg-[#06080D]/95 px-2 shadow-[0_-8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl md:hidden"
+      className="fi-mobile-dock fixed bottom-0 inset-x-0 z-40 flex h-14 items-center justify-around border-t border-white/[0.08] bg-[#05070B]/95 px-2 backdrop-blur-md md:hidden"
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -92,12 +117,12 @@ const MobileBottomDock: React.FC = () => {
             key={item.to}
             to={item.to}
             aria-current={active ? "page" : undefined}
-            className={`flex min-w-[56px] flex-col items-center justify-center gap-0.5 rounded-lg py-1 transition-colors ${
-              active ? "text-[#D4AF37]" : "text-[#CBD5E1] hover:text-[#F8FAFC]"
+            className={`flex min-w-14 flex-col items-center justify-center gap-1 rounded-lg py-1 transition-colors duration-150 ${
+              active ? "text-[#E6C25A]" : "text-[#9CA3AF] hover:text-[#F8FAFC]"
             }`}
           >
-            <Icon className="h-4 w-4" />
-            <span className="font-mono text-[10px] font-semibold tracking-wide">{item.label}</span>
+            <Icon className="h-4 w-4" strokeWidth={1.5} />
+            <span className="text-[11px] font-medium leading-none">{item.label}</span>
           </Link>
         );
       })}
@@ -143,8 +168,11 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         }
         setEmergencyBanner({
           enabled: true,
-          severity: banner.severity === "emergency" || banner.severity === "warning" ? banner.severity : "info",
-          badge: String(banner.badge || "DESK NOTICE"),
+          severity:
+            banner.severity === "emergency" || banner.severity === "warning"
+              ? banner.severity
+              : "info",
+          badge: String(banner.badge || "Desk notice"),
           message: String(banner.message),
           cta_label: String(banner.cta_label || ""),
           cta_url: String(banner.cta_url || "/calendar"),
@@ -163,7 +191,10 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
     setBannerDismissed(true);
     if (emergencyBanner?.message) {
       try {
-        window.sessionStorage.setItem(`ifx_banner_dismiss_${emergencyBanner.message.slice(0, 32)}`, "1");
+        window.sessionStorage.setItem(
+          `ifx_banner_dismiss_${emergencyBanner.message.slice(0, 32)}`,
+          "1"
+        );
       } catch {
         // ignore storage errors
       }
@@ -172,22 +203,22 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
 
   const bannerToneClass =
     emergencyBanner?.severity === "emergency"
-      ? "border-rose-200 bg-rose-50 text-rose-950"
+      ? "border-rose-500/25 bg-[#160B0F] text-[#F8FAFC]"
       : emergencyBanner?.severity === "warning"
-      ? "border-amber-200 bg-amber-50 text-amber-950"
-      : "border-sky-200 bg-sky-50 text-slate-900";
+      ? "border-[#D4AF37]/30 bg-[#141008] text-[#F8FAFC]"
+      : "border-[#38BDF8]/25 bg-[#0B101B] text-[#F8FAFC]";
 
   const badgeToneClass =
     emergencyBanner?.severity === "emergency"
-      ? "bg-rose-600 text-white"
+      ? "border border-rose-500/35 bg-rose-500/15 text-rose-300"
       : emergencyBanner?.severity === "warning"
-      ? "bg-amber-600 text-white"
-      : "bg-slate-900 text-white";
+      ? "border border-[#D4AF37]/35 bg-[#D4AF37]/12 text-[#E6C25A]"
+      : "border border-[#38BDF8]/35 bg-[#38BDF8]/12 text-[#38BDF8]";
 
   return (
     <>
       <ScrollToTop />
-      <div className="site-shell relative min-h-screen overflow-x-hidden bg-transparent pb-16 text-[#0F172A] md:pb-0">
+      <div className="site-shell relative min-h-screen overflow-x-hidden bg-transparent pb-16 text-[#F8FAFC] md:pb-0">
         <SiteBackdrop />
 
         {/* Pinned Stationary Reference Rates Strip */}
@@ -197,44 +228,53 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
         <Navbar />
 
         {/* Content container adjusted for 32px ticker + 64px navbar */}
-        <main id="main-content" className="relative z-10 pt-[96px]">
+        <main id="main-content" className="relative z-10 pt-24">
           {emergencyBanner && emergencyBanner.enabled && !bannerDismissed && (
-            <div className={`border-b px-4 py-2.5 sm:px-8 ${bannerToneClass}`} role="region" aria-label="Desk alert banner">
-              <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${badgeToneClass}`}>
-                    <AlertTriangle className="h-3 w-3" />
-                    {emergencyBanner.badge}
+            <div
+              className={`border-b px-4 py-3 sm:px-8 ${bannerToneClass}`}
+              role="region"
+              aria-label="Desk alert banner"
+            >
+              <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium ${badgeToneClass}`}
+                  >
+                    <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
+                    <span>{emergencyBanner.badge}</span>
                   </span>
-                  <span className="font-medium leading-snug">{emergencyBanner.message}</span>
+                  <span className="leading-snug text-[#D1D5DB]">{emergencyBanner.message}</span>
                 </div>
+
                 <div className="flex shrink-0 items-center gap-2">
-                  {emergencyBanner.cta_label && emergencyBanner.cta_url && (
-                    emergencyBanner.cta_url.startsWith("http") ? (
+                  {emergencyBanner.cta_label &&
+                    emergencyBanner.cta_url &&
+                    (emergencyBanner.cta_url.startsWith("http") ? (
                       <a
                         href={emergencyBanner.cta_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full border border-current/25 bg-white/80 px-3 py-1 font-mono text-[11px] font-bold hover:bg-white transition"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:bg-white/[0.08]"
                       >
-                        {emergencyBanner.cta_label} <ArrowUpRight className="h-3 w-3" />
+                        <span>{emergencyBanner.cta_label}</span>
+                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
                       </a>
                     ) : (
                       <Link
                         to={emergencyBanner.cta_url}
-                        className="inline-flex items-center gap-1 rounded-full border border-current/25 bg-white/80 px-3 py-1 font-mono text-[11px] font-bold hover:bg-white transition"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1 text-xs font-medium text-[#F8FAFC] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:bg-white/[0.08]"
                       >
-                        {emergencyBanner.cta_label} <ArrowUpRight className="h-3 w-3" />
+                        <span>{emergencyBanner.cta_label}</span>
+                        <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
                       </Link>
-                    )
-                  )}
+                    ))}
                   <button
                     type="button"
                     onClick={dismissEmergencyBanner}
                     aria-label="Dismiss announcement"
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-black/10 transition cursor-pointer"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#9CA3AF] transition-colors duration-150 hover:bg-white/[0.06] hover:text-[#F8FAFC] cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
