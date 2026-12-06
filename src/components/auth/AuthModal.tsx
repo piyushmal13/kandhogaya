@@ -89,7 +89,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0D121D] p-6 text-white shadow-2xl shadow-black/80 sm:p-8 space-y-5"
+        className="relative w-full max-w-md rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-6 text-[#F8FAFC] shadow-2xl shadow-black/80 sm:p-8 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -105,10 +105,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">
             IFXTrades Account
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F8FAFC]">
             {mode === "signin" ? "Sign in to your account" : "Create free account"}
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#CBD5E1]">
             {mode === "signin"
               ? "Save your Tradebook logs, webinar seats, and training progress."
               : "Free access to Tradebook local log, Free Track 01 manual, and live sessions."}
@@ -116,14 +116,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#06080D] border border-white/5">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#06080D] border border-[#D4AF37]/20">
           <button
             type="button"
             onClick={() => { setMode("signin"); setAuthError(null); }}
             className={`py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
               mode === "signin"
                 ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
-                : "text-white/40 hover:text-white"
+                : "text-[#CBD5E1] hover:text-[#F8FAFC]"
             }`}
           >
             Sign In
@@ -134,7 +134,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             className={`py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
               mode === "signup"
                 ? "bg-[#D4AF37] text-[#06080D] shadow-md shadow-[#D4AF37]/20"
-                : "text-white/40 hover:text-white"
+                : "text-[#CBD5E1] hover:text-[#F8FAFC]"
             }`}
           >
             Create Account
