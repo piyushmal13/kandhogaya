@@ -101,11 +101,12 @@ export function proxyNewsImage(
     return getCategoryCoverImage(category, seedHeadline);
   }
 
-  // Downsize heavy Unsplash 1080px JPEGs for faster mobile Market Updates rendering
+  // Serve Unsplash CDN natively with responsive sizing for instant mobile load
   if (host === "images.unsplash.com") {
     parsed.searchParams.set("w", "760");
-    parsed.searchParams.set("q", "75");
+    parsed.searchParams.set("q", "78");
     parsed.searchParams.set("auto", "format");
+    return parsed.toString();
   }
 
   return resolveApiUrl(`/api/img-proxy?url=${encodeURIComponent(parsed.toString())}`);

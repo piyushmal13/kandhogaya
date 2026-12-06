@@ -101,27 +101,15 @@ export const MarketTicker = () => {
 
   return (
     <section
-      className="relative h-12 sm:h-14 md:h-[3.75rem] border-y border-white/[0.04] bg-[#020304] overflow-hidden z-[40]"
+      className="fi-ticker-strip relative h-12 sm:h-14 md:h-[3.75rem] border-y border-white/[0.08] bg-[#0B101B] overflow-hidden z-[40]"
       aria-label="Institutional Data Feed"
     >
       {/* ── ORIGIN LABEL ── */}
-      <div className="absolute left-0 top-0 bottom-0 z-20 px-4 sm:px-8 bg-gradient-to-r from-[#020304] via-[#020304] to-transparent flex items-center gap-3 backdrop-blur-md">
-        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
-        <span
-          className="text-[8px] sm:text-[9px] font-black text-white/60 uppercase tracking-[0.25em]"
-          style={{ fontFamily: 'var(--font-mono)' }}
-        >
-          GLOBAL_FEED
+      <div className="absolute left-0 top-0 bottom-0 z-20 px-4 sm:px-8 bg-gradient-to-r from-[#0B101B] via-[#0B101B] to-transparent flex items-center gap-2.5">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
+        <span className="font-mono text-[10px] font-semibold text-[#F8FAFC] uppercase tracking-[0.14em]">
+          Market Wire
         </span>
-        <div className="hidden sm:flex items-center gap-1.5 ml-2 px-2 py-1 rounded bg-white/[0.03] border border-white/[0.05]">
-          <ShieldCheck className="w-2.5 h-2.5 text-white/40" />
-          <span
-            className="text-[7px] font-bold text-white/40 uppercase tracking-[0.1em]"
-            style={{ fontFamily: 'var(--font-mono)' }}
-          >
-            L1_DATA
-          </span>
-        </div>
       </div>
 
       {/* ── SCROLLING FEED ── */}

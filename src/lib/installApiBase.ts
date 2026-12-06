@@ -15,8 +15,16 @@ export function getApiBaseUrl(): string {
     typeof process !== "undefined" && process.env
       ? process.env.VITE_API_BASE_URL
       : undefined;
-  const envBase = metaEnv || procEnv || "";
-  return String(envBase).trim().replace(/\/+$/, "");
+  const envBase = (metaEnv || procEnv || "").trim().replace(/\/+$/, "");
+  if (envBase) return envBase;
+
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname.toLowerCase();
+    if (h === "www.ifxtrades.com" || h === "ifxtrades.com" || h.endsWith(".pages.dev")) {
+      return "https://api.ifxtrades.com";
+    }
+  }
+  return "";
 }
 
 export function resolveApiUrl(pathOrUrl: string): string {

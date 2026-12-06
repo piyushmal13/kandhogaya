@@ -87,6 +87,21 @@ export const CommunityBroadcaster: React.FC = () => {
   const [runningTeam, setRunningTeam] = useState(false);
   const [tgTargetInput, setTgTargetInput] = useState("");
   const [savingTgConfig, setSavingTgConfig] = useState(false);
+  const [promos, setPromos] = useState<Array<{
+    id: string;
+    headline: string;
+    body: string;
+    link_url: string;
+    cta_label: string;
+    scheduled_at: string | null;
+    status: string;
+  }>>([]);
+  const [promoHeadline, setPromoHeadline] = useState("");
+  const [promoBody, setPromoBody] = useState("");
+  const [promoLink, setPromoLink] = useState("https://t.me/c/1650734043/1084");
+  const [promoCta, setPromoCta] = useState("Read Full Desk Note");
+  const [promoSchedule, setPromoSchedule] = useState("");
+  const [savingPromo, setSavingPromo] = useState(false);
   const [teamLogs, setTeamLogs] = useState<
     Array<{
       dedup_key: string;
@@ -119,15 +134,22 @@ export const CommunityBroadcaster: React.FC = () => {
   const loadStatusAndHistory = async () => {
     setLoading(true);
     try {
-      const [statusRes, histRes, teamRes] = await Promise.all([
+      const [statusRes, histRes, teamRes, promosRes] = await Promise.all([
         fetch("/api/broadcast/status"),
         fetch("/api/broadcast/history", {
           headers: getAdminAuthHeaders()
         }),
         fetch("/api/broadcast/telegram-team", {
           headers: getAdminAuthHeaders()
+        }),
+        fetch("/api/broadcast/promos", {
+          headers: getAdminAuthHeaders()
         })
       ]);
+      if (promosRes.ok) {
+        const pJson = await promosRes.json().catch(() => null);
+        if (pJson?.success && Array.isArray(pJson.data)) setPromos(pJson.data);
+      }
 
       if (statusRes.ok) {
         const sJson = await statusRes.json();
@@ -644,6 +666,128 @@ export const CommunityBroadcaster: React.FC = () => {
                         {log.status.toUpperCase()}
                       </span>
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Custom Scheduled Promotion & Link Planner */}
+          <div className="p-6 rounded-3xl bg-[#0D121D] border border-white/10 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-mono font-bold text-[#38BDF8] uppercase tracking-widest flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#D4AF37]" /> Custom Link Promotion &amp; Schedule Planner
+              </h3>
+              <span className="text-[11px] font-mono text-slate-400">Auto-dispatched on schedule or 1-click live</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                value={promoHeadline}
+                onChange={(e) => setPromoHeadline(e.target.value)}
+                placeholder="Promo Headline (e.g. Tradebook Pro $10 Pass)"
+                className="rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-white"
+              />
+              <input
+                value={promoLink}
+                onChange={(e) => setPromoLink(e.target.value)}
+                placeholder="https://t.me/c/1650734043/1084 or https://www.ifxtrades.com/..."
+                className="rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white"
+              />
+              <input
+                value={promoCta}
+                onChange={(e) => setPromoCta(e.target.value)}
+                placeholder="Link Button Text"
+                className="rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="datetime-local"
+                value={promoSchedule}
+                onChange={(e) => setPromoSchedule(e.target.value)}
+                className="rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-white [color-scheme:dark]"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={promoBody}
+              onChange={(e) => setPromoBody(e.target.value)}
+              placeholder="Write plain human desk announcement text to go with this link..."
+              className="w-full rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 text-xs text-white"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={savingPromo || !promoHeadline.trim() || !promoBody.trim()}
+                onClick={async () => {
+                  setSavingPromo(true);
+                  try {
+                    const res = await fetch("/api/broadcast/promos", {
+                      method: "POST",
+                      headers: getAdminAuthHeaders(),
+                      body: JSON.stringify({
+                        headline: promoHeadline,
+                        body: promoBody,
+                        link_url: promoLink,
+                        cta_label: promoCta,
+                        scheduled_at: promoSchedule ? new Date(promoSchedule).toISOString() : null,
+                        send_now: false,
+                      }),
+                    });
+                    if (res.ok) {
+                      setPromoHeadline("");
+                      setPromoBody("");
+                      setPromoSchedule("");
+                      await loadStatusAndHistory();
+                    }
+                  } finally {
+                    setSavingPromo(false);
+                  }
+                }}
+                className="rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-4 py-2 text-xs font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25 disabled:opacity-50 cursor-pointer"
+              >
+                Queue Scheduled Promo
+              </button>
+              <button
+                type="button"
+                disabled={savingPromo || !promoHeadline.trim() || !promoBody.trim()}
+                onClick={async () => {
+                  setSavingPromo(true);
+                  try {
+                    const res = await fetch("/api/broadcast/promos", {
+                      method: "POST",
+                      headers: getAdminAuthHeaders(),
+                      body: JSON.stringify({
+                        headline: promoHeadline,
+                        body: promoBody,
+                        link_url: promoLink,
+                        cta_label: promoCta,
+                        send_now: true,
+                      }),
+                    });
+                    if (res.ok) {
+                      setPromoHeadline("");
+                      setPromoBody("");
+                      await loadStatusAndHistory();
+                    }
+                  } finally {
+                    setSavingPromo(false);
+                  }
+                }}
+                className="rounded-xl bg-[#D4AF37] px-4 py-2 text-xs font-bold text-[#05070B] hover:bg-[#E6C25A] disabled:opacity-50 cursor-pointer"
+              >
+                Send Promo Live Now
+              </button>
+            </div>
+            {promos.length > 0 && (
+              <div className="space-y-1.5 border-t border-white/10 pt-3">
+                {promos.slice(0, 5).map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#06080D] px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-semibold text-white">{p.headline}</span>
+                      <span className="ml-2 font-mono text-[10px] text-[#38BDF8] truncate">{p.link_url}</span>
+                    </div>
+                    <span className={`font-mono text-[10px] font-bold uppercase ${p.status === "sent" ? "text-emerald-400" : p.status === "failed" ? "text-rose-400" : "text-amber-300"}`}>
+                      {p.status}
+                    </span>
                   </div>
                 ))}
               </div>

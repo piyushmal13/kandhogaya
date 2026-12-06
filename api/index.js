@@ -13432,6 +13432,60 @@ async function ensureTelegramTeamTable() {
   }
 }
 var TELEGRAM_SETTINGS_KEY = "ifx_telegram_settings_v1";
+var TELEGRAM_PROMOS_KEY = "ifx_telegram_promo_queue_v1";
+var CANONICAL_TELEGRAM_GROUP_ID = "-1001650734043";
+var memoryPromoQueue = [];
+async function readPromoQueue() {
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [TELEGRAM_PROMOS_KEY]
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          memoryPromoQueue = parsed;
+          return memoryPromoQueue;
+        }
+      }
+    }
+  } catch {
+  }
+  if (supabaseAdmin) {
+    try {
+      const { data } = await supabaseAdmin.from("site_settings").select("value").eq("key", TELEGRAM_PROMOS_KEY).maybeSingle();
+      if (Array.isArray(data?.value)) {
+        memoryPromoQueue = data.value;
+        return memoryPromoQueue;
+      }
+    } catch {
+    }
+  }
+  return memoryPromoQueue;
+}
+async function writePromoQueue(items) {
+  const capped = items.slice(0, 60);
+  memoryPromoQueue = capped;
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+        args: [TELEGRAM_PROMOS_KEY, JSON.stringify(capped), (/* @__PURE__ */ new Date()).toISOString()]
+      });
+    }
+  } catch {
+  }
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin.from("site_settings").upsert({ key: TELEGRAM_PROMOS_KEY, value: capped }, { onConflict: "key" });
+    } catch {
+    }
+  }
+}
 var cachedTgSettings = null;
 function normalizeTelegramTargetInput(raw) {
   const clean = (raw || "").trim();
@@ -13620,8 +13674,11 @@ async function resolveTelegramChatId(token, requestedTarget, options) {
   if (normalizedEnv) {
     return { chatId: normalizedEnv, source: "env" };
   }
-  const rawDisplay = (requestedTarget || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "").trim();
-  return { chatId: rawDisplay, source: "unresolved" };
+  return {
+    chatId: CANONICAL_TELEGRAM_GROUP_ID,
+    title: "IFXTrades Desk Community (-1001650734043)",
+    source: "crm_saved"
+  };
 }
 var BroadcastController = class _BroadcastController {
   /**
@@ -14878,10 +14935,36 @@ ${escapeTgHtml(promo.line)}`;
         force: req.query.force === "true",
         dryRun: req.query.dry_run === "true"
       });
+      const promoQueue = await readPromoQueue();
+      const nowMs = Date.now();
+      let promosDispatched = 0;
+      const updatedQueue = await Promise.all(
+        promoQueue.map(async (promo) => {
+          if (promo.status !== "queued")
+            return promo;
+          const schedMs = promo.scheduled_at ? Date.parse(promo.scheduled_at) : 0;
+          if (schedMs && Number.isFinite(schedMs) && schedMs > nowMs)
+            return promo;
+          const html = buildPromoTelegramHtml(promo);
+          const sendRes = await sendDirectTelegramHtml(html);
+          if (sendRes.sent)
+            promosDispatched += 1;
+          return {
+            ...promo,
+            status: sendRes.sent ? "sent" : "failed",
+            sent_at: sendRes.sent ? (/* @__PURE__ */ new Date()).toISOString() : null,
+            message_id: sendRes.message_id || null
+          };
+        })
+      );
+      if (promosDispatched > 0) {
+        await writePromoQueue(updatedQueue);
+      }
       res.status(200).json({
         success: true,
         data: {
           mode: "AUTO_LIVE_TELEGRAM_TEAM",
+          promos_dispatched: promosDispatched,
           ...teamOutcome
         },
         error: null,
@@ -14968,7 +15051,81 @@ ${escapeTgHtml(promo.line)}`;
       });
     }
   }
+  static async listPromos(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const promos = await readPromoQueue();
+      res.status(200).json({ success: true, data: promos, error: null, meta: { count: promos.length } });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading promos", meta: {} });
+    }
+  }
+  static async createPromo(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const headline = String(req.body?.headline || "").trim();
+      const body = String(req.body?.body || "").trim();
+      const linkUrl = String(req.body?.link_url || "").trim();
+      const ctaLabel = String(req.body?.cta_label || "Open Link").trim();
+      const scheduledAt = req.body?.scheduled_at ? String(req.body.scheduled_at).trim() : null;
+      const sendNow = Boolean(req.body?.send_now);
+      if (!headline || !body || !/^https?:\/\//i.test(linkUrl)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Headline, body, and valid https:// link_url are required.",
+          meta: {}
+        });
+        return;
+      }
+      const promo = {
+        id: `promo_${crypto8.randomUUID()}`,
+        headline: sanitizeEditorialText(headline, 160),
+        body: sanitizeEditorialText(body, 600),
+        link_url: linkUrl,
+        cta_label: ctaLabel.slice(0, 60),
+        scheduled_at: sendNow ? null : scheduledAt,
+        status: "queued",
+        created_at: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      if (sendNow) {
+        const resTg = await sendDirectTelegramHtml(buildPromoTelegramHtml(promo));
+        promo.status = resTg.sent ? "sent" : "failed";
+        promo.sent_at = resTg.sent ? (/* @__PURE__ */ new Date()).toISOString() : null;
+        promo.message_id = resTg.message_id || null;
+      }
+      const existing = await readPromoQueue();
+      await writePromoQueue([promo, ...existing]);
+      res.status(201).json({ success: true, data: promo, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving promo", meta: {} });
+    }
+  }
+  static async deletePromo(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const id = String(req.params?.id || "").trim();
+      const existing = await readPromoQueue();
+      await writePromoQueue(existing.filter((p) => p.id !== id));
+      res.status(200).json({ success: true, data: { id, deleted: true }, error: null, meta: {} });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting promo", meta: {} });
+    }
+  }
 };
+function buildPromoTelegramHtml(promo) {
+  const safeHref = promo.link_url.includes("t.me/") ? promo.link_url : `${promo.link_url}${promo.link_url.includes("?") ? "&" : "?"}utm_source=telegram&utm_medium=community&utm_campaign=custom_promo`;
+  return [
+    `<b>${escapeTgHtml(promo.headline)}</b>`,
+    ``,
+    `${escapeTgHtml(promo.body)}`,
+    ``,
+    `<a href="${safeHref}">${escapeTgHtml(promo.cta_label || "Open Link")} &rarr;</a>`
+  ].join("\n");
+}
 async function sendDirectTelegramHtml(html) {
   const tgToken = (process.env.TELEGRAM_BOT_TOKEN || "").trim();
   if (!tgToken) {
@@ -16398,14 +16555,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       html[data-theme="pearl"], html[data-theme="pearl"] body { background-color: #f5f8fc; color: #0f172a; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Ogpykebp.js"></script>
+    <script type="module" crossorigin src="/assets/index-CLbMx_Ky.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BjjaJft2.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-LgJNG7Tn.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-bxXd8ISn.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -41136,6 +41293,9 @@ app.post("/api/broadcast/generate-ai-brief", BroadcastController.generateAiBrief
 app.get("/api/broadcast/telegram-team", BroadcastController.getTeamHistory);
 app.post("/api/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
 app.post("/api/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
+app.get("/api/broadcast/promos", BroadcastController.listPromos);
+app.post("/api/broadcast/promos", BroadcastController.createPromo);
+app.delete("/api/broadcast/promos/:id", BroadcastController.deletePromo);
 app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);

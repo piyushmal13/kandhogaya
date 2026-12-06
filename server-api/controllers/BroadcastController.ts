@@ -136,12 +136,92 @@ async function ensureTelegramTeamTable() {
 }
 
 const TELEGRAM_SETTINGS_KEY = "ifx_telegram_settings_v1";
+const TELEGRAM_PROMOS_KEY = "ifx_telegram_promo_queue_v1";
+export const CANONICAL_TELEGRAM_GROUP_ID = "-1001650734043";
 
 export interface SavedTelegramSettings {
   target_chat_id: string;
   target_title: string | null;
   auto_live: boolean;
   updated_at: string | null;
+}
+
+export interface ScheduledTelegramPromo {
+  id: string;
+  headline: string;
+  body: string;
+  link_url: string;
+  cta_label: string;
+  scheduled_at: string | null;
+  status: "queued" | "sent" | "failed";
+  sent_at?: string | null;
+  message_id?: string | null;
+  created_at: string;
+}
+
+let memoryPromoQueue: ScheduledTelegramPromo[] = [];
+
+async function readPromoQueue(): Promise<ScheduledTelegramPromo[]> {
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [TELEGRAM_PROMOS_KEY],
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          memoryPromoQueue = parsed as ScheduledTelegramPromo[];
+          return memoryPromoQueue;
+        }
+      }
+    }
+  } catch {
+    // fallback
+  }
+  if (supabase) {
+    try {
+      const { data } = await supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", TELEGRAM_PROMOS_KEY)
+        .maybeSingle();
+      if (Array.isArray(data?.value)) {
+        memoryPromoQueue = data.value as ScheduledTelegramPromo[];
+        return memoryPromoQueue;
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+  return memoryPromoQueue;
+}
+
+async function writePromoQueue(items: ScheduledTelegramPromo[]): Promise<void> {
+  const capped = items.slice(0, 60);
+  memoryPromoQueue = capped;
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+        args: [TELEGRAM_PROMOS_KEY, JSON.stringify(capped), new Date().toISOString()],
+      });
+    }
+  } catch {
+    // non-fatal
+  }
+  if (supabase) {
+    try {
+      await supabase
+        .from("site_settings")
+        .upsert({ key: TELEGRAM_PROMOS_KEY, value: capped }, { onConflict: "key" });
+    } catch {
+      // non-fatal
+    }
+  }
 }
 
 let cachedTgSettings: { expiresAt: number; value: SavedTelegramSettings } | null = null;
@@ -382,8 +462,11 @@ async function resolveTelegramChatId(
     return { chatId: normalizedEnv, source: "env" };
   }
 
-  const rawDisplay = (requestedTarget || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "").trim();
-  return { chatId: rawDisplay, source: "unresolved" };
+  return {
+    chatId: CANONICAL_TELEGRAM_GROUP_ID,
+    title: "IFXTrades Desk Community (-1001650734043)",
+    source: "crm_saved",
+  };
 }
 
 export class BroadcastController {
@@ -1714,10 +1797,35 @@ export class BroadcastController {
         dryRun: req.query.dry_run === "true",
       });
 
+      // Also dispatch any due scheduled custom link promotions cleanly
+      const promoQueue = await readPromoQueue();
+      const nowMs = Date.now();
+      let promosDispatched = 0;
+      const updatedQueue = await Promise.all(
+        promoQueue.map(async (promo) => {
+          if (promo.status !== "queued") return promo;
+          const schedMs = promo.scheduled_at ? Date.parse(promo.scheduled_at) : 0;
+          if (schedMs && Number.isFinite(schedMs) && schedMs > nowMs) return promo;
+          const html = buildPromoTelegramHtml(promo);
+          const sendRes = await sendDirectTelegramHtml(html);
+          if (sendRes.sent) promosDispatched += 1;
+          return {
+            ...promo,
+            status: sendRes.sent ? ("sent" as const) : ("failed" as const),
+            sent_at: sendRes.sent ? new Date().toISOString() : null,
+            message_id: sendRes.message_id || null,
+          };
+        })
+      );
+      if (promosDispatched > 0) {
+        await writePromoQueue(updatedQueue);
+      }
+
       res.status(200).json({
         success: true,
         data: {
           mode: "AUTO_LIVE_TELEGRAM_TEAM",
+          promos_dispatched: promosDispatched,
           ...teamOutcome,
         },
         error: null,
@@ -1816,6 +1924,87 @@ export class BroadcastController {
       });
     }
   }
+
+  static async listPromos(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const promos = await readPromoQueue();
+      res.status(200).json({ success: true, data: promos, error: null, meta: { count: promos.length } });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed loading promos", meta: {} });
+    }
+  }
+
+  static async createPromo(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const headline = String(req.body?.headline || "").trim();
+      const body = String(req.body?.body || "").trim();
+      const linkUrl = String(req.body?.link_url || "").trim();
+      const ctaLabel = String(req.body?.cta_label || "Open Link").trim();
+      const scheduledAt = req.body?.scheduled_at ? String(req.body.scheduled_at).trim() : null;
+      const sendNow = Boolean(req.body?.send_now);
+
+      if (!headline || !body || !/^https?:\/\//i.test(linkUrl)) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Headline, body, and valid https:// link_url are required.",
+          meta: {},
+        });
+        return;
+      }
+
+      const promo: ScheduledTelegramPromo = {
+        id: `promo_${crypto.randomUUID()}`,
+        headline: sanitizeEditorialText(headline, 160),
+        body: sanitizeEditorialText(body, 600),
+        link_url: linkUrl,
+        cta_label: ctaLabel.slice(0, 60),
+        scheduled_at: sendNow ? null : scheduledAt,
+        status: "queued",
+        created_at: new Date().toISOString(),
+      };
+
+      if (sendNow) {
+        const resTg = await sendDirectTelegramHtml(buildPromoTelegramHtml(promo));
+        promo.status = resTg.sent ? "sent" : "failed";
+        promo.sent_at = resTg.sent ? new Date().toISOString() : null;
+        promo.message_id = resTg.message_id || null;
+      }
+
+      const existing = await readPromoQueue();
+      await writePromoQueue([promo, ...existing]);
+      res.status(201).json({ success: true, data: promo, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving promo", meta: {} });
+    }
+  }
+
+  static async deletePromo(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const id = String(req.params?.id || "").trim();
+      const existing = await readPromoQueue();
+      await writePromoQueue(existing.filter((p) => p.id !== id));
+      res.status(200).json({ success: true, data: { id, deleted: true }, error: null, meta: {} });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting promo", meta: {} });
+    }
+  }
+}
+
+function buildPromoTelegramHtml(promo: ScheduledTelegramPromo): string {
+  const safeHref = promo.link_url.includes("t.me/")
+    ? promo.link_url
+    : `${promo.link_url}${promo.link_url.includes("?") ? "&" : "?"}utm_source=telegram&utm_medium=community&utm_campaign=custom_promo`;
+  return [
+    `<b>${escapeTgHtml(promo.headline)}</b>`,
+    ``,
+    `${escapeTgHtml(promo.body)}`,
+    ``,
+    `<a href="${safeHref}">${escapeTgHtml(promo.cta_label || "Open Link")} &rarr;</a>`,
+  ].join("\n");
 }
 
 async function sendDirectTelegramHtml(html: string): Promise<{

@@ -328,6 +328,9 @@ async function startServer() {
   apiRouter.get("/broadcast/telegram-team", BroadcastController.getTeamHistory);
   apiRouter.post("/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
   apiRouter.post("/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
+  apiRouter.get("/broadcast/promos", BroadcastController.listPromos);
+  apiRouter.post("/broadcast/promos", BroadcastController.createPromo);
+  apiRouter.delete("/broadcast/promos/:id", BroadcastController.deletePromo);
   apiRouter.get("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.post("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.get("/cron/sync-news-media", CronController.syncNewsMedia);

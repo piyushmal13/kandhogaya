@@ -63,17 +63,17 @@ export const TradebookHeroWidget: React.FC = () => {
   };
 
   return (
-    <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/30 bg-[#121D34]/95 p-5 sm:p-6 shadow-[0_14px_40px_rgba(3,8,20,0.55)]">
+    <div className="fi-terminal-card rounded-2xl border border-[#D4AF37]/30 bg-[#0E1525] p-5 sm:p-6">
       {/* Top Product Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
         <div className="flex items-center gap-2">
-          <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
-          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#F8FAFC]">
-            IFX Tradebook Pro · Institutional Journal
+          <Layers className="h-4 w-4 text-[#D4AF37]" />
+          <span className="text-xs font-semibold tracking-tight text-[#F8FAFC]">
+            IFX Tradebook Pro · Execution Journal
           </span>
         </div>
-        <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#F4DF9B]">
-          {isProMember ? "PRO DESK ACTIVE" : "2 Demo Tickets · $10 / 30d"}
+        <span className="rounded-md border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#F4DF9B] tabular-nums">
+          {isProMember ? "PRO ACTIVE" : "2-Ticket Starter · $10 / 30d"}
         </span>
       </div>
 
@@ -138,7 +138,7 @@ export const TradebookHeroWidget: React.FC = () => {
       </div>
 
       {/* Real-Time Guardrail Readout */}
-      <div className="mt-3 rounded-xl border border-white/[0.08] bg-[#06080D]/90 p-3 space-y-1.5">
+      <div className="mt-3 rounded-xl border border-white/[0.08] bg-[#131C2E] p-3.5 space-y-1.5">
         {lastSimSide ? (
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-mono text-emerald-400">
@@ -167,11 +167,11 @@ export const TradebookHeroWidget: React.FC = () => {
       </div>
 
       {/* Conversion CTAs */}
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {isProMember ? (
           <Link
             to="/journal"
-            className="sm:col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/25"
+            className="sm:col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
           >
             Open Pro Execution Journal <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -179,15 +179,15 @@ export const TradebookHeroWidget: React.FC = () => {
           <>
             <Link
               to="/journal?upgrade=pro"
-              className="fi-btn-gold inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#D4AF37] bg-gradient-to-r from-[#F4DF9B] via-[#D4AF37] to-[#B68D2C] px-4 font-mono text-[11px] font-bold uppercase tracking-wider text-[#090F1E] shadow-[0_6px_18px_rgba(212,175,55,0.28)] transition hover:brightness-110"
+              className="fi-btn-gold inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-[#D4AF37] px-4 text-xs font-semibold text-[#05070B] transition hover:bg-[#E6C25A]"
             >
-              Unlock Pro $10/30d <ArrowRight className="h-3.5 w-3.5" />
+              Unlock Pro · $10/30d <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
               to="/journal"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC] transition hover:border-[#D4AF37]/60 hover:bg-[#192846]"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#131C2E] px-4 text-xs font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/55 hover:bg-[#19243B]"
             >
-              Try 2-Ticket Demo
+              Open 2-Ticket Sandbox
             </Link>
           </>
         )}

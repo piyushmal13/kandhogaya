@@ -8,12 +8,53 @@ interface LessonDiagramProps {
   caseStudy?: AcademyCaseStudy;
 }
 
+const UNIQUE_LESSON_BANNERS: Readonly<Record<string, string>> = {
+  "t1-l1": "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "t1-l2": "/generated/academy/fx-structure.jpg",
+  "t1-l3": "/generated/blogs/institutional-desk-briefing.webp",
+  "t1-l4": "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "t1-l5": "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "t1-l6": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+  "t2-l1": "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "t2-l2": "/generated/blogs/institutional-desk-briefing.webp",
+  "t2-l3": "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "t3-l1": "/generated/academy/fx-structure.jpg",
+  "t3-l2": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+  "t3-l3": "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "t4-l1": "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "t4-l2": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+  "t4-l3": "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "t5-l1": "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+  "t5-l2": "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "t5-l3": "/generated/blogs/institutional-desk-briefing.webp",
+};
+
+const BANNER_POOL = [
+  "/generated/blogs/raw-ecn-spreads-vs-market-maker-books.webp",
+  "/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",
+  "/generated/blogs/prop-firm-drawdown-mathematics.webp",
+  "/generated/blogs/mql5-tick-slippage-execution-architecture.webp",
+  "/generated/blogs/institutional-desk-briefing.webp",
+  "/generated/academy/fx-structure.jpg",
+];
+
+function resolveUniqueLessonBanner(lessonId: string, provided?: string): string {
+  if (provided && provided.trim()) return provided.trim();
+  if (UNIQUE_LESSON_BANNERS[lessonId]) return UNIQUE_LESSON_BANNERS[lessonId];
+  let hash = 0;
+  for (let i = 0; i < lessonId.length; i += 1) {
+    hash = (hash * 31 + lessonId.charCodeAt(i)) >>> 0;
+  }
+  return BANNER_POOL[hash % BANNER_POOL.length];
+}
+
 export const LessonDiagram: React.FC<LessonDiagramProps> = ({
   lessonId,
   title,
   visualBannerUrl,
   caseStudy,
 }) => {
+  const resolvedBanner = resolveUniqueLessonBanner(lessonId, visualBannerUrl);
   const [costAssetMode, setCostAssetMode] = useState<"fx" | "crypto">("fx");
   const [riskPerTrade, setRiskPerTrade] = useState<number>(0.4);
   const [activeSession, setActiveSession] = useState<"asia" | "london" | "ny" | "rollover">("ny");
@@ -46,32 +87,32 @@ export const LessonDiagram: React.FC<LessonDiagramProps> = ({
         </span>
       </div>
 
-      {/* Bespoke Institutional Image Exhibit + Case Study Visual Breakdown */}
-      {(visualBannerUrl || caseStudy) && (
+      {/* Unique Per-Lesson Image Exhibit + Case Study Visual Breakdown */}
+      {(resolvedBanner || caseStudy) && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-          {visualBannerUrl && (
-            <div className="lg:col-span-5 relative overflow-hidden rounded-xl border border-white/10 bg-[#070C17] min-h-[155px]">
+          {resolvedBanner && (
+            <div className="lg:col-span-5 relative overflow-hidden rounded-xl border border-white/10 bg-[#070C17] min-h-[165px]">
               <img
-                src={visualBannerUrl}
-                alt={`Institutional visual schematic for ${title}`}
+                src={resolvedBanner}
+                alt={`Desk diagram and chart visual for ${title}`}
                 loading="lazy"
                 onError={(e) => {
                   const img = e.currentTarget;
                   img.onerror = null;
-                  img.src = "/generated/academy/fx-structure.jpg";
+                  img.src = "/generated/blogs/institutional-desk-briefing.webp";
                 }}
                 className="h-full w-full object-cover opacity-90"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#06080D]/90 via-transparent to-transparent" />
               <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between font-mono text-[10px]">
-                <span className="text-[#D4AF37] font-bold uppercase">Desk Reference Visual</span>
+                <span className="text-[#D4AF37] font-bold uppercase">{lessonId.toUpperCase()} Exhibit</span>
                 <span className="rounded bg-black/60 px-2 py-0.5 text-slate-200">{caseStudy?.assetClass || "Institutional"}</span>
               </div>
             </div>
           )}
 
           {caseStudy && (
-            <div className={`${visualBannerUrl ? "lg:col-span-7" : "lg:col-span-12"} rounded-xl border border-[#D4AF37]/25 bg-[#070C17] p-3.5 flex flex-col justify-between space-y-2.5`}>
+            <div className={`${resolvedBanner ? "lg:col-span-7" : "lg:col-span-12"} rounded-xl border border-[#D4AF37]/25 bg-[#070C17] p-3.5 flex flex-col justify-between space-y-2.5`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-mono text-[11px] font-bold text-[#F8FAFC]">
                   Worked Real Example: <span className="text-[#D4AF37]">{caseStudy.pair}</span>
