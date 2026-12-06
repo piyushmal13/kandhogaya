@@ -2,17 +2,30 @@ import { createClient } from '@supabase/supabase-js';
 
 const getSupabaseConfig = () => {
   const isNode = typeof globalThis.process !== 'undefined' && globalThis.process.env;
-  const envObj = isNode ? globalThis.process.env : ((import.meta as any)?.env || {});
+  const procEnv = isNode ? globalThis.process.env : {};
+
+  // Literal import.meta.env.VITE_* property access is required so Vite statically
+  // inlines Cloudflare Pages build-time environment variables into dist/assets/*.js.
+  const viteUrl =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? (import.meta.env.VITE_SUPABASE_URL as string | undefined)
+      : undefined;
+  const viteAnonKey =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)
+      : undefined;
 
   const injectedUrl =
     (globalThis as any)._SUPABASE_URL ||
-    envObj.VITE_SUPABASE_URL ||
-    envObj.SUPABASE_URL;
+    viteUrl ||
+    procEnv.VITE_SUPABASE_URL ||
+    procEnv.SUPABASE_URL;
 
   const injectedKey =
     (globalThis as any)._SUPABASE_ANON_KEY ||
-    envObj.VITE_SUPABASE_ANON_KEY ||
-    envObj.SUPABASE_ANON_KEY;
+    viteAnonKey ||
+    procEnv.VITE_SUPABASE_ANON_KEY ||
+    procEnv.SUPABASE_ANON_KEY;
 
   if (typeof window !== "undefined") {
     // Client-side: Connect directly to Supabase
