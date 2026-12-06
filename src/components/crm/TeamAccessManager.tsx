@@ -15,10 +15,11 @@ export interface StaffSeatRecord {
 const ROLE_PERMISSION_PRESETS: Record<string, string[]> = {
   OWNER: ["all"],
   ADMIN: ["all"],
-  COO: ["dashboard", "leads", "sponsors", "analytics", "ai_ops", "broadcast", "webinars", "coupons"],
-  OPERATIONS: ["dashboard", "leads", "sponsors", "webinars", "coupons", "analytics"],
+  COO: ["dashboard", "leads", "sponsors", "analytics", "ai_ops", "broadcast", "webinars", "courses", "coupons"],
+  OPERATIONS: ["dashboard", "leads", "sponsors", "webinars", "courses", "coupons", "analytics"],
   BUSINESS_HEAD: ["dashboard", "sponsors", "leads", "algos", "analytics", "coupons"],
-  GROWTH_MANAGER: ["dashboard", "leads", "sponsors", "broadcast", "blogs", "analytics", "webinars"],
+  GROWTH_MANAGER: ["dashboard", "leads", "sponsors", "broadcast", "blogs", "courses", "analytics", "webinars"],
+  COURSE_MANAGER: ["dashboard", "courses", "webinars", "blogs", "analytics"],
   SALES: ["dashboard", "leads", "algos"],
   MARKETING: ["dashboard", "sponsors", "leads", "webinars", "broadcast"],
   DESIGNER: ["dashboard", "sponsors", "webinars", "blogs"],
@@ -26,8 +27,8 @@ const ROLE_PERMISSION_PRESETS: Record<string, string[]> = {
   SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
   WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
   ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
-  CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
-  QUANT_ANALYST: ["dashboard", "algos", "blogs"],
+  CONTENT_EDITOR: ["dashboard", "blogs", "courses", "broadcast", "webinars"],
+  QUANT_ANALYST: ["dashboard", "algos", "blogs", "courses"],
   SUPPORT: ["dashboard", "leads", "coupons", "analytics"],
 };
 
@@ -190,15 +191,20 @@ export const TeamAccessManager: React.FC<{ ownerEmail?: string | null }> = ({ ow
               >
                 <option value="SALES">Sales Team (Leads &amp; Algo)</option>
                 <option value="MARKETING">Marketing (Ads, Sponsors, Events)</option>
+                <option value="COURSE_MANAGER">Courses &amp; Curriculum Manager</option>
+                <option value="WEBINAR_MANAGER">Webinar &amp; Event Manager</option>
                 <option value="BDM_BROKER">Broker Partnerships BDM</option>
                 <option value="SPONSOR_MANAGER">Sponsor &amp; Ad Manager</option>
-                <option value="WEBINAR_MANAGER">Webinar Manager</option>
                 <option value="ACCOUNT_MANAGER">Account Manager</option>
-                <option value="CONTENT_EDITOR">Research &amp; Editorial Desk</option>
+                <option value="CONTENT_EDITOR">Courses &amp; Editorial Desk</option>
                 <option value="QUANT_ANALYST">Quant / MQL5 Engineer</option>
                 <option value="DESIGNER">Brand &amp; Creative Designer</option>
                 <option value="SUPPORT">Trader Support &amp; Pro</option>
-                <option value="ADMIN">COO / Full Admin</option>
+                <option value="COO">COO / Operations Lead</option>
+                <option value="OPERATIONS">Operations Desk</option>
+                <option value="BUSINESS_HEAD">Business Head</option>
+                <option value="GROWTH_MANAGER">Growth &amp; Organic Reach Lead</option>
+                <option value="ADMIN">Full Admin</option>
                 <option value="OWNER">Co-Owner</option>
               </select>
               <input
@@ -310,14 +316,35 @@ export const TeamAccessManager: React.FC<{ ownerEmail?: string | null }> = ({ ow
                       )}
                     </div>
                     {!isCanonicalOwner && (
-                      <button
-                        type="button"
-                        onClick={() => void handleRevoke(seat.id)}
-                        title="Revoke CRM access"
-                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[10px] font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Revoke
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNewSeat({
+                              full_name: seat.full_name,
+                              email: seat.email,
+                              role: seat.role,
+                              desk_region: seat.desk_region || "Global",
+                              permissions:
+                                Array.isArray(seat.permissions) && seat.permissions.length > 0
+                                  ? seat.permissions
+                                  : ROLE_PERMISSION_PRESETS[seat.role] || ["dashboard", "leads"],
+                            })
+                          }
+                          title="Load employee into permission editor"
+                          className="rounded-lg border border-white/15 bg-[#06080D] px-2.5 py-1.5 font-mono text-[10px] font-bold text-[#F8FAFC] hover:border-[#D4AF37] cursor-pointer"
+                        >
+                          Edit Access
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRevoke(seat.id)}
+                          title="Revoke CRM access"
+                          className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[10px] font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Revoke
+                        </button>
+                      </div>
                     )}
                   </div>
                 );

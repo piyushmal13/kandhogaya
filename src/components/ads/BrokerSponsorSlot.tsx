@@ -348,7 +348,7 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
         ref={containerRef}
         role="region"
         aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
-        className={`w-full border-b border-white/[0.08] bg-[#080B12]/90 backdrop-blur-md text-white select-none ${className}`}
+        className={`w-full border-b border-white/[0.08] bg-[#05070B]/95 backdrop-blur-md text-[#F8FAFC] select-none ${className}`}
       >
         <div className="mx-auto flex h-9 max-w-[1440px] items-center justify-between gap-2 px-3 text-xs sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -411,16 +411,16 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
       <aside
         ref={containerRef}
         aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
-        className={`my-5 overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D121D]/90 backdrop-blur-md transition hover:border-[#D4AF37]/40 ${className}`}
+        className={`my-5 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B101B] transition hover:border-[#D4AF37]/45 ${className}`}
       >
         {showBanner && (
-          <div className="relative flex w-full items-center justify-center border-b border-white/[0.08] bg-[#06080D]">
+          <div className="relative flex w-full items-center justify-center overflow-hidden border-b border-white/[0.08] bg-[#05070B] p-2 sm:p-3">
             {mobileBannerUrl && (
               <img
                 src={mobileBannerUrl}
                 alt={`${activeSlot.brand_name} mobile sponsored banner`}
                 onError={() => setBannerError(true)}
-                className="sm:hidden max-h-40 w-full object-contain object-center"
+                className="sm:hidden max-h-44 w-full rounded-xl object-contain object-center"
               />
             )}
             {desktopBannerUrl && (
@@ -428,11 +428,11 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
                 src={desktopBannerUrl}
                 alt={`${activeSlot.brand_name} sponsored banner`}
                 onError={() => setBannerError(true)}
-                className="hidden sm:block max-h-48 w-full object-contain object-center"
+                className="hidden sm:block max-h-52 w-full rounded-xl object-contain object-center"
               />
             )}
-            <span className="absolute left-3 top-2.5 rounded border border-white/15 bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
-              Sponsored
+            <span className="absolute left-3.5 top-3 rounded-md border border-white/15 bg-[#05070B]/85 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
+              Sponsored Partner
             </span>
           </div>
         )}
@@ -493,16 +493,16 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
     <aside
       ref={containerRef}
       aria-label={`Sponsored partner placement: ${activeSlot.brand_name}`}
-      className={`overflow-hidden rounded-xl border border-white/[0.1] bg-[#0D121D]/90 backdrop-blur-md transition hover:border-[#D4AF37]/40 ${className}`}
+      className={`overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0B101B] transition hover:border-[#D4AF37]/45 ${className}`}
     >
       {showBanner && (
-        <div className="relative w-full border-b border-white/[0.08] bg-[#06080D]">
+        <div className="relative w-full border-b border-white/[0.08] bg-[#05070B]">
           {mobileBannerUrl && (
             <img
               src={mobileBannerUrl}
               alt={`${activeSlot.brand_name} mobile sponsored partner banner`}
               onError={() => setBannerError(true)}
-              className="sm:hidden max-h-32 w-full object-cover object-center"
+              className="sm:hidden max-h-36 w-full object-cover object-center"
             />
           )}
           {desktopBannerUrl && (
@@ -510,11 +510,11 @@ export const BrokerSponsorSlot: React.FC<BrokerSponsorSlotProps> = ({
               src={desktopBannerUrl}
               alt={`${activeSlot.brand_name} sponsored partner banner`}
               onError={() => setBannerError(true)}
-              className="hidden sm:block max-h-32 w-full object-cover object-center"
+              className="hidden sm:block max-h-36 w-full object-cover object-center"
             />
           )}
-          <span className="absolute left-3 top-2.5 rounded border border-white/15 bg-[#06080D]/80 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
-            Sponsored
+          <span className="absolute left-3 top-2.5 rounded-md border border-white/15 bg-[#05070B]/85 px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#D4AF37] backdrop-blur-sm">
+            Sponsored Partner
           </span>
         </div>
       )}

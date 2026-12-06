@@ -1,8 +1,35 @@
 import { Request, Response } from "express";
+import crypto from "node:crypto";
 import { supabaseAdmin } from "../utils/supabase";
 import { logger } from "../config";
 import { verifyCrmEndpointAccess } from "../utils/crmAccess";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
+import { ACADEMY_TRACKS, type AcademyLesson, type AcademyTrack } from "../../src/data/academyCurriculum";
+
+export interface ManagedCourseTrack extends AcademyTrack {
+  priceUsd?: number;
+  published?: boolean;
+  sortOrder?: number;
+  updatedAt?: string;
+}
+
+export interface ManagedCohortWeek {
+  week: number;
+  title: string;
+  track_id: string;
+  modules: string[];
+  deliverable: string;
+}
+
+export interface ManagedCohortConfig {
+  cohort_id: string;
+  cohort_name: string;
+  sprint_badge: string;
+  next_live_lab_title?: string;
+  next_live_lab_at?: string;
+  weeks: ManagedCohortWeek[];
+  updated_at?: string;
+}
 
 export interface AcademyActivityEvent {
   type: "lesson_view" | "lesson_complete" | "quiz_graded" | "cohort_unlock";
@@ -34,7 +61,73 @@ export interface AcademyProgressRecord {
 }
 
 const SETTING_KEY = "ifx_academy_progress_v1";
+const COURSES_SETTING_KEY = "ifx_academy_courses_v1";
+const COHORT_SETTING_KEY = "ifx_academy_cohort_config_v1";
 let memoryProgressStore: AcademyProgressRecord[] = [];
+let memoryCoursesStore: ManagedCourseTrack[] = [];
+let memoryCohortConfig: ManagedCohortConfig | null = null;
+
+function buildDefaultTracks(): ManagedCourseTrack[] {
+  return ACADEMY_TRACKS.map((track, idx) => ({
+    ...track,
+    priceUsd: track.isFree ? 0 : 99,
+    published: true,
+    sortOrder: idx + 1,
+    updatedAt: new Date(2026, 11, 1).toISOString(),
+  }));
+}
+
+function getDefaultCohortConfig(): ManagedCohortConfig {
+  return {
+    cohort_id: "COHORT-2026-Q4",
+    cohort_name: "Institutional FX, Crypto Perps & Quant Risk Cohort",
+    sprint_badge: "Live Rolling Cohort · Updated Weekly",
+    weeks: [
+      {
+        week: 1,
+        title: "Foundations: Spot FX, Crypto Perps & True ECN Cost Stack",
+        track_id: "track-01",
+        modules: ["FIN-101", "FIN-102", "FIN-103"],
+        deliverable: "Benchmark ECN vs Retail drag + Map Asian High/Low on EUR/USD & BTCUSDT",
+      },
+      {
+        week: 2,
+        title: "Risk Calculus & Event Discipline: <4.5% Prop Survival",
+        track_id: "track-01",
+        modules: ["FIN-104", "FIN-105", "FIN-106"],
+        deliverable: "Calibrate 0.40% dynamic lot formula & pass Track 01 Certification Exam",
+      },
+      {
+        week: 3,
+        title: "Sovereign Rates, TIPS Real Yields & COT Extremes",
+        track_id: "track-02",
+        modules: ["FIN-201", "FIN-202", "FIN-203"],
+        deliverable: "Correlate US02Y-DE02Y spreads and 90th-pct CFTC COT positioning",
+      },
+      {
+        week: 4,
+        title: "Institutional Liquidity Sweeps, FVGs & Execution Slippage",
+        track_id: "track-03",
+        modules: ["FIN-301", "FIN-302", "FIN-303"],
+        deliverable: "Log 5 Playbook executions inside Tradebook & audit MAE/MFE capture",
+      },
+      {
+        week: 5,
+        title: "Fractional Kelly, Circuit Breakers & 1,000-Path Monte Carlo",
+        track_id: "track-04",
+        modules: ["FIN-401", "FIN-402", "FIN-403"],
+        deliverable: "Run Tradebook Monte Carlo + Strategy Auditor <4.5% DD verification",
+      },
+      {
+        week: 6,
+        title: "White-Box MQL5 / Python IPC & Zero-Password Tradebook Sync",
+        track_id: "track-05",
+        modules: ["FIN-501", "FIN-502", "FIN-503"],
+        deliverable: "Deploy T-15m macro news lockout & signed Tradebook Pro webhook stream",
+      },
+    ],
+  };
+}
 
 function normalizeStringArray(val: unknown, maxLen = 100): string[] {
   if (!Array.isArray(val)) return [];
@@ -135,10 +228,185 @@ async function ensureAcademyTursoTable() {
         updated_at TEXT NOT NULL
       )`
     );
+    await client.execute(
+      `CREATE TABLE IF NOT EXISTS academy_courses (
+        id TEXT PRIMARY KEY,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        published INTEGER NOT NULL DEFAULT 1,
+        payload_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        updated_by TEXT
+      )`
+    );
     return client;
   } catch {
     return null;
   }
+}
+
+async function readManagedCourses(includeDrafts = false): Promise<{ tracks: ManagedCourseTrack[]; source: "crm_live" | "baseline_seed" }> {
+  let stored: ManagedCourseTrack[] = [];
+  let source: "crm_live" | "baseline_seed" = "baseline_seed";
+
+  try {
+    const client = await ensureAcademyTursoTable();
+    if (client) {
+      const rs = await client.execute(
+        `SELECT payload_json, sort_order, published, updated_at FROM academy_courses ORDER BY sort_order ASC, id ASC`
+      );
+      if (rs.rows && rs.rows.length > 0) {
+        const parsed = rs.rows
+          .map((r: any): ManagedCourseTrack | null => {
+            try {
+              const obj = JSON.parse(String(r.payload_json)) as ManagedCourseTrack;
+              return {
+                ...obj,
+                published: r.published === undefined ? obj.published !== false : Number(r.published) === 1,
+                sortOrder: Number.isFinite(Number(r.sort_order)) ? Number(r.sort_order) : obj.sortOrder ?? 0,
+                updatedAt: r.updated_at ? String(r.updated_at) : obj.updatedAt,
+              };
+            } catch {
+              return null;
+            }
+          })
+          .filter((x): x is ManagedCourseTrack => Boolean(x && x.id && x.title));
+        if (parsed.length > 0) {
+          stored = parsed;
+          source = "crm_live";
+        }
+      }
+    }
+  } catch {
+    // fallback to Supabase / memory
+  }
+
+  if (stored.length === 0 && supabaseAdmin) {
+    try {
+      const { data } = await supabaseAdmin
+        .from("site_settings")
+        .select("value")
+        .eq("key", COURSES_SETTING_KEY)
+        .maybeSingle();
+      if (Array.isArray(data?.value) && data.value.length > 0) {
+        stored = data.value as ManagedCourseTrack[];
+        source = "crm_live";
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
+  if (stored.length === 0 && memoryCoursesStore.length > 0) {
+    stored = memoryCoursesStore;
+    source = "crm_live";
+  }
+
+  if (stored.length === 0) {
+    stored = buildDefaultTracks();
+    source = "baseline_seed";
+  } else {
+    memoryCoursesStore = stored;
+  }
+
+  const ordered = [...stored].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+  return {
+    tracks: includeDrafts ? ordered : ordered.filter((t) => t.published !== false),
+    source,
+  };
+}
+
+async function writeManagedCoursesList(list: ManagedCourseTrack[], updatedBy: string | null): Promise<void> {
+  const normalized = list
+    .map((track, idx) => ({
+      ...track,
+      sortOrder: Number.isFinite(Number(track.sortOrder)) ? Number(track.sortOrder) : idx + 1,
+      published: track.published !== false,
+      updatedAt: track.updatedAt || new Date().toISOString(),
+    }))
+    .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+
+  memoryCoursesStore = normalized;
+
+  try {
+    const client = await ensureAcademyTursoTable();
+    if (client) {
+      await client.execute(`DELETE FROM academy_courses`);
+      if (normalized.length > 0) {
+        await client.batch(
+          normalized.map((track) => ({
+            sql: `INSERT OR REPLACE INTO academy_courses (id, sort_order, published, payload_json, updated_at, updated_by)
+                  VALUES (?, ?, ?, ?, ?, ?)`,
+            args: [
+              track.id,
+              track.sortOrder ?? 0,
+              track.published === false ? 0 : 1,
+              JSON.stringify(track),
+              track.updatedAt || new Date().toISOString(),
+              updatedBy || "crm",
+            ],
+          })),
+          "write"
+        );
+      }
+    }
+  } catch (err: unknown) {
+    logger.warn({ err: err instanceof Error ? err.message : "unknown" }, "[AcademyController] writeManagedCoursesList Turso warning");
+  }
+
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin
+        .from("site_settings")
+        .upsert({ key: COURSES_SETTING_KEY, value: normalized }, { onConflict: "key" });
+    } catch {
+      // non-fatal
+    }
+  }
+}
+
+async function readCohortConfig(): Promise<ManagedCohortConfig> {
+  if (memoryCohortConfig) return memoryCohortConfig;
+  try {
+    const client = await ensureAcademyTursoTable();
+    if (client) {
+      await client.execute(
+        `CREATE TABLE IF NOT EXISTS admin_settings (key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at TEXT NOT NULL)`
+      );
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [COHORT_SETTING_KEY],
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const parsed = JSON.parse(raw) as ManagedCohortConfig;
+        if (parsed && parsed.cohort_id && Array.isArray(parsed.weeks)) {
+          memoryCohortConfig = parsed;
+          return parsed;
+        }
+      }
+    }
+  } catch {
+    // fall through
+  }
+  if (supabaseAdmin) {
+    try {
+      const { data } = await supabaseAdmin
+        .from("site_settings")
+        .select("value")
+        .eq("key", COHORT_SETTING_KEY)
+        .maybeSingle();
+      if (data?.value && typeof data.value === "object") {
+        const parsed = data.value as ManagedCohortConfig;
+        if (parsed.cohort_id && Array.isArray(parsed.weeks)) {
+          memoryCohortConfig = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+  return getDefaultCohortConfig();
 }
 
 async function readAllProgress(): Promise<AcademyProgressRecord[]> {
@@ -247,11 +515,15 @@ export class AcademyController {
    */
   static async getCohortStatus(_req: Request, res: Response): Promise<void> {
     try {
-      const list = await readAllProgress();
-      let nextLiveTitle = "Sunday Institutional Macro & Order Flow Lab";
-      let nextLiveAt = getNextSunday20GmtIso();
+      const [list, courseCatalog, cohortCfg] = await Promise.all([
+        readAllProgress(),
+        readManagedCourses(false),
+        readCohortConfig(),
+      ]);
+      let nextLiveTitle = cohortCfg.next_live_lab_title || "Sunday Institutional Macro & Order Flow Lab";
+      let nextLiveAt = cohortCfg.next_live_lab_at || getNextSunday20GmtIso();
 
-      if (supabaseAdmin) {
+      if (supabaseAdmin && !cohortCfg.next_live_lab_title) {
         try {
           const { data: webRow } = await supabaseAdmin
             .from("webinars")
@@ -278,13 +550,18 @@ export class AcademyController {
             )
           : 0;
 
+      const totalLessonsCount = courseCatalog.tracks.reduce(
+        (sum, tr) => sum + (Array.isArray(tr.lessons) ? tr.lessons.length : 0),
+        0
+      );
+
       res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
       res.status(200).json({
         success: true,
         data: {
-          cohort_id: "COHORT-2026-Q4",
-          cohort_name: "Institutional FX, Crypto Perps & Quant Risk Cohort",
-          sprint_badge: "Live Rolling Cohort · Updated Weekly",
+          cohort_id: cohortCfg.cohort_id,
+          cohort_name: cohortCfg.cohort_name,
+          sprint_badge: cohortCfg.sprint_badge,
           next_live_lab: {
             title: nextLiveTitle,
             scheduled_at: nextLiveAt,
@@ -292,53 +569,10 @@ export class AcademyController {
           stats: {
             enrolled_learners: list.length,
             avg_streak_days: avgStreak,
-            tracks_count: 5,
-            lessons_count: 18,
+            tracks_count: courseCatalog.tracks.length,
+            lessons_count: totalLessonsCount,
           },
-          weeks: [
-            {
-              week: 1,
-              title: "Foundations: Spot FX, Crypto Perps & True ECN Cost Stack",
-              track_id: "track-01",
-              modules: ["FIN-101", "FIN-102", "FIN-103"],
-              deliverable: "Benchmark ECN vs Retail drag + Map Asian High/Low on EUR/USD & BTCUSDT",
-            },
-            {
-              week: 2,
-              title: "Risk Calculus & Event Discipline: <4.5% Prop Survival",
-              track_id: "track-01",
-              modules: ["FIN-104", "FIN-105", "FIN-106"],
-              deliverable: "Calibrate 0.40% dynamic lot formula & pass Track 01 Certification Exam",
-            },
-            {
-              week: 3,
-              title: "Sovereign Rates, TIPS Real Yields & COT Extremes",
-              track_id: "track-02",
-              modules: ["FIN-201", "FIN-202", "FIN-203"],
-              deliverable: "Correlate US02Y-DE02Y spreads and 90th-pct CFTC COT positioning",
-            },
-            {
-              week: 4,
-              title: "Institutional Liquidity Sweeps, FVGs & Execution Slippage",
-              track_id: "track-03",
-              modules: ["FIN-301", "FIN-302", "FIN-303"],
-              deliverable: "Log 5 Playbook executions inside Tradebook & audit MAE/MFE capture",
-            },
-            {
-              week: 5,
-              title: "Fractional Kelly, Circuit Breakers & 1,000-Path Monte Carlo",
-              track_id: "track-04",
-              modules: ["FIN-401", "FIN-402", "FIN-403"],
-              deliverable: "Run Tradebook Monte Carlo + Strategy Auditor <4.5% DD verification",
-            },
-            {
-              week: 6,
-              title: "White-Box MQL5 / Python IPC & Zero-Password Tradebook Sync",
-              track_id: "track-05",
-              modules: ["FIN-501", "FIN-502", "FIN-503"],
-              deliverable: "Deploy T-15m macro news lockout & signed Tradebook Pro webhook stream",
-            },
-          ],
+          weeks: cohortCfg.weeks,
           fetched_at: new Date().toISOString(),
         },
         error: null,
@@ -349,6 +583,233 @@ export class AcademyController {
         success: false,
         data: null,
         error: err instanceof Error ? err.message : "Failed loading cohort schedule",
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * GET /api/academy/courses
+   * Public live CRM course catalog returning published tracks, lessons, and cohort curriculum.
+   */
+  static async getCoursesCatalog(_req: Request, res: Response): Promise<void> {
+    try {
+      const [{ tracks, source }, cohort] = await Promise.all([
+        readManagedCourses(false),
+        readCohortConfig(),
+      ]);
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+      res.status(200).json({
+        success: true,
+        data: {
+          tracks,
+          cohort,
+          source,
+          tracks_count: tracks.length,
+          lessons_count: tracks.reduce((s, t) => s + (t.lessons?.length || 0), 0),
+        },
+        error: null,
+        meta: {},
+      });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed loading courses catalog",
+        meta: {},
+      });
+    }
+  }
+
+  static async adminListCourses(req: Request, res: Response): Promise<void> {
+    const access = await verifyCrmEndpointAccess(req, { permission: ["courses", "blogs", "analytics"] });
+    if (!access.ok) {
+      res.status(access.status).json({
+        success: false,
+        data: null,
+        error: access.error || "Forbidden",
+        meta: {},
+      });
+      return;
+    }
+    try {
+      const [{ tracks, source }, cohort] = await Promise.all([
+        readManagedCourses(true),
+        readCohortConfig(),
+      ]);
+      res.status(200).json({
+        success: true,
+        data: { tracks, cohort, source },
+        error: null,
+        meta: {},
+      });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed loading admin courses",
+        meta: {},
+      });
+    }
+  }
+
+  static async adminSaveCourse(req: Request, res: Response): Promise<void> {
+    const access = await verifyCrmEndpointAccess(req, { permission: ["courses", "blogs"] });
+    if (!access.ok) {
+      res.status(access.status).json({
+        success: false,
+        data: null,
+        error: access.error || "Forbidden",
+        meta: {},
+      });
+      return;
+    }
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const title = String(body.title || "").trim();
+      if (!title) {
+        res.status(400).json({ success: false, data: null, error: "Course title is required.", meta: {} });
+        return;
+      }
+      const paramId = typeof req.params?.id === "string" ? req.params.id.trim() : "";
+      const rawId = paramId || String(body.id || "").trim() || `track-${crypto.randomBytes(3).toString("hex")}`;
+      const { tracks: existingList } = await readManagedCourses(true);
+      const existing = existingList.find((t) => t.id === rawId);
+
+      const rawLessons = Array.isArray(body.lessons) ? (body.lessons as AcademyLesson[]) : existing?.lessons || [];
+      const cleanLessons: AcademyLesson[] = rawLessons.map((lesson, idx) => ({
+        id: String(lesson.id || `${rawId}-l${idx + 1}`).trim(),
+        courseCode: String(lesson.courseCode || `FIN-${100 + idx + 1}`).trim(),
+        facultyChair: String(lesson.facultyChair || "Quantitative Systems Desk").trim(),
+        title: String(lesson.title || `Lesson ${idx + 1}`).trim(),
+        duration: String(lesson.duration || "45 min").trim(),
+        summary: String(lesson.summary || "").trim(),
+        visualBannerUrl: lesson.visualBannerUrl ? String(lesson.visualBannerUrl).trim() : undefined,
+        keyTakeaways: Array.isArray(lesson.keyTakeaways)
+          ? lesson.keyTakeaways.map((k) => String(k).trim()).filter(Boolean)
+          : [],
+        caseStudy: lesson.caseStudy,
+        content: String(lesson.content || "").trim(),
+        qaPrompt: String(lesson.qaPrompt || "Key desk verification point").trim(),
+        qaAnswer: String(lesson.qaAnswer || "Verify risk bounds and stop-loss placement before entry.").trim(),
+        references: Array.isArray(lesson.references) ? lesson.references : [],
+        mcqs: Array.isArray(lesson.mcqs) ? lesson.mcqs : [],
+      }));
+
+      const savedTrack: ManagedCourseTrack = {
+        id: rawId,
+        number: String(body.number || existing?.number || String(existingList.length + 1).padStart(2, "0")).trim(),
+        title,
+        subtitle: String(body.subtitle ?? existing?.subtitle ?? "").trim(),
+        visualBannerUrl: body.visualBannerUrl ? String(body.visualBannerUrl).trim() : existing?.visualBannerUrl,
+        badgeText: body.badgeText ? String(body.badgeText).trim() : existing?.badgeText,
+        isFree: body.isFree !== undefined ? Boolean(body.isFree) : existing?.isFree ?? false,
+        priceUsd: body.priceUsd !== undefined ? Math.max(0, Number(body.priceUsd) || 0) : existing?.priceUsd ?? 99,
+        level: String(body.level || existing?.level || "Intermediate").trim(),
+        duration: String(body.duration || existing?.duration || "3 hours").trim(),
+        published: body.published !== undefined ? Boolean(body.published) : existing?.published !== false,
+        sortOrder: body.sortOrder !== undefined ? Number(body.sortOrder) || 1 : existing?.sortOrder ?? existingList.length + 1,
+        lessons: cleanLessons,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const nextList = existing
+        ? existingList.map((t) => (t.id === rawId ? savedTrack : t))
+        : [...existingList, savedTrack];
+
+      await writeManagedCoursesList(nextList, access.principal?.email || "owner");
+      res.status(existing ? 200 : 201).json({ success: true, data: savedTrack, error: null, meta: {} });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed saving course track",
+        meta: {},
+      });
+    }
+  }
+
+  static async adminDeleteCourse(req: Request, res: Response): Promise<void> {
+    const access = await verifyCrmEndpointAccess(req, { permission: ["courses", "blogs"] });
+    if (!access.ok) {
+      res.status(access.status).json({
+        success: false,
+        data: null,
+        error: access.error || "Forbidden",
+        meta: {},
+      });
+      return;
+    }
+    try {
+      const targetId = String(req.params?.id || "").trim();
+      if (!targetId) {
+        res.status(400).json({ success: false, data: null, error: "Course id is required.", meta: {} });
+        return;
+      }
+      const { tracks: existingList } = await readManagedCourses(true);
+      const nextList = existingList.filter((t) => t.id !== targetId);
+      await writeManagedCoursesList(nextList, access.principal?.email || "owner");
+      res.status(200).json({ success: true, data: { id: targetId, deleted: true }, error: null, meta: {} });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed deleting course",
+        meta: {},
+      });
+    }
+  }
+
+  static async adminSaveCohortConfig(req: Request, res: Response): Promise<void> {
+    const access = await verifyCrmEndpointAccess(req, { permission: ["courses", "blogs"] });
+    if (!access.ok) {
+      res.status(access.status).json({
+        success: false,
+        data: null,
+        error: access.error || "Forbidden",
+        meta: {},
+      });
+      return;
+    }
+    try {
+      const current = await readCohortConfig();
+      const body = (req.body || {}) as Record<string, unknown>;
+      const nextCfg: ManagedCohortConfig = {
+        cohort_id: String(body.cohort_id || current.cohort_id).trim(),
+        cohort_name: String(body.cohort_name || current.cohort_name).trim(),
+        sprint_badge: String(body.sprint_badge || current.sprint_badge).trim(),
+        next_live_lab_title: body.next_live_lab_title ? String(body.next_live_lab_title).trim() : current.next_live_lab_title,
+        next_live_lab_at: body.next_live_lab_at ? String(body.next_live_lab_at).trim() : current.next_live_lab_at,
+        weeks: Array.isArray(body.weeks) ? (body.weeks as ManagedCohortWeek[]) : current.weeks,
+        updated_at: new Date().toISOString(),
+      };
+      memoryCohortConfig = nextCfg;
+      try {
+        const client = await ensureAcademyTursoTable();
+        if (client) {
+          await client.execute(
+            `CREATE TABLE IF NOT EXISTS admin_settings (key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at TEXT NOT NULL)`
+          );
+          await client.execute({
+            sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+            args: [COHORT_SETTING_KEY, JSON.stringify(nextCfg), nextCfg.updated_at || new Date().toISOString()],
+          });
+        }
+      } catch {
+        // non-fatal
+      }
+      if (supabaseAdmin) {
+        await supabaseAdmin
+          .from("site_settings")
+          .upsert({ key: COHORT_SETTING_KEY, value: nextCfg }, { onConflict: "key" })
+          .then(() => undefined, () => undefined);
+      }
+      res.status(200).json({ success: true, data: nextCfg, error: null, meta: {} });
+    } catch (err: unknown) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err instanceof Error ? err.message : "Failed saving cohort config",
         meta: {},
       });
     }

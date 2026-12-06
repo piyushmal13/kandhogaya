@@ -485,6 +485,227 @@ html[data-theme="obsidian"] {
   border-radius: 0.5rem;
 }
 
+/* ── Dual Institutional Theme: Pearl Light Mode (Phone Light OS / Manual Light) ── */
+html[data-theme="pearl"] {
+  color-scheme: light;
+  --fi-canvas: #f5f7fb;
+  --fi-surface: #ffffff;
+  --fi-surface-soft: #ebf0f7;
+  --fi-ink: #0f172a;
+  --fi-ink-soft: #334155;
+  --fi-ink-muted: #475569;
+  --fi-border: rgba(15, 23, 42, 0.1);
+  --fi-gold: #9a6f0c;
+
+  --bg-base: #f5f7fb;
+  --bg-raised: #ffffff;
+  --bg-panel: #f8fafc;
+  --bg-card: #ffffff;
+
+  --brand-primary: #9a6f0c;
+  --brand-secondary: #0369a1;
+  --brand-accent: #047857;
+  --brand-gold: #b8860b;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-default: rgba(154, 111, 12, 0.28);
+  --border-emphasis: rgba(154, 111, 12, 0.5);
+  --border-glow: rgba(154, 111, 12, 0.35);
+
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.055);
+  --shadow-float: 0 14px 32px rgba(15, 23, 42, 0.085);
+  scrollbar-color: rgba(15, 23, 42, 0.25) #f5f7fb;
+}
+
+html[data-theme="pearl"] ::-webkit-scrollbar-track {
+  background: #f5f7fb;
+}
+html[data-theme="pearl"] ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="pearl"] .fi-backdrop,
+html[data-theme="pearl"] .fi-backdrop-glow {
+  background:
+    radial-gradient(ellipse 68% 42% at 14% 0%, rgba(212, 175, 55, 0.09), transparent 60%),
+    radial-gradient(ellipse 56% 38% at 86% 8%, rgba(2, 132, 199, 0.06), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f5f7fb 55%, #eef2f8 100%);
+}
+
+html[data-theme="pearl"] .fi-ticker-strip {
+  background-color: #ffffff;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+}
+html[data-theme="pearl"] .fi-ticker-sym { color: #0f172a; }
+html[data-theme="pearl"] .fi-ticker-price { color: #9a6f0c; }
+html[data-theme="pearl"] .fi-ticker-up { background: rgba(4, 120, 87, 0.1); color: #047857; }
+html[data-theme="pearl"] .fi-ticker-down { background: rgba(190, 18, 60, 0.1); color: #be123c; }
+html[data-theme="pearl"] .fi-ticker-flat { background: rgba(15, 23, 42, 0.06); color: #334155; }
+html[data-theme="pearl"] .fi-ticker-sep { color: rgba(15, 23, 42, 0.16); }
+
+html[data-theme="pearl"] .fi-navbar {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
+}
+html[data-theme="pearl"] .fi-footer {
+  background-color: #ebf0f7 !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+html[data-theme="pearl"] .fi-mobile-drawer,
+html[data-theme="pearl"] .fi-mobile-dock {
+  background-color: rgba(255, 255, 255, 0.98) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+html[data-theme="pearl"] .glass-panel,
+html[data-theme="pearl"] .glass-card,
+html[data-theme="pearl"] .site-panel {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.09);
+}
+html[data-theme="pearl"] .site-panel-muted {
+  background: #ebf0f7;
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+/* Automatic high-contrast Pearl surface & typography adaptation inside .site-shell */
+html[data-theme="pearl"] .site-shell {
+  color: #0f172a;
+}
+html[data-theme="pearl"] .site-shell .bg-\[\#05070B\],
+html[data-theme="pearl"] .site-shell .bg-\[\#05070B\]\/95,
+html[data-theme="pearl"] .site-shell .bg-\[\#05070B\]\/90,
+html[data-theme="pearl"] .site-shell .bg-\[\#05070B\]\/80,
+html[data-theme="pearl"] .site-shell .bg-\[\#06080D\],
+html[data-theme="pearl"] .site-shell .bg-\[\#06080D\]\/80,
+html[data-theme="pearl"] .site-shell .bg-\[\#070A12\],
+html[data-theme="pearl"] .site-shell .bg-\[\#090D16\],
+html[data-theme="pearl"] .site-shell .bg-\[\#090F1E\] {
+  background-color: #f5f7fb !important;
+}
+html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\],
+html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\]\/60,
+html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\]\/55,
+html[data-theme="pearl"] .site-shell .bg-\[\#0B101B\]\/50,
+html[data-theme="pearl"] .site-shell .bg-\[\#0D121D\],
+html[data-theme="pearl"] .site-shell .bg-\[\#0E1628\],
+html[data-theme="pearl"] .site-shell .bg-\[\#131B2C\],
+html[data-theme="pearl"] .site-shell .bg-\[\#131C2E\] {
+  background-color: #ffffff !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.045);
+}
+html[data-theme="pearl"] .site-shell .from-\[\#0B101B\],
+html[data-theme="pearl"] .site-shell .via-\[\#070A12\],
+html[data-theme="pearl"] .site-shell .to-\[\#05070B\] {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%) !important;
+}
+html[data-theme="pearl"] .site-shell .border-white\/\[0\.06\],
+html[data-theme="pearl"] .site-shell .border-white\/\[0\.07\],
+html[data-theme="pearl"] .site-shell .border-white\/\[0\.08\],
+html[data-theme="pearl"] .site-shell .border-white\/\[0\.09\],
+html[data-theme="pearl"] .site-shell .border-white\/\[0\.10\],
+html[data-theme="pearl"] .site-shell .border-white\/\[0\.12\],
+html[data-theme="pearl"] .site-shell .border-white\/\[0\.14\],
+html[data-theme="pearl"] .site-shell .border-white\/10,
+html[data-theme="pearl"] .site-shell .border-white\/15,
+html[data-theme="pearl"] .site-shell .border-white\/20,
+html[data-theme="pearl"] .site-shell .divide-white\/\[0\.06\],
+html[data-theme="pearl"] .site-shell .divide-white\/\[0\.07\],
+html[data-theme="pearl"] .site-shell .divide-white\/\[0\.08\] {
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+html[data-theme="pearl"] .site-shell .text-\[\#F8FAFC\],
+html[data-theme="pearl"] .site-shell .text-white {
+  color: #0f172a !important;
+}
+html[data-theme="pearl"] .site-shell .text-\[\#D1D5DB\],
+html[data-theme="pearl"] .site-shell .text-\[\#CBD5E1\],
+html[data-theme="pearl"] .site-shell .text-\[\#E2E8F0\],
+html[data-theme="pearl"] .site-shell .text-slate-200,
+html[data-theme="pearl"] .site-shell .text-slate-300 {
+  color: #334155 !important;
+}
+html[data-theme="pearl"] .site-shell .text-\[\#9CA3AF\],
+html[data-theme="pearl"] .site-shell .text-\[\#94A3B8\],
+html[data-theme="pearl"] .site-shell .text-slate-400,
+html[data-theme="pearl"] .site-shell .text-white\/40,
+html[data-theme="pearl"] .site-shell .text-white\/50,
+html[data-theme="pearl"] .site-shell .text-white\/60,
+html[data-theme="pearl"] .site-shell .text-white\/70 {
+  color: #475569 !important;
+}
+html[data-theme="pearl"] .site-shell .text-\[\#D4AF37\],
+html[data-theme="pearl"] .site-shell .text-\[\#E6C25A\],
+html[data-theme="pearl"] .site-shell .text-\[\#F3DC8E\] {
+  color: #9a6f0c !important;
+}
+html[data-theme="pearl"] .site-shell .text-\[\#38BDF8\] {
+  color: #0369a1 !important;
+}
+html[data-theme="pearl"] .site-shell .text-\[\#10B981\],
+html[data-theme="pearl"] .site-shell .text-emerald-300,
+html[data-theme="pearl"] .site-shell .text-emerald-400 {
+  color: #047857 !important;
+}
+html[data-theme="pearl"] .site-shell .fi-btn-gold,
+html[data-theme="pearl"] .site-shell .bg-\[\#D4AF37\] {
+  background-color: #d4af37 !important;
+  color: #05070b !important;
+}
+html[data-theme="pearl"] .site-shell .fi-btn-gold * ,
+html[data-theme="pearl"] .site-shell .bg-\[\#D4AF37\] * {
+  color: #05070b !important;
+}
+/* Protect explicit dark terminal showcases inside light mode */
+html[data-theme="pearl"] .site-shell .fi-terminal-card {
+  background: linear-gradient(155deg, #0b101b 0%, #05070b 100%) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+  color: #f8fafc !important;
+}
+html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#F8FAFC\],
+html[data-theme="pearl"] .site-shell .fi-terminal-card .text-white {
+  color: #f8fafc !important;
+}
+html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#D1D5DB\],
+html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#CBD5E1\] {
+  color: #cbd5e1 !important;
+}
+html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#D4AF37\],
+html[data-theme="pearl"] .site-shell .fi-terminal-card .text-\[\#F3DC8E\] {
+  color: #f3dc8e !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-prose,
+html[data-theme="pearl"] .site-shell .ifx-prose p,
+html[data-theme="pearl"] .site-shell .ifx-prose li,
+html[data-theme="pearl"] .site-shell .ifx-prose td,
+html[data-theme="pearl"] .site-shell .ifx-prose th {
+  color: #334155 !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-prose h1,
+html[data-theme="pearl"] .site-shell .ifx-prose h2,
+html[data-theme="pearl"] .site-shell .ifx-prose h3,
+html[data-theme="pearl"] .site-shell .ifx-prose h4,
+html[data-theme="pearl"] .site-shell .ifx-prose strong {
+  color: #0f172a !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-prose a {
+  color: #9a6f0c !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-prose code {
+  background: #ebf0f7;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+html[data-theme="pearl"] .fi-skeleton-shell {
+  background-color: #f5f7fb;
+  color: #0f172a;
+}
+
 /* ── Reduced Motion Support ── */
 @media (prefers-reduced-motion: reduce) {
   *,

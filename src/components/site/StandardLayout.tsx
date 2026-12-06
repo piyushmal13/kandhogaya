@@ -147,12 +147,6 @@ export const StandardLayout = ({ children }: { children: React.ReactNode }) => {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   useEffect(() => {
-    if (typeof document !== "undefined") {
-      document.documentElement.setAttribute("data-theme", "obsidian");
-    }
-  }, []);
-
-  useEffect(() => {
     let active = true;
     const loadSiteConfig = async () => {
       try {

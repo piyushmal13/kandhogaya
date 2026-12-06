@@ -557,7 +557,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 </span>
               </div>
               <p className="text-[11px] leading-relaxed text-slate-300">
-                Invite links (t.me/+...) cannot receive automatic bot posts directly. In Telegram: (1) Make <strong className="text-white">{status?.telegram?.bot_username || "@Ifxreal_bot"}</strong> an Admin in your group and post one message, then click <strong className="text-[#D4AF37]">Auto-Detect Group</strong> — or copy any message link inside the group (<code className="text-[#38BDF8]">t.me/c/...</code>) and paste it below.
+                Invite links (t.me/+...) cannot receive automatic bot posts directly. In Telegram: make <strong className="text-white">{status?.telegram?.bot_username || "@Ifxreal_bot"}</strong> an Admin in your group/channel and send 1 message (or forward 1 post from that channel directly to {status?.telegram?.bot_username || "@Ifxreal_bot"}), then click <strong className="text-[#D4AF37]">Auto-Detect Group</strong> — or paste a post link (<code className="text-[#38BDF8]">t.me/c/...</code>), <code className="text-[#38BDF8]">-100...</code> ID, or <code className="text-[#38BDF8]">@handle</code> below.
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input

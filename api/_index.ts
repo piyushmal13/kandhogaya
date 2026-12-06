@@ -777,9 +777,15 @@ app.get("/api/admin/subscriptions", requireAdminKey, SubscriptionController.list
 app.post("/api/admin/subscriptions", requireAdminKey, SubscriptionController.manageSubscription);
 app.post("/api/journal/send-monthly-report", SubscriptionController.sendMonthlyReport);
 app.get("/api/academy/cohort", AcademyController.getCohortStatus);
+app.get("/api/academy/courses", AcademyController.getCoursesCatalog);
 app.get("/api/academy/progress", AcademyController.getProgress);
 app.post("/api/academy/progress", AcademyController.saveProgress);
 app.get("/api/admin/academy/progress", requireAdminKey, AcademyController.adminListProgress);
+app.get("/api/admin/courses", requireAdminKey, AcademyController.adminListCourses);
+app.post("/api/admin/courses", requireAdminKey, AcademyController.adminSaveCourse);
+app.put("/api/admin/courses/:id", requireAdminKey, AcademyController.adminSaveCourse);
+app.delete("/api/admin/courses/:id", requireAdminKey, AcademyController.adminDeleteCourse);
+app.post("/api/admin/courses/cohort", requireAdminKey, AcademyController.adminSaveCohortConfig);
 
 // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
 app.get("/api/public/site-config", SiteControlController.getPublicSiteConfig);

@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "r
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import { DataPulseProvider } from "./hooks/useDataPulse";
 import { ToastProvider } from "./contexts/ToastContext";
 import { StandardLayout, TelemetryBeacon } from "./components/site/StandardLayout";
@@ -214,7 +215,6 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-    document.documentElement.setAttribute("data-theme", "obsidian");
   }, []);
 
   return (
@@ -222,19 +222,21 @@ export default function App() {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <ToastProvider>
-            <AuthProvider>
-              <LanguageProvider>
-                <CartProvider>
-                  <DataPulseProvider>
-                    <SmoothScrollProvider>
-                      <Router>
-                        <AppContent />
-                      </Router>
-                    </SmoothScrollProvider>
-                  </DataPulseProvider>
-                </CartProvider>
-              </LanguageProvider>
-            </AuthProvider>
+            <ThemeProvider>
+              <AuthProvider>
+                <LanguageProvider>
+                  <CartProvider>
+                    <DataPulseProvider>
+                      <SmoothScrollProvider>
+                        <Router>
+                          <AppContent />
+                        </Router>
+                      </SmoothScrollProvider>
+                    </DataPulseProvider>
+                  </CartProvider>
+                </LanguageProvider>
+              </AuthProvider>
+            </ThemeProvider>
           </ToastProvider>
         </QueryClientProvider>
       </ErrorBoundary>

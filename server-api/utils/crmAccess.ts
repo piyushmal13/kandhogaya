@@ -26,6 +26,7 @@ export type CrmModulePermission =
   | "all"
   | "dashboard"
   | "webinars"
+  | "courses"
   | "sponsors"
   | "leads"
   | "coupons"
@@ -50,6 +51,11 @@ export interface CrmPrincipal {
 export const ROLE_DEFAULT_PERMISSIONS: Record<string, CrmModulePermission[]> = {
   OWNER: ["all"],
   ADMIN: ["all"],
+  COO: ["dashboard", "leads", "sponsors", "analytics", "ai_ops", "broadcast", "webinars", "courses", "coupons"],
+  OPERATIONS: ["dashboard", "leads", "sponsors", "webinars", "courses", "coupons", "analytics"],
+  BUSINESS_HEAD: ["dashboard", "sponsors", "leads", "algos", "analytics", "coupons"],
+  GROWTH_MANAGER: ["dashboard", "leads", "sponsors", "broadcast", "blogs", "courses", "analytics", "webinars"],
+  COURSE_MANAGER: ["dashboard", "courses", "webinars", "blogs", "analytics"],
   SALES: ["dashboard", "leads", "algos"],
   MARKETING: ["dashboard", "sponsors", "leads", "webinars", "broadcast"],
   DESIGNER: ["dashboard", "sponsors", "webinars", "blogs"],
@@ -57,8 +63,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, CrmModulePermission[]> = {
   SPONSOR_MANAGER: ["dashboard", "sponsors", "leads"],
   WEBINAR_MANAGER: ["dashboard", "webinars", "leads"],
   ACCOUNT_MANAGER: ["dashboard", "leads", "coupons", "webinars"],
-  CONTENT_EDITOR: ["dashboard", "blogs", "broadcast", "webinars"],
-  QUANT_ANALYST: ["dashboard", "algos", "blogs"],
+  CONTENT_EDITOR: ["dashboard", "blogs", "courses", "broadcast", "webinars"],
+  QUANT_ANALYST: ["dashboard", "algos", "blogs", "courses"],
   SUPPORT: ["dashboard", "leads", "coupons", "analytics"],
 };
 
@@ -435,6 +441,7 @@ export const getCrmSession = async (req: Request, res: Response): Promise<void> 
 export interface VerifyCrmAccessOptions {
   permission?: CrmModulePermission | CrmModulePermission[];
   requireFullAdmin?: boolean;
+  requireOwner?: boolean;
   allowLegacySalesAgent?: boolean;
 }
 
@@ -458,6 +465,15 @@ export async function verifyCrmEndpointAccess(
       : [];
 
   if (principal.authorized) {
+    if (options.requireOwner && !principal.isOwner) {
+      return {
+        ok: false,
+        status: 403,
+        error: `Forbidden: Primary Boss (${CANONICAL_BOSS_EMAIL}) authorization required.`,
+        principal,
+      };
+    }
+
     const isFullAdmin =
       principal.isOwner ||
       principal.role === "OWNER" ||

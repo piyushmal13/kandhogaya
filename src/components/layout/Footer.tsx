@@ -4,6 +4,7 @@ import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { BRANDING } from "../../constants/branding";
 import { getAttribution } from "../../lib/attribution";
 import { useLanguage, type LanguageCode } from "../../contexts/LanguageContext";
+import { useTheme, type ThemeMode } from "../../contexts/ThemeContext";
 
 interface FooterLink {
   label: string;
@@ -68,6 +69,7 @@ export const Footer: React.FC = () => {
   const [subEmail, setSubEmail] = useState("");
   const [subState, setSubState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const { language, setLanguage } = useLanguage();
+  const { mode, setMode } = useTheme();
 
   const handleFooterSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,22 +182,48 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="space-y-4 pt-6 text-xs leading-relaxed text-[#D1D5DB]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-[#9CA3AF]">Languages</span>
-            {LOCALE_OPTIONS.map((loc) => (
-              <Link
-                key={loc.code}
-                to={loc.to}
-                onClick={() => setLanguage(loc.code)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
-                  language === loc.code
-                    ? "border-[#D4AF37]/45 bg-[#D4AF37]/12 text-[#E6C25A]"
-                    : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
-                }`}
-              >
-                {loc.label}
-              </Link>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-[#9CA3AF]">Languages</span>
+              {LOCALE_OPTIONS.map((loc) => (
+                <Link
+                  key={loc.code}
+                  to={loc.to}
+                  onClick={() => setLanguage(loc.code)}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 ${
+                    language === loc.code
+                      ? "border-[#D4AF37]/45 bg-[#D4AF37]/12 text-[#E6C25A]"
+                      : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                  }`}
+                >
+                  {loc.label}
+                </Link>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-1.5" role="group" aria-label="Color theme mode">
+              <span className="text-xs font-medium text-[#9CA3AF] mr-1">Appearance</span>
+              {(
+                [
+                  { id: "system", label: "Phone Auto" },
+                  { id: "obsidian", label: "Dark" },
+                  { id: "pearl", label: "Light" },
+                ] as ReadonlyArray<{ id: ThemeMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setMode(opt.id)}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                    mode === opt.id
+                      ? "border-[#D4AF37]/45 bg-[#D4AF37]/12 text-[#E6C25A]"
+                      : "border-white/[0.08] bg-[#0B101B] text-[#D1D5DB] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

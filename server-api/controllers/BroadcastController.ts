@@ -174,6 +174,24 @@ export function normalizeTelegramTargetInput(raw: string): string {
   return "";
 }
 
+async function ensureTelegramSettingsTable() {
+  try {
+    await ensureOffloadSchema();
+    const client = getOffloadClient();
+    if (!client) return null;
+    await client.execute(
+      `CREATE TABLE IF NOT EXISTS admin_settings (
+        key TEXT PRIMARY KEY,
+        value_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`
+    );
+    return client;
+  } catch {
+    return null;
+  }
+}
+
 async function readSavedTelegramSettings(forceRefresh = false): Promise<SavedTelegramSettings> {
   if (!forceRefresh && cachedTgSettings && Date.now() < cachedTgSettings.expiresAt) {
     return cachedTgSettings.value;
@@ -184,6 +202,34 @@ async function readSavedTelegramSettings(forceRefresh = false): Promise<SavedTel
     auto_live: process.env.BROADCAST_AUTO_LIVE !== "false",
     updated_at: null,
   };
+
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [TELEGRAM_SETTINGS_KEY],
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const val = JSON.parse(raw) as Record<string, unknown>;
+        const tid = normalizeTelegramTargetInput(String(val.target_chat_id || ""));
+        if (tid || typeof val.auto_live === "boolean") {
+          const resolved: SavedTelegramSettings = {
+            target_chat_id: tid,
+            target_title: typeof val.target_title === "string" ? val.target_title : null,
+            auto_live: typeof val.auto_live === "boolean" ? val.auto_live : fallback.auto_live,
+            updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
+          };
+          cachedTgSettings = { expiresAt: Date.now() + 15_000, value: resolved };
+          return resolved;
+        }
+      }
+    }
+  } catch {
+    // fallback to Supabase
+  }
+
   if (!supabase) return fallback;
   try {
     const { data, error } = await supabase
@@ -222,6 +268,19 @@ async function saveTelegramSettings(
     updated_at: new Date().toISOString(),
   };
   cachedTgSettings = { expiresAt: Date.now() + 15_000, value: next };
+
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+        args: [TELEGRAM_SETTINGS_KEY, JSON.stringify(next), next.updated_at || new Date().toISOString()],
+      });
+    }
+  } catch {
+    // non-fatal Turso persist
+  }
+
   if (supabase) {
     try {
       await supabase
@@ -286,7 +345,13 @@ async function resolveTelegramChatId(
         let fallbackPrivate: { chatId: string; title?: string } | null = null;
         for (let i = json.result.length - 1; i >= 0; i--) {
           const u = json.result[i];
-          const chat = u.message?.chat || u.channel_post?.chat || u.my_chat_member?.chat || u.chat_member?.chat;
+          const chat =
+            u.message?.forward_from_chat ||
+            u.message?.forward_origin?.chat ||
+            u.channel_post?.chat ||
+            u.my_chat_member?.chat ||
+            u.chat_member?.chat ||
+            u.message?.chat;
           if (!chat?.id) continue;
           const chatType = String(chat.type || "").toLowerCase();
           const chatTitle = String(chat.title || chat.username || "").trim() || undefined;

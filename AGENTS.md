@@ -31,12 +31,11 @@ Never market or mention "get-rich-quick" black-box proprietary trading bots:
 
 ---
 
-## 4. Visual Design System (Sovereign Carbon Obsidian & Champagne Gold)
-- **Primary Canvas:** `#05070B` (Deep Carbon Obsidian — calm, glare-free institutional matte backdrop with zero noisy graph-grid clutter)
-- **Elevated Architectural Surfaces:** `#0B101B` (Matte Slate Vault) with crisp `1px solid rgba(255, 255, 255, 0.08)` hairline separation and interactive `rgba(212, 175, 55, 0.45)` champagne focus states
-- **Primary Accent / CTAs:** `#D4AF37` to `#E6C25A` (Satin Champagne Gold) with `#05070B` high-contrast ink on primary buttons
-- **Telemetry / Data Accents:** `#38BDF8` (Crisp Ice Blue) & `#10B981` (Emerald for verified telemetry), with `tabular-nums` reserved strictly for numeric data, pricing, and countdowns
-- **Typography Hierarchy:** `#F8FAFC` (Alabaster White) headings (`Plus Jakarta Sans`), `#D1D5DB` (High-Contrast Platinum Silver) body copy (`>= 4.5:1` contrast). Clean human scannability without decorative uppercase monospace noise or empty box clutter.
+## 4. Visual Design System (Dual Phone-Adaptive Obsidian Dark & Pearl Light)
+The platform automatically follows the visitor's phone/OS `prefers-color-scheme` (`system` default) with manual user override (`Obsidian Dark` or `Pearl Light`):
+- **Obsidian Dark Mode (`data-theme="obsidian"`):** Primary canvas `#05070B`, elevated matte slate `#0B101B`, subtle hairlines `rgba(255, 255, 255, 0.08)`, primary champagne CTA `#D4AF37` -> `#E6C25A` (`#05070B` ink), headings `#F8FAFC`, body `#D1D5DB`.
+- **Pearl Institutional Light Mode (`data-theme="pearl"`):** Primary canvas `#F5F7FB`, elevated architectural cards `#FFFFFF` with `1px solid rgba(15, 23, 42, 0.09)` borders, high-contrast antique champagne `#9A6F0C` / `#D4AF37` CTAs, headings `#0F172A`, body `#334155`.
+- **Telemetry & Typography Hierarchy:** `#38BDF8` / `#0369A1` (Ice Blue telemetry) & `#10B981` / `#047857` (Emerald verified metrics), `Plus Jakarta Sans` UI headings, `tabular-nums` strictly on numeric values, prices, and countdowns. Zero decorative graph-grid noise or low-contrast gray text (`>= 4.5:1` contrast in both modes).
 
 ---
 

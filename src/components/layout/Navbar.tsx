@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Menu, X, User, LogOut, Search, Globe } from "lucide-react";
+import { ArrowUpRight, Menu, X, User, LogOut, Search, Globe, Monitor, Moon, Sun } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLanguage, type LanguageCode } from "../../contexts/LanguageContext";
+import { useTheme } from "../../contexts/ThemeContext";
 import { useProStatus } from "../../hooks/useProStatus";
 
 const NAV_LINKS = [
@@ -20,6 +21,7 @@ const NAV_LINKS = [
 export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const { mode, resolvedTheme, cycleMode } = useTheme();
   const isProMember = useProStatus();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -106,6 +108,25 @@ export const Navbar: React.FC = () => {
               <option value="hi" className="bg-[#0B101B] text-[#F8FAFC]">HI</option>
             </select>
           </div>
+
+          <button
+            type="button"
+            onClick={cycleMode}
+            title={`Theme: ${mode === "system" ? `Auto (${resolvedTheme === "obsidian" ? "Dark" : "Light"})` : mode === "obsidian" ? "Dark Mode" : "Light Mode"} — click to switch`}
+            aria-label={`Theme mode: ${mode}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0B101B] px-2.5 text-xs font-medium text-[#D1D5DB] transition-colors duration-150 hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] cursor-pointer"
+          >
+            {mode === "system" ? (
+              <Monitor className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
+            ) : mode === "obsidian" ? (
+              <Moon className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
+            ) : (
+              <Sun className="h-3.5 w-3.5 text-[#D4AF37]" strokeWidth={1.5} />
+            )}
+            <span className="hidden xl:inline">
+              {mode === "system" ? "Auto" : mode === "obsidian" ? "Dark" : "Light"}
+            </span>
+          </button>
 
           <Link
             to="/search"
@@ -225,24 +246,46 @@ export const Navbar: React.FC = () => {
                 );
               })}
 
-              <div className="mt-2 flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-2.5">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#D1D5DB]">
-                  <Globe className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} /> Language
-                </span>
-                <select
-                  aria-label="Mobile select language"
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-                  className="bg-transparent text-xs font-medium text-[#F8FAFC] focus:outline-none cursor-pointer"
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-2.5">
+                  <span className="flex items-center gap-2 text-xs font-medium text-[#D1D5DB]">
+                    <Globe className="h-4 w-4 text-[#9CA3AF]" strokeWidth={1.5} /> Lang
+                  </span>
+                  <select
+                    aria-label="Mobile select language"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as LanguageCode)}
+                    className="bg-transparent text-xs font-medium text-[#F8FAFC] focus:outline-none cursor-pointer"
+                  >
+                    <option value="en" className="bg-[#0B101B] text-[#F8FAFC]">EN</option>
+                    <option value="ar" className="bg-[#0B101B] text-[#F8FAFC]">AR</option>
+                    <option value="zh-hans" className="bg-[#0B101B] text-[#F8FAFC]">中文</option>
+                    <option value="de" className="bg-[#0B101B] text-[#F8FAFC]">DE</option>
+                    <option value="fr" className="bg-[#0B101B] text-[#F8FAFC]">FR</option>
+                    <option value="es" className="bg-[#0B101B] text-[#F8FAFC]">ES</option>
+                    <option value="hi" className="bg-[#0B101B] text-[#F8FAFC]">HI</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={cycleMode}
+                  className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#0B101B] px-3 py-2.5 text-xs font-medium text-[#F8FAFC] cursor-pointer"
                 >
-                  <option value="en" className="bg-[#0B101B] text-[#F8FAFC]">English</option>
-                  <option value="ar" className="bg-[#0B101B] text-[#F8FAFC]">العربية</option>
-                  <option value="zh-hans" className="bg-[#0B101B] text-[#F8FAFC]">简体中文</option>
-                  <option value="de" className="bg-[#0B101B] text-[#F8FAFC]">Deutsch</option>
-                  <option value="fr" className="bg-[#0B101B] text-[#F8FAFC]">Français</option>
-                  <option value="es" className="bg-[#0B101B] text-[#F8FAFC]">Español</option>
-                  <option value="hi" className="bg-[#0B101B] text-[#F8FAFC]">हिन्दी</option>
-                </select>
+                  <span className="flex items-center gap-2 text-[#D1D5DB]">
+                    {mode === "system" ? (
+                      <Monitor className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
+                    ) : mode === "obsidian" ? (
+                      <Moon className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
+                    ) : (
+                      <Sun className="h-4 w-4 text-[#D4AF37]" strokeWidth={1.5} />
+                    )}
+                    Theme
+                  </span>
+                  <span className="font-semibold text-[#D4AF37]">
+                    {mode === "system" ? "Auto" : mode === "obsidian" ? "Dark" : "Light"}
+                  </span>
+                </button>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/[0.08] pt-4">

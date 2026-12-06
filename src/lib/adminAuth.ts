@@ -1,10 +1,11 @@
 // The owner identity is resolved server-side from CRM_OWNER_EMAIL. It is never
 // bundled into client code: this file ships to every visitor's browser.
 
-export type CrmPermission = | "all" | "dashboard" | "webinars" | "sponsors" | "leads" | "coupons" | "blogs" | "algos" | "broadcast" | "analytics" | "ai_ops";
+export type CrmPermission = | "all" | "dashboard" | "webinars" | "courses" | "sponsors" | "leads" | "coupons" | "blogs" | "algos" | "broadcast" | "analytics" | "ai_ops";
 
 export const CRM_PERMISSION_OPTIONS: { id: Exclude<CrmPermission, "all">; label: string }[] = [
   { id: "dashboard", label: "Dashboard Overview" },
+  { id: "courses", label: "Courses & Curriculum CMS" },
   { id: "webinars", label: "Webinars & Registrants" },
   { id: "sponsors", label: "Sponsor Deals & Slots" },
   { id: "leads", label: "Leads & Dual Kanban CRM" },

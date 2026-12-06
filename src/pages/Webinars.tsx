@@ -561,6 +561,9 @@ export const Webinars: React.FC = () => {
           </span>
         </div>
 
+        {/* Dynamic Webinar Sponsor Ad Banner (CRM Controlled) */}
+        <BrokerSponsorSlot placement="webinar_sponsor_banner" />
+
         {/* Loading Skeleton */}
         {isLoading && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
@@ -655,9 +658,34 @@ export const Webinars: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Collective Desk Presenter Bar (Zero Personal Founder Names) */}
+                {/* Dynamic Seat Capacity Meter + Collective Desk Presenter Bar */}
                 <div className="space-y-4 border-t border-white/[0.08] pt-4">
-                  <div className="flex items-center justify-between gap-3">
+                  {featuredSession.maxAttendees > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#9CA3AF]">
+                        <span>Live Desk Capacity</span>
+                        <span className="text-[#10B981]">
+                          {Math.min(
+                            100,
+                            Math.round((featuredSession.registrationCount / featuredSession.maxAttendees) * 100)
+                          )}% reserved
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                        <div
+                          className="h-full rounded-full bg-[#D4AF37] transition-all duration-500"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(4, Math.round((featuredSession.registrationCount / featuredSession.maxAttendees) * 100))
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/35 bg-[#D4AF37]/10 text-[#D4AF37]">
                         <Video className="h-4 w-4" aria-hidden="true" />
@@ -672,11 +700,24 @@ export const Webinars: React.FC = () => {
                       </div>
                     </div>
 
-                    {featuredSession.sponsorBrokerName && (
-                      <span className="rounded-lg border border-white/[0.10] bg-[#05070B] px-2.5 py-1 text-[11px] font-medium text-[#D1D5DB]">
-                        Partner: {featuredSession.sponsorBrokerName}
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {featuredSession.sponsorLogos.slice(0, 3).map((logoUrl, idx) => (
+                        <img
+                          key={`${logoUrl}-${idx}`}
+                          src={logoUrl}
+                          alt={featuredSession.sponsorBrokerName || `Sponsor ${idx + 1}`}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                          className="h-7 w-auto max-w-[96px] rounded-md border border-white/10 bg-[#05070B] px-2 py-1 object-contain"
+                        />
+                      ))}
+                      {featuredSession.sponsorBrokerName && (
+                        <span className="rounded-lg border border-white/[0.10] bg-[#05070B] px-2.5 py-1 text-[11px] font-medium text-[#D1D5DB]">
+                          Partner: {featuredSession.sponsorBrokerName}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">

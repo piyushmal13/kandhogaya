@@ -282,9 +282,15 @@ async function startServer() {
   apiRouter.post("/admin/subscriptions", requireCrmAccess, SubscriptionController.manageSubscription);
   apiRouter.post("/journal/send-monthly-report", sensitiveLimiter, SubscriptionController.sendMonthlyReport);
   apiRouter.get("/academy/cohort", AcademyController.getCohortStatus);
+  apiRouter.get("/academy/courses", AcademyController.getCoursesCatalog);
   apiRouter.get("/academy/progress", AcademyController.getProgress);
   apiRouter.post("/academy/progress", AcademyController.saveProgress);
   apiRouter.get("/admin/academy/progress", requireCrmAccess, AcademyController.adminListProgress);
+  apiRouter.get("/admin/courses", requireCrmAccess, AcademyController.adminListCourses);
+  apiRouter.post("/admin/courses", requireCrmAccess, AcademyController.adminSaveCourse);
+  apiRouter.put("/admin/courses/:id", requireCrmAccess, AcademyController.adminSaveCourse);
+  apiRouter.delete("/admin/courses/:id", requireCrmAccess, AcademyController.adminDeleteCourse);
+  apiRouter.post("/admin/courses/cohort", requireCrmAccess, AcademyController.adminSaveCohortConfig);
 
   // Unified Site CMS, Media Vault & Pro Catalyst Alert Subscriptions
   apiRouter.get("/public/site-config", SiteControlController.getPublicSiteConfig);

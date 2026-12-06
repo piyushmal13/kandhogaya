@@ -31,7 +31,12 @@ import {
 import { sanitizeEditorialText, containsForbiddenBranding } from "../services/validationPipeline";
 import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websiteAdapter";
 import { supabaseAdmin } from "../utils/supabase";
-import { verifyCrmEndpointAccess, type VerifyCrmAccessOptions } from "../utils/crmAccess";
+import {
+  CANONICAL_BOSS_EMAIL,
+  isBossEmail,
+  verifyCrmEndpointAccess,
+  type VerifyCrmAccessOptions,
+} from "../utils/crmAccess";
 
 const FORBIDDEN_PATTERN = /\b(CHIMERA|CHIMERA EA|ifxBTCBOT|guaranteed returns|guaranteed profit)\b/gi;
 
@@ -172,6 +177,23 @@ export class AdminAiOpsController {
         } catch {
           // non-fatal
         }
+      }
+
+      const bossPresent = seats.some((s: any) => isBossEmail(s?.email));
+      if (!bossPresent) {
+        seats = [
+          {
+            id: "boss-owner",
+            full_name: "Primary Owner (Boss)",
+            email: CANONICAL_BOSS_EMAIL,
+            role: "OWNER",
+            desk_region: "Global HQ",
+            permissions: ["all"],
+            active: 1,
+            created_at: new Date(2018, 0, 1).toISOString(),
+          },
+          ...seats,
+        ];
       }
 
       const feeds = await getAllRssFeeds();
@@ -343,7 +365,7 @@ export class AdminAiOpsController {
   }
 
   static async upsertStaffSeat(req: Request, res: Response): Promise<void> {
-    if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
+    if (!(await enforceOpsAccess(req, res, { requireOwner: true }))) return;
 
     try {
       const fullName = String(req.body?.full_name || "").trim();
@@ -351,6 +373,11 @@ export class AdminAiOpsController {
       const validRoles = [
         "OWNER",
         "ADMIN",
+        "COO",
+        "OPERATIONS",
+        "BUSINESS_HEAD",
+        "GROWTH_MANAGER",
+        "COURSE_MANAGER",
         "SALES",
         "MARKETING",
         "DESIGNER",
@@ -363,11 +390,16 @@ export class AdminAiOpsController {
         "QUANT_ANALYST",
       ];
       const requestedRole = String(req.body?.role || "").toUpperCase();
-      const role = validRoles.includes(requestedRole) ? requestedRole : "ACCOUNT_MANAGER";
+      let role = validRoles.includes(requestedRole) ? requestedRole : "ACCOUNT_MANAGER";
       const deskRegion = String(req.body?.desk_region || "Global").trim();
-      const rawPerms = Array.isArray(req.body?.permissions)
+      let rawPerms = Array.isArray(req.body?.permissions)
         ? req.body.permissions.map((p: unknown) => String(p).trim()).filter(Boolean)
         : [];
+
+      if (isBossEmail(email)) {
+        role = "OWNER";
+        rawPerms = ["all"];
+      }
       const permissionsJson = JSON.stringify(rawPerms);
 
       if (!fullName || !email.includes("@")) {
@@ -437,30 +469,49 @@ export class AdminAiOpsController {
   }
 
   static async deleteStaffSeat(req: Request, res: Response): Promise<void> {
-    if (!(await enforceOpsAccess(req, res, { requireFullAdmin: true }))) return;
+    if (!(await enforceOpsAccess(req, res, { requireOwner: true }))) return;
     try {
+      const targetId = String(req.params.id || "").trim();
+      if (targetId === "boss-owner") {
+        res.status(403).json({
+          success: false,
+          data: null,
+          error: `Cannot revoke primary Boss owner seat (${CANONICAL_BOSS_EMAIL}).`,
+          meta: {},
+        });
+        return;
+      }
       const client = await ensureOpsTables();
-      if (req.params.id) {
+      if (targetId) {
         let email = "";
         if (client) {
           const seat = await client.execute({
             sql: `SELECT email FROM crm_staff_seats WHERE id = ?`,
-            args: [req.params.id],
+            args: [targetId],
           });
           email = seat.rows?.[0]?.email ? String(seat.rows[0].email).toLowerCase() : "";
-          await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [req.params.id] });
+          if (isBossEmail(email)) {
+            res.status(403).json({
+              success: false,
+              data: null,
+              error: `Cannot revoke primary Boss owner seat (${CANONICAL_BOSS_EMAIL}).`,
+              meta: {},
+            });
+            return;
+          }
+          await client.execute({ sql: `DELETE FROM crm_staff_seats WHERE id = ?`, args: [targetId] });
         }
         try {
           if (email) {
             await supabaseAdmin.from("crm_staff_seats").delete().eq("email_normalized", email);
           } else {
-            await supabaseAdmin.from("crm_staff_seats").delete().eq("id", req.params.id);
+            await supabaseAdmin.from("crm_staff_seats").delete().eq("id", targetId);
           }
         } catch (mirrorErr: any) {
           console.warn("[AdminAiOps] staff seat postgres delete skipped:", mirrorErr?.message);
         }
       }
-      res.status(200).json({ success: true, data: { id: req.params.id, deleted: true }, error: null, meta: {} });
+      res.status(200).json({ success: true, data: { id: targetId, deleted: true }, error: null, meta: {} });
     } catch (err: any) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Failed deleting seat", meta: {} });
     }

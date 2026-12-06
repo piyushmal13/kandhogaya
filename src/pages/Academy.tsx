@@ -122,7 +122,8 @@ export const Academy: React.FC = () => {
   const [partnerSubmitting, setPartnerSubmitting] = useState(false);
   const [partnerError, setPartnerError] = useState<string | null>(null);
 
-  // Curriculum & Progress state
+  // Curriculum & Progress state (CRM-connected live courses with instant baseline hydration)
+  const [courseTracks, setCourseTracks] = useState<AcademyTrack[]>(ACADEMY_TRACKS);
   const [selectedTrackId, setSelectedTrackId] = useState<string>(ACADEMY_TRACKS[0].id);
   const [openLessonId, setOpenLessonId] = useState<string>(ACADEMY_TRACKS[0].lessons[0].id);
   const [revealedQa, setRevealedQa] = useState<Record<string, boolean>>({});
@@ -167,6 +168,28 @@ export const Academy: React.FC = () => {
     void fetchPartnerTrackingUrl().then(setPartnerUrl);
   }, []);
 
+  // Load live CRM-managed courses catalog
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/academy/courses")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { success?: boolean; data?: { tracks?: AcademyTrack[]; cohort?: CohortStatusData } } | null) => {
+        if (!active || !json?.success || !Array.isArray(json.data?.tracks) || json.data.tracks.length === 0) {
+          return;
+        }
+        const liveTracks = json.data.tracks;
+        setCourseTracks(liveTracks);
+        setSelectedTrackId((prev) => (liveTracks.some((t) => t.id === prev) ? prev : liveTracks[0].id));
+        if (json.data.cohort && !cohortData) {
+          setCohortData((prev) => prev || (json.data?.cohort as CohortStatusData));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Visibility-aware live Cohort Syllabus & Schedule fetch
   const loadCohort = useCallback(() => {
     void fetch("/api/academy/cohort")
@@ -184,7 +207,7 @@ export const Academy: React.FC = () => {
   // Sync server cohort entitlement when signed in
   useEffect(() => {
     if (hasServerCohortAccess) {
-      setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+      setUnlockedTracks(courseTracks.map((t) => t.id));
       return;
     }
     if (!user?.email) return;
@@ -193,14 +216,14 @@ export const Academy: React.FC = () => {
       .then((r) => (r.ok ? r.json() : null))
       .then((json: { success?: boolean; data?: { academy_cohort?: boolean } } | null) => {
         if (active && json?.success && json.data?.academy_cohort) {
-          setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+          setUnlockedTracks(courseTracks.map((t) => t.id));
         }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [hasServerCohortAccess, user?.email]);
+  }, [hasServerCohortAccess, user?.email, courseTracks]);
 
   useEffect(() => {
     let active = true;
@@ -329,14 +352,14 @@ export const Academy: React.FC = () => {
   }, [completedLessons, unlockedTracks, mcqScores, openLessonId, selectedTrackId, user?.email, userProfile?.full_name]);
 
   const totalLessons = useMemo(
-    () => ACADEMY_TRACKS.reduce((acc, t) => acc + t.lessons.length, 0),
-    []
+    () => courseTracks.reduce((acc, t) => acc + t.lessons.length, 0),
+    [courseTracks]
   );
   const overallProgressPct = totalLessons > 0 ? Math.round((completedLessons.length / totalLessons) * 100) : 0;
 
   const activeTrack = useMemo(
-    () => ACADEMY_TRACKS.find((t) => t.id === selectedTrackId) || ACADEMY_TRACKS[0],
-    [selectedTrackId]
+    () => courseTracks.find((t) => t.id === selectedTrackId) || courseTracks[0],
+    [selectedTrackId, courseTracks]
   );
 
   const isTrackUnlocked = (track: AcademyTrack) =>
@@ -371,7 +394,7 @@ export const Academy: React.FC = () => {
         throw new Error(json?.error || `Verification failed (${response.status}).`);
       }
       setPartnerSubmitted(true);
-      setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+      setUnlockedTracks(courseTracks.map((t) => t.id));
     } catch (err: any) {
       setPartnerError(err?.message || "Unable to verify partner account right now. Please try again.");
     } finally {
@@ -464,7 +487,7 @@ export const Academy: React.FC = () => {
                     : "border border-white/15 bg-[#0E1628] text-[#CBD5E1] hover:border-[#D4AF37]/50 hover:text-white"
                 }`}
               >
-                Course Tracks ({ACADEMY_TRACKS.length} Tracks)
+                Course Tracks ({courseTracks.length} Tracks)
               </button>
               <button
                 type="button"
@@ -585,7 +608,7 @@ export const Academy: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      const targetTrack = ACADEMY_TRACKS.find((t) => t.id === wk.track_id) || ACADEMY_TRACKS[0];
+                      const targetTrack = courseTracks.find((t) => t.id === wk.track_id) || courseTracks[0];
                       setSelectedTrackId(targetTrack.id);
                       setOpenLessonId(targetTrack.lessons[0]?.id || "");
                       setHubSection("manual");
@@ -773,11 +796,12 @@ export const Academy: React.FC = () => {
             </div>
           )}
 
-          {/* Track Selector Tabs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {ACADEMY_TRACKS.map((track) => {
+          {/* Track Selector Catalog Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            {courseTracks.map((track) => {
               const unlocked = isTrackUnlocked(track);
               const doneCount = track.lessons.filter((l) => completedLessons.includes(l.id)).length;
+              const trackPct = track.lessons.length > 0 ? Math.round((doneCount / track.lessons.length) * 100) : 0;
               const isSelected = track.id === activeTrack.id;
 
               return (
@@ -788,31 +812,39 @@ export const Academy: React.FC = () => {
                     setSelectedTrackId(track.id);
                     setOpenLessonId(track.lessons[0]?.id || "");
                   }}
-                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-3 ${
                     isSelected
-                      ? "bg-[#0D121D] border-[#D4AF37] ring-1 ring-[#D4AF37]/40 shadow-lg shadow-[#D4AF37]/10"
-                      : "bg-[#06080D] border-white/15 hover:border-[#D4AF37]/45"
+                      ? "bg-[#0B101B] border-[#D4AF37] ring-1 ring-[#D4AF37]/40 shadow-lg shadow-[#D4AF37]/10"
+                      : "bg-[#05070B] border-white/[0.08] hover:border-[#D4AF37]/45"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D4AF37]">
-                      {track.number}
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#D4AF37]">
+                      Track {track.number}
                     </span>
                     {track.isFree ? (
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[9px] font-bold uppercase">
+                      <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold uppercase">
                         Free
                       </span>
                     ) : unlocked ? (
                       <Unlock className="w-3.5 h-3.5 text-emerald-400" />
                     ) : (
-                      <Lock className="w-3.5 h-3.5 text-slate-400" />
+                      <Lock className="w-3.5 h-3.5 text-[#9CA3AF]" />
                     )}
                   </div>
-                  <div className="text-xs font-bold text-white leading-snug line-clamp-2">
+                  <div className="text-sm font-semibold text-[#F8FAFC] leading-snug line-clamp-2">
                     {track.title}
                   </div>
-                  <div className="text-[10px] font-mono text-slate-400">
-                    {doneCount}/{track.lessons.length} lessons | {track.level}
+                  <div className="space-y-1.5">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                      <div
+                        className="h-full rounded-full bg-[#D4AF37] transition-all duration-300"
+                        style={{ width: `${trackPct}%` }}
+                      />
+                    </div>
+                    <div className="text-[11px] font-mono text-[#9CA3AF] tabular-nums">
+                      {doneCount}/{track.lessons.length} lessons · {track.level}
+                    </div>
                   </div>
                 </button>
               );
@@ -1438,7 +1470,7 @@ export const Academy: React.FC = () => {
             productId={modalPlan.productId}
             onUnlocked={() => {
               if (modalPlan.productId === "academy_full_99") {
-                setUnlockedTracks(ACADEMY_TRACKS.map((t) => t.id));
+                setUnlockedTracks(courseTracks.map((t) => t.id));
               }
             }}
             onClose={() => setModalPlan(null)}

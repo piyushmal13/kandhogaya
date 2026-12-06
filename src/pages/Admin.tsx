@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  ShieldCheck, Users, Link2, BarChart3, LogOut, Plus,
+  ShieldCheck, Users, Link2, BarChart3, LogOut, Plus, BookOpen,
   Trash2, Copy, Check, Download, RefreshCw, Loader2,
   Building2, Globe2, Radio, Video, FileText, Megaphone, Tag, TrendingUp
 } from "lucide-react";
@@ -25,6 +25,7 @@ import { BlogEditorialCms } from "../components/crm/BlogEditorialCms";
 import { PaymentManager } from "../modules/admin/PaymentManager";
 import { SiteControlManager } from "../components/crm/SiteControlManager";
 import { AcademyLearnersPanel } from "../components/crm/AcademyLearnersPanel";
+import { AdminCoursesManager } from "../components/crm/AdminCoursesManager";
 import { TeamAccessManager } from "../components/crm/TeamAccessManager";
 
 type Tab =
@@ -32,6 +33,7 @@ type Tab =
   | "pipeline"
   | "pro_licenses"
   | "sponsors"
+  | "courses"
   | "webinars"
   | "editorial"
   | "automation";
@@ -551,6 +553,7 @@ export const Admin: React.FC = () => {
     { id: "pipeline", label: "Pipeline & Forecast", anyPermission: ["leads", "algos"], icon: <TrendingUp className="w-4 h-4 text-[#38BDF8]" /> },
     { id: "pro_licenses", label: "Pro & Licenses", anyPermission: ["coupons"], icon: <Tag className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "sponsors", label: "Sponsors & Ad Media", anyPermission: ["sponsors"], icon: <Megaphone className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "courses", label: "Courses & Curriculum", anyPermission: ["courses", "blogs"], icon: <BookOpen className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "webinars", label: "Webinars & Registrations", anyPermission: ["webinars"], icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
     { id: "editorial", label: "News & Editorial Desk", anyPermission: ["blogs"], icon: <FileText className="w-4 h-4 text-emerald-400" /> },
     { id: "automation", label: "Automation & Telegram", anyPermission: ["broadcast", "ai_ops"], icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
@@ -1051,6 +1054,9 @@ export const Admin: React.FC = () => {
               )}
             </div>
           )}
+
+          {/* 4B. COURSES & CURRICULUM CMS */}
+          {tab === "courses" && <AdminCoursesManager />}
 
           {/* 5. WEBINARS & REGISTRATIONS */}
           {tab === "webinars" && <WebinarCrmManager />}
