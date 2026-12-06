@@ -477,12 +477,42 @@ export const CalculatorsHub: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#0D121D] border border-white/[0.06] flex items-center justify-between">
+                <div className={`p-4 rounded-xl bg-[#0D121D] border flex items-center justify-between ${
+                  riskPercent <= 1
+                    ? "border-emerald-500/25"
+                    : riskPercent <= 2
+                    ? "border-amber-500/35"
+                    : "border-rose-500/45"
+                }`}>
                   <div className="flex items-center gap-3">
-                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                    <span className="text-xs text-white/70">Prop Firm Risk Compliance Guard Active</span>
+                    <ShieldCheck className={`w-5 h-5 ${
+                      riskPercent <= 1
+                        ? "text-emerald-400"
+                        : riskPercent <= 2
+                        ? "text-amber-400"
+                        : "text-rose-400"
+                    }`} />
+                    <span className="text-xs text-[#CBD5E1]">
+                      {riskPercent <= 1
+                        ? "Prop Firm Risk Compliance Guard Active"
+                        : riskPercent <= 2
+                        ? "Elevated Risk Per Trade — Monitor Daily Drawdown"
+                        : "High Breach Risk — Exceeds Institutional 2.0% Cap"}
+                    </span>
                   </div>
-                  <span className="text-xs font-mono text-emerald-400 font-bold">&lt;4.5% Cap OK</span>
+                  <span className={`text-xs font-mono font-bold ${
+                    riskPercent <= 1
+                      ? "text-emerald-400"
+                      : riskPercent <= 2
+                      ? "text-amber-400"
+                      : "text-rose-400"
+                  }`}>
+                    {riskPercent <= 1
+                      ? `${riskPercent}% SAFE`
+                      : riskPercent <= 2
+                      ? `${riskPercent}% CAUTION`
+                      : `${riskPercent}% BREACH RISK`}
+                  </span>
                 </div>
               </div>
             </div>

@@ -528,7 +528,7 @@ export const TradingJournal: React.FC = () => {
       active = false;
       if (pollInterval) window.clearInterval(pollInterval);
     };
-  }, [user?.id, userProfile?.isPro, proUnlocked, demoMode]);
+  }, [user?.id, userProfile?.isPro, proUnlocked, demoMode, accountId]);
 
   const handleQuickTicketLog = async (ticket: QuickTicketSubmit) => {
     if (!proUnlocked && trades.length >= MAX_DEMO_TRADES) {

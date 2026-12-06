@@ -247,7 +247,6 @@ export const VerifiedTrustpilotReviews: React.FC = () => {
                 </div>
               ) : (
                 <div className="flex items-center gap-2.5">
-                  <TrustpilotStars rating={5} size="md" />
                   <span className="font-mono text-xs font-bold text-[#CBD5E1]">
                     {tpLive.rating_label || "Verified Profile"} · Check live score on Trustpilot
                   </span>

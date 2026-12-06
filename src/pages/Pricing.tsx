@@ -32,8 +32,13 @@ export const Pricing: React.FC = () => {
   const { user } = useAuth();
   const { info, success } = useToast();
 
-  const handleStartCheckout = (name: string, price: number) => {
-    setCheckoutProduct({ id: `IFX-${name.replace(/\s+/g, "-").toUpperCase()}`, name, price });
+  const handleStartCheckout = (name: string, price: number, explicitId?: string) => {
+    const id =
+      explicitId ||
+      (name.toLowerCase().includes("tradebook")
+        ? "tradebook_10_pass"
+        : `IFX-${name.replace(/\s+/g, "-").toUpperCase()}`);
+    setCheckoutProduct({ id, name, price });
     setPurchaseModalOpen(true);
   };
 
