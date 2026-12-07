@@ -23,7 +23,7 @@ import { PageHero } from "@/components/institutional/PageHero";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { getAttribution } from "../lib/attribution";
 import { trackConversion } from "../lib/tracking";
-import { pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
+import { buildNewsImageSrcSet, isKnownLowResOrGenericImage, pickHqCategoryPhoto } from "../utils/hqEditorialPhotos";
 import { Webinar } from "@/types";
 
 const DEFAULT_FALLBACK_IMAGE = pickHqCategoryPhoto("central_banks", "Institutional Desk Briefing", undefined, 1400, "webp");
@@ -198,7 +198,7 @@ function readNumber(obj: Record<string, unknown>, keys: readonly string[], fallb
 
 function resolveSafeAsset(url: string, fallback: string): string {
   if (!url) return fallback;
-  if (/founder-expo/i.test(url)) return fallback;
+  if (/founder-expo/i.test(url) || isKnownLowResOrGenericImage(url)) return fallback;
   if (url.startsWith("/") || url.startsWith("https://") || url.startsWith("http://")) {
     return url;
   }
@@ -271,7 +271,7 @@ function normalizeWebinarRecord(raw: unknown, index: number): NormalizedWebinar 
   const speakerRole = readString(raw, ["speaker_role"], "Quantitative Macro & Risk Desk");
   const coverImageUrl = resolveSafeAsset(
     readString(raw, ["cover_image_url", "webinar_image_url", "image_url"]),
-    DEFAULT_WEBINAR_COVER
+    pickHqCategoryPhoto("central_banks", title, undefined, 1400, "webp")
   );
   const meta = isRecord(raw.metadata) ? raw.metadata : null;
   const sponsorBrokerName =
@@ -593,8 +593,11 @@ export const Webinars: React.FC = () => {
               >
                 <img
                   src={featuredSession.coverImageUrl}
+                  srcSet={buildNewsImageSrcSet(featuredSession.coverImageUrl)}
+                  sizes="(max-width: 1024px) 100vw, 680px"
                   alt={featuredSession.title}
                   loading="eager"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   onError={(e) => {
                     const target = e.currentTarget;
@@ -775,8 +778,11 @@ export const Webinars: React.FC = () => {
                 >
                   <img
                     src={webinar.coverImageUrl}
+                    srcSet={buildNewsImageSrcSet(webinar.coverImageUrl)}
+                    sizes="(max-width: 768px) 100vw, 420px"
                     alt={webinar.title}
-                    loading="lazy"
+                    loading="eager"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     onError={(e) => {
                       const target = e.currentTarget;

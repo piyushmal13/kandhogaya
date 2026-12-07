@@ -43,7 +43,7 @@ export const HomeCoursesShowcase: React.FC = () => {
                       pickHqCategoryPhoto("academy", `${track.id}-${track.title}`, undefined, 960, "webp")
                     }
                     srcSet={buildNewsImageSrcSet(track.visualBannerUrl)}
-                    sizes="(max-width: 1024px) 50vw, 260px"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 280px"
                     alt={`${track.title} track cover`}
                     width={640}
                     height={360}

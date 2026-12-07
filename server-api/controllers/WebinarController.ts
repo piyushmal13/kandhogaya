@@ -24,7 +24,11 @@ import {
 } from "../services/validationPipeline";
 import { hasCrmPermission, resolveCrmPrincipal } from "../utils/crmAccess";
 import { supabaseAdmin } from "../utils/supabase";
-import { pickHqCategoryPhoto } from "../../src/utils/hqEditorialPhotos";
+import {
+  getCanonicalPhotoKey,
+  isKnownLowResOrGenericImage,
+  pickHqCategoryPhoto,
+} from "../../src/utils/hqEditorialPhotos";
 
 export type WebinarCadence = "weekend" | "one_off" | "recurring";
 export type WebinarStatus = "upcoming" | "live" | "past";
@@ -129,7 +133,7 @@ const VALID_SEGMENTS: ReadonlyArray<string> = [
 ];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EXTRA_FORBIDDEN_REGEX =
-  /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
+  /\b(?:equinix|ny4|ld4)\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
 
 const DEFAULT_COVER_A = pickHqCategoryPhoto("central_banks", "webinar-cover-a", undefined, 1400, "webp");
 const DEFAULT_BANNER_A = pickHqCategoryPhoto("majors", "webinar-banner-a", undefined, 1400, "webp");
@@ -250,6 +254,7 @@ function hasComplianceViolation(text: string): boolean {
 function cleanText(raw: string, maxLen: number): string {
   return sanitizeEditorialText(raw, maxLen)
     .replace(EXTRA_FORBIDDEN_REGEX, "Institutional ECN")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -289,7 +294,10 @@ function sanitizeMediaUrl(
 ): string | null {
   if (!raw || !raw.trim()) return fallback;
   const trimmed = raw.trim();
-  if (/picsum\.photos|placeholder\.com|\.supabase\.co\/storage/i.test(trimmed)) {
+  if (
+    /picsum\.photos|placeholder\.com|\.supabase\.co\/storage/i.test(trimmed) ||
+    isKnownLowResOrGenericImage(trimmed)
+  ) {
     return fallback;
   }
   return isSafeUrl(trimmed, true) ? trimmed : fallback;
@@ -489,7 +497,19 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
   const title = cleanText(rowStr(row, "title") || "", 200);
   if (!id || !title) return null;
 
-  const scheduledAt = rowStr(row, "scheduled_at") || new Date().toISOString();
+  const rawCadence = normalizeCadence(rowStr(row, "cadence"));
+  const rawStatusStr = rowStr(row, "status").toLowerCase();
+  const rawScheduledAt = rowStr(row, "scheduled_at") || new Date().toISOString();
+  const parsedScheduledMs = Date.parse(rawScheduledAt);
+  const isArchivedStatus =
+    rawStatusStr === "past" || rawStatusStr === "ended" || rawStatusStr === "completed" || rawStatusStr === "archived";
+  const scheduledAt =
+    rawCadence === "weekend" &&
+    !isArchivedStatus &&
+    !Number.isNaN(parsedScheduledMs) &&
+    parsedScheduledMs < Date.now() - 2 * 3600 * 1000
+      ? getNextSunday20UtcIso()
+      : rawScheduledAt;
   const sponsorBrand =
     cleanText(rowStr(row, "sponsor_brand_name") || "Vetted Partner Desk", 120) ||
     "Vetted Partner Desk";
@@ -502,11 +522,11 @@ function mapTursoWebinarRow(row: Row): UnifiedWebinarRecord | null {
   const speakerPhotoUrl = sanitizeMediaUrl(rowStr(row, "speaker_photo_url"), null);
   const coverImageUrl = sanitizeMediaUrl(
     rowStr(row, "cover_image_url"),
-    DEFAULT_COVER_A
+    pickHqCategoryPhoto("central_banks", title, undefined, 1400, "webp")
   );
   const bannerImageUrl = sanitizeMediaUrl(
     rowStr(row, "banner_image_url"),
-    DEFAULT_BANNER_A
+    pickHqCategoryPhoto("majors", `${title}-banner`, undefined, 1400, "webp")
   );
   const sponsorLogos = parseSponsorLogos(rowStr(row, "sponsor_logos_json"));
   const metadata = parseJsonRecord(rowStr(row, "metadata_json"));
@@ -573,8 +593,20 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
   const title = cleanText(readStr(row, "title"), 200);
   if (!id || !title) return null;
 
-  const scheduledAt =
+  const rawCadence = normalizeCadence(readOptStr(row, "cadence"));
+  const rawStatusStr = (readOptStr(row, "status") || "").toLowerCase();
+  const rawScheduledAt =
     readStr(row, "scheduled_at", "date_time", "date") || new Date().toISOString();
+  const parsedScheduledMs = Date.parse(rawScheduledAt);
+  const isArchivedStatus =
+    rawStatusStr === "past" || rawStatusStr === "ended" || rawStatusStr === "completed" || rawStatusStr === "archived";
+  const scheduledAt =
+    rawCadence === "weekend" &&
+    !isArchivedStatus &&
+    !Number.isNaN(parsedScheduledMs) &&
+    parsedScheduledMs < Date.now() - 2 * 3600 * 1000
+      ? getNextSunday20UtcIso()
+      : rawScheduledAt;
   const sponsorBrand =
     cleanText(
       readStr(row, "sponsor_brand_name", "sponsor_broker_name") ||
@@ -600,11 +632,11 @@ function mapSupabaseWebinarEventRow(raw: unknown): UnifiedWebinarRecord | null {
   );
   const coverImageUrl = sanitizeMediaUrl(
     readOptStr(row, "cover_image_url", "webinar_image_url", "cover_image"),
-    DEFAULT_COVER_A
+    pickHqCategoryPhoto("macro", title, undefined, 1400, "webp")
   );
   const bannerImageUrl = sanitizeMediaUrl(
     readOptStr(row, "banner_image_url", "sponsor_banner_url"),
-    DEFAULT_BANNER_A
+    pickHqCategoryPhoto("regulation", `${title}-banner`, undefined, 1400, "webp")
   );
   const sponsorLogos = parseSponsorLogos(
     row.sponsor_logos_json ?? row.sponsor_logos ?? row.sponsors
@@ -768,6 +800,7 @@ async function loadMergedWebinars(options: {
   // Reconcile with deterministic precedence: Turso CMS > webinar_events > webinars > defaults
   const byKey = new Map<string, UnifiedWebinarRecord>();
   const slugIndex = new Map<string, string>();
+  const usedCoverKeys = new Set<string>();
 
   const registerRecord = (record: UnifiedWebinarRecord) => {
     if (tombstones.has(record.id) || tombstones.has(record.slug)) return;
@@ -776,12 +809,22 @@ async function loadMergedWebinars(options: {
       return;
     }
 
+    let resolvedCover = record.cover_image_url || pickHqCategoryPhoto("central_banks", record.title, usedCoverKeys, 1400, "webp");
+    const coverKey = getCanonicalPhotoKey(resolvedCover);
+    if (usedCoverKeys.has(coverKey) || isKnownLowResOrGenericImage(resolvedCover)) {
+      resolvedCover = pickHqCategoryPhoto("macro", `${record.slug}-${record.title}`, usedCoverKeys, 1400, "webp");
+    } else {
+      usedCoverKeys.add(coverKey);
+    }
+
     const regCount = Math.max(
       record.registration_count,
       tursoRegCounts.get(record.id) ?? 0
     );
     const reconciled: UnifiedWebinarRecord = {
       ...record,
+      cover_image_url: resolvedCover,
+      webinar_image_url: resolvedCover,
       registration_count: regCount,
     };
 

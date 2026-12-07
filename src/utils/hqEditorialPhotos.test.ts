@@ -33,6 +33,7 @@ describe("HQ Editorial Photography Atlas", () => {
     expect(isKnownLowResOrGenericImage("https://content-media.investing.com/abc_M.jpg")).toBe(true);
     expect(isKnownLowResOrGenericImage("https://content-media.investing.com/abc_S.png")).toBe(true);
     expect(isKnownLowResOrGenericImage("https://www.actionforex.com/wp-content/uploads/2019/08/chart.jpg")).toBe(true);
+    expect(isKnownLowResOrGenericImage("https://stock.adobe.com/templates/event-cover-for-online-webinar/426148851")).toBe(true);
     expect(isKnownLowResOrGenericImage("https://example.com/assets/reuters_logo.png")).toBe(true);
     expect(isKnownLowResOrGenericImage("")).toBe(true);
 

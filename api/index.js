@@ -9556,7 +9556,7 @@ function isKnownLowResOrGenericImage(url) {
   if (!raw)
     return true;
   const lower = raw.toLowerCase();
-  if (lower.startsWith("/generated/blogs/") || lower.includes("/api/og/blog") || lower.includes("picsum.photos") || lower.includes("wikimedia.org") || lower.includes("placeholder.com") || lower.includes(".supabase.co/storage") || lower.endsWith(".svg") || lower.includes("/logo") || lower.includes("_logo") || lower.includes("-logo") || lower.includes("favicon") || lower.includes("avatar") || lower.includes("reuters_logo") || lower.includes("social-default")) {
+  if (lower.startsWith("/generated/blogs/") || lower.includes("/api/og/blog") || lower.includes("picsum.photos") || lower.includes("wikimedia.org") || lower.includes("placeholder.com") || lower.includes(".supabase.co/storage") || lower.endsWith(".svg") || lower.includes("/logo") || lower.includes("_logo") || lower.includes("-logo") || lower.includes("favicon") || lower.includes("avatar") || lower.includes("reuters_logo") || lower.includes("social-default") || lower.includes("stock.adobe.com/") && !/\.(?:jpg|jpeg|png|webp)(?:$|\?)/i.test(lower)) {
     return true;
   }
   if (/content-media\.investing\.com\/.*_[sm]\.(?:jpg|jpeg|png|webp)/i.test(raw)) {
@@ -13891,7 +13891,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-B7xmnHma.js"></script>
+    <script type="module" crossorigin src="/assets/index-BDjO2DOE.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C6CUlt12.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -26878,7 +26878,7 @@ var VALID_SEGMENTS = [
   "ib"
 ];
 var EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-var EXTRA_FORBIDDEN_REGEX = /\bequinix\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
+var EXTRA_FORBIDDEN_REGEX = /\b(?:equinix|ny4|ld4)\b|ny4\s*\/?\s*ld4|non-broker\s+research\s+desk/i;
 var DEFAULT_COVER_A = pickHqCategoryPhoto("central_banks", "webinar-cover-a", void 0, 1400, "webp");
 var DEFAULT_BANNER_A = pickHqCategoryPhoto("majors", "webinar-banner-a", void 0, 1400, "webp");
 var DEFAULT_COVER_B = pickHqCategoryPhoto("regulation", "webinar-cover-b", void 0, 1400, "webp");
@@ -26991,7 +26991,7 @@ function hasComplianceViolation(text2) {
   return containsForbiddenBranding(text2) || EXTRA_FORBIDDEN_REGEX.test(text2);
 }
 function cleanText(raw, maxLen) {
-  return sanitizeEditorialText(raw, maxLen).replace(EXTRA_FORBIDDEN_REGEX, "Institutional ECN").trim();
+  return sanitizeEditorialText(raw, maxLen).replace(EXTRA_FORBIDDEN_REGEX, "Institutional ECN").replace(/\s+/g, " ").trim();
 }
 function sanitizeMultilineBody(raw, maxLen = 12e3) {
   const stripped = raw.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(EXTRA_FORBIDDEN_REGEX, "Institutional ECN").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
@@ -27017,7 +27017,7 @@ function sanitizeMediaUrl(raw, fallback = null) {
   if (!raw || !raw.trim())
     return fallback;
   const trimmed = raw.trim();
-  if (/picsum\.photos|placeholder\.com|\.supabase\.co\/storage/i.test(trimmed)) {
+  if (/picsum\.photos|placeholder\.com|\.supabase\.co\/storage/i.test(trimmed) || isKnownLowResOrGenericImage(trimmed)) {
     return fallback;
   }
   return isSafeUrl(trimmed, true) ? trimmed : fallback;
@@ -27206,7 +27206,12 @@ function mapTursoWebinarRow(row) {
   const title = cleanText(rowStr(row, "title") || "", 200);
   if (!id || !title)
     return null;
-  const scheduledAt = rowStr(row, "scheduled_at") || (/* @__PURE__ */ new Date()).toISOString();
+  const rawCadence = normalizeCadence(rowStr(row, "cadence"));
+  const rawStatusStr = rowStr(row, "status").toLowerCase();
+  const rawScheduledAt = rowStr(row, "scheduled_at") || (/* @__PURE__ */ new Date()).toISOString();
+  const parsedScheduledMs = Date.parse(rawScheduledAt);
+  const isArchivedStatus = rawStatusStr === "past" || rawStatusStr === "ended" || rawStatusStr === "completed" || rawStatusStr === "archived";
+  const scheduledAt = rawCadence === "weekend" && !isArchivedStatus && !Number.isNaN(parsedScheduledMs) && parsedScheduledMs < Date.now() - 2 * 3600 * 1e3 ? getNextSunday20UtcIso() : rawScheduledAt;
   const sponsorBrand = cleanText(rowStr(row, "sponsor_brand_name") || "Vetted Partner Desk", 120) || "Vetted Partner Desk";
   const streamUrl = sanitizeMediaUrl(rowStr(row, "stream_url"), null);
   const aboutContent = sanitizeMultilineBody(
@@ -27216,11 +27221,11 @@ function mapTursoWebinarRow(row) {
   const speakerPhotoUrl = sanitizeMediaUrl(rowStr(row, "speaker_photo_url"), null);
   const coverImageUrl = sanitizeMediaUrl(
     rowStr(row, "cover_image_url"),
-    DEFAULT_COVER_A
+    pickHqCategoryPhoto("central_banks", title, void 0, 1400, "webp")
   );
   const bannerImageUrl = sanitizeMediaUrl(
     rowStr(row, "banner_image_url"),
-    DEFAULT_BANNER_A
+    pickHqCategoryPhoto("majors", `${title}-banner`, void 0, 1400, "webp")
   );
   const sponsorLogos = parseSponsorLogos(rowStr(row, "sponsor_logos_json"));
   const metadata = parseJsonRecord(rowStr(row, "metadata_json"));
@@ -27278,7 +27283,12 @@ function mapSupabaseWebinarEventRow(raw) {
   const title = cleanText(readStr(row, "title"), 200);
   if (!id || !title)
     return null;
-  const scheduledAt = readStr(row, "scheduled_at", "date_time", "date") || (/* @__PURE__ */ new Date()).toISOString();
+  const rawCadence = normalizeCadence(readOptStr(row, "cadence"));
+  const rawStatusStr = (readOptStr(row, "status") || "").toLowerCase();
+  const rawScheduledAt = readStr(row, "scheduled_at", "date_time", "date") || (/* @__PURE__ */ new Date()).toISOString();
+  const parsedScheduledMs = Date.parse(rawScheduledAt);
+  const isArchivedStatus = rawStatusStr === "past" || rawStatusStr === "ended" || rawStatusStr === "completed" || rawStatusStr === "archived";
+  const scheduledAt = rawCadence === "weekend" && !isArchivedStatus && !Number.isNaN(parsedScheduledMs) && parsedScheduledMs < Date.now() - 2 * 3600 * 1e3 ? getNextSunday20UtcIso() : rawScheduledAt;
   const sponsorBrand = cleanText(
     readStr(row, "sponsor_brand_name", "sponsor_broker_name") || "Vantage Markets (Institutional ECN Desk)",
     120
@@ -27301,11 +27311,11 @@ function mapSupabaseWebinarEventRow(raw) {
   );
   const coverImageUrl = sanitizeMediaUrl(
     readOptStr(row, "cover_image_url", "webinar_image_url", "cover_image"),
-    DEFAULT_COVER_A
+    pickHqCategoryPhoto("macro", title, void 0, 1400, "webp")
   );
   const bannerImageUrl = sanitizeMediaUrl(
     readOptStr(row, "banner_image_url", "sponsor_banner_url"),
-    DEFAULT_BANNER_A
+    pickHqCategoryPhoto("regulation", `${title}-banner`, void 0, 1400, "webp")
   );
   const sponsorLogos = parseSponsorLogos(
     row.sponsor_logos_json ?? row.sponsor_logos ?? row.sponsors
@@ -27450,6 +27460,7 @@ async function loadMergedWebinars(options) {
   }
   const byKey = /* @__PURE__ */ new Map();
   const slugIndex = /* @__PURE__ */ new Map();
+  const usedCoverKeys = /* @__PURE__ */ new Set();
   const registerRecord = (record) => {
     if (tombstones.has(record.id) || tombstones.has(record.slug))
       return;
@@ -27457,12 +27468,21 @@ async function loadMergedWebinars(options) {
     if (byKey.has(record.id) || existingIdForSlug && byKey.has(existingIdForSlug)) {
       return;
     }
+    let resolvedCover = record.cover_image_url || pickHqCategoryPhoto("central_banks", record.title, usedCoverKeys, 1400, "webp");
+    const coverKey = getCanonicalPhotoKey(resolvedCover);
+    if (usedCoverKeys.has(coverKey) || isKnownLowResOrGenericImage(resolvedCover)) {
+      resolvedCover = pickHqCategoryPhoto("macro", `${record.slug}-${record.title}`, usedCoverKeys, 1400, "webp");
+    } else {
+      usedCoverKeys.add(coverKey);
+    }
     const regCount = Math.max(
       record.registration_count,
       tursoRegCounts.get(record.id) ?? 0
     );
     const reconciled = {
       ...record,
+      cover_image_url: resolvedCover,
+      webinar_image_url: resolvedCover,
       registration_count: regCount
     };
     byKey.set(record.id, reconciled);

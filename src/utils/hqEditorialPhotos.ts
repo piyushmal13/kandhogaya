@@ -187,7 +187,8 @@ export function isKnownLowResOrGenericImage(url?: string | null): boolean {
     lower.includes("favicon") ||
     lower.includes("avatar") ||
     lower.includes("reuters_logo") ||
-    lower.includes("social-default")
+    lower.includes("social-default") ||
+    (lower.includes("stock.adobe.com/") && !/\.(?:jpg|jpeg|png|webp)(?:$|\?)/i.test(lower))
   ) {
     return true;
   }
