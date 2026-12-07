@@ -51,9 +51,9 @@ export const Community: React.FC = () => {
   const [postError, setPostError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [communityLinks, setCommunityLinks] = useState({
-    whatsapp_url: "https://chat.whatsapp.com/IFXTradesDesk",
-    whatsapp_label: "Join WhatsApp Trader Desk",
-    telegram_url: "https://t.me/ifxtrades_official",
+    whatsapp_url: "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
+    whatsapp_label: "Join WhatsApp Community",
+    telegram_url: "https://t.me/+rg9COtEYk2k3MTll",
     telegram_label: "Join Telegram Macro Channel",
     pinned_notice: "Direct desk updates, high-impact release alerts, and live webinar reminders.",
   });
@@ -336,26 +336,23 @@ export const Community: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    globalThis.dispatchEvent(new CustomEvent("ifx:open-auth", { detail: { mode: "signup" } }));
-                  }}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-5 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500 hover:text-[#06080D] cursor-pointer"
+                <a
+                  href={communityLinks.whatsapp_url || "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-5 font-mono text-xs font-bold text-emerald-200 transition hover:bg-emerald-500 hover:text-[#06080D]"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  Request WhatsApp Desk Invite
-                </button>
+                  {communityLinks.whatsapp_label || "Join WhatsApp Community"}
+                </a>
                 <a
-                  href="#community-threads-anchor"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.scrollTo({ top: 140, behavior: "smooth" });
-                  }}
+                  href={communityLinks.telegram_url || "https://t.me/+rg9COtEYk2k3MTll"}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="inline-flex h-11 items-center gap-2 rounded-full border border-[#38BDF8]/45 bg-[#38BDF8]/15 px-5 font-mono text-xs font-bold text-[#E0F2FE] transition hover:bg-[#38BDF8] hover:text-[#06080D]"
                 >
                   <Send className="h-4 w-4" />
-                  Open In-Page Trader Chat
+                  {communityLinks.telegram_label || "Join Telegram Channel"}
                 </a>
               </div>
             </div>

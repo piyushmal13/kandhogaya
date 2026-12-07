@@ -218,7 +218,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
 
             {/* Screen Canvas (Fixed Dark Terminal Interior for Unmistakable Hardware Contrast) */}
             <div
-              className="relative overflow-hidden rounded-[32px]"
+              className="ifx-phone-oled relative overflow-hidden rounded-[32px]"
               style={{
                 background: "linear-gradient(180deg, #070B14 0%, #05070C 100%)",
                 color: "#F8FAFC",
@@ -226,9 +226,9 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
             >
               {/* Status Bar & Permanent Dark Dynamic Island */}
               <div className="flex items-center justify-between px-4 pt-2.5 pb-2 text-[9px] font-semibold">
-                <span className="tabular-nums text-[#F8FAFC]">9:41</span>
+                <span className="ifx-oled-title tabular-nums text-[#F8FAFC]">9:41</span>
                 <div
-                  className="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[8px] font-mono font-bold tracking-wider"
+                  className="ifx-oled-title flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[8px] font-mono font-bold tracking-wider"
                   style={{
                     backgroundColor: "#020306",
                     color: "#F8FAFC",
@@ -238,7 +238,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   <span>IFX · LIVE</span>
                 </div>
-                <span className="inline-flex items-center gap-0.5 font-mono text-[8px] text-[#38BDF8]">
+                <span className="ifx-oled-cyan inline-flex items-center gap-0.5 font-mono text-[8px] text-[#38BDF8]">
                   <Signal className="h-2.5 w-2.5" aria-hidden="true" />
                   5G
                 </span>
@@ -265,7 +265,9 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                       key={id}
                       type="button"
                       onClick={() => setActiveTab(id)}
-                      className="relative flex items-center justify-center gap-1 rounded-[9px] py-1.5 text-[9px] font-bold transition-transform duration-150 active:scale-[0.96] cursor-pointer"
+                      className={`relative flex items-center justify-center gap-1 rounded-[9px] py-1.5 text-[9px] font-bold transition-transform duration-150 active:scale-[0.96] cursor-pointer ${
+                        selected ? "ifx-oled-ink" : "ifx-oled-muted"
+                      }`}
                       style={{ color: selected ? "#05070B" : "#CBD5E1" }}
                     >
                       {selected && (
@@ -315,12 +317,12 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                               }}
                             />
                             <span
-                              className="absolute left-2 top-2 rounded px-1.5 py-0.5 font-mono text-[8px] font-black uppercase"
+                              className="ifx-oled-ink absolute left-2 top-2 rounded px-1.5 py-0.5 font-mono text-[8px] font-black uppercase"
                               style={{ backgroundColor: "#D4AF37", color: "#05070B" }}
                             >
                               {leadStory.category.replace("_", " ")}
                             </span>
-                            <div className="absolute inset-x-2 bottom-2 line-clamp-2 text-[10px] font-bold leading-snug text-[#F8FAFC]">
+                            <div className="ifx-oled-title absolute inset-x-2 bottom-2 line-clamp-2 text-[10px] font-bold leading-snug text-[#F8FAFC]">
                               {leadStory.headline}
                             </div>
                           </div>
@@ -339,22 +341,22 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                           }}
                         >
                           <div className="min-w-0">
-                            <div className="font-mono text-[8px] font-bold uppercase text-[#38BDF8]">
+                            <div className="ifx-oled-cyan font-mono text-[8px] font-bold uppercase text-[#38BDF8]">
                               {nextStory.category.replace("_", " ")} ·{" "}
                               {formatMiniTime(nextStory.publishedAt || nextStory.timestamp)}
                             </div>
-                            <div className="line-clamp-1 text-[10px] font-semibold text-[#F8FAFC]">
+                            <div className="ifx-oled-title line-clamp-1 text-[10px] font-semibold text-[#F8FAFC]">
                               {nextStory.headline}
                             </div>
                           </div>
-                          <ArrowUpRight className="h-3 w-3 shrink-0 text-[#D4AF37]" aria-hidden="true" />
+                          <ArrowUpRight className="ifx-oled-gold h-3 w-3 shrink-0 text-[#D4AF37]" aria-hidden="true" />
                         </Link>
                       )}
                     </div>
 
                     <Link
                       to="/intelligence"
-                      className="flex items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-transform duration-150 active:scale-[0.96]"
+                      className="ifx-oled-ink flex items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-transform duration-150 active:scale-[0.96]"
                       style={{ backgroundColor: "#D4AF37", color: "#05070B" }}
                     >
                       <span>Open Market Wire</span>
@@ -374,21 +376,21 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                         }}
                       >
                         <div className="flex items-center justify-between font-mono text-[8px] font-bold uppercase">
-                          <span className="text-[#10B981]">MT5 SYNC · ACTIVE</span>
-                          <span className="text-[#D4AF37]">+2.4R WK</span>
+                          <span className="ifx-oled-emerald text-[#10B981]">MT5 SYNC · ACTIVE</span>
+                          <span className="ifx-oled-gold text-[#D4AF37]">+2.4R WK</span>
                         </div>
                         <div>
-                          <div className="text-[11px] font-extrabold text-[#F8FAFC]">
+                          <div className="ifx-oled-title text-[11px] font-extrabold text-[#F8FAFC]">
                             Tradebook Pro Pass
                           </div>
-                          <div className="mt-0.5 text-[9px] text-[#CBD5E1]">
+                          <div className="ifx-oled-muted mt-0.5 text-[9px] text-[#CBD5E1]">
                             $10 / 30 days · Full Prop Forensics
                           </div>
                         </div>
                         <div className="space-y-1 pt-0.5">
-                          <div className="flex justify-between font-mono text-[8px] text-[#94A3B8]">
-                            <span>Daily Drawdown Buffer</span>
-                            <span className="text-emerald-400">0.8% / 4.5%</span>
+                          <div className="flex justify-between font-mono text-[8px]">
+                            <span className="ifx-oled-muted text-[#94A3B8]">Daily Drawdown Buffer</span>
+                            <span className="ifx-oled-emerald text-emerald-400">0.8% / 4.5%</span>
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                             <div className="h-full w-[18%] rounded-full bg-emerald-400" />
@@ -404,22 +406,22 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                           className="rounded-xl p-2"
                           style={{ backgroundColor: "#0C1220", border: "1px solid rgba(255,255,255,0.08)" }}
                         >
-                          <div className="font-mono text-[8px] text-[#38BDF8]">SL GUARD</div>
-                          <div className="mt-0.5 font-semibold">No-Tilt Lock</div>
+                          <div className="ifx-oled-cyan font-mono text-[8px] text-[#38BDF8]">SL GUARD</div>
+                          <div className="ifx-oled-title mt-0.5 font-semibold">No-Tilt Lock</div>
                         </div>
                         <div
                           className="rounded-xl p-2"
                           style={{ backgroundColor: "#0C1220", border: "1px solid rgba(255,255,255,0.08)" }}
                         >
-                          <div className="font-mono text-[8px] text-[#D4AF37]">MAE / MFE</div>
-                          <div className="mt-0.5 font-semibold">AI Debriefs</div>
+                          <div className="ifx-oled-gold font-mono text-[8px] text-[#D4AF37]">MAE / MFE</div>
+                          <div className="ifx-oled-title mt-0.5 font-semibold">AI Debriefs</div>
                         </div>
                       </div>
                     </div>
 
                     <Link
                       to="/journal"
-                      className="flex items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-transform duration-150 active:scale-[0.96]"
+                      className="ifx-oled-ink flex items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-transform duration-150 active:scale-[0.96]"
                       style={{ backgroundColor: "#D4AF37", color: "#05070B" }}
                     >
                       <span>Launch Tradebook Pro</span>
@@ -431,7 +433,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                 {activeTab === "calendar" && (
                   <>
                     <div className="space-y-1.5">
-                      <div className="font-mono text-[8px] font-bold uppercase tracking-wider text-[#38BDF8]">
+                      <div className="ifx-oled-cyan font-mono text-[8px] font-bold uppercase tracking-wider text-[#38BDF8]">
                         High-Impact Desk Radar
                       </div>
                       {topEvents.length > 0 ? (
@@ -446,20 +448,20 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
                             }}
                           >
                             <div className="min-w-0">
-                              <span className="mr-1.5 font-mono text-[9px] font-bold text-[#D4AF37]">
+                              <span className="ifx-oled-gold mr-1.5 font-mono text-[9px] font-bold text-[#D4AF37]">
                                 {ev.currency}
                               </span>
-                              <span className="text-[9px] font-semibold text-[#F8FAFC] line-clamp-1">
+                              <span className="ifx-oled-title text-[9px] font-semibold text-[#F8FAFC] line-clamp-1">
                                 {ev.title || ev.event_name}
                               </span>
                             </div>
-                            <span className="shrink-0 rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase text-rose-300">
+                            <span className="ifx-oled-rose shrink-0 rounded bg-rose-500/15 px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase text-rose-300">
                               {ev.impact}
                             </span>
                           </Link>
                         ))
                       ) : (
-                        <div className="rounded-xl p-3 text-[10px] text-[#94A3B8]" style={{ backgroundColor: "#0C1220" }}>
+                        <div className="ifx-oled-muted rounded-xl p-3 text-[10px] text-[#94A3B8]" style={{ backgroundColor: "#0C1220" }}>
                           CPI, FOMC, NFP &amp; BoJ catalysts synced live.
                         </div>
                       )}
@@ -467,7 +469,7 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
 
                     <Link
                       to="/calendar"
-                      className="flex items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-transform duration-150 active:scale-[0.96]"
+                      className="ifx-oled-ink flex items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-transform duration-150 active:scale-[0.96]"
                       style={{ backgroundColor: "#D4AF37", color: "#05070B" }}
                     >
                       <span>Open Full Calendar</span>
@@ -485,18 +487,18 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
           </div>
         </div>
 
-        {/* Parallax Depth Telemetry Chips (Orbiting Cleanly in 3D Space) */}
+        {/* Parallax Depth Telemetry Chips (Outside Screen Canvas so Buttons Stay Unobscured) */}
         <div
           aria-hidden="true"
           className="pointer-events-none hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-mono font-bold shadow-lg"
           style={{
             position: "absolute",
-            top: "26px",
-            left: "-36px",
+            top: "-14px",
+            left: "-52px",
             transform: "translateZ(26px)",
-            backgroundColor: "rgba(11, 16, 27, 0.92)",
+            backgroundColor: "rgba(11, 16, 27, 0.94)",
             color: "#F8FAFC",
-            border: "1px solid rgba(56, 189, 248, 0.35)",
+            border: "1px solid rgba(56, 189, 248, 0.38)",
           }}
         >
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -508,12 +510,12 @@ export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
           className="pointer-events-none hidden sm:flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-mono font-bold shadow-lg"
           style={{
             position: "absolute",
-            bottom: "38px",
-            right: "-30px",
+            bottom: "-14px",
+            right: "-44px",
             transform: "translateZ(30px)",
-            backgroundColor: "rgba(11, 16, 27, 0.92)",
+            backgroundColor: "rgba(11, 16, 27, 0.94)",
             color: "#E6C25A",
-            border: "1px solid rgba(212, 175, 55, 0.42)",
+            border: "1px solid rgba(212, 175, 55, 0.45)",
           }}
         >
           <span>Prop DD &lt;4.5% Guard</span>

@@ -959,6 +959,29 @@ html[data-theme="pearl"] .site-shell :is(
   color: #047857 !important;
 }
 
+/* Preserve dark OLED hardware interior inside the 3D iPhone product showcase in Pearl Light mode */
+html[data-theme="pearl"] .site-shell .ifx-phone-oled .ifx-oled-title {
+  color: #f8fafc !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-phone-oled .ifx-oled-muted {
+  color: #cbd5e1 !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-phone-oled .ifx-oled-cyan {
+  color: #38bdf8 !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-phone-oled .ifx-oled-emerald {
+  color: #34d399 !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-phone-oled .ifx-oled-gold {
+  color: #e6c25a !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-phone-oled .ifx-oled-rose {
+  color: #fda4af !important;
+}
+html[data-theme="pearl"] .site-shell .ifx-phone-oled .ifx-oled-ink {
+  color: #05070b !important;
+}
+
 html[data-theme="pearl"] .site-shell :is(
   .hover\:border-white\/10:hover,
   .hover\:border-white\/20:hover,

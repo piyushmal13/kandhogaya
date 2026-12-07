@@ -123,13 +123,33 @@ export const Footer: React.FC = () => {
               Independent Market Intelligence &amp; Quant Tools · Est. 2018
             </div>
 
-            <a
-              href={`mailto:${BRANDING.supportEmail}`}
-              className="inline-flex items-center gap-2 text-sm font-medium text-[#D4AF37] transition-colors duration-150 hover:text-[#E6C25A]"
-            >
-              <span>{BRANDING.supportEmail}</span>
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-            </a>
+            <div className="flex flex-wrap items-center gap-4">
+              <a
+                href={`mailto:${BRANDING.supportEmail}`}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D4AF37] transition-colors duration-150 hover:text-[#E6C25A]"
+              >
+                <span>{BRANDING.supportEmail}</span>
+                <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+              </a>
+              <a
+                href={BRANDING.whatsappCommunityUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300 transition hover:border-emerald-400"
+              >
+                <span>WhatsApp Community</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </a>
+              <a
+                href={BRANDING.telegramChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-1 text-xs font-semibold text-[#38BDF8] transition hover:border-[#38BDF8]"
+              >
+                <span>Telegram Channel</span>
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </a>
+            </div>
 
             <div className="pt-2">
               <div className="mb-2 text-sm font-medium text-[#F8FAFC]">

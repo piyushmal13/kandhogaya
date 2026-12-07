@@ -386,11 +386,12 @@ export const Home: React.FC = () => {
   return (
     <>
       <PageMeta
-        title="IFXTrades | Tradebook Pro, Macro Briefings & Custom MT5 Software"
-        description="Connect MT5 accounts to Tradebook Pro ($10/30 days), track CPI and FOMC catalysts, read macro scenario notes, and commission custom trading software."
+        title="IFXTrades (IFX Trades) | Tradebook Pro ($10/mo), Macro Briefings & Quant Tools"
+        description="IFXTrades (IFX Trades): Connect MT5 accounts to Tradebook Pro ($10/30 days), track CPI and FOMC catalysts, read macro scenario notes, and commission custom trading software."
         path="/"
         keywords={[
           "IFXTrades",
+          "IFX Trades",
           "IFX",
           "MT5 trading journal",
           "Tradebook Pro",

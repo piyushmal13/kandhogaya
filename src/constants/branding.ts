@@ -8,9 +8,9 @@ export const BRANDING = {
   supportEmail: "support@ifxtrades.com",
   careersEmail: "careers@ifxtrades.com",
   whatsappUrl:
-    (import.meta as any)?.env?.VITE_WHATSAPP_DESK_URL || "/contact",
+    (import.meta as any)?.env?.VITE_WHATSAPP_DESK_URL || "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
   whatsappCommunityUrl:
-    (import.meta as any)?.env?.VITE_WHATSAPP_COMMUNITY_URL || "/community",
+    (import.meta as any)?.env?.VITE_WHATSAPP_COMMUNITY_URL || "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
   telegramChannelUrl:
     (import.meta as any)?.env?.VITE_TELEGRAM_CHANNEL_URL || "https://t.me/+rg9COtEYk2k3MTll",
   telegramBotUrl:

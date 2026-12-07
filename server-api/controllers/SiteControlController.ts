@@ -99,16 +99,16 @@ export const DEFAULT_SITE_CONFIG: FullSiteConfig = {
     show_pro_tradebook_block: true,
   },
   community: {
-    whatsapp_url: "https://chat.whatsapp.com/IFXTradesDesk",
-    whatsapp_label: "Join WhatsApp Trader Desk",
-    telegram_url: "https://t.me/ifxtrades_official",
+    whatsapp_url: "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
+    whatsapp_label: "Join WhatsApp Community",
+    telegram_url: "https://t.me/+rg9COtEYk2k3MTll",
     telegram_label: "Join Telegram Macro Channel",
     pinned_notice: "Direct desk updates, high-impact release alerts, and live webinar reminders.",
   },
   pro_alerts: {
     enabled: true,
-    whatsapp_channel_url: "https://chat.whatsapp.com/IFXTradesProAlerts",
-    telegram_channel_url: "https://t.me/ifxtrades_pro_alerts",
+    whatsapp_channel_url: "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
+    telegram_channel_url: "https://t.me/+rg9COtEYk2k3MTll",
     alert_summary: "Direct WhatsApp & Telegram high-impact news alerts 15 minutes before CPI, FOMC & NFP.",
   },
   emergency_banner: {

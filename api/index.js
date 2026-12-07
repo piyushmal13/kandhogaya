@@ -12031,8 +12031,8 @@ var BRANDING = {
   description: "Institutional forex intelligence, quantitative market research, trader infrastructure, and broker growth services.",
   supportEmail: "support@ifxtrades.com",
   careersEmail: "careers@ifxtrades.com",
-  whatsappUrl: import.meta?.env?.VITE_WHATSAPP_DESK_URL || "/contact",
-  whatsappCommunityUrl: import.meta?.env?.VITE_WHATSAPP_COMMUNITY_URL || "/community",
+  whatsappUrl: import.meta?.env?.VITE_WHATSAPP_DESK_URL || "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
+  whatsappCommunityUrl: import.meta?.env?.VITE_WHATSAPP_COMMUNITY_URL || "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
   telegramChannelUrl: import.meta?.env?.VITE_TELEGRAM_CHANNEL_URL || "https://t.me/+rg9COtEYk2k3MTll",
   telegramBotUrl: import.meta?.env?.VITE_TELEGRAM_BOT_URL || "https://t.me/Ifxreal_bot",
   linkedInCompanyUrl: import.meta?.env?.VITE_LINKEDIN_COMPANY_URL || "https://www.linkedin.com/company/ifxtrades/",
@@ -14500,7 +14500,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
          PRIMARY SEO META \u2014 IFX TRADES\r
          Target: Institutional forex intelligence, quant tradebook & algo engineering\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <title>IFXTrades (IFX Trades) | Institutional Forex Intelligence, Tradebook Pro &amp; Quant Tools</title>\r
+    <title data-rh="true">IFXTrades (IFX Trades) | Institutional Forex Intelligence, Tradebook Pro &amp; Quant Tools</title>\r
     <meta\r
       name="description"\r
       content="Established in 2018. IFXTrades (IFX Trades) is the institutional platform for Tradebook Pro MT5 journals, live macro &amp; gold briefings, free risk calculators, and custom MQL5 algorithms."\r
@@ -14724,14 +14724,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DY6v9SJ2.js"></script>
+    <script type="module" crossorigin src="/assets/index-CoSN7jiF.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BG1rQiPP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-2O3sgKCJ.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-BjDXE9Un.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -39039,16 +39039,16 @@ var DEFAULT_SITE_CONFIG = {
     show_pro_tradebook_block: true
   },
   community: {
-    whatsapp_url: "https://chat.whatsapp.com/IFXTradesDesk",
-    whatsapp_label: "Join WhatsApp Trader Desk",
-    telegram_url: "https://t.me/ifxtrades_official",
+    whatsapp_url: "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
+    whatsapp_label: "Join WhatsApp Community",
+    telegram_url: "https://t.me/+rg9COtEYk2k3MTll",
     telegram_label: "Join Telegram Macro Channel",
     pinned_notice: "Direct desk updates, high-impact release alerts, and live webinar reminders."
   },
   pro_alerts: {
     enabled: true,
-    whatsapp_channel_url: "https://chat.whatsapp.com/IFXTradesProAlerts",
-    telegram_channel_url: "https://t.me/ifxtrades_pro_alerts",
+    whatsapp_channel_url: "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP",
+    telegram_channel_url: "https://t.me/+rg9COtEYk2k3MTll",
     alert_summary: "Direct WhatsApp & Telegram high-impact news alerts 15 minutes before CPI, FOMC & NFP."
   },
   emergency_banner: {
