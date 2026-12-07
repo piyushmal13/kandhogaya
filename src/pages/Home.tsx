@@ -19,6 +19,12 @@ import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { ProjectReviewIntake } from "../components/algo/ProjectReviewIntake";
 import { TradebookHeroWidget } from "../components/home/TradebookHeroWidget";
 import { InstitutionalSuiteBento } from "../components/home/InstitutionalSuiteBento";
+import { IphoneShowcase3D } from "../components/home/IphoneShowcase3D";
+import {
+  organizationSchema,
+  websiteSchema,
+  siteNavigationSchema,
+} from "../utils/structuredData";
 import { getAllMdxBlogs } from "../lib/content/mdxEngine";
 import { useProStatus } from "../hooks/useProStatus";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -385,6 +391,7 @@ export const Home: React.FC = () => {
         path="/"
         keywords={[
           "IFXTrades",
+          "IFX",
           "MT5 trading journal",
           "Tradebook Pro",
           "forex economic calendar",
@@ -392,6 +399,7 @@ export const Home: React.FC = () => {
           "XAUUSD position size calculator",
           "custom MQL5 algorithm development",
         ]}
+        structuredData={[organizationSchema(), websiteSchema(), siteNavigationSchema()]}
       />
 
       <div className="min-h-screen bg-transparent text-[#F8FAFC]">
@@ -898,6 +906,65 @@ export const Home: React.FC = () => {
             </div>
           </section>
         )}
+
+        {/* =====================================================================
+            SECTION 3B: FLAGSHIP 3D TITANIUM IPHONE TERMINAL + SITELINK DESK MATRIX
+           ===================================================================== */}
+        <section
+          aria-label="Mobile Market Wire & Platform Directory"
+          className="border-b border-white/[0.08] bg-transparent px-4 py-14 sm:px-8 lg:px-10"
+        >
+          <div className="mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-[1.08fr_0.92fr]">
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">
+                  Mobile-First Execution Wire · Real-Time Sync
+                </p>
+                <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-4xl">
+                  Every high-impact release, XAUUSD scenario &amp; Tradebook check in one pocket terminal
+                </h2>
+                <p className="max-w-xl text-sm leading-relaxed text-[#D1D5DB]">
+                  Switch seamlessly between live macro news photography and the real-time central bank calendar on desktop or mobile—engineered with zero noise and clear risk limits.
+                </p>
+              </div>
+
+              <nav aria-label="Core IFXTrades Platform Directory" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {[
+                  { title: "Tradebook Pro", desc: "MT5 investor-sync journal & drawdown alerts", to: "/journal" },
+                  { title: "Market Intelligence", desc: "Live Gold, G10 FX & central bank wire", to: "/intelligence" },
+                  { title: "Economic Calendar", desc: "CPI, FOMC, NFP & BoJ countdowns", to: "/calendar" },
+                  { title: "Forex Calculators", desc: "Lot size, pip value, Kelly & ATR risk tools", to: "/calculators" },
+                  { title: "Trading Academy", desc: "Free Track 01 FX & quant structure manual", to: "/academy" },
+                  { title: "Strategy Risk Auditor", desc: "Free MQL4, MQL5, Python & PineScript audit", to: "/auditor" },
+                ].map((hub) => (
+                  <Link
+                    key={hub.to}
+                    to={hub.to}
+                    className="group flex items-center justify-between rounded-2xl border border-white/[0.08] bg-[#0B101B] p-4 transition hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-200"
+                  >
+                    <div className="min-w-0 pr-3">
+                      <div className="text-sm font-semibold text-[#F8FAFC] group-hover:text-[#E6C25A]">
+                        {hub.title}
+                      </div>
+                      <div className="mt-0.5 text-xs text-[#9CA3AF] truncate">
+                        {hub.desc}
+                      </div>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#D4AF37]" aria-hidden="true" />
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            <div className="flex justify-center">
+              <IphoneShowcase3D
+                initialTab="news"
+                newsItems={newsPreview}
+                calendarEvents={calendarPreview}
+              />
+            </div>
+          </div>
+        </section>
 
         {/* =====================================================================
             SECTION 4: UNIFIED WORKSPACE BENTO SUITE + CALCULATOR SHORTCUTS

@@ -12,16 +12,25 @@ export const organizationSchema = () => ({
   "@type": "Organization",
   "@id": "https://www.ifxtrades.com/#organization",
   name: BRANDING.name,
+  alternateName: ["IFX", "IFX Trades", "IFX Prime"],
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
+  foundingDate: "2018",
   description: BRANDING.description,
+  knowsAbout: [
+    "Forex Market Intelligence",
+    "XAUUSD Liquidity Analysis",
+    "MT5 Tradebook & Execution Analytics",
+    "MQL5 Quantitative Engineering",
+    "Prop Firm Drawdown Risk Management",
+  ],
   contactPoint: {
     "@type": "ContactPoint",
     email: BRANDING.supportEmail,
     contactType: "customer support",
     availableLanguage: "English",
   },
-  sameAs: [BRANDING.linkedInCompanyUrl, BRANDING.telegramChannelUrl].filter((u) => /^https?:\/\//i.test(u)),
+  sameAs: [BRANDING.linkedInCompanyUrl, BRANDING.telegramChannelUrl, BRANDING.whatsappCommunityUrl].filter((u) => /^https?:\/\//i.test(u)),
 });
 
 export const educationalOrganizationSchema = () => ({
@@ -40,6 +49,7 @@ export const websiteSchema = () => ({
   "@type": "WebSite",
   "@id": "https://www.ifxtrades.com/#website",
   name: BRANDING.name,
+  alternateName: ["IFX", "IFX Trades"],
   url: SITE_URL,
   publisher: {
     "@id": "https://www.ifxtrades.com/#organization",
@@ -135,7 +145,7 @@ export const newsArticleSchema = (article: {
     article.url ||
     (article.id ? `${SITE_URL}/intelligence/${encodeURIComponent(article.id)}` : `${SITE_URL}/intelligence`);
   const desc = (article.description || article.summary || article.headline).slice(0, 200);
-  const rawImg = article.imageUrl || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
+  const rawImg = article.imageUrl || "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85";
   const img = rawImg.startsWith("http") ? rawImg : `${SITE_URL}${rawImg}`;
 
   return {
@@ -243,7 +253,7 @@ export const articleSchema = (article: {
     headline: article.title,
     description: meta.bold_headline || article.content?.substring(0, 160),
     url: `${SITE_URL}/blog/${article.slug}`,
-    image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`,
+    image: meta.cover_image || meta.image || article.image_url || article.featured_image || "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85",
     datePublished: article.published_at || article.created_at,
     dateModified: article.published_at || article.created_at,
     author: {

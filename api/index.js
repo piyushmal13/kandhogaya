@@ -14562,7 +14562,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       content="The global institutional powerhouse for algorithmic forex networks, macro intelligence, and B2B broker growth infrastructure since 2018."\r
     />\r
     <meta property="og:url" content="https://www.ifxtrades.com" />\r
-    <meta property="og:image" content="https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" />\r
+    <meta property="og:image" content="https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85" />\r
     <meta property="og:image:width" content="1200" />\r
     <meta property="og:image:height" content="630" />\r
     <meta property="og:image:alt" content="IFXTrades Institutional Hub" />\r
@@ -14581,7 +14581,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       name="twitter:description"\r
       content="Thumb-fast MT5 Tradebook Pro ($10/mo Pro Pass), real-time Macro Intelligence with Desk Scenario Briefings, and institutional broker audits since 2018."\r
     />\r
-    <meta name="twitter:image" content="https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp" />\r
+    <meta name="twitter:image" content="https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85" />\r
     <meta name="twitter:image:alt" content="IFXTrades Tradebook Pro & Macro Intelligence Terminal" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
@@ -14612,7 +14612,6 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
          ICONS & PWA\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
     <link rel="icon" type="image/png" href="/logo.png" />\r
-    <link rel="preload" as="image" href="/logo.png" fetchpriority="high" />\r
     <link rel="apple-touch-icon" href="/logo.png" />\r
     <link rel="manifest" href="/manifest.json" />\r
     <meta name="apple-mobile-web-app-capable" content="yes" />\r
@@ -14639,17 +14638,24 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "@type": "Organization",\r
           "@id": "https://www.ifxtrades.com/#organization",\r
           "name": "IFXTrades",\r
-          "alternateName": "IFX Trades",\r
+          "alternateName": ["IFX", "IFX Trades", "IFX Prime"],\r
           "url": "https://www.ifxtrades.com",\r
           "logo": "https://www.ifxtrades.com/logo.png",\r
-          "image": "https://www.ifxtrades.com/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp",\r
+          "image": "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85",\r
           "foundingDate": "2018",\r
           "description": "Global institutional powerhouse for Tradebook Pro analytics, Macro Intelligence briefings, custom MQL5 algorithms, and B2B broker growth infrastructure.",\r
+          "knowsAbout": [\r
+            "Forex Market Intelligence",\r
+            "XAUUSD Liquidity Regimes",\r
+            "MT5 Automated Tradebook Analytics",\r
+            "MQL5 Quantitative Engineering",\r
+            "Prop Firm Drawdown Risk Management"\r
+          ],\r
           "sameAs": [\r
             "https://www.trustpilot.com/review/ifxtrades.com",\r
             "https://www.linkedin.com/company/ifxtrades",\r
             "https://twitter.com/ifxtrades",\r
-            "https://t.me/ifxtrades_official"\r
+            "https://chat.whatsapp.com/HINCMAtaVMUH5vKYCZI0bP"\r
           ]\r
         },\r
         {\r
@@ -14676,6 +14682,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "@id": "https://www.ifxtrades.com/#website",\r
           "url": "https://www.ifxtrades.com/",\r
           "name": "IFXTrades",\r
+          "alternateName": ["IFX", "IFX Trades"],\r
           "publisher": {\r
             "@id": "https://www.ifxtrades.com/#organization"\r
           },\r
@@ -14691,11 +14698,12 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "name": "IFXTrades Core Platform Sections",\r
           "itemListElement": [\r
             { "@type": "SiteNavigationElement", "position": 1, "name": "Tradebook Pro", "description": "Automated MT5 Tradebook, Risk Forensics & Analytics", "url": "https://www.ifxtrades.com/journal" },\r
-            { "@type": "SiteNavigationElement", "position": 2, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
+            { "@type": "SiteNavigationElement", "position": 2, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
             { "@type": "SiteNavigationElement", "position": 3, "name": "Economic Calendar", "description": "Live High-Impact CPI, FOMC, NFP & Central Bank Schedule", "url": "https://www.ifxtrades.com/calendar" },\r
-            { "@type": "SiteNavigationElement", "position": 4, "name": "Market Intelligence", "description": "Macro News Wire, XAUUSD & G10 Central Bank Briefings", "url": "https://www.ifxtrades.com/intelligence" },\r
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Trading Calculators", "description": "FX, Gold & Crypto Position Size, Margin & Liquidation Calculators", "url": "https://www.ifxtrades.com/calculators" },\r
             { "@type": "SiteNavigationElement", "position": 5, "name": "Trading Academy", "description": "Structured Lesson-Wise Forex & Risk Curriculum", "url": "https://www.ifxtrades.com/academy" },\r
-            { "@type": "SiteNavigationElement", "position": 6, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" }\r
+            { "@type": "SiteNavigationElement", "position": 6, "name": "Strategy Risk Auditor", "description": "Free MQL4, MQL5, Python & PineScript Prop Drawdown Auditor", "url": "https://www.ifxtrades.com/auditor" },\r
+            { "@type": "SiteNavigationElement", "position": 7, "name": "Live Webinars", "description": "Live Institutional Macro Briefings & Q&A Workshops", "url": "https://www.ifxtrades.com/webinars" }\r
           ]\r
         }\r
       ]\r
@@ -14723,14 +14731,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-D8ileJ4T.js"></script>
+    <script type="module" crossorigin src="/assets/index-Ds8bVc1U.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C6CUlt12.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-6nO0slVX.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BnzTV4UX.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-IKW8bSk9.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -14745,22 +14753,32 @@ var organizationSchema = () => ({
   "@type": "Organization",
   "@id": "https://www.ifxtrades.com/#organization",
   name: BRANDING.name,
+  alternateName: ["IFX", "IFX Trades", "IFX Prime"],
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
+  foundingDate: "2018",
   description: BRANDING.description,
+  knowsAbout: [
+    "Forex Market Intelligence",
+    "XAUUSD Liquidity Analysis",
+    "MT5 Tradebook & Execution Analytics",
+    "MQL5 Quantitative Engineering",
+    "Prop Firm Drawdown Risk Management"
+  ],
   contactPoint: {
     "@type": "ContactPoint",
     email: BRANDING.supportEmail,
     contactType: "customer support",
     availableLanguage: "English"
   },
-  sameAs: [BRANDING.linkedInCompanyUrl, BRANDING.telegramChannelUrl].filter((u) => /^https?:\/\//i.test(u))
+  sameAs: [BRANDING.linkedInCompanyUrl, BRANDING.telegramChannelUrl, BRANDING.whatsappCommunityUrl].filter((u) => /^https?:\/\//i.test(u))
 });
 var websiteSchema = () => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": "https://www.ifxtrades.com/#website",
   name: BRANDING.name,
+  alternateName: ["IFX", "IFX Trades"],
   url: SITE_URL,
   publisher: {
     "@id": "https://www.ifxtrades.com/#organization"
@@ -14841,7 +14859,7 @@ var siteNavigationSchema = () => ({
 var newsArticleSchema = (article) => {
   const canonicalUrl = article.url || (article.id ? `${SITE_URL}/intelligence/${encodeURIComponent(article.id)}` : `${SITE_URL}/intelligence`);
   const desc4 = (article.description || article.summary || article.headline).slice(0, 200);
-  const rawImg = article.imageUrl || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
+  const rawImg = article.imageUrl || "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85";
   const img = rawImg.startsWith("http") ? rawImg : `${SITE_URL}${rawImg}`;
   return {
     "@context": "https://schema.org",
@@ -14891,7 +14909,7 @@ var articleSchema = (article) => {
     headline: article.title,
     description: meta.bold_headline || article.content?.substring(0, 160),
     url: `${SITE_URL}/blog/${article.slug}`,
-    image: meta.cover_image || meta.image || article.image_url || article.featured_image || `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`,
+    image: meta.cover_image || meta.image || article.image_url || article.featured_image || "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85",
     datePublished: article.published_at || article.created_at,
     dateModified: article.published_at || article.created_at,
     author: {

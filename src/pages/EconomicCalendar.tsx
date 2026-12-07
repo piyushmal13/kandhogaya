@@ -4,6 +4,7 @@ import { Activity, ArrowRight, Clock, ShieldCheck, SlidersHorizontal } from "luc
 import { PageMeta } from "../components/site/PageMeta";
 import { PageHero } from "../components/institutional/PageHero";
 import { CalendarWidget } from "../components/calendar/CalendarWidget";
+import { IphoneShowcase3D } from "../components/home/IphoneShowcase3D";
 import { BrokerSponsorSlot } from "../components/ads/BrokerSponsorSlot";
 import { breadcrumbSchema } from "../utils/structuredData";
 
@@ -124,8 +125,23 @@ export const EconomicCalendar: React.FC = () => {
         />
 
         <div className="mx-auto max-w-7xl space-y-8 px-4 pt-8 sm:px-6 lg:px-8">
-          {/* Main Live Calendar Widget */}
-          <CalendarWidget initialCurrency={activeCurrency} />
+          {/* Main Live Calendar + Interactive 3D iPhone Live News Showcase */}
+          <div className="grid grid-cols-1 gap-8 items-start lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <CalendarWidget initialCurrency={activeCurrency} />
+            </div>
+            <aside aria-label="Live Macro News Mobile Showcase" className="lg:col-span-4 rounded-3xl border border-white/[0.08] bg-[#0B101B]/60 p-4 sm:p-5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white">
+              <div className="mb-2 text-center">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">
+                  Live Wire Companion · Pocket Feed
+                </span>
+                <h2 className="mt-1 text-sm font-bold text-[#F8FAFC]">
+                  Breaking Macro News &amp; Releases
+                </h2>
+              </div>
+              <IphoneShowcase3D initialTab="news" compact />
+            </aside>
+          </div>
 
           {/* Institutional Release Protocol Strip */}
           <section
