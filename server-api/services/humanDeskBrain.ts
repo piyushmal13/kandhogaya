@@ -9,6 +9,11 @@ import { websiteIntelligenceAdapter } from "../../ifx-os/website/adapters/websit
 import { runFreeAiWaterfall } from "./freeAiWaterfall";
 import { applyHumanizerPass } from "../utils/humanizerPass";
 import { escapeTgHtml, sanitizeTelegramHtml } from "./telegramFormatter";
+import {
+  buildHumanWhatsAppUpdate,
+  sanitizeWhatsAppCommunityText,
+  unslopSocialCopy,
+} from "./growthSocialBrain";
 
 export interface SynthesizedDeskBrief {
   headline: string;
@@ -46,7 +51,7 @@ function deterministicHumanBrief(opts: {
       ``,
       `<blockquote expandable><b>Session Scenarios &amp; Risk</b>\n• ${escapeTgHtml(scenarioText)}\n• ${escapeTgHtml(calendarNote)}</blockquote>`,
       ``,
-      `<i>IFXTrades Market Desk · Informational research only.</i>`,
+      `<i>Informational research only · Watch spread depth before sizing.</i>`,
     ].join("\n")
   );
 
@@ -56,26 +61,26 @@ function deterministicHumanBrief(opts: {
     telegram_scenario: scenarioText,
     telegram_risk_note: calendarNote,
     telegram_html: html,
-    whatsapp_text: [
-      `*IFX Desk Briefing*`,
-      ``,
-      `*${opts.topHeadline}*`,
-      telegramLead,
-      ``,
-      `*Risk Note:* ${calendarNote}`,
-      `Full research archive: https://www.ifxtrades.com/intelligence`,
-    ].join("\n"),
-    linkedin_text: [
-      `${opts.topHeadline}`,
-      ``,
-      `${telegramLead}`,
-      ``,
-      `${calendarNote} Sizing around scheduled macro windows matters more than guessing the first headline tick.`,
-      ``,
-      `Full macro desk wire & economic calendar: https://www.ifxtrades.com/intelligence`,
-      ``,
-      `#Forex #Macroeconomics #AlgorithmicTrading #RiskManagement #QuantitativeFinance`,
-    ].join("\n"),
+    whatsapp_text: buildHumanWhatsAppUpdate({
+      topic: opts.topHeadline,
+      summary: telegramLead,
+      keyNumbers: [calendarNote],
+      questionPrompt: "How are you managing exposure heading into this session?",
+      linkUrl: "https://www.ifxtrades.com/intelligence",
+    }),
+    linkedin_text: unslopSocialCopy(
+      [
+        `${opts.topHeadline}`,
+        ``,
+        `${telegramLead}`,
+        ``,
+        `${calendarNote} Sizing around scheduled macro windows matters more than guessing the first headline tick.`,
+        ``,
+        `https://www.ifxtrades.com/intelligence`,
+        ``,
+        `#Forex #Macroeconomics #AlgorithmicTrading #RiskManagement #QuantitativeFinance`,
+      ].join("\n")
+    ),
     model_used: "deterministic_institutional_desk",
     source_urls: [opts.sourceUrl],
   };
@@ -126,8 +131,8 @@ Return ONLY valid JSON matching these keys:
   "telegram_lead": "2 concrete sentences explaining what moved pricing and why it matters right now",
   "telegram_scenario": "1-2 short scenario notes covering key drivers or invalidation levels across FX/Gold/Crypto",
   "telegram_risk_note": "1 specific risk management guardrail on spread width, stop placement, or event timing",
-  "whatsapp_text": "concise trader WhatsApp update (max 480 chars)",
-  "linkedin_text": "3 short institutional LinkedIn paragraphs ending with https://www.ifxtrades.com/intelligence and 4 hashtags"
+  "whatsapp_text": "human peer-trader WhatsApp note (max 440 chars) with real numbers/catalyst and 1 short discussion question; NEVER mention IFX, IFXTrades, or any company name",
+  "linkedin_text": "3 short institutional LinkedIn paragraphs (zero AI tells or broetry) ending with https://www.ifxtrades.com/intelligence and 4 hashtags"
 }`;
 
   const waterfallResult = await runFreeAiWaterfall({
@@ -156,7 +161,7 @@ Return ONLY valid JSON matching these keys:
             ``,
             `<blockquote expandable><b>Desk Scenarios &amp; Risk</b>\n• ${escapeTgHtml(scenario)}\n• ${escapeTgHtml(risk)}</blockquote>`,
             ``,
-            `<i>IFXTrades Market Desk · Informational research only.</i>`,
+            `<i>Informational research only · Watch spread depth before sizing.</i>`,
           ].join("\n")
         );
 
@@ -166,8 +171,12 @@ Return ONLY valid JSON matching these keys:
           telegram_scenario: scenario,
           telegram_risk_note: risk,
           telegram_html: telegramHtml,
-          whatsapp_text: applyHumanizerPass(String(parsed.whatsapp_text || fallback.whatsapp_text)).cleanedText || fallback.whatsapp_text,
-          linkedin_text: applyHumanizerPass(String(parsed.linkedin_text || fallback.linkedin_text)).cleanedText || fallback.linkedin_text,
+          whatsapp_text:
+            sanitizeWhatsAppCommunityText(String(parsed.whatsapp_text || fallback.whatsapp_text)) ||
+            fallback.whatsapp_text,
+          linkedin_text:
+            unslopSocialCopy(String(parsed.linkedin_text || fallback.linkedin_text)) ||
+            fallback.linkedin_text,
           model_used: waterfallResult.provider,
           source_urls: [leadItem.source_url],
         };

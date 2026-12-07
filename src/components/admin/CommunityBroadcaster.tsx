@@ -82,9 +82,17 @@ export const CommunityBroadcaster: React.FC = () => {
   const [generatingAi, setGeneratingAi] = useState(false);
   const [priority, setPriority] = useState<"HIGH" | "MEDIUM" | "LOW">("HIGH");
   const [teamRole, setTeamRole] = useState<
-    "auto" | "news_wire_editor" | "market_forecast" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director" | "growth_poll_strategist"
+    "auto" | "news_wire_editor" | "market_forecast" | "calendar_risk_officer" | "multi_market_pulse" | "commercial_desk_director" | "growth_poll_strategist" | "linkedin_thought_leader"
   >("auto");
   const [runningTeam, setRunningTeam] = useState(false);
+  const [linkedinPillar, setLinkedinPillar] = useState<
+    "macro_regime" | "quant_risk_math" | "execution_telemetry" | "algo_engineering" | "b2b_fintech_growth"
+  >("macro_regime");
+  const [linkedinTopic, setLinkedinTopic] = useState("");
+  const [linkedinDraftText, setLinkedinDraftText] = useState("");
+  const [linkedinShareLink, setLinkedinShareLink] = useState("");
+  const [researchingLinkedIn, setResearchingLinkedIn] = useState(false);
+  const [publishingLinkedIn, setPublishingLinkedIn] = useState(false);
   const [tgTargetInput, setTgTargetInput] = useState("");
   const [savingTgConfig, setSavingTgConfig] = useState(false);
   const [promos, setPromos] = useState<Array<{
@@ -273,6 +281,10 @@ export const CommunityBroadcaster: React.FC = () => {
       if (res.ok && json.success && json.data) {
         const out = json.data;
         if (out.telegram_html) setPreviewTelegram(out.telegram_html);
+        if (out.whatsapp_text) setPreviewWhatsApp(out.whatsapp_text);
+        if (out.whatsapp_direct_link) setWhatsappDirectLink(out.whatsapp_direct_link);
+        if (out.linkedin_text) setLinkedinDraftText(out.linkedin_text);
+        if (out.linkedin_share_link) setLinkedinShareLink(out.linkedin_share_link);
         if (out.headline) setHeadline(out.headline);
         setFeedback({
           type: out.dispatched ? "success" : "error",
@@ -288,6 +300,77 @@ export const CommunityBroadcaster: React.FC = () => {
       setFeedback({ type: "error", message: err?.message || "Network error reaching Telegram Management Team endpoint." });
     } finally {
       setRunningTeam(false);
+    }
+  };
+
+  const handleGenerateLinkedInResearch = async () => {
+    setResearchingLinkedIn(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/broadcast/linkedin/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAdminAuthHeaders(),
+        },
+        body: JSON.stringify({
+          pillar: linkedinPillar,
+          topic: linkedinTopic.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        setLinkedinDraftText(json.data.post_text || "");
+        setLinkedinShareLink(json.data.linkedin_share_link || "");
+        if (json.data.headline) setHeadline(json.data.headline);
+        setFeedback({
+          type: "success",
+          message: `LinkedIn Research drafted (${json.data.pillar_label}) via ${json.data.model_used}.`,
+        });
+      } else {
+        setFeedback({ type: "error", message: json.error || "Unable to draft LinkedIn research post." });
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err?.message || "Failed to reach LinkedIn research engine." });
+    } finally {
+      setResearchingLinkedIn(false);
+    }
+  };
+
+  const handlePublishLinkedIn = async () => {
+    if (!linkedinDraftText.trim()) return;
+    setPublishingLinkedIn(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/broadcast/linkedin/publish", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAdminAuthHeaders(),
+        },
+        body: JSON.stringify({
+          pillar: linkedinPillar,
+          headline: headline || linkedinDraftText.split("\n")[0],
+          post_text: linkedinDraftText,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success && json.data) {
+        if (json.data.linkedin_share_link) setLinkedinShareLink(json.data.linkedin_share_link);
+        setFeedback({
+          type: json.data.sent ? "success" : "error",
+          message: json.data.sent
+            ? `LinkedIn Post published (${json.data.post_id || "LIVE"}).`
+            : `LinkedIn API queued (${json.data.error || "configure LINKEDIN_ACCESS_TOKEN or use 1-Click Share"}).`,
+        });
+        await loadStatusAndHistory();
+      } else {
+        setFeedback({ type: "error", message: json.error || "Failed to publish LinkedIn post." });
+      }
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err?.message || "LinkedIn publish error." });
+    } finally {
+      setPublishingLinkedIn(false);
     }
   };
 
@@ -638,7 +721,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
               {([
                 { id: "auto", label: "Auto Cycle" },
                 { id: "news_wire_editor", label: "News Headline" },
@@ -647,6 +730,7 @@ export const CommunityBroadcaster: React.FC = () => {
                 { id: "multi_market_pulse", label: "FX / XAU / Crypto" },
                 { id: "commercial_desk_director", label: "Tradebook & EA" },
                 { id: "growth_poll_strategist", label: "Engage Poll" },
+                { id: "linkedin_thought_leader", label: "LinkedIn Research" },
               ] as const).map((r) => (
                 <button
                   key={r.id}
@@ -1109,13 +1193,99 @@ export const CommunityBroadcaster: React.FC = () => {
                 </div>
                 <div className="p-4 rounded-2xl bg-[#0D192B] border border-[#0A66C2]/40 shadow-inner text-xs text-white leading-relaxed font-sans space-y-2">
                   <div className="text-[10px] font-mono text-sky-300 pb-1 border-b border-white/10 flex items-center justify-between">
-                    <span>IFXTrades Desk Research</span>
-                    <span>ifxtrades.com</span>
+                    <span>LinkedIn Institutional Feed</span>
+                    <span>Unslop Quant Research</span>
                   </div>
-                  {headline && <div className="font-bold text-white text-xs">{headline}</div>}
+                  {headline && !linkedinDraftText && <div className="font-bold text-white text-xs">{headline}</div>}
                   <div className="whitespace-pre-wrap text-[11px] text-slate-200">
-                    {body || previewWhatsApp}
+                    {linkedinDraftText || body || previewWhatsApp}
                   </div>
+                </div>
+
+                {/* LinkedIn Research & Growth Engine Controls */}
+                <div className="p-3.5 rounded-2xl bg-[#06080D] border border-[#0A66C2]/35 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono font-bold text-[#38BDF8] uppercase">
+                      LinkedIn Research &amp; Growth Engine
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {([
+                        ["macro_regime", "Macro"],
+                        ["quant_risk_math", "Quant Risk"],
+                        ["execution_telemetry", "Execution"],
+                        ["algo_engineering", "MQL5/Algo"],
+                        ["b2b_fintech_growth", "B2B Growth"],
+                      ] as const).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setLinkedinPillar(id)}
+                          className={`rounded-md px-2 py-1 text-[10px] font-semibold border cursor-pointer ${
+                            linkedinPillar === id
+                              ? "border-[#0A66C2] bg-[#0A66C2]/25 text-white"
+                              : "border-white/10 bg-[#0B101B] text-slate-400 hover:text-white"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      value={linkedinTopic}
+                      onChange={(e) => setLinkedinTopic(e.target.value)}
+                      placeholder="Optional angle (e.g. TIPS real yields or prop drawdown clusters)..."
+                      className="flex-1 min-w-[200px] rounded-lg border border-white/10 bg-[#0B101B] px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleGenerateLinkedInResearch()}
+                      disabled={researchingLinkedIn}
+                      className="rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-1.5 text-[11px] font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25 disabled:opacity-50 cursor-pointer"
+                    >
+                      {researchingLinkedIn ? "Researching..." : "Research & Draft"}
+                    </button>
+                  </div>
+                  {linkedinDraftText && (
+                    <>
+                      <textarea
+                        rows={5}
+                        value={linkedinDraftText}
+                        onChange={(e) => setLinkedinDraftText(e.target.value)}
+                        className="w-full rounded-xl border border-white/10 bg-[#0B101B] p-2.5 text-xs text-slate-100 leading-relaxed"
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handlePublishLinkedIn()}
+                          disabled={publishingLinkedIn}
+                          className="rounded-lg bg-[#0A66C2] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#0855A1] disabled:opacity-50 cursor-pointer"
+                        >
+                          {publishingLinkedIn ? "Publishing..." : "Publish to LinkedIn"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(linkedinDraftText)}
+                          className="rounded-lg border border-white/15 bg-[#0B101B] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-white/30 cursor-pointer"
+                        >
+                          Copy Post
+                        </button>
+                        {linkedinShareLink && (
+                          <a
+                            href={linkedinShareLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-3 py-1.5 text-[11px] font-semibold text-[#38BDF8] hover:bg-[#38BDF8]/20"
+                          >
+                            <span>1-Click LinkedIn Share</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -1125,18 +1295,38 @@ export const CommunityBroadcaster: React.FC = () => {
               <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between text-[10px] font-mono text-emerald-400">
                   <span className="flex items-center gap-1">
-                    <MessageSquare className="w-3 h-3" /> WhatsApp Community Preview
+                    <MessageSquare className="w-3 h-3" /> WhatsApp Community Preview (Zero-Brand Human Tone)
                   </span>
-                  <span>Markdown Mode</span>
+                  <span>Zero Company Footer</span>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#005C4B]/30 border border-[#005C4B] shadow-inner text-xs text-white leading-relaxed font-sans space-y-2">
                   <div className="text-[10px] font-mono text-emerald-300 pb-1 border-b border-emerald-500/20 flex items-center justify-between">
-                    <span>IFXTrades Sovereign Community</span>
+                    <span>Community Peer Desk Note</span>
                     <span>Just now</span>
                   </div>
                   <div className="whitespace-pre-wrap text-[11px] text-emerald-100 font-sans">
                     {previewWhatsApp}
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-emerald-500/20">
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(previewWhatsApp)}
+                      className="rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+                    >
+                      Copy WhatsApp Note
+                    </button>
+                    {whatsappDirectLink && (
+                      <a
+                        href={whatsappDirectLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                      >
+                        <span>Open in WhatsApp</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>

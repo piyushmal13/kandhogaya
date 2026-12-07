@@ -911,6 +911,8 @@ app.post("/api/broadcast/telegram-config", BroadcastController.saveTelegramConfi
 app.get("/api/broadcast/promos", BroadcastController.listPromos);
 app.post("/api/broadcast/promos", BroadcastController.createPromo);
 app.delete("/api/broadcast/promos/:id", BroadcastController.deletePromo);
+app.post("/api/broadcast/linkedin/generate", BroadcastController.generateLinkedInDraft);
+app.post("/api/broadcast/linkedin/publish", BroadcastController.publishLinkedInPost);
 app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);

@@ -36,6 +36,13 @@ import {
   type TelegramInlineButton,
 } from "../services/telegramFormatter";
 import {
+  buildHumanWhatsAppUpdate,
+  generateLinkedInResearchPost,
+  sanitizeWhatsAppCommunityText,
+  unslopSocialCopy,
+  type LinkedInContentPillar,
+} from "../services/growthSocialBrain";
+import {
   formatUnsplashHqUrl,
   isKnownLowResOrGenericImage,
   pickHqCategoryPhoto,
@@ -51,61 +58,90 @@ export interface BroadcastPayload {
   priority?: "HIGH" | "MEDIUM" | "LOW";
 }
 
-async function publishToLinkedIn(commentary: string): Promise<{ sent: boolean; post_id?: string; error?: string }> {
+async function publishToLinkedIn(
+  commentary: string
+): Promise<{ sent: boolean; post_id?: string; mode?: string; error?: string }> {
+  const cleanCommentary = unslopSocialCopy(commentary).slice(0, 2900);
   const token = (process.env.LINKEDIN_ACCESS_TOKEN || "").trim();
-  if (!token) {
-    return { sent: false, error: "LINKEDIN_ACCESS_TOKEN not configured." };
-  }
+  const postizWebhook = (process.env.POSTIZ_WEBHOOK_URL || "").trim();
 
-  try {
-    let authorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
-    if (!authorUrn) {
-      const meRes = await fetch("https://api.linkedin.com/v2/userinfo", {
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(4000),
-      });
-      if (meRes.ok) {
-        const meJson: any = await meRes.json();
-        if (meJson?.sub) authorUrn = `urn:li:person:${meJson.sub}`;
+  if (token) {
+    try {
+      let authorUrn = (process.env.LINKEDIN_AUTHOR_URN || "").trim();
+      if (!authorUrn) {
+        const meRes = await fetch("https://api.linkedin.com/v2/userinfo", {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(4000),
+        });
+        if (meRes.ok) {
+          const meJson: any = await meRes.json();
+          if (meJson?.sub) authorUrn = `urn:li:person:${meJson.sub}`;
+        }
       }
-    }
 
-    if (!authorUrn) {
-      return { sent: false, error: "Set LINKEDIN_AUTHOR_URN or grant openid profile scope." };
-    }
+      if (!authorUrn) {
+        return { sent: false, error: "Set LINKEDIN_AUTHOR_URN or grant openid profile scope." };
+      }
 
-    const liRes = await fetch("https://api.linkedin.com/rest/posts", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "X-Restli-Protocol-Version": "2.0.0",
-        "LinkedIn-Version": "202411",
-      },
-      body: JSON.stringify({
-        author: authorUrn,
-        commentary: commentary.slice(0, 2900),
-        visibility: "PUBLIC",
-        distribution: {
-          feedDistribution: "MAIN_FEED",
-          targetEntities: [],
-          thirdPartyDistributionChannels: [],
+      const liRes = await fetch("https://api.linkedin.com/rest/posts", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "X-Restli-Protocol-Version": "2.0.0",
+          "LinkedIn-Version": "202411",
         },
-        lifecycleState: "PUBLISHED",
-        isReshareDisabledByAuthor: false,
-      }),
-      signal: AbortSignal.timeout(6500),
-    });
+        body: JSON.stringify({
+          author: authorUrn,
+          commentary: cleanCommentary,
+          visibility: "PUBLIC",
+          distribution: {
+            feedDistribution: "MAIN_FEED",
+            targetEntities: [],
+            thirdPartyDistributionChannels: [],
+          },
+          lifecycleState: "PUBLISHED",
+          isReshareDisabledByAuthor: false,
+        }),
+        signal: AbortSignal.timeout(6500),
+      });
 
-    if (liRes.ok || liRes.status === 201) {
-      const postId = liRes.headers.get("x-restli-id") || `li_${Date.now()}`;
-      return { sent: true, post_id: postId };
+      if (liRes.ok || liRes.status === 201) {
+        const postId = liRes.headers.get("x-restli-id") || `li_${Date.now()}`;
+        return { sent: true, post_id: postId, mode: "linkedin_api" };
+      }
+      const errText = await liRes.text();
+      return { sent: false, mode: "linkedin_api", error: `LinkedIn API (${liRes.status}): ${errText.slice(0, 160)}` };
+    } catch (err: any) {
+      return { sent: false, mode: "linkedin_api", error: err?.message || "LinkedIn request failed" };
     }
-    const errText = await liRes.text();
-    return { sent: false, error: `LinkedIn API (${liRes.status}): ${errText.slice(0, 160)}` };
-  } catch (err: any) {
-    return { sent: false, error: err?.message || "LinkedIn request failed" };
   }
+
+  if (postizWebhook) {
+    try {
+      const pRes = await fetch(postizWebhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          platform: "linkedin",
+          event: "linkedin.research.publish",
+          commentary: cleanCommentary,
+          timestamp: new Date().toISOString(),
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      return {
+        sent: pRes.ok,
+        post_id: pRes.ok ? `postiz_li_${Date.now()}` : undefined,
+        mode: "postiz_webhook",
+        ...(pRes.ok ? {} : { error: `Postiz LinkedIn webhook HTTP ${pRes.status}` }),
+      };
+    } catch (err: any) {
+      return { sent: false, mode: "postiz_webhook", error: err?.message || "Postiz webhook failed" };
+    }
+  }
+
+  return { sent: false, mode: "1_click_share_ready", error: "LINKEDIN_ACCESS_TOKEN or POSTIZ_WEBHOOK_URL not configured." };
 }
 
 async function authorizeAdmin(req: Request, res: Response): Promise<boolean> {
@@ -128,7 +164,8 @@ export type TelegramTeamRole =
   | "calendar_risk_officer"
   | "multi_market_pulse"
   | "commercial_desk_director"
-  | "growth_poll_strategist";
+  | "growth_poll_strategist"
+  | "linkedin_thought_leader";
 
 function resolveActiveTradingSessionLabel(): string {
   const hour = new Date().getUTCHours();
@@ -559,9 +596,15 @@ export class BroadcastController {
         ].join("\n")
       );
 
-      const whatsapp = `*${headline}*\n_${todayStr} | IFXTrades Market Desk_\n\n${customBody}\n\n*Risk Note:* Verify economic calendar releases and preserve hard daily drawdown limits.\n\n*Macro Intelligence:* https://www.ifxtrades.com/intelligence\n*Tradebook:* https://www.ifxtrades.com/journal`;
+      const whatsapp = buildHumanWhatsAppUpdate({
+        topic: headline,
+        summary: customBody,
+        keyNumbers: ["Check economic release times & normalize size to current ATR stop distance."],
+        questionPrompt: "What pairs or levels are on your watchlist for this session?",
+        linkUrl: "https://www.ifxtrades.com/intelligence",
+      });
 
-      const social = `${headline}\n\n${customBody}\n\nRead Macro Intelligence + Desk Scenario Briefs: https://www.ifxtrades.com/intelligence\n#Forex #XAUUSD #Trading #IFXTrades`;
+      const social = unslopSocialCopy(`${headline}\n\n${customBody}\n\nhttps://www.ifxtrades.com/intelligence\n#Forex #XAUUSD #Macroeconomics`);
 
       return { headline, telegram, whatsapp, social };
     }
@@ -570,7 +613,7 @@ export class BroadcastController {
       const headline = options.headline || "ELIMINATE NO-SL & TILT LEAKAGE WITH TRADEBOOK PRO ($10/30D)";
       const customBody =
         options.body ||
-        "IFX Tradebook Pro pairs fast execution logging with Read-Only MT5 sync, automatic No-SL warnings, and pre-news risk alerts ($10 per 30 days, 2-ticket demo included).";
+        "Read-only MT5 sync paired with automatic No-SL warnings and pre-news risk alerts ($10 per 30 days, 2-ticket sandbox included).";
 
       const telegram = sanitizeTelegramHtml(
         [
@@ -584,9 +627,19 @@ export class BroadcastController {
         ].join("\n")
       );
 
-      const whatsapp = `*[TRADEBOOK BRIEF] ${headline}*\n\n${customBody}\n\n- Read-Only MT5 Sync + 2-Ticket Demo\n- Pre-News Catalyst Alerts (15m early)\n- $10/30d Pro Pass\n\n*Open Tradebook Pro:* https://www.ifxtrades.com/journal`;
+      const whatsapp = buildHumanWhatsAppUpdate({
+        topic: "Fixing the #1 funded-account drawdown leak",
+        summary:
+          "Most traders don't blow accounts on bad analysis — they blow them on one unlogged No-SL revenge ticket or entering 5 minutes before CPI.",
+        keyNumbers: [
+          "Read-only MT5 sync logs every entry & slippage automatically",
+          "15m pre-news risk check + free 2-ticket sandbox ($10/30d full pass)",
+        ],
+        questionPrompt: "What cost you the most R-multiples last month: over-sizing or moving stops?",
+        linkUrl: "https://www.ifxtrades.com/journal",
+      });
 
-      const social = `${headline}\n\n${customBody}\n\nUnlock Tradebook Pro ($10/mo): https://www.ifxtrades.com/journal\n#TradingJournal #MT5 #ForexTraders #RiskManagement`;
+      const social = unslopSocialCopy(`${headline}\n\n${customBody}\n\nhttps://www.ifxtrades.com/journal\n#TradingJournal #MT5 #ForexTraders #RiskManagement`);
 
       return { headline, telegram, whatsapp, social };
     }
@@ -614,9 +667,15 @@ export class BroadcastController {
         ].join("\n")
       );
 
-      const whatsapp = `*[MACRO BRIEF] ${headline}*\n\n*Impacted Assets:* ${symbols}\n*Desk Bias:* *${bias}*\n\n${body}\n\n*Trading Buffer:* Elevated tick volume anticipated. Observe strict risk protocol.\n\n*Open Macro Intelligence:* https://www.ifxtrades.com/intelligence`;
+      const whatsapp = buildHumanWhatsAppUpdate({
+        topic: headline,
+        summary: body,
+        keyNumbers: [`Watch: ${symbols} (${bias})`, "Wait for post-impulse spread normalization before entering."],
+        questionPrompt: "Are you waiting for London/NY overlap confirmation on this move?",
+        linkUrl: "https://www.ifxtrades.com/intelligence",
+      });
 
-      const social = `[MACRO BRIEF] ${headline}\n\nImpacted: ${symbols} (${bias})\n${body}\n\nFull Desk Scenario Brief: https://www.ifxtrades.com/intelligence`;
+      const social = unslopSocialCopy(`${headline}\n\n${body} (${symbols})\n\nhttps://www.ifxtrades.com/intelligence`);
 
       return { headline, telegram, whatsapp, social };
     }
@@ -640,13 +699,18 @@ export class BroadcastController {
         ].join("\n")
       );
 
-      const whatsapp = `*[CALENDAR MATRIX] ${headline}*\n_Economic Calendar Risk Matrix_\n\n${body}\n\n*Prop Firm Warning:* News slippage buffers active. Avoid holding naked positions into releases.\n\n*Full Live Calendar:* https://www.ifxtrades.com/calendar`;
+      const whatsapp = buildHumanWhatsAppUpdate({
+        topic: headline,
+        summary: body,
+        keyNumbers: ["Liquidity thins inside the 2m release window — check stop buffers & prop rules."],
+        linkUrl: "https://www.ifxtrades.com/calendar",
+      });
 
       return {
         headline,
         telegram,
         whatsapp,
-        social: `${headline}\n\n${body}\n\nLive calendar: https://www.ifxtrades.com/calendar`,
+        social: unslopSocialCopy(`${headline}\n\n${body}\n\nhttps://www.ifxtrades.com/calendar`),
       };
     }
 
@@ -654,7 +718,7 @@ export class BroadcastController {
       const headline = options.headline || "LIVE SUNDAY BRIEFING & SPONSORED WORKSHOP";
       const body =
         options.body ||
-        "Join the IFXTrades desk for a 60-minute institutional session covering liquidity sweeps, central bank yields, and prop-firm drawdown control.";
+        "60-minute live session breaking down session liquidity sweeps, central bank yields, and <4.5% prop drawdown survival.";
 
       const telegram = sanitizeTelegramHtml(
         [
@@ -668,20 +732,26 @@ export class BroadcastController {
         ].join("\n")
       );
 
-      const whatsapp = `*[WEBINAR BRIEF] ${headline}*\n\n${body}\n\n*Free Trader Access:* Sponsored by Tier-1 Broker Partners.\n\n*1-Click Free Registration:* https://www.ifxtrades.com/webinars`;
+      const whatsapp = buildHumanWhatsAppUpdate({
+        topic: headline,
+        summary: body,
+        keyNumbers: ["Open Q&A + replay archive included (no fee to join)."],
+        questionPrompt: "Drop any pair or macro question you want broken down live.",
+        linkUrl: "https://www.ifxtrades.com/webinars",
+      });
 
       return {
         headline,
         telegram,
         whatsapp,
-        social: `${headline}\n\n${body}\n\nReserve Free Seat: https://www.ifxtrades.com/webinars`,
+        social: unslopSocialCopy(`${headline}\n\n${body}\n\nhttps://www.ifxtrades.com/webinars`),
       };
     }
 
     // Default: Custom
-    const headline = options.headline || "IFXTRADES DESK ANNOUNCEMENT";
-    const body = options.body || "Desk notice from the IFXTrades quantitative research group.";
-    const cta = options.cta_url || "https://www.ifxtrades.com";
+    const headline = options.headline || "Session Liquidity & Risk Desk Note";
+    const body = options.body || "Monitoring G10 yield differentials and session liquidity levels.";
+    const cta = options.cta_url || "https://www.ifxtrades.com/intelligence";
 
     const telegram = sanitizeTelegramHtml(
       [
@@ -692,13 +762,17 @@ export class BroadcastController {
         `<a href="${cta}">Open IFXTrades Desk &rarr;</a>`,
       ].join("\n")
     );
-    const whatsapp = `*[DESK NOTICE] ${headline}*\n\n${body}\n\n*Learn More:* ${cta}`;
+    const whatsapp = buildHumanWhatsAppUpdate({
+      topic: headline,
+      summary: body,
+      linkUrl: cta,
+    });
 
     return {
       headline,
       telegram,
       whatsapp,
-      social: `${headline}\n\n${body}\n\n${cta}`,
+      social: unslopSocialCopy(`${headline}\n\n${body}\n\n${cta}`),
     };
   }
 
@@ -836,18 +910,42 @@ export class BroadcastController {
                   : "CONFIGURED_TOKEN_CHECK_PENDING",
           },
           whatsapp: {
-            configured: !!(waPhoneId && waToken) || !!n8nWebhook,
-            mode: (waPhoneId && waToken) ? "META_CLOUD_API" : n8nWebhook ? "N8N_AUTOMATION_BRIDGE" : "1_CLICK_COMMUNITY_BLAST",
+            configured:
+              Boolean(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) ||
+              Boolean(
+                waPhoneId &&
+                  (process.env.WHATSAPP_CLOUD_TOKEN || waToken) &&
+                  (process.env.WHATSAPP_COMMUNITY_RECIPIENT || process.env.WHATSAPP_DEFAULT_RECIPIENT)
+              ) ||
+              Boolean(n8nWebhook),
+            mode: process.env.WHATSAPP_BRIDGE_WEBHOOK_URL
+              ? "WHATSAPP_GROUP_BRIDGE"
+              : (waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken))
+                ? "META_CLOUD_API"
+                : n8nWebhook
+                  ? "N8N_AUTOMATION_BRIDGE"
+                  : "1_CLICK_COMMUNITY_BLAST",
             target_community: BRANDING.whatsappCommunityUrl,
-            status: ((waPhoneId && waToken) || n8nWebhook) ? "ONLINE" : "READY_FOR_1_CLICK_BLAST"
+            status:
+              Boolean(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) ||
+              Boolean(waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken)) ||
+              Boolean(n8nWebhook)
+                ? "ONLINE"
+                : "READY_FOR_1_CLICK_BLAST",
           },
           n8n_bridge: {
             configured: !!n8nWebhook,
             status: n8nWebhook ? "ONLINE" : "NOT_CONFIGURED"
           },
           linkedin: {
-            configured: Boolean(process.env.LINKEDIN_ACCESS_TOKEN),
-            status: process.env.LINKEDIN_ACCESS_TOKEN ? "CONFIGURED" : "MISSING_LINKEDIN_TOKEN"
+            configured: Boolean(process.env.LINKEDIN_ACCESS_TOKEN || process.env.POSTIZ_WEBHOOK_URL),
+            author_urn: Boolean(process.env.LINKEDIN_AUTHOR_URN),
+            postiz_configured: Boolean(process.env.POSTIZ_WEBHOOK_URL),
+            status: process.env.LINKEDIN_ACCESS_TOKEN
+              ? "CONFIGURED"
+              : process.env.POSTIZ_WEBHOOK_URL
+                ? "POSTIZ_READY"
+                : "READY_FOR_RESEARCH_AND_SHARE",
           },
           ai_brain: {
             configured: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY),
@@ -1395,6 +1493,10 @@ export class BroadcastController {
     dispatched: boolean;
     skipped_duplicate: boolean;
     telegram: Record<string, unknown>;
+    whatsapp_text?: string;
+    linkedin_text?: string;
+    whatsapp_direct_link?: string;
+    linkedin_share_link?: string;
     n8n_relay?: Record<string, unknown>;
     linkedin?: Record<string, unknown>;
     whatsapp_bridge?: Record<string, unknown>;
@@ -1561,7 +1663,7 @@ export class BroadcastController {
       }
     }
 
-    // 4. Determine CEO Orchestrator Team Role across 6 specialists
+    // 4. Determine CEO Orchestrator Team Role across 7 specialists (including LinkedIn Thought-Leader)
     let selectedRole: Exclude<TelegramTeamRole, "auto"> = "news_wire_editor";
     if (requestedRole !== "auto") {
       selectedRole = requestedRole;
@@ -1574,6 +1676,15 @@ export class BroadcastController {
     } else if (lastRole === "market_forecast") {
       selectedRole = "multi_market_pulse";
     } else if (lastRole === "multi_market_pulse") {
+      const sentToday = socialMemory.filter((m) => m.telegram_sent && String(m.sent_at || "").startsWith(todayKey));
+      const hasLinkedInToday = sentToday.some((m) => m.role === "linkedin_thought_leader");
+      const hasPollToday = sentToday.some((m) => m.role === "growth_poll_strategist");
+      if (!hasLinkedInToday && (process.env.LINKEDIN_ACCESS_TOKEN || process.env.POSTIZ_WEBHOOK_URL)) {
+        selectedRole = "linkedin_thought_leader";
+      } else {
+        selectedRole = !hasPollToday ? "growth_poll_strategist" : "commercial_desk_director";
+      }
+    } else if (lastRole === "linkedin_thought_leader") {
       const sentToday = socialMemory.filter((m) => m.telegram_sent && String(m.sent_at || "").startsWith(todayKey));
       const hasPollToday = sentToday.some((m) => m.role === "growth_poll_strategist");
       selectedRole = !hasPollToday ? "growth_poll_strategist" : "commercial_desk_director";
@@ -1744,8 +1855,47 @@ export class BroadcastController {
       htmlBody = sanitizeTelegramHtml(
         `📊 <b>${escapeTgHtml(selectedPoll.headline)}</b>\n\n${escapeTgHtml(selectedPoll.question)}\n\n${selectedPoll.options.map((o) => `• ${escapeTgHtml(o)}`).join("\n")}`
       );
-      linkedinText = `${selectedPoll.question} — Weigh in at https://www.ifxtrades.com/intelligence`;
-      whatsappText = `*${selectedPoll.headline}*\n${selectedPoll.question}\n${selectedPoll.options.map((o, i) => `${i + 1}. ${o}`).join("\n")}`;
+      linkedinText = unslopSocialCopy(`${selectedPoll.question}\n\n${selectedPoll.options.map((o, i) => `${i + 1}. ${o}`).join("\n")}\n\nhttps://www.ifxtrades.com/intelligence\n#Forex #Macroeconomics #RiskManagement`);
+      whatsappText = buildHumanWhatsAppUpdate({
+        topic: selectedPoll.question,
+        summary: selectedPoll.options.map((o, i) => `${i + 1}. ${o}`).join("\n"),
+        questionPrompt: "Reply with your number below — curious how everyone is positioning this session.",
+      });
+    } else if (selectedRole === "linkedin_thought_leader") {
+      const liDraft = await generateLinkedInResearchPost();
+      const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${liDraft.pillar}`;
+      dedupKey = `linkedin:${halfDayBucket}`;
+      assetScope = liDraft.pillar.toUpperCase();
+      headline = liDraft.headline;
+      linkedinText = liDraft.post_text;
+      whatsappText = buildHumanWhatsAppUpdate({
+        topic: liDraft.headline,
+        summary: liDraft.post_text.split("\n\n")[0] || liDraft.research_basis,
+        questionPrompt: "Curious how other desks handle this in live sizing — thoughts?",
+        linkUrl: withSocialUtm(liDraft.cta_url, "whatsapp"),
+      });
+      const leadParagraphs = liDraft.post_text
+        .split("\n\n")
+        .filter((p) => !p.startsWith("#") && !p.startsWith("http"))
+        .slice(0, 2);
+      htmlBody = sanitizeTelegramHtml(
+        [
+          `🧠 <b>${escapeTgHtml(liDraft.pillar_label.toUpperCase())} · ${escapeTgHtml(liDraft.headline)}</b>`,
+          ``,
+          escapeTgHtml(leadParagraphs[0] || liDraft.research_basis),
+          leadParagraphs[1] ? `\n<blockquote>${escapeTgHtml(leadParagraphs[1])}</blockquote>` : "",
+          ``,
+          `<i>Quant &amp; Execution Research Note</i>`,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      );
+      telegramButtons = [
+        [
+          { text: "Read Research Note", url: withSocialUtm(liDraft.cta_url, "telegram") },
+          { text: "Macro Intelligence", url: withSocialUtm("https://www.ifxtrades.com/intelligence", "telegram") },
+        ],
+      ];
     } else if (selectedRole === "calendar_risk_officer" && urgentCalendarEvent) {
       dedupKey = `cal:${urgentCalendarEvent.id}:${todayKey}`;
       assetScope = urgentCalendarEvent.currency || "USD";
@@ -1766,8 +1916,14 @@ export class BroadcastController {
       });
       htmlBody = formattedCal.html;
       telegramButtons = formattedCal.buttons;
-      linkedinText = `${headline} (${timeLabel}). Forecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Live calendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "linkedin")}`;
-      whatsappText = `*${headline} (${timeLabel})*\nForecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}\nCalendar: ${withSocialUtm("https://www.ifxtrades.com/calendar", "whatsapp")}`;
+      linkedinText = unslopSocialCopy(
+        `${headline} (${timeLabel})\n\nForecast: ${urgentCalendarEvent.forecast || "N/A"} vs Prior: ${urgentCalendarEvent.previous || "N/A"}. Orderbooks typically thin 10-15 minutes ahead of tier-one prints across XAUUSD and G10 crosses.\n\nhttps://www.ifxtrades.com/calendar\n#Macroeconomics #FXTrading #RiskManagement`
+      );
+      whatsappText = buildHumanWhatsAppUpdate({
+        topic: `${headline} (${timeLabel})`,
+        summary: `Forecast: ${urgentCalendarEvent.forecast || "N/A"} | Prior: ${urgentCalendarEvent.previous || "N/A"}. Spreads usually widen into the release window — check stop buffers before taking fresh risk.`,
+        linkUrl: withSocialUtm("https://www.ifxtrades.com/calendar", "whatsapp"),
+      });
     } else if (selectedRole === "market_forecast") {
       const [board, forecastBrief] = await Promise.all([
         getLiveMultiAssetBoard().catch(() => []),
@@ -1797,8 +1953,13 @@ export class BroadcastController {
       });
       htmlBody = formattedForecast.html;
       telegramButtons = formattedForecast.buttons;
-      linkedinText = `${headline}\n\n${forecastBrief.linkedin_text}`;
-      whatsappText = `*${activeSessionLabel.toUpperCase()} FORECAST*\n*${headline}*\n${forecastBrief.whatsapp_text}\n\nRead levels: ${withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp")}`;
+      linkedinText = unslopSocialCopy(`${headline}\n\n${forecastBrief.linkedin_text}`);
+      whatsappText = buildHumanWhatsAppUpdate({
+        topic: `${activeSessionLabel}: ${headline}`,
+        summary: forecastBrief.whatsapp_text,
+        keyNumbers: board.slice(0, 3).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`),
+        linkUrl: withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp"),
+      });
     } else if (selectedRole === "multi_market_pulse") {
       const board = await getLiveMultiAssetBoard().catch(() => []);
       const hourBucket = new Date().toISOString().slice(0, 13);
@@ -1817,8 +1978,15 @@ export class BroadcastController {
       });
       htmlBody = formattedPulse.html;
       telegramButtons = formattedPulse.buttons;
-      linkedinText = `IFXTrades Cross-Asset Desk Tape (${activeSessionLabel}): Tracking FX Majors, XAUUSD & BTCUSD/ETHUSD at ${withSocialUtm("https://www.ifxtrades.com/intelligence", "linkedin")}`;
-      whatsappText = `*Cross-Asset Desk Tape*\n${board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | ")}\n${withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp")}`;
+      linkedinText = unslopSocialCopy(
+        `Session liquidity snapshot (${activeSessionLabel}):\n\n${board.slice(0, 4).map((s) => `• ${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join("\n")}\n\nComparing current spread depth against 20-period ATR before scaling intraday size.\n\nhttps://www.ifxtrades.com/intelligence\n#FXMarkets #Gold #Crypto #ExecutionQuality`
+      );
+      whatsappText = buildHumanWhatsAppUpdate({
+        topic: `${activeSessionLabel} tape check`,
+        summary: board.slice(0, 4).map((s) => `${s.symbol}: ${s.price} (${s.changePct >= 0 ? "+" : ""}${s.changePct.toFixed(2)}%)`).join(" | "),
+        questionPrompt: "Which pair looks cleanest heading into the next overlap?",
+        linkUrl: withSocialUtm("https://www.ifxtrades.com/intelligence", "whatsapp"),
+      });
     } else if (selectedRole === "commercial_desk_director") {
       const halfDayBucket = `${todayKey}:${new Date().getUTCHours() < 12 ? "AM" : "PM"}:${promo.id}`;
       dedupKey = `promo:${halfDayBucket}`;
@@ -1836,8 +2004,13 @@ export class BroadcastController {
       });
       htmlBody = formattedPromo.html;
       telegramButtons = formattedPromo.buttons;
-      linkedinText = `${headline} — ${promo.hookLine} ${promo.ctaUrl}`;
-      whatsappText = `*${headline}*\n${promo.hookLine}\n${promo.ctaUrl}`;
+      linkedinText = unslopSocialCopy(`${headline}\n\n${promo.hookLine}\n\n${promo.ctaUrl}\n#TradingSystems #RiskManagement #FinTech`);
+      whatsappText = buildHumanWhatsAppUpdate({
+        topic: headline,
+        summary: promo.hookLine,
+        keyNumbers: promo.bullets.slice(0, 2),
+        linkUrl: withSocialUtm(promo.ctaUrl.split("?")[0], "whatsapp"),
+      });
     } else {
       const topWire = cleanWire[0];
       if (topWire) {
@@ -1893,8 +2066,13 @@ export class BroadcastController {
           topWire.category,
           headline
         );
-        linkedinText = `${headline}\n\n${briefSummary}\n\nRead briefing: ${articleBaseUrl}`;
-        whatsappText = `*${assetScope} [${impactTag}]: ${headline}*\n\n${briefSummary}\n\nFull Brief: ${waUrl}`;
+        linkedinText = unslopSocialCopy(`${headline}\n\n${briefSummary}\n\n${articleBaseUrl}\n#Macroeconomics #FXTrading #Gold`);
+        whatsappText = buildHumanWhatsAppUpdate({
+          topic: `${assetScope}: ${headline}`,
+          summary: briefSummary,
+          keyNumbers: rawTakeaways,
+          linkUrl: waUrl,
+        });
       } else {
         const brief = await generateHumanDeskBrief("Forex Majors, XAUUSD Gold & Crypto BTC/ETH Market Briefing");
         dedupKey = `brief:${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 90))}`;
@@ -1963,7 +2141,15 @@ export class BroadcastController {
     }
 
     let linkedinResult: Record<string, unknown> | undefined;
-    if (process.env.LINKEDIN_ACCESS_TOKEN && selectedRole !== "commercial_desk_director") {
+    const hasLinkedInTransport = Boolean(
+      (process.env.LINKEDIN_ACCESS_TOKEN || "").trim() || (process.env.POSTIZ_WEBHOOK_URL || "").trim()
+    );
+    const shouldPublishLinkedIn =
+      hasLinkedInTransport &&
+      (selectedRole === "linkedin_thought_leader" ||
+        (selectedRole !== "growth_poll_strategist" &&
+          socialMemory.filter((m) => String(m.sent_at || "").startsWith(todayKey) && m.role === "linkedin_thought_leader").length < 2));
+    if (shouldPublishLinkedIn) {
       linkedinResult = await publishToLinkedIn(linkedinText);
     }
 
@@ -2036,6 +2222,10 @@ export class BroadcastController {
       asset_scope: assetScope,
       headline,
       telegram_html: htmlBody,
+      whatsapp_text: whatsappText,
+      linkedin_text: linkedinText,
+      whatsapp_direct_link: `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappText)}`,
+      linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(linkedinText)}`,
       dispatched: Boolean(tgResult.sent),
       skipped_duplicate: false,
       telegram: tgResult,
@@ -2061,6 +2251,7 @@ export class BroadcastController {
         "multi_market_pulse",
         "commercial_desk_director",
         "growth_poll_strategist",
+        "linkedin_thought_leader",
       ];
       const role: TelegramTeamRole = allowedRoles.includes(rawRole as TelegramTeamRole)
         ? (rawRole as TelegramTeamRole)
@@ -2139,6 +2330,7 @@ export class BroadcastController {
         "multi_market_pulse",
         "commercial_desk_director",
         "growth_poll_strategist",
+        "linkedin_thought_leader",
       ].includes(rawRole)
         ? (rawRole as TelegramTeamRole)
         : "auto";
@@ -2185,6 +2377,109 @@ export class BroadcastController {
       });
     } catch (err: any) {
       res.status(500).json({ success: false, data: null, error: err?.message || "Auto broadcaster error", meta: {} });
+    }
+  }
+
+  /**
+   * POST /api/broadcast/linkedin/generate
+   * Generates a peer-benchmarked, unslop LinkedIn research & thought-leadership post.
+   */
+  static async generateLinkedInDraft(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const rawPillar = String(req.body?.pillar || "").trim();
+      const validPillars: LinkedInContentPillar[] = [
+        "macro_regime",
+        "quant_risk_math",
+        "execution_telemetry",
+        "algo_engineering",
+        "b2b_fintech_growth",
+      ];
+      const pillar = validPillars.includes(rawPillar as LinkedInContentPillar)
+        ? (rawPillar as LinkedInContentPillar)
+        : undefined;
+      const topicHint = typeof req.body?.topic === "string" ? req.body.topic.trim() : undefined;
+
+      const draft = await generateLinkedInResearchPost({ pillar, topicHint });
+      res.status(200).json({
+        success: true,
+        data: {
+          ...draft,
+          linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(draft.post_text)}`,
+        },
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed to research LinkedIn draft",
+        meta: {},
+      });
+    }
+  }
+
+  /**
+   * POST /api/broadcast/linkedin/publish
+   * Publishes an unslop LinkedIn post via LinkedIn REST API or Postiz webhook and logs telemetry.
+   */
+  static async publishLinkedInPost(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const rawText = String(req.body?.post_text || req.body?.commentary || "").trim();
+      const headline = sanitizeEditorialText(String(req.body?.headline || rawText.split("\n")[0] || "Quantitative Research Note"), 140);
+      const pillar = String(req.body?.pillar || "macro_regime").trim();
+
+      if (rawText.length < 40) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "post_text must be at least 40 characters.",
+          meta: {},
+        });
+        return;
+      }
+
+      const cleanText = unslopSocialCopy(rawText);
+      const publishRes = await publishToLinkedIn(cleanText);
+
+      await appendSocialDispatchRecord({
+        id: `li_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`,
+        campaign_tag: `linkedin_${pillar}`,
+        dedup_key: `linkedin:${new Date().toISOString().slice(0, 10)}:${pillar}:${Date.now()}`,
+        headline,
+        excerpt: cleanText.slice(0, 220),
+        role: "linkedin_thought_leader",
+        asset_scope: pillar.toUpperCase(),
+        hook_style: "direct_utility",
+        promo_id: null,
+        telegram_sent: false,
+        telegram_message_id: null,
+        whatsapp_sent: false,
+        member_count_snapshot: null,
+        escalated: false,
+        sent_at: new Date().toISOString(),
+      }).catch(() => null);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          ...publishRes,
+          headline,
+          post_text: cleanText,
+          linkedin_share_link: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(cleanText)}`,
+        },
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed to publish LinkedIn post",
+        meta: {},
+      });
     }
   }
 
@@ -2555,16 +2850,29 @@ async function dispatchWhatsAppCommunity(
   headline: string,
   campaignTag: string
 ): Promise<Record<string, unknown>> {
+  const safeText = sanitizeWhatsAppCommunityText(text);
   const webhookUrl = (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
+  const bridgeSecret = (process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
+  const groupRecipient = (
+    process.env.WHATSAPP_COMMUNITY_RECIPIENT ||
+    process.env.WHATSAPP_GROUP_ID ||
+    process.env.WHATSAPP_DEFAULT_RECIPIENT ||
+    ""
+  ).trim();
+
   if (webhookUrl) {
     try {
       const bRes = await fetch(webhookUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(bridgeSecret ? { "x-ifx-bridge-secret": bridgeSecret } : {}),
+        },
         body: JSON.stringify({
           event: "whatsapp.group.broadcast",
-          text,
-          headline,
+          text: safeText,
+          headline: sanitizeWhatsAppCommunityText(headline),
+          group_id: groupRecipient || undefined,
           campaign_tag: campaignTag,
         }),
         signal: AbortSignal.timeout(5000),
@@ -2576,10 +2884,9 @@ async function dispatchWhatsAppCommunity(
     }
   }
 
-  const cloudToken = (process.env.WHATSAPP_CLOUD_TOKEN || "").trim();
+  const cloudToken = (process.env.WHATSAPP_CLOUD_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN || "").trim();
   const phoneId = (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
-  const recipient = (process.env.WHATSAPP_COMMUNITY_RECIPIENT || "").trim();
-  if (cloudToken && phoneId && recipient) {
+  if (cloudToken && phoneId && groupRecipient) {
     try {
       const res = await fetch(`https://graph.facebook.com/v20.0/${encodeURIComponent(phoneId)}/messages`, {
         method: "POST",
@@ -2589,9 +2896,9 @@ async function dispatchWhatsAppCommunity(
         },
         body: JSON.stringify({
           messaging_product: "whatsapp",
-          to: recipient,
+          to: groupRecipient,
           type: "text",
-          text: { preview_url: true, body: text.slice(0, 4000) },
+          text: { preview_url: true, body: safeText.slice(0, 4000) },
         }),
         signal: AbortSignal.timeout(6000),
       });
@@ -2602,5 +2909,30 @@ async function dispatchWhatsAppCommunity(
     }
   }
 
-  return { sent: false, mode: "not_configured" };
+  const n8nWebhook = (process.env.N8N_WEBHOOK_URL || "").trim();
+  if (n8nWebhook) {
+    try {
+      const nRes = await fetch(n8nWebhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          event: "whatsapp.community.dispatch",
+          text: safeText,
+          headline: sanitizeWhatsAppCommunityText(headline),
+          campaign_tag: campaignTag,
+          timestamp: new Date().toISOString(),
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      return { sent: nRes.ok, mode: "n8n_relay", status: nRes.status };
+    } catch (e: any) {
+      return { sent: false, mode: "n8n_relay", error: e?.message };
+    }
+  }
+
+  return {
+    sent: false,
+    mode: "1_click_ready",
+    direct_link: `https://api.whatsapp.com/send?text=${encodeURIComponent(safeText)}`,
+  };
 }

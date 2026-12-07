@@ -173,7 +173,7 @@ export function formatNewsWireTelegramHtml(input: {
     expandLines.length > 0 ? `` : "",
     expandLines.length > 0 ? `<blockquote expandable>${expandLines.join("\n")}</blockquote>` : "",
     ``,
-    `<i>IFXTrades Macro Wire · Verified desk analysis · Tap below for full levels &amp; chart</i>`,
+    `<i>Full scenario levels &amp; chart breakdown below.</i>`,
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
 
   return {
@@ -212,7 +212,7 @@ export function formatSessionForecastTelegramHtml(input: {
     input.scenarioWatch ? `` : "",
     input.scenarioWatch ? `<blockquote expandable><b>Session Scenarios &amp; Risk Levels</b>\n${escapeTgHtml(input.scenarioWatch)}</blockquote>` : "",
     ``,
-    `<i>IFX Quantitative Research · Informational only, manage sizing strictly.</i>`,
+    `<i>Informational analysis only · Size against current volatility.</i>`,
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
 
   return {
@@ -244,7 +244,7 @@ export function formatCalendarAlertTelegramHtml(input: {
     ``,
     `<blockquote>Liquidity thins across <b>XAUUSD</b>, <b>${escapeTgHtml(input.currency)} crosses</b>, and <b>BTCUSD</b> inside the release window. Check prop-firm news rules and widen stop buffers before committing size.</blockquote>`,
     ``,
-    `<i>IFX Risk Officer · Stay disciplined around Tier-1 prints.</i>`,
+    `<i>Verify stop buffers and margin headroom before high-impact prints.</i>`,
   ];
 
   return {
@@ -284,7 +284,7 @@ export function formatCrossAssetPulseTelegramHtml(input: {
     ``,
     `<blockquote expandable><b>Execution Hygiene Checklist</b>\n• Verify spread width vs. 20-period ATR before market orders\n• Log entry reason, stop distance, and post-session slippage in Tradebook</blockquote>`,
     ``,
-    `<i>IFXTrades Multi-Asset Desk · Tap below for live charts &amp; tradebook sync</i>`,
+    `<i>Check 20-period ATR against live spread before committing size.</i>`,
   ];
 
   return {
@@ -315,7 +315,7 @@ export function formatCommercialSpotlightTelegramHtml(input: {
     ``,
     `<blockquote expandable>${input.bullets.map((b) => `• ${escapeTgHtml(b)}`).join("\n")}</blockquote>`,
     ``,
-    `<i>IFXTrades (Est. 2018) · Transparent trading software &amp; risk tooling. Non-custodial.</i>`,
+    `<i>White-box software tooling · Non-custodial &amp; user-controlled.</i>`,
   ];
 
   const row: TelegramInlineButton[] = [{ text: input.ctaText, url: input.ctaUrl }];
