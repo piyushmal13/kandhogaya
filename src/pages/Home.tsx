@@ -908,27 +908,24 @@ export const Home: React.FC = () => {
         )}
 
         {/* =====================================================================
-            SECTION 3B: COMPACT 3D PRODUCT SHOWCASE + SITELINK DESK DIRECTORY
+            SECTION 3B: STUDIO 3D PRODUCT SHOWCASE + SITELINK DESK DIRECTORY
            ===================================================================== */}
         <section
           aria-label="IFXTrades Pocket Terminal & Platform Directory"
-          className="border-b border-white/[0.08] bg-transparent px-4 py-12 sm:px-8 lg:px-10"
+          className="border-b border-white/[0.08] bg-transparent px-4 py-14 sm:px-8 lg:px-10"
         >
-          <div className="mx-auto grid max-w-[1440px] items-center gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-            <div className="space-y-5">
-              <div className="space-y-2.5">
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#7A5404]">
-                  IFXTrades · Pocket Institutional Product Suite
-                </p>
-                <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#F8FAFC] sm:text-3xl">
-                  Tradebook Pro, live macro scenarios &amp; pre-news protection in your pocket
+          <div className="mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-[1.18fr_0.82fr]">
+            <div className="space-y-6">
+              <div className="space-y-3">
+                <h2 className="text-2xl font-bold tracking-[-0.02em] text-[#F8FAFC] sm:text-3xl">
+                  Tradebook Pro, live macro scenarios &amp; pre-news risk control in your pocket
                 </h2>
                 <p className="max-w-xl text-sm leading-relaxed text-[#D1D5DB]">
-                  Carry verified MT5 trade analytics, AI execution debriefs, high-impact CPI/FOMC risk warnings, and breaking macro wire photography across desktop and mobile without platform bloat.
+                  Sync MT5 executions without sharing passwords, guard funded challenges below 4.5% drawdown, and track breaking FX and XAUUSD desk headlines across desktop and mobile.
                 </p>
               </div>
 
-              <nav aria-label="Core IFXTrades Platform Directory" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <nav aria-label="Core IFXTrades Platform Directory" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
                   { title: "Tradebook Pro", desc: "MT5 investor-sync journal & drawdown alerts", to: "/journal" },
                   { title: "Market Intelligence", desc: "Live Gold, G10 FX & central bank wire", to: "/intelligence" },
@@ -956,15 +953,12 @@ export const Home: React.FC = () => {
               </nav>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-3xl border border-white/[0.08] bg-[#0B101B]/60 p-5 sm:p-6 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-white/80">
+            <div className="flex flex-col items-center justify-center">
               <IphoneShowcase3D
                 initialTab="news"
                 newsItems={newsPreview}
                 calendarEvents={calendarPreview}
               />
-              <div className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-[#9CA3AF]">
-                Titanium Pocket Preview · Toggle News / Tradebook
-              </div>
             </div>
           </div>
         </section>
