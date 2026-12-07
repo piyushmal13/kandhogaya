@@ -6,6 +6,7 @@ import { generateHumanDeskBrief } from "../services/humanDeskBrain";
 import { verifyCrmEndpointAccess } from "../utils/crmAccess";
 import { ensureOffloadSchema, getOffloadClient } from "../../src/lib/db/client";
 import { refreshFreeNewsWire, readWireArchiveItems } from "../services/freeNewsWireService";
+import { ensureRichBriefingForWireItem } from "../services/seoEditorialService";
 import { getLiveEconomicCalendar } from "../services/liveCalendarService";
 import { getLiveMultiAssetBoard } from "../services/liveOhlcvService";
 import { containsForbiddenBranding, sanitizeEditorialText } from "../services/validationPipeline";
@@ -1317,24 +1318,32 @@ export class BroadcastController {
         }
       }
 
-      const combinedLogs =
-        socialMemory.length > 0
-          ? socialMemory.slice(0, 30).map((m) => ({
-              dedup_key: m.dedup_key,
-              role: m.role,
-              asset_scope: m.asset_scope,
-              headline: m.headline,
-              message_id: m.telegram_message_id,
-              status: m.telegram_sent || m.whatsapp_sent ? "sent" : "staged",
-              sent_at: m.sent_at,
-              views: m.views,
-              clicks: m.clicks,
-              quality_score: m.quality_score,
-              hook_style: m.hook_style,
-              escalated: m.escalated,
-              whatsapp_sent: m.whatsapp_sent,
-            }))
-          : tursoLogs;
+      const mergedMap = new Map<string, any>();
+      for (const m of socialMemory) {
+        if (!m.dedup_key) continue;
+        mergedMap.set(m.dedup_key, {
+          dedup_key: m.dedup_key,
+          role: m.role,
+          asset_scope: m.asset_scope,
+          headline: m.headline,
+          message_id: m.telegram_message_id,
+          status: m.telegram_sent || m.whatsapp_sent ? "sent" : "staged",
+          sent_at: m.sent_at,
+          views: m.views,
+          clicks: m.clicks,
+          quality_score: m.quality_score,
+          hook_style: m.hook_style,
+          escalated: m.escalated,
+          whatsapp_sent: m.whatsapp_sent,
+        });
+      }
+      for (const row of tursoLogs) {
+        if (!row.dedup_key || mergedMap.has(row.dedup_key)) continue;
+        mergedMap.set(row.dedup_key, row);
+      }
+      const combinedLogs = Array.from(mergedMap.values())
+        .sort((a, b) => Date.parse(b.sent_at || "") - Date.parse(a.sent_at || ""))
+        .slice(0, 30);
 
       res.status(200).json({
         success: true,
@@ -1626,6 +1635,76 @@ export class BroadcastController {
         secondaryUrl: withSocialUtm("https://www.ifxtrades.com/webinars", "telegram"),
       },
     ];
+
+    if (supabase) {
+      try {
+        const [{ data: upcomingWebinars }, { data: activeSponsors }] = await Promise.all([
+          supabase
+            .from("webinars")
+            .select("id, title, summary, sponsor_broker_name, sponsor_brand_name, scheduled_at, status")
+            .in("status", ["upcoming", "live", "published"])
+            .order("scheduled_at", { ascending: true })
+            .limit(1),
+          supabase
+            .from("banners")
+            .select("id, title, description, link_url, metadata")
+            .eq("is_active", true)
+            .order("priority", { ascending: false })
+            .limit(1),
+        ]);
+
+        const liveW = Array.isArray(upcomingWebinars) ? upcomingWebinars[0] : null;
+        if (liveW && liveW.id && liveW.title && !containsForbiddenBranding(String(liveW.title))) {
+          const sponsorTag = liveW.sponsor_brand_name || liveW.sponsor_broker_name;
+          promoPool.unshift({
+            id: `webinar_${String(liveW.id).slice(0, 12)}`,
+            tag: liveW.status === "live" ? "LIVE SESSION NOW" : "UPCOMING WEBINAR",
+            headline: sanitizeEditorialText(String(liveW.title), 110),
+            hookLine: sanitizeEditorialText(
+              String(liveW.summary || "Live institutional market structure breakdown, central bank yields, and Q&A workshop."),
+              220
+            ),
+            bullets: [
+              sponsorTag ? `Co-hosted with ${String(sponsorTag)} (Vetted Institutional Sponsor)` : "Live Macro & Liquidity Walkthrough",
+              "Real-time scenario levels across Gold (XAUUSD) & G10 FX Majors",
+              "Free trader seat + post-session replay access",
+            ],
+            ctaText: liveW.status === "live" ? "Join Live Stream" : "Reserve Free Seat",
+            ctaUrl: withSocialUtm(`https://www.ifxtrades.com/webinars/${encodeURIComponent(String(liveW.id))}`, "telegram"),
+            secondaryText: "Open Free Courses",
+            secondaryUrl: withSocialUtm("https://www.ifxtrades.com/academy", "telegram"),
+          });
+        }
+
+        const sp = Array.isArray(activeSponsors) ? activeSponsors[0] : null;
+        if (sp && sp.title && sp.link_url && !containsForbiddenBranding(String(sp.title))) {
+          const spHref = /^https?:\/\//i.test(String(sp.link_url))
+            ? String(sp.link_url)
+            : `https://www.ifxtrades.com${String(sp.link_url).startsWith("/") ? "" : "/"}${String(sp.link_url)}`;
+          promoPool.push({
+            id: `sponsor_${String(sp.id).slice(0, 12)}`,
+            tag: "PARTNER SPOTLIGHT",
+            headline: sanitizeEditorialText(String(sp.title), 110),
+            hookLine: sanitizeEditorialText(
+              String(sp.description || "Compare Tier-1 regulated ECN spreads, institutional execution desks, and volume rebates."),
+              220
+            ),
+            bullets: [
+              "Vetted Tier-1 regulated broker counterparty infrastructure",
+              "Zero signal selling or custodial risk — direct broker execution",
+              "Transparent spread & swap comparison across FX and Metals",
+            ],
+            ctaText: "View Partner Conditions",
+            ctaUrl: withSocialUtm(spHref, "telegram"),
+            secondaryText: "Compare Brokers",
+            secondaryUrl: withSocialUtm("https://www.ifxtrades.com/brokers", "telegram"),
+          });
+        }
+      } catch {
+        // Non-blocking CRM promo hydration
+      }
+    }
+
     const promo = promoPool[Math.floor(Date.now() / (1000 * 60 * 30)) % promoPool.length];
 
     let dedupKey = `${selectedRole}:${todayKey}:${Math.floor(Date.now() / (1000 * 60 * 60))}`;
@@ -1749,37 +1828,52 @@ export class BroadcastController {
       if (topWire) {
         dedupKey = `wire:${topWire.id}`;
         assetScope = topWire.primary_symbol || "MACRO";
-        const rawWireTitle = toSingleLineSeriousHeadline(topWire.headline, 110);
+        const persistedSeoDoc = await Promise.race([
+          ensureRichBriefingForWireItem(topWire).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+        ]);
+
+        const rawWireTitle = toSingleLineSeriousHeadline(persistedSeoDoc?.title || topWire.headline, 110);
         headline = applyHumanizerPass(rawWireTitle).cleanedText || rawWireTitle;
         const impactTag = (topWire.impact || "high").toUpperCase();
-        const rawBriefSummary = sanitizeEditorialText(
-          topWire.summary && topWire.summary.trim().length > 32
-            ? topWire.summary
-            : `${topWire.headline}. Desk tracking liquidity sensitivity and yield spillover across ${assetScope}.`,
-          320
-        );
+        const candidateSummary =
+          persistedSeoDoc?.summary &&
+          persistedSeoDoc.summary.trim().length > 42 &&
+          persistedSeoDoc.summary.trim().toLowerCase() !== headline.trim().toLowerCase()
+            ? persistedSeoDoc.summary
+            : topWire.summary &&
+                topWire.summary.trim().length > 42 &&
+                topWire.summary.trim().toLowerCase() !== topWire.headline.trim().toLowerCase()
+              ? topWire.summary
+              : `${topWire.headline}. Desk monitors ${assetScope} liquidity sensitivity, spread depth, and yield spillover ahead of active session overlap.`;
+        const rawBriefSummary = sanitizeEditorialText(candidateSummary, 320);
         const briefSummary = applyHumanizerPass(rawBriefSummary).cleanedText || rawBriefSummary;
-        const articleBaseUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(topWire.id)}`;
+        const stableArticleKey = persistedSeoDoc?.slug || topWire.id;
+        const articleBaseUrl = `https://www.ifxtrades.com/intelligence/${encodeURIComponent(stableArticleKey)}`;
         const tgUrl = withSocialUtm(articleBaseUrl, "telegram");
         const waUrl = withSocialUtm(articleBaseUrl, "whatsapp");
         const calUrl = withSocialUtm("https://www.ifxtrades.com/calendar", "telegram");
+
+        const rawTakeaways = (topWire.paragraphs || [])
+          .map((p) => sanitizeEditorialText(p, 140))
+          .filter((p) => p.length > 35 && !p.startsWith(briefSummary.slice(0, 30)) && p.toLowerCase() !== headline.toLowerCase())
+          .slice(0, 2);
 
         const formattedWire = formatNewsWireTelegramHtml({
           assetScope,
           impact: impactTag,
           headline,
           summary: briefSummary,
-          takeaways: (topWire.paragraphs || [])
-            .map((p) => sanitizeEditorialText(p, 140))
-            .filter((p) => p.length > 35 && !p.startsWith(briefSummary.slice(0, 30)))
-            .slice(0, 2),
-          riskBuffer: `Check ${assetScope} spread width around active session overlap before sizing.`,
+          takeaways: rawTakeaways.length > 0
+            ? rawTakeaways
+            : [`Watch ${assetScope} spread width and ATR stop buffers around active session windows.`],
+          riskBuffer: `Verify prop-firm daily drawdown limits (<4.5%) before opening size into volatile prints.`,
           articleUrl: tgUrl,
           calendarUrl: calUrl,
         });
         htmlBody = formattedWire.html;
         telegramButtons = formattedWire.buttons;
-        telegramPhotoUrl = impactTag === "HIGH" ? resolvePublicTelegramPhotoUrl(topWire.image_url, topWire.category) : undefined;
+        telegramPhotoUrl = impactTag === "HIGH" ? resolvePublicTelegramPhotoUrl(persistedSeoDoc?.image_url || topWire.image_url, topWire.category) : undefined;
         linkedinText = `${headline}\n\n${briefSummary}\n\nRead briefing: ${articleBaseUrl}`;
         whatsappText = `*${assetScope} [${impactTag}]: ${headline}*\n\n${briefSummary}\n\nFull Brief: ${waUrl}`;
       } else {
@@ -2328,18 +2422,35 @@ function buildPromoTelegramPayload(promo: ScheduledTelegramPromo): {
   const safeHref = promo.link_url.includes("t.me/")
     ? promo.link_url
     : attachUtm(promo.link_url, "custom_promo", "community");
+  const lines = promo.body
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const lead = lines[0] || promo.body;
+  const extraBullets = lines.slice(1);
   const html = sanitizeTelegramHtml(
     [
-      `📌 <b>${escapeTgHtml(promo.headline)}</b>`,
+      `🏛️ <b>IFXTRADES PARTNER DESK · ${escapeTgHtml(promo.headline)}</b>`,
       ``,
-      escapeTgHtml(promo.body),
+      escapeTgHtml(lead),
+      extraBullets.length > 0 ? `` : "",
+      extraBullets.length > 0
+        ? `<blockquote expandable>${extraBullets.map((b) => `• ${escapeTgHtml(b.replace(/^[-•*]\s*/, ""))}`).join("\n")}</blockquote>`
+        : "",
       ``,
-      `<i>IFXTrades Official Community Desk</i>`,
-    ].join("\n")
+      `<i>IFXTrades (Est. 2018) · Official Desk Notice · Non-custodial research &amp; software.</i>`,
+    ]
+      .filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""))
+      .join("\n")
   );
   return {
     html,
-    buttons: [[{ text: promo.cta_label || "Open Link", url: safeHref }]],
+    buttons: [
+      [
+        { text: promo.cta_label || "Open Link", url: safeHref },
+        { text: "Macro Desk", url: attachUtm("https://www.ifxtrades.com/intelligence", "promo_desk", "community") },
+      ],
+    ],
   };
 }
 

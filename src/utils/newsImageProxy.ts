@@ -63,20 +63,36 @@ export function proxyNewsImage(
     return category || seedHeadline ? getCategoryCoverImage(category, seedHeadline) : "";
   }
 
-  // Unwrap already-proxied URLs so trusted CDNs load directly & failed proxies receive category fallback context
+  // Unwrap already-proxied URLs (both relative & absolute api.ifxtrades.com) so we never double-proxy
   let working = trimmed;
-  if (working.startsWith("/api/img-proxy")) {
-    try {
-      const proxyUrl = new URL(working, "https://api.ifxtrades.com");
-      const inner = proxyUrl.searchParams.get("url");
-      if (inner && /^https:\/\//i.test(inner)) {
-        working = inner;
-      } else {
+  for (let hop = 0; hop < 3; hop += 1) {
+    if (working.startsWith("/api/img-proxy")) {
+      try {
+        const proxyUrl = new URL(working, "https://api.ifxtrades.com");
+        const inner = proxyUrl.searchParams.get("url");
+        if (inner && /^https?:\/\//i.test(inner)) {
+          working = inner;
+          continue;
+        }
+        return resolveApiUrl(working);
+      } catch {
         return resolveApiUrl(working);
       }
-    } catch {
-      return resolveApiUrl(working);
     }
+    if (/^https?:\/\/[^/]+\/api\/img-proxy/i.test(working)) {
+      try {
+        const proxyUrl = new URL(working);
+        const inner = proxyUrl.searchParams.get("url");
+        if (inner && /^https?:\/\//i.test(inner)) {
+          working = inner;
+          continue;
+        }
+        return working;
+      } catch {
+        return working;
+      }
+    }
+    break;
   }
   if (working.startsWith("/") || working.startsWith("data:image/")) {
     return working;

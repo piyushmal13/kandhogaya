@@ -959,52 +959,65 @@ export async function getSeoNewsArticleBySlugOrWireId(
     }
   }
 
-  try {
-    const { data } = await supabaseAdmin
-      .from("content_posts")
-      .select("*")
-      .eq("slug", clean)
-      .eq("status", "published")
-      .maybeSingle();
-    if (data && data.title) {
-      const meta = (data.metadata || {}) as Record<string, any>;
-      const title = stripPublicAttribution(stripForbiddenTerms(String(data.title)));
-      const category = String(data.category || "macro");
-      const rawContent = stripMarkdownFaqHeading(
-        stripPublicAttribution(stripForbiddenTerms(String(data.content || "")))
-      );
-      const rawFaqs = Array.isArray(meta.faqs) ? (meta.faqs as SeoFaqItem[]) : [];
-      const cleanFaqs = hasGenericBoilerplateFaqs(rawFaqs) ? [] : rawFaqs;
-      const featuredImg = data.featured_image ? String(data.featured_image) : "";
-      return {
-        id: String(data.id || clean),
-        slug: String(data.slug || clean),
-        source_wire_id: meta.source_wire_id || null,
-        title,
-        summary: stripPublicAttribution(
-          stripForbiddenTerms(String(meta.bold_headline || rawContent.slice(0, 180)))
-        ),
-        category,
-        primary_symbol: String(meta.primary_symbol || "XAUUSD"),
-        impact: (meta.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW",
-        bias: (meta.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL",
-        image_url:
-          featuredImg && !featuredImg.startsWith("/api/og/blog")
-            ? featuredImg
-            : getDeterministicCategoryWebp(category, title),
-        source_name: "IFXTrades Market Desk",
-        source_url: null,
-        markdown_body: rawContent,
-        faqs: cleanFaqs,
-        keywords: [],
-        quality_score: Number(meta.quality_score || 80),
-        word_count: Number(meta.word_count || countWords(rawContent)),
-        status: "published",
-        published_at: String(data.published_at || data.created_at || new Date().toISOString()),
-      };
+  if (supabaseAdmin) {
+    try {
+      const { data: bySlug } = await supabaseAdmin
+        .from("content_posts")
+        .select("*")
+        .eq("slug", clean)
+        .eq("status", "published")
+        .maybeSingle();
+      let data = bySlug;
+      if (!data && clean.startsWith("wire_")) {
+        const { data: byWire } = await supabaseAdmin
+          .from("content_posts")
+          .select("*")
+          .filter("metadata->>source_wire_id", "eq", clean)
+          .eq("status", "published")
+          .limit(1)
+          .maybeSingle();
+        data = byWire;
+      }
+      if (data && data.title) {
+        const meta = (data.metadata || {}) as Record<string, any>;
+        const title = stripPublicAttribution(stripForbiddenTerms(String(data.title)));
+        const category = String(data.category || "macro");
+        const rawContent = stripMarkdownFaqHeading(
+          stripPublicAttribution(stripForbiddenTerms(String(data.content || "")))
+        );
+        const rawFaqs = Array.isArray(meta.faqs) ? (meta.faqs as SeoFaqItem[]) : [];
+        const cleanFaqs = hasGenericBoilerplateFaqs(rawFaqs) ? [] : rawFaqs;
+        const featuredImg = data.featured_image ? String(data.featured_image) : "";
+        return {
+          id: String(data.id || clean),
+          slug: String(data.slug || clean),
+          source_wire_id: meta.source_wire_id || null,
+          title,
+          summary: stripPublicAttribution(
+            stripForbiddenTerms(String(meta.summary || meta.bold_headline || rawContent.slice(0, 200)))
+          ),
+          category,
+          primary_symbol: String(meta.primary_symbol || "XAUUSD"),
+          impact: (meta.impact || "HIGH") as "HIGH" | "MEDIUM" | "LOW",
+          bias: (meta.bias || "NEUTRAL") as "BULLISH" | "BEARISH" | "NEUTRAL",
+          image_url:
+            featuredImg && !featuredImg.startsWith("/api/og/blog")
+              ? featuredImg
+              : getDeterministicCategoryWebp(category, title),
+          source_name: "IFXTrades Market Desk",
+          source_url: null,
+          markdown_body: rawContent,
+          faqs: cleanFaqs,
+          keywords: Array.isArray(meta.keywords) ? (meta.keywords as string[]) : [],
+          quality_score: Number(meta.quality_score || 80),
+          word_count: Number(meta.word_count || countWords(rawContent)),
+          status: "published",
+          published_at: String(data.published_at || data.created_at || new Date().toISOString()),
+        };
+      }
+    } catch {
+      // non-fatal
     }
-  } catch {
-    // non-fatal
   }
 
   return null;
@@ -1237,9 +1250,9 @@ export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<Seo
     published_at: enrichedWire.published_at || new Date().toISOString(),
   };
 
-  void ensureSeoNewsSchema()
-    .then(async (client) => {
-      if (!client) return;
+  try {
+    const client = await ensureSeoNewsSchema();
+    if (client) {
       await client.execute({
         sql: `INSERT OR REPLACE INTO seo_news_articles (
           id, slug, source_wire_id, title, summary, category, primary_symbol,
@@ -1268,8 +1281,42 @@ export async function ensureRichBriefingForWireItem(wire: WireItem): Promise<Seo
           record.published_at,
         ],
       });
-    })
-    .catch(() => {});
+    }
+  } catch {
+    // non-blocking Turso mirror
+  }
+
+  // Mirror to Supabase content_posts so clicked Telegram/Google links persist even across stateless restarts
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin.from("content_posts").upsert(
+        {
+          slug: record.slug,
+          title: record.title,
+          category: record.category,
+          content: record.markdown_body,
+          featured_image: record.image_url,
+          status: "published",
+          published_at: record.published_at,
+          metadata: {
+            source_wire_id: record.source_wire_id,
+            primary_symbol: record.primary_symbol,
+            impact: record.impact,
+            bias: record.bias,
+            summary: record.summary,
+            faqs: record.faqs,
+            keywords: record.keywords,
+            word_count: record.word_count,
+            quality_score: record.quality_score,
+            seo_news_mirror: true,
+          },
+        },
+        { onConflict: "slug" }
+      );
+    } catch {
+      // non-blocking Supabase mirror
+    }
+  }
 
   return record;
 }

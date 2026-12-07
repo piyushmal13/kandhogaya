@@ -173,7 +173,7 @@ export function formatNewsWireTelegramHtml(input: {
     expandLines.length > 0 ? `` : "",
     expandLines.length > 0 ? `<blockquote expandable>${expandLines.join("\n")}</blockquote>` : "",
     ``,
-    `<i>IFXTrades Macro Wire · <a href="${input.articleUrl}">Read scenario levels</a> | Zero investment advice</i>`,
+    `<i>IFXTrades Macro Wire · Verified desk analysis · Tap below for full levels &amp; chart</i>`,
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
 
   return {
@@ -284,7 +284,7 @@ export function formatCrossAssetPulseTelegramHtml(input: {
     ``,
     `<blockquote expandable><b>Execution Hygiene Checklist</b>\n• Verify spread width vs. 20-period ATR before market orders\n• Log entry reason, stop distance, and post-session slippage in Tradebook</blockquote>`,
     ``,
-    `<i>IFXTrades Multi-Asset Desk · <a href="${input.intelligenceUrl}">Full Charts &amp; Catalysts</a></i>`,
+    `<i>IFXTrades Multi-Asset Desk · Tap below for live charts &amp; tradebook sync</i>`,
   ];
 
   return {
@@ -342,7 +342,7 @@ export function buildWelcomeHubPost(baseUrl = "https://www.ifxtrades.com"): {
       ``,
       `<blockquote><b>What You Receive Daily</b>\n• <b>Macro Wire Alerts</b>: Central banks, Gold (<code>XAUUSD</code>), G10 FX &amp; Crypto catalysts\n• <b>Calendar Risk Warnings</b>: <code>T-15m</code>/<code>T-45m</code> CPI, FOMC &amp; NFP countdowns\n• <b>Session Forecasts</b>: London &amp; New York liquidity structure + key invalidations\n• <b>Desk Tools</b>: Free Strategy Risk Auditor, Lot/ATR Calculators &amp; Free Track 01 Courses</blockquote>`,
       ``,
-      `<i>Non-custodial institutional research &amp; quantitative software platform. We do not sell signals or manage client funds.</i>`,
+      `<i>Non-custodial institutional research &amp; quantitative software platform. We do not sell signals or manage client funds. Share the desk link with disciplined FX, Gold &amp; Crypto traders.</i>`,
     ].join("\n")
   );
 
@@ -425,7 +425,7 @@ export function selectRotationPoll(recentKeys: Set<string>, dayBucket: string): 
 }
 
 export async function dispatchRichTelegram(opts: RichTelegramDispatchOptions): Promise<TelegramDispatchOutcome> {
-  const { botToken, chatId, disableWebPagePreview = false, disableNotification = false } = opts;
+  const { botToken, chatId, disableWebPagePreview = true, disableNotification = false } = opts;
   if (!botToken || !botToken.includes(":")) {
     return { sent: false, target: chatId, mode: "message", error: "TELEGRAM_BOT_TOKEN not configured" };
   }

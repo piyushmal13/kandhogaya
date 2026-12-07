@@ -37,6 +37,7 @@ export type TranslationDictionary = {
   badge_research: string;
   cta_request: string;
   cta_results: string;
+  cta_calendar: string;
   cta_explore: string;
   nav_home: string;
   nav_ecosystem: string;
@@ -75,6 +76,7 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     badge_research: "Institutional Desk Infrastructure",
     cta_request: "Unlock Tradebook Pro ($10/mo)",
     cta_results: "Macro Intelligence",
+    cta_calendar: "Economic Calendar",
     cta_explore: "Explore",
     nav_home: "Home",
     nav_ecosystem: "Ecosystem",
@@ -101,6 +103,7 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     badge_research: "بنية التحليل والتداول المؤسسي",
     cta_request: "تفعيل Tradebook Pro ($10/شهرياً)",
     cta_results: "استكشف مكتب الماكرو",
+    cta_calendar: "التقويم الاقتصادي",
     cta_explore: "استكشف",
     nav_home: "الرئيسية",
     nav_ecosystem: "النظام البيئي",
@@ -127,6 +130,7 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     badge_research: "机构宏观与量化研究台",
     cta_request: "开通 Tradebook Pro ($10/月)",
     cta_results: "探索宏观情报",
+    cta_calendar: "财经日历",
     cta_explore: "探索工具",
     nav_home: "首页",
     nav_ecosystem: "生态矩阵",
@@ -153,6 +157,7 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     badge_research: "Institutioneller Research Desk",
     cta_request: "Tradebook Pro freischalten ($10/Monat)",
     cta_results: "Makro-Desk öffnen",
+    cta_calendar: "Wirtschaftskalender",
     cta_explore: "Erkunden",
     nav_home: "Startseite",
     nav_ecosystem: "Ökosystem",
@@ -179,6 +184,7 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     badge_research: "Bureau de Recherche Quantitative",
     cta_request: "Activer Tradebook Pro ($10/mois)",
     cta_results: "Explorer le Desk Macro",
+    cta_calendar: "Calendrier économique",
     cta_explore: "Explorer",
     nav_home: "Accueil",
     nav_ecosystem: "Écosystème",
@@ -205,6 +211,7 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     badge_research: "Mesa de Análisis Cuantitativo",
     cta_request: "Activar Tradebook Pro ($10/mes)",
     cta_results: "Explorar Mesa Macro",
+    cta_calendar: "Calendario económico",
     cta_explore: "Explorar",
     nav_home: "Inicio",
     nav_ecosystem: "Ecosistema",
@@ -231,6 +238,7 @@ const translations: Record<LanguageCode, TranslationDictionary> = {
     badge_research: "संस्थागत क्वांट अनुसंधान डेस्क",
     cta_request: "Tradebook Pro अनलॉक करें ($10/माह)",
     cta_results: "मैक्रो डेस्क देखें",
+    cta_calendar: "आर्थिक कैलेंडर",
     cta_explore: "देखें",
     nav_home: "होम",
     nav_ecosystem: "इकोसिस्टम",

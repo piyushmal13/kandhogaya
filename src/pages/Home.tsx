@@ -437,7 +437,7 @@ export const Home: React.FC = () => {
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-white/15 bg-[#0B101B] px-5 text-sm font-medium text-[#F8FAFC] transition hover:border-[#D4AF37]/50 [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:hover:bg-slate-50"
                   >
                     <CalendarDays className="h-4 w-4 text-[#D4AF37]" />
-                    Economic Calendar
+                    {language === "en" ? "Economic Calendar" : t("cta_calendar")}
                   </Link>
                 </div>
 
@@ -763,10 +763,7 @@ export const Home: React.FC = () => {
                         className="relative block aspect-video w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200"
                       >
                         <img
-                          src={
-                            proxyNewsImage(leadNews.imageUrl, leadNews.category, leadNews.headline) ||
-                            getCategoryCoverImage(leadNews.category, leadNews.headline)
-                          }
+                          src={leadNews.imageUrl || getCategoryCoverImage(leadNews.category, leadNews.headline)}
                           alt={leadNews.headline}
                           loading="eager"
                           decoding="async"
@@ -819,10 +816,7 @@ export const Home: React.FC = () => {
                         className="group flex items-start gap-4 py-4 transition hover:bg-white/[0.02] [[data-theme=pearl]_&]:hover:bg-slate-50"
                       >
                         <img
-                          src={
-                            proxyNewsImage(item.imageUrl, item.category, item.headline) ||
-                            getCategoryCoverImage(item.category, item.headline)
-                          }
+                          src={item.imageUrl || getCategoryCoverImage(item.category, item.headline)}
                           alt={item.headline}
                           loading="eager"
                           decoding="async"

@@ -68,8 +68,9 @@ export const Navbar: React.FC = () => {
             alt=""
             width={36}
             height={36}
-            decoding="async"
-            className="h-9 w-9 shrink-0 rounded-lg object-contain"
+            decoding="sync"
+            fetchPriority="high"
+            className="h-9 w-9 shrink-0 rounded-lg bg-[#06080D] object-contain"
           />
           <span className="text-lg font-semibold tracking-[-0.02em] text-[#F8FAFC]">
             IFX<span className="text-[#D4AF37]">Trades</span>

@@ -182,18 +182,34 @@ function toProxiedImageUrl(rawUrl: string, category?: MacroNewsCategory): string
   let working = rawUrl.trim();
   if (!working) return "";
 
-  if (working.startsWith("/api/img-proxy")) {
-    try {
-      const proxyUrl = new URL(working, "https://www.ifxtrades.com");
-      const inner = proxyUrl.searchParams.get("url");
-      if (inner && /^https:\/\//i.test(inner)) {
-        working = inner;
-      } else {
+  for (let hop = 0; hop < 3; hop += 1) {
+    if (working.startsWith("/api/img-proxy")) {
+      try {
+        const proxyUrl = new URL(working, "https://www.ifxtrades.com");
+        const inner = proxyUrl.searchParams.get("url");
+        if (inner && /^https?:\/\//i.test(inner)) {
+          working = inner;
+          continue;
+        }
+        return working;
+      } catch {
         return working;
       }
-    } catch {
-      return working;
     }
+    if (/^https?:\/\/[^/]+\/api\/img-proxy/i.test(working)) {
+      try {
+        const proxyUrl = new URL(working);
+        const inner = proxyUrl.searchParams.get("url");
+        if (inner && /^https?:\/\//i.test(inner)) {
+          working = inner;
+          continue;
+        }
+        return working;
+      } catch {
+        return working;
+      }
+    }
+    break;
   }
 
   if (working.startsWith("/")) return working;
@@ -452,21 +468,97 @@ async function resolveImagesForPage(items: InternalDraftMacroNews[]): Promise<Ma
   return resolved;
 }
 
+function normalizeCompareKey(text: string): string {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function buildInstitutionalSummary(
+  headline: string,
+  rawSummary: string,
+  paragraphs: string[],
+  category: MacroNewsCategory,
+  primarySymbol: PrimaryMarketSymbol
+): string {
+  const headKey = normalizeCompareKey(headline);
+  const cleanSummary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(rawSummary, 650)));
+  const sumKey = normalizeCompareKey(cleanSummary);
+
+  if (cleanSummary && sumKey.length >= 42 && sumKey !== headKey && !sumKey.startsWith(headKey.slice(0, 48))) {
+    return cleanSummary;
+  }
+
+  for (const para of paragraphs) {
+    const cleanPara = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(para, 650)));
+    const pKey = normalizeCompareKey(cleanPara);
+    if (pKey.length >= 48 && pKey !== headKey && !pKey.startsWith(headKey.slice(0, 48))) {
+      return cleanPara.slice(0, 320);
+    }
+  }
+
+  const categoryLabels: Record<MacroNewsCategory, string> = {
+    gold: "precious metals & sovereign real yields",
+    majors: "G10 currency rate differentials",
+    crypto: "digital-asset spot flows & perp funding",
+    macro: "cross-asset macro liquidity & bond yields",
+    commodities: "energy supply balances & inflation pass-through",
+    indices: "equity index breadth & volatility pricing",
+    central_banks: "central bank rate-path expectations",
+    regulation: "market-structure compliance & exchange rules",
+  };
+  const theme = categoryLabels[category] || "global macro liquidity";
+  return `Desk focus tracks ${primarySymbol} order-flow sensitivity across ${theme}. Monitor session liquidity overlap and ATR stop distances before committing size around this catalyst.`;
+}
+
+function ensureSubstantialParagraphs(
+  rawParagraphs: string[],
+  summary: string,
+  headline: string,
+  primarySymbol: PrimaryMarketSymbol,
+  relatedSymbols: string[]
+): string[] {
+  const headKey = normalizeCompareKey(headline);
+  const filtered = rawParagraphs
+    .map((p) => stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(p, 2000))))
+    .filter((p) => p.length >= 25 && normalizeCompareKey(p) !== headKey);
+
+  if (filtered.length >= 2) return filtered;
+
+  const symbolsList = relatedSymbols.slice(0, 4).join(", ") || primarySymbol;
+  const out = [...filtered];
+  if (summary && normalizeCompareKey(summary) !== headKey && !out.some((p) => normalizeCompareKey(p) === normalizeCompareKey(summary))) {
+    out.unshift(summary);
+  }
+  if (out.length < 2) {
+    out.push(
+      `Primary liquidity watch spans ${symbolsList}, with intraday repricing driven by London–New York session overlap volume and top-of-book spread depth on ${primarySymbol}.`,
+      `Execution protocol: confirm current ATR stop distance, check scheduled high-impact calendar releases, and cap single-ticket risk within funded daily drawdown limits.`
+    );
+  }
+  return out;
+}
+
 function mapWireItemToDraftNews(wire: WireItem): InternalDraftMacroNews | null {
   const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(wire.headline, 240)));
-  const summary =
-    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(wire.summary, 650))) || headline;
-  if (!headline || !isMarketRelevantStory(headline, summary)) {
+  if (!headline) return null;
+
+  const category = normalizeCategory(wire.category, headline);
+  const primarySymbol = wire.primary_symbol || inferPrimarySymbol(headline, wire.summary, wire.currency_exposure, category);
+  const rawParagraphs =
+    wire.paragraphs.length > 0
+      ? wire.paragraphs.map((p) => stripPublicSourceMarkers(stripForbiddenTerms(p))).filter(Boolean)
+      : buildParagraphsAndBody(wire.full_body, wire.summary).paragraphs;
+
+  const summary = buildInstitutionalSummary(headline, wire.summary, rawParagraphs, category, primarySymbol);
+  if (!isMarketRelevantStory(headline, summary)) {
     return null;
   }
 
-  const category = normalizeCategory(wire.category, headline);
-  const paragraphs =
-    wire.paragraphs.length > 0
-      ? wire.paragraphs.map((p) => stripPublicSourceMarkers(stripForbiddenTerms(p))).filter(Boolean)
-      : buildParagraphsAndBody(wire.full_body, summary).paragraphs;
+  const paragraphs = ensureSubstantialParagraphs(rawParagraphs, summary, headline, primarySymbol, wire.currency_exposure);
   const fullBody =
-    wire.full_body && wire.full_body.length > 0
+    wire.full_body && wire.full_body.length > 260 && normalizeCompareKey(wire.full_body) !== normalizeCompareKey(headline)
       ? stripPublicSourceMarkers(stripForbiddenTerms(wire.full_body)).slice(0, MAX_FULL_BODY_CHARS)
       : paragraphs.join("\n\n").slice(0, MAX_FULL_BODY_CHARS);
 
@@ -484,7 +576,7 @@ function mapWireItemToDraftNews(wire: WireItem): InternalDraftMacroNews | null {
     attributionNote: "",
     timestamp: wire.published_at,
     relatedSymbols: wire.currency_exposure,
-    primarySymbol: wire.primary_symbol,
+    primarySymbol,
     bias: inferBias(headline, summary),
     _dedupeUrl: wire.source_url,
     _candidateImageUrl: wire.image_url,
@@ -1112,6 +1204,55 @@ export class MacroNewsController {
             meta: { desk: "macro_news_enriched" },
           });
           return;
+        }
+      }
+
+      // 4. Recover dispatched Telegram wire headlines from social memory / notification queue so clicked Telegram links never 404
+      if (rawId.startsWith("wire_")) {
+        try {
+          const { readSocialMemory } = await import("../services/socialMemoryService");
+          const mem = await readSocialMemory().catch(() => []);
+          const memMatch = mem.find((m) => m.dedup_key === `wire:${rawId}` || m.dedup_key === rawId);
+          if (memMatch && memMatch.headline) {
+            const sym = (memMatch.asset_scope || "XAUUSD").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+            const cat = /BTC|ETH|CRYPTO/i.test(`${sym} ${memMatch.headline}`)
+              ? "crypto"
+              : /XAU|GOLD/i.test(`${sym} ${memMatch.headline}`)
+                ? "gold"
+                : "macro";
+            const recoveredWire: WireItem = {
+              id: rawId,
+              headline: memMatch.headline,
+              summary: memMatch.excerpt || memMatch.headline,
+              full_body: memMatch.excerpt || memMatch.headline,
+              paragraphs: memMatch.excerpt ? [memMatch.excerpt] : [memMatch.headline],
+              category: cat,
+              currency_exposure: [sym || "USD", "XAUUSD", "EURUSD"],
+              primary_symbol: (["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD", "SPX", "WTI"].includes(sym) ? sym : "XAUUSD") as PrimaryMarketSymbol,
+              impact: "HIGH",
+              source_name: PUBLIC_DESK_ATTRIBUTION,
+              source_url: "",
+              image_url: "",
+              image_attribution: "",
+              published_at: memMatch.sent_at || new Date().toISOString(),
+            };
+            const enriched = await ensureRichBriefingForWireItem(recoveredWire).catch(() => null);
+            const draft = enriched ? mapSeoArticleToDraftNews(enriched) : mapWireItemToDraftNews(recoveredWire);
+            if (draft) {
+              const [finalItem] = await resolveImagesForPage([draft]);
+              res.setHeader("Cache-Control", "public, max-age=120, s-maxage=300");
+              res.status(200).json({
+                success: true,
+                data: finalItem,
+                news: finalItem,
+                error: null,
+                meta: { desk: "telegram_archive_recovered" },
+              });
+              return;
+            }
+          }
+        } catch {
+          // fall through to 404
         }
       }
 

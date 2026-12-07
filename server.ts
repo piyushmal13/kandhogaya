@@ -74,6 +74,7 @@ async function startServer() {
         "connect-src": [
           "'self'",
           "https://api.ifxtrades.com",
+          "wss://api.ifxtrades.com",
           "https://*.supabase.co",
           "wss://*.supabase.co",
           "https://*.google-analytics.com",

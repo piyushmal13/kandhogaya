@@ -606,24 +606,64 @@ export const NewsArticleDetail: React.FC = () => {
 
   if (!article) {
     return (
-      <div className="min-h-screen bg-[#05070B] pt-12 pb-20 text-[#F8FAFC]">
+      <div className="min-h-screen bg-[#05070B] pt-10 pb-20 text-[#F8FAFC]">
         <PageMeta
           title="Briefing Not Found | IFXTrades"
-          description="This market briefing could not be found."
+          description="This market briefing could not be found. Browse live IFXTrades Market Desk coverage."
           path={`/intelligence/${decodedId || id}`}
           robots="noindex,follow"
         />
-        <div className="mx-auto max-w-2xl px-4 text-center">
-          <h1 className="text-2xl font-bold text-[#F8FAFC]">Briefing Not Found</h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
-            This market briefing may have expired or moved. Go back to Markets to read the latest updates.
-          </p>
-          <Link
-            to="/intelligence"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#05070B] transition hover:bg-[#E6C25A]"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back to Markets
-          </Link>
+        <div className="mx-auto max-w-4xl px-4">
+          <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-[#0B101B] p-6 sm:p-8 text-center">
+            <h1 className="text-2xl font-bold text-[#F8FAFC]">Briefing Moved Off Live Tape</h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#CBD5E1]">
+              This flash headline has rotated off the short-term wire. Open the latest Market Desk briefings below or view the full Macro Intelligence terminal.
+            </p>
+            <Link
+              to="/intelligence"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-5 py-2.5 text-xs font-bold text-[#05070B] transition hover:bg-[#E6C25A]"
+            >
+              <ArrowLeft className="h-4 w-4 text-[#05070B]" /> Back to Markets
+            </Link>
+          </div>
+
+          {relatedStories.length > 0 && (
+            <section className="mt-8 space-y-4">
+              <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-[#D4AF37]">
+                Latest Live Desk Briefings
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {relatedStories.map((story) => (
+                  <Link
+                    key={story.id}
+                    to={`/intelligence/${encodeURIComponent(story.seoSlug || story.id)}`}
+                    state={{ article: story }}
+                    className="group overflow-hidden rounded-2xl border border-white/10 bg-[#0B101B] transition hover:border-[#D4AF37]/50"
+                  >
+                    <div className="aspect-video w-full overflow-hidden bg-[#05070B]">
+                      <img
+                        src={story.imageUrl}
+                        alt={story.headline}
+                        loading="eager"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-4 space-y-1.5">
+                      <div className="font-mono text-[10px] font-semibold uppercase text-[#38BDF8]">
+                        {(story.category || "macro").replace(/_/g, " ")} · {story.impact}
+                      </div>
+                      <h3 className="text-sm font-bold leading-snug text-[#F8FAFC] group-hover:text-[#D4AF37]">
+                        {story.headline}
+                      </h3>
+                      <p className="line-clamp-2 text-xs text-[#D1D5DB]">
+                        {story.summary}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     );

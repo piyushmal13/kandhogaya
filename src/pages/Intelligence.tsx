@@ -894,17 +894,16 @@ export const Intelligence: React.FC = () => {
                           target.src = buildNewsOgFallback(leadStory.headline, leadStory.category);
                         }}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B101B] via-[#0B101B]/35 to-transparent" />
-                      <div className="absolute top-4 left-4 flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-[#D4AF37] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#05070B]">
-                          Lead Briefing
-                        </span>
-                        {renderImpactBadge(leadStory.impact)}
-                      </div>
                     </div>
                   </Link>
 
                   <div className="p-6 sm:p-8">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-[#D4AF37] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#05070B]">
+                        Lead Briefing
+                      </span>
+                      {renderImpactBadge(leadStory.impact)}
+                    </div>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5 text-xs">
                         <span className="font-semibold text-[#D4AF37]">IFXTrades Market Desk</span>

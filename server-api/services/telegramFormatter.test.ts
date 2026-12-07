@@ -119,4 +119,17 @@ describe("telegramFormatter & CEO Manager Output", () => {
     const poll = selectRotationPoll(new Set(), "2026-12-07");
     expect(poll.options.length).toBeGreaterThanOrEqual(4);
   });
+
+  it("removes redundant raw footer link text while keeping inline CTA buttons valid", () => {
+    const wire = formatNewsWireTelegramHtml({
+      assetScope: "EURUSD",
+      impact: "HIGH",
+      headline: "Euro Trades Near Support Ahead of ECB Speakers",
+      summary: "EURUSD tracks sovereign bond spreads ahead of policy remarks.",
+      articleUrl: "https://www.ifxtrades.com/intelligence/euro-support",
+      calendarUrl: "https://www.ifxtrades.com/calendar",
+    });
+    expect(wire.html).not.toContain('href="https://www.ifxtrades.com/intelligence/euro-support"');
+    expect(wire.buttons[0][0].url).toBe("https://www.ifxtrades.com/intelligence/euro-support");
+  });
 });
