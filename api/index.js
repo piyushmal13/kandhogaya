@@ -12741,43 +12741,50 @@ async function dispatchRichTelegram(opts) {
     }
   }
   const textPayload = sanitizedHtml.slice(0, 4050);
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: textPayload,
-        parse_mode: "HTML",
-        link_preview_options: disableWebPagePreview ? { is_disabled: true } : { is_disabled: false, prefer_small_media: true, show_above_text: false },
-        ...replyMarkup ? { reply_markup: replyMarkup } : {},
-        ...disableNotification ? { disable_notification: true } : {}
-      }),
-      signal: AbortSignal.timeout(7500)
-    });
-    const json = await res.json().catch(() => ({}));
-    if (json?.ok) {
+  let lastError = "Telegram network dispatch failed";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: textPayload,
+          parse_mode: "HTML",
+          link_preview_options: disableWebPagePreview ? { is_disabled: true } : { is_disabled: false, prefer_small_media: true, show_above_text: false },
+          ...replyMarkup ? { reply_markup: replyMarkup } : {},
+          ...disableNotification ? { disable_notification: true } : {}
+        }),
+        signal: AbortSignal.timeout(8500)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json?.ok) {
+        return {
+          sent: true,
+          message_id: String(json.result?.message_id || ""),
+          target: chatId,
+          mode: "message"
+        };
+      }
       return {
-        sent: true,
-        message_id: String(json.result?.message_id || ""),
+        sent: false,
         target: chatId,
-        mode: "message"
+        mode: "message",
+        error: `${json?.description || "Telegram API rejected message"} (Target: ${chatId})`
       };
+    } catch (err) {
+      lastError = err?.message || "Telegram network dispatch failed";
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 800));
+      }
     }
-    return {
-      sent: false,
-      target: chatId,
-      mode: "message",
-      error: `${json?.description || "Telegram API rejected message"} (Target: ${chatId})`
-    };
-  } catch (err) {
-    return {
-      sent: false,
-      target: chatId,
-      mode: "message",
-      error: err?.message || "Telegram network dispatch failed"
-    };
   }
+  return {
+    sent: false,
+    target: chatId,
+    mode: "message",
+    error: lastError
+  };
 }
 async function dispatchTelegramPoll(opts) {
   const { botToken, chatId, question, options, isAnonymous = true, allowsMultipleAnswers = false, disableNotification = false } = opts;
@@ -13660,7 +13667,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-DCncOO-s.js"></script>
+    <script type="module" crossorigin src="/assets/index-CoKSG0lY.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C6CUlt12.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
@@ -20436,14 +20443,18 @@ function mapLegacyRowToDraftNews(row) {
 }
 function mapSeoArticleToDraftNews(record) {
   const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.title, 240)));
-  const summary = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.summary, 650))) || headline;
-  if (!headline || !isMarketRelevantStory(headline, summary)) {
+  if (!headline)
+    return null;
+  const category = normalizeCategory(record.category || "macro", headline);
+  const rawBody = stripPublicSourceMarkers(stripForbiddenTerms(record.markdown_body || record.summary || "")).slice(0, MAX_FULL_BODY_CHARS2).trim();
+  const paragraphs = rawBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const proseParagraphs = paragraphs.filter((p) => !p.startsWith("#") && !p.startsWith("|") && !p.startsWith("- "));
+  const primary = record.primary_symbol || "XAUUSD";
+  const summary = buildInstitutionalSummary(headline, record.summary, proseParagraphs, category, primary);
+  if (!isMarketRelevantStory(headline, summary)) {
     return null;
   }
-  const category = normalizeCategory(record.category || "macro", headline);
-  const fullBody = stripPublicSourceMarkers(stripForbiddenTerms(record.markdown_body || summary)).slice(0, MAX_FULL_BODY_CHARS2).trim();
-  const paragraphs = fullBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-  const primary = record.primary_symbol || "XAUUSD";
+  const fullBody = rawBody || summary;
   return {
     id: record.slug || record.id,
     seoSlug: record.slug,

@@ -468,45 +468,52 @@ export async function dispatchRichTelegram(opts: RichTelegramDispatchOptions): P
   }
 
   const textPayload = sanitizedHtml.slice(0, 4050);
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: textPayload,
-        parse_mode: "HTML",
-        link_preview_options: disableWebPagePreview
-          ? { is_disabled: true }
-          : { is_disabled: false, prefer_small_media: true, show_above_text: false },
-        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-        ...(disableNotification ? { disable_notification: true } : {}),
-      }),
-      signal: AbortSignal.timeout(7500),
-    });
-    const json: any = await res.json().catch(() => ({}));
-    if (json?.ok) {
+  let lastError = "Telegram network dispatch failed";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: textPayload,
+          parse_mode: "HTML",
+          link_preview_options: disableWebPagePreview
+            ? { is_disabled: true }
+            : { is_disabled: false, prefer_small_media: true, show_above_text: false },
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+          ...(disableNotification ? { disable_notification: true } : {}),
+        }),
+        signal: AbortSignal.timeout(8500),
+      });
+      const json: any = await res.json().catch(() => ({}));
+      if (json?.ok) {
+        return {
+          sent: true,
+          message_id: String(json.result?.message_id || ""),
+          target: chatId,
+          mode: "message",
+        };
+      }
       return {
-        sent: true,
-        message_id: String(json.result?.message_id || ""),
+        sent: false,
         target: chatId,
         mode: "message",
+        error: `${json?.description || "Telegram API rejected message"} (Target: ${chatId})`,
       };
+    } catch (err: any) {
+      lastError = err?.message || "Telegram network dispatch failed";
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 800));
+      }
     }
-    return {
-      sent: false,
-      target: chatId,
-      mode: "message",
-      error: `${json?.description || "Telegram API rejected message"} (Target: ${chatId})`,
-    };
-  } catch (err: any) {
-    return {
-      sent: false,
-      target: chatId,
-      mode: "message",
-      error: err?.message || "Telegram network dispatch failed",
-    };
   }
+  return {
+    sent: false,
+    target: chatId,
+    mode: "message",
+    error: lastError,
+  };
 }
 
 export async function dispatchTelegramPoll(opts: TelegramPollOptions): Promise<TelegramDispatchOutcome> {

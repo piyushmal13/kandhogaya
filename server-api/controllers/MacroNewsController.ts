@@ -710,21 +710,23 @@ function mapLegacyRowToDraftNews(
 
 function mapSeoArticleToDraftNews(record: SeoNewsArticleRecord): InternalDraftMacroNews | null {
   const headline = stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.title, 240)));
-  const summary =
-    stripPublicSourceMarkers(stripForbiddenTerms(sanitizeEditorialText(record.summary, 650))) || headline;
-  if (!headline || !isMarketRelevantStory(headline, summary)) {
-    return null;
-  }
+  if (!headline) return null;
 
   const category = normalizeCategory(record.category || "macro", headline);
-  const fullBody = stripPublicSourceMarkers(stripForbiddenTerms(record.markdown_body || summary))
+  const rawBody = stripPublicSourceMarkers(stripForbiddenTerms(record.markdown_body || record.summary || ""))
     .slice(0, MAX_FULL_BODY_CHARS)
     .trim();
-  const paragraphs = fullBody
+  const paragraphs = rawBody
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const proseParagraphs = paragraphs.filter((p) => !p.startsWith("#") && !p.startsWith("|") && !p.startsWith("- "));
   const primary = (record.primary_symbol || "XAUUSD") as PrimaryMarketSymbol;
+  const summary = buildInstitutionalSummary(headline, record.summary, proseParagraphs, category, primary);
+  if (!isMarketRelevantStory(headline, summary)) {
+    return null;
+  }
+  const fullBody = rawBody || summary;
 
   return {
     id: record.slug || record.id,

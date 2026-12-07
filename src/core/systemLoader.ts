@@ -20,22 +20,6 @@ export const loadSystem = async () => {
 
     // Silent background inactivity check
     retentionEngine.detectInactivity().catch(() => {});
-
-    // Real-time feature flag sync (specific columns only)
-    supabase
-      .channel('feature_flags_changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'feature_flags' },
-        async () => {
-          const { data: updated } = await supabase
-            .from("feature_flags")
-            .select("key, enabled");
-          if (updated) setFlags(updated.map((f: any) => ({ key: f.key, enabled: f.enabled ?? false })));
-        }
-      )
-      .subscribe();
-
   } catch {
     // Silent fail - feature flags are non-critical
   }
