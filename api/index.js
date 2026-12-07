@@ -14723,14 +14723,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-okE1x-LO.js"></script>
+    <script type="module" crossorigin src="/assets/index-D8ileJ4T.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-ui-C6CUlt12.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-CQYBRpFy.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-BnzTV4UX.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -19278,6 +19278,57 @@ ${articleBaseUrl}
         success: false,
         data: null,
         error: err?.message || "Failed to publish LinkedIn post",
+        meta: {}
+      });
+    }
+  }
+  /**
+   * GET /api/broadcast/daily-report
+   * Aggregates today's end-of-day Social Media Boss delivery ledger across Telegram, LinkedIn & WhatsApp.
+   */
+  static async getDailyReport(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const todayKey = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+      const memory = await readSocialMemory();
+      const todayRecords = memory.filter((r) => String(r.sent_at || "").startsWith(todayKey));
+      const telegramToday = todayRecords.filter((r) => r.telegram_sent);
+      const telegramNews = telegramToday.filter((r) => r.role === "news_wire_editor").length;
+      const telegramPromos = telegramToday.filter((r) => r.role === "commercial_desk_director").length;
+      const telegramForecasts = telegramToday.filter((r) => r.role === "market_forecast" || r.role === "multi_market_pulse").length;
+      const telegramPolls = telegramToday.filter((r) => r.role === "growth_poll_strategist").length;
+      const linkedinToday = todayRecords.filter((r) => r.role === "linkedin_thought_leader");
+      const whatsappToday = todayRecords.filter((r) => r.whatsapp_sent);
+      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) \xB7 LinkedIn: ${linkedinToday.length} research posts \xB7 WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
+      res.status(200).json({
+        success: true,
+        data: {
+          date: todayKey,
+          eod_summary: eodSummary,
+          telegram: {
+            total: telegramToday.length,
+            news: telegramNews,
+            promos: telegramPromos,
+            forecasts: telegramForecasts,
+            polls: telegramPolls
+          },
+          linkedin: {
+            total: linkedinToday.length,
+            pillars: Array.from(new Set(linkedinToday.map((r) => r.asset_scope))).filter(Boolean)
+          },
+          whatsapp: {
+            total: whatsappToday.length
+          }
+        },
+        error: null,
+        meta: { timestamp: (/* @__PURE__ */ new Date()).toISOString() }
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed to generate daily social report",
         meta: {}
       });
     }
@@ -43473,6 +43524,7 @@ app.post("/api/broadcast/promos", BroadcastController.createPromo);
 app.delete("/api/broadcast/promos/:id", BroadcastController.deletePromo);
 app.post("/api/broadcast/linkedin/generate", BroadcastController.generateLinkedInDraft);
 app.post("/api/broadcast/linkedin/publish", BroadcastController.publishLinkedInPost);
+app.get("/api/broadcast/daily-report", BroadcastController.getDailyReport);
 app.get("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.post("/api/cron/live-broadcaster", CronController.liveBroadcaster);
 app.get("/api/cron/sync-news-media", CronController.syncNewsMedia);

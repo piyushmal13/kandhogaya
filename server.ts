@@ -337,6 +337,7 @@ async function startServer() {
   apiRouter.delete("/broadcast/promos/:id", BroadcastController.deletePromo);
   apiRouter.post("/broadcast/linkedin/generate", BroadcastController.generateLinkedInDraft);
   apiRouter.post("/broadcast/linkedin/publish", BroadcastController.publishLinkedInPost);
+  apiRouter.get("/broadcast/daily-report", BroadcastController.getDailyReport);
   apiRouter.get("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.post("/cron/live-broadcaster", CronController.liveBroadcaster);
   apiRouter.get("/cron/sync-news-media", CronController.syncNewsMedia);

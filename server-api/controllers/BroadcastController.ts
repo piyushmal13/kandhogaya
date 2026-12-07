@@ -2484,6 +2484,60 @@ export class BroadcastController {
   }
 
   /**
+   * GET /api/broadcast/daily-report
+   * Aggregates today's end-of-day Social Media Boss delivery ledger across Telegram, LinkedIn & WhatsApp.
+   */
+  static async getDailyReport(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const memory = await readSocialMemory();
+      const todayRecords = memory.filter((r) => String(r.sent_at || "").startsWith(todayKey));
+
+      const telegramToday = todayRecords.filter((r) => r.telegram_sent);
+      const telegramNews = telegramToday.filter((r) => r.role === "news_wire_editor").length;
+      const telegramPromos = telegramToday.filter((r) => r.role === "commercial_desk_director").length;
+      const telegramForecasts = telegramToday.filter((r) => r.role === "market_forecast" || r.role === "multi_market_pulse").length;
+      const telegramPolls = telegramToday.filter((r) => r.role === "growth_poll_strategist").length;
+      const linkedinToday = todayRecords.filter((r) => r.role === "linkedin_thought_leader");
+      const whatsappToday = todayRecords.filter((r) => r.whatsapp_sent);
+
+      const eodSummary = `Today (${todayKey}): Telegram delivered ${telegramToday.length} updates (${telegramNews} news, ${telegramPromos} promos, ${telegramForecasts} forecasts/pulse, ${telegramPolls} polls) · LinkedIn: ${linkedinToday.length} research posts · WhatsApp Community: ${whatsappToday.length} automated bridge dispatches.`;
+
+      res.status(200).json({
+        success: true,
+        data: {
+          date: todayKey,
+          eod_summary: eodSummary,
+          telegram: {
+            total: telegramToday.length,
+            news: telegramNews,
+            promos: telegramPromos,
+            forecasts: telegramForecasts,
+            polls: telegramPolls,
+          },
+          linkedin: {
+            total: linkedinToday.length,
+            pillars: Array.from(new Set(linkedinToday.map((r) => r.asset_scope))).filter(Boolean),
+          },
+          whatsapp: {
+            total: whatsappToday.length,
+          },
+        },
+        error: null,
+        meta: { timestamp: new Date().toISOString() },
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        success: false,
+        data: null,
+        error: err?.message || "Failed to generate daily social report",
+        meta: {},
+      });
+    }
+  }
+
+  /**
    * POST /api/broadcast/telegram-config
    * Persists the Telegram target group/channel ID and 24/7 auto-live switch into Supabase site_settings,
    * auto-detects group IDs from recent bot updates, and optionally sends a verification card.

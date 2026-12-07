@@ -136,13 +136,20 @@ export const CommunityBroadcaster: React.FC = () => {
   const [previewTelegram, setPreviewTelegram] = useState("");
   const [previewWhatsApp, setPreviewWhatsApp] = useState("");
   const [whatsappDirectLink, setWhatsappDirectLink] = useState("");
+  const [dailyReport, setDailyReport] = useState<{
+    date: string;
+    eod_summary: string;
+    telegram: { total: number; news: number; promos: number; forecasts: number; polls: number };
+    linkedin: { total: number; pillars: string[] };
+    whatsapp: { total: number };
+  } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   // Fetch status and history
   const loadStatusAndHistory = async () => {
     setLoading(true);
     try {
-      const [statusRes, histRes, teamRes, promosRes] = await Promise.all([
+      const [statusRes, histRes, teamRes, promosRes, reportRes] = await Promise.all([
         fetch("/api/broadcast/status"),
         fetch("/api/broadcast/history", {
           headers: getAdminAuthHeaders()
@@ -152,8 +159,15 @@ export const CommunityBroadcaster: React.FC = () => {
         }),
         fetch("/api/broadcast/promos", {
           headers: getAdminAuthHeaders()
+        }),
+        fetch("/api/broadcast/daily-report", {
+          headers: getAdminAuthHeaders()
         })
       ]);
+      if (reportRes.ok) {
+        const rJson = await reportRes.json().catch(() => null);
+        if (rJson?.data) setDailyReport(rJson.data);
+      }
       if (promosRes.ok) {
         const pJson = await promosRes.json().catch(() => null);
         if (pJson?.success && Array.isArray(pJson.data)) setPromos(pJson.data);
@@ -510,6 +524,28 @@ export const CommunityBroadcaster: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {dailyReport && (
+          <div className="mt-5 rounded-2xl border border-[#D4AF37]/30 bg-[#06080D]/90 p-4 relative z-10 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#D4AF37]">
+                Social Media Boss · Daily Delivery Ledger ({dailyReport.date})
+              </span>
+              <div className="flex flex-wrap gap-2 font-mono text-[10px]">
+                <span className="rounded bg-[#38BDF8]/10 border border-[#38BDF8]/30 px-2 py-0.5 text-[#38BDF8]">
+                  TG: {dailyReport.telegram.total} ({dailyReport.telegram.news} news · {dailyReport.telegram.promos} promo · {dailyReport.telegram.polls} poll)
+                </span>
+                <span className="rounded bg-[#0A66C2]/20 border border-[#0A66C2]/40 px-2 py-0.5 text-sky-300">
+                  LI: {dailyReport.linkedin.total} research
+                </span>
+                <span className="rounded bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-emerald-300">
+                  WA: {dailyReport.whatsapp.total} delivered
+                </span>
+              </div>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">{dailyReport.eod_summary}</p>
+          </div>
+        )}
 
         {/* 4 Status Nodes */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-6 border-t border-white/[0.08] mt-6 relative z-10 font-mono text-xs">

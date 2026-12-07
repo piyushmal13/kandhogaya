@@ -1,0 +1,93 @@
+{
+  "name": "IFXTrades WhatsApp Community Bridge (Zero-Brand Human Desk)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ifx-whatsapp-community",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook (From IFXTrades CRM)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.body.text || $json.text}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "filter-nonempty",
+      "name": "Validate Message Text",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.WAHA_OR_EVOLUTION_API_URL}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Api-Key",
+              "value": "={{$env.WAHA_OR_EVOLUTION_API_KEY}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chatId\": \"{{$env.WHATSAPP_GROUP_JID}}\",\n  \"text\": {{JSON.stringify($json.body.text || $json.text)}},\n  \"session\": \"default\"\n}",
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "id": "send-whatsapp-group",
+      "name": "Send to WhatsApp Group (WAHA / Evolution)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 260]
+    }
+  ],
+  "connections": {
+    "Webhook (From IFXTrades CRM)": {
+      "main": [
+        [
+          {
+            "node": "Validate Message Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Message Text": {
+      "main": [
+        [
+          {
+            "node": "Send to WhatsApp Group (WAHA / Evolution)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

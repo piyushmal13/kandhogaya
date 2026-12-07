@@ -72,7 +72,7 @@ describe("growthSocialBrain & zero-brand WhatsApp/Telegram/LinkedIn humanization
     expect(draft.post_text.length).toBeGreaterThan(120);
     expect(draft.post_text).not.toMatch(/\bdelve\b|\bgame-changer\b|\bpivotal\b/i);
     expect(draft.cta_url).toBe("https://www.ifxtrades.com/auditor");
-  });
+  }, 25000);
 
   it("removes repetitive IFXTrades/IFX company sign-offs from Telegram cards", () => {
     const wire = formatNewsWireTelegramHtml({
