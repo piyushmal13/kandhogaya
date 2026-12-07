@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowUpRight, Calendar, Newspaper, ShieldCheck, Signal } from "lucide-react";
+import { ArrowUpRight, Calendar, Newspaper, ShieldCheck, Signal } from "lucide-react";
 import { getCategoryCoverImage, proxyNewsImage } from "../../utils/newsImageProxy";
 
 export interface IphoneNewsPreviewItem {
@@ -28,361 +28,272 @@ export interface IphoneCalendarPreviewItem {
 }
 
 interface IphoneShowcase3DProps {
-  initialTab?: "news" | "calendar";
+  initialTab?: "news" | "tradebook";
   newsItems?: IphoneNewsPreviewItem[];
   calendarEvents?: IphoneCalendarPreviewItem[];
-  compact?: boolean;
 }
 
-function formatUtcMiniTime(iso?: string): string {
+function formatMiniTime(iso?: string): string {
   if (!iso) return "LIVE";
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return "LIVE";
-  const d = new Date(ts);
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return new Date(ts).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 }
 
+/**
+ * Compact 3D Natural Titanium Pro Max showcase introducing IFXTrades' mobile
+ * Tradebook Pro risk guardrails and real-time Macro Wire.
+ */
 export const IphoneShowcase3D: React.FC<IphoneShowcase3DProps> = ({
   initialTab = "news",
   newsItems,
   calendarEvents,
-  compact = false,
 }) => {
-  const [activeTab, setActiveTab] = useState<"news" | "calendar">(initialTab);
+  const [activeTab, setActiveTab] = useState<"news" | "tradebook">(initialTab);
   const [liveNews, setLiveNews] = useState<IphoneNewsPreviewItem[]>(newsItems || []);
   const [liveCal, setLiveCal] = useState<IphoneCalendarPreviewItem[]>(calendarEvents || []);
   const [tilt, setTilt] = useState<{ rx: number; ry: number; hovering: boolean }>({
-    rx: 5,
-    ry: -10,
+    rx: 4,
+    ry: -7,
     hovering: false,
   });
 
   useEffect(() => {
-    if (Array.isArray(newsItems) && newsItems.length > 0) {
-      setLiveNews(newsItems);
-    }
+    if (Array.isArray(newsItems) && newsItems.length > 0) setLiveNews(newsItems);
   }, [newsItems]);
 
   useEffect(() => {
-    if (Array.isArray(calendarEvents) && calendarEvents.length > 0) {
-      setLiveCal(calendarEvents);
-    }
+    if (Array.isArray(calendarEvents) && calendarEvents.length > 0) setLiveCal(calendarEvents);
   }, [calendarEvents]);
 
   useEffect(() => {
-    let active = true;
-    const needsNews = !newsItems || newsItems.length === 0;
-    const needsCal = !calendarEvents || calendarEvents.length === 0;
-    if (!needsNews && !needsCal) return;
-
-    if (needsNews) {
-      fetch("/api/news?limit=5", { headers: { Accept: "application/json" } })
+    let cancelled = false;
+    if (!newsItems || newsItems.length === 0) {
+      fetch("/api/news?limit=4")
         .then((r) => (r.ok ? r.json() : null))
-        .then((json) => {
-          if (!active || !json) return;
-          const rows = Array.isArray(json.news) ? json.news : Array.isArray(json.data) ? json.data : [];
-          if (rows.length > 0) setLiveNews(rows.slice(0, 5));
+        .then((j) => {
+          if (!cancelled && j?.success && Array.isArray(j.data)) setLiveNews(j.data);
         })
         .catch(() => {});
     }
-
-    if (needsCal) {
-      fetch("/api/intelligence/calendar", { headers: { Accept: "application/json" } })
+    if (!calendarEvents || calendarEvents.length === 0) {
+      fetch("/api/intelligence/calendar")
         .then((r) => (r.ok ? r.json() : null))
-        .then((json) => {
-          if (!active || !json) return;
-          const rows = Array.isArray(json.events) ? json.events : Array.isArray(json.data) ? json.data : [];
-          if (rows.length > 0) setLiveCal(rows.slice(0, 6));
+        .then((j) => {
+          const rows = Array.isArray(j?.data) ? j.data : Array.isArray(j?.events) ? j.events : [];
+          if (!cancelled && rows.length > 0) setLiveCal(rows.slice(0, 4));
         })
         .catch(() => {});
     }
-
     return () => {
-      active = false;
+      cancelled = true;
     };
   }, [newsItems, calendarEvents]);
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-    const py = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-    setTilt({
-      rx: Number((-py * 14).toFixed(2)),
-      ry: Number((px * 18).toFixed(2)),
-      hovering: true,
-    });
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ rx: -y * 10, ry: x * 14, hovering: true });
   };
 
-  const resetTilt = () => {
-    setTilt({ rx: 5, ry: -10, hovering: false });
-  };
+  const resetTilt = () => setTilt({ rx: 4, ry: -7, hovering: false });
 
-  const topStory = liveNews[0];
-  const secondaryStories = liveNews.slice(1, 4);
-  const topStoryImg = topStory
-    ? proxyNewsImage(topStory.imageUrl, topStory.category, topStory.headline) ||
-      getCategoryCoverImage(topStory.category, topStory.headline)
-    : getCategoryCoverImage("gold", "Spot Gold XAUUSD Macro Terminal");
+  const leadStory = liveNews[0];
+  const nextStory = liveNews[1];
+  const topEvents = liveCal.slice(0, 2);
 
   return (
     <div
-      className="relative flex items-center justify-center py-4 select-none"
-      style={{ perspective: "1450px" }}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={resetTilt}
+      data-testid="iphone-showcase-3d"
+      aria-label="Interactive 3D Titanium iPhone Pro Max mobile product preview"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={resetTilt}
+      className="relative mx-auto flex w-full max-w-[238px] items-center justify-center py-2 select-none"
+      style={{ perspective: "1200px" }}
     >
-      {/* Ambient Titanium Backdrop Glow (Subtle, Theme-Adaptive) */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-10 top-10 bottom-10 rounded-full bg-[#D4AF37]/12 blur-3xl [[data-theme=pearl]_&]:bg-[#9A6F0C]/10"
-      />
-
-      {/* 3D Titanium iPhone Pro Max Chassis */}
-      <div
-        className={`relative transition-transform duration-300 ease-out will-change-transform ${
-          compact ? "w-[292px] sm:w-[310px]" : "w-[310px] sm:w-[338px]"
-        }`}
+        className="relative w-full transition-transform duration-300 ease-out"
         style={{
           transformStyle: "preserve-3d",
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) ${
-            tilt.hovering ? "translateY(-4px) scale(1.015)" : "translateY(0px)"
-          }`,
+          transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) scale(${tilt.hovering ? 1.02 : 1})`,
         }}
       >
-        {/* Left Side Titanium Action + Volume Hardware Buttons */}
+        {/* Subtle Titanium Side Keys */}
         <div
           aria-hidden="true"
-          className="absolute -left-[4px] top-24 h-7 w-[4px] rounded-l-sm bg-gradient-to-b from-[#9E8B6E] to-[#50493F]"
+          className="absolute -left-[2.5px] top-[64px] h-5 w-[2.5px] rounded-l bg-[#8D8981]/80"
         />
         <div
           aria-hidden="true"
-          className="absolute -left-[4px] top-36 h-11 w-[4px] rounded-l-sm bg-gradient-to-b from-[#9E8B6E] to-[#50493F]"
+          className="absolute -left-[2.5px] top-[96px] h-9 w-[2.5px] rounded-l bg-[#8D8981]/80"
         />
         <div
           aria-hidden="true"
-          className="absolute -left-[4px] top-50 h-11 w-[4px] rounded-l-sm bg-gradient-to-b from-[#9E8B6E] to-[#50493F]"
-        />
-        {/* Right Side Titanium Camera Control / Power Button */}
-        <div
-          aria-hidden="true"
-          className="absolute -right-[4px] top-36 h-16 w-[4px] rounded-r-sm bg-gradient-to-b from-[#9E8B6E] to-[#50493F]"
+          className="absolute -right-[2.5px] top-[84px] h-12 w-[2.5px] rounded-r bg-[#8D8981]/80"
         />
 
-        {/* Grade-5 Titanium Outer Bezel */}
-        <div className="relative rounded-[50px] bg-gradient-to-br from-[#6B6153] via-[#272932] to-[#4A433A] p-[3.5px] shadow-[0_32px_70px_-14px_rgba(0,0,0,0.72),0_0_0_1px_rgba(255,255,255,0.12)] [[data-theme=pearl]_&]:shadow-[0_28px_65px_-12px_rgba(15,23,42,0.28)]">
-          {/* Ultra-Thin Black OLED Screen Gasket */}
-          <div className="relative overflow-hidden rounded-[46px] bg-[#05070B] p-2.5 text-[#F8FAFC]">
-            {/* Glass Specular Sheen */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -left-16 h-64 w-64 rotate-12 rounded-full bg-gradient-to-br from-white/[0.08] via-white/[0.02] to-transparent"
-            />
-
-            {/* Status Bar & Dynamic Island */}
-            <div className="relative z-10 flex items-center justify-between px-3 pt-1.5 pb-2.5">
-              <span className="font-mono text-[10px] font-semibold tracking-tight text-slate-200 tabular-nums">
-                9:41
+        {/* Compact Grade-5 Titanium Chassis */}
+        <div className="relative rounded-[34px] border-[2px] border-[#8D8981]/65 bg-gradient-to-b from-[#2A2C30] via-[#121418] to-[#08090C] p-[6px] shadow-[0_24px_50px_-14px_rgba(0,0,0,0.72),0_0_0_1px_rgba(255,255,255,0.1)_inset]">
+          <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#05070B] [[data-theme=pearl]_&]:border-slate-300 [[data-theme=pearl]_&]:bg-white">
+            {/* Compact Status Bar & Dynamic Island */}
+            <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-[9px] font-semibold text-white [[data-theme=pearl]_&]:text-slate-900">
+              <span className="tabular-nums">9:41</span>
+              <div className="flex items-center gap-1 rounded-full bg-black px-2.5 py-0.5 text-[8px] font-mono font-bold tracking-wider text-[#F8FAFC] ring-1 ring-white/15">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>IFX DESK</span>
+              </div>
+              <span className="inline-flex items-center gap-0.5 font-mono text-[8px] text-[#38BDF8]">
+                <Signal className="h-2.5 w-2.5" aria-hidden="true" />
+                5G
               </span>
-
-              {/* Dynamic Island Pill */}
-              <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black px-3 py-1 shadow-inner">
-                <span className="h-2 w-2 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981]" />
-                <span className="font-mono text-[9px] font-bold tracking-wider text-[#F8FAFC]">
-                  XAU · LIVE WIRE
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1 text-slate-300">
-                <Signal className="h-3 w-3" aria-hidden="true" />
-                <span className="font-mono text-[9px] font-bold">5G</span>
-              </div>
             </div>
 
-            {/* Interactive In-Phone App Viewport */}
-            <div className="relative z-10 flex flex-col justify-between rounded-[34px] border border-white/[0.08] bg-[#0B101B] p-3.5 min-h-[452px]">
-              <div className="space-y-3">
-                {/* In-Phone Desk Switcher Header */}
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[#D4AF37]">
-                      iOS Pro Terminal
-                    </div>
-                    <div className="text-xs font-bold text-[#F8FAFC]">
-                      IFXTrades Market Desk
-                    </div>
-                  </div>
-                  <div className="inline-flex rounded-full border border-white/10 bg-[#05070B] p-0.5 text-[10px] font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("news")}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition cursor-pointer ${
-                        activeTab === "news"
-                          ? "bg-[#D4AF37] text-[#05070B]"
-                          : "text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      <Newspaper className="h-2.5 w-2.5" aria-hidden="true" />
-                      <span>News</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("calendar")}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition cursor-pointer ${
-                        activeTab === "calendar"
-                          ? "bg-[#D4AF37] text-[#05070B]"
-                          : "text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      <Calendar className="h-2.5 w-2.5" aria-hidden="true" />
-                      <span>Calendar</span>
-                    </button>
-                  </div>
-                </div>
+            {/* Mode Switcher */}
+            <div className="mx-3 mt-0.5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#0B101B] p-0.5 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-100">
+              <button
+                type="button"
+                onClick={() => setActiveTab("news")}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg py-1 text-[9px] font-bold transition cursor-pointer ${
+                  activeTab === "news"
+                    ? "bg-[#D4AF37] text-[#05070B]"
+                    : "text-slate-300 hover:text-white [[data-theme=pearl]_&]:text-slate-700"
+                }`}
+              >
+                <Newspaper className="h-2.5 w-2.5" aria-hidden="true" />
+                <span>News Wire</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("tradebook")}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg py-1 text-[9px] font-bold transition cursor-pointer ${
+                  activeTab === "tradebook"
+                    ? "bg-[#D4AF37] text-[#05070B]"
+                    : "text-slate-300 hover:text-white [[data-theme=pearl]_&]:text-slate-700"
+                }`}
+              >
+                <ShieldCheck className="h-2.5 w-2.5" aria-hidden="true" />
+                <span>Tradebook</span>
+              </button>
+            </div>
 
-                {/* Screen Content: Live News Feed */}
-                {activeTab === "news" ? (
-                  <div className="space-y-2.5">
-                    {topStory ? (
-                      <Link
-                        to={`/intelligence/${encodeURIComponent(topStory.seoSlug || topStory.id)}`}
-                        className="group block overflow-hidden rounded-2xl border border-white/10 bg-[#05070B]"
-                      >
-                        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0D121D]">
-                          <img
-                            src={topStoryImg}
-                            alt={topStory.headline}
-                            loading="eager"
-                            decoding="async"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#05070B] via-transparent to-transparent" />
-                          <span className="absolute left-2.5 top-2 rounded bg-[#D4AF37] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[#05070B]">
-                            {topStory.category.replace("_", " ")} · {topStory.impact}
-                          </span>
-                        </div>
-                        <div className="p-2.5">
-                          <h4 className="line-clamp-2 text-xs font-bold leading-snug text-[#F8FAFC] group-hover:text-[#F3DC8E]">
-                            {topStory.headline}
-                          </h4>
-                        </div>
-                      </Link>
-                    ) : (
-                      <div className="rounded-2xl border border-white/10 bg-[#05070B] p-4 text-xs text-slate-400">
-                        Streaming live macro wire headlines...
-                      </div>
-                    )}
-
-                    <div className="divide-y divide-white/[0.07]">
-                      {secondaryStories.map((story) => {
-                        const thumb =
-                          proxyNewsImage(story.imageUrl, story.category, story.headline) ||
-                          getCategoryCoverImage(story.category, story.headline);
-                        return (
-                          <Link
-                            key={story.id}
-                            to={`/intelligence/${encodeURIComponent(story.seoSlug || story.id)}`}
-                            className="group flex items-center gap-2.5 py-2 transition hover:bg-white/[0.02]"
-                          >
-                            <img
-                              src={thumb}
-                              alt={story.headline}
-                              loading="eager"
-                              decoding="async"
-                              className="h-11 w-14 shrink-0 rounded-lg border border-white/10 object-cover"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="font-mono text-[9px] uppercase text-[#38BDF8]">
-                                {story.category.replace("_", " ")} · {story.impact}
-                              </div>
-                              <div className="line-clamp-2 text-[11px] font-semibold leading-tight text-[#F8FAFC] group-hover:text-[#F3DC8E]">
-                                {story.headline}
-                              </div>
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <div className="rounded-xl border border-[#D4AF37]/30 bg-[#05070B] px-3 py-2 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Activity className="h-3.5 w-3.5 text-[#D4AF37]" aria-hidden="true" />
-                        <span className="font-mono text-[10px] font-bold text-[#F8FAFC]">
-                          UPCOMING RELEASES
+            {/* Pocket Viewport */}
+            <div className="p-3 space-y-2">
+              {activeTab === "news" ? (
+                <>
+                  {leadStory ? (
+                    <Link
+                      to={`/intelligence/${encodeURIComponent(leadStory.seoSlug || leadStory.id)}`}
+                      className="group block overflow-hidden rounded-xl border border-white/10 bg-[#0B101B] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
+                    >
+                      <div className="relative h-24 w-full overflow-hidden">
+                        <img
+                          src={
+                            proxyNewsImage(leadStory.imageUrl, leadStory.category, leadStory.headline) ||
+                            getCategoryCoverImage(leadStory.category, leadStory.headline)
+                          }
+                          alt={leadStory.headline}
+                          loading="eager"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#05070B]/90 via-transparent to-transparent" />
+                        <span className="absolute left-2 top-1.5 rounded bg-[#D4AF37] px-1.5 py-0.5 font-mono text-[8px] font-black uppercase text-[#05070B]">
+                          {leadStory.category.replace("_", " ")}
                         </span>
                       </div>
-                      <span className="font-mono text-[9px] text-emerald-400">LIVE FEED</span>
-                    </div>
-
-                    <div className="divide-y divide-white/[0.08]">
-                      {(liveCal.length > 0 ? liveCal.slice(0, 5) : []).map((ev) => {
-                        const title = ev.event_name || ev.title || "Macro Release";
-                        const imp = String(ev.impact || "HIGH").toUpperCase();
-                        return (
-                          <Link
-                            key={ev.id}
-                            to={`/calendar/${(ev.currency || "usd").toLowerCase()}`}
-                            className="group block py-2 transition hover:bg-white/[0.02]"
-                          >
-                            <div className="flex items-center justify-between font-mono text-[9px]">
-                              <span className="font-bold text-[#38BDF8]">
-                                {ev.currency} ·{" "}
-                                <span
-                                  className={
-                                    imp === "HIGH" || imp === "EXTREME"
-                                      ? "text-rose-400"
-                                      : "text-amber-300"
-                                  }
-                                >
-                                  {imp}
-                                </span>
-                              </span>
-                              <span className="text-slate-400 tabular-nums">
-                                {formatUtcMiniTime(ev.event_time || ev.time)}
-                              </span>
-                            </div>
-                            <div className="mt-0.5 truncate text-[11px] font-semibold text-[#F8FAFC] group-hover:text-[#F3DC8E]">
-                              {title}
-                            </div>
-                            <div className="mt-0.5 font-mono text-[9px] text-slate-400">
-                              Fcst: {ev.forecast || "—"} | Prior: {ev.previous || "—"}
-                            </div>
-                          </Link>
-                        );
-                      })}
-                      {liveCal.length === 0 && (
-                        <div className="py-8 text-center text-xs text-slate-400">
-                          Loading central bank &amp; CPI release schedule...
+                      <div className="p-2">
+                        <div className="line-clamp-2 text-[10px] font-bold leading-snug text-[#F8FAFC] [[data-theme=pearl]_&]:text-slate-900">
+                          {leadStory.headline}
                         </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+                      </div>
+                    </Link>
+                  ) : (
+                    <div className="h-28 animate-pulse rounded-xl bg-white/5" />
+                  )}
 
-              {/* Bottom In-Phone Action Bar */}
-              <div className="mt-3 space-y-2 border-t border-white/[0.08] pt-2.5">
-                <div className="flex items-center justify-between text-[10px] text-slate-300">
-                  <span className="inline-flex items-center gap-1 text-emerald-400">
-                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                    Non-Custodial Wire
-                  </span>
+                  {nextStory && (
+                    <Link
+                      to={`/intelligence/${encodeURIComponent(nextStory.seoSlug || nextStory.id)}`}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B101B] px-2.5 py-2 transition hover:border-[#D4AF37]/45 [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-mono text-[8px] font-bold uppercase text-[#38BDF8]">
+                          {nextStory.category.replace("_", " ")} · {formatMiniTime(nextStory.publishedAt || nextStory.timestamp)}
+                        </div>
+                        <div className="line-clamp-1 text-[10px] font-semibold text-white [[data-theme=pearl]_&]:text-slate-900">
+                          {nextStory.headline}
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-3 w-3 shrink-0 text-[#D4AF37]" aria-hidden="true" />
+                    </Link>
+                  )}
+
                   <Link
-                    to={activeTab === "news" ? "/intelligence" : "/calendar"}
-                    className="inline-flex items-center gap-1 font-mono font-bold text-[#D4AF37] hover:underline"
+                    to="/intelligence"
+                    className="fi-btn-gold flex items-center justify-center gap-1 rounded-xl bg-[#D4AF37] py-1.5 text-[10px] font-bold text-[#05070B] transition hover:bg-[#E6C25A]"
                   >
-                    <span>Open Full View</span>
+                    <span>Open Market Wire</span>
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                   </Link>
-                </div>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-xl border border-[#D4AF37]/30 bg-[#0B101B] p-2.5 space-y-1.5 [[data-theme=pearl]_&]:border-[#9A6F0C]/30 [[data-theme=pearl]_&]:bg-amber-50/70">
+                    <div className="flex items-center justify-between font-mono text-[8px] font-bold uppercase text-[#10B981]">
+                      <span>MT5 Prop Guardrail</span>
+                      <span>&lt;4.5% DD</span>
+                    </div>
+                    <div className="text-[11px] font-bold text-white [[data-theme=pearl]_&]:text-slate-900">
+                      Tradebook Pro ($10/mo)
+                    </div>
+                    <p className="text-[9px] leading-snug text-slate-300 [[data-theme=pearl]_&]:text-slate-700">
+                      Auto-syncs MT5 executions, blocks No-SL overtrading, and alerts T-15m pre-news.
+                    </p>
+                  </div>
 
-                {/* iOS Home Indicator Bar */}
-                <div className="mx-auto h-1 w-24 rounded-full bg-white/30" />
-              </div>
+                  {topEvents.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-1 font-mono text-[8px] font-bold uppercase text-[#38BDF8]">
+                        <Calendar className="h-2.5 w-2.5" aria-hidden="true" />
+                        <span>Next Macro Catalysts</span>
+                      </div>
+                      {topEvents.map((ev) => (
+                        <Link
+                          key={ev.id}
+                          to="/calendar"
+                          className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0B101B] px-2.5 py-1.5 text-[9px] [[data-theme=pearl]_&]:border-slate-200 [[data-theme=pearl]_&]:bg-slate-50"
+                        >
+                          <span className="truncate font-semibold text-white [[data-theme=pearl]_&]:text-slate-900">
+                            <span className="mr-1.5 font-mono font-bold text-[#D4AF37]">{ev.currency}</span>
+                            {ev.title || ev.event_name}
+                          </span>
+                          <span className="ml-2 shrink-0 font-mono text-[8px] text-rose-400 uppercase">{ev.impact}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  <Link
+                    to="/journal"
+                    className="fi-btn-gold flex items-center justify-center gap-1 rounded-xl bg-[#D4AF37] py-1.5 text-[10px] font-bold text-[#05070B] transition hover:bg-[#E6C25A]"
+                  >
+                    <span>Launch Tradebook Pro</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </Link>
+                </>
+              )}
+            </div>
+
+            {/* Bottom Home Pill */}
+            <div className="flex justify-center pb-1.5">
+              <div className="h-[3px] w-14 rounded-full bg-white/25 [[data-theme=pearl]_&]:bg-slate-300" />
             </div>
           </div>
         </div>

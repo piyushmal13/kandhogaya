@@ -52,15 +52,15 @@ export function GlobalNavigation() {
       {/* Branding Node */}
       <div className="h-28 flex items-center px-8 border-b border-white/5 shrink-0">
         <div className="relative group flex items-center gap-4">
-           <div className="w-14 h-14 rounded-2xl overflow-hidden border border-white/10 shadow-2xl group-hover:border-cyan-500/50 transition-all duration-500">
+           <div className="w-12 h-12 rounded-2xl overflow-hidden border border-white/10 shadow-2xl group-hover:border-cyan-500/50 transition-all duration-500">
               <img 
                 src="/logo.png" 
-                alt="IFX Trades Logo" 
+                alt="IFX" 
                 className="w-full h-full object-contain"
               />
            </div>
            <div className="flex flex-col">
-              <span className="font-black uppercase tracking-tighter italic text-xl text-white leading-none">IFX <span className="text-cyan-500">Trades</span></span>
+              <span className="font-black uppercase tracking-tighter italic text-xl text-cyan-400 leading-none">Trades</span>
               <span className="text-[7px] font-black uppercase tracking-[0.4em] text-white/20 leading-tight mt-1">Research Desk</span>
            </div>
         </div>

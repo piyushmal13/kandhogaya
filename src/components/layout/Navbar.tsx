@@ -62,18 +62,17 @@ export const Navbar: React.FC = () => {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
-        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2.5">
+        <Link to="/" aria-label="IFXTrades home" className="flex shrink-0 items-center gap-2">
           <img
             src={BRANDING.logoUrl}
-            alt=""
-            width={36}
-            height={36}
-            decoding="sync"
-            fetchPriority="high"
-            className="h-9 w-9 shrink-0 rounded-lg bg-[#06080D] object-contain"
+            alt="IFX"
+            width={34}
+            height={34}
+            decoding="async"
+            className="h-[34px] w-[34px] shrink-0 rounded-lg bg-[#06080D] object-contain"
           />
-          <span className="text-lg font-semibold tracking-[-0.02em] text-[#F8FAFC]">
-            IFX<span className="text-[#D4AF37]">Trades</span>
+          <span className="text-[20px] font-bold leading-none tracking-[-0.025em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
+            Trades
           </span>
         </Link>
 

@@ -556,7 +556,7 @@ export const Admin: React.FC = () => {
     { id: "courses", label: "Courses & Curriculum", anyPermission: ["courses", "blogs"], icon: <BookOpen className="w-4 h-4 text-[#D4AF37]" /> },
     { id: "webinars", label: "Webinars & Registrations", anyPermission: ["webinars"], icon: <Video className="w-4 h-4 text-[#38BDF8]" /> },
     { id: "editorial", label: "News & Editorial Desk", anyPermission: ["blogs"], icon: <FileText className="w-4 h-4 text-emerald-400" /> },
-    { id: "automation", label: "Automation & Telegram", anyPermission: ["broadcast", "ai_ops"], icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
+    { id: "automation", label: "Automation, Telegram & WhatsApp", anyPermission: ["broadcast", "ai_ops"], icon: <Radio className="w-4 h-4 text-[#D4AF37]" /> },
   ];
 
   const TABS = ALL_TABS.filter((t) =>

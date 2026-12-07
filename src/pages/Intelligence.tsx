@@ -1238,7 +1238,7 @@ export const Intelligence: React.FC = () => {
                       const schedDate = new Date(ev.scheduledAt);
                       const timeText = Number.isNaN(schedDate.getTime())
                         ? "Scheduled"
-                        : schedDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                        : schedDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
                       return (
                         <div key={ev.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                           <div className="flex items-center justify-between gap-2">

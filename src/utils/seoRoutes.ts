@@ -38,14 +38,14 @@ export interface DynamicSeoOverride {
 const SITE_URL = "https://www.ifxtrades.com";
 
 const BASE_KEYWORDS =
-  "IFXTrades, institutional forex intelligence, Tradebook Pro, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
+  "IFXTrades, IFX Trades, IFX, institutional forex intelligence, Tradebook Pro, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
 
 export const routeMetaMap: Record<string, RouteMeta> = {
   "/": {
-    title: "IFXTrades | Tradebook Pro ($10/mo), Macro Intelligence & Quant Software",
-    h1: "Precision Tradebook Pro, Live Macro Intelligence & Custom Quant Engineering",
+    title: "IFXTrades (IFX Trades) | Tradebook Pro ($10/mo), Macro Intelligence & Quant Tools",
+    h1: "IFXTrades (IFX Trades) — Precision Tradebook Pro, Live Macro Intelligence & Quant Tools",
     description:
-      "Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro & XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers.",
+      "IFXTrades (IFX Trades): Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro & XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers.",
     keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage`,
   },
   "/journal": {
@@ -363,7 +363,7 @@ const DEFAULT_PRE_RENDER_NAV = `
   </nav>`;
 
 const ROUTE_SSR_BLOCKS: Record<string, string> = {
-  "/": `<section><h2>Core Quantitative Tools & Market Desk</h2><p>Compare regulated execution conditions, analyze live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
+  "/": `<section><h2>IFXTrades (IFX Trades) — Core Quantitative Tools &amp; Market Desk</h2><p>Welcome to IFXTrades (IFX Trades), established in 2018. Compare regulated execution conditions, track live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code free for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
   "/journal": `<section><h2>IFX Tradebook Pro — Global Asset Diary & MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free starter mode lets you set custom Starting Capital and test 2 demo tickets; unlock the $10/30-day Pro Pass for automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.</p></section>`,
   "/calculators": `<section><h2>10 Precision Forex, Gold, Indices & Crypto Risk Calculators</h2><p>Live position sizing, pip values, leverage margin requirements, Kelly expectancy, ATR volatility stops, swap carry cost, and funded prop-firm drawdown buffers calibrated to live quotes.</p></section>`,
   "/calendar": `<section><h2>High-Impact Macro Catalyst Schedule</h2><p>Real-time USD, EUR, GBP, JPY, AUD, and XAUUSD central bank rate decisions, inflation prints, and payroll surprises with countdown timers and historical bias.</p></section>`,
@@ -405,7 +405,8 @@ export function injectMetaTags(
   const cleanPath = unprefixedPath;
   const selfCanonicalPath = localeConfig ? rawCleanPath : cleanPath;
   const baseMeta = resolveDynamicMeta(cleanPath);
-  const defaultHeroImage = `${SITE_URL}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
+  const defaultHeroImage =
+    "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85";
 
   const title = override?.title || baseMeta?.title || "IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software";
   const description =

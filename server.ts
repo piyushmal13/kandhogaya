@@ -332,6 +332,9 @@ async function startServer() {
   apiRouter.post("/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
   apiRouter.post("/broadcast/telegram-pin-welcome", BroadcastController.pinWelcomeGuide);
   apiRouter.post("/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
+  apiRouter.post("/broadcast/whatsapp-config", BroadcastController.saveWhatsAppConfig);
+  apiRouter.post("/broadcast/whatsapp-pair", BroadcastController.pairWhatsAppBridge);
+  apiRouter.get("/broadcast/whatsapp-groups", BroadcastController.listWhatsAppGroups);
   apiRouter.get("/broadcast/promos", BroadcastController.listPromos);
   apiRouter.post("/broadcast/promos", BroadcastController.createPromo);
   apiRouter.delete("/broadcast/promos/:id", BroadcastController.deletePromo);

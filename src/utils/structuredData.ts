@@ -12,9 +12,11 @@ export const organizationSchema = () => ({
   "@type": "Organization",
   "@id": "https://www.ifxtrades.com/#organization",
   name: BRANDING.name,
-  alternateName: ["IFX", "IFX Trades", "IFX Prime"],
+  legalName: "IFXTrades",
+  alternateName: ["IFX Trades", "IFX", "IFX Tradebook", "ifxtrades.com"],
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
+  image: "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85",
   foundingDate: "2018",
   description: BRANDING.description,
   knowsAbout: [

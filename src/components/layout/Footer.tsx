@@ -101,17 +101,17 @@ export const Footer: React.FC = () => {
       <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10">
         <div className="grid gap-12 border-b border-white/[0.08] pb-12 lg:grid-cols-[1.35fr_2fr]">
           <div className="max-w-md space-y-4">
-            <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-2.5">
+            <Link to="/" aria-label="IFXTrades home" className="inline-flex items-center gap-2">
               <img
                 src={BRANDING.logoUrl}
-                alt=""
+                alt="IFX"
                 width={32}
                 height={32}
                 decoding="async"
                 className="h-8 w-8 shrink-0 rounded-lg object-contain"
               />
-              <span className="text-lg font-semibold tracking-[-0.02em] text-[#F8FAFC]">
-                IFX<span className="text-[#D4AF37]">Trades</span>
+              <span className="text-[19px] font-bold leading-none tracking-[-0.025em] text-[#D4AF37] [[data-theme=pearl]_&]:text-[#9A6F0C]">
+                Trades
               </span>
             </Link>
 

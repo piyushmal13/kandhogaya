@@ -316,6 +316,153 @@ async function writePromoQueue(items: ScheduledTelegramPromo[]): Promise<void> {
 
 let cachedTgSettings: { expiresAt: number; value: SavedTelegramSettings } | null = null;
 
+const WHATSAPP_SETTINGS_KEY = "whatsapp_bridge_config";
+
+interface SavedWhatsAppSettings {
+  bridge_url: string;
+  bridge_secret: string;
+  group_jid: string;
+  group_name: string | null;
+  auto_live: boolean;
+  updated_at?: string | null;
+}
+
+let cachedWaSettings: { expiresAt: number; value: SavedWhatsAppSettings } | null = null;
+
+function resolveBridgeSendUrl(rawUrl: string): string {
+  const clean = (rawUrl || "").trim().replace(/\/+$/, "");
+  if (!clean) return "";
+  if (/\/(send|webhook|ifx-whatsapp|messages)/i.test(clean)) return clean;
+  return `${clean}/send`;
+}
+
+function normalizeBridgeBaseUrl(rawUrl: string): string {
+  const clean = (rawUrl || "").trim().replace(/\/+$/, "");
+  if (!clean) return "";
+  return clean.replace(/\/(send|status|pair|groups|qr|health)$/i, "");
+}
+
+async function readSavedWhatsAppSettings(forceRefresh = false): Promise<SavedWhatsAppSettings> {
+  if (!forceRefresh && cachedWaSettings && Date.now() < cachedWaSettings.expiresAt) {
+    return cachedWaSettings.value;
+  }
+  const fallback: SavedWhatsAppSettings = {
+    bridge_url: "",
+    bridge_secret: "",
+    group_jid: "",
+    group_name: null,
+    auto_live: true,
+    updated_at: null,
+  };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [WHATSAPP_SETTINGS_KEY],
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const val = JSON.parse(raw) as Record<string, unknown>;
+        const resolved: SavedWhatsAppSettings = {
+          bridge_url: typeof val.bridge_url === "string" ? val.bridge_url.trim() : "",
+          bridge_secret: typeof val.bridge_secret === "string" ? val.bridge_secret.trim() : "",
+          group_jid: typeof val.group_jid === "string" ? val.group_jid.trim() : "",
+          group_name: typeof val.group_name === "string" ? val.group_name : null,
+          auto_live: typeof val.auto_live === "boolean" ? val.auto_live : true,
+          updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
+        };
+        cachedWaSettings = { expiresAt: Date.now() + 15_000, value: resolved };
+        return resolved;
+      }
+    }
+  } catch {
+    // fallback to Supabase
+  }
+  if (!supabase) return fallback;
+  try {
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", WHATSAPP_SETTINGS_KEY)
+      .maybeSingle();
+    if (!error && data?.value && typeof data.value === "object") {
+      const val = data.value as Record<string, unknown>;
+      const resolved: SavedWhatsAppSettings = {
+        bridge_url: typeof val.bridge_url === "string" ? val.bridge_url.trim() : "",
+        bridge_secret: typeof val.bridge_secret === "string" ? val.bridge_secret.trim() : "",
+        group_jid: typeof val.group_jid === "string" ? val.group_jid.trim() : "",
+        group_name: typeof val.group_name === "string" ? val.group_name : null,
+        auto_live: typeof val.auto_live === "boolean" ? val.auto_live : true,
+        updated_at: typeof val.updated_at === "string" ? val.updated_at : null,
+      };
+      cachedWaSettings = { expiresAt: Date.now() + 15_000, value: resolved };
+      return resolved;
+    }
+  } catch {
+    // non-fatal
+  }
+  return fallback;
+}
+
+async function saveWhatsAppSettings(
+  partial: Partial<SavedWhatsAppSettings>
+): Promise<SavedWhatsAppSettings> {
+  const prev = await readSavedWhatsAppSettings(true);
+  const next: SavedWhatsAppSettings = {
+    bridge_url: partial.bridge_url !== undefined ? String(partial.bridge_url || "").trim() : prev.bridge_url,
+    bridge_secret: partial.bridge_secret !== undefined ? String(partial.bridge_secret || "").trim() : prev.bridge_secret,
+    group_jid: partial.group_jid !== undefined ? String(partial.group_jid || "").trim() : prev.group_jid,
+    group_name: partial.group_name !== undefined ? partial.group_name : prev.group_name,
+    auto_live: partial.auto_live !== undefined ? Boolean(partial.auto_live) : prev.auto_live,
+    updated_at: new Date().toISOString(),
+  };
+  cachedWaSettings = { expiresAt: Date.now() + 15_000, value: next };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+        args: [WHATSAPP_SETTINGS_KEY, JSON.stringify(next), next.updated_at || new Date().toISOString()],
+      });
+    }
+  } catch {
+    // non-fatal
+  }
+  if (supabase) {
+    try {
+      await supabase
+        .from("site_settings")
+        .upsert({ key: WHATSAPP_SETTINGS_KEY, value: next }, { onConflict: "key" });
+    } catch {
+      // non-fatal
+    }
+  }
+  return next;
+}
+
+async function resolveWhatsAppConfig() {
+  const saved = await readSavedWhatsAppSettings();
+  const bridgeUrl = (saved.bridge_url || process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
+  const bridgeSecret = (saved.bridge_secret || process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
+  const groupJid = (
+    saved.group_jid ||
+    process.env.WHATSAPP_COMMUNITY_RECIPIENT ||
+    process.env.WHATSAPP_GROUP_ID ||
+    process.env.WHATSAPP_DEFAULT_RECIPIENT ||
+    ""
+  ).trim();
+  return {
+    bridgeUrl,
+    bridgeBaseUrl: normalizeBridgeBaseUrl(bridgeUrl),
+    bridgeSendUrl: resolveBridgeSendUrl(bridgeUrl),
+    bridgeSecret,
+    groupJid,
+    groupName: saved.group_name || null,
+    autoLive: saved.auto_live,
+  };
+}
+
 /**
  * Accepts numeric IDs (-100...), @handles, t.me/c/<group>/<msg> links,
  * Telegram Web hashes (#-100...), or public t.me/<username> links.
@@ -821,6 +968,46 @@ export class BroadcastController {
         resolvedTarget = await resolveTelegramChatId(cleanToken, requestedTarget || undefined);
       }
 
+      const shouldProbeWaConfig =
+        hasValidTokenFormat ||
+        Boolean((process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim()) ||
+        Boolean(req.headers?.["x-admin-key"] || req.headers?.authorization);
+
+      const waConfig = shouldProbeWaConfig
+        ? await resolveWhatsAppConfig()
+        : {
+            bridgeUrl: "",
+            bridgeBaseUrl: "",
+            bridgeSendUrl: "",
+            bridgeSecret: "",
+            groupJid: "",
+            groupName: null as string | null,
+            autoLive: true,
+          };
+      let waBridgeLiveState: { reachable: boolean; connected: boolean; phone?: string | null; pairing_code?: string | null } = {
+        reachable: false,
+        connected: false,
+      };
+      if (waConfig.bridgeBaseUrl) {
+        try {
+          const stRes = await fetch(`${waConfig.bridgeBaseUrl}/status`, {
+            headers: waConfig.bridgeSecret ? { "x-ifx-bridge-secret": waConfig.bridgeSecret } : {},
+            signal: AbortSignal.timeout(2200),
+          });
+          if (stRes.ok) {
+            const stJson: any = await stRes.json().catch(() => ({}));
+            waBridgeLiveState = {
+              reachable: true,
+              connected: Boolean(stJson?.connected),
+              phone: stJson?.phone || null,
+              pairing_code: stJson?.pairing_code || null,
+            };
+          }
+        } catch {
+          // non-fatal probe
+        }
+      }
+
       const fallbackDisplay = (savedSettings.target_chat_id || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
 
       const resolvedIsPostable = Boolean(
@@ -911,14 +1098,22 @@ export class BroadcastController {
           },
           whatsapp: {
             configured:
-              Boolean(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) ||
+              Boolean(waConfig.bridgeSendUrl) ||
               Boolean(
                 waPhoneId &&
                   (process.env.WHATSAPP_CLOUD_TOKEN || waToken) &&
-                  (process.env.WHATSAPP_COMMUNITY_RECIPIENT || process.env.WHATSAPP_DEFAULT_RECIPIENT)
+                  (waConfig.groupJid || process.env.WHATSAPP_DEFAULT_RECIPIENT)
               ) ||
               Boolean(n8nWebhook),
-            mode: process.env.WHATSAPP_BRIDGE_WEBHOOK_URL
+            connected: waBridgeLiveState.connected,
+            bridge_reachable: waBridgeLiveState.reachable,
+            bridge_configured: Boolean(waConfig.bridgeUrl),
+            bridge_url: waConfig.bridgeBaseUrl || null,
+            group_jid: waConfig.groupJid || null,
+            group_name: waConfig.groupName || null,
+            paired_phone: waBridgeLiveState.phone || null,
+            auto_live: waConfig.autoLive,
+            mode: waConfig.bridgeSendUrl
               ? "WHATSAPP_GROUP_BRIDGE"
               : (waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken))
                 ? "META_CLOUD_API"
@@ -926,12 +1121,13 @@ export class BroadcastController {
                   ? "N8N_AUTOMATION_BRIDGE"
                   : "1_CLICK_COMMUNITY_BLAST",
             target_community: BRANDING.whatsappCommunityUrl,
-            status:
-              Boolean(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) ||
-              Boolean(waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken)) ||
-              Boolean(n8nWebhook)
-                ? "ONLINE"
-                : "READY_FOR_1_CLICK_BLAST",
+            status: waBridgeLiveState.connected
+              ? "ONLINE_24_7"
+              : waConfig.bridgeSendUrl
+                ? "PAIRING_REQUIRED"
+                : Boolean(waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken)) || Boolean(n8nWebhook)
+                  ? "ONLINE"
+                  : "BRIDGE_SETUP_NEEDED",
           },
           n8n_bridge: {
             configured: !!n8nWebhook,
@@ -1165,12 +1361,13 @@ export class BroadcastController {
         }
       }
 
-      // ── 2. WHATSAPP DISPATCH (Meta Cloud API -> Third-Party Group/Channel Bridge -> n8n) ──
+      // ── 2. WHATSAPP DISPATCH (Meta Cloud API -> Standalone Baileys Bridge -> n8n) ──
       if (channel === "ALL" || channel === "WHATSAPP") {
         const directLink = `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`;
-        const waBridgeUrl = (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
-        const waBridgeSecret = (process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
-        const recipientTarget = (target_override || process.env.WHATSAPP_DEFAULT_RECIPIENT || "").trim();
+        const resolvedWa = await resolveWhatsAppConfig();
+        const waBridgeUrl = resolvedWa.bridgeSendUrl;
+        const waBridgeSecret = resolvedWa.bridgeSecret;
+        const recipientTarget = (target_override || resolvedWa.groupJid || "").trim();
 
         if (waBridgeUrl) {
           try {
@@ -2353,6 +2550,8 @@ export class BroadcastController {
           const promoBuilt = buildPromoTelegramPayload(promo);
           const sendRes = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
           if (sendRes.sent) promosDispatched += 1;
+          const waPromoText = `${promo.headline}\n\n${promo.body}${promo.link_url ? `\n\n${promo.link_url}` : ""}`;
+          void dispatchWhatsAppCommunity(waPromoText, promo.headline, `promo_${promo.id}`).catch(() => {});
           return {
             ...promo,
             status: sendRes.sent ? ("sent" as const) : ("failed" as const),
@@ -2623,6 +2822,111 @@ export class BroadcastController {
         error: err?.message || "Failed saving Telegram configuration",
         meta: {},
       });
+    }
+  }
+
+  /**
+   * POST /api/broadcast/whatsapp-config
+   * Saves WhatsApp Community bridge URL, secret, target Group JID, and 24/7 auto_live setting,
+   * and optionally sends a live verification note to the selected WhatsApp Community Group.
+   */
+  static async saveWhatsAppConfig(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const action = String(req.body?.action || "save").trim().toLowerCase();
+      const partial: Partial<SavedWhatsAppSettings> = {};
+      if (typeof req.body?.bridge_url === "string") partial.bridge_url = req.body.bridge_url.trim();
+      if (typeof req.body?.bridge_secret === "string") partial.bridge_secret = req.body.bridge_secret.trim();
+      if (typeof req.body?.group_jid === "string") partial.group_jid = req.body.group_jid.trim();
+      if (typeof req.body?.group_name === "string") partial.group_name = req.body.group_name.trim() || null;
+      if (typeof req.body?.auto_live === "boolean") partial.auto_live = req.body.auto_live;
+
+      const saved = await saveWhatsAppSettings(partial);
+      let testResult: Record<string, unknown> | null = null;
+      if (action === "test" || req.body?.send_test === true) {
+        const testMsg = buildHumanWhatsAppUpdate({
+          topic: "Desk Feed Sync Active",
+          summary: "Automated macro briefings, FX/XAU risk levels, and CPI/FOMC pre-release warnings are now connected.",
+          questionPrompt: "What pairs or setups are on your watchlist for the next session?",
+        });
+        testResult = await dispatchWhatsAppCommunity(testMsg, "Desk Feed Sync Active", "wa_config_test");
+      }
+
+      res.status(200).json({
+        success: true,
+        data: { settings: { ...saved, bridge_secret: saved.bridge_secret ? "********" : "" }, test_result: testResult },
+        error: null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving WhatsApp config", meta: {} });
+    }
+  }
+
+  /**
+   * POST /api/broadcast/whatsapp-pair
+   * Proxies an 8-digit WhatsApp Linking Pairing Code or QR lookup from the connected Baileys bridge.
+   */
+  static async pairWhatsAppBridge(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const cfg = await resolveWhatsAppConfig();
+      if (!cfg.bridgeBaseUrl) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Save your WhatsApp Bridge URL first (from Hugging Face Space / Docker host).",
+          meta: {},
+        });
+        return;
+      }
+      const phoneNumber = String(req.body?.phoneNumber || "").replace(/[^\d]/g, "");
+      const pairRes = await fetch(`${cfg.bridgeBaseUrl}/pair`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(cfg.bridgeSecret ? { "x-ifx-bridge-secret": cfg.bridgeSecret } : {}),
+        },
+        body: JSON.stringify({ phoneNumber }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const pairJson: any = await pairRes.json().catch(() => ({}));
+      res.status(pairRes.ok ? 200 : 502).json({
+        success: pairRes.ok && Boolean(pairJson?.success),
+        data: pairJson,
+        error: pairRes.ok ? null : pairJson?.error || `Bridge returned HTTP ${pairRes.status}`,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(502).json({ success: false, data: null, error: err?.message || "Bridge unreachable", meta: {} });
+    }
+  }
+
+  /**
+   * GET /api/broadcast/whatsapp-groups
+   * Fetches all WhatsApp Groups & Community Announcement channels from the paired bridge.
+   */
+  static async listWhatsAppGroups(req: Request, res: Response): Promise<void> {
+    if (!(await authorizeAdmin(req, res))) return;
+    try {
+      const cfg = await resolveWhatsAppConfig();
+      if (!cfg.bridgeBaseUrl) {
+        res.status(200).json({ success: true, data: { groups: [] }, error: null, meta: {} });
+        return;
+      }
+      const gRes = await fetch(`${cfg.bridgeBaseUrl}/groups`, {
+        headers: cfg.bridgeSecret ? { "x-ifx-bridge-secret": cfg.bridgeSecret } : {},
+        signal: AbortSignal.timeout(8000),
+      });
+      const gJson: any = await gRes.json().catch(() => ({}));
+      res.status(gRes.ok ? 200 : 200).json({
+        success: Boolean(gJson?.success),
+        data: { groups: Array.isArray(gJson?.groups) ? gJson.groups : [] },
+        error: gJson?.error || null,
+        meta: {},
+      });
+    } catch (err: any) {
+      res.status(200).json({ success: false, data: { groups: [] }, error: err?.message || "Bridge unreachable", meta: {} });
     }
   }
 
@@ -2905,14 +3209,17 @@ async function dispatchWhatsAppCommunity(
   campaignTag: string
 ): Promise<Record<string, unknown>> {
   const safeText = sanitizeWhatsAppCommunityText(text);
-  const webhookUrl = (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
-  const bridgeSecret = (process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
-  const groupRecipient = (
-    process.env.WHATSAPP_COMMUNITY_RECIPIENT ||
-    process.env.WHATSAPP_GROUP_ID ||
-    process.env.WHATSAPP_DEFAULT_RECIPIENT ||
-    ""
-  ).trim();
+  const cfg = await resolveWhatsAppConfig();
+  if (!cfg.autoLive) {
+    return {
+      sent: false,
+      mode: "paused",
+      direct_link: `https://api.whatsapp.com/send?text=${encodeURIComponent(safeText)}`,
+    };
+  }
+  const webhookUrl = cfg.bridgeSendUrl;
+  const bridgeSecret = cfg.bridgeSecret;
+  const groupRecipient = cfg.groupJid;
 
   if (webhookUrl) {
     try {

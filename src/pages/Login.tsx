@@ -136,10 +136,10 @@ export const Login = () => {
         className="relative z-10 w-full max-w-[400px] rounded-2xl border border-[#D4AF37]/25 bg-[#0D121D] p-6 sm:p-8 shadow-2xl"
       >
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex items-center justify-center gap-2.5">
-            <img src={BRANDING.logoUrl} alt={`${BRANDING.name} logo`} className="h-10 w-10 object-contain" />
-            <span className="text-xl font-semibold tracking-tight text-[#F8FAFC]">
-              IFX<span className="text-[#D4AF37]">Trades</span>
+          <div className="mx-auto mb-4 flex items-center justify-center gap-2">
+            <img src={BRANDING.logoUrl} alt="IFX" className="h-10 w-10 rounded-lg object-contain" />
+            <span className="text-[22px] font-bold leading-none tracking-[-0.025em] text-[#D4AF37]">
+              Trades
             </span>
           </div>
           <p className="text-sm text-[#CBD5E1]">Access the operating surface for disciplined retail traders.</p>

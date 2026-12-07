@@ -1020,7 +1020,7 @@ export const WebinarDetail: React.FC = () => {
                     <Clock className="h-3.5 w-3.5 text-[#38BDF8]" /> Time
                   </span>
                   <span>
-                    {new Date(webinar.dateTime).toLocaleTimeString([], {
+                    {new Date(webinar.dateTime).toLocaleTimeString("en-US", {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}

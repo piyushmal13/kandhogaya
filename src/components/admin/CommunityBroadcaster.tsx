@@ -36,6 +36,14 @@ interface BroadcasterStatus {
   };
   whatsapp: {
     configured: boolean;
+    connected?: boolean;
+    bridge_reachable?: boolean;
+    bridge_configured?: boolean;
+    bridge_url?: string | null;
+    group_jid?: string | null;
+    group_name?: string | null;
+    paired_phone?: string | null;
+    auto_live?: boolean;
     mode: string;
     target_community: string;
     status: string;
@@ -95,6 +103,14 @@ export const CommunityBroadcaster: React.FC = () => {
   const [publishingLinkedIn, setPublishingLinkedIn] = useState(false);
   const [tgTargetInput, setTgTargetInput] = useState("");
   const [savingTgConfig, setSavingTgConfig] = useState(false);
+  const [waBridgeUrlInput, setWaBridgeUrlInput] = useState("");
+  const [waBridgeSecretInput, setWaBridgeSecretInput] = useState("");
+  const [waGroupJidInput, setWaGroupJidInput] = useState("");
+  const [waPhonePairInput, setWaPhonePairInput] = useState("");
+  const [waPairingCode, setWaPairingCode] = useState<string | null>(null);
+  const [waQrDataUrl, setWaQrDataUrl] = useState<string | null>(null);
+  const [waGroups, setWaGroups] = useState<Array<{ id: string; subject: string; isCommunity?: boolean; size?: number }>>([]);
+  const [savingWaConfig, setSavingWaConfig] = useState(false);
   const [promos, setPromos] = useState<Array<{
     id: string;
     headline: string;
@@ -150,7 +166,9 @@ export const CommunityBroadcaster: React.FC = () => {
     setLoading(true);
     try {
       const [statusRes, histRes, teamRes, promosRes, reportRes] = await Promise.all([
-        fetch("/api/broadcast/status"),
+        fetch("/api/broadcast/status", {
+          headers: getAdminAuthHeaders()
+        }),
         fetch("/api/broadcast/history", {
           headers: getAdminAuthHeaders()
         }),
@@ -179,6 +197,12 @@ export const CommunityBroadcaster: React.FC = () => {
           setStatus(sJson.data);
           if (sJson.data.telegram?.raw_target_id) {
             setTgTargetInput(sJson.data.telegram.raw_target_id);
+          }
+          if (sJson.data.whatsapp?.bridge_url && !waBridgeUrlInput) {
+            setWaBridgeUrlInput(sJson.data.whatsapp.bridge_url);
+          }
+          if (sJson.data.whatsapp?.group_jid && !waGroupJidInput) {
+            setWaGroupJidInput(sJson.data.whatsapp.group_jid);
           }
         }
       }
@@ -445,6 +469,105 @@ export const CommunityBroadcaster: React.FC = () => {
     }
   };
 
+  const handleWhatsAppBridgeAction = async (
+    action: "save" | "test" | "toggle_auto" | "pair" | "fetch_groups",
+    override?: { group_jid?: string; group_name?: string; auto_live?: boolean }
+  ) => {
+    setSavingWaConfig(true);
+    setFeedback(null);
+    try {
+      if (action === "pair") {
+        const res = await fetch("/api/broadcast/whatsapp-pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getAdminAuthHeaders() },
+          body: JSON.stringify({ phoneNumber: waPhonePairInput.trim() }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          setFeedback({ type: "error", message: json.error || "Unable to reach WhatsApp Bridge for pairing." });
+          return;
+        }
+        if (json.data?.pairing_code) setWaPairingCode(json.data.pairing_code);
+        if (json.data?.qr_data_url) setWaQrDataUrl(json.data.qr_data_url);
+        setFeedback({
+          type: "success",
+          message: json.data?.already_connected
+            ? `WhatsApp already linked (+${json.data.phone || "connected"}).`
+            : json.data?.pairing_code
+              ? `Enter pairing code ${json.data.pairing_code} inside WhatsApp > Linked Devices > Link with phone number.`
+              : "QR / pairing session refreshed cleanly.",
+        });
+        await loadStatusAndHistory();
+        return;
+      }
+
+      if (action === "fetch_groups") {
+        const res = await fetch("/api/broadcast/whatsapp-groups", {
+          headers: getAdminAuthHeaders(),
+        });
+        const json = await res.json();
+        const rows = Array.isArray(json?.data?.groups) ? json.data.groups : [];
+        setWaGroups(rows);
+        setFeedback({
+          type: rows.length > 0 ? "success" : "error",
+          message:
+            rows.length > 0
+              ? `Loaded ${rows.length} WhatsApp Groups & Community channels. Click one to target it.`
+              : json?.error || "No WhatsApp groups returned (verify bridge is paired first).",
+        });
+        return;
+      }
+
+      const payload: Record<string, unknown> = {
+        action: action === "test" ? "test" : "save",
+        send_test: action === "test",
+      };
+      if (action === "toggle_auto") {
+        payload.auto_live = override?.auto_live;
+      } else {
+        if (waBridgeUrlInput.trim()) payload.bridge_url = waBridgeUrlInput.trim();
+        if (waBridgeSecretInput.trim()) payload.bridge_secret = waBridgeSecretInput.trim();
+        if (override?.group_jid || waGroupJidInput.trim()) {
+          payload.group_jid = (override?.group_jid || waGroupJidInput).trim();
+        }
+        if (override?.group_name) payload.group_name = override.group_name;
+      }
+
+      const res = await fetch("/api/broadcast/whatsapp-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAdminAuthHeaders() },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setFeedback({ type: "error", message: json.error || "Unable to save WhatsApp Bridge config." });
+        return;
+      }
+      if (action === "test") {
+        const ok = Boolean(json.data?.test_result?.sent);
+        setFeedback({
+          type: ok ? "success" : "error",
+          message: ok
+            ? "Test update sent live to your WhatsApp Community Group!"
+            : json.data?.test_result?.error || "Bridge saved, but test message did not deliver (pair phone or check group JID).",
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          message:
+            action === "toggle_auto"
+              ? `WhatsApp 24/7 Auto-Pilot is now ${override?.auto_live ? "ACTIVE" : "PAUSED"}.`
+              : "WhatsApp Bridge & Community Group saved permanently.",
+        });
+      }
+      await loadStatusAndHistory();
+    } catch (err: any) {
+      setFeedback({ type: "error", message: err?.message || "Network error updating WhatsApp Bridge." });
+    } finally {
+      setSavingWaConfig(false);
+    }
+  };
+
   // Dispatch Broadcast
   const handleDispatch = async () => {
     setDispatching(true);
@@ -584,15 +707,25 @@ export const CommunityBroadcaster: React.FC = () => {
               <span className="text-slate-400 text-[11px] font-bold flex items-center gap-1.5">
                 <MessageSquare className="w-3.5 h-3.5 text-emerald-400" /> WhatsApp Community
               </span>
-              <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                ACTIVE
+              <span className={`px-2 py-0.5 rounded text-[9px] font-bold border ${
+                status?.whatsapp?.connected
+                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                  : status?.whatsapp?.configured
+                    ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                    : "bg-rose-500/10 text-rose-300 border-rose-500/30"
+              }`}>
+                {status?.whatsapp?.connected
+                  ? (status?.whatsapp?.auto_live ? "AUTO 24/7" : "CONNECTED")
+                  : status?.whatsapp?.bridge_configured
+                    ? "PAIR PHONE"
+                    : "SETUP BRIDGE"}
               </span>
             </div>
-            <div className="text-white font-semibold text-sm">
-              IFX Community VIP
+            <div className="text-white font-semibold text-sm truncate">
+              {status?.whatsapp?.group_name || (status?.whatsapp?.paired_phone ? `+${status.whatsapp.paired_phone}` : "Community Auto-Bridge")}
             </div>
             <div className="text-[10px] text-slate-400 truncate">
-              Link: <span className="text-emerald-400">{status?.whatsapp.target_community || BRANDING.whatsappCommunityUrl}</span>
+              Target: <span className="text-emerald-400">{status?.whatsapp?.group_jid || status?.whatsapp?.bridge_url || "Configure below"}</span>
             </div>
           </div>
 
@@ -820,6 +953,138 @@ export const CommunityBroadcaster: React.FC = () => {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* WhatsApp Community 24/7 Auto-Bridge Manager */}
+          <div className="p-6 rounded-3xl bg-[#0D121D] border border-emerald-500/25 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4" /> WhatsApp Community 24/7 Bridge (Zero-Chromium)
+                </h3>
+                <p className="mt-1 text-xs text-slate-400">
+                  Every 30-min news flash, CPI/FOMC warning &amp; scheduled promo automatically posts into your WhatsApp Community without disturbing ifxtrades-api. Deploy <code className="text-emerald-300">whatsapp-bridge/</code> on any $0 Docker host (Hugging Face Spaces / Koyeb) and pair below using your 8-digit phone code.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleWhatsAppBridgeAction("toggle_auto", { auto_live: !(status?.whatsapp?.auto_live ?? true) })}
+                disabled={savingWaConfig}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-mono font-bold cursor-pointer ${
+                  (status?.whatsapp?.auto_live ?? true)
+                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                    : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                }`}
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>{(status?.whatsapp?.auto_live ?? true) ? "WA Auto-Pilot: ON" : "WA Auto-Pilot: PAUSED"}</span>
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                value={waBridgeUrlInput}
+                onChange={(e) => setWaBridgeUrlInput(e.target.value)}
+                placeholder="Bridge URL (e.g. https://user-ifx-wa.hf.space)"
+                className="rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
+              />
+              <input
+                type="password"
+                value={waBridgeSecretInput}
+                onChange={(e) => setWaBridgeSecretInput(e.target.value)}
+                placeholder="Bridge Secret (WHATSAPP_BRIDGE_SECRET)"
+                className="rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
+              />
+              <input
+                type="text"
+                value={waGroupJidInput}
+                onChange={(e) => setWaGroupJidInput(e.target.value)}
+                placeholder="Target Group / Community JID (e.g. 120363...@g.us)"
+                className="rounded-xl border border-white/15 bg-[#06080D] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleWhatsAppBridgeAction("save")}
+                  disabled={savingWaConfig}
+                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50 cursor-pointer"
+                >
+                  Save Bridge
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleWhatsAppBridgeAction("fetch_groups")}
+                  disabled={savingWaConfig}
+                  className="rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-3 py-2 text-[11px] font-bold text-[#38BDF8] hover:bg-[#38BDF8]/25 disabled:opacity-50 cursor-pointer"
+                >
+                  Load My Groups
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleWhatsAppBridgeAction("test")}
+                  disabled={savingWaConfig || !waGroupJidInput.trim()}
+                  className="rounded-xl bg-emerald-400 px-3 py-2 text-[11px] font-bold text-[#05070B] hover:bg-emerald-300 disabled:opacity-50 cursor-pointer"
+                >
+                  Save &amp; Test Post
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-[#06080D]/80 p-3.5 space-y-2.5">
+              <div className="text-[11px] font-bold text-white">
+                Link Your WhatsApp Admin Phone (8-Digit Code · No QR Camera Required)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={waPhonePairInput}
+                  onChange={(e) => setWaPhonePairInput(e.target.value)}
+                  placeholder="Phone with country code (e.g. 9198XXXXXXXX)"
+                  className="flex-1 min-w-[210px] rounded-xl border border-white/15 bg-[#0B101B] px-3 py-2 font-mono text-xs text-white placeholder-slate-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleWhatsAppBridgeAction("pair")}
+                  disabled={savingWaConfig}
+                  className="rounded-xl border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-4 py-2 text-[11px] font-bold text-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#05070B] disabled:opacity-50 cursor-pointer"
+                >
+                  Get 8-Digit Pair Code
+                </button>
+              </div>
+              {waPairingCode && (
+                <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2 font-mono text-sm font-black tracking-[0.2em] text-emerald-300">
+                  PAIRING CODE: {waPairingCode}
+                </div>
+              )}
+              {waQrDataUrl && (
+                <img src={waQrDataUrl} alt="WhatsApp Linking QR Code" className="h-36 w-36 rounded-xl bg-white p-1.5" />
+              )}
+              {waGroups.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-white/10">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Select Community / Group Target:</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {waGroups.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => {
+                          setWaGroupJidInput(g.id);
+                          void handleWhatsAppBridgeAction("save", { group_jid: g.id, group_name: g.subject });
+                        }}
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium cursor-pointer ${
+                          waGroupJidInput === g.id
+                            ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+                            : "border-white/10 bg-[#0B101B] text-slate-300 hover:border-emerald-500/40"
+                        }`}
+                      >
+                        {g.isCommunity ? "Community: " : ""}{g.subject} ({g.size || 0})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Custom Scheduled Promotion & Link Planner */}

@@ -635,7 +635,7 @@ export const Webinars: React.FC = () => {
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5 text-[#38BDF8]" aria-hidden="true" />
-                      {new Date(featuredSession.dateTime).toLocaleTimeString([], {
+                      {new Date(featuredSession.dateTime).toLocaleTimeString("en-US", {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}{" "}

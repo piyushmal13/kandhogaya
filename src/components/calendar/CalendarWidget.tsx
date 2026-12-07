@@ -301,7 +301,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
   const formatEventTime = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
     } catch {
       return " - ";
     }
@@ -310,7 +310,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
   const formatEventDate = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+      return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
     } catch {
       return " - ";
     }
@@ -503,7 +503,7 @@ export const CalendarWidget: React.FC<CalendarWidgetProps> = ({ initialCurrency 
             <CalendarIcon className="w-4 h-4 text-[#D4AF37]" />
             <span>
               {viewMode === "monthly"
-                ? `${calendarMonth.toLocaleDateString([], { month: "long", year: "numeric" })} - Macro Schedule`
+                ? `${calendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })} - Macro Schedule`
                 : `Macroeconomic Event Wire (${filteredEvents.length} events scheduled)`}
             </span>
           </div>

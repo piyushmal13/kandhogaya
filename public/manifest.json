@@ -1,12 +1,12 @@
 {
   "name": "IFXTrades Institutional Tradebook & Desk",
-  "short_name": "IFX Tradebook",
+  "short_name": "IFX Trades",
   "description": "Pre-session risk warnings, anti-overtrading circuit breaker, MT4/MT5 statement forensic audit, and live mistake attribution journal.",
-  "start_url": "/journal",
+  "start_url": "/",
   "scope": "/",
-  "display": "standalone",
-  "background_color": "#06080D",
-  "theme_color": "#D4AF37",
+  "display": "minimal-ui",
+  "background_color": "#05070B",
+  "theme_color": "#05070B",
   "orientation": "any",
   "icons": [
     {

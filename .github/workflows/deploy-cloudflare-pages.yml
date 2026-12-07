@@ -10,6 +10,8 @@ jobs:
     name: Trigger Cloudflare Pages Production Build
     runs-on: ubuntu-latest
     steps:
+      - name: Notify IndexNow Search Crawlers on Deploy
+        run: npm run indexing:indexnow || true
       - name: Trigger Cloudflare Pages Deploy Hook
         env:
           CF_PAGES_DEPLOY_HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}

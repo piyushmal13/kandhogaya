@@ -14500,14 +14500,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
          PRIMARY SEO META \u2014 IFX TRADES\r
          Target: Institutional forex intelligence, quant tradebook & algo engineering\r
     \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 -->\r
-    <title>IFXTrades | Institutional Forex Intelligence &amp; Algorithmic Infrastructure Since 2018</title>\r
+    <title>IFXTrades (IFX Trades) | Institutional Forex Intelligence, Tradebook Pro &amp; Quant Tools</title>\r
     <meta\r
       name="description"\r
-      content="Established in 2018. IFXTrades is the global institutional powerhouse for algorithmic forex networks, macro intelligence, and B2B broker growth infrastructure. Deploy automated tradebook risk diaries, zero-password encrypted token gateways, and institutional intelligence."\r
+      content="Established in 2018. IFXTrades (IFX Trades) is the institutional platform for Tradebook Pro MT5 journals, live macro &amp; gold briefings, free risk calculators, and custom MQL5 algorithms."\r
     />\r
     <meta\r
       name="keywords"\r
-      content="IFXTrades, institutional forex intelligence, automated tradebook, algorithmic forex networks, MT5 gateway token bridge, prop-firm safe trading, B2B broker growth, macro volatility terminal, MQL5 quantitative engineering"\r
+      content="IFXTrades, IFX Trades, IFX, institutional forex intelligence, automated tradebook, MT5 gateway token bridge, prop-firm safe trading, B2B broker growth, macro volatility terminal, MQL5 quantitative engineering"\r
     />\r
     <meta name="author" content="IFXTrades" />\r
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />\r
@@ -14536,10 +14536,6 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
         }\r
       })();\r
     </script>\r
-    <meta name="apple-mobile-web-app-capable" content="yes" />\r
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\r
-    <meta name="apple-mobile-web-app-title" content="IFX Tradebook" />\r
-    <link rel="apple-touch-icon" href="/logo.png" />\r
     <meta name="rating" content="general" />\r
     <meta name="language" content="English" />\r
     <meta name="revisit-after" content="7 days" />\r
@@ -14614,11 +14610,7 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
     <link rel="icon" type="image/png" href="/logo.png" />\r
     <link rel="apple-touch-icon" href="/logo.png" />\r
     <link rel="manifest" href="/manifest.json" />\r
-    <meta name="apple-mobile-web-app-capable" content="yes" />\r
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\r
-    <meta name="apple-mobile-web-app-title" content="IFX Trades" />\r
-    <meta name="mobile-web-app-capable" content="yes" />\r
-    <meta name="application-name" content="IFX Trades" />\r
+    <meta name="application-name" content="IFXTrades" />\r
 \r
     <!-- \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\r
          CANONICAL + SITEMAP DISCOVERY\r
@@ -14638,7 +14630,8 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
           "@type": "Organization",\r
           "@id": "https://www.ifxtrades.com/#organization",\r
           "name": "IFXTrades",\r
-          "alternateName": ["IFX", "IFX Trades", "IFX Prime"],\r
+          "legalName": "IFXTrades",\r
+          "alternateName": ["IFX Trades", "IFX", "IFX Tradebook", "ifxtrades.com"],\r
           "url": "https://www.ifxtrades.com",\r
           "logo": "https://www.ifxtrades.com/logo.png",\r
           "image": "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85",\r
@@ -14731,14 +14724,14 @@ var BUILT_INDEX_HTML = `<!doctype html>\r
       img { max-width: 100%; height: auto; }
       main[data-ssr-shell="1"] ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
     </style>\r
-    <script type="module" crossorigin src="/assets/index-Ds8bVc1U.js"></script>
+    <script type="module" crossorigin src="/assets/index-BTYIdVvL.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DOA9c11z.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-6nO0slVX.js">
+    <link rel="modulepreload" crossorigin href="/assets/vendor-ui-BG1rQiPP.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DmUS9xpz.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-query-CMs6MvRa.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-DkOE7u-S.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-router-DV7DOmJ2.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-IKW8bSk9.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-cVRVQXqE.css">
   </head>\r
   <body>\r
     <div id="root"></div>\r\r
@@ -14753,9 +14746,11 @@ var organizationSchema = () => ({
   "@type": "Organization",
   "@id": "https://www.ifxtrades.com/#organization",
   name: BRANDING.name,
-  alternateName: ["IFX", "IFX Trades", "IFX Prime"],
+  legalName: "IFXTrades",
+  alternateName: ["IFX Trades", "IFX", "IFX Tradebook", "ifxtrades.com"],
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
+  image: "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85",
   foundingDate: "2018",
   description: BRANDING.description,
   knowsAbout: [
@@ -14987,12 +14982,12 @@ var softwareApplicationSchema = (app2) => ({
 
 // src/utils/seoRoutes.ts
 var SITE_URL2 = "https://www.ifxtrades.com";
-var BASE_KEYWORDS = "IFXTrades, institutional forex intelligence, Tradebook Pro, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
+var BASE_KEYWORDS = "IFXTrades, IFX Trades, IFX, institutional forex intelligence, Tradebook Pro, MT5 trading journal, forex macro analysis, XAUUSD forecast, prop firm drawdown compliance, custom MQL5 development";
 var routeMetaMap = {
   "/": {
-    title: "IFXTrades | Tradebook Pro ($10/mo), Macro Intelligence & Quant Software",
-    h1: "Precision Tradebook Pro, Live Macro Intelligence & Custom Quant Engineering",
-    description: "Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro & XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers.",
+    title: "IFXTrades (IFX Trades) | Tradebook Pro ($10/mo), Macro Intelligence & Quant Tools",
+    h1: "IFXTrades (IFX Trades) \u2014 Precision Tradebook Pro, Live Macro Intelligence & Quant Tools",
+    description: "IFXTrades (IFX Trades): Log MT5 executions automatically, prevent No-SL tilt drawdowns, read full macro & XAUUSD research briefings, audit EA code free, and compare regulated raw ECN brokers.",
     keywords: `${BASE_KEYWORDS}, MT5 execution diary, prop firm risk calculator, live CPI FOMC coverage`
   },
   "/journal": {
@@ -15279,7 +15274,7 @@ var DEFAULT_PRE_RENDER_NAV = `
     <a href="/search">Search</a>
   </nav>`;
 var ROUTE_SSR_BLOCKS = {
-  "/": `<section><h2>Core Quantitative Tools & Market Desk</h2><p>Compare regulated execution conditions, analyze live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
+  "/": `<section><h2>IFXTrades (IFX Trades) \u2014 Core Quantitative Tools &amp; Market Desk</h2><p>Welcome to IFXTrades (IFX Trades), established in 2018. Compare regulated execution conditions, track live CPI/FOMC macro releases, calculate exact XAUUSD and G10 position sizes, audit MQL4/MQL5/Pine strategy code free for drawdown safety, and sync executions directly to IFX Tradebook Pro.</p></section>`,
   "/journal": `<section><h2>IFX Tradebook Pro \u2014 Global Asset Diary & MT4/MT5 Sync</h2><p>Track forex, gold, indices, crypto, and global equities in one institutional execution log. Free starter mode lets you set custom Starting Capital and test 2 demo tickets; unlock the $10/30-day Pro Pass for automated MT4/MT5/Python Sync, Prop Readiness Scorecard, MAE/MFE Profit Optimizer, Killzone Matrix, and monthly debriefs.</p></section>`,
   "/calculators": `<section><h2>10 Precision Forex, Gold, Indices & Crypto Risk Calculators</h2><p>Live position sizing, pip values, leverage margin requirements, Kelly expectancy, ATR volatility stops, swap carry cost, and funded prop-firm drawdown buffers calibrated to live quotes.</p></section>`,
   "/calendar": `<section><h2>High-Impact Macro Catalyst Schedule</h2><p>Real-time USD, EUR, GBP, JPY, AUD, and XAUUSD central bank rate decisions, inflation prints, and payroll surprises with countdown timers and historical bias.</p></section>`,
@@ -15307,7 +15302,7 @@ function injectMetaTags(html, reqPath, override) {
   const cleanPath = unprefixedPath;
   const selfCanonicalPath = localeConfig ? rawCleanPath : cleanPath;
   const baseMeta = resolveDynamicMeta(cleanPath);
-  const defaultHeroImage = `${SITE_URL2}/generated/blogs/fomc-liquidity-gold-execution-mechanics.webp`;
+  const defaultHeroImage = "https://images.unsplash.com/photo-1624365169364-0640dd10e180?auto=format&fm=jpg&fit=crop&w=1200&q=85";
   const title = override?.title || baseMeta?.title || "IFXTrades | Tradebook Pro, Macro Intelligence & Quant Software";
   const description = override?.description || baseMeta?.description || "Quantitative forex intelligence, Tradebook Pro analytics ($10/mo), economic calendar, free risk auditor, and bespoke algorithmic software.";
   const keywords = override?.keywords || baseMeta?.keywords || BASE_KEYWORDS;
@@ -17420,6 +17415,123 @@ async function writePromoQueue(items) {
   }
 }
 var cachedTgSettings = null;
+var WHATSAPP_SETTINGS_KEY = "whatsapp_bridge_config";
+var cachedWaSettings = null;
+function resolveBridgeSendUrl(rawUrl) {
+  const clean = (rawUrl || "").trim().replace(/\/+$/, "");
+  if (!clean)
+    return "";
+  if (/\/(send|webhook|ifx-whatsapp|messages)/i.test(clean))
+    return clean;
+  return `${clean}/send`;
+}
+function normalizeBridgeBaseUrl(rawUrl) {
+  const clean = (rawUrl || "").trim().replace(/\/+$/, "");
+  if (!clean)
+    return "";
+  return clean.replace(/\/(send|status|pair|groups|qr|health)$/i, "");
+}
+async function readSavedWhatsAppSettings(forceRefresh = false) {
+  if (!forceRefresh && cachedWaSettings && Date.now() < cachedWaSettings.expiresAt) {
+    return cachedWaSettings.value;
+  }
+  const fallback = {
+    bridge_url: "",
+    bridge_secret: "",
+    group_jid: "",
+    group_name: null,
+    auto_live: true,
+    updated_at: null
+  };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      const rs = await client.execute({
+        sql: `SELECT value_json FROM admin_settings WHERE key = ? LIMIT 1`,
+        args: [WHATSAPP_SETTINGS_KEY]
+      });
+      const raw = rs.rows?.[0]?.value_json ? String(rs.rows[0].value_json) : "";
+      if (raw) {
+        const val = JSON.parse(raw);
+        const resolved = {
+          bridge_url: typeof val.bridge_url === "string" ? val.bridge_url.trim() : "",
+          bridge_secret: typeof val.bridge_secret === "string" ? val.bridge_secret.trim() : "",
+          group_jid: typeof val.group_jid === "string" ? val.group_jid.trim() : "",
+          group_name: typeof val.group_name === "string" ? val.group_name : null,
+          auto_live: typeof val.auto_live === "boolean" ? val.auto_live : true,
+          updated_at: typeof val.updated_at === "string" ? val.updated_at : null
+        };
+        cachedWaSettings = { expiresAt: Date.now() + 15e3, value: resolved };
+        return resolved;
+      }
+    }
+  } catch {
+  }
+  if (!supabaseAdmin)
+    return fallback;
+  try {
+    const { data, error } = await supabaseAdmin.from("site_settings").select("value").eq("key", WHATSAPP_SETTINGS_KEY).maybeSingle();
+    if (!error && data?.value && typeof data.value === "object") {
+      const val = data.value;
+      const resolved = {
+        bridge_url: typeof val.bridge_url === "string" ? val.bridge_url.trim() : "",
+        bridge_secret: typeof val.bridge_secret === "string" ? val.bridge_secret.trim() : "",
+        group_jid: typeof val.group_jid === "string" ? val.group_jid.trim() : "",
+        group_name: typeof val.group_name === "string" ? val.group_name : null,
+        auto_live: typeof val.auto_live === "boolean" ? val.auto_live : true,
+        updated_at: typeof val.updated_at === "string" ? val.updated_at : null
+      };
+      cachedWaSettings = { expiresAt: Date.now() + 15e3, value: resolved };
+      return resolved;
+    }
+  } catch {
+  }
+  return fallback;
+}
+async function saveWhatsAppSettings(partial) {
+  const prev = await readSavedWhatsAppSettings(true);
+  const next = {
+    bridge_url: partial.bridge_url !== void 0 ? String(partial.bridge_url || "").trim() : prev.bridge_url,
+    bridge_secret: partial.bridge_secret !== void 0 ? String(partial.bridge_secret || "").trim() : prev.bridge_secret,
+    group_jid: partial.group_jid !== void 0 ? String(partial.group_jid || "").trim() : prev.group_jid,
+    group_name: partial.group_name !== void 0 ? partial.group_name : prev.group_name,
+    auto_live: partial.auto_live !== void 0 ? Boolean(partial.auto_live) : prev.auto_live,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  cachedWaSettings = { expiresAt: Date.now() + 15e3, value: next };
+  try {
+    const client = await ensureTelegramSettingsTable();
+    if (client) {
+      await client.execute({
+        sql: `INSERT OR REPLACE INTO admin_settings (key, value_json, updated_at) VALUES (?, ?, ?)`,
+        args: [WHATSAPP_SETTINGS_KEY, JSON.stringify(next), next.updated_at || (/* @__PURE__ */ new Date()).toISOString()]
+      });
+    }
+  } catch {
+  }
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin.from("site_settings").upsert({ key: WHATSAPP_SETTINGS_KEY, value: next }, { onConflict: "key" });
+    } catch {
+    }
+  }
+  return next;
+}
+async function resolveWhatsAppConfig() {
+  const saved = await readSavedWhatsAppSettings();
+  const bridgeUrl = (saved.bridge_url || process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
+  const bridgeSecret = (saved.bridge_secret || process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
+  const groupJid = (saved.group_jid || process.env.WHATSAPP_COMMUNITY_RECIPIENT || process.env.WHATSAPP_GROUP_ID || process.env.WHATSAPP_DEFAULT_RECIPIENT || "").trim();
+  return {
+    bridgeUrl,
+    bridgeBaseUrl: normalizeBridgeBaseUrl(bridgeUrl),
+    bridgeSendUrl: resolveBridgeSendUrl(bridgeUrl),
+    bridgeSecret,
+    groupJid,
+    groupName: saved.group_name || null,
+    autoLive: saved.auto_live
+  };
+}
 function normalizeTelegramTargetInput(raw) {
   const clean = (raw || "").trim();
   if (!clean)
@@ -17849,6 +17961,38 @@ ${cta}`)
         }
         resolvedTarget = await resolveTelegramChatId(cleanToken, requestedTarget || void 0);
       }
+      const shouldProbeWaConfig = hasValidTokenFormat || Boolean((process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim()) || Boolean(req.headers?.["x-admin-key"] || req.headers?.authorization);
+      const waConfig = shouldProbeWaConfig ? await resolveWhatsAppConfig() : {
+        bridgeUrl: "",
+        bridgeBaseUrl: "",
+        bridgeSendUrl: "",
+        bridgeSecret: "",
+        groupJid: "",
+        groupName: null,
+        autoLive: true
+      };
+      let waBridgeLiveState = {
+        reachable: false,
+        connected: false
+      };
+      if (waConfig.bridgeBaseUrl) {
+        try {
+          const stRes = await fetch(`${waConfig.bridgeBaseUrl}/status`, {
+            headers: waConfig.bridgeSecret ? { "x-ifx-bridge-secret": waConfig.bridgeSecret } : {},
+            signal: AbortSignal.timeout(2200)
+          });
+          if (stRes.ok) {
+            const stJson = await stRes.json().catch(() => ({}));
+            waBridgeLiveState = {
+              reachable: true,
+              connected: Boolean(stJson?.connected),
+              phone: stJson?.phone || null,
+              pairing_code: stJson?.pairing_code || null
+            };
+          }
+        } catch {
+        }
+      }
       const fallbackDisplay = (savedSettings.target_chat_id || process.env.TELEGRAM_CHANNEL_ID || BRANDING.telegramChannelUrl || "https://t.me/+rg9COtEYk2k3MTll").trim();
       const resolvedIsPostable = Boolean(
         resolvedTarget.chatId && !resolvedTarget.chatId.startsWith("http") && (/^-?\d+$/.test(resolvedTarget.chatId) || /^@[A-Za-z0-9_]{4,}$/.test(resolvedTarget.chatId))
@@ -17911,12 +18055,20 @@ ${cta}`)
             status: !cleanToken ? "MISSING_BOT_TOKEN" : !resolvedIsPostable ? "GROUP_ID_REQUIRED" : telegramBotValid ? "ONLINE" : "CONFIGURED_TOKEN_CHECK_PENDING"
           },
           whatsapp: {
-            configured: Boolean(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) || Boolean(
-              waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken) && (process.env.WHATSAPP_COMMUNITY_RECIPIENT || process.env.WHATSAPP_DEFAULT_RECIPIENT)
+            configured: Boolean(waConfig.bridgeSendUrl) || Boolean(
+              waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken) && (waConfig.groupJid || process.env.WHATSAPP_DEFAULT_RECIPIENT)
             ) || Boolean(n8nWebhook),
-            mode: process.env.WHATSAPP_BRIDGE_WEBHOOK_URL ? "WHATSAPP_GROUP_BRIDGE" : waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken) ? "META_CLOUD_API" : n8nWebhook ? "N8N_AUTOMATION_BRIDGE" : "1_CLICK_COMMUNITY_BLAST",
+            connected: waBridgeLiveState.connected,
+            bridge_reachable: waBridgeLiveState.reachable,
+            bridge_configured: Boolean(waConfig.bridgeUrl),
+            bridge_url: waConfig.bridgeBaseUrl || null,
+            group_jid: waConfig.groupJid || null,
+            group_name: waConfig.groupName || null,
+            paired_phone: waBridgeLiveState.phone || null,
+            auto_live: waConfig.autoLive,
+            mode: waConfig.bridgeSendUrl ? "WHATSAPP_GROUP_BRIDGE" : waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken) ? "META_CLOUD_API" : n8nWebhook ? "N8N_AUTOMATION_BRIDGE" : "1_CLICK_COMMUNITY_BLAST",
             target_community: BRANDING.whatsappCommunityUrl,
-            status: Boolean(process.env.WHATSAPP_BRIDGE_WEBHOOK_URL) || Boolean(waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken)) || Boolean(n8nWebhook) ? "ONLINE" : "READY_FOR_1_CLICK_BLAST"
+            status: waBridgeLiveState.connected ? "ONLINE_24_7" : waConfig.bridgeSendUrl ? "PAIRING_REQUIRED" : Boolean(waPhoneId && (process.env.WHATSAPP_CLOUD_TOKEN || waToken)) || Boolean(n8nWebhook) ? "ONLINE" : "BRIDGE_SETUP_NEEDED"
           },
           n8n_bridge: {
             configured: !!n8nWebhook,
@@ -18115,9 +18267,10 @@ ${cta}`)
       }
       if (channel === "ALL" || channel === "WHATSAPP") {
         const directLink = `https://api.whatsapp.com/send?text=${encodeURIComponent(formatted.whatsapp)}`;
-        const waBridgeUrl = (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
-        const waBridgeSecret = (process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
-        const recipientTarget = (target_override || process.env.WHATSAPP_DEFAULT_RECIPIENT || "").trim();
+        const resolvedWa = await resolveWhatsAppConfig();
+        const waBridgeUrl = resolvedWa.bridgeSendUrl;
+        const waBridgeSecret = resolvedWa.bridgeSecret;
+        const recipientTarget = (target_override || resolvedWa.groupJid || "").trim();
         if (waBridgeUrl) {
           try {
             const bridgeRes = await fetch(waBridgeUrl, {
@@ -19179,6 +19332,13 @@ ${articleBaseUrl}
           const sendRes = await sendDirectTelegramHtml(promoBuilt.html, { buttons: promoBuilt.buttons });
           if (sendRes.sent)
             promosDispatched += 1;
+          const waPromoText = `${promo.headline}
+
+${promo.body}${promo.link_url ? `
+
+${promo.link_url}` : ""}`;
+          void dispatchWhatsAppCommunity(waPromoText, promo.headline, `promo_${promo.id}`).catch(() => {
+          });
           return {
             ...promo,
             status: sendRes.sent ? "sent" : "failed",
@@ -19428,6 +19588,114 @@ ${articleBaseUrl}
       });
     }
   }
+  /**
+   * POST /api/broadcast/whatsapp-config
+   * Saves WhatsApp Community bridge URL, secret, target Group JID, and 24/7 auto_live setting,
+   * and optionally sends a live verification note to the selected WhatsApp Community Group.
+   */
+  static async saveWhatsAppConfig(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const action = String(req.body?.action || "save").trim().toLowerCase();
+      const partial = {};
+      if (typeof req.body?.bridge_url === "string")
+        partial.bridge_url = req.body.bridge_url.trim();
+      if (typeof req.body?.bridge_secret === "string")
+        partial.bridge_secret = req.body.bridge_secret.trim();
+      if (typeof req.body?.group_jid === "string")
+        partial.group_jid = req.body.group_jid.trim();
+      if (typeof req.body?.group_name === "string")
+        partial.group_name = req.body.group_name.trim() || null;
+      if (typeof req.body?.auto_live === "boolean")
+        partial.auto_live = req.body.auto_live;
+      const saved = await saveWhatsAppSettings(partial);
+      let testResult = null;
+      if (action === "test" || req.body?.send_test === true) {
+        const testMsg = buildHumanWhatsAppUpdate({
+          topic: "Desk Feed Sync Active",
+          summary: "Automated macro briefings, FX/XAU risk levels, and CPI/FOMC pre-release warnings are now connected.",
+          questionPrompt: "What pairs or setups are on your watchlist for the next session?"
+        });
+        testResult = await dispatchWhatsAppCommunity(testMsg, "Desk Feed Sync Active", "wa_config_test");
+      }
+      res.status(200).json({
+        success: true,
+        data: { settings: { ...saved, bridge_secret: saved.bridge_secret ? "********" : "" }, test_result: testResult },
+        error: null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, data: null, error: err?.message || "Failed saving WhatsApp config", meta: {} });
+    }
+  }
+  /**
+   * POST /api/broadcast/whatsapp-pair
+   * Proxies an 8-digit WhatsApp Linking Pairing Code or QR lookup from the connected Baileys bridge.
+   */
+  static async pairWhatsAppBridge(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const cfg = await resolveWhatsAppConfig();
+      if (!cfg.bridgeBaseUrl) {
+        res.status(400).json({
+          success: false,
+          data: null,
+          error: "Save your WhatsApp Bridge URL first (from Hugging Face Space / Docker host).",
+          meta: {}
+        });
+        return;
+      }
+      const phoneNumber = String(req.body?.phoneNumber || "").replace(/[^\d]/g, "");
+      const pairRes = await fetch(`${cfg.bridgeBaseUrl}/pair`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...cfg.bridgeSecret ? { "x-ifx-bridge-secret": cfg.bridgeSecret } : {}
+        },
+        body: JSON.stringify({ phoneNumber }),
+        signal: AbortSignal.timeout(1e4)
+      });
+      const pairJson = await pairRes.json().catch(() => ({}));
+      res.status(pairRes.ok ? 200 : 502).json({
+        success: pairRes.ok && Boolean(pairJson?.success),
+        data: pairJson,
+        error: pairRes.ok ? null : pairJson?.error || `Bridge returned HTTP ${pairRes.status}`,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(502).json({ success: false, data: null, error: err?.message || "Bridge unreachable", meta: {} });
+    }
+  }
+  /**
+   * GET /api/broadcast/whatsapp-groups
+   * Fetches all WhatsApp Groups & Community Announcement channels from the paired bridge.
+   */
+  static async listWhatsAppGroups(req, res) {
+    if (!await authorizeAdmin(req, res))
+      return;
+    try {
+      const cfg = await resolveWhatsAppConfig();
+      if (!cfg.bridgeBaseUrl) {
+        res.status(200).json({ success: true, data: { groups: [] }, error: null, meta: {} });
+        return;
+      }
+      const gRes = await fetch(`${cfg.bridgeBaseUrl}/groups`, {
+        headers: cfg.bridgeSecret ? { "x-ifx-bridge-secret": cfg.bridgeSecret } : {},
+        signal: AbortSignal.timeout(8e3)
+      });
+      const gJson = await gRes.json().catch(() => ({}));
+      res.status(gRes.ok ? 200 : 200).json({
+        success: Boolean(gJson?.success),
+        data: { groups: Array.isArray(gJson?.groups) ? gJson.groups : [] },
+        error: gJson?.error || null,
+        meta: {}
+      });
+    } catch (err) {
+      res.status(200).json({ success: false, data: { groups: [] }, error: err?.message || "Bridge unreachable", meta: {} });
+    }
+  }
   static async listPromos(req, res) {
     if (!await authorizeAdmin(req, res))
       return;
@@ -19668,9 +19936,17 @@ async function fetchTelegramMemberCount() {
 }
 async function dispatchWhatsAppCommunity(text2, headline, campaignTag) {
   const safeText = sanitizeWhatsAppCommunityText(text2);
-  const webhookUrl = (process.env.WHATSAPP_BRIDGE_WEBHOOK_URL || "").trim();
-  const bridgeSecret = (process.env.WHATSAPP_BRIDGE_SECRET || "").trim();
-  const groupRecipient = (process.env.WHATSAPP_COMMUNITY_RECIPIENT || process.env.WHATSAPP_GROUP_ID || process.env.WHATSAPP_DEFAULT_RECIPIENT || "").trim();
+  const cfg = await resolveWhatsAppConfig();
+  if (!cfg.autoLive) {
+    return {
+      sent: false,
+      mode: "paused",
+      direct_link: `https://api.whatsapp.com/send?text=${encodeURIComponent(safeText)}`
+    };
+  }
+  const webhookUrl = cfg.bridgeSendUrl;
+  const bridgeSecret = cfg.bridgeSecret;
+  const groupRecipient = cfg.groupJid;
   if (webhookUrl) {
     try {
       const bRes = await fetch(webhookUrl, {
@@ -43537,6 +43813,9 @@ app.get("/api/broadcast/telegram-team", BroadcastController.getTeamHistory);
 app.post("/api/broadcast/telegram-team", BroadcastController.dispatchTeamUpdate);
 app.post("/api/broadcast/telegram-pin-welcome", BroadcastController.pinWelcomeGuide);
 app.post("/api/broadcast/telegram-config", BroadcastController.saveTelegramConfig);
+app.post("/api/broadcast/whatsapp-config", BroadcastController.saveWhatsAppConfig);
+app.post("/api/broadcast/whatsapp-pair", BroadcastController.pairWhatsAppBridge);
+app.get("/api/broadcast/whatsapp-groups", BroadcastController.listWhatsAppGroups);
 app.get("/api/broadcast/promos", BroadcastController.listPromos);
 app.post("/api/broadcast/promos", BroadcastController.createPromo);
 app.delete("/api/broadcast/promos/:id", BroadcastController.deletePromo);
