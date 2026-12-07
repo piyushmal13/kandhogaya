@@ -578,7 +578,7 @@ export class BroadcastController {
     });
 
     if (type === "daily_brief") {
-      const headline = options.headline || "IFX DESK · INSTITUTIONAL MARKET BRIEFING";
+      const headline = options.headline || "Session Liquidity & Macro Desk Briefing";
       const customBody =
         options.body ||
         "Liquidity concentrates around scheduled central bank policy releases, G10 yield differentials, and London–New York session overlaps.";

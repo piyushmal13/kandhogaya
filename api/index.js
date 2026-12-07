@@ -14099,8 +14099,15 @@ function unslopSocialCopy(raw) {
   return text2.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 function sanitizeWhatsAppCommunityText(raw) {
-  let cleaned = unslopSocialCopy(raw);
+  const heldUrls = [];
+  const withUrlPlaceholders = String(raw || "").replace(/https?:\/\/\S+/gi, (match) => {
+    const token = `__WAURL_${heldUrls.length}__`;
+    heldUrls.push(match);
+    return token;
+  });
+  let cleaned = unslopSocialCopy(withUrlPlaceholders);
   cleaned = cleaned.replace(/\*\[(?:MACRO BRIEF|CALENDAR MATRIX|WEBINAR BRIEF|DESK NOTICE|TRADEBOOK BRIEF)\]\s*/gi, "*").replace(/^\*?(?:IFXTrades|IFX\s+Desk\s+Briefing|IFX\s+Market\s+Desk|IFX\s+Prime\s+Desk)[^*\n]*\*?\s*\n*/gim, "").replace(/\n*_[^_\n]*IFXTrades[^_\n]*_\s*/gi, "\n").replace(/\bIFXTrades\s*(?:\(Est\.\s*2018\))?/gi, "our desk").replace(/\bIFX\s+Tradebook\b/gi, "Tradebook").replace(/\bIFX\s+(?:Desk|Market Desk|Quantitative Research|Risk Officer|Academy)\b/gi, "the desk").replace(/\bIFX\b/gi, "desk").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  cleaned = cleaned.replace(/__WAURL_(\d+)__/g, (_m, idxStr) => heldUrls[Number(idxStr)] || "");
   if (containsForbiddenBranding(cleaned)) {
     cleaned = sanitizeEditorialText(cleaned, 1200);
   }
@@ -17600,7 +17607,7 @@ var BroadcastController = class _BroadcastController {
       year: "numeric"
     });
     if (type === "daily_brief") {
-      const headline2 = options.headline || "IFX DESK \xB7 INSTITUTIONAL MARKET BRIEFING";
+      const headline2 = options.headline || "Session Liquidity & Macro Desk Briefing";
       const customBody = options.body || "Liquidity concentrates around scheduled central bank policy releases, G10 yield differentials, and London\u2013New York session overlaps.";
       const telegram2 = sanitizeTelegramHtml(
         [

@@ -76,7 +76,15 @@ export function unslopSocialCopy(raw: string): string {
  * sharing live desk perspective rather than a company broadcast bot.
  */
 export function sanitizeWhatsAppCommunityText(raw: string): string {
-  let cleaned = unslopSocialCopy(raw);
+  // Preserve URLs intact before stripping brand words from prose
+  const heldUrls: string[] = [];
+  const withUrlPlaceholders = String(raw || "").replace(/https?:\/\/\S+/gi, (match) => {
+    const token = `__WAURL_${heldUrls.length}__`;
+    heldUrls.push(match);
+    return token;
+  });
+
+  let cleaned = unslopSocialCopy(withUrlPlaceholders);
   cleaned = cleaned
     // Remove bracketed corporate prefixes like *[MACRO BRIEF]* or *[DESK NOTICE]*
     .replace(/\*\[(?:MACRO BRIEF|CALENDAR MATRIX|WEBINAR BRIEF|DESK NOTICE|TRADEBOOK BRIEF)\]\s*/gi, "*")
@@ -91,6 +99,8 @@ export function sanitizeWhatsAppCommunityText(raw: string): string {
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
+  cleaned = cleaned.replace(/__WAURL_(\d+)__/g, (_m, idxStr) => heldUrls[Number(idxStr)] || "");
 
   if (containsForbiddenBranding(cleaned)) {
     cleaned = sanitizeEditorialText(cleaned, 1200);

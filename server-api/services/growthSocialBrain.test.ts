@@ -37,11 +37,13 @@ describe("growthSocialBrain & zero-brand WhatsApp/Telegram/LinkedIn humanization
       linkUrl: "https://www.ifxtrades.com/intelligence",
     });
 
-    expect(wa).not.toMatch(/\bIFX\b/i);
-    expect(wa).not.toMatch(/\bIFXTrades\b/i);
+    const waProseOnly = wa.replace(/https?:\/\/\S+/g, "");
+    expect(waProseOnly).not.toMatch(/\bIFX\b/i);
+    expect(waProseOnly).not.toMatch(/\bIFXTrades\b/i);
     expect(wa).toContain("*US10Y Real Yields & XAUUSD*");
     expect(wa).toContain("- XAUUSD support: 2,650");
     expect(wa).toContain("Holding flat into the release or sizing down?");
+    expect(wa).toContain("https://www.ifxtrades.com/intelligence");
   });
 
   it("removes common AI clichés from LinkedIn and social copy cleanly", () => {
